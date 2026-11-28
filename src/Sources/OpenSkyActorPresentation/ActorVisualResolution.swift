@@ -518,8 +518,9 @@ extension ActorVisualResolver {
             owner.headPartResolver.resolve(
                 raceDefaults: female ? race.femaleHeadParts : race.maleHeadParts,
                 npcParts: appearance.headParts.value,
-                race: race.formID,
-                hairColor: appearance.hairColor.value
+                look: HeadPartResolver.Look(
+                    race: race.formID, isFemale: female, hairColor: appearance.hairColor.value
+                )
             )
             .withFaceTextures(owner.complexion(appearance, race: race, female: female))
         }

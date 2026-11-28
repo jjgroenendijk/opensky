@@ -36,6 +36,24 @@ struct CharacterRecordTests {
         #expect(part.skipped.counts[.mismatch("HDPT NAM0 part type outside 0...2")] == 1)
     }
 
+    @Test func theRaceMenuListsAPlayablePartForTheSexAndRace() throws {
+        func part(_ flags: UInt8) throws -> HeadPart {
+            try HeadPart(record: Fixture.record("HDPT", fields: [("DATA", Fixture.u8(flags))]))
+        }
+        let races = try FormList(record: FormListFixture.record(formID: 0x50, entries: [0x13746]))
+        let nord = FormID(0x13746)
+        #expect(try part(0x03).isListedInRaceMenu(race: nord, isFemale: false, raceList: races))
+        #expect(try !part(0x03).isListedInRaceMenu(race: nord, isFemale: true, raceList: races))
+        #expect(try !part(0x01).isListedInRaceMenu(
+            race: FormID(0x1),
+            isFemale: true,
+            raceList: races
+        ))
+        #expect(try !part(0x09).isListedInRaceMenu(race: nord, isFemale: false, raceList: races))
+        #expect(try !part(0x00).isListedInRaceMenu(race: nord, isFemale: false, raceList: races))
+        #expect(try !part(0x01).isListedInRaceMenu(race: nord, isFemale: false, raceList: nil))
+    }
+
     @Test func decodesColorFormAndEyes() throws {
         let color = try ColorForm(record: Fixture.record("CLFM", flags: 0x04, fields: [
             ("CNAM", Fixture.u8(10, 20, 30, 0)), ("FNAM", Fixture.u32(1))

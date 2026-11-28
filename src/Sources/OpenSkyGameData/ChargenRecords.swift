@@ -26,15 +26,13 @@ nonisolated public struct ChargenRecords: Sendable {
         }
     }
 
-    /// The playable parts of `type` a race and sex may wear. A part without a
-    /// race list fits every race.
+    /// The parts of `type` the race menu lists for a race and sex.
     public func parts(_ type: HeadPart.PartType, race: FormID, isFemale: Bool) -> [HeadPart] {
         headParts.filter { part in
-            guard part.partType == type else { return false }
-            let sexFlag: HeadPart.Flags = isFemale ? .female : .male
-            guard part.flags.contains(sexFlag) else { return false }
-            guard let list = part.validRaces else { return true }
-            return formLists[list.rawValue]?.entries.contains(race) ?? false
+            part.partType == type && part.isListedInRaceMenu(
+                race: race, isFemale: isFemale,
+                raceList: part.validRaces.flatMap { formLists[$0.rawValue] }
+            )
         }
     }
 }

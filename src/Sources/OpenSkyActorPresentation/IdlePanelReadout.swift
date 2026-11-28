@@ -58,6 +58,9 @@ nonisolated enum HeadAssemblyReadout {
         switch reason {
         case .missingRecord: "no such head part"
         case .wrongRace: "not allowed for the race"
+        case .wrongSex: "not allowed for the sex"
+        case .notARaceDefault: "not kept as a race default"
+        case .notAnExtraPart: "not an extra part"
         case .noModel: "no model"
         case .cycle: "extra parts loop"
         }

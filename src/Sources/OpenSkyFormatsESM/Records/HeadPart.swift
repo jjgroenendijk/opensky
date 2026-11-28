@@ -45,7 +45,7 @@ nonisolated public struct HeadPart: Equatable, Sendable {
         public static let playable = Flags(rawValue: 0x01)
         public static let male = Flags(rawValue: 0x02)
         public static let female = Flags(rawValue: 0x04)
-        static let isExtraPart = Flags(rawValue: 0x08)
+        public static let isExtraPart = Flags(rawValue: 0x08)
         static let usesSolidTint = Flags(rawValue: 0x10)
     }
 
@@ -108,5 +108,30 @@ nonisolated public struct HeadPart: Equatable, Sendable {
             }
         }
         return paths
+    }
+}
+
+nonisolated extension HeadPart {
+    /// The types a race keeps one default of; misc parts and scars may repeat.
+    public static let singleRaceDefaultTypes: Set<PartType> = [
+        .face, .eyes, .hair, .facialHair, .eyebrows
+    ]
+
+    /// A male actor cannot wear a part with `female`, a female actor one with `male`.
+    public func fits(isFemale: Bool) -> Bool {
+        !flags.contains(isFemale ? .male : .female)
+    }
+
+    /// An `HNAM` entry stays only when it is an extra part that fits this part's sex flags.
+    public func takes(asExtra extra: HeadPart) -> Bool {
+        extra.flags.contains(.isExtraPart)
+            && !(flags.contains(.male) && extra.flags.contains(.female))
+            && !(flags.contains(.female) && extra.flags.contains(.male))
+    }
+
+    /// The race menu lists a playable, non-extra part that fits the sex and names the race.
+    public func isListedInRaceMenu(race: FormID, isFemale: Bool, raceList: FormList?) -> Bool {
+        flags.contains(.playable) && !flags.contains(.isExtraPart) && fits(isFemale: isFemale)
+            && raceList?.entries.contains(race) == true
     }
 }
