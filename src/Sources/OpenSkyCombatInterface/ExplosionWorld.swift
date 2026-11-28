@@ -124,6 +124,13 @@ nonisolated public struct ExplosionObjectPlacement: Equatable, Sendable {
         let unit = simd_normalize(direction)
         return SIMD3(-asin(max(-1, min(1, unit.z))), 0, atan2(unit.x, unit.y))
     }
+
+    /// The unit direction `rotation(facing:)` turns toward.
+    public static func direction(of rotation: SIMD3<Float>) -> SIMD3<Float> {
+        SIMD3(
+            sin(rotation.z) * cos(rotation.x), cos(rotation.z) * cos(rotation.x), -sin(rotation.x)
+        )
+    }
 }
 
 /// One detonation, kept for the readout.

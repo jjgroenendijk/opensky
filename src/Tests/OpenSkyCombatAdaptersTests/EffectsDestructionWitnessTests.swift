@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
@@ -49,6 +50,39 @@ struct EffectsDestructionWitnessTests {
     @Test func anUnknownPlacedObjectIsNotMade() {
         let placement = ExplosionObjectPlacement(base: Self.barrel, position: .zero)
         #expect(!adapter.placeExplosionObject(placement))
+    }
+
+    /// A `PROJ` placed object flies from the blast along the placement's facing, with
+    /// the explosion's base as its shooter.
+    @Test func aProjectilePlacedObjectIsLaunched() throws {
+        var data = Data()
+        data.appendUInt16(0)
+        data.appendUInt16(0x01)
+        data.appendUInt32(Float(0).bitPattern)
+        data.appendUInt32(Float(3000).bitPattern)
+        data.appendUInt32(Float(4000).bitPattern)
+        data.append(Data(count: 0x50 - data.count))
+        let file = try ESMFixture.plugin(records: [ESMFixture.record(
+            "PROJ", formID: 0x0700, data: ESMFixture.field("DATA", data)
+        )])
+        host.fakeCombat.items = ItemDefinitionStore(file: file)
+        host.fakeEffects.recordsValue = EffectRecordStore(plugins: [("base.esm", file)])
+        let archery = FakeArcheryRuntimePort()
+        host.fakeCombat.archery = archery
+        let base = ReferenceKey.plugin(name: "base.esm", objectID: 0x0700)
+        let placement = ExplosionObjectPlacement(
+            base: base, position: SIMD3(1, 2, 3),
+            rotation: ExplosionObjectPlacement.rotation(facing: SIMD3(1, 0, 0))
+        )
+
+        #expect(!adapter.placeExplosionObject(placement))
+
+        let shot = try #require(archery.projectiles.fireCalls.first)
+        #expect(shot.shooter.key == base)
+        #expect(shot.shooter.origin == SIMD3(1, 2, 3))
+        #expect(simd_distance(shot.shooter.aim, SIMD3(1, 0, 0)) < 0.0001)
+        #expect(shot.shot.profile.speed == 3000)
+        #expect(shot.shot.payload.arrow?.spendsAmmunition == false)
     }
 
     @Test func aBlastOnAnActorWithoutASpecDoesNothing() {
