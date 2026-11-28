@@ -66,6 +66,7 @@ version 4, default 1), and a value. Property flags: bit 0 edited, bit 1 removed.
 reference the game drops a property whose flags are exactly 2. It keeps a property with 3,
 which 7 vanilla properties have, all in value 1 scripts. A base record keeps every property.
 Array types 11 to 15 need `VMAD` version 5.
+OpenSky drops a property with flags exactly 2 on a base record too; vanilla has none.
 
 | Type | Value | Data |
 | ---: | --- | --- |

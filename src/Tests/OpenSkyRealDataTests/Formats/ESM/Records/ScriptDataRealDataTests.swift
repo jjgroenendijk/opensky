@@ -281,7 +281,7 @@ private struct PexBackingProbe {
     mutating func inspect(_ scripts: [AttachedScript]) {
         for script in scripts where !script.isRemoved {
             for property in script.properties
-                where !property.flags.contains(.removed)
+                where !property.isDropped
             {
                 inspect(property: property.name, on: script.name)
             }

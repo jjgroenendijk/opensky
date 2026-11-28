@@ -69,6 +69,12 @@ nonisolated public struct ScriptProperty: Equatable, Sendable {
         public static let removed = Flags(rawValue: 0x02)
     }
 
+    /// The game drops a property whose flags are exactly "removed"; "edited and removed"
+    /// still binds.
+    public var isDropped: Bool {
+        flags == .removed
+    }
+
     public let name: String
     let type: UInt8
     public let flags: Flags

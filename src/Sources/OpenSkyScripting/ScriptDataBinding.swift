@@ -157,7 +157,7 @@ private struct ScriptBindingBuilder {
         chain: [PexObject],
         runtime: PapyrusRuntime
     ) {
-        guard !property.flags.contains(.removed) else {
+        guard !property.isDropped else {
             skip(.removedProperty, property: property.name)
             return
         }
