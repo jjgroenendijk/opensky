@@ -234,6 +234,46 @@ struct DynamicBodySolverTests {
         #expect(bodies[0].isSleeping)
     }
 
+    /// A board's top and its front edge can sit in different shapes. A body resting in
+    /// the skin of the top is not behind the far edge face, so it is not pushed off.
+    @Test
+    func aBodyRestingOnABoardIsNotPushedOutOfItsFarEdge() {
+        let top = StaticCollisionShape(
+            reference: FormID(2),
+            transform: matrix_identity_float4x4,
+            geometry: .triangleSoup(
+                vertices: [
+                    SIMD3(-200, -200, 108), SIMD3(40, -200, 108),
+                    SIMD3(40, 200, 108), SIMD3(-200, 200, 108)
+                ],
+                indices: [0, 1, 2, 0, 2, 3]
+            ),
+            bounds: ModelBounds(min: SIMD3(-200, -200, 108), max: SIMD3(40, 200, 108))
+        )
+        let edge = StaticCollisionShape(
+            reference: FormID(2),
+            transform: matrix_identity_float4x4,
+            geometry: .triangleSoup(
+                vertices: [
+                    SIMD3(40, -200, 92), SIMD3(40, 200, 92),
+                    SIMD3(40, 200, 108), SIMD3(40, -200, 108)
+                ],
+                indices: [0, 1, 2, 0, 2, 3]
+            ),
+            bounds: ModelBounds(min: SIMD3(40, -200, 92), max: SIMD3(40, 200, 108))
+        )
+        let world = DynamicStepWorld(
+            staticCandidates: DynamicBodyScene.query([DynamicBodyScene.floor(), edge, top])
+        )
+        // The bottom starts in the skin of the top face, its near corners 5 units behind the edge.
+        var bodies = [DynamicBodyScene.cube(key: .generated(1), center: SIMD3(25, 0, 118.2))]
+
+        DynamicBodyScene.run(bodies: &bodies, world: world, steps: 600)
+
+        #expect(abs(bodies[0].position.x - 25) < 1, "the edge face pushed the body sideways")
+        #expect(bodies[0].position.z > 108, "the body left the board")
+    }
+
     /// Six by six boxes dropped from staggered heights onto a floor, run long
     /// enough to settle and then some.
     private static func runStressScene() -> [DynamicBody] {
