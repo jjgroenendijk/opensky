@@ -26,7 +26,7 @@ struct PerceptionRealDataTests {
     /// Fixed steps spent standing at each stride, which is what turns an
     /// approach into a sequence of states rather than one jump.
     private static let stepsPerStride = 20
-    /// The detection settings read from GMSTs, which the report lists first.
+    /// The detection settings `Skyrim.esm` sets, which the report lists first.
     private static let loadOrderSettingCount = 24
 
     // MARK: - Provenance
