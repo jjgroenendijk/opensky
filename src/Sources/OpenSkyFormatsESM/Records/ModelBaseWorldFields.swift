@@ -63,6 +63,7 @@ nonisolated struct ModelBaseWorldFields {
     var interactionKeyword: FormID?
     var workbench: Workbench?
     var voiceType: FormID?
+    var containerFlags: UInt8?
     private var ingredient: FormID?
     private var harvestSound: FormID?
     private var seasonalChance: [UInt8]?
@@ -93,6 +94,9 @@ nonisolated struct ModelBaseWorldFields {
             )
         case ("VNAM", "TACT"):
             voiceType = try InventoryItemFields.optionalFormID(field)
+        case ("DATA", "CONT"):
+            guard !field.data.isEmpty else { return false }
+            containerFlags = try reader.readUInt8()
         case ("PFIG", "FLOR"), ("PFIG", "TREE"):
             ingredient = try Self.link(field)
             hasProduce = true

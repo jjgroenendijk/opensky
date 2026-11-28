@@ -119,6 +119,18 @@ public final class WorldItemRuntime {
         return crime?.verdict(on: entry.key, item: interaction.base).isTheft ?? false
     }
 
+    /// The NPC that owns a show-owner container, by its base's key. A faction owner gives nil.
+    public func shownOwner(of interaction: PlacedInteraction) -> ReferenceKey? {
+        guard
+            interaction.action == .search,
+            inventory.baselines.items.container(interaction.base)?.flags
+                .contains(.showOwner) == true,
+            let entry = references?.referenceEntry(formID: interaction.reference),
+            case let .actor(owner)? = crime?.verdict(on: entry.key).owner
+        else { return nil }
+        return owner
+    }
+
     /// Whether the door or other openable behind `interaction` stands open now.
     public func isOpen(_ interaction: PlacedInteraction) -> Bool {
         guard let entry = references?.referenceEntry(formID: interaction.reference) else {

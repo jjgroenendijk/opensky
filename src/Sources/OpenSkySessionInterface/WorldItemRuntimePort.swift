@@ -1,3 +1,4 @@
+public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface
 public import OpenSkyWorldInterface
 
@@ -6,6 +7,8 @@ public protocol WorldItemRuntimePort: AnyObject, Sendable {
     associatedtype InventoryRuntime: InventoryRuntimePort
     var inventory: InventoryRuntime { get }
     func isTheft(_ interaction: PlacedInteraction) -> Bool
+    /// The NPC base a show-owner container (`CONT` flag 0x04) names in its prompt.
+    func shownOwner(of interaction: PlacedInteraction) -> ReferenceKey?
     var player: InventoryHolder { get }
     var dropDistance: Float { get }
     var dropTurn: Float { get }

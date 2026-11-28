@@ -34,7 +34,7 @@ nonisolated public struct Container: Sendable {
         /// Play the open/close sounds even though the model has an animation.
         static let allowSoundsWhenAnimation = Flags(rawValue: 0x01)
         public static let respawns = Flags(rawValue: 0x02)
-        static let showOwner = Flags(rawValue: 0x04)
+        public static let showOwner = Flags(rawValue: 0x04)
     }
 
     /// The shared MSTT/TREE/FURN/ACTI/CONT/DOOR decode — name, model, sounds.

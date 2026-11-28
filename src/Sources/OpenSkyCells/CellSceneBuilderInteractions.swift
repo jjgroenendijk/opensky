@@ -64,7 +64,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
                     ?? name ?? base.editorID ?? base.formID.description,
                 action: action,
                 actionLabel: override ?? furnitureLabel,
-                sounds: base.sounds,
+                sounds: playsOwnSounds(base) ? base.sounds : nil,
                 voiceType: base.voiceType,
                 station: base.workbench.map {
                     CraftingStation(workbench: $0, keywords: base.keywords.keywords)
@@ -85,6 +85,17 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
             interactions[ref.formID] = interaction
         }
         return interactions
+    }
+
+    /// A container whose mesh opens with a sequence plays its `SNAM` and `QNAM` only
+    /// with `DATA` flag 0x01; any other base always plays them.
+    nonisolated func playsOwnSounds(_ base: ModelBase) -> Bool {
+        guard
+            base.recordType == "CONT", base.sounds != nil,
+            (base.containerFlags ?? 0) & 0x01 == 0,
+            let path = base.modelPath
+        else { return true }
+        return owner.objectBuilder.animated.sequenceDoorRig(modelPath: path) == nil
     }
 
     nonisolated private func interactionAction(

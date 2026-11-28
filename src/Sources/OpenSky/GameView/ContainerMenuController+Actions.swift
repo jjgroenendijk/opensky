@@ -24,6 +24,7 @@ extension ContainerMenuController {
         guard let holder = game.inventory.containerTrade.containerHolder(for: interaction)
         else { return false }
         target(holder, name: interaction.name)
+        containerInteraction = interaction
         return true
     }
 

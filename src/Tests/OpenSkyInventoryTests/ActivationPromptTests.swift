@@ -74,4 +74,16 @@ struct ActivationPromptTests {
         #expect(owned.actionLabel == "Sleep")
         #expect(owned.name == "Thing (Owned)")
     }
+
+    @Test func aShowOwnerContainerNamesItsOwner() {
+        let context = ActivationPromptContext(isTheft: true, ownerName: "Brenuin")
+        let urn = ActivationPrompt.labelled(interaction(.search), context: context, texts: .vanilla)
+        #expect(urn.name == "Brenuin's Thing")
+        let plain = ActivationPrompt.labelled(
+            interaction(.search),
+            context: .init(),
+            texts: .vanilla
+        )
+        #expect(plain.name == "Thing")
+    }
 }

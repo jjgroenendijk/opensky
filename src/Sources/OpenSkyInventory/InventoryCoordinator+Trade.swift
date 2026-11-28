@@ -27,6 +27,12 @@ extension InventoryCoordinator.ContainerTrade {
         )
     }
 
+    /// Plays the container's `QNAM` close sound where it stands, when its menu closes.
+    public func menuClosed(on interaction: PlacedInteraction) {
+        guard interaction.action == .search, let sound = interaction.sounds?.close else { return }
+        coordinator.world.playItemSound(sound, at: interaction.position)
+    }
+
     /// Moves `count` of `item` in the direction `transfer` names. A new session per
     /// call, so a merchant nominated again mid-menu leaves nothing stale.
     /// `acceptingLess` lets a sale go through for the merchant's last gold.

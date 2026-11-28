@@ -61,6 +61,8 @@ public protocol InventoryWorld: AnyObject {
     func playItemSound(_ sound: FormID, at position: SIMD3<Float>)
     /// Whether `base` is a `BOOK`, which the crosshair offers to read.
     func isBook(_ base: FormID) -> Bool
+    /// The NPC a show-owner container (`CONT` flag 0x04) names in its prompt, or nil.
+    func shownOwner(of interaction: PlacedInteraction) -> String?
     /// Bases of the items a running quest holds in a Quest Object alias.
     func questItemBases() -> Set<FormID>
     /// True during a real jail stay, which hides the player's quest items.
@@ -120,6 +122,10 @@ extension InventoryWorld {
 
     public func isBook(_: FormID) -> Bool {
         false
+    }
+
+    public func shownOwner(of _: PlacedInteraction) -> String? {
+        nil
     }
 
     public func questItemBases() -> Set<FormID> {

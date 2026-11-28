@@ -59,6 +59,8 @@ final class ContainerMenuController {
     var pickpocketTarget: ReferenceKey?
     /// The follower whose own items are open, which keeps its outfit and carry weight.
     var teammateTarget: ReferenceKey?
+    /// The placed container the menu shows, whose close sound plays when it closes.
+    var containerInteraction: PlacedInteraction?
     /// Whether a take from the open pockets succeeded, so "Pockets Picked" counts once.
     var pickedOpenPockets = false
     /// The count slider a stack of more than five opens before it moves.
@@ -121,6 +123,9 @@ final class ContainerMenuController {
         movieSubMenuOpen = false
         game.menuMode.dismiss(activeIdentifier)
         movie.stop()
+        if let containerInteraction {
+            game.inventory.containerTrade.menuClosed(on: containerInteraction)
+        }
     }
 
     /// An open menu closes and reopens, so the stack identifier matches.
@@ -142,6 +147,7 @@ final class ContainerMenuController {
         merchant: ReferenceKey? = nil
     ) {
         container = holder
+        containerInteraction = nil
         pickpocketTarget = nil
         teammateTarget = nil
         pickedOpenPockets = false

@@ -18,6 +18,7 @@ nonisolated public final class FakeInventoryContainerTradePort: InventoryContain
     public var transferCalls: [ContainerTransferRequest] = []
     public var transferError: (any Error)?
     public var transferResult: TradeOutcome?
+    public var menuClosedCalls: [PlacedInteraction] = []
 
     public init() {}
 }
@@ -62,5 +63,9 @@ nonisolated extension FakeInventoryContainerTradePort {
             preconditionFailure("FakeInventoryContainerTradePort.transfer has no result")
         }
         return transferResult
+    }
+
+    public func menuClosed(on interaction: PlacedInteraction) {
+        menuClosedCalls.append(interaction)
     }
 }

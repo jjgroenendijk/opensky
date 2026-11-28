@@ -20,7 +20,8 @@ extension InventoryCoordinator.CraftingBench {
             isBook: coordinator.world.isBook(interaction.base),
             isTheft: coordinator.runtime?.isTheft(interaction) ?? false,
             isPlayerSneaking: coordinator.world.isPlayerSneaking,
-            isOpen: coordinator.runtime?.isOpen(interaction) ?? false
+            isOpen: coordinator.runtime?.isOpen(interaction) ?? false,
+            ownerName: coordinator.world.shownOwner(of: interaction)
         )
         let verb = ActivationPrompt.labelled(
             interaction,

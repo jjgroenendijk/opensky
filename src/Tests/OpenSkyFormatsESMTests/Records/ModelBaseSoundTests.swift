@@ -46,6 +46,18 @@ extension RecordDecoderTests {
         #expect(sounds.loop == nil)
     }
 
+    @Test func aContainerKeepsItsDataFlags() throws {
+        let fields = ESMFixture.field("DATA", Data([0x05, 0, 0, 0, 0]))
+        let base = try ModelBase(record: record(ESMFixture.record(
+            "CONT", formID: 0x31, data: fields
+        )))
+        #expect(base.containerFlags == 0x05)
+        let door = try ModelBase(record: record(ESMFixture.record(
+            "DOOR", formID: 0x32, data: ESMFixture.field("DATA", Data([0x05]))
+        )))
+        #expect(door.containerFlags == nil)
+    }
+
     @Test func ignoresDoorSoundFieldsOnOtherTypes() throws {
         // ANAM/BNAM on CONT are different (non-sound) authoring fields and
         // must not contribute to ModelBase.sounds.

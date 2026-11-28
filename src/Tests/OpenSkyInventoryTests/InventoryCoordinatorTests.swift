@@ -105,6 +105,24 @@ struct InventoryCoordinatorTests {
             .noContainerText)
     }
 
+    @Test func closingAContainerMenuPlaysItsCloseSound() throws {
+        let harness = try Self.harness()
+        let sounds = ModelBase.Sounds(activation: FormID(0x98), close: FormID(0x99))
+        let chest = PlacedInteraction(
+            reference: FormID(0x10), base: FormID(0x20), position: .zero,
+            name: "Chest", action: .search, actionLabel: "Search", sounds: sounds
+        )
+        harness.coordinator.containerTrade.menuClosed(on: chest)
+        let door = PlacedInteraction(
+            reference: FormID(0x11), base: FormID(0x21), position: .zero,
+            name: "Door", action: .open, actionLabel: "Open", sounds: sounds
+        )
+        harness.coordinator.containerTrade.menuClosed(on: door)
+        #expect(harness.world.itemSounds == [FormID(0x99)])
+        #expect(harness.coordinator.runtime?.shownOwner(of: chest) == nil)
+        #expect(harness.coordinator.runtime?.shownOwner(of: door) == nil)
+    }
+
     @Test func aDropNeedsAPlacementFromTheWorld() throws {
         let harness = try Self.harness()
         harness.world.crosshairInteraction = Self.looseItem

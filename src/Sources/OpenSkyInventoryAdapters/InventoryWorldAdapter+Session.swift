@@ -56,6 +56,16 @@ final class InventoryInteractions {
         game.menuScreens.book.isBook(base)
     }
 
+    /// Only an NPC owner is named; the owner comes from the theft rules.
+    func shownOwner(of interaction: PlacedInteraction) -> String? {
+        guard
+            let owner = hosts.inventory.runtime?.shownOwner(of: interaction),
+            let base = hosts.worldRecords?.factionStore?
+                .localFormID(of: owner, inPlugin: FormIDResolver.loadOrderSpaceName)
+        else { return nil }
+        return hosts.actorWorld.displayName(of: owner, base: base)
+    }
+
     func registerInventoryWorldItems(stage: SessionStage) {
         let streamer = stage.streamer
         streamer.events.onInteraction.register(.worldItems) { [weak self] event in
