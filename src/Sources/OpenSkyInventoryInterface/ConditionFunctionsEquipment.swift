@@ -17,18 +17,18 @@ nonisolated enum ConditionFunctionsEquipment {
             let source = call.parameter1?.asInt32 ?? 0
             return equipment(call) { Float($0.itemType(source: source)) }
         })
-        // OpenSky keeps no record of the item an equip replaced, and its bound-weapon
-        // effect summons no weapon, so both answer 0.
-        for (index, name) in [
-            (UInt16(664), "GetReplacedItemType"),
-            (706, "HasBoundWeaponEquipped")
-        ] {
-            registry.register(ConditionFunction(
-                index: index, name: name, parameter1: .integer
-            ) { call in
-                equipment(call) { _ in 0 }
-            })
-        }
+        // OpenSky keeps no record of the item an equip replaced, so this answers 0.
+        registry.register(ConditionFunction(
+            index: 664, name: "GetReplacedItemType", parameter1: .integer
+        ) { call in
+            equipment(call) { _ in 0 }
+        })
+        registry.register(ConditionFunction(
+            index: 706, name: "HasBoundWeaponEquipped", parameter1: .integer
+        ) { call in
+            let hand = call.parameter1?.asInt32 ?? 0
+            return equipment(call) { ConditionFunctions.isTrue($0.holdsBoundWeapon(hand: hand)) }
+        })
         registry.register(ConditionFunction(index: 108, name: "GetWeaponAnimType") { call in
             equipment(call) { Float($0.rightWeapon?.animationType?.rawValue ?? 0) }
         })

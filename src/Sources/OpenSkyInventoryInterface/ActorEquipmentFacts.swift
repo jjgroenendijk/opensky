@@ -11,6 +11,8 @@ nonisolated public struct EquippedWeaponFacts: Equatable, Sendable {
     public var animationType: Weapon.AnimationType?
     /// The DNAM skill as an actor-value index, nil when the record names none.
     public var skill: Int32?
+    /// The WEAP flags-2 bound weapon bit.
+    public var isBound = false
 
     public init(item: FormID, animationType: Weapon.AnimationType?, skill: Int32?) {
         self.item = item
@@ -66,6 +68,15 @@ nonisolated public struct ActorEquipmentFacts: Equatable, Sendable {
         case 0: leftHandType
         case 1: rightHandType
         default: 0
+        }
+    }
+
+    /// `HasBoundWeaponEquipped`: parameter 0 asks about the left hand, 1 the right.
+    func holdsBoundWeapon(hand: Int32) -> Bool {
+        switch hand {
+        case 0: leftWeapon?.isBound == true
+        case 1: rightWeapon?.isBound == true
+        default: false
         }
     }
 

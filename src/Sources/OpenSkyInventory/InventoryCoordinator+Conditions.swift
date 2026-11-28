@@ -22,9 +22,11 @@ extension InventoryCoordinator.ItemConditions {
                 return nil
             }
             let record = items.weapon(item)
-            return EquippedWeaponFacts(
+            var facts = EquippedWeaponFacts(
                 item: item, animationType: record?.animationType, skill: record?.skill
             )
+            facts.isBound = record?.moreFlags.contains(.boundWeapon) == true
+            return facts
         }
         let equipped = equipment.equipped(on: holder).map { item in
             let definition = items.definition(item)

@@ -5,6 +5,7 @@
 // slots, is a typed failure. See docs/engine/inventory-state.md.
 
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
@@ -93,22 +94,31 @@ public struct EquipmentRuntime: EquipmentAccess {
         inventory.inventory(of: holder).leftHand
     }
 
-    /// Unequips `item` on `holder`. Unequipping something that is not equipped
-    /// changes nothing and is not an error: the caller asked for a state, and
-    /// that state already holds.
+    /// Unequips `item` on `holder`; unequipping what is not worn is not an error. A bound
+    /// weapon that is put away also leaves the inventory, one of it.
     ///
     /// - Returns: true when the stored state changed.
     @discardableResult
     public func unequip(_ item: FormID, on holder: InventoryHolder) -> Bool {
-        inventory.unequip(item, on: holder)
+        let changed = inventory.unequip(item, on: holder)
+        if changed, isBound(item) {
+            _ = attempt { try inventory.remove(item, count: 1, from: holder) }
+        }
+        return changed
     }
 
-    /// Unequips everything `holder` wears.
+    /// Unequips everything `holder` wears except its bound weapons, which the game's bulk
+    /// unequip leaves alone.
     ///
     /// - Returns: true when the stored state changed.
     @discardableResult
     public func unequipAll(on holder: InventoryHolder) -> Bool {
-        inventory.setEquipped([], on: holder)
+        inventory.setEquipped(inventory.inventory(of: holder).equipped.filter(isBound), on: holder)
+    }
+
+    /// The `WEAP` flags-2 bound weapon bit.
+    func isBound(_ item: FormID) -> Bool {
+        catalog.item(item)?.weaponFlags.contains(.boundWeapon) == true
     }
 
     public init(inventory: InventoryRuntime, catalog: EquipmentCatalog) {
