@@ -21,6 +21,10 @@ nonisolated public struct QuestAliasNaming: Sendable {
 
     private let name: @Sendable (FormID, UInt32) -> String?
     package let isFemale: @Sendable (FormID, UInt32) -> Bool?
+    /// The `SHRT` short name of what fills one alias, for `<Alias.ShortName=...>`.
+    public var shortName: @Sendable (FormID, UInt32) -> String? = { _, _ in nil }
+    /// The race name of what fills one alias, for `<Alias.Race=...>`.
+    public var raceName: @Sendable (FormID, UInt32) -> String? = { _, _ in nil }
     /// `<Alias=Player>` works in a quest with no `Player` alias.
     public var player: AliasFill?
     public var pronouns = GameSettingTexts<PronounText>.vanilla
@@ -45,18 +49,23 @@ nonisolated public struct QuestAliasNaming: Sendable {
     }
 }
 
-/// What fills one alias: the name, and the sex the pronoun tags need.
+/// What fills one alias: the name, and the sex and race the subtags need.
 nonisolated public struct AliasFill: Equatable, Sendable {
     public var name: String
     public var isFemale: Bool?
+    /// Empty or nil gives the full name.
+    public var shortName: String?
+    public var race: String?
 
-    public init(name: String, isFemale: Bool?) {
+    public init(name: String, isFemale: Bool?, shortName: String? = nil, race: String? = nil) {
         self.name = name
         self.isFemale = isFemale
+        self.shortName = shortName
+        self.race = race
     }
 }
 
-/// The words of the `<Alias.Pronoun...>` tags.
+/// The words of the `<Alias.Pronoun...>` and `<Alias.Gender=...>` tags.
 nonisolated public enum PronounText: String, GameSettingTextKey {
     case male = "sPronounMale", female = "sPronounFemale"
     case objectMale = "sPronounObjMale", objectFemale = "sPronounObjFemale"
@@ -65,6 +74,7 @@ nonisolated public enum PronounText: String, GameSettingTextKey {
     case possessiveObjectFemale = "sPronounPosObjFemale"
     case reflexiveMale = "sPronounRefMale", reflexiveFemale = "sPronounRefFemale"
     case intensiveMale = "sPronounIntMale", intensiveFemale = "sPronounIntFemale"
+    case genderMale = "sGenderMale", genderFemale = "sGenderFemale"
 
     public var fallback: String {
         switch self {
@@ -76,6 +86,8 @@ nonisolated public enum PronounText: String, GameSettingTextKey {
         case .possessiveFemale: "hers"
         case .reflexiveMale, .intensiveMale: "himself"
         case .reflexiveFemale, .intensiveFemale: "herself"
+        case .genderMale: "male"
+        case .genderFemale: "female"
         }
     }
 
@@ -88,6 +100,7 @@ nonisolated public enum PronounText: String, GameSettingTextKey {
         case "pronounposobj": (.possessiveObjectMale, .possessiveObjectFemale)
         case "pronounref": (.reflexiveMale, .reflexiveFemale)
         case "pronounint": (.intensiveMale, .intensiveFemale)
+        case "gender": (.genderMale, .genderFemale)
         default: nil
         }
     }
