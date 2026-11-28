@@ -30,6 +30,16 @@ extension ActorWorldAdapter {
         self.init(game: game)
         guard let stage else { return }
         registerActorValues(stage: stage)
+        let gameSession = stage.gameSession
+        gameSession.worldTick.register(.farAwayModels) { [weak self, weak gameSession] _ in
+            self?.advanceFarAwayModels(camera: gameSession?.freeFlyCamera.position)
+        }
+    }
+
+    /// Without a camera, as before the session draws, nothing switches.
+    func advanceFarAwayModels(camera: SIMD3<Float>?) {
+        guard let camera else { return }
+        farAwayModels.advance(camera: camera, actors: combatActors())
     }
 
     private func registerActorValues(stage: SessionStage) {

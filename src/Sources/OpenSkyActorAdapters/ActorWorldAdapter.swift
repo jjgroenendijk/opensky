@@ -48,6 +48,7 @@ public final class ActorWorldAdapter {
     public let game: any ActorWorldHost
     let names: ActorDisplayNames
     let breathStep: ActorBreathStep
+    let farAwayModels: ActorFarAwayModelStep
     /// `combatActors()` and what it was built from. A death, a move, or a residency
     /// change advances one of the revisions, so the next read builds it again.
     var actorList: (key: ActorListKey, actors: [CombatActorObservation])?
@@ -56,6 +57,7 @@ public final class ActorWorldAdapter {
         self.game = game
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
+        farAwayModels = ActorFarAwayModelStep(game: game)
     }
 
     // MARK: - Resident actors
