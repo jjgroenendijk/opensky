@@ -44,10 +44,14 @@ Values from `openskycli gmst list fsneak` on the local install:
 | `fPlayerDetectionSneakBase` | 10 | Base of the player's sneaker skill |
 | `fPlayerDetectionSneakMult` | 0.4 | Skill weight of the player's sneaker skill |
 | `fSneakFlyingDistanceMult` | 3 | Range multiplier of a flying observer |
+| `fSneakAmbushTargetMod` | 2.5 | Noticer skill weight of an ambush observer for its target |
+| `fSneakAmbushNonTargetMod` | 0 | The same weight for any other target |
 
 The values are from `openskycli gmst list` on the local install. `Skyrim.esm` does not set
-`fSneakLightMoveMult`, `fSneakLightRunMult`, or `fSneakCombatMod`, so the engine's own default
-applies. A plugin that sets one wins.
+`fSneakLightMoveMult`, `fSneakLightRunMult`, `fSneakCombatMod`, `fSneakAmbushTargetMod`,
+`iSoundLevelNormal`, `iSoundLevelLoud`, or `iSoundLevelVeryLoud`, so the engine's own default
+applies. A plugin that sets one wins. `openskycli gmst detection` prints each value with its
+source: a plugin name, or `CK wiki default` for an engine default.
 
 ## OpenSky's own constants
 

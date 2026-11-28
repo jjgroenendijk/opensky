@@ -288,7 +288,9 @@ The two instances are joined only by names:
   engine.
 - A read by name the parent does not declare is answered by the first running child that does,
   such as `bIsSynced` or `IsAttackReady`. An event the parent does not declare is queued when a
-  built child declares it, and passes down by name.
+  referenced file declares it, and passes down by name. The file counts whether its graph has run
+  yet or not: `crossbowAttackStart` is declared only in `1hm_behavior.hkx`, and it is a known
+  event before the player first draws a weapon.
 - The child's synchronized mark and paired clips are the parent's too, so `state paired` and the
   partner's move see a kill move that plays in `1hm_behavior.hkx`.
 - Events pass both ways, once in each direction. The parent's active set is raised on the child
