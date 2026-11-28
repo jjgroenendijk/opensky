@@ -104,6 +104,16 @@ nonisolated public struct Weapon: Sendable {
     public internal(set) var blockBashImpactDataSet: FormID?
     /// The fields no game system reads yet: sounds, scope, first-person model.
     public internal(set) var details: WeaponDetails
+
+    /// The nodes a shooter with no AI process, such as a trap, launches this weapon's
+    /// projectile from, in the order it looks for them (docs/formats/item-records.md).
+    public var launchNodeNames: [String] {
+        if flags.contains(.embeddedWeapon), let node = details.embeddedWeaponNode, !node.isEmpty {
+            return [node, "##ProjectileNode"]
+        }
+        return ["ProjectileNode", "##ProjectileNode"]
+    }
+
     public let skipped: FieldTally
 
     public init(record: ESMRecord, localized: Bool) throws {

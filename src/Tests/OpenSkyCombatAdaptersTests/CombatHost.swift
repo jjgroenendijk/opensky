@@ -59,6 +59,7 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
     let fakeScripts = FakeScriptPort()
     let fakeStoryWorld = FakeStoryWorldPort()
     let fakeStreamer = FakeCellStreamerPort()
+    let fakeObjectAnimationWorld = FakeObjectAnimationWorldPort()
     let fakeTitleMenu = FakeTitleMenuPort()
     let fakeWorldState = FakeWorldStateStorePort()
     var combatRecords: (any CombatRecordsPort)?
@@ -233,6 +234,10 @@ final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGe
 
     var streamer: any CellStreamerPort {
         fakeStreamer
+    }
+
+    var objectAnimationWorld: any ObjectAnimationWorldPort {
+        fakeObjectAnimationWorld
     }
 
     var titleMenu: any TitleMenuPort {
