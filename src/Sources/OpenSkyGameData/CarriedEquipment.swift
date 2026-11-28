@@ -33,13 +33,18 @@ nonisolated public struct WeaponPreference: Equatable, Sendable {
     /// A ranged weapon's speed counts at this share of a melee weapon's.
     static let rangedSpeedFactor: Float = 0.2
 
+    /// `fCombatBoundWeaponDPSBonus`, which the masters leave at the program's value: an NPC
+    /// always picks a bound weapon it carries.
+    static let boundWeaponBonus: Float = 100_000
+
     func score(_ item: EquippableItem) -> Float {
         let base = item.rating * item.speed
-        return switch item.animationType {
+        let weighted = switch item.animationType {
         case .bow, .crossbow: base * Self.rangedSpeedFactor * ranged
         case .staff: base * staff
         default: base * melee
         }
+        return item.weaponFlags.contains(.boundWeapon) ? weighted + Self.boundWeaponBonus : weighted
     }
 }
 

@@ -51,6 +51,15 @@ struct ConditionEquipmentFunctionTests {
         #expect(try Self.outcome(597, equals: 0, facts: Self.armed, parameter1: 2) == .true)
     }
 
+    @Test func aBoundWeaponIsFoundInTheHandItHolds() throws {
+        var bound = Self.armed
+        bound.rightWeapon?.isBound = true
+        #expect(try Self.outcome(706, equals: 1, facts: bound, parameter1: 1) == .true)
+        #expect(try Self.outcome(706, equals: 0, facts: bound, parameter1: 0) == .true)
+        #expect(try Self.outcome(706, equals: 0, facts: Self.armed, parameter1: 1) == .true)
+        #expect(try Self.outcome(706, equals: 0, facts: bound, parameter1: 4) == .true)
+    }
+
     @Test func rightWeaponGivesAnimationTypeAndSkill() throws {
         #expect(try Self.outcome(108, equals: 1, facts: Self.armed) == .true)
         #expect(try Self.outcome(109, equals: 1, facts: Self.armed, parameter1: 6) == .true)

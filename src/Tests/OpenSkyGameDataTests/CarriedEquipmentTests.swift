@@ -72,6 +72,26 @@ struct CarriedEquipmentTests {
             == [FormID(0x51)])
     }
 
+    /// `fCombatBoundWeaponDPSBonus` puts a weak bound weapon ahead of a strong sword, but
+    /// flag `0x40` still scores it 0 first.
+    @Test func anNPCPrefersABoundWeaponItCarries() {
+        var bound = Self.weapon(.bothHands, .twoHandSword, damage: 1)
+        bound.weaponFlags = [.boundWeapon]
+        var ceremonialBound = bound
+        ceremonialBound.weaponFlags = [.boundWeapon, .notUsedInNormalCombat]
+        var items = Self.catalog.items
+        items[0x52] = bound
+        items[0x53] = ceremonialBound
+        let catalog = EquipmentCatalog(items: items)
+        let warrior = WeaponPreference(melee: 1, ranged: 0.3, staff: 1)
+        #expect(catalog.carriedPicks(
+            worn: [], carried: [Self.sword, FormID(0x52)], preference: warrior
+        ) == [FormID(0x52)])
+        #expect(catalog.carriedPicks(
+            worn: [], carried: [Self.sword, FormID(0x53)], preference: warrior
+        ) == [Self.sword])
+    }
+
     @Test func aBowIsHeldWithItsBestArrows() {
         let picks = Self.catalog.carriedPicks(
             worn: [], carried: [Self.bolt, Self.ironArrow, Self.bow, Self.steelArrow]

@@ -155,8 +155,9 @@ These read what a native or the dialogue stored in the actor's
 
 - `GetEquippedItemType` (597) uses the casting-source codes of the Creation Kit page: 0
   nothing, 1 to 8 the weapon types, 9 spell, 10 shield, 11 torch, 12 crossbow.
-- `GetReplacedItemType` (664) and `HasBoundWeaponEquipped` (706) are 0. OpenSky keeps no
-  replaced item and has no bound weapons yet.
+- `GetReplacedItemType` (664) is 0. OpenSky keeps no replaced item.
+- `HasBoundWeaponEquipped` (706) is 1 when the hand named by parameter 1, 0 left or 1 right,
+  holds a weapon with the `WEAP` flags-2 bound weapon bit `0x2000`.
 - `GetWeaponAnimType` (108) and `IsWeaponSkillType` (109) read the right-hand weapon's
   `DNAM`.
 - `GetClothingValue` (41) adds the value of every worn apparel item.
