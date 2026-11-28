@@ -14,8 +14,9 @@ public import OpenSkyWorldState
 public protocol LockWorld: AnyObject, SkillUseReporting {
     /// The player's current Lockpicking skill.
     var lockpickingSkill: Float { get }
-    /// The player's character level, which raises a leveled lock.
-    var playerLevel: Int { get }
+    /// The encounter level at `lock`, which raises a leveled lock: its encounter zone's
+    /// level, or the player's level outside a zone.
+    func encounterLevel(of lock: ReferenceKey) -> Int
     /// What the player's perks make of `value` at `entryPoint`, with `lock` bound as the
     /// locked reference and `level` answering its `GetLockLevel`.
     func perkValue(
@@ -246,7 +247,9 @@ struct LockReads {
         let baseline = interaction.lock
         let isLeveled = baseline?.isLeveled == true && baseline?.level.rawValue == state.level
         let shown = isLeveled
-            ? LockCore.leveledLevel(authored: state.level, playerLevel: world.playerLevel)
+            ? LockCore.leveledLevel(
+                authored: state.level, encounterLevel: world.encounterLevel(of: entry.key)
+            )
             : state.level
         return ResolvedLock(key: entry.key, state: state, shownLevel: shown, isLeveled: isLeveled)
     }
