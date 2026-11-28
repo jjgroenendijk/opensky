@@ -20,6 +20,20 @@ nonisolated public struct ActorRenderAsset: Sendable {
 }
 
 /// A head part's texture set paths, relative to `Data/textures`; nil keeps the mesh's own.
+/// The colours a head part's shapes take: hair-tint shapes the hair colour, skin-tint
+/// shapes the skin tone, and with `solid` its FaceGen shapes the skin tone too.
+nonisolated public struct HeadPartTints: Equatable, Sendable {
+    public let hair: SIMD3<Float>?
+    public let skin: SIMD3<Float>?
+    public let solid: Bool
+
+    public init(hair: SIMD3<Float>?, skin: SIMD3<Float>?, solid: Bool) {
+        self.hair = hair
+        self.skin = skin
+        self.solid = solid
+    }
+}
+
 nonisolated public struct HeadPartTextures: Equatable, Sendable {
     public let diffuse: String?
     public let normal: String?

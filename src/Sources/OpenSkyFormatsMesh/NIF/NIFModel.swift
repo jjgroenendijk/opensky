@@ -420,6 +420,8 @@ extension NIFFile.Flattener {
                 additiveBlend: alpha?.additiveBlend,
                 tintTexture: shader?.isFaceGen == true ? textures?.faceTintPath : nil,
                 tintsSkin: shader?.isSkinTint ?? false,
+                tintsHair: shader?.shaderType == NIFLightingShaderType.hairTint,
+                isFaceGen: shader?.isFaceGen ?? false,
                 shading: shader?.surfaceShading(textures: textures) ?? .plain,
                 drawState: Self.drawState(shader?.drawState ?? .standard, alpha: alpha),
                 animation: owner.shaderAnimation(key)

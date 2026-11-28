@@ -147,6 +147,57 @@ struct ModelSurfaceOverrideTests {
         #expect(ModelSurfaceOverride.skinned(nil, skinTone: nil) == nil)
     }
 
+    @Test func theHairColourTintsHairShapesAndASolidPartTurnsFaceGenToSkin() {
+        let base = Self.model(colors: [])
+        var hairShading = SurfaceShading()
+        hairShading.tintColor = SIMD3(0.3, 0.3, 0.3)
+        hairShading.terms = [.hairSoftLighting]
+        let hair = Material(
+            diffuseTexture: "textures/hair.dds", normalTexture: nil, uvOffset: .zero,
+            uvScale: SIMD2(1, 1), alpha: 1, glossiness: 80, specularColor: SIMD3(1, 1, 1),
+            specularStrength: 1, doubleSided: false, alphaBlend: false,
+            alphaTestThreshold: nil, tintsHair: true, shading: hairShading
+        )
+        var faceShading = SurfaceShading()
+        faceShading.terms = [.faceDetail, .hairSoftLighting, .softLighting]
+        faceShading.detailTexture = "textures/detail.dds"
+        let scar = Material(
+            diffuseTexture: "textures/scar.dds", normalTexture: nil, uvOffset: .zero,
+            uvScale: SIMD2(1, 1), alpha: 1, glossiness: 80, specularColor: SIMD3(1, 1, 1),
+            specularStrength: 1, doubleSided: false, alphaBlend: false,
+            alphaTestThreshold: nil, tintTexture: "textures/facetint.dds", isFaceGen: true,
+            shading: faceShading
+        )
+        let model = Model(
+            meshes: base.meshes, materials: base.materials + [hair, scar], skippedShapeCount: 0
+        )
+        var surface = ModelSurfaceOverride(
+            diffuseTexture: nil, normalTexture: nil, tint: nil, skinTone: SIMD3(0.5, 0.4, 0.3)
+        )
+        surface.hairTint = SIMD3(1.004, 0.502, 0.251)
+        let kept = surface.applied(to: model)
+        #expect(kept.materials[0].shading.tintColor == nil)
+        #expect(kept.materials[1].shading.tintColor == SIMD3(1.004, 0.502, 0.251))
+        #expect(kept.materials[2].isFaceGen)
+        #expect(kept.materials[2].tintTexture == "textures/facetint.dds")
+        surface.solidTint = true
+        let solid = surface.applied(to: model).materials[2]
+        #expect(solid.tintsSkin)
+        #expect(!solid.isFaceGen)
+        #expect(solid.tintTexture == nil)
+        #expect(solid.shading.detailTexture == nil)
+        #expect(solid.shading.terms == [.softLighting])
+        #expect(solid.shading.tintColor == SIMD3(0.5, 0.4, 0.3))
+        #expect(!surface.isEmpty)
+        let cut = surface.withAlphaCutoff(128)
+        #expect(cut.solidTint && cut.hairTint == surface.hairTint)
+        let skinned = ModelSurfaceOverride.skinned(surface, skinTone: .one)
+        #expect(skinned?.solidTint == true)
+        #expect(surface.cacheKey != ModelSurfaceOverride(
+            diffuseTexture: nil, normalTexture: nil, tint: nil, skinTone: SIMD3(0.5, 0.4, 0.3)
+        ).cacheKey)
+    }
+
     @Test func theRaceSkinTexturesReplaceOnlySkinTintShapes() {
         let base = Self.model(colors: [])
         var shading = SurfaceShading()

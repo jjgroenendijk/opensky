@@ -25,6 +25,10 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     public let projected: ProjectedMaterial?
     /// A placed reference's `XALP` cutoff, 0 to 1, for shapes whose alpha flags take it.
     public let alphaCutoff: Float?
+    /// A head part's hair colour, the tint colour of hair-tint shapes only.
+    public var hairTint: SIMD3<Float>?
+    /// A head part's solid tint flag: its FaceGen shapes draw as skin-tint shapes.
+    public var solidTint = false
 
     /// The textures one named shape draws instead of its own.
     public struct ShapeTextures: Hashable, Sendable {
@@ -88,30 +92,37 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         _ surface: ModelSurfaceOverride?, skinTone: SIMD3<Float>?
     ) -> ModelSurfaceOverride? {
         guard let skinTone else { return surface }
-        return ModelSurfaceOverride(
+        var skinned = ModelSurfaceOverride(
             diffuseTexture: surface?.diffuseTexture, normalTexture: surface?.normalTexture,
             tint: surface?.tint, shapes: surface?.shapes ?? [], skinTone: skinTone,
             detailTexture: surface?.detailTexture, faceTintTexture: surface?.faceTintTexture,
             skinTextures: surface?.skinTextures, projected: surface?.projected,
             alphaCutoff: surface?.alphaCutoff
         )
+        skinned.hairTint = surface?.hairTint
+        skinned.solidTint = surface?.solidTint ?? false
+        return skinned
     }
 
     /// This override with a placed reference's `XALP` cutoff byte; nil keeps it as it is.
     public func withAlphaCutoff(_ cutoff: UInt8?) -> ModelSurfaceOverride {
         guard let cutoff else { return self }
-        return ModelSurfaceOverride(
+        var cut = ModelSurfaceOverride(
             diffuseTexture: diffuseTexture, normalTexture: normalTexture, tint: tint,
             shapes: shapes, skinTone: skinTone, detailTexture: detailTexture,
             faceTintTexture: faceTintTexture, skinTextures: skinTextures, projected: projected,
             alphaCutoff: Float(cutoff) / 255
         )
+        cut.hairTint = hairTint
+        cut.solidTint = solidTint
+        return cut
     }
 
     public var isEmpty: Bool {
         diffuseTexture == nil && normalTexture == nil && tint == nil && shapes.isEmpty
             && skinTone == nil && detailTexture == nil && faceTintTexture == nil
             && skinTextures == nil && projected == nil && alphaCutoff == nil
+            && hairTint == nil && !solidTint
     }
 
     /// Part of a mesh cache key: two overrides that draw alike key alike.
@@ -123,6 +134,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             + (skinTextures.map { "|skintex:" + $0.cacheKey } ?? "")
             + (projected.map { "|" + $0.cacheKey } ?? "")
             + (alphaCutoff.map { "|cutoff:\($0)" } ?? "")
+            + (hairTint.map { "|hair:" + Self.colorKey($0) } ?? "")
+            + (solidTint ? "|solid" : "")
         let shapes = shapes.map {
             "\($0.shapeName.lowercased())=\($0.diffuseTexture ?? "-"),\($0.normalTexture ?? "-")"
         }
@@ -138,7 +151,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     /// shapes may share the material it had.
     public func applied(to model: Model) -> Model {
         var meshes = model.meshes.map { tinted($0, by: tint) }
-        var materials = model.materials.map { material in
+        var materials = model.materials.map { original in
+            let material = solidTint && original.isFaceGen ? Self.skin(original) : original
             let skin = material.tintsSkin ? skinTextures : nil
             return Self.retextured(
                 material,
@@ -147,7 +161,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                     normal: skin?.normal ?? normalTexture,
                     detail: detailTexture, faceTint: faceTintTexture,
                     lightMask: skin?.lightMask, specular: skin?.specular,
-                    replacesTint: tint != nil, skinTone: material.tintsSkin ? skinTone : nil
+                    replacesTint: tint != nil, skinTone: material.tintsSkin ? skinTone : nil,
+                    hairTint: material.tintsHair ? hairTint : nil
                 ),
                 projected: projected, alphaCutoff: alphaCutoff
             )
@@ -188,6 +203,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         let specular: String?
         var replacesTint = false
         var skinTone: SIMD3<Float>?
+        var hairTint: SIMD3<Float>?
     }
 
     /// An actor's own colour replaces the tint colour the NIF stores. The skin tone
@@ -207,6 +223,9 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         }
         if let skinTone = textures.skinTone {
             shading.tintColor = skinTone
+        }
+        if let hairTint = textures.hairTint {
+            shading.tintColor = hairTint
         }
         if let detail = textures.detail {
             shading.detailTexture = detail
@@ -236,6 +255,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             waterSurface: material.waterSurface,
             tintTexture: textures.faceTint ?? material.tintTexture,
             tintsSkin: material.tintsSkin,
+            tintsHair: material.tintsHair,
+            isFaceGen: material.isFaceGen,
             shading: shading,
             drawState: material.drawState
         )

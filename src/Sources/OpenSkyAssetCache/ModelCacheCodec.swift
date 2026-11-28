@@ -122,6 +122,8 @@ nonisolated public enum ModelCacheCodec {
         out.bool(material.waterSurface)
         out.string(material.tintTexture)
         out.bool(material.tintsSkin)
+        out.bool(material.tintsHair)
+        out.bool(material.isFaceGen)
         encode(material.shading, into: &out)
         encode(material.drawState, into: &out)
         encode(material.animation, into: &out)
@@ -191,6 +193,8 @@ nonisolated public enum ModelCacheCodec {
         let waterSurface = try input.bool()
         let tintTexture = try input.string()
         let tintsSkin = try input.bool()
+        let tintsHair = try input.bool()
+        let isFaceGen = try input.bool()
         let surface = try surfaceShading(&input)
         let state = try drawState(&input)
         let animation = try materialAnimation(&input)
@@ -200,7 +204,8 @@ nonisolated public enum ModelCacheCodec {
             specularStrength: specularStrength, doubleSided: doubleSided, alphaBlend: alphaBlend,
             alphaTestThreshold: threshold, additiveBlend: additive, effect: shading,
             waterSurface: waterSurface,
-            tintTexture: tintTexture, tintsSkin: tintsSkin, shading: surface, drawState: state,
+            tintTexture: tintTexture, tintsSkin: tintsSkin, tintsHair: tintsHair,
+            isFaceGen: isFaceGen, shading: surface, drawState: state,
             animation: animation
         )
     }

@@ -53,8 +53,8 @@ struct AssetPayloadCodecTests {
             diffuseTexture: "textures\\a.dds", normalTexture: nil, uvOffset: SIMD2(0.5, 0),
             uvScale: SIMD2(2, 2), alpha: 0.75, glossiness: 30, specularColor: SIMD3(1, 0.5, 0),
             specularStrength: 2, doubleSided: true, alphaBlend: false, alphaTestThreshold: 0.5,
-            tintTexture: "textures/facetint.dds", tintsSkin: true, shading: shading,
-            drawState: drawState
+            tintTexture: "textures/facetint.dds", tintsSkin: true, tintsHair: true,
+            isFaceGen: true, shading: shading, drawState: drawState
         )
         let foam = Material(
             diffuseTexture: "textures/effects/foam.dds", normalTexture: nil, uvOffset: .zero,
