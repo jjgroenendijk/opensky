@@ -249,6 +249,9 @@ extension EffectsBlastsAdapter {
             let position = placement.position
             let cell = placement.location ?? game.streamer.interiorScene?.location
                 ?? .exterior(CellCoordinate(containing: position))
+            if let profile = game.combat.items?.projectileProfile(formID) {
+                return launch(profile, from: placement, in: cell)
+            }
             let spawn = ReferenceSpawnState(
                 base: formID, location: cell,
                 placement: PlacedReference.Placement(
@@ -262,6 +265,26 @@ extension EffectsBlastsAdapter {
                 game.scripts.bridge?.setScriptedOwner(owner, of: key)
             }
             return true
+        }
+
+        /// A `PROJ` placed object flies from the blast along the placement's rotation, as a
+        /// shot nobody fired: the explosion's base stands in for the shooter.
+        private func launch(
+            _ profile: ProjectileProfile, from placement: ExplosionObjectPlacement,
+            in cell: CellSceneLocation
+        ) -> Bool {
+            guard let runtime = owner.game.combat.archery else { return false }
+            var payload = ArrowPayload(
+                damage: ArcheryDamage.resolve(bowDamage: 0, arrowDamage: 0, skill: 0)
+            )
+            payload.spendsAmmunition = false
+            let shooter = ProjectileShooter(
+                key: placement.base, origin: placement.position,
+                aim: ExplosionObjectPlacement.direction(of: placement.rotation),
+                isFirstPerson: false, location: cell
+            )
+            let shot = ProjectileShot(profile: profile, payload: .arrow(payload))
+            return runtime.projectiles.fire(shot, from: shooter) != nil
         }
     }
 }
