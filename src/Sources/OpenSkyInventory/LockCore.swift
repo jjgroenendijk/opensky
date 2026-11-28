@@ -38,21 +38,21 @@ nonisolated public enum LockCore {
         )
     }
 
-    /// The level a leveled lock shows (`XLOC` flag 0x04). CK wiki "Reference": it has its
-    /// authored level at player level 1 and gets harder as the player levels. The step,
-    /// one band per `playerLevelsPerBand` levels up to Master, is OpenSky's choice.
+    /// The level a leveled lock shows (`XLOC` flag 0x04): the authored level plus the
+    /// encounter level times the whole part of `fLeveledLockMult`, at most 99
+    /// (docs/engine/locks.md#leveled-locks).
     public static func leveledLevel(
-        authored: UInt8, playerLevel: Int, playerLevelsPerBand: Int = 10
+        authored: UInt8, encounterLevel: Int, levelMultiplier: Float = 1.5
     ) -> UInt8 {
-        let band = LockDifficulty(level: authored)
-        guard band.isPickable, playerLevelsPerBand > 0 else { return authored }
-        let steps = max(0, playerLevel - 1) / playerLevelsPerBand
-        let raised = min(band.rawValue + steps, LockDifficulty.master.rawValue)
-        guard raised > band.rawValue, let shown = LockDifficulty(rawValue: raised) else {
+        guard LockDifficulty(level: authored).isPickable, levelMultiplier.isFinite else {
             return authored
         }
-        return shown.authoredLevel
+        let step = Int(levelMultiplier.rounded(.towardZero))
+        let raised = Int(authored) + max(0, encounterLevel) * step
+        return UInt8(clamping: min(raised, leveledLevelMaximum))
     }
+
+    public static let leveledLevelMaximum = 99
 
     /// Why a press the gate refused cannot become a picking session, or nil when
     /// the minigame opens.

@@ -17,7 +17,12 @@ import Testing
 @MainActor
 final class FakeLockWorld: LockWorld {
     var lockpickingSkill: Float = 0
-    var playerLevel = 1
+    var level = 1
+
+    func encounterLevel(of lock: ReferenceKey) -> Int {
+        level
+    }
+
     var perks: [PerkEntryPoint: Float] = [:]
     var filter: Float = 0
     private(set) var filtered: [ReferenceKey] = []

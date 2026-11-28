@@ -56,9 +56,10 @@ authored level. The vanilla masters hold 146 leveled locks: 142 in `Skyrim.esm` 
 `Dragonborn.esm`. Most are Thieves Guild strongboxes (`TGRStrongbox`), jail evidence chests,
 and city doors.
 
-[WARNING] OpenSky does not follow this rule yet. It raises the lock one band for every 10
-player levels above level 1, stops at Master, and does not read the encounter zone. Papyrus
-`SetLockLevel` to another level stops the scaling, and `GetLockLevel` answers the stored level.
+OpenSky takes L from the encounter level of the lock's cell, the same level a leveled list
+rolls against there ([leveled lists](leveled-lists.md)). A reference's own `XEZN` is not read
+for a lock. Papyrus `SetLockLevel` to another level stops the scaling, and `GetLockLevel`
+answers the stored level.
 
 ## Broken locks
 

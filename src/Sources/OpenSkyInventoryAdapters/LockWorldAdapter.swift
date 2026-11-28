@@ -58,8 +58,11 @@ extension LockWorldAdapter: LockWorld {
         return game.actorValues.runtime?.value(at: index, on: .player) ?? 0
     }
 
-    public var playerLevel: Int {
-        game.actorValues.runtime?.baselines.playerLevel.level ?? 1
+    public func encounterLevel(of lock: ReferenceKey) -> Int {
+        guard let leveling = game.actorValues.runtime?.baselines.leveling else { return 1 }
+        return leveling.roll(
+            for: lock, base: nil, cell: game.streamer.cellLocation(of: lock), frozenLevel: nil
+        ).encounterLevel
     }
 
     public func perkValue(

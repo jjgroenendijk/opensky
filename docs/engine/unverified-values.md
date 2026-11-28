@@ -131,7 +131,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Tempering skill use | Condition gain from `fHealthDataValue1`, one step per level | [crafting](crafting.md) |
 | Made enchantment default name | The base names joined by ` + ` when the player gives none | [enchanting](enchanting.md#enchanting-menu) |
 | Forge tab of each material keyword | Iron banded, steel plate, scaled, Stormcloak, dragonplate, dragonscale, and dragonbone as listed; other materials, such as silver and the Dawnguard sets, go under Misc | [crafting](crafting.md#crafting-menu) |
-| Leveled lock step | One band per 10 player levels, up to Master | [locks](locks.md#leveled-locks) |
 | Lock with no `XLOC` | Level 1 when Papyrus locks it | [locks](locks.md) |
 | Lockpick turn and return speed | 1.5 turns a second, return speed 3 | [locks](locks.md) |
 | Quest items | Marked per base form, not per reference | [inventory menu](inventory-menu.md) |

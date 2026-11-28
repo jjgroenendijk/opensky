@@ -31,7 +31,7 @@ struct LockAndRefusalAdapterTests {
             InventoryAdapterFixture.interaction(.take)
         ]
         #expect(locks.lockpickingSkill == 0)
-        #expect(locks.playerLevel == 1)
+        #expect(locks.encounterLevel(of: Self.key) == 1)
         #expect(locks.perkValue(1, at: .modLockpickSweetSpot, lock: Self.key, level: 25) == 2)
         #expect(locks.activationFilter(of: Self.key) == 1)
         let use = SkillUseEvent(actor: .player, action: .lockpick, amount: 1)
