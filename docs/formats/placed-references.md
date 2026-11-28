@@ -113,12 +113,16 @@ bases. Source: xEdit `dev-4.1.6` `wbRefRecord(REFR, ...)` (`XRMR`, `XLRM`, `XPOD
 
 | reference | base | `XPRM` | own fields |
 | --- | --- | --- | --- |
-| room marker | `RoomMarker` | box | `XRMR` (uint16 header, then a byte that is stored), optional `LNAM` lighting template and `INAM` image space, one `XLRM` FormID per linked room |
+| room marker | `RoomMarker` | box | `XRMR` (uint16 header, a main room byte, an unused byte), optional `LNAM` lighting template and `INAM` image space, one `XLRM` FormID per linked room |
 | portal | `PortalMarker` | portal box | `XPOD`: origin room, then destination room, two FormIDs |
 
 In `Skyrim.esm` (probed on the vanilla install):
 
-- 1,947 references carry `XRMR`. Every one is a `RoomMarker` with a box primitive.
+- 1,991 references carry `XRMR`, none deleted. Every one is a `RoomMarker` with a box
+  primitive. 618 have `LNAM` and 86 have `INAM`, naming 52 lighting templates and 18 image
+  spaces.
+- The main room byte is 1 on 667 markers and 0 on 1,324. 1,606 markers have links: 644 main
+  rooms and 962 secondary rooms.
 - 2,486 references carry `XPOD`. Every one is a `PortalMarker` with a portal box, and each
   holds exactly one pair. 15 pairs have a null end.
 - A portal box is thin on its local Y axis (half size 1), so it is a doorway-sized plate.
@@ -220,15 +224,18 @@ round, and bit 0x04 is cleared. Activating some references toggles 0x08. In `Sky
 all 354 `XACT` fields hold 0x0D and sit next to an `ONAM`, so the reference rests open.
 
 `XRMR` starts with a uint16. Its low 14 bits are the linked room count. Bit 0x8000 means an
-`LNAM` follows, and bit 0x4000 means an `INAM` follows; both are read by position. The third
-byte is stored. When the player enters the room, its image space blends in over
-`fRoomLightingTransitionDuration` seconds. Linked rooms inherit the lighting template.
+`LNAM` follows, and bit 0x4000 means an `INAM` follows; both are read by position. The fourth
+byte is not used. The [room lighting](#room-lighting) section below gives the rest.
 
 `XTRI` is the Havok collision layer of a primitive's shape. Without it, the layer is 22 or 3,
 and layer 23 is handled on its own.
 
-`XRGB` applies only to actors. When a ragdoll pose is applied, it sets the rotation of the
-first child of the skeleton root.
+`XRGB` applies only to actors, and only after an `XRGD` with at least one bone. When the 3D
+of a dead actor loads and the three floats are not all 0, they become the local rotation of
+the first child of the actor's 3D root. They are Euler angles in radians, M = Rx·Ry·Rz, with
+the same convention as a reference's rotation. The `XRGD` bone pose is applied after it. When
+the game saves a ragdoll pose, it writes that node's rotation back as the same three angles.
+Example: (0, 0, 1.5708) turns the node 90 degrees about Z.
 
 `XNDP` is bookkeeping between a door and its navmesh. It changes nothing else.
 
@@ -252,6 +259,41 @@ an acquaintance (rank 0) does not. `INFO` favour levels 1, 2, and 3 read the glo
 `XHTW` is stored and never read. When it loads, the value also lands in the favour cost
 slot, which a later `XFVC` overwrites. `XMBO` and `XIS2` are stored and never read. `XOCP`,
 `XIBS`, and `XMBP` are dropped at load.
+
+## Room lighting
+
+The third `XRMR` byte marks the main room of a linked group:
+
+- A room with no `XLRM` links, or with links and the byte set to 1, is its own room.
+- A room with links and the byte 0 is a secondary room. The game walks its links depth first,
+  skipping rooms already seen. The first room it reaches with the byte set, or with no links,
+  is the main room. The secondary room's box becomes an extra box of the main room, and a
+  portal end that names it is redirected to the main room.
+- A secondary room's `LNAM` goes to a main room that has none. Its `INAM` is ignored.
+  In `Skyrim.esm`, 24 main rooms take an `LNAM` this way, and 11 secondary `INAM` are ignored.
+
+A room box is axis-aligned when every rotation angle of its marker is below 0.01 radians,
+and oriented otherwise.
+
+In an interior, each frame the game tests one point: the camera position moved forward by the
+near-plane distance. The current room is the room that holds the point:
+
+- last frame's room, while it still holds the point;
+- else the first room in the cell's list that holds it;
+- else no room.
+
+The current room's `LNAM` replaces the cell lighting completely: `XCLL` and its `LTMP`
+inherit flags are not read. Without `LNAM`, or with no room, the cell lighting applies.
+The room's `INAM` image space replaces the cell's `XCIM`; without it the cell's image space
+applies, else the default one.
+
+When the current room changes, the old room's values blend into the new room's over
+`fRoomLightingTransitionDuration` (3.0 seconds). With t = elapsed seconds / duration,
+clamped to 0 to 1, the factor is t·t·(3 − 2t). The blend covers the image space and every
+lighting value: ambient, directional, the fog colours, distances, power, and max, and the
+directional ambient colours and specular. A new room change waits until the running blend
+ends. Example: ambient red 0.20 in room A and 0.60 in room B gives 0.2625 after 0.75 s, 0.40
+after 1.5 s, and 0.60 after 3 s.
 
 ## Map marker index
 

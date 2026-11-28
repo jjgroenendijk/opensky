@@ -13,8 +13,12 @@ see through a chain of portals is skipped, so its statics cost no draw work. Thi
 time. The image must not change.
 
 The record fields are on the [placed references](../formats/placed-references.md#rooms-and-portals)
-page. The walk below is an OpenSky policy, not a copy of the game's method, which is not
-documented.
+page. The walk below is an OpenSky policy. The game differs in three ways. It tests the
+camera's near-plane point, not the camera, and keeps last frame's room alone while it still
+holds the point. It merges a secondary room into its main room as one room with several
+boxes, instead of opening linked rooms together. A room box with all rotation angles below
+0.01 radians is axis-aligned. The rules are on the
+[placed references](../formats/placed-references.md#room-lighting) page.
 
 ## The graph
 
