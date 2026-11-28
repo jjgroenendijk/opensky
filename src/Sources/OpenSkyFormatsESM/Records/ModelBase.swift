@@ -34,6 +34,12 @@ nonisolated public struct ModelBase: Sendable {
         public let close: FormID?
         /// Continuous positional loop while in range. DOOR.BNAM, ACTI.SNAM, TACT.SNAM.
         public let loop: FormID?
+
+        public init(activation: FormID? = nil, close: FormID? = nil, loop: FormID? = nil) {
+            self.activation = activation
+            self.close = close
+            self.loop = loop
+        }
     }
 
     public let formID: FormID
@@ -71,6 +77,8 @@ nonisolated public struct ModelBase: Sendable {
     public let produce: HarvestProduce?
     /// TACT VNAM, a VTYP.
     public let voiceType: FormID?
+    /// CONT DATA flags byte (docs/formats/item-records.md#cont-contents).
+    public let containerFlags: UInt8?
     public let details: ModelBaseDetails
     /// Fields this decoder does not read, and fields too short to read.
     public let skipped: FieldTally
@@ -128,6 +136,7 @@ nonisolated public struct ModelBase: Sendable {
         furnitureFlags = fields.furnitureMarkers
         produce = fields.world.produce
         voiceType = fields.world.voiceType
+        containerFlags = fields.world.containerFlags
         skipped = rest.finish()
     }
 

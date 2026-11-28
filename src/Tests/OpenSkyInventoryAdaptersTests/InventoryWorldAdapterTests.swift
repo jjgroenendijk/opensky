@@ -71,6 +71,8 @@ struct InventoryWorldAdapterTests {
         book.isBookResult = true
         #expect(adapter.crosshairInteraction == target.interaction)
         #expect(adapter.isBook(Self.item))
+        #expect(adapter.shownOwner(of: InventoryAdapterFixture.interaction(.search)) == nil)
+        #expect(adapter.shownOwner(of: target.interaction) == nil)
         #expect(!adapter.interactions.openBook(target.interaction))
         book.isBookResult = false
         #expect(!adapter.interactions.openBook(target.interaction))

@@ -297,6 +297,10 @@ container always plays them. With flag `0x04` (show owner), the activate prompt 
 owner's name and "'s" in front of the container's name. In `Skyrim.esm` only `WRBurialUrn01`
 and `WRCoffin01` set it; 39 containers set `0x01`.
 
+OpenSky counts a mesh as animated when it has both an `Open` and a `Close` sequence, the
+meshes whose lid it animates. The show-owner prompt names only an NPC owner; a faction owner
+leaves the name as it is.
+
 ## ARMO inventory fields
 
 The appearance fields are on [armor records](armor.md). Inventory fields: the

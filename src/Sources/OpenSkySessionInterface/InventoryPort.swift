@@ -91,6 +91,7 @@ public protocol InventoryContainerTradePort {
     func containerHolder(for interaction: PlacedInteraction) -> InventoryHolder?
     func takeAll(from container: InventoryHolder) -> ItemActionOutcome
     func transfer(_ request: ContainerTransferRequest) throws -> TradeOutcome
+    func menuClosed(on interaction: PlacedInteraction)
 }
 
 /// The crafting stations: open, craft, temper, and close.

@@ -100,6 +100,10 @@ extension InventoryWorldAdapter: InventoryWorld {
         interactions.isBook(base)
     }
 
+    public func shownOwner(of interaction: PlacedInteraction) -> String? {
+        interactions.shownOwner(of: interaction)
+    }
+
     public func pickpocketSkill(of key: ReferenceKey) -> Float? {
         pickpocket.pickpocketSkill(of: key)
     }
