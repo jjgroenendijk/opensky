@@ -45,6 +45,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Paralysis ragdoll speed scale | OpenSky's scale | [magic archetypes](magic-archetypes.md) |
 | Shout times | How `fShoutTime1` and `fShoutTime2` are used | [shouts](shouts.md) |
 | Sun gaze cone | Within 5 degrees of the sun | [session natives](papyrus-session-natives.md) |
+| Favour test crime value | The bounty the crime would cost, for every kind but theft and a werewolf transformation | [Crime](crime.md) |
 
 ## Actors, AI, and detection
 

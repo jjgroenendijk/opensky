@@ -85,4 +85,17 @@ struct PlacedDetailTests {
         #expect(actor.details.links["XHOR"] == FormID(0x23))
         #expect(actor.skipped.isEmpty)
     }
+
+    @Test func aLaterFavourCostWinsOverTheHeadTrackingWeight() throws {
+        let fields: [(String, Data)] = [("XHTW", Fixture.f32(0.5)), ("XFVC", Fixture.f32(12))]
+        let both = try PlacedReferenceFixture.reference(
+            fields.reduce(Data()) { $0 + Fixture.field($1.0, $1.1) }
+        )
+        #expect(both.details.favorCost == 12)
+        let weightOnly = try PlacedReferenceFixture.reference(Fixture.field(
+            "XHTW",
+            Fixture.f32(0.5)
+        ))
+        #expect(weightOnly.details.favorCost == 0.5)
+    }
 }

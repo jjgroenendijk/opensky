@@ -117,6 +117,9 @@ public protocol CrimeSessionWorld: AnyObject {
     func releaseFollower(_ follower: ReferenceKey)
     /// Nil when the two do not stand in the same space.
     func distance(of key: ReferenceKey, toMarker marker: ReferenceKey) -> Float?
+    /// What the favour test reads of `witness`, the player, and `target`. Nil when the
+    /// witness is not a resident actor.
+    func crimeFavourTerms(of witness: ReferenceKey, target: ReferenceKey?) -> CrimeFavourTerms?
 }
 
 extension CrimeSessionWorld {

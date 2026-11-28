@@ -107,3 +107,19 @@ public struct PerceptionCrimeWitnesses: CrimeWitnessSource {
         return perception.observersWitnessing(perpetrator).filter { isAlive?($0) ?? true }
     }
 }
+
+/// Another source without the witnesses who let this one crime pass for the player's
+/// sake (`CrimeFavourTest`).
+@MainActor
+struct FavouredWitnesses: CrimeWitnessSource {
+    let seeing: any CrimeWitnessSource
+    let ignores: (ReferenceKey) -> Bool
+
+    func witnesses(of perpetrator: ReferenceKey) -> [ReferenceKey] {
+        seeing.witnesses(of: perpetrator).filter { !ignores($0) }
+    }
+
+    func raisesAlarm(_ witness: ReferenceKey) -> Bool {
+        seeing.raisesAlarm(witness)
+    }
+}

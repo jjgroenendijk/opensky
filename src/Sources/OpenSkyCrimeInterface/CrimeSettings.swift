@@ -86,6 +86,8 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
     /// `iFavorLoverValue`: the most an item may be worth for a friend of that
     /// relationship rank (1 to 4) to let the player take it.
     public var favourAllowances: [Int32] = [25, 50, 100, 500]
+    /// The numbers of the favour test a unique witness takes.
+    public var favour = CrimeFavourSettings()
 
     public static let vanilla = Self()
 
@@ -151,6 +153,11 @@ nonisolated public struct CrimeSettings: Equatable, Sendable {
         store.read("fAITrespassWarningTimer", into: &settings, \.trespassCallGuardsSeconds)
         store.read("fWarningTimer", into: &settings, \.trespassWarningInterval)
         store.read("iCrimeAlarmRecDistance", into: &settings, \.alarmDistance)
+        store.read("fSpeechcraftFavorMax", into: &settings, \.favour.speechMaximum)
+        store.read("fSpeechcraftFavorMin", into: &settings, \.favour.speechMinimum)
+        store.read("fCrimeFavorMult", into: &settings, \.favour.multiplier)
+        settings.favour.baseValue = store.integer("iCrimeFavorBaseValue")
+            .map { Int32(clamping: $0) } ?? settings.favour.baseValue
         return settings
     }
 }
