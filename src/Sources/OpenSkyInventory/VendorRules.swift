@@ -20,11 +20,12 @@ nonisolated public struct VendorResolver: Sendable {
         vendors(memberships: memberships).first
     }
 
-    /// Every vendor faction in membership order. An actor with two trades as the
-    /// first one whose hours, place, and conditions hold now.
+    /// Every vendor faction in membership order, without the rank -1 ones. An actor
+    /// with two trades as the first one whose hours, place, and conditions hold now.
     func vendors(memberships: ActorFactionState) -> [Vendor] {
         memberships.memberships.compactMap { membership in
             guard
+                membership.rank >= 0,
                 let resolved = factions.faction(key: membership.faction),
                 resolved.faction.isVendor || Self.keepsVendorData(resolved.faction)
             else { return nil }

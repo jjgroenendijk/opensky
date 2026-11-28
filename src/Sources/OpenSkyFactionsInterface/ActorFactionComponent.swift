@@ -26,9 +26,9 @@ nonisolated public struct ActorFactionMembership: Equatable, Sendable, Comparabl
     }
 }
 
-/// Every faction one actor belongs to, in ascending faction-key order, so a save
-/// writes the same bytes for the same state. One entry per faction: joining again
-/// changes the rank.
+/// Every faction one actor belongs to, in the order it joined them: the `SNAM` run of
+/// its base first, because the vendor walk reads them in that order
+/// (docs/engine/vendor-factions.md). One entry per faction: joining again changes the rank.
 nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
     public private(set) var memberships: [ActorFactionMembership]
 
@@ -54,14 +54,17 @@ nonisolated public struct ActorFactionState: WorldStateComponent, Sendable {
     /// component. A faction the load order no longer resolves is kept, so removing a
     /// plugin does not destroy progress.
     public init(memberships: [ActorFactionMembership] = []) {
-        var ranks: [ReferenceKey: Int8] = [:]
+        var slots: [ReferenceKey: Int] = [:]
+        var kept: [ActorFactionMembership] = []
         for membership in memberships {
-            ranks[membership.faction] = membership.rank
+            if let slot = slots[membership.faction] {
+                kept[slot] = membership
+            } else {
+                slots[membership.faction] = kept.count
+                kept.append(membership)
+            }
         }
-        self.memberships = ranks.keys.sorted().compactMap { faction in
-            guard let rank = ranks[faction] else { return nil }
-            return ActorFactionMembership(faction: faction, rank: rank)
-        }
+        self.memberships = kept
     }
 
     public func isMember(of faction: ReferenceKey) -> Bool {

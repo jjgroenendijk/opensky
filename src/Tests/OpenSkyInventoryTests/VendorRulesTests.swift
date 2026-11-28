@@ -190,6 +190,27 @@ struct VendorRulesTests {
         #expect(!night.isOpen(atHour: 22) && !night.isOpen(atHour: 3))
     }
 
+    /// The walk follows the order of the actor's faction list, not the factions' IDs:
+    /// a shopkeeper lists its services faction before a leftover with a lower ID.
+    @Test func theWalkFollowsTheOrderTheActorListsItsFactions() throws {
+        let resolver = try Self.resolver()
+        let listed = [IDs.fence, IDs.pawnbroker, IDs.leftover]
+        for order in [listed, Array(listed.reversed())] {
+            let vendors = resolver.vendors(memberships: Self.memberships(order))
+            #expect(vendors.map(\.faction) == order.map(Self.key))
+        }
+    }
+
+    /// Rank -1 marks a faction the actor may join later, so the walk skips it.
+    @Test func aFactionAtRankMinusOneMakesNoVendor() throws {
+        let resolver = try Self.resolver()
+        let memberships = ActorFactionState(memberships: [
+            ActorFactionMembership(faction: Self.key(IDs.pawnbroker), rank: -1),
+            ActorFactionMembership(faction: Self.key(IDs.fence), rank: 0)
+        ])
+        #expect(resolver.vendor(memberships: memberships)?.faction == Self.key(IDs.fence))
+    }
+
     @Test func aFactionThatKeptItsVendorDataStillMakesAVendor() throws {
         let resolver = try Self.resolver()
         let vendor = try #require(resolver.vendor(memberships: Self.memberships([IDs.leftover])))
