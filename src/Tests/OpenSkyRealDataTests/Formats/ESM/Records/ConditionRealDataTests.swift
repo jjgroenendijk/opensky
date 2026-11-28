@@ -46,16 +46,12 @@ struct ConditionRealDataTests {
 
         let implemented = coverage.implementedCount(in: registry)
         #expect(implemented > 0, "the registry answers none of Skyrim.esm's conditions")
-        let fraction = coverage.coverageFraction(in: registry)
-        #expect(fraction > 0, "coverage fraction \(fraction) is not above zero")
-        #expect(fraction < 1, "coverage fraction \(fraction) claims a complete registry")
-
+        // The registry answers every function Skyrim.esm uses, so a miss here is a
+        // function that left the registry or a condition the tally lost.
         let ranked = coverage.rankedUnimplemented(in: registry)
-        let hottest = try #require(ranked.first, "no unimplemented function found")
-        #expect(hottest.conditions > 0, "the hottest miss carries no conditions")
-        #expect(registry[hottest.index] == nil, "ranked miss is actually implemented")
-        let missed = ranked.reduce(0) { $0 + $1.conditions }
-        #expect(implemented + missed == coverage.total, "conditions lost between buckets")
+        #expect(ranked.isEmpty, "unimplemented raw indices: \(ranked.map(\.index))")
+        #expect(implemented == coverage.total, "conditions lost between buckets")
+        #expect(coverage.coverageFraction(in: registry) == 1)
         checkDisputedIndices(coverage: coverage)
     }
 
