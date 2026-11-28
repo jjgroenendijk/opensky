@@ -198,7 +198,7 @@ extension CombatWorldAdapter {
 
     @discardableResult
     public func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool {
-        actorFacts.damageHealth(by: amount, of: key)
+        actorFacts.damageHealth(by: amount, of: key, stages: frames.hosts.scripts.bridge)
     }
 
     public func ownsPerk(editorID: String, on key: ReferenceKey) -> Bool {

@@ -132,6 +132,12 @@ extension PapyrusWorldStateBridge {
         DestructionReads(host: self).destructionHealthLeft(of: key)
     }
 
+    public func reachActorDestructionStages(
+        _ key: ReferenceKey, health: Float, baseHealth: Float
+    ) -> Float? {
+        referenceEvents.reachActorStages(key, health: health, baseHealth: baseHealth)
+    }
+
     public func takeDestructionChanges() -> [DestructionStageChange] {
         defer { runState.destructionChanges = [] }
         return runState.destructionChanges

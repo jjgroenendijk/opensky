@@ -92,6 +92,40 @@ struct PapyrusNativeDestructionTests {
         #expect(held.damage == 50)
     }
 
+    /// An actor's percent is rounded up: 51 of 100 reaches no 50 percent stage, 50 does.
+    @Test func anActorReachesAStageFromItsHealth() throws {
+        let data = try Self.data()
+        var progress = DestructionProgress()
+        #expect(progress.reach(health: 50.5, baseHealth: 100, data: data).passed.isEmpty)
+        #expect(progress.reach(health: 50, baseHealth: 100, data: data).passed.map(\.index) == [1])
+        #expect(!progress.isDestroyed)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.map(\.index) == [2])
+        #expect(progress.isDestroyed)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.isEmpty)
+    }
+
+    @Test func aCapStageHoldsAnActorsHealth() throws {
+        var capped = try Self.data()
+        capped.stages[0].flags = DestructionProgress.capDamage
+        var progress = DestructionProgress()
+        let first = progress.reach(health: 10, baseHealth: 200, data: capped)
+        #expect(first.passed.map(\.index) == [1] && first.floor == 100)
+        let later = progress.reach(health: 60, baseHealth: 200, data: capped)
+        #expect(later.passed.isEmpty && later.floor == 100)
+        #expect(progress.stage == 1 && !progress.isDestroyed)
+    }
+
+    @Test func theBridgeMovesAnActorsStagesAndQueuesTheChange() throws {
+        let fixture = try Self.fixture()
+        let bridge = fixture.session.bridge
+        #expect(bridge.reachActorDestructionStages(fixture.key, health: 40, baseHealth: 100) == nil)
+        #expect(bridge.scriptedState(of: fixture.key)
+            .value(ScriptedStateName.destructionStage) == 1)
+        #expect(bridge.takeDestructionChanges().count == 1)
+        #expect(bridge
+            .reachActorDestructionStages(.generated(99), health: 1, baseHealth: 100) == nil)
+    }
+
     private static func fixture() throws -> Fixture {
         let fixture = try Fixture.make(events: [
             ("OnDestructionStageChanged", PapyrusWorldFixture.probeBody(note: "stage"))

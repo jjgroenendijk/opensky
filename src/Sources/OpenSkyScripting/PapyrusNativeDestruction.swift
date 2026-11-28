@@ -75,6 +75,26 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         let passed = progress.apply(damage: amount, to: data, forced: forced)
         storeDestruction(progress, of: key)
         guard !passed.isEmpty else { return true }
+        queue(passed, of: key, base: base)
+        return true
+    }
+
+    /// Moves an actor with `DEST` stages to the stages its Health reached, after a hit.
+    /// Returns the Health a cap damage stage holds it at. An actor needs one `DSTD` stage.
+    func reachActorStages(_ key: ReferenceKey, health: Float, baseHealth: Float) -> Float? {
+        guard let (base, data) = destructibleBase(of: key), !data.stages.isEmpty else {
+            return nil
+        }
+        var progress = destruction(of: key)
+        let (passed, floor) = progress.reach(health: health, baseHealth: baseHealth, data: data)
+        storeDestruction(progress, of: key)
+        if !passed.isEmpty {
+            queue(passed, of: key, base: base)
+        }
+        return floor
+    }
+
+    private func queue(_ passed: [Destructible.Stage], of key: ReferenceKey, base: ResolvedFormID) {
         if passed.contains(where: { $0.flags & DestructionProgress.disable != 0 }) {
             bridge.write(ReferenceEnableState.disabled.erased, for: key)
         }
@@ -102,7 +122,6 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
             change.boundRadius = simd_length(high - low) / 2
         }
         bridge.runState.destructionChanges.append(change)
-        return true
     }
 
     func destruction(of key: ReferenceKey) -> DestructionProgress {
