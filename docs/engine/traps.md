@@ -169,7 +169,11 @@ on an actor stays a traced stub.
 `Weapon.Fire(source, ammo)` fires the weapon from a reference
 ([Fire](https://ck.uesp.net/wiki/Fire_-_Weapon)). Dart traps call it once per linked
 reference, and ballistas and crossbow traps from themselves. OpenSky fires the ammo's
-projectile from the source's position, level, along its heading (its rotation about Z). The
+projectile from the weapon's launch node, else from the source's position, level, along its
+heading (its rotation about Z). The launch node is the weapon's `NNAM` for an embedded weapon,
+else `ProjectileNode`, then `##ProjectileNode`
+([weapons](../formats/item-records.md)). OpenSky finds the node only on a source whose
+behaviour graph runs, such as a ballista that turns. The
 X and Y rotations are not used. Source: observed data. In `Pinewatch02` the dart ports on the
 west wall are turned +90 degrees about X with a heading of 81 degrees, and those on the east
 wall -90 degrees with a heading of 263 degrees. Only the heading points both walls across the

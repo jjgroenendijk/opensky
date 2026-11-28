@@ -31,6 +31,7 @@ public protocol EffectsTrapControlHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
+    var objectAnimationWorld: any ObjectAnimationWorldPort { get }
 }
 
 /// Part of `EffectsWorldAdapter`, over its own narrow host.
@@ -246,7 +247,7 @@ struct EffectsTrapWeapon {
             let weaponID = bridge.localFormID(of: weapon), let bow = items.weapon(weaponID),
             let ammunitionID = ammunition.flatMap(bridge.localFormID(of:)),
             let arrow = items.archeryAmmunition(ammunitionID),
-            let shooter = shooter(at: source)
+            let shooter = shooter(at: source, nodes: bow.launchNodeNames)
         else { return false }
         var payload = ArrowPayload(
             damage: ArcheryDamage.resolve(
@@ -261,13 +262,26 @@ struct EffectsTrapWeapon {
         return runtime.projectiles.fire(shot, from: shooter) != nil
     }
 
-    private func shooter(at source: ReferenceKey) -> ProjectileShooter? {
+    /// The world position of the first of `nodes` the source's running graph has.
+    func launchNode(of source: ReferenceKey, nodes: [String]) -> SIMD3<Float>? {
+        guard let entry = game.streamer.referenceEntry(key: source) else { return nil }
+        let objects = game.objectAnimationWorld.objects
+        for node in nodes {
+            if let bone = objects.worldBone(of: entry.formID.rawValue, named: node) {
+                return SIMD3(bone.columns.3.x, bone.columns.3.y, bone.columns.3.z)
+            }
+        }
+        return nil
+    }
+
+    /// The shot leaves from the source's launch node, else from its position.
+    func shooter(at source: ReferenceKey, nodes: [String]) -> ProjectileShooter? {
         guard let transform = game.scripts.bridge?.referenceState(for: source)?.transform else {
             return nil
         }
         return ProjectileShooter(
             key: source,
-            origin: transform.position,
+            origin: launchNode(of: source, nodes: nodes) ?? transform.position,
             aim: ProjectileShooter.headingAim(zRotation: transform.rotation.z),
             isFirstPerson: false,
             location: game.streamer.cellLocation(of: source)

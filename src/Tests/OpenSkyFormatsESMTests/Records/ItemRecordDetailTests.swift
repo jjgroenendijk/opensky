@@ -49,9 +49,12 @@ struct ItemRecordDetailTests {
         fields += Fixture.formIDs(soundTypes, from: 0x20)
         fields += ESMFixture.field("VNAM", Fixture.uint32(2))
         fields += Fixture.destructibleFields()
-        let weapon = try Weapon(record: Fixture.record("WEAP", fields), localized: false)
+        var weapon = try Weapon(record: Fixture.record("WEAP", fields), localized: false)
         let details = weapon.details
         #expect(weapon.skipped.isEmpty)
+        #expect(weapon.launchNodeNames == ["ProjectileNode", "##ProjectileNode"])
+        weapon.flags.insert(.embeddedWeapon)
+        #expect(weapon.launchNodeNames == ["WeaponNode", "##ProjectileNode"])
         #expect(details.scopeModel?.path == "scope.nif")
         #expect(details.embeddedWeaponNode == "WeaponNode")
         #expect([details.scopeEffect, details.firstPersonModel, details.alternateBlockMaterial]
