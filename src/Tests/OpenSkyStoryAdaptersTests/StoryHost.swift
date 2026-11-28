@@ -16,6 +16,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost, StorySocialSearchHost,
     StorySocialActsHost, StoryWorldHost
 {
+    let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()
     let fakeAiWorld = FakeAIWorldPort()
     let fakeAudio = FakeAudioPort()
@@ -63,6 +64,10 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     var renderer: (any RendererPort)?
     var worldRecords: (any WorldRecordsPort)?
     var poses: [ReferenceKey: [String: float4x4]] = [:]
+
+    var actorValues: any ActorValuePort {
+        fakeActorValues
+    }
 
     var actorWorld: any ActorWorldPort {
         fakeActorWorld

@@ -206,6 +206,12 @@ random.
 With no perception pass, the answer is "nobody saw". That is the safe side: an unseen theft still
 marks the item.
 
+A unique NPC who likes the player can let a crime pass. It then does not count as a witness. The
+favour test and its numbers are on the [placed references](../formats/placed-references.md#how-the-game-uses-the-reference-extras)
+page, under `XFVC`. OpenSky starts the test from the stolen value for a theft, 1000 for a
+werewolf transformation, and the bounty the crime would cost for every other kind. A trespass
+costs 5 gold, so at Speech 100 it costs 2 points, and a confidant (rank 2) lets it pass.
+
 The count moves either way. UESP: "Regardless of whether a crime is witnessed, the Statistics tab
 on the menu keeps track of all your criminal activities". An unseen crime adds a count, no gold,
 and a stolen mark.

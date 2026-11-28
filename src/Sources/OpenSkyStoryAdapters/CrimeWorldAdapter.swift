@@ -103,6 +103,12 @@ public final class CrimeWorldAdapter {
     public func run(_ commands: [CrimeCommand]) {
         sessionReads.run(commands)
     }
+
+    public func crimeFavourTerms(of witness: ReferenceKey, target: ReferenceKey?)
+        -> CrimeFavourTerms?
+    {
+        actors.crimeFavourTerms(of: witness, target: target)
+    }
 }
 
 extension CrimeWorldAdapter: CrimeSessionWorld {

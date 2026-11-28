@@ -62,6 +62,11 @@ struct FavourAllowanceTests {
         )
     }
 
+    @Test func aWorldWithNoFavourTestLetsNoCrimePass() {
+        let event = CrimeEvent(kind: .trespass, perpetrator: .player)
+        #expect(!World().ignoresCrime(event, witness: .player))
+    }
+
     @Test func eachRankHasItsSettingAndAnAcquaintanceNone() {
         let settings = CrimeSettings.vanilla
         #expect(settings.favourAllowance(forRank: 0) == nil)

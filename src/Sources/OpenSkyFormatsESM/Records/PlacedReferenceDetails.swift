@@ -131,8 +131,8 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     public var actionFlags: UInt32?
     /// XHTW.
     var headTrackingWeight: Float?
-    /// XFVC.
-    var favorCost: Float?
+    /// XFVC, and XHTW when it comes later in the record.
+    public var favorCost: Float?
     /// ONAM.
     public var opensByDefault = false
     /// XLOD: three floats xEdit leaves unnamed.

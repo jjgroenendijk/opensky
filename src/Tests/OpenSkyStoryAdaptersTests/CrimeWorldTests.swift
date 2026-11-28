@@ -47,6 +47,7 @@ struct CrimeWorldTests {
         #expect(adapter.playerFollowers().isEmpty)
         #expect(!adapter.parkFollower(Self.guardKey, at: Self.faction))
         #expect(adapter.distance(of: Self.guardKey, toMarker: Self.faction) == nil)
+        #expect(adapter.crimeFavourTerms(of: Self.guardKey, target: nil) == nil)
         adapter.releaseFollower(Self.guardKey)
         #expect(host.fakePackages.resumeCalls == [Self.guardKey])
         #expect(!adapter.giveBack(FormID(0x10), count: 1, to: Self.guardKey))

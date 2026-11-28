@@ -88,6 +88,15 @@ final class CrimeOwnershipWorld: CrimeWorld {
         runtime?.favourAllowance(in: faction) { [world] in world.factionMemberships(of: $0) }
     }
 
+    func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool {
+        guard
+            let runtime, CrimeFavourTest.applies(to: event, witness: witness),
+            let terms = world.crimeFavourTerms(of: witness, target: event.victim)
+        else { return false }
+        let value = CrimeFavourTest.crimeValue(of: event, quoted: runtime.quote(event))
+        return CrimeFavourTest.ignores(crimeValue: value, terms: terms, settings: runtime.settings)
+    }
+
     /// The game's order: a script-set owner, the reference's own `XOWN`, the owner of the
     /// door at the other end of a teleport link, the encounter zone's owner, then the
     /// owner of the cell, which a script may have set too.

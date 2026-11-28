@@ -131,6 +131,9 @@ public protocol CrimeWorld: AnyObject {
     /// guard among `witnesses` polices, else the first other witness's crime faction. Nil
     /// when the world cannot tell, so the place's faction answers.
     func crimeFaction(ofWitnesses witnesses: [ReferenceKey]) -> ReferenceKey??
+
+    /// Whether `witness` lets `event` pass because it likes the player (`CrimeFavourTest`).
+    func ignoresCrime(_ event: CrimeEvent, witness: ReferenceKey) -> Bool
 }
 
 extension CrimeWorld {
@@ -140,6 +143,10 @@ extension CrimeWorld {
 
     public func crimeFaction(ofWitnesses _: [ReferenceKey]) -> ReferenceKey?? {
         nil
+    }
+
+    public func ignoresCrime(_: CrimeEvent, witness _: ReferenceKey) -> Bool {
+        false
     }
 }
 

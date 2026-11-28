@@ -102,6 +102,12 @@ final class FakeCrimeSessionWorld: CrimeSessionWorld {
         markerDistances[key]
     }
 
+    var favourTerms: [ReferenceKey: CrimeFavourTerms] = [:]
+
+    func crimeFavourTerms(of witness: ReferenceKey, target _: ReferenceKey?) -> CrimeFavourTerms? {
+        favourTerms[witness]
+    }
+
     func leaveJail(to marker: ReferenceKey) -> Bool {
         leftJail.append(marker)
         return true

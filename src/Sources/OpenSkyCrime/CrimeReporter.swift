@@ -214,10 +214,15 @@ public final class CrimeReporter: CrimeReporting {
 
     /// `ASSU` for every assault, `ADCR` when the crime cost gold.
     private func record(_ event: CrimeEvent) -> CrimeOutcome {
-        recordAsIs(event.witnessed(by: runtime.witnesses))
+        let source = FavouredWitnesses(seeing: runtime.witnesses) { [world] in
+            world?.ignoresCrime(event, witness: $0) == true
+        }
+        return recordAsIs(event.witnessed(by: source), seenBy: source)
     }
 
-    private func recordAsIs(_ event: CrimeEvent) -> CrimeOutcome {
+    private func recordAsIs(
+        _ event: CrimeEvent, seenBy source: (any CrimeWitnessSource)? = nil
+    ) -> CrimeOutcome {
         let outcome = runtime.report(event)
         onCrimeRecorded?(event, outcome)
         if event.kind == .assault, let victim = event.victim {
@@ -232,7 +237,7 @@ public final class CrimeReporter: CrimeReporting {
             let witnesses: [ReferenceKey] = switch event.kind {
             case .pickpocket: event.victim.map { [$0] } ?? []
             case .escape: []
-            default: runtime.witnesses.witnesses(of: event.perpetrator)
+            default: (source ?? runtime.witnesses).witnesses(of: event.perpetrator)
             }
             onCrimeCharged?(event, outcome, witnesses)
             lastCrimeTypes[faction] = event.kind.storyCrimeType

@@ -159,7 +159,9 @@ nonisolated extension PlacedReferenceDetails {
         case "XTRI": collisionLayer = try reader.readUInt32()
         case "XCHG": charge = try reader.readFloat32()
         case "XACT": actionFlags = try reader.readUInt32()
-        case "XHTW": headTrackingWeight = try reader.readFloat32()
+        case "XHTW":
+            headTrackingWeight = try reader.readFloat32()
+            favorCost = headTrackingWeight
         case "XFVC": favorCost = try reader.readFloat32()
         case "XHLP": health = try reader.readFloat32()
         case "ONAM": opensByDefault = true

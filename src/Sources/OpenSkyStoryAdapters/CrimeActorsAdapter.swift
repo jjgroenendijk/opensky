@@ -22,6 +22,7 @@ import simd
 /// What `CrimeActorsAdapter` reads from the session.
 @MainActor
 public protocol CrimeActorsHost: AnyObject, SendableMetatype {
+    var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var dialogue: any DialoguePort { get }
     var dialogueMenu: any DialogueMenuPort { get }
@@ -82,5 +83,25 @@ extension CrimeActorsAdapter {
 
     public func beginDialogue(with speaker: ReferenceKey) {
         game.dialogueMenu.begin(with: speaker)
+    }
+
+    /// The witness's rank with the player as scripts and `RELA` set it, else 0.
+    func crimeFavourTerms(of witness: ReferenceKey, target: ReferenceKey?)
+        -> CrimeFavourTerms?
+    {
+        guard let bridge = game.scripts.bridge, let flags = bridge.actorFlags(of: witness)
+        else { return nil }
+        let speech = ActorValueIdentity.index(named: "Speech").flatMap { index in
+            game.actorWorld.actorValueHolder(for: .player).flatMap {
+                game.actorValues.runtime?.value(at: index, on: $0)
+            }
+        }
+        let placed = target.flatMap { game.streamer.referenceEntry(key: $0)?.placedReference }
+        return CrimeFavourTerms(
+            witnessIsUnique: flags.contains(.unique),
+            rank: bridge.relationshipRank(of: witness, toward: .player).flatMap(\.self) ?? 0,
+            speech: speech ?? 0,
+            targetFavourCost: placed?.details.favorCost ?? 0
+        )
     }
 }
