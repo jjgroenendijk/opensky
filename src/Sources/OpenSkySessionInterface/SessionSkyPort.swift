@@ -15,4 +15,5 @@ public protocol SessionSkyPort: AnyObject {
     var interiorFogOverride: InteriorFogOverride? { get set }
     var scriptParticles: ScriptParticleGeometry { get set }
     var imageSpaceLinks: ImageSpaceLinks? { get }
+    var roomLighting: RoomLightingBlend { get }
 }

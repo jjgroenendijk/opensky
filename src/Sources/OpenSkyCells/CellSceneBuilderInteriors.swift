@@ -63,7 +63,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
                 referenceEntries: resolved.entries,
                 stateSequence: state.sequence,
                 vehicleFollowers: resolved.vehicleFollowers,
-                rooms: RoomPortalGraphBuilder.graph(references: effective)
+                rooms: owner.interiorLighting.rooms(references: effective)
             ),
             counts: counts
         )

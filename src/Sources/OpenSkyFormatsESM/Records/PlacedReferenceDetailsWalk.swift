@@ -87,6 +87,9 @@ nonisolated extension PlacedReferenceDetails {
             var header = room ?? Room()
             header.linkedRoomCount = try reader.readUInt8()
             header.flags = try reader.readUInt8()
+            if reader.bytesRemaining > 0 {
+                header.mainRoomByte = try reader.readUInt8()
+            }
             room = header
         case "LNAM":
             var header = room ?? Room()

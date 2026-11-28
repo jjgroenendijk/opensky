@@ -33,6 +33,8 @@ nonisolated public struct SkySettings: Equatable, Sendable {
     public var weatherTransAccel: Float = 16
     /// Scales every cloud layer's drift; no vanilla plugin sets it (docs/engine/weather.md#clouds).
     public var weatherCloudSpeedMax: Float = 0.1
+    /// Seconds one room's lighting takes to blend into the next room's.
+    public var roomLightingTransitionDuration: Float = 3
 
     public static let vanilla = SkySettings()
 
@@ -73,6 +75,7 @@ nonisolated public struct SkySettings: Equatable, Sendable {
         read("fAutoraFadeOut", \.auroraFadeOut)
         read("fWeatherTransAccel", \.weatherTransAccel)
         read("fWeatherCloudSpeedMax", \.weatherCloudSpeedMax)
+        read("fRoomLightingTransitionDuration", \.roomLightingTransitionDuration)
         return settings
     }
 }

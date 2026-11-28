@@ -44,6 +44,18 @@ struct ImageSpaceRuntimeTests {
         #expect(baseline.dominantName == "Cave")
     }
 
+    @Test func roomsBlendTheirImageSpaces() throws {
+        let bright = try Self.imageSpace("Bright", brightness: 1)
+        let baseline = BaselineImageSpaceResolver.resolve(.rooms([
+            ImageSpaceSlot(imageSpace: FormID(0x10), weight: 0.25),
+            ImageSpaceSlot(imageSpace: FormID(0x11), weight: 0.75)
+        ])) { id in
+            id == FormID(0x10) ? ResolvedImageSpace(key: Self.bright, record: bright) : nil
+        }
+        #expect(baseline.sources.map(\.weight) == [0.25, 0.75])
+        #expect(baseline.dominantName == "none")
+    }
+
     @Test func underWaterTakesTheWaterImageSpace() throws {
         let space = try Self.imageSpace("UnderWater", brightness: 0.75)
         var asked: [FormID] = []

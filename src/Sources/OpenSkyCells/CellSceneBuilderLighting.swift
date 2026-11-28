@@ -29,6 +29,14 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         )
     }
 
+    /// The interior's rooms and portals, each room lit by its `LNAM` template alone.
+    nonisolated public func rooms(references: [PlacedReference]) -> RoomPortalGraph? {
+        let templates = lightingTemplateIndexBuildingIfNeeded()
+        return RoomPortalGraphBuilder.graph(references: references) { template in
+            Self.renderLighting(cell: nil, template: templates[template.rawValue]?.values)
+        }
+    }
+
     /// A cell's light over its template, as the renderer takes it.
     nonisolated public static func renderLighting(
         cell: CellLightingValues?,

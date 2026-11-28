@@ -41,8 +41,7 @@ extension Renderer {
 
     /// The loaded interior's or the cover's fog, with a script's change when it still applies.
     var interiorFog: FogParameters? {
-        let lighting = activeLighting
-        return frameInput.interiorFog?.fog(for: lighting) ?? lighting?.fog
+        frameInput.interiorFog?.fog(for: baseLighting) ?? activeLighting?.fog
     }
 
     static func resolvedFog(

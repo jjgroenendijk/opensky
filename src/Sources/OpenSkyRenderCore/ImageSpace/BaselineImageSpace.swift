@@ -1,7 +1,7 @@
 // Which `IMGS` applies right now. An exterior blends the four `WTHR` `IMSP`
 // slots with the time-of-day weights of the sky colors, across a weather
-// transition too. An interior uses its `CELL` `XCIM`, and a camera under water the
-// water's `WATR` `INAM`. Pure.
+// transition too. An interior uses its room's `INAM` or its `CELL` `XCIM`, and a
+// camera under water the water's `WATR` `INAM`. Pure.
 // See docs/formats/image-spaces.md, section "Resolution".
 
 import Foundation
@@ -24,6 +24,8 @@ nonisolated public enum ImageSpaceContext: Equatable, Sendable {
     case exterior(weathers: [WeightedWeatherImageSpaces], timeOfDay: TimeOfDayWeights)
     /// The `XCIM` link, or nil when the cell names none.
     case interior(cellImageSpace: FormID?)
+    /// An interior blending from one room's image space into the next room's.
+    case rooms([ImageSpaceSlot])
     /// The `INAM` link of the water over the camera; it replaces the weather and the cell.
     case underwater(imageSpace: FormID)
 }
@@ -69,6 +71,8 @@ nonisolated public enum BaselineImageSpaceResolver {
             return .none
         case let .interior(cellImageSpace):
             slots = [(cellImageSpace, 1)]
+        case let .rooms(rooms):
+            slots = rooms.map { (id: $0.imageSpace, weight: $0.weight) }
         case let .underwater(imageSpace):
             slots = [(imageSpace, 1)]
         case let .exterior(weathers, timeOfDay):

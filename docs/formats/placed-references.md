@@ -295,6 +295,10 @@ directional ambient colours and specular. A new room change waits until the runn
 ends. Example: ambient red 0.20 in room A and 0.60 in room B gives 0.2625 after 0.75 s, 0.40
 after 1.5 s, and 0.60 after 3 s.
 
+OpenSky's choices: a newly loaded interior starts in its camera room with no blend. The light
+direction blends as a vector and is normalised again. When only one side has fog, the fog
+switches at the middle of the blend.
+
 ## Map marker index
 
 The map marker index walks the persistent children of each worldspace and keeps every
