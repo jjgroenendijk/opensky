@@ -18,9 +18,13 @@ struct HeadPartResolverTests {
         type: UInt32,
         model: String? = "part.nif",
         extras: [UInt32] = [],
+        flags: UInt8 = 0,
         fields: [(String, Data)] = []
     ) throws -> HeadPart {
-        var all = [("EDID", ESMFixture.zstring("Part\(formID)")), ("PNAM", ESMFixture.u32(type))]
+        var all = [
+            ("EDID", ESMFixture.zstring("Part\(formID)")), ("DATA", ESMFixture.u8(flags)),
+            ("PNAM", ESMFixture.u32(type))
+        ]
         if let model {
             all.append(("MODL", ESMFixture.zstring(model)))
         }
@@ -59,7 +63,7 @@ struct HeadPartResolverTests {
         let set = resolver.resolve(
             raceDefaults: [FormID(0x10), FormID(0x11)],
             npcParts: [FormID(0x20), FormID(0x21), FormID(0x22)],
-            race: Self.nord, hairColor: nil
+            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x20, 0x21, 0x22])
         #expect(set.parts.map(\.origin) == [.raceDefault, .npcOverride, .npcOverride, .npcOverride])
@@ -68,12 +72,16 @@ struct HeadPartResolverTests {
 
     @Test func extraPartsComeAlongOnceEvenInALoop() throws {
         let resolver = try Self.resolver([
-            Self.part(0x10, type: 3, extras: [0x11]),
-            Self.part(0x11, type: 0, extras: [0x12]),
-            Self.part(0x12, type: 0, extras: [0x10])
+            Self.part(0x10, type: 3, extras: [0x11], flags: 0x08),
+            Self.part(0x11, type: 0, extras: [0x12], flags: 0x08),
+            Self.part(0x12, type: 0, extras: [0x10], flags: 0x08)
         ])
         let set = resolver.resolve(
-            raceDefaults: [], npcParts: [FormID(0x10)], race: Self.nord, hairColor: nil
+            raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
+                race: Self.nord,
+                isFemale: false,
+                hairColor: nil
+            )
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x11, 0x12])
         #expect(set.parts.map(\.origin) == [.npcOverride, .extraPart, .extraPart])
@@ -88,12 +96,16 @@ struct HeadPartResolverTests {
         ])
         let elfSet = resolver.resolve(
             raceDefaults: [FormID(0x10)], npcParts: [FormID(0x20), FormID(0x99), FormID(0x30)],
-            race: Self.elf, hairColor: nil
+            look: .init(race: Self.elf, isFemale: false, hairColor: nil)
         )
         #expect(elfSet.parts.map(\.formID.rawValue) == [0x10])
         #expect(elfSet.misses.map(\.reason) == [.wrongRace, .missingRecord, .noModel])
         let nordSet = resolver.resolve(
-            raceDefaults: [FormID(0x10)], npcParts: [FormID(0x20)], race: Self.nord, hairColor: nil
+            raceDefaults: [FormID(0x10)], npcParts: [FormID(0x20)], look: .init(
+                race: Self.nord,
+                isFemale: false,
+                hairColor: nil
+            )
         )
         #expect(nordSet.parts.map(\.formID.rawValue) == [0x20])
     }
@@ -101,10 +113,14 @@ struct HeadPartResolverTests {
     @Test func aPartWithoutAMeshCanGroupItsExtraParts() throws {
         let resolver = try Self.resolver([
             Self.part(0x10, type: 3, model: nil, extras: [0x11]),
-            Self.part(0x11, type: 0)
+            Self.part(0x11, type: 0, flags: 0x08)
         ])
         let set = resolver.resolve(
-            raceDefaults: [], npcParts: [FormID(0x10)], race: Self.nord, hairColor: nil
+            raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
+                race: Self.nord,
+                isFemale: false,
+                hairColor: nil
+            )
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x11])
         #expect(set.misses.isEmpty)
@@ -119,7 +135,7 @@ struct HeadPartResolverTests {
         ])
         let set = resolver.resolve(
             raceDefaults: [], npcParts: [FormID(0x10), FormID(0x11)],
-            race: Self.nord, hairColor: FormID(0x71)
+            look: .init(race: Self.nord, isFemale: false, hairColor: FormID(0x71))
         )
         #expect(set.parts.first?.tint == SIMD3(0, 0, 1))
         #expect(set.parts.first?.diffuseTexture == "hair_d.dds")
@@ -132,7 +148,7 @@ struct HeadPartResolverTests {
         let resolver = try Self.resolver([Self.part(0x10, type: 1), Self.part(0x12, type: 2)])
         let set = resolver.resolve(
             raceDefaults: [FormID(0x10), FormID(0x12)], npcParts: [],
-            race: Self.nord, hairColor: nil
+            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
         )
         let eyes = TextureSet(formID: FormID(0x61), diffusePath: "eyevampire.dds", decal: nil)
         let assembled = set.withEyeTextures(eyes)
@@ -142,5 +158,64 @@ struct HeadPartResolverTests {
         )])
         let faceOnly = HeadPartSet(parts: Array(set.parts.prefix(1)), misses: [])
         #expect(faceOnly.eyeSurface(eyes) == nil)
+    }
+
+    @Test func aPartForTheOtherSexIsNotWorn() throws {
+        let resolver = try Self.resolver([
+            Self.part(0x10, type: 3, flags: 0x02), Self.part(0x11, type: 3, flags: 0x04),
+            Self.part(0x12, type: 0, flags: 0x06)
+        ])
+        let ids = [FormID(0x10), FormID(0x11), FormID(0x12)]
+        let male = resolver.resolve(
+            raceDefaults: [], npcParts: ids, look: .init(
+                race: Self.nord,
+                isFemale: false,
+                hairColor: nil
+            )
+        )
+        let female = resolver.resolve(
+            raceDefaults: [], npcParts: ids, look: .init(
+                race: Self.nord,
+                isFemale: true,
+                hairColor: nil
+            )
+        )
+        #expect(male.parts.map(\.formID.rawValue) == [0x10])
+        #expect(female.parts.map(\.formID.rawValue) == [0x11])
+        #expect(female.misses.map(\.reason) == [.wrongSex, .wrongSex])
+    }
+
+    @Test func aRaceKeepsOneDefaultPerTypeAndNoExtraParts() throws {
+        let resolver = try Self.resolver([
+            Self.part(0x10, type: 3), Self.part(0x11, type: 3), Self.part(
+                0x12,
+                type: 0,
+                flags: 0x08
+            ),
+            Self.part(0x13, type: 5), Self.part(0x14, type: 5)
+        ])
+        let set = resolver.resolve(
+            raceDefaults: (0x10 ... 0x14).map { FormID(UInt32($0)) }, npcParts: [],
+            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
+        )
+        #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x13, 0x14])
+        #expect(set.misses.map(\.reason) == [.notARaceDefault, .notARaceDefault])
+    }
+
+    @Test func anExtraPartNeedsItsFlagAndTheParentsSex() throws {
+        let resolver = try Self.resolver([
+            Self.part(0x10, type: 3, extras: [0x11, 0x12, 0x13], flags: 0x02),
+            Self.part(0x11, type: 0), Self.part(0x12, type: 0, flags: 0x0C),
+            Self.part(0x13, type: 0, flags: 0x0A)
+        ])
+        let set = resolver.resolve(
+            raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
+                race: Self.nord,
+                isFemale: false,
+                hairColor: nil
+            )
+        )
+        #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x13])
+        #expect(set.misses.map(\.reason) == [.notAnExtraPart, .wrongSex])
     }
 }

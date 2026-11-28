@@ -28,22 +28,41 @@ nonisolated public struct HeadPartResolver: Sendable {
 
     private static let hairColored: Set<HeadPart.PartType> = [.hair, .facialHair, .eyebrows]
 
+    /// What decides which parts an actor may wear and how they are coloured.
+    public struct Look: Sendable {
+        let race: FormID
+        let isFemale: Bool
+        let hairColor: FormID?
+
+        public init(race: FormID, isFemale: Bool, hairColor: FormID?) {
+            self.race = race
+            self.isFemale = isFemale
+            self.hairColor = hairColor
+        }
+    }
+
     /// An NPC part replaces the race default of its type; misc parts add up.
     public func resolve(
         raceDefaults: [FormID],
         npcParts: [FormID],
-        race: FormID,
-        hairColor: FormID?
+        look: Look
     ) -> HeadPartSet {
         var misses: [HeadPartMiss] = []
         var chosen: [(HeadPart, HeadPartOrigin)] = []
+        var defaultTypes = Set<HeadPart.PartType>()
         for id in raceDefaults {
-            if let part = accepted(id, race: race, misses: &misses) {
-                chosen.append((part, .raceDefault))
+            guard let part = accepted(id, look: look, misses: &misses) else { continue }
+            let isRepeat = part.partType.map {
+                HeadPart.singleRaceDefaultTypes.contains($0) && !defaultTypes.insert($0).inserted
+            } ?? false
+            if part.flags.contains(.isExtraPart) || isRepeat {
+                misses.append(HeadPartMiss(reason: .notARaceDefault))
+                continue
             }
+            chosen.append((part, .raceDefault))
         }
         for id in npcParts {
-            guard let part = accepted(id, race: race, misses: &misses) else { continue }
+            guard let part = accepted(id, look: look, misses: &misses) else { continue }
             if let type = part.partType, type != .misc {
                 chosen.removeAll { $0.0.partType == type }
             }
@@ -51,7 +70,7 @@ nonisolated public struct HeadPartResolver: Sendable {
         }
         var result = Accumulator(misses: misses)
         for (part, origin) in chosen {
-            expand(part, origin: origin, look: (race, hairColor), into: &result)
+            expand(part, origin: origin, look: look, into: &result)
         }
         return HeadPartSet(parts: result.parts, misses: result.misses)
     }
@@ -64,7 +83,7 @@ nonisolated public struct HeadPartResolver: Sendable {
 
     private func accepted(
         _ id: FormID,
-        race: FormID,
+        look: Look,
         misses: inout [HeadPartMiss]
     ) -> HeadPart? {
         guard let part = headParts[id.rawValue] else {
@@ -73,9 +92,13 @@ nonisolated public struct HeadPartResolver: Sendable {
         }
         if
             let list = part.validRaces.flatMap({ formLists[$0.rawValue] }),
-            !list.entries.contains(race)
+            !list.entries.contains(look.race)
         {
             misses.append(HeadPartMiss(reason: .wrongRace))
+            return nil
+        }
+        guard part.fits(isFemale: look.isFemale) else {
+            misses.append(HeadPartMiss(reason: .wrongSex))
             return nil
         }
         return part
@@ -85,10 +108,9 @@ nonisolated public struct HeadPartResolver: Sendable {
     private func expand(
         _ part: HeadPart,
         origin: HeadPartOrigin,
-        look: (race: FormID, hairColor: FormID?),
+        look: Look,
         into result: inout Accumulator
     ) {
-        let (race, hairColor) = look
         guard result.taken.insert(part.formID.rawValue).inserted else {
             if origin == .extraPart {
                 result.misses.append(HeadPartMiss(reason: .cycle))
@@ -96,14 +118,20 @@ nonisolated public struct HeadPartResolver: Sendable {
             return
         }
         if let path = part.model?.path, !path.isEmpty {
-            result.parts.append(resolved(part, origin: origin, path: path, hairColor: hairColor))
+            result.parts.append(
+                resolved(part, origin: origin, path: path, hairColor: look.hairColor)
+            )
         } else if part.extraParts.isEmpty {
             // A part without a mesh may only group its extra parts.
             result.misses.append(HeadPartMiss(reason: .noModel))
         }
         for extra in part.extraParts {
-            guard let next = accepted(extra, race: race, misses: &result.misses) else { continue }
-            expand(next, origin: .extraPart, look: (race, hairColor), into: &result)
+            guard let next = accepted(extra, look: look, misses: &result.misses) else { continue }
+            guard part.takes(asExtra: next) else {
+                result.misses.append(HeadPartMiss(reason: .notAnExtraPart))
+                continue
+            }
+            expand(next, origin: .extraPart, look: look, into: &result)
         }
     }
 

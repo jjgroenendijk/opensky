@@ -59,6 +59,12 @@ nonisolated public struct HeadPartMiss: Equatable, Sendable {
         case missingRecord
         /// RNAM names a race list without the actor's race.
         case wrongRace
+        /// The part's sex flag shuts out the actor's sex.
+        case wrongSex
+        /// A race default the race keeps no more of: an extra part, or a second of its type.
+        case notARaceDefault
+        /// An `HNAM` entry without the extra part flag, or for the other sex.
+        case notAnExtraPart
         case noModel
         /// An HNAM list leads back to a part already taken.
         case cycle
