@@ -81,14 +81,27 @@ struct BehaviorReferenceTests {
         let parent = Self.parent(
             references: BehaviorReferenceTable(graphs: ["child.hkx": child]), events: ["other"]
         )
-        #expect(!parent.raiseEvent(named: "poke"), "no child is built before the first update")
+        #expect(!parent.raiseEvent(named: "nobody"))
+        #expect(parent.raiseEvent(named: "poke"), "a file counts before its graph first runs")
         parent.update(deltaTime: 1 / 30)
         #expect(parent.raiseEvent(named: "poke"))
-        #expect(!parent.raiseEvent(named: "nobody"))
+        #expect(parent.declaresEvent(named: "POKE"))
         for _ in 0 ..< 3 {
             parent.update(deltaTime: 1 / 30)
         }
         #expect(child.activeStates.contains { $0.stateName == "Answered" })
+    }
+
+    /// Asking for a name reaches no reference, so a file that is absent is not counted
+    /// as an unresolved reference until an update reaches it.
+    @Test func aNameLookupOverAnAbsentFileTalliesNothing() {
+        let parent = Self.parent(
+            references: BehaviorReferenceTable(graphs: [:]), events: ["other"]
+        )
+        #expect(!parent.raiseEvent(named: "poke"))
+        #expect(parent.tally.featureGaps["unresolvedBehaviorReference"] == nil)
+        parent.update(deltaTime: 1 / 30)
+        #expect(parent.tally.featureGaps["unresolvedBehaviorReference"] ?? 0 > 0)
     }
 
     // MARK: - Graphs

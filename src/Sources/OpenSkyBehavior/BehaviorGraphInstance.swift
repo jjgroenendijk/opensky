@@ -28,6 +28,8 @@ nonisolated extension BehaviorObjectSource {
 nonisolated public final class BehaviorFileCaches {
     /// Global wildcard routes per machine, built by the first graph that needs them.
     var globalWildcardTables: [BehaviorGlobalWildcardTableKey: BehaviorGlobalWildcardTable] = [:]
+    /// The lowercased event names of every file this one references, found once.
+    var referencedEventNames: Set<String>?
 
     public init() {}
 }
@@ -130,7 +132,7 @@ nonisolated public final class BehaviorGraphInstance {
 
     public let skeleton: BehaviorSkeleton
 
-    private let source: any BehaviorObjectSource
+    let source: any BehaviorObjectSource
     /// Caches every actor over the same file can use.
     var fileCaches: BehaviorFileCaches? {
         source.fileCaches
@@ -145,6 +147,7 @@ nonisolated public final class BehaviorGraphInstance {
     /// Child instances by reference key, built on first reach. The optional is
     /// stored so a name that will not resolve is looked up once.
     var referencedGraphs: [String: BehaviorGraphInstance?] = [:]
+    var referencedEventNames: Set<String>?
     /// What each referenced graph produced during the update in progress, so a
     /// reference reached twice advances its child's clock once.
     public var referencedResults: [String: BehaviorUpdateResult] = [:]

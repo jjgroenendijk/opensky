@@ -2,6 +2,8 @@
 // of the root and every referenced file into one table per character
 // (docs/engine/behavior-clips.md).
 
+import OpenSkyFormatsAnimation
+
 nonisolated extension BehaviorGraphInstance {
     /// A name only a referenced graph declares, such as `bIsSynced` in `1hm_behavior.hkx`,
     /// is read from the first running graph that declares it.
@@ -31,10 +33,48 @@ nonisolated extension BehaviorGraphInstance {
         events.index(of: name) != nil || referencedGraphDeclares(name)
     }
 
+    /// A referenced file counts whether its graph has run yet or not: the game joins the
+    /// names of every file of the project when the project loads.
     func referencedGraphDeclares(_ name: String) -> Bool {
-        referencedGraphs.values.contains { child in
-            guard let child else { return false }
-            return child.events.index(of: name) != nil || child.referencedGraphDeclares(name)
+        projectEventNames().contains(name.lowercased())
+    }
+
+    /// The lowercased event names of every file this one references, at any depth. The
+    /// first call builds each referenced graph; graphs over one shared file share the answer.
+    func projectEventNames() -> Set<String> {
+        if let known = fileCaches?.referencedEventNames ?? referencedEventNames {
+            return known
         }
+        var names: Set<String> = []
+        let children = ChildGraphs(graph: self)
+        for file in referencedFileNames() {
+            guard let child = children.referencedGraph(named: file, talliesMiss: false) else {
+                continue
+            }
+            names.formUnion(child.events.names.compactMap { $0?.lowercased() })
+            names.formUnion(child.projectEventNames())
+        }
+        // Without a reference source the answer is not final, so it is not kept.
+        guard references != nil else { return names }
+        referencedEventNames = names
+        fileCaches?.referencedEventNames = names
+        return names
+    }
+
+    /// The file name of each behaviour reference reachable from the root, in walk order.
+    private func referencedFileNames() -> [String] {
+        var names: [String] = []
+        var visited: Set<HKXPointerTarget> = []
+        var stack = root.map { [$0] } ?? []
+        while let target = stack.popLast() {
+            guard visited.insert(target).inserted, let object = source.object(at: target) else {
+                continue
+            }
+            if let name = (object as? HKBBehaviorReferenceGenerator)?.behaviorName {
+                names.append(name)
+            }
+            stack += object.references.map(\.target)
+        }
+        return names
     }
 }
