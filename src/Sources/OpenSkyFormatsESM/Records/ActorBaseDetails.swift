@@ -50,7 +50,7 @@ nonisolated public struct ActorBaseDetails: Equatable, Sendable {
     var destructible: Destructible?
     /// INAM LVLI, ANAM ARMO, ATKR RACE, ZNAM CSTY, GNAM FLST, HCLF CLFM.
     public var deathItem: FormID?
-    var farAwayModel: FormID?
+    public var farAwayModel: FormID?
     public var attackRace: FormID?
     public var combatStyle: FormID?
     public var giftFilter: FormID?

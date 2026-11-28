@@ -35,6 +35,8 @@ nonisolated public struct ActorBase: Sendable {
         public var bakedHealth: Int16?
         public var bakedMagicka: Int16?
         public var bakedStamina: Int16?
+        /// DNAM 0x2C: the camera distance past which the far-away model shows; 0 is off.
+        public var farAwayModelDistance: Float = 0
         /// ACBS 0x16, health points; used only with `Flags.usesBleedoutOverride`.
         public var bleedoutOverride: Int16 = 0
 
@@ -322,6 +324,11 @@ nonisolated public struct ActorBase: Sendable {
         stats.bakedHealth = try Int16(bitPattern: reader.readUInt16())
         stats.bakedMagicka = try Int16(bitPattern: reader.readUInt16())
         stats.bakedStamina = try Int16(bitPattern: reader.readUInt16())
+        guard field.data.count >= 0x30 else { return }
+        reader.skip(2)
+        let distance = try reader.readFloat32()
+        stats.farAwayModelDistance = distance.isFinite
+            ? min(max(distance, 0), 65535).rounded(.towardZero) : 0
     }
 }
 

@@ -333,6 +333,8 @@ How the game uses some of them:
   removes the item from the inventory, not only from the body. An actor the player rides, or
   that carries the player, never switches. 66 `NPC_` in the five masters have `ANAM`, nearly
   all dragons: 60 use distance 10,000 and 6 use 0. No `RACE` field and no setting changes it.
+  OpenSky treats every persistent actor in a worldspace as one of the persistent cell, and
+  measures from the camera to the actor's feet once a frame, after the vehicles move.
 - `SHRT` is read only by the text tag `<Alias.ShortName=X>` in quest, objective, dialogue, and
   book text. An empty `SHRT` gives the full name. The same tag handler also fills `Pronoun`
   (he, she), `PronounObj` (him, her), `PronounPos` (his, hers), `PronounPosObj` (his, her),

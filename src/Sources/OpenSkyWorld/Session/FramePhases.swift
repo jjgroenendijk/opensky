@@ -49,6 +49,8 @@ public enum WorldTickStep: Int, FramePhase {
     /// After the idles, so an idle's event reaches the actor's graph in the same frame.
     case actorGraphs
     case vehicles
+    /// After the vehicles, so a ride that starts this frame keeps the near model.
+    case farAwayModels
     /// After the vehicles, which clear the seat of a player who rides none.
     case furniture
     case objectAnimation
