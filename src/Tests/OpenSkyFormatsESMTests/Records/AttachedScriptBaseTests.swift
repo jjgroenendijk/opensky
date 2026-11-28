@@ -19,7 +19,9 @@ struct AttachedScriptBaseTests {
         let base = try scripts(.init("OreVeinScript", properties: [
             .init("Count", .integer(3)), .init("Ore", .string("Iron"))
         ]))
-        let own = try scripts(.init("oreveinscript", properties: [.init("Count", .integer(9))]))
+        let own = try scripts(.init(
+            "oreveinscript", flags: 1, properties: [.init("Count", .integer(9))]
+        ))
         let merged = own.overlaying(base: base)
         #expect(merged.count == 1)
         #expect(merged.first?.name == "oreveinscript")
@@ -38,6 +40,20 @@ struct AttachedScriptBaseTests {
         let merged = own.overlaying(base: base)
         #expect(merged.map(\.name) == ["BaseOnly", "Dropped", "RefOnly"])
         #expect(merged.filter { !$0.isRemoved }.map(\.name) == ["BaseOnly", "RefOnly"])
+    }
+
+    @Test("a local reference script replaces the base's, and a base script removed by 3 is gone")
+    func aLocalScriptReplacesTheBase() throws {
+        let base = try scripts(
+            .init("OreVeinScript", properties: [.init("Ore", .string("Iron"))]),
+            .init("Hidden", flags: 3, properties: []),
+            .init("Kept", flags: 2, properties: [])
+        )
+        let own = try scripts(.init("OreVeinScript", properties: [.init("Count", .integer(9))]))
+        let merged = own.overlaying(base: base)
+        #expect(merged.map(\.name) == ["OreVeinScript", "Kept"])
+        #expect(merged[0].properties.map(\.name) == ["Count"])
+        #expect(merged.allSatisfy { !$0.isRemoved })
     }
 
     private func scripts(_ entries: VMADFixture.Script...) throws -> [AttachedScript] {

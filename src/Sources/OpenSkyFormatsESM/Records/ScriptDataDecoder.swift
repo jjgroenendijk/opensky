@@ -114,7 +114,7 @@ nonisolated public struct ScriptDataDecoder: Sendable {
         let name = try readString()
         let type = try reader.readUInt8()
         let flags = version >= 4 ? try ScriptProperty.Flags(rawValue: reader.readUInt8()) : .edited
-        if flags.contains(.removed) {
+        if flags == .removed {
             skipped.note(.removedProperty)
         }
         return try ScriptProperty(
