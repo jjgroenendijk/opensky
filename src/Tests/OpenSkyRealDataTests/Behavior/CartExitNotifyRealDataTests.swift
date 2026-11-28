@@ -3,6 +3,7 @@
 // Names only.
 
 import Foundation
+@testable import OpenSkyActorPresentation
 @testable import OpenSkyBehavior
 @testable import OpenSkyFormatsAnimation
 @testable import OpenSkyGameData
@@ -46,7 +47,13 @@ struct CartExitNotifyRealDataTests {
                 index.clip(forEvent: event, behaviorFile: "0_master.hkx"),
                 "\(event)"
             )
-            #expect(clip.leavingTriggers.map(\.name) == [trigger], "\(event)")
+            #expect(
+                clip.leavingTriggers.map(\.name) == [trigger],
+                """
+                \(event): triggers \(clip.triggers.map(\.name)), \
+                leaving \(clip.leavingEvents.sorted())
+                """
+            )
         }
     }
 
@@ -65,10 +72,14 @@ struct CartExitNotifyRealDataTests {
     private static func masterIndex() throws -> BehaviorEventClipIndex {
         let root = try #require(RealDataEnvironment.dataRoot)
         let vfs = VirtualFileSystem(root: root)
+        // A reference names its file from the project folder, such as
+        // `Behaviors\MT_Behavior.hkx`; the test names the root file alone.
+        let project = "meshes\\actors\\character\\"
         return BehaviorEventClipIndex { name in
+            let folder = name.contains("\\") || name.contains("/") ? "" : "behaviors\\"
             guard
-                let data = try? vfs
-                    .contents(forPath: "meshes\\actors\\character\\behaviors\\" + name),
+                let path = IdlePlaybackResolver.behaviorPath(folder + name, project: project),
+                let data = try? vfs.contents(forPath: path),
                 let file = try? HKXFile(data: data)
             else { return nil }
             return try? HKXObjectGraph(file: file)
