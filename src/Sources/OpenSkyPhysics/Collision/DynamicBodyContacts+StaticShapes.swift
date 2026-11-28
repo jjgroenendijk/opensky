@@ -24,7 +24,7 @@ nonisolated public struct DynamicContactScratch: Sendable {
     var staticShapes = DynamicStaticShapes(bodyCount: 0)
     /// Shape-major: the answers of shape `s` start at `s * sampleCount`.
     fileprivate var answers: [DynamicSampleAnswer] = []
-    fileprivate var outside: [Float] = []
+    fileprivate var nearestFace: [Float] = []
     fileprivate var nearest: [(distance: Float, penetration: DynamicPenetration?)?] = []
 
     public init() {}
@@ -57,12 +57,12 @@ nonisolated extension DynamicContactScratch {
         for (shapeIndex, shape) in shapes.enumerated() {
             fillAnswers(of: samples, shape: shape, recovery: recovery, from: shapeIndex * count)
         }
-        outside.removeAll(keepingCapacity: true)
-        outside.append(contentsOf: repeatElement(.greatestFiniteMagnitude, count: count))
+        nearestFace.removeAll(keepingCapacity: true)
+        nearestFace.append(contentsOf: repeatElement(.greatestFiniteMagnitude, count: count))
         for offset in answers.indices {
             let sample = offset % count
-            outside[sample] = min(
-                outside[sample], answers[offset].outsideDistance
+            nearestFace[sample] = min(
+                nearestFace[sample], answers[offset].outsideDistance, answers[offset].hitDistance
             )
         }
         for (shapeIndex, shape) in shapes.enumerated() {
@@ -71,10 +71,10 @@ nonisolated extension DynamicContactScratch {
                 guard let hit = answer.hit else { continue }
                 let sample = samples[sampleIndex]
                 let radius = sample.radius + DynamicBody.contactMargin
-                // Behind a face, a nearer face of another shape that the sample is
-                // outside of wins, as it does inside one shape: a jug standing on a
-                // board is not inside the board's underside.
-                if hit.depth > radius, answer.hitDistance > outside[sampleIndex] {
+                // Behind a face, a nearer face of another shape wins, as it does inside
+                // one shape: a jug standing on a board is not inside the board's underside,
+                // whether it rests just above the top or a little way into it.
+                if hit.depth > radius, answer.hitDistance > nearestFace[sampleIndex] {
                     continue
                 }
                 contacts.append(DynamicContact(

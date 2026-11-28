@@ -51,10 +51,15 @@ or not there is penetration, and the caller keeps the nearest answer of either k
 
 The same rule holds across shapes. A compressed mesh is placed as several shapes, so a board's top
 face and its underside can be in different ones. A sample behind a face is dropped when another
-shape has a nearer face that the sample is outside of. A sample in front of a face, inside its skin,
-is the normal resting contact and is always kept. Without this, a jug on the farmhouse shelf and one
-on a thin table were pushed down through the board in the
+shape has a nearer face, whether the sample is outside that face or touches it. A sample in front of
+a face, inside its skin, is the normal resting contact and is always kept. Without this, a jug on
+the farmhouse shelf and one on a thin table were pushed down through the board in the
 [real-data probe](../testing.md).
+
+The nearer face counts when the sample touches it, too. A bowl in the same shelf rests with its
+samples inside the skin of the board's top. The board's front edge is in another shape, 17 units
+away. Once the bowl came within reach of that edge, it was told it was 17 units inside, and was
+pushed out of the front of the shelf and off it.
 
 ### A triangle is prepared once
 
