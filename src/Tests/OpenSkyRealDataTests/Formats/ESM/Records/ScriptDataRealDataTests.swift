@@ -56,9 +56,10 @@ struct ScriptDataRealDataTests {
             1: 42885, 2: 179, 3: 3820, 4: 634, 5: 3625, 15: 2
         ])
         // No fragment entries: every fragment tail is decoded, not skipped.
-        // Alias scripts count their object properties.
-        #expect(stats.skipped.ranked.map(\.count) == [12896, 7])
-        #expect(stats.skipped.ranked.map(\.name) == ["alias object", "removed property"])
+        // Alias scripts count their object properties. The 7 removed properties all also
+        // carry "edited", so none is dropped.
+        #expect(stats.skipped.ranked.map(\.count) == [12896])
+        #expect(stats.skipped.ranked.map(\.name) == ["alias object"])
         #expect(ContentCount.isNear(stats.questFragmentSections, 856))
         #expect(ContentCount.isNear(stats.questFragments, 5108))
         #expect(ContentCount.isNear(stats.questAliasScriptSections, 2149))
