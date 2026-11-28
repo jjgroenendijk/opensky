@@ -129,6 +129,25 @@ struct InventoryMenuAcceptanceRealDataTests {
         return diagnostics
     }
 
+    /// One arrow key through the movie, as the app sends it.
+    @MainActor
+    private func drive(
+        _ direction: MenuInputEvent.Direction,
+        renderer: Renderer,
+        runtime: SWFMovieRuntime,
+        model: inout InventoryMenuModel
+    ) throws {
+        let moved = try InventoryMenuMovieBridge.navigate(
+            direction, model: &model, runtime: runtime
+        ) { try InventoryMenuMovieBridge.send($0, renderer: renderer) }
+        #expect(moved, "the movie declined \(direction)")
+        let published = model
+        try renderer.updateSWFRuntime { runtime in
+            InventoryMenuMovieBridge.publish(published, runtime: runtime)
+        }
+        try renderer.advanceSWFRuntime()
+    }
+
     private struct NavigationMeasurement {
         let frame: (texture: any MTLTexture, pixels: [UInt8])
         let selectedName: String
@@ -136,9 +155,9 @@ struct InventoryMenuAcceptanceRealDataTests {
         let changed: Int
     }
 
-    /// Two category steps and three row steps. Category changes are
-    /// engine-driven and republished; row moves go through the movie's own CLIK
-    /// focus path, and the movie's answer is what the engine adopts.
+    /// The movie owns the focus (docs/engine/inventory-menu.md, Navigation): it opens on
+    /// the category list, so two downs move the category, right opens the rows, and two
+    /// more downs move the row. The engine takes each selection from the movie.
     @MainActor
     private func navigate(
         renderer: Renderer,
@@ -146,27 +165,27 @@ struct InventoryMenuAcceptanceRealDataTests {
         model: inout InventoryMenuModel
     ) throws -> NavigationMeasurement {
         let before = try render(renderer)
-        model.moveCategory(by: 2)
-        try renderer.updateSWFRuntime { runtime in
-            InventoryMenuMovieBridge.publish(model, runtime: runtime)
+        for _ in 0 ..< 2 {
+            try drive(.down, renderer: renderer, runtime: runtime, model: &model)
         }
         #expect(
             InventoryMenuMovieBridge.categoryLabels(runtime: runtime).count
                 == model.categories.count
         )
         #expect(InventoryMenuMovieBridge.selectedCategoryIndex(runtime: runtime) == 2)
+        #expect(model.selectedCategoryIndex == 2, "the engine did not take the movie's category")
         #expect(
             InventoryMenuMovieBridge.entryLabels(runtime: runtime) == model.entries.map(\.name),
             "the filtered category did not reach the movie"
         )
 
+        try drive(.right, renderer: renderer, runtime: runtime, model: &model)
+        for _ in 0 ..< ItemCardSubMenuBridge.slideTickLimit {
+            try renderer.advanceSWFRuntime()
+        }
+        #expect(InventoryMenuMovieBridge.showsItems(runtime: runtime), "right opened no rows")
         for _ in 0 ..< 2 {
-            #expect(try InventoryMenuMovieBridge.send(.move(.down), renderer: renderer))
-            let index = try #require(InventoryMenuMovieBridge.selectedIndex(runtime: runtime))
-            model.select(index)
-            try renderer.updateSWFRuntime { runtime in
-                InventoryMenuMovieBridge.publish(model, runtime: runtime)
-            }
+            try drive(.down, renderer: renderer, runtime: runtime, model: &model)
         }
         #expect(model.selectedIndex > 0, "the movie's list never moved")
         let frame = try render(renderer)
