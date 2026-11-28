@@ -143,12 +143,15 @@ final class QuestRealDataSession {
         drain()
     }
 
-    /// Steps until a tick neither dispatches nor leaves anything queued,
-    /// bounded so a broken queue fails the test rather than hanging.
+    /// Steps until a tick neither dispatches nor leaves anything queued, and no quest
+    /// start a script asked for is still on its way: such a start takes two more steps,
+    /// and its script waits for it. Bounded so a broken queue fails the test rather
+    /// than hanging.
     func drain(maxSteps: Int = 64) {
         for _ in 0 ..< maxSteps {
             let report = world.scriptEvents.stepFixed()
-            if report.dispatched == 0, report.resumed == 0, report.queued == 0 {
+            let starting = bridge.questRuntime?.pendingStarts().isEmpty == false
+            if report.dispatched == 0, report.resumed == 0, report.queued == 0, !starting {
                 return
             }
         }
