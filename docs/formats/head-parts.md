@@ -47,12 +47,23 @@ How the game reads `DATA` and `FULL`:
   and 6, and lose any part with `0x08` or with the other sex's flag.
 - `0x01` (playable) is read only by the race menu, which also needs the race in `RNAM`, the
   right sex, and no `0x08`. The race menu never lists an `0x08` part on its own.
-- `0x10` (solid tint) is read when an NPC head is built, for a part that is not a face (1) and
-  whose mesh uses the face-tint shader (type 4). Such a part turns off the FaceGen detail
-  map and hair soft lighting, turns on FaceGen RGB tint, and takes the NPC's skin tone as its
-  colour. Without `0x10` it gets no tint.
-- A hair-tint shader part (type 6) takes the part's `CNAM` colour, else the NPC's hair colour,
-  else the race's default hair colour.
+- The shader type of each shape (nif.xml `BSLightingShaderType`) decides its tint. A FaceGen
+  (type 4) shape on a part that is not a face (1) keeps its FaceGen material, unless the
+  part has `0x10` (solid tint). Then the material becomes a skin tint material: shader flag
+  index 10 (`Facegen_Detail_Map`) and 18 (`Hair_Soft_Lighting`) cleared, 21
+  (`FaceGen_RGB_Tint`) set, and the colour is the skin tone. 68 vanilla parts set `0x10`:
+  33 scars, 24 hair, 6 eyebrows, and 5 misc, such as Argonian hair and brows.
+- A skin tint (type 5) shape takes the skin tone.
+- A hair tint (type 6) shape takes the part's `CNAM` colour, else the NPC's `HCLF`, else the
+  race's `HCLF` for the sex. The tint is 2 × (R, G, B) / 255, so `CLFM` (128, 64, 32) gives
+  (1.004, 0.502, 0.251).
+- The skin tone is `NPC_` `QNAM`, each float × 255 truncated to a byte, read as byte / 255.
+  When tints are recomputed, for the player or in the race menu, `QNAM` comes from the tint
+  layer whose `TINP` mask is 6: each channel is clamp(255 × (c / 255 × a + (1 − max(a, 0)) ×
+  0.5), 0, 255), with colour c and amount a. Without such a layer it is (128, 128, 128).
+  Example: c = (200, 150, 120) and a = 0.6 give (171, 141, 123).
+- A FaceGen face (1) uses the NPC's `FTST`, else the race's face texture for the sex, else the
+  part's `TNAM`, with the baked `facetint` texture as its tint.
 - `FULL` is never shown. 738 of 812 vanilla `HDPT` records have one.
 
 ## CLFM
@@ -77,8 +88,8 @@ Header flag 0x04 marks a non-playable color.
 
 Head parts are indexed by `PNAM` part type. Expanding a part walks its `HNAM` extra parts
 depth first. A part already seen is counted as a cycle and not visited again. An extra
-part that names no `HDPT` is counted as dangling. The color of a part is its `CNAM` `CLFM`,
-and the hair color of an actor is its `NPC_` `HCLF` `CLFM`.
+part that names no `HDPT` is counted as dangling. Which colour a part takes is in the
+`HDPT` section above.
 
 On the five masters the 805 winning `HDPT` records expand without a cycle or a
 dangling extra part. The widest expansion holds 3 parts.

@@ -173,8 +173,15 @@ actor value (-1 for none), `0x60` float32 stagger. The rest is padding or old Fa
 
 At load, a speed or reach at or below 0 becomes 1. The INI setting `bForceNPCsUseAmmo` sets
 flags-2 bit `0x2` on every weapon. Flag `0x20` (embedded) with a non-empty `NNAM` makes `NNAM`
-the node a projectile launches from. Otherwise the game uses `ProjectileNode`, then
-`##ProjectileNode`. Flags-2 bit `0x40` gives the weapon a score of 0 when an NPC picks a
+the node a projectile launches from, else `##ProjectileNode`. Without both, the game uses
+`ProjectileNode`, then `##ProjectileNode`. This search runs only for a shooter with no AI
+process, such as a trap. With no node, an actor launches from its position plus 96 units up,
+and anything else from its position. An AI-processed bow or staff user launches from the
+`Weapon` node of its weapon model. Of the 11 vanilla `NNAM`, only the three Dwemer ballista
+traps and `DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep
+`ProjectileNode`. The first time an `NPC_` base loads its 3D, each embedded weapon in its
+`CNTO` whose `NNAM` node the model lacks is removed from that base for the session.
+Flags-2 bit `0x40` gives the weapon a score of 0 when an NPC picks a
 combat weapon, so the AI never picks it for normal combat.
 
 Flags-2 is the uint32 at `0x28`, and the game keeps its low 16 bits. Bit `0x01` (player only)
