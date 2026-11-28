@@ -26,18 +26,17 @@ nonisolated public struct HeadPartResolver: Sendable {
         self.colors = colors
     }
 
-    private static let hairColored: Set<HeadPart.PartType> = [.hair, .facialHair, .eyebrows]
-
     /// What decides which parts an actor may wear and how they are coloured.
     public struct Look: Sendable {
         let race: FormID
         let isFemale: Bool
-        let hairColor: FormID?
+        /// The NPC's `HCLF`, then the race's for the sex.
+        let hairColors: [FormID?]
 
-        public init(race: FormID, isFemale: Bool, hairColor: FormID?) {
+        public init(race: FormID, isFemale: Bool, hairColors: [FormID?]) {
             self.race = race
             self.isFemale = isFemale
-            self.hairColor = hairColor
+            self.hairColors = hairColors
         }
     }
 
@@ -119,7 +118,7 @@ nonisolated public struct HeadPartResolver: Sendable {
         }
         if let path = part.model?.path, !path.isEmpty {
             result.parts.append(
-                resolved(part, origin: origin, path: path, hairColor: look.hairColor)
+                resolved(part, origin: origin, path: path, hairColors: look.hairColors)
             )
         } else if part.extraParts.isEmpty {
             // A part without a mesh may only group its extra parts.
@@ -139,14 +138,13 @@ nonisolated public struct HeadPartResolver: Sendable {
         _ part: HeadPart,
         origin: HeadPartOrigin,
         path: String,
-        hairColor: FormID?
+        hairColors: [FormID?]
     ) -> ResolvedHeadPart {
         let textures = part.textureSet.flatMap { textureSets[$0.rawValue] }
-        let usesHairColor = part.partType.map(Self.hairColored.contains) ?? false
-        let colorID = usesHairColor ? hairColor ?? part.color : part.color
-        let tint = colorID.flatMap { colors[$0.rawValue]?.color }
-            .map { SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) / 255 }
-        return ResolvedHeadPart(
+        let tint = ([part.color] + hairColors).lazy.compactMap(\.self)
+            .compactMap { colors[$0.rawValue]?.color }.first
+            .map { 2 * SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) / 255 }
+        var resolved = ResolvedHeadPart(
             formID: part.formID,
             editorID: part.editorID,
             partType: part.partType,
@@ -157,6 +155,8 @@ nonisolated public struct HeadPartResolver: Sendable {
             tint: tint,
             detailTexture: textures.flatMap { $0.paths.count > 4 ? $0.paths[4] : nil }
         )
+        resolved.usesSolidTint = part.partType != .face && part.flags.contains(.usesSolidTint)
+        return resolved
     }
 }
 
@@ -189,6 +189,7 @@ nonisolated extension HeadPartSet {
                 detailTexture: part.detailTexture
             )
             eyes.faceTintTexture = part.faceTintTexture
+            eyes.usesSolidTint = part.usesSolidTint
             return eyes
         }
         return HeadPartSet(parts: parts, misses: misses)

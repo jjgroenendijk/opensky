@@ -148,18 +148,21 @@ nonisolated extension MeshLibrary {
     /// paths are spelled as a TXST spells them.
     public func loadActorHeadPart(
         path: String,
-        look: (textures: HeadPartTextures, tint: SIMD3<Float>?),
+        look: (textures: HeadPartTextures, tints: HeadPartTints),
         skeleton: ActorSkeletonAsset?,
         keeping cut: DismemberCut?
     ) -> Result<ActorRenderAsset, ActorAssetFailure> {
-        let (textures, tint) = look
-        let surface = ModelSurfaceOverride(
+        let (textures, tints) = look
+        var surface = ModelSurfaceOverride(
             diffuseTexture: textures.diffuse.flatMap(NIFShaderTextureSet.vfsKey(for:)),
             normalTexture: textures.normal.flatMap(NIFShaderTextureSet.vfsKey(for:)),
-            tint: tint,
+            tint: nil,
+            skinTone: tints.skin,
             detailTexture: textures.detail.flatMap(NIFShaderTextureSet.vfsKey(for:)),
             faceTintTexture: textures.faceTint
         )
+        surface.hairTint = tints.hair
+        surface.solidTint = tints.solid
         do {
             let model = try loadModel(
                 path: path,

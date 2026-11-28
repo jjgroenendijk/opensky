@@ -42,6 +42,10 @@ nonisolated public struct Material: Hashable, Sendable {
     public let tintTexture: String?
     /// A skin-tint shape: the actor's skin colour multiplies its diffuse.
     public let tintsSkin: Bool
+    /// A hair-tint shape: the actor's hair colour multiplies its diffuse.
+    public let tintsHair: Bool
+    /// A FaceGen shape; on a head part with the solid tint flag it becomes skin.
+    public let isFaceGen: Bool
     public let shading: SurfaceShading
     public let drawState: MaterialDrawState
     /// Shader values the mesh animates on its own clock; nil when none move.
@@ -64,6 +68,8 @@ nonisolated public struct Material: Hashable, Sendable {
         waterSurface: Bool = false,
         tintTexture: String? = nil,
         tintsSkin: Bool = false,
+        tintsHair: Bool = false,
+        isFaceGen: Bool = false,
         shading: SurfaceShading = .plain,
         drawState: MaterialDrawState = .standard,
         animation: MaterialAnimation? = nil
@@ -84,6 +90,8 @@ nonisolated public struct Material: Hashable, Sendable {
         self.waterSurface = waterSurface
         self.tintTexture = tintTexture
         self.tintsSkin = tintsSkin
+        self.tintsHair = tintsHair
+        self.isFaceGen = isFaceGen
         self.shading = shading
         self.drawState = drawState
         self.animation = animation
@@ -225,7 +233,8 @@ nonisolated private struct AnimatedValues {
             doubleSided: base.doubleSided, alphaBlend: base.alphaBlend,
             alphaTestThreshold: base.alphaTestThreshold, additiveBlend: base.additiveBlend,
             effect: effect, waterSurface: base.waterSurface, tintTexture: base.tintTexture,
-            tintsSkin: base.tintsSkin, shading: shading, drawState: base.drawState,
+            tintsSkin: base.tintsSkin, tintsHair: base.tintsHair, isFaceGen: base.isFaceGen,
+            shading: shading, drawState: base.drawState,
             animation: base.animation
         )
     }

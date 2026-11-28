@@ -94,7 +94,7 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     /// DNAM, ARMO records.
     public var decapitateArmors: GenderPair<FormID?>?
     /// HCLF, CLFM records.
-    var defaultHairColors: GenderPair<FormID?>?
+    public internal(set) var defaultHairColors: GenderPair<FormID?>?
     /// TINL. Stale on most races, so nothing checks it against the masks.
     var tintCount: UInt16?
     /// PNAM and UNAM, the FaceGen main and face clamps.

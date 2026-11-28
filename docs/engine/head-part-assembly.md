@@ -33,10 +33,12 @@ parts loop.
 ## Textures and color
 
 - The part's texture set (`TNAM` `TXST`) replaces the diffuse and normal maps of the mesh.
-- Hair, facial hair, and eyebrows take the actor's hair color (`NPC_` `HCLF`). Other
-  parts take their own `CNAM` color. The color multiplies the vertex colors, because the
-  shader multiplies by them. A mesh without vertex colors gets the color as its vertex
-  color.
+- Each shape takes the colour its shader type asks for, as the
+  [head parts](../formats/head-parts.md#hdpt) page gives it. A hair-tint shape takes the part's
+  `CNAM`, else the NPC's `HCLF`, else the race's, as the tint colour of its material. A
+  skin-tint shape takes the skin tone. Other shapes keep the mesh's own colours.
+- A part with the solid tint flag (`0x10`) that is not a face draws its FaceGen shapes as
+  skin-tint shapes with the skin tone, without the face tint and the detail map.
 
 ## Shape, colour, and expressions
 

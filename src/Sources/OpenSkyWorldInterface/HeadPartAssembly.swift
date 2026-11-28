@@ -22,8 +22,12 @@ nonisolated public struct ResolvedHeadPart: Equatable, Sendable {
     /// TNAM texture set paths, relative to `Data/textures`; nil keeps the mesh's own.
     public let diffuseTexture: String?
     public let normalTexture: String?
-    /// HCLF for hair, facial hair, and brows, else the part's CNAM; 0...1.
+    /// The colour of the part's hair-tint shapes: its CNAM, else the NPC's HCLF, else
+    /// the race's, as 2 × RGB / 255.
     public let tint: SIMD3<Float>?
+    /// A part that is not a face and has the solid tint flag: its FaceGen shapes take
+    /// the skin tone.
+    public var usesSolidTint = false
     /// TX04, the FaceGen detail map; a complexion changes it on the face part.
     public var detailTexture: String?
     /// The face tint built from the player's tint layers; the face part only.

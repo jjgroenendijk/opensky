@@ -273,6 +273,10 @@ nonisolated extension Race {
     func defaultFaceTexture(female: Bool) -> FormID? {
         (female ? details.headData.female : details.headData.male).defaultFaceTexture
     }
+
+    func defaultHairColor(female: Bool) -> FormID? {
+        details.defaultHairColors.flatMap { female ? $0.female : $0.male }
+    }
 }
 
 nonisolated extension ActorVisualResolver {
@@ -519,7 +523,8 @@ extension ActorVisualResolver {
                 raceDefaults: female ? race.femaleHeadParts : race.maleHeadParts,
                 npcParts: appearance.headParts.value,
                 look: HeadPartResolver.Look(
-                    race: race.formID, isFemale: female, hairColor: appearance.hairColor.value
+                    race: race.formID, isFemale: female,
+                    hairColors: [appearance.hairColor.value, race.defaultHairColor(female: female)]
                 )
             )
             .withFaceTextures(owner.complexion(appearance, race: race, female: female))

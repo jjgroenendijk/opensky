@@ -49,7 +49,7 @@ nonisolated public protocol ActorAssetProvider {
     /// A head part with its texture set and tint applied, cut as `cut` says.
     func loadActorHeadPart(
         path: String,
-        look: (textures: HeadPartTextures, tint: SIMD3<Float>?),
+        look: (textures: HeadPartTextures, tints: HeadPartTints),
         skeleton: Skeleton?,
         keeping cut: DismemberCut?
     ) -> Result<Asset, ActorAssetFailure>
@@ -69,7 +69,7 @@ nonisolated extension ActorAssetProvider {
     /// A provider that cannot retexture loads the plain mesh.
     public func loadActorHeadPart(
         path: String,
-        look _: (textures: HeadPartTextures, tint: SIMD3<Float>?),
+        look _: (textures: HeadPartTextures, tints: HeadPartTints),
         skeleton: Skeleton?,
         keeping _: DismemberCut?
     ) -> Result<Asset, ActorAssetFailure> {
@@ -140,9 +140,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
         }
         if visual.headSource == .assembled, !visual.headParts.parts.isEmpty {
             for part in visual.headParts.parts {
-                appendHeadPart(
-                    part, cut: visual.headCut, skeleton: skeleton, into: &parts
-                )
+                appendHeadPart(part, of: visual, skeleton: skeleton, into: &parts)
             }
         } else if let facePath = visual.faceGenMeshPath {
             append(
@@ -219,7 +217,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
 
     private func appendHeadPart(
         _ part: ResolvedHeadPart,
-        cut: DismemberCut?,
+        of visual: ResolvedActorVisual,
         skeleton: Provider.Skeleton?,
         into parts: inout Parts
     ) {
@@ -231,10 +229,12 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
                     diffuse: part.diffuseTexture, normal: part.normalTexture,
                     detail: part.detailTexture, faceTint: part.faceTintTexture
                 ),
-                part.tint
+                HeadPartTints(
+                    hair: part.tint, skin: visual.appearance.skinTone, solid: part.usesSolidTint
+                )
             ),
             skeleton: skeleton,
-            keeping: cut
+            keeping: visual.headCut
         ) {
         case let .success(asset):
             parts.models.append(AssembledActorModel(role: role, path: part.modelPath, asset: asset))

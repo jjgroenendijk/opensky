@@ -63,7 +63,7 @@ struct HeadPartResolverTests {
         let set = resolver.resolve(
             raceDefaults: [FormID(0x10), FormID(0x11)],
             npcParts: [FormID(0x20), FormID(0x21), FormID(0x22)],
-            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
+            look: .init(race: Self.nord, isFemale: false, hairColors: [])
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x20, 0x21, 0x22])
         #expect(set.parts.map(\.origin) == [.raceDefault, .npcOverride, .npcOverride, .npcOverride])
@@ -80,7 +80,7 @@ struct HeadPartResolverTests {
             raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
                 race: Self.nord,
                 isFemale: false,
-                hairColor: nil
+                hairColors: []
             )
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x11, 0x12])
@@ -96,7 +96,7 @@ struct HeadPartResolverTests {
         ])
         let elfSet = resolver.resolve(
             raceDefaults: [FormID(0x10)], npcParts: [FormID(0x20), FormID(0x99), FormID(0x30)],
-            look: .init(race: Self.elf, isFemale: false, hairColor: nil)
+            look: .init(race: Self.elf, isFemale: false, hairColors: [])
         )
         #expect(elfSet.parts.map(\.formID.rawValue) == [0x10])
         #expect(elfSet.misses.map(\.reason) == [.wrongRace, .missingRecord, .noModel])
@@ -104,7 +104,7 @@ struct HeadPartResolverTests {
             raceDefaults: [FormID(0x10)], npcParts: [FormID(0x20)], look: .init(
                 race: Self.nord,
                 isFemale: false,
-                hairColor: nil
+                hairColors: []
             )
         )
         #expect(nordSet.parts.map(\.formID.rawValue) == [0x20])
@@ -119,36 +119,47 @@ struct HeadPartResolverTests {
             raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
                 race: Self.nord,
                 isFemale: false,
-                hairColor: nil
+                hairColors: []
             )
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x11])
         #expect(set.misses.isEmpty)
     }
 
-    @Test func hairTakesTheNPCHairColorAndOtherPartsTheirOwn() throws {
+    @Test func aPartTakesItsOwnColourThenTheNPCsThenTheRaces() throws {
         let resolver = try Self.resolver([
             Self.part(0x10, type: 3, fields: [
                 ("TNAM", ESMFixture.u32(0x60)), ("CNAM", ESMFixture.u32(0x70))
             ]),
-            Self.part(0x11, type: 5, fields: [("CNAM", ESMFixture.u32(0x70))])
+            Self.part(0x11, type: 4),
+            Self.part(0x12, type: 2, flags: 0x10),
+            Self.part(0x13, type: 1, flags: 0x10)
         ])
-        let set = resolver.resolve(
-            raceDefaults: [], npcParts: [FormID(0x10), FormID(0x11)],
-            look: .init(race: Self.nord, isFemale: false, hairColor: FormID(0x71))
-        )
-        #expect(set.parts.first?.tint == SIMD3(0, 0, 1))
-        #expect(set.parts.first?.diffuseTexture == "hair_d.dds")
-        #expect(set.parts.first?.normalTexture == "hair_n.dds")
-        #expect(set.parts.last?.tint == SIMD3(1, 0, 0))
-        #expect(set.parts.last?.diffuseTexture == nil)
+        let parts = resolver.resolve(
+            raceDefaults: [],
+            npcParts: [FormID(0x10), FormID(0x11), FormID(0x12), FormID(0x13)],
+            look: .init(race: Self.nord, isFemale: false, hairColors: [nil, FormID(0x71)])
+        ).parts
+        #expect(parts.map(\.tint) == [
+            SIMD3(2, 0, 0),
+            SIMD3(0, 0, 2),
+            SIMD3(0, 0, 2),
+            SIMD3(0, 0, 2)
+        ])
+        #expect(parts[0].diffuseTexture == "hair_d.dds")
+        #expect(parts[0].normalTexture == "hair_n.dds")
+        #expect(parts[1].diffuseTexture == nil)
+        #expect(parts.map(\.usesSolidTint) == [false, false, true, false])
+        let eyeSet = try TextureSet(record: ESMFixture.record("TXST", formID: 0x61, fields: []))
+        let withEyes = HeadPartSet(parts: parts, misses: []).withEyeTextures(eyeSet)
+        #expect(withEyes.parts[2].usesSolidTint)
     }
 
     @Test func anEyeTextureRetexturesOnlyTheEyesInBothHeads() throws {
         let resolver = try Self.resolver([Self.part(0x10, type: 1), Self.part(0x12, type: 2)])
         let set = resolver.resolve(
             raceDefaults: [FormID(0x10), FormID(0x12)], npcParts: [],
-            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
+            look: .init(race: Self.nord, isFemale: false, hairColors: [])
         )
         let eyes = TextureSet(formID: FormID(0x61), diffusePath: "eyevampire.dds", decal: nil)
         let assembled = set.withEyeTextures(eyes)
@@ -170,14 +181,14 @@ struct HeadPartResolverTests {
             raceDefaults: [], npcParts: ids, look: .init(
                 race: Self.nord,
                 isFemale: false,
-                hairColor: nil
+                hairColors: []
             )
         )
         let female = resolver.resolve(
             raceDefaults: [], npcParts: ids, look: .init(
                 race: Self.nord,
                 isFemale: true,
-                hairColor: nil
+                hairColors: []
             )
         )
         #expect(male.parts.map(\.formID.rawValue) == [0x10])
@@ -196,7 +207,7 @@ struct HeadPartResolverTests {
         ])
         let set = resolver.resolve(
             raceDefaults: (0x10 ... 0x14).map { FormID(UInt32($0)) }, npcParts: [],
-            look: .init(race: Self.nord, isFemale: false, hairColor: nil)
+            look: .init(race: Self.nord, isFemale: false, hairColors: [])
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x13, 0x14])
         #expect(set.misses.map(\.reason) == [.notARaceDefault, .notARaceDefault])
@@ -212,7 +223,7 @@ struct HeadPartResolverTests {
             raceDefaults: [], npcParts: [FormID(0x10)], look: .init(
                 race: Self.nord,
                 isFemale: false,
-                hairColor: nil
+                hairColors: []
             )
         )
         #expect(set.parts.map(\.formID.rawValue) == [0x10, 0x13])
