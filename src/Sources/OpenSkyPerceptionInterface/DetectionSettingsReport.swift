@@ -5,8 +5,8 @@ import Foundation
 public import OpenSkyPhysics
 
 nonisolated extension DetectionSettings {
-    /// Every setting paired with the name it is addressed by. Load-order
-    /// settings first, in formula order, then OpenSky's own.
+    /// Every setting paired with the name it is addressed by: first the settings
+    /// `Skyrim.esm` sets, then those it leaves at the engine default, then OpenSky's own.
     public var report: [(editorID: String, setting: MovementSetting)] {
         [
             ("fSneakBaseValue", sneakBaseValue),
@@ -32,20 +32,20 @@ nonisolated extension DetectionSettings {
             ("fPlayerDetectionSneakBase", playerSneakBase),
             ("fPlayerDetectionSneakMult", playerSneakMult),
             ("fSneakFlyingDistanceMult", flyingDistanceMult),
+            ("fSneakAmbushNonTargetMod", ambushNonTargetMod),
             ("fSneakLightMoveMult", lightMoveMult),
             ("fSneakLightRunMult", lightRunMult),
             ("fSneakCombatMod", combatMod),
             ("fSneakAmbushTargetMod", ambushTargetMod),
-            ("fSneakAmbushNonTargetMod", ambushNonTargetMod),
+            ("iSoundLevelNormal", normalActionSound),
+            ("iSoundLevelLoud", loudActionSound),
+            ("iSoundLevelVeryLoud", veryLoudActionSound),
             ("distanceAttenuationExponent", distanceAttenuationExponent),
             ("equippedWeightBase", equippedWeightBase),
             ("equippedWeightMult", equippedWeightMult),
             ("sneakMovementMult", sneakMovementMult),
             ("sprintMovementMult", sprintMovementMult),
             ("viewConeHalfAngleDegrees", viewConeHalfAngleDegrees),
-            ("iSoundLevelNormal", normalActionSound),
-            ("iSoundLevelLoud", loudActionSound),
-            ("iSoundLevelVeryLoud", veryLoudActionSound),
             ("fullLightLuminance", fullLightLuminance),
             ("fullDetectionValue", fullDetectionValue),
             ("gainPerSecond", gainPerSecond),
