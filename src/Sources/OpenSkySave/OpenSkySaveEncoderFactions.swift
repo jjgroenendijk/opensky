@@ -1,5 +1,5 @@
-// FCTN chunk writing. Per actor: key, cell, then memberships in the ascending order
-// `ActorFactionState.init` sets, so an unchanged set re-encodes identically.
+// FCTN chunk writing. Per actor: key, cell, then memberships in the order the actor
+// joined them, which `ActorFactionState` keeps.
 
 import Foundation
 public import OpenSkyFactionsInterface

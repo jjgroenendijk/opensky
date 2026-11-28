@@ -187,7 +187,9 @@ size: 11 bytes.
 
 Key, cell, uint32 membership count, then memberships: the FACT key and an int8 rank. The rank
 is signed as the `NPC_` `SNAM` rank is (xEdit `itS8`), and vanilla uses negative ranks. A
-repeated faction keeps its last rank. A faction that the load order no longer has is kept,
+repeated faction keeps its last rank. The memberships keep the order the actor joined them in,
+because the [vendor walk](../engine/vendor-factions.md) reads them in that order. A faction that
+the load order no longer has is kept,
 because removing a plugin must not delete progress. Hostility is not stored here
 ([combat](../engine/combat.md)). Sizes: 12 bytes minimum per entry, 8 per membership.
 

@@ -47,8 +47,8 @@ struct FactionMembershipSaveTests {
         #expect(restored.rank(in: bandits) == -1)
         #expect(restored.rank(in: guards) == 3)
         #expect(restored.rank(in: generated) == 127)
-        // Key order, plugin keys before generated ones.
-        #expect(restored.factions == [bandits, guards, generated])
+        // The order the actor joined them in, which the vendor walk reads.
+        #expect(restored.factions == [guards, bandits, generated])
     }
 
     /// A negative rank is what the Creation Kit writes for "a member the rank
@@ -87,9 +87,9 @@ struct FactionMembershipSaveTests {
         #expect(!data.contains(Data(OpenSkySaveFormat.ChunkTag.factions.utf8)))
     }
 
-    /// Re-encoding the same state has to produce the same bytes, which is what
-    /// the component's ordering rule exists for.
-    @Test func reEncodingAnUnchangedStateIsByteIdentical() {
+    /// Re-encoding the same state has to produce the same bytes. A different join
+    /// order is a different state, and the save keeps it.
+    @Test func reEncodingAnUnchangedStateIsByteIdentical() throws {
         let first = WorldStateStore()
         let second = WorldStateStore()
         let memberships = [
@@ -97,8 +97,10 @@ struct FactionMembershipSaveTests {
             ActorFactionMembership(faction: bandits, rank: 2)
         ]
         first.set(ActorFactionState(memberships: memberships), for: .player, in: nil)
-        second.set(ActorFactionState(memberships: memberships.reversed()), for: .player, in: nil)
+        second.set(ActorFactionState(memberships: memberships), for: .player, in: nil)
 
         #expect(Self.encode(first.snapshot()) == Self.encode(second.snapshot()))
+        let reversed = ActorFactionState(memberships: memberships.reversed())
+        #expect(try roundTrip(reversed)?.factions == [bandits, guards])
     }
 }
