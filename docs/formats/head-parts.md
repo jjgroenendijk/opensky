@@ -37,6 +37,24 @@ An unknown `PNAM` value keeps its number. A `NAM0` outside 0 to 2 is tallied, an
 `NAM1` is dropped. Extra parts can link back to each other, so a walk over `HNAM` must stop
 at a part it has already seen.
 
+How the game reads `DATA` and `FULL`:
+
+- A male actor cannot use a part with `0x04`; a female actor cannot use one with `0x02`. A
+  part with neither fits both, and one with both fits neither (no vanilla part has both).
+- At load, an `HNAM` entry stays only when it names an `HDPT` with `0x08` that fits the
+  parent's sex flags. An entry that names nothing is dropped.
+- At race load, each sex's default head parts keep only the first part of types 1, 2, 3, 4,
+  and 6, and lose any part with `0x08` or with the other sex's flag.
+- `0x01` (playable) is read only by the race menu, which also needs the race in `RNAM`, the
+  right sex, and no `0x08`. The race menu never lists an `0x08` part on its own.
+- `0x10` (solid tint) is read when an NPC head is built, for a part that is not a face (1) and
+  whose mesh uses the face-tint shader (type 4). Such a part turns off the FaceGen detail
+  map and hair soft lighting, turns on FaceGen RGB tint, and takes the NPC's skin tone as its
+  colour. Without `0x10` it gets no tint.
+- A hair-tint shader part (type 6) takes the part's `CNAM` colour, else the NPC's hair colour,
+  else the race's default hair colour.
+- `FULL` is never shown. 738 of 812 vanilla `HDPT` records have one.
+
 ## CLFM
 
 | Field | Type | Meaning |

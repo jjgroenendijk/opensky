@@ -294,7 +294,8 @@ activates it and the lock lets it in. The `QNAM` close sound plays when the cont
 closes. Neither waits for an animation event. A container whose model has a
 `NiControllerManager` with a sequence plays them only when flag `0x01` is set; any other
 container always plays them. With flag `0x04` (show owner), the activate prompt puts the
-owner's name and "'s" in front of the container's name.
+owner's name and "'s" in front of the container's name. In `Skyrim.esm` only `WRBurialUrn01`
+and `WRCoffin01` set it; 39 containers set `0x01`.
 
 ## ARMO inventory fields
 
