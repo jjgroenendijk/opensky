@@ -41,6 +41,14 @@ nonisolated extension QuestAliasNaming {
 
     private func aliasText(name: Substring, subtag: String, in quest: Quest) -> TagResult {
         guard let fill = fill(named: name.lowercased(), in: quest) else { return .missing }
+        switch subtag {
+        case "shortname":
+            return .text(fill.shortName.flatMap { $0.isEmpty ? nil : $0 } ?? fill.name)
+        case "race":
+            return fill.race.map(TagResult.text) ?? .missing
+        default:
+            break
+        }
         guard let pronoun = PronounText.pair(subtag: subtag) else { return .text(fill.name) }
         guard let female = fill.isFemale else { return .missing }
         return .text(pronouns[female ? pronoun.female : pronoun.male])
@@ -110,7 +118,11 @@ nonisolated extension QuestAliasNaming {
     private func fill(named wanted: String, in quest: Quest) -> AliasFill? {
         if let alias = quest.aliases.first(where: { $0.name?.lowercased() == wanted }) {
             return name(ofAlias: alias.id, in: quest.formID).map {
-                AliasFill(name: $0, isFemale: isFemale(quest.formID, alias.id))
+                AliasFill(
+                    name: $0, isFemale: isFemale(quest.formID, alias.id),
+                    shortName: shortName(quest.formID, alias.id),
+                    race: raceName(quest.formID, alias.id)
+                )
             }
         }
         return wanted == "player" ? player : nil

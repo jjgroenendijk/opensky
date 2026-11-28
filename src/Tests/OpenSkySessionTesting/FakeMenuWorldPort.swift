@@ -16,6 +16,10 @@ nonisolated public final class FakeMenuWorldPort: MenuWorldPort {
     public var raceOfResult: FormID?
     public var raceOfBaseCalls: [FormID] = []
     public var raceOfBaseResult: FormID?
+    public var shortNameCalls: [FormID] = []
+    public var shortNameResult: String?
+    public var raceNameCalls: [FormID] = []
+    public var raceNameResult: String?
     public var recordFlagsOfCalls: [ReferenceKey] = []
     public var recordFlagsOfResult: ActorBase.Flags?
     public var attacksCalls: [ReferenceKey] = []
@@ -104,6 +108,16 @@ nonisolated extension FakeMenuWorldPort {
     public func race(ofBase base: FormID) -> FormID? {
         raceOfBaseCalls.append(base)
         return raceOfBaseResult
+    }
+
+    public func shortName(ofBase base: FormID) -> String? {
+        shortNameCalls.append(base)
+        return shortNameResult
+    }
+
+    public func raceName(ofBase base: FormID) -> String? {
+        raceNameCalls.append(base)
+        return raceNameResult
     }
 
     public func recordFlags(of actor: ReferenceKey) -> ActorBase.Flags? {

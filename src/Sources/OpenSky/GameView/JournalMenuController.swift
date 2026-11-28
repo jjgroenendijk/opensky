@@ -238,20 +238,48 @@ struct JournalAliasNamer {
             },
             isFemale: { [weak game] quest, aliasID in
                 MainActor.assumeIsolated {
-                    guard let game, let key = aliases.reference(alias: aliasID, in: quest)
+                    guard let game, let base = Self.base(aliasID, quest, aliases, game)
                     else { return nil }
-                    let base = key == .player ? MenuRecordData.playerBase
-                        : game.streamer.referenceEntry(key: key)?.placedActor?.base
-                    return base.flatMap { game.menuWorld.sex(ofBase: $0) }.map { $0 == 1 }
+                    return game.menuWorld.sex(ofBase: base).map { $0 == 1 }
                 }
             }
         )
+        naming.shortName = { [weak game] quest, aliasID in
+            MainActor.assumeIsolated {
+                guard
+                    let game,
+                    let base = Self.base(aliasID, quest, aliases, game) else { return nil }
+                return game.menuWorld.shortName(ofBase: base)
+            }
+        }
+        naming.raceName = { [weak game] quest, aliasID in
+            MainActor.assumeIsolated {
+                guard
+                    let game,
+                    let base = Self.base(aliasID, quest, aliases, game) else { return nil }
+                return game.menuWorld.raceName(ofBase: base)
+            }
+        }
         let player = game.menuWorld.playerIdentity
-        naming.player = AliasFill(name: playerName, isFemale: player?.isFemale)
+        naming.player = AliasFill(
+            name: playerName, isFemale: player?.isFemale,
+            shortName: game.menuWorld.shortName(ofBase: MenuRecordData.playerBase),
+            race: game.menuWorld.playerNameAndRace.race
+        )
         naming.pronouns = game.mapWorld.settingTexts(PronounText.self)
         naming.replacementTexts = game.mapWorld.settingTexts(TextReplacementText.self)
         naming.global = { [globals] in globals.floatValue(editorID: $0) }
         return naming
+    }
+
+    /// The actor base that fills one alias; the player's own base for the player.
+    private static func base(
+        _ aliasID: UInt32, _ quest: FormID, _ aliases: QuestAliasResolution,
+        _ game: any JournalMenuHost
+    ) -> FormID? {
+        guard let key = aliases.reference(alias: aliasID, in: quest) else { return nil }
+        return key == .player ? MenuRecordData.playerBase
+            : game.streamer.referenceEntry(key: key)?.placedActor?.base
     }
 }
 

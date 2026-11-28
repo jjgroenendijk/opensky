@@ -8,7 +8,7 @@ import OpenSkyAudio
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyLaunch
@@ -101,6 +101,17 @@ public final class MenuWorldAdapter {
             identity?.name ?? skillsRace.prisonerName,
             game.mapWorld.text(race?.name) ?? race?.editorID ?? ""
         )
+    }
+
+    public func shortName(ofBase base: FormID) -> String? {
+        let actor = skillsRace.identityRecords?.templates.actors[base.rawValue]
+        return game.mapWorld.text(actor?.details.shortName)
+    }
+
+    public func raceName(ofBase base: FormID) -> String? {
+        guard let race = race(ofBase: base) else { return nil }
+        let record = skillsRace.identityRecords?.races[race.rawValue]
+        return game.mapWorld.text(record?.name) ?? record?.editorID
     }
 }
 

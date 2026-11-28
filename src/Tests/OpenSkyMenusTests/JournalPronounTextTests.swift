@@ -1,4 +1,5 @@
-// The pronoun subtags of the Creation Kit wiki "Text Replacement" page.
+// The pronoun, short name, gender, and race subtags of the Creation Kit wiki "Text Replacement"
+// page.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -49,5 +50,26 @@ struct JournalPronounTextTests {
     func aPronounOfAnUnknownSexShowsTheInvalidTagText() throws {
         let naming = QuestAliasNaming { _, _ in "Bob" }
         #expect(try naming.substituting("<Alias.Pronoun=Bob>", in: quest()) == "[...]")
+    }
+
+    @Test
+    func aShortNameFallsBackToTheFullName() throws {
+        var naming = naming()
+        naming.shortName = { _, aliasID in aliasID == 0 ? "Bobby" : "" }
+        #expect(try naming.substituting("<Alias.ShortName=Bob>", in: quest()) == "Bobby")
+        #expect(try naming.substituting("<Alias.ShortName=Ann>", in: quest()) == "Ann")
+        #expect(try naming.substituting("<Alias.ShortName=Player>", in: quest()) == "Hero")
+    }
+
+    @Test
+    func genderAndRaceDescribeTheFill() throws {
+        var naming = naming()
+        naming.raceName = { _, aliasID in aliasID == 0 ? "Nord" : nil }
+        naming.player?.race = "Khajiit"
+        #expect(try naming.substituting("<Alias.Gender=Bob>", in: quest()) == "male")
+        #expect(try naming.substituting("<Alias.GenderCap=Ann>", in: quest()) == "Female")
+        #expect(try naming.substituting("<Alias.Race=Bob>", in: quest()) == "Nord")
+        #expect(try naming.substituting("<Alias.Race=Player>", in: quest()) == "Khajiit")
+        #expect(try naming.substituting("<Alias.Race=Ann>", in: quest()) == "[...]")
     }
 }

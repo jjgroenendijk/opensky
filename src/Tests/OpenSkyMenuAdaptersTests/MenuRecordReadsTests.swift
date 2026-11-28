@@ -35,6 +35,8 @@ struct MenuRecordReadsTests {
         #expect(menus().recordFlags(of: .player) == nil)
         #expect(menus().recordFlags(of: Self.actor) == nil)
         #expect(menus().attacks(of: .player).isEmpty)
+        #expect(menus().shortName(ofBase: FormID(0x40)) == nil)
+        #expect(menus().raceName(ofBase: FormID(0x40)) == nil)
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<PlayerNameText>.vanilla
         #expect(menus().playerNameAndRace.name == "Prisoner")
         let loading = LoadingScreenWorldAdapter(game: host, stage: nil, clock: { Date() })

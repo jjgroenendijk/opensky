@@ -191,8 +191,9 @@ appears verbatim in the resolved vanilla strings. The Creation Kit documents the
 under [text replacement](https://ck.uesp.net/wiki/Text_Replacement): `<Alias=AliasName>` is
 "the name of the object filling the alias".
 
-A dotted qualifier, like `<Alias.ShortName=...>`, picks which name of the object to use. OpenSky
-has one name per reference, so the qualifier is only parsed, so that such a tag is still found.
+A dotted qualifier picks which word about the filling actor to show. `<Alias.ShortName=...>`
+shows the base's `SHRT` short name; an empty or missing `SHRT` gives the full name
+([actors](../formats/actors.md)). `Race` shows the race name. The other qualifiers are below.
 
 The text is scanned, not matched with a regular expression, so an unclosed `<` costs nothing. A
 tag whose alias has no fill shows `sInvalidTagString`, "[...]" in the vanilla text, as the wiki
@@ -342,7 +343,8 @@ shows which text is OpenSky's reading.
 
 Journal text fills `<Alias=Name>` tags and the pronoun subtags of the Creation Kit wiki
 [Text Replacement](https://ck.uesp.net/wiki/Text_Replacement): `Pronoun`, `PronounObj`,
-`PronounPos`, `PronounPosObj`, `PronounRef`, and `PronounInt`, each from its `sPronoun` setting.
+`PronounPos`, `PronounPosObj`, `PronounRef`, and `PronounInt`, each from its `sPronoun` setting,
+and `Gender`, from `sGenderMale` ("male") or `sGenderFemale` ("female").
 A `Cap` suffix capitalises the word. `<Alias=Player>` works without a `Player` alias.
 
 ## Quest page layout

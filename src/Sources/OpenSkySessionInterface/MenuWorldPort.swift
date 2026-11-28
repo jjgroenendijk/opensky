@@ -12,6 +12,10 @@ public protocol MenuWorldPort: AnyObject, PapyrusMenuBridge {
     var playerNameAndRace: (name: String, race: String) { get }
     func race(of actor: ReferenceKey) -> FormID?
     func race(ofBase base: FormID) -> FormID?
+    /// The `SHRT` short name of an actor base, or nil when it has none.
+    func shortName(ofBase base: FormID) -> String?
+    /// The display name of an actor base's race.
+    func raceName(ofBase base: FormID) -> String?
     /// The `ACBS` flags of the NPC the actor was rolled from.
     func recordFlags(of actor: ReferenceKey) -> ActorBase.Flags?
     /// The `ATKD` attacks the actor uses now (docs/engine/attack-data.md).
