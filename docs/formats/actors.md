@@ -304,6 +304,16 @@ Fields beyond the ones above, read into the actor's details:
 The actor also reads the destruction, attack, and inventory groups; see
 [records](records.md).
 
+An actor uses its `DEST` destruction data only when it has at least one `DSTD` stage. For an
+actor the stage percent is current Health over base Health, without modifiers, times 100;
+the `DEST` health is not used. A stage is reached when the percent is at or below the stage's
+health percent, rounded up. Each health hit above 0 first lowers Health, then runs this
+check. The actor is destroyed at 0 Health. Stage flag `0x01` (cap damage) stops Health at the
+stage percent of base Health. Example: `dunSnaplegSpriggan` (stage at 10%) with base Health
+200 reaches its stage at 20 Health, not at 25 (12.5%, rounded up to 13). Only 2 vanilla
+`NPC_` have `DEST`: `EncSprigganSwarm` with no stage, so it is never destructible, and
+`dunSnaplegSpriggan` with one. `RACE` never reads `DEST`.
+
 How the game uses some of them:
 
 - `NAM6` height 0 counts as 1. The height multiplies the reference scale.
@@ -336,6 +346,9 @@ How the game uses some of them:
   ([Summon Creature](../engine/magic-archetypes.md)).
 
 ## CLAS
+
+The game loads `DESC`, the class description, and never shows it. There is no class menu;
+the console command `ShowClassMenu` does nothing.
 
 `DATA` is 36 bytes:
 

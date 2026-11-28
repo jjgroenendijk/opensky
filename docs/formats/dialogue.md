@@ -117,7 +117,8 @@ response is counted and ignored.
 ## VTYP and the NPC voice
 
 `VTYP` has an `EDID` and a one-byte `DNAM` of flags: `0x01` allow default dialogue, `0x02`
-female. The editor ID is the name of the voice file folder.
+female. The game never reads either flag while it runs; they serve the editor. The editor ID
+is the name of the voice file folder.
 
 `NPC_ VTCK` is a `VTYP` FormID. It belongs to the "use traits" template group, with gender,
 race, skin, and head parts. So a template NPC can supply it. See

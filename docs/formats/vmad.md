@@ -40,8 +40,20 @@ Each script:
 | uint16 | Property count |
 | repeats | Properties |
 
-Script flags: bit 0 inherited, bit 1 removed. A removed script is kept for inspection but
-never run.
+The game skips `VMAD` on a record of form version 17 or lower. It reads the script flags as a
+value from 0 to 7 (the low 3 bits):
+
+| Value | Meaning | On a base record | On a placed reference |
+| ---: | --- | --- | --- |
+| 0 | Local | Kept | Replaces the base's script of the same name |
+| 1 | Inherited, properties changed | Set to 0 | Runs the base's script with the reference's properties added |
+| 2 | | Set to 0 | Dropped |
+| 3 | Inherited and removed | Dropped | The base's script of the same name does not run |
+
+A base script with no entry of the same name on the reference runs as it is. Asking whether
+an object has a script counts the base's scripts, unless the reference removes one with 3.
+`Skyrim.esm` base records use only 0. Its `REFR` scripts are 1,962 with 0, 3,521 with 1, and
+252 with 3; its `ACHR` scripts 376, 531, and 1.
 
 Strings have no encoding marker. They follow the
 [string decoding](../decisions/string-decoding.md) policy and cannot fail. Vanilla names are
@@ -50,8 +62,10 @@ ASCII.
 ## Properties
 
 A property is a length-prefixed name, a one-byte type, a one-byte flags field (from
-version 4), and a value. Property flags: bit 0 edited, bit 1 removed. A removed property is
-read, so the reader stays in step, but it is never bound.
+version 4, default 1), and a value. Property flags: bit 0 edited, bit 1 removed. On a placed
+reference the game drops a property whose flags are exactly 2. It keeps a property with 3,
+which 7 vanilla properties have, all in value 1 scripts. A base record keeps every property.
+Array types 11 to 15 need `VMAD` version 5.
 
 | Type | Value | Data |
 | ---: | --- | --- |
