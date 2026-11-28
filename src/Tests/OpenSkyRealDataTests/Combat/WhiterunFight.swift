@@ -30,9 +30,11 @@ final class WhiterunFight {
     /// that no sense reaches, which is the honest way to hide from a pass whose
     /// only occluders are the city's own collision.
     static let hidingDistance: Float = 20000
-    /// Steps spent hidden. Long enough for the level to decay, the search to run
-    /// its stated time and the give-up to land.
-    static let hidingSteps = 1800
+    /// Steps spent hidden: the 30 s search time, and 10 s more for the level to decay
+    /// before the search and for the give-up to land after it.
+    static let hidingSteps = Int(
+        (CombatBehaviorSettings.standard.searchSeconds + 10) / CombatLoopRuntime.fixedStepSeconds
+    )
 
     let combat: CombatLoopRuntime
     let combatWorld: FakeCombatWorld
