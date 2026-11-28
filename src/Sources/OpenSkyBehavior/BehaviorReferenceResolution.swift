@@ -80,8 +80,8 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
 
     /// The child instance for `name`, loaded once. A miss is remembered as a
     /// miss so a graph naming an absent file does not retry the load every
-    /// frame.
-    func referencedGraph(named name: String) -> BehaviorGraphInstance? {
+    /// frame. A name lookup passes `talliesMiss` false: it reached no reference.
+    func referencedGraph(named name: String, talliesMiss: Bool = true) -> BehaviorGraphInstance? {
         let key = Self.referenceKey(name)
         if let cached = graph.referencedGraphs[key] {
             return cached
@@ -100,7 +100,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         child?.speedSamples = graph.speedSamples
         child?.referenceAncestry = graph.referenceAncestry.union([key])
         graph.referencedGraphs[key] = child
-        if child == nil {
+        if child == nil, talliesMiss {
             graph.tally.note(.unresolvedBehaviorReference)
         }
         return child
