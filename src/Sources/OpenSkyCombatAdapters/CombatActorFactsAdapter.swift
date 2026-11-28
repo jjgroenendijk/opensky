@@ -174,14 +174,39 @@ extension CombatActorFactsAdapter {
     }
 
     @discardableResult
-    public func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool {
+    public func damageHealth(
+        by amount: Float, of key: ReferenceKey,
+        stages bridge: (any PapyrusWorldStateBridgePort)? = nil
+    ) -> Bool {
         guard
             let runtime = game.actorValues.runtime,
             let holder = game.actorWorld.actorValueHolder(for: key)
         else { return false }
         let kept = key == .player ? game.ragdoll.playerDeath.incomingDamageMult : 1
         runtime.damage(.health, by: amount * kept, on: holder)
+        if amount > 0 {
+            holdAtDestructionStage(key, holder: holder, runtime: runtime, bridge: bridge)
+        }
         return true
+    }
+
+    /// An actor with `DEST` stages checks them after each hit, against base Health.
+    private func holdAtDestructionStage(
+        _ key: ReferenceKey, holder: ActorValueHolder, runtime: some ActorValueRuntimePort,
+        bridge: (any PapyrusWorldStateBridgePort)?
+    ) {
+        guard
+            let bridge,
+            let index = ActorValueIdentity.index(named: "Health"),
+            let base = runtime.baseValue(at: index, on: holder)
+        else { return }
+        let health = runtime.current(of: holder).health
+        if
+            let floor = bridge.reachActorDestructionStages(key, health: health, baseHealth: base),
+            floor > health
+        {
+            runtime.restore(.health, by: floor - health, on: holder)
+        }
     }
 
     public func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {

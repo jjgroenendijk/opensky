@@ -71,6 +71,40 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
         return passed
     }
 
+    /// An actor's stages follow its Health, not the `DEST` health: a stage is reached when
+    /// current over base Health, as a percent rounded up, is at or below the stage's. A cap
+    /// damage stage holds Health at its percent of base Health, which this returns.
+    mutating func reach(
+        health: Float, baseHealth: Float, data: Destructible
+    ) -> (passed: [Destructible.Stage], floor: Float?) {
+        guard baseHealth > 0, health.isFinite, !isDestroyed else { return ([], nil) }
+        let start = stage == 0
+            ? 0 : (data.stages.firstIndex { Int($0.index) == stage }).map { $0 + 1 } ?? 0
+        func floor(_ stage: Destructible.Stage) -> Float {
+            baseHealth * Float(stage.healthPercent) / 100
+        }
+        if start > 0, data.stages[start - 1].flags & Self.capDamage != 0 {
+            return ([], floor(data.stages[start - 1]))
+        }
+        let percent = (max(0, health) / baseHealth * 100).rounded(.up)
+        var passed: [Destructible.Stage] = []
+        var held: Float?
+        for next in data.stages.dropFirst(start) {
+            guard percent <= Float(next.healthPercent) else { break }
+            passed.append(next)
+            if next.flags & Self.capDamage != 0 {
+                held = floor(next)
+                break
+            }
+        }
+        if let last = passed.last {
+            stage = Int(last.index)
+        }
+        damage = baseHealth - max(health, held ?? 0)
+        isDestroyed = held == nil && health <= 0
+        return (passed, held)
+    }
+
     /// Health kept above a stage that external damage may not reach.
     private static let holdMargin: Float = 0.001
 

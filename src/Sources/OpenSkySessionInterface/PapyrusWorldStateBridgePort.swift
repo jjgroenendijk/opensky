@@ -96,6 +96,9 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func destructionHealthLeft(of key: ReferenceKey) -> Float?
     /// The destruction stages passed since the last call, oldest first.
     func takeDestructionChanges() -> [DestructionStageChange]
+    /// The Health a cap damage stage holds the actor at, after its stages moved.
+    func reachActorDestructionStages(_ key: ReferenceKey, health: Float, baseHealth: Float)
+        -> Float?
     @discardableResult func startActorCombat(_ key: ReferenceKey, target: ReferenceKey) -> Bool
     @discardableResult func stopActorCombat(_ key: ReferenceKey) -> Bool
     func stopQuest(for key: ReferenceKey) throws

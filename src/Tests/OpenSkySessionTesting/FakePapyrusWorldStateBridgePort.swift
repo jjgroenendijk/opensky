@@ -106,6 +106,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var destructionHealthLeftResult: Float?
     public var takeDestructionChangesCallCount = 0
     public var takeDestructionChangesResult: [DestructionStageChange] = []
+    public var reachActorDestructionStagesCalls: [ReachActorDestructionStagesCall] = []
+    public var reachActorDestructionStagesResult: Float?
     public var startActorCombatCalls: [(key: ReferenceKey, target: ReferenceKey)] = []
     public var startActorCombatResult = false
     public var stopActorCombatCalls: [ReferenceKey] = []
@@ -231,6 +233,20 @@ extension FakePapyrusWorldStateBridgePort {
                 "key: " + String(describing: key),
                 "amount: " + String(describing: amount),
                 "forced: " + String(describing: forced)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ReachActorDestructionStagesCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let health: Float
+        public let baseHealth: Float
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "health: " + String(describing: health),
+                "baseHealth: " + String(describing: baseHealth)
             ].joined(separator: ", ")
         }
     }

@@ -6,6 +6,7 @@ import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyCrimeInterface
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyMagicInterface
 import OpenSkyPerceptionInterface
 import OpenSkyProgressionInterface
@@ -22,6 +23,19 @@ struct CombatWorldFactsTests {
 
     private static let foe = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
     private static let foeSeen = CombatActorObservation(key: foe, feet: SIMD3(100, 0, 0))
+
+    /// Without a script bridge no `DEST` stage can hold the actor, so the hit stands.
+    @Test func aHealthHitLandsWithoutAScriptBridge() {
+        let runtime = FakeActorValueRuntimePort()
+        runtime.damageKindByOnResult = ActorValueState(current: ActorValues(repeating: 50))
+        host.fakeActorValues.runtime = runtime
+        host.fakeActorWorld.actorValueHolderResult = ActorValueHolder(
+            key: Self.foe,
+            subject: .player
+        )
+        #expect(adapter.damageHealth(by: 5, of: Self.foe))
+        #expect(runtime.restoreKindByOnCalls.isEmpty)
+    }
 
     @Test func residentActorsComeFromTheActorWorld() {
         host.fakeActorWorld.combatActorsResult = [Self.foeSeen]

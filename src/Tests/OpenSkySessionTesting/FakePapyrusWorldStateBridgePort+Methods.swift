@@ -358,6 +358,17 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return takeDestructionChangesResult
     }
 
+    public func reachActorDestructionStages(_ key: ReferenceKey, health: Float, baseHealth: Float)
+        -> Float?
+    {
+        reachActorDestructionStagesCalls.append(ReachActorDestructionStagesCall(
+            key: key,
+            health: health,
+            baseHealth: baseHealth
+        ))
+        return reachActorDestructionStagesResult
+    }
+
     @discardableResult
     public func startActorCombat(_ key: ReferenceKey, target: ReferenceKey) -> Bool {
         startActorCombatCalls.append((key: key, target: target))
