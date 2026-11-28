@@ -31,6 +31,8 @@ public struct RenderFrameInput {
     public var precipitationTuning: PrecipitationTuning?
     /// A script's fog for the loaded interior; ignored once the scene's lighting changes.
     public var interiorFog: InteriorFogOverride?
+    /// The camera room's lighting, mid-blend too; nil keeps the scene's.
+    public var roomLighting: RenderLighting?
     /// The post-process values and running modifiers the composite pass applies.
     public var imageSpace = ImageSpaceState()
     public var instancePoses = RenderInstancePoses()

@@ -62,6 +62,8 @@ struct PlacedDetailTests {
         let details = reference.details
         #expect(details.room?.imageSpace == FormID(0x30))
         #expect(details.room?.linkedRooms == [FormID(0x31)])
+        #expect(details.room?.mainRoomByte == 0)
+        #expect(details.room?.isMainRoom == false)
         #expect(details.patrols.first?.idle == FormID(0x40))
         #expect(details.patrols.first?.hasScriptMarker == true)
         #expect(details.patrols.first?.topics.first?.subtype == "HELO")

@@ -46,7 +46,18 @@ struct AgentRenderStateReads {
             ]
         ]
         result["weather"] = session.currentResolvedWeather.map(weatherLightingState) ?? .null
+        result["room"] = Self.roomState(session.sky.roomLighting, cell: renderer.scene.lighting)
         return .object(result)
+    }
+
+    static func roomState(_ room: RoomLightingBlend, cell: RenderLighting?) -> AgentJSON {
+        let current: AgentJSON = room.room.map { AgentJSON($0) } ?? .null
+        let from: AgentJSON = room.fromRoom.map { AgentJSON($0) } ?? .null
+        let ambient: AgentJSON = room.lighting(cell: cell).map { AgentJSON($0.ambientColor) }
+            ?? .null
+        return .object([
+            "current": current, "from": from, "blend": AgentJSON(room.amount), "ambient": ambient
+        ])
     }
 
     private func weatherLightingState(_ weather: ResolvedWeather) -> AgentJSON {

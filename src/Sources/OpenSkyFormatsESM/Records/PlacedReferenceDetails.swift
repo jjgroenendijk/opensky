@@ -22,9 +22,16 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     public struct Room: Equatable, Sendable {
         var linkedRoomCount: UInt8 = 0
         var flags: UInt8 = 0
-        var lightingTemplate: FormID?
-        var imageSpace: FormID?
+        /// The third `XRMR` byte: with links, set on the main room of the group.
+        public internal(set) var mainRoomByte: UInt8 = 0
+        public internal(set) var lightingTemplate: FormID?
+        public internal(set) var imageSpace: FormID?
         public var linkedRooms: [FormID] = []
+
+        /// A room with no links, or with the main room byte set, shows its own values.
+        public var isMainRoom: Bool {
+            linkedRooms.isEmpty || mainRoomByte != 0
+        }
     }
 
     /// XRGD entry, 28 bytes.

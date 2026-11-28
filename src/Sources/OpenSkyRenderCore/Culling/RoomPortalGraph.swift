@@ -61,12 +61,25 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
     public let portals: [Portal]
     /// Linked rooms by room index, both ways.
     public let links: [[Int]]
+    /// The lighting of each room, by room index.
+    public let lights: [RoomLight]
     private let portalsByRoom: [[Int]]
 
-    /// Drops portals and links whose rooms are out of range.
-    public init(rooms: [OrientedBox], portals: [Portal], links: [SIMD2<Int32>]) {
+    /// Drops portals and links whose rooms are out of range. A missing or out-of-range
+    /// light makes the room its own main room with the cell's values.
+    public init(
+        rooms: [OrientedBox],
+        portals: [Portal],
+        links: [SIMD2<Int32>],
+        lights: [RoomLight] = []
+    ) {
         let valid = 0 ..< Int32(rooms.count)
         self.rooms = rooms
+        self.lights = rooms.indices.map { index in
+            guard lights.indices.contains(index), rooms.indices.contains(lights[index].mainRoom)
+            else { return RoomLight(mainRoom: index) }
+            return lights[index]
+        }
         self.portals = portals.filter {
             valid.contains($0.rooms.x) && valid.contains($0.rooms.y) && $0.rooms.x != $0.rooms.y
         }
@@ -82,6 +95,19 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
             byRoom[Int(portal.rooms.y)].append(index)
         }
         portalsByRoom = byRoom
+    }
+
+    /// The main room whose lighting shows at `point`: `previous` while one of its boxes
+    /// holds the point, else the main room of the first room that holds it.
+    public func lightingRoom(at point: SIMD3<Float>, previous: Int?) -> Int? {
+        if let previous {
+            for (index, room) in rooms.enumerated()
+                where lights[index].mainRoom == previous && room.contains(point)
+            {
+                return previous
+            }
+        }
+        return rooms.indices.first { rooms[$0].contains(point) }.map { lights[$0].mainRoom }
     }
 
     /// The one room `bounds` touches, or `noRoom` when it touches none or several.

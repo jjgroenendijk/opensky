@@ -30,6 +30,8 @@ public final class SessionSky {
     public var weatherClock = FrameSimClock()
     /// Where the baseline image space comes from; nil leaves the frame ungraded.
     public var imageSpaceLinks: ImageSpaceLinks?
+    /// The interior room the camera is in, and the blend into it.
+    public internal(set) var roomLighting = RoomLightingBlend()
 
     public init() {}
 }

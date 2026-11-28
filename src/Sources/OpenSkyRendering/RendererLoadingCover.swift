@@ -82,8 +82,14 @@ extension Renderer {
         retireAllocations(retiring)
     }
 
-    /// The cover's light while a cover with its own light shows, else the loaded cell's.
+    /// The cover's light while a cover with its own light shows, else the camera room's,
+    /// else the loaded cell's.
     var activeLighting: RenderLighting? {
+        effects.loadingCover?.lighting ?? scene.lighting.flatMap { frameInput.roomLighting ?? $0 }
+    }
+
+    /// The light a script's fog override was taken from: the cell's, not the room's.
+    var baseLighting: RenderLighting? {
         effects.loadingCover?.lighting ?? scene.lighting
     }
 

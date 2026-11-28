@@ -11,6 +11,7 @@ nonisolated public final class FakeSessionSkyPort: SessionSkyPort {
     public var interiorFogOverride: InteriorFogOverride?
     public var scriptParticlesValue: ScriptParticleGeometry?
     public var imageSpaceLinks: ImageSpaceLinks?
+    public var roomLightingValue: RoomLightingBlend?
 
     public init() {}
 }
@@ -23,5 +24,14 @@ nonisolated extension FakeSessionSkyPort {
             return scriptParticlesValue
         }
         set { scriptParticlesValue = newValue }
+    }
+
+    public var roomLighting: RoomLightingBlend {
+        get {
+            guard let roomLightingValue
+            else { preconditionFailure("FakeSessionSkyPort.roomLighting is unset") }
+            return roomLightingValue
+        }
+        set { roomLightingValue = newValue }
     }
 }

@@ -126,6 +126,7 @@ extension GameSession.WeatherSteps {
     /// Ages the running modifiers and resolves the baseline from the interior cell or
     /// the weather blend (docs/rendering/image-space.md).
     public func updateImageSpace(deltaTime: Float) {
+        updateRoomLighting(deltaTime: deltaTime)
         session.imageSpace.modifiers.advance(deltaTime)
         session.imageSpace.screenFade.advance(deltaTime)
         guard let links = session.sky.imageSpaceLinks else {
@@ -147,7 +148,7 @@ extension GameSession.WeatherSteps {
         let context: ImageSpaceContext = if let underwater {
             .underwater(imageSpace: underwater)
         } else if let interior = links.interior {
-            .interior(cellImageSpace: interior.imageSpace)
+            .rooms(session.sky.roomLighting.imageSpaces(cell: interior.imageSpace))
         } else if session.sky.weatherEnabled, let weather = session.weather {
             weather.imageSpaceContext(hour: session.timeOfDay)
         } else {
@@ -159,5 +160,18 @@ extension GameSession.WeatherSteps {
         session.imageSpace.baseline = BaselineImageSpaceResolver.resolve(context) {
             links.resolve($0, plugin: plugin)
         }
+    }
+
+    /// The room that holds the camera's near-plane point picks the interior's lighting
+    /// (docs/formats/placed-references.md#room-lighting).
+    private func updateRoomLighting(deltaTime: Float) {
+        let camera = session.freeFlyCamera
+        let scene = session.renderer.scene
+        session.sky.roomLighting.duration = session.sky.skySettings.roomLightingTransitionDuration
+        session.sky.roomLighting.advance(
+            graph: scene.lighting == nil ? nil : scene.rooms,
+            point: camera.position + camera.forward * Renderer.nearPlane,
+            seconds: deltaTime
+        )
     }
 }
