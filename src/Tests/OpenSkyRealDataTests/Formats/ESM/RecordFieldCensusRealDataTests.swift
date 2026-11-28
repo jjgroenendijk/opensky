@@ -84,7 +84,7 @@ struct RecordFieldCensusRealDataTests {
             encoding: .utf8
         )
         #expect(census.neverSet == Self.neverSet, "\(census.neverSet)")
-        #expect(census.unread.values.reduce(0, +) == 1, "one WTHR DALC is short")
+        #expect(census.unread.values.reduce(0, +) == 0, "\(census.unread)")
     }
 
     private static let types: Set<FourCC> = [
