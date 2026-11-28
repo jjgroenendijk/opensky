@@ -127,9 +127,12 @@ struct HUDAcceptanceRealDataTests {
 
     private func makeWalkTarget(scene: CellScene) throws -> InteractionTarget {
         let interaction = try #require(scene.interactions[WalkPathRoute.farmDoor])
+        // A door's collision moves with its leaf, so the scene keeps it apart from
+        // the static shapes.
         let shapes = scene.staticCollision.shapes.filter {
             $0.reference == WalkPathRoute.farmDoor
-        }
+        } + scene.doorCollision.filter { $0.reference == WalkPathRoute.farmDoor }
+            .flatMap { $0.fixed + $0.leaves.joined() }
         #expect(!shapes.isEmpty, "walk-route farm door has no collision")
         let hit = try #require(Self.raycastDoor(shapes))
         return InteractionTarget(
