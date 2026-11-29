@@ -83,11 +83,14 @@ with the main session's worktree.
 3. Check the reply against the same list. A reply that breaks it is thrown away. Do not
    carry any part of it into the repo, and start a new sub-agent with a stricter prompt.
 4. Write the description into the matching `docs/` page, citing the file and commit as
-   "behaviour described from", and fix each doc correction there. Document every behaviour
-   the read returns, preferably with a diagram (`writing-wiki-docs`, "Game behaviour read
-   from the game").
-5. Implement from the description, in OpenSky's own names and structure.
-6. Confirm the behaviour in the reference game, driven through `openskycli reference`
+   "behaviour described from". Document every behaviour the read returns, preferably with a
+   diagram (`writing-wiki-docs`, "Game behaviour read from the game").
+5. Apply every item of the reply's "Doc corrections" in the same docs commit as the new
+   behaviour, also on pages the task does not otherwise touch. Go through the list one item
+   at a time: edit the page, or tell the user why the item is rejected. The reply lives only
+   in the session transcript, so a correction not applied now is lost when the session ends.
+6. Implement from the description, in OpenSky's own names and structure.
+7. Confirm the behaviour in the reference game, driven through `openskycli reference`
    (`driving-the-running-game`), or record in the page that it is unconfirmed.
 
 The main session may open the Tier 2 source's README, licence, and file list to find the

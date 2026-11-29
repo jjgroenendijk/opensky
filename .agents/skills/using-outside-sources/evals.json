@@ -67,5 +67,16 @@
       "Lists the related docs/ pages in the prompt and asks for a Doc corrections section",
       "Fixes each doc correction in the docs/ page along with the new behaviour"
     ]
+  },
+  {
+    "skills": [
+      "using-outside-sources"
+    ],
+    "query": "The clean-room read about cart exits is back. Its Doc corrections list three items, two of them on pages this issue does not touch. Write the docs commit.",
+    "files": [],
+    "expected_behavior": [
+      "Applies all three doc corrections in the same docs commit as the new behaviour, including the two on untouched pages",
+      "Goes through the list item by item and tells the user about any item it rejects, with the reason"
+    ]
   }
 ]
