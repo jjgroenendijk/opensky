@@ -49,12 +49,19 @@ extension AgentChangesAdapter {
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
+        case .release, .grab, .decal, .spawn, .detectionEvent: try performOther(change)
+        }
+    }
+
+    private func performOther(_ change: AgentWorldChange) throws(AgentFailure) -> AgentJSON {
+        switch change {
         case let .release(sound): try releaseSound(sound)
         case let .grab(reference): try grab(reference)
         case let .decal(reference, height):
             try AgentSkinDecal(hub: hub, game: game).placeDecal(on: reference, height: height)
         case let .spawn(base, anchor): try spawn(base, at: anchor)
         case let .detectionEvent(level): try makeDetectionEvent(level)
+        default: throw AgentFailure(.unsupported, "this change has no handler")
         }
     }
 

@@ -59,12 +59,7 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
                 spell: args.string("spell"), caster: args.optionalString("ref") ?? "player",
                 target: args.optionalString("target")
             )
-        case "spell":
-            try .spell(
-                spell: args.string("spell"), reference: args.optionalString("ref") ?? "player",
-                known: args.bool("on", default: true)
-            )
-        case "equipspell": try parseEquipSpell(args)
+        case "spell", "equipspell": try parseSpell(name, args)
         case "enable", "disable":
             try .enable(reference: args.string("ref"), enabled: name == "enable")
         case "delete": try .delete(reference: args.string("ref"))
@@ -104,6 +99,16 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             crossFade: args.bool("crossfade", default: false),
             remove: args.bool("off", default: false)
         ))
+    }
+
+    private static func parseSpell(
+        _ name: String, _ args: AgentArguments
+    ) throws(AgentFailure) -> Self {
+        guard name == "spell" else { return try parseEquipSpell(args) }
+        return try .spell(
+            spell: args.string("spell"), reference: args.optionalString("ref") ?? "player",
+            known: args.bool("on", default: true)
+        )
     }
 
     private static func parseEquipSpell(_ args: AgentArguments) throws(AgentFailure) -> Self {
