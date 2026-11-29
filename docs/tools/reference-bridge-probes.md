@@ -60,12 +60,14 @@ Two more bridge lines let a batch set up a scene and record an actor's behaviour
 | Line | What it does |
 | --- | --- |
 | `spawn <FormID>` | Places that base object at the player and picks the new reference |
-| `watch <seconds> <variable>...` | Records the picked reference, or the player with no pick, each frame |
+| `watch <seconds> <variable>... [+<FormID>...]` | Records the picked reference, or the player with no pick, each frame. Each `+<FormID>` word adds another reference whose place is recorded on the same lines |
 
 `watch` writes `OpenSkyBridge/watch.jsonl` when it ends. Each frame gives one line with the
 time, the frame length, the position, the heading, and each variable as `[real, int, bool]`.
 The game stores every variable as one word, so read the field that matches the variable's
-type. Each animation event the actor sends gives one line with its tag and payload. Start the
+type. A line also holds `others`, with `[x, y, z, heading]` for each `+<FormID>` reference
+that is loaded, so two references can be compared frame by frame, such as a cart and its horse.
+Each animation event the actor sends gives one line with its tag and payload. Start the
 watch once the actor is loaded: events from a graph built after the watch starts are lost.
 
 `state.json` names the spawned reference under `selected`, so a second actor can be spawned

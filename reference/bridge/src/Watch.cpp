@@ -34,6 +34,8 @@ struct Recording
 {
     RE::ObjectRefHandle target;
     std::vector<std::string> variables;
+    // More references whose place is recorded on each line, by FormID.
+    std::vector<RE::FormID> others;
     Clock::time_point start;
     Clock::time_point end;
     std::string lines;
@@ -93,6 +95,19 @@ std::string Sample(RE::TESObjectREFR *reference)
             "{}\"{}\":[{},{},{}]", first ? "" : ",", Escaped(name), Number(real), integer, flag);
         first = false;
     }
+    line += "},\"others\":{";
+    first = true;
+    for (const auto id : recording.others) {
+        const auto *other = RE::TESForm::LookupByID<RE::TESObjectREFR>(id);
+        if (!other) {
+            continue;
+        }
+        const auto place = other->GetPosition();
+        line += std::format(
+            "{}\"{:08X}\":[{},{},{},{}]", first ? "" : ",", id, Number(place.x),
+            Number(place.y), Number(place.z), Number(other->GetAngleZ()));
+        first = false;
+    }
     return line + "}}\n";
 }
 
@@ -137,10 +152,22 @@ void StartWatch(std::string_view arguments, RE::TESObjectREFR *reference)
             std::errc{}) {
         return;
     }
+    // A word such as `+0001A2B3` names another reference to record beside the picked one.
+    std::vector<std::string> variables;
+    std::vector<RE::FormID> others;
+    for (auto word = words.begin() + 1; word != words.end(); ++word) {
+        RE::FormID id = 0;
+        if (word->starts_with('+') &&
+            std::from_chars(word->data() + 1, word->data() + word->size(), id, 16).ec ==
+                std::errc{}) {
+            others.push_back(id);
+        } else {
+            variables.push_back(*word);
+        }
+    }
     {
         std::scoped_lock lock(recordingLock);
-        recording = {
-            reference->CreateRefHandle(), {words.begin() + 1, words.end()}, Clock::now(), {}, {}};
+        recording = {reference->CreateRefHandle(), variables, others, Clock::now(), {}, {}};
         recording.end = recording.start + std::chrono::duration_cast<Clock::duration>(
                                               std::chrono::duration<double>(seconds));
         watching = true;
