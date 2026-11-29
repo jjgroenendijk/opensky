@@ -47,6 +47,8 @@ nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
     public var trackXY: Float = 60
     public var trackMinZ: Float = -60
     public var trackMaxZ: Float = 60
+    /// `bDisableHeadTracking`: no actor tracks a look target.
+    public var isDisabled = false
     /// `fAIHoldDefaultHeadTrackTimer`: seconds an actor keeps looking at the player after
     /// the player leaves its notice distance.
     public var holdDefault: Float = 5
@@ -107,6 +109,7 @@ nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
         store.read("fTrackMinZ", into: &settings, \.trackMinZ)
         store.read("fTrackMaxZ", into: &settings, \.trackMaxZ)
         store.read("fAIHoldDefaultHeadTrackTimer", into: &settings, \.holdDefault)
+        settings.isDisabled = store.boolean("bDisableHeadTracking") ?? false
         readGlance("fAIHeadTrack", into: &settings, \.idle, store: store)
         readGlance("fAIHeadTrackDialogue", into: &settings, \.dialogue, store: store)
         return settings

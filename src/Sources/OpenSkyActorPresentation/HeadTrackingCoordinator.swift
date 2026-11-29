@@ -100,7 +100,7 @@ public final class HeadTrackingCoordinator {
     public func tick(deltaTime: Float) {
         clock += max(deltaTime, 0)
         targets = targets.filter { $0.value.until.map { $0 > clock } ?? true }
-        guard isEnabled, let world else { return }
+        guard isEnabled, !settings.isDisabled, let world else { return }
         var nextLooks: [ReferenceKey: HeadLook] = [:]
         var nextTargets: [ReferenceKey: ReferenceKey] = [:]
         let player = world.headPosition(of: .player)

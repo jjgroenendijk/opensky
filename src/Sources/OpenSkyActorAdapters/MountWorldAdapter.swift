@@ -180,8 +180,12 @@ extension MountWorldAdapter: PlayerMountDriving {
         mounts.isActive
     }
 
-    public var maximumLookDown: Float {
-        mounts.settings.maximumLookDown
+    public var lookPitchRange: ClosedRange<Float> {
+        mounts.settings.lookPitchRange(on: mounts.drive?.kind ?? .horse)
+    }
+
+    public var sittingMaximumLookDown: Float {
+        mounts.settings.sittingMaximumLookDown
     }
 
     public var mountKind: MountKind? {

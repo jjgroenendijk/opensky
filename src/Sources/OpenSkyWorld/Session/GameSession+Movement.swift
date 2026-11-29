@@ -116,6 +116,9 @@ extension GameSession.MovementSteps {
                 lookRight: frameInput.lookRight,
                 lookUp: frameInput.lookUp
             )
+            if let limit = session.motion.playerMount?.sittingMaximumLookDown {
+                session.freeFlyCamera.pitch = max(session.freeFlyCamera.pitch, -limit)
+            }
             session.locomotion.advanceSeated(
                 deltaTime: session.lastCameraDelta, feet: session.walkController.feetPosition
             )
@@ -207,8 +210,11 @@ extension GameSession.MovementSteps {
     /// graph follows. The vehicle pass places the rider on the saddle.
     private func advanceMounted(_ frameInput: CameraInput) {
         session.freeFlyCamera.applyLook(lookRight: frameInput.lookRight, lookUp: frameInput.lookUp)
-        if let limit = session.motion.playerMount?.maximumLookDown {
-            session.freeFlyCamera.pitch = max(session.freeFlyCamera.pitch, -limit)
+        if let range = session.motion.playerMount?.lookPitchRange {
+            session.freeFlyCamera.pitch = min(
+                max(session.freeFlyCamera.pitch, range.lowerBound),
+                range.upperBound
+            )
         }
         session.locomotion.actorState.setCamera(
             position: session.freeFlyCamera.position,
