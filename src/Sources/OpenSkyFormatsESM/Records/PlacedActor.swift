@@ -17,6 +17,8 @@ nonisolated public struct PlacedActor: Sendable {
     public let isInitiallyDisabled: Bool
     /// Record-header flag 0x4000_0000 (xEdit "No Respawn"): a cell reset leaves it alone.
     public var isNoRespawn = false
+    /// Record-header flag 0x200.
+    public var startsDead = false
     /// VMAD — Papyrus scripts attached directly to this placed actor.
     public let scriptData: ScriptData
     /// XESP.
@@ -36,6 +38,7 @@ nonisolated public struct PlacedActor: Sendable {
         self.scale = scale
         isInitiallyDisabled = actor.isInitiallyDisabled
         isNoRespawn = actor.isNoRespawn
+        startsDead = actor.startsDead
         scriptData = actor.scriptData
         enableParent = actor.enableParent
         details = actor.details
@@ -68,6 +71,7 @@ nonisolated public struct PlacedActor: Sendable {
         formID = FormID(record.formID)
         isInitiallyDisabled = record.isInitiallyDisabled
         isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
+        startsDead = record.flags.rawValue & 0x200 != 0
 
         var base: FormID?
         var placement: PlacedReference.Placement?

@@ -35,10 +35,10 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     }
 
     /// XRGD entry, 28 bytes.
-    struct RagdollBone: Equatable, Sendable {
-        let boneID: UInt8
-        let position: SIMD3<Float>
-        let rotation: SIMD3<Float>
+    public struct RagdollBone: Equatable, Sendable {
+        public let boneID: UInt8
+        public let position: SIMD3<Float>
+        public let rotation: SIMD3<Float>
     }
 
     /// XPWR. The type is absent on the 4-byte form.
@@ -103,9 +103,9 @@ nonisolated public struct PlacedReferenceDetails: Equatable, Sendable {
     public var room: Room?
     /// XMBP.
     var isMultiBoundPrimitive = false
-    var ragdollBones: [RagdollBone] = []
+    public var ragdollBones: [RagdollBone] = []
     /// XRGB.
-    var ragdollBipedRotation: SIMD3<Float>?
+    public var ragdollBipedRotation: SIMD3<Float>?
     var waterReflections: [WaterReflection] = []
     /// XLTW, REFR waters this light lights.
     var litWater: [FormID] = []

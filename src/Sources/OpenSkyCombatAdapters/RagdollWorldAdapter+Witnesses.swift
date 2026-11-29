@@ -91,6 +91,10 @@ extension RagdollWorldAdapter {
         poseReads.holder(of: key)
     }
 
+    public func placedDeath(of key: ReferenceKey) -> PlacedDeath? {
+        poseReads.placedDeath(of: key)
+    }
+
     public func ragdollPose(of key: ReferenceKey) -> RagdollActorPose? {
         poseReads.ragdollPose(of: key)
     }

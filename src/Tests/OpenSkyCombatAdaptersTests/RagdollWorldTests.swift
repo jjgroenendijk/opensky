@@ -72,6 +72,7 @@ struct RagdollWorldTests {
         adapter.restoreHealthShare(0.5, of: Self.actor)
         #expect(adapter.getUpDuration(of: Self.actor) == nil)
         #expect(adapter.getUpDuration(of: .player) == nil)
+        #expect(adapter.placedDeath(of: Self.actor) == nil, "no placed actor")
     }
 
     @Test func poseReadsNeedLoadedActors() {

@@ -49,6 +49,11 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     /// Actors that kneel at zero health instead of dying.
     var essentials: Set<ReferenceKey> = []
     var healthFractions: [ReferenceKey: Float] = [:]
+    var placedDeaths: [ReferenceKey: PlacedDeath] = [:]
+
+    func placedDeath(of key: ReferenceKey) -> PlacedDeath? {
+        placedDeaths[key]
+    }
 
     func healthFraction(of key: ReferenceKey) -> Float? {
         healthFractions[key]
