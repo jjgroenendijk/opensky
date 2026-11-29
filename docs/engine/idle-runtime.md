@@ -152,6 +152,9 @@ runs. The kill goes through a queue and lands in the same frame or the next.
 actor as decapitated, and cuts the head ([decapitation](ragdoll.md#decapitation)). It does
 nothing to an actor already decapitated, or whose race has no such armour.
 
+OpenSky cuts the head of the living actor at the event, and the death that follows keeps the
+cut. It cuts an actor whose race has a head body part, with or without a decapitation armour.
+
 After an idle stops, the actor holds its idle state for 1 s before another idle starts.
 
 The state the idle's event leads to can also send events: its enter notify events fire when the
