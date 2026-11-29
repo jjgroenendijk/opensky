@@ -215,7 +215,7 @@ struct GameSessionScopeBuild {
             streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
         }
         gameSession.motion.characterCarry = { [weak streamer, weak scope] capsule, feet in
-            guard scope?.playerCollision.controllerCollides != false else { return .zero }
+            guard let scope, playerCollision(in: scope).controllerCollides else { return .zero }
             return streamer?.dynamicBodies
                 .characterCarry(capsule: capsule, feetPosition: feet) ?? .zero
         }
@@ -314,12 +314,8 @@ struct GameSessionScopeBuild {
 
     /// The feet position comes from the walk controller, because the streamer
     /// receives only the eye position.
-    /// A seated or riding player's controller collides with nothing, so it has no capsule.
-    private static func playerCapsule(
-        of gameSession: GameSession, collision: ActorCollisionState
-    ) -> PlayerCapsuleState? {
-        guard gameSession.movementMode.isPlayerControlled, collision.controllerCollides
-        else { return nil }
+    private static func playerCapsule(of gameSession: GameSession) -> PlayerCapsuleState? {
+        guard gameSession.movementMode.isPlayerControlled else { return nil }
         return PlayerCapsuleState(
             capsule: gameSession.walkController.capsule,
             feetPosition: gameSession.walkController.feetPosition
@@ -396,13 +392,21 @@ extension GameSessionScopeBuild {
                 of: gameSession, reach: scope.followerCommandWorld.pickReach
             ),
             activate: activate,
-            playerCapsule: Self.playerCapsule(
-                of: gameSession, collision: scope.playerCollision
-            ),
+            playerCapsule: playerCollision(in: scope).controllerCollides
+                ? Self.playerCapsule(of: gameSession) : nil,
             frameTime: gameSession.lastCameraDelta,
             transitionTime: gameSession.lastTransitionDelta
         )
         let walk = gameSession.walkController
         scope.streamer.actors.recordPlayerSwim(at: walk.feetPosition, isSwimming: walk.isSwimming)
     }
+}
+
+/// What the player's body and controller collide as: changed while it sits or rides.
+/// A seated or riding player's controller collides with nothing.
+@MainActor
+private func playerCollision(in scope: GameSessionScope) -> ActorCollisionState {
+    scope.idles.seatedCollision.state(
+        of: .player, vehicle: scope.vehicles.core.links[.player]?.carrier
+    )
 }
