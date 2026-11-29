@@ -195,6 +195,16 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         return graphPose ?? clip.worldPose(at: clipTime)
     }
 
+    /// True when the loaded 3D has a node named `node`, matched without case: a bone of
+    /// its skeleton or one of its shapes.
+    public func hasNode(named node: String) -> Bool {
+        if hasBone(named: node) {
+            return true
+        }
+        let folded = node.lowercased()
+        return meshes.contains { $0.name?.lowercased() == folded }
+    }
+
     /// True when the posed skeleton has `bone`, found without posing it.
     public func hasBone(named bone: String) -> Bool {
         state.withLock { state in

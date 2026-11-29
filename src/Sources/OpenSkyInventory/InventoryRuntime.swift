@@ -5,6 +5,7 @@
 // See docs/engine/inventory-state.md.
 
 import Foundation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
@@ -28,6 +29,8 @@ public struct InventoryRuntime: InventoryAccess {
     private let placedBaselines = BaselineMemo<PlacedBaselineKey, ReferenceInventoryState>()
     /// The copy a menu row acts on, shared by every copy of this runtime value.
     let actingCopy = ActingCopy()
+    /// The embedded weapons each `NPC_` base lost this session.
+    public let embeddedWeaponPrunes = EmbeddedWeaponPrunes()
 
     public init(
         store: WorldStateStore,
@@ -385,12 +388,45 @@ extension InventoryRuntime {
     public func baseline(of holder: InventoryHolder) -> ReferenceInventoryState {
         let frozenLevel = store.frozenLeveledLevel(of: holder.key)
         guard let roll = baselines.roll(of: holder, frozenLevel: frozenLevel) else {
-            return baselines.baseline(of: holder, frozenLevel: frozenLevel)
+            return pruned(baselines.baseline(of: holder, frozenLevel: frozenLevel), of: holder)
         }
         let key = PlacedBaselineKey(holder: holder.key, owner: holder.owner, roll: roll)
-        return placedBaselines.value(for: key) {
+        return pruned(placedBaselines.value(for: key) {
             baselines.baseline(of: holder, frozenLevel: frozenLevel)
+        }, of: holder)
+    }
+
+    /// `baseline` without the embedded weapons its base lost this session.
+    private func pruned(
+        _ baseline: ReferenceInventoryState, of holder: InventoryHolder
+    ) -> ReferenceInventoryState {
+        guard
+            case let .actor(base) = holder.owner,
+            let removed = embeddedWeaponPrunes.removed[base]
+        else { return baseline }
+        var result = baseline
+        for entry in removed {
+            let count = min(Int32(entry.count), result.count(of: entry.item))
+            guard count > 0 else { continue }
+            result = attempt {
+                try result.removing(entry.item, count: count, owner: holder.key)
+            }?.unequipping(entry.item) ?? result
         }
+        return result
+    }
+
+    /// The check a reference of `base` makes when its 3D loads with no behaviour graph:
+    /// each embedded weapon in the base's `CNTO` whose node the 3D lacks is gone for the
+    /// session, from every reference of the base. Once per base.
+    public func pruneEmbeddedWeapons(of base: FormID, hasNode: (String) -> Bool) {
+        guard !embeddedWeaponPrunes.checked.contains(base) else { return }
+        let entries = attempt { try baselines.actors.resolveCarriedItems(base: base).value } ?? []
+        let removed = EmbeddedWeaponPrune.removed(
+            from: entries,
+            embeddedNode: { baselines.items.weapon($0)?.embeddedNode },
+            hasNode: hasNode
+        )
+        embeddedWeaponPrunes.record(removed, for: base)
     }
 }
 
