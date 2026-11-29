@@ -91,7 +91,8 @@ nonisolated public enum ActivationPrompt {
             }
             return context.isOpen ? .close : .open
         case .harvest: return .harvest
-        case .talk: return context.isPlayerSneaking ? .pickpocket : .talk
+        case .talk: return context.isPlayerSneaking && interaction
+            .talkOpensPockets ? .pickpocket : .talk
         case .use:
             if interaction.isBed {
                 return .sleep

@@ -127,4 +127,24 @@ struct TalkTargetingTests {
         // what a player reads under the crosshair.
         #expect(InteractionAction.talk.defaultLabel == "Talk to")
     }
+
+    @Test func theRaceAndTeammateDecideTalkOrPickpocket() {
+        func rule(sneaking: Bool, teammate: Bool = false, pockets: Bool = true, talk: Bool = true)
+            -> TalkActivationRule
+        {
+            TalkActivationRule(
+                isPlayerSneaking: sneaking, isTeammate: teammate,
+                raceAllowsPickpocket: pockets, mayTalk: talk
+            )
+        }
+        #expect(rule(sneaking: true).offersPrompt && rule(sneaking: true).opensPockets)
+        // A sneaking player gets no prompt on a race without the flag, even one that talks.
+        #expect(!rule(sneaking: true, pockets: false).offersPrompt)
+        // A teammate is talked to; a race that cannot talk shows nothing when not sneaking.
+        #expect(rule(sneaking: true, teammate: true).offersPrompt)
+        #expect(!rule(sneaking: true, teammate: true).opensPockets)
+        #expect(!rule(sneaking: false, talk: false).offersPrompt)
+        // A race that cannot talk can still be pickpocketed.
+        #expect(rule(sneaking: true, talk: false).offersPrompt)
+    }
 }

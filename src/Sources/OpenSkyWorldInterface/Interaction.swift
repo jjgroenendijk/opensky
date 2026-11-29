@@ -72,6 +72,8 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var automaticArea: AutomaticDoorArea?
     /// The base authors its own verb (`ACTI` `RNAM`), which the game's verbs never replace.
     public var hasLabelOverride = false
+    /// A talk target a sneaking player pickpockets instead.
+    public var talkOpensPockets = false
     /// `XAPD` Parent Activate Only: the use key shows `sRemoteActivation`; a script or the
     /// activate parent opens it.
     public var parentActivateOnly = false

@@ -159,6 +159,13 @@ struct NavigationRuntimeTests {
         #expect(crossing.door == FormID(0xA00))
         #expect(path.waypoints[crossing.waypointIndex] == sourcePosition)
         #expect(path.waypoints.contains(destinationPosition))
+
+        // A race that never opens doors finds no way through.
+        var doorless = NavigationPathQuery(
+            start: SIMD3(1, 1, 0), target: SIMD3(101, 1, 0), capsuleRadius: 0
+        )
+        doorless.opensDoors = false
+        #expect(graph.findPath(doorless).path == nil)
     }
 
     @Test

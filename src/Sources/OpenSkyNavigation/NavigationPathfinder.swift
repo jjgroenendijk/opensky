@@ -112,7 +112,7 @@ nonisolated extension RuntimeNavigationGraph {
                     )
                 }
                 expand(
-                    entry.node, toward: (target.triangle, query.largeActor),
+                    entry.node, toward: (target.triangle, query),
                     graph: graph, scratch: &scratch
                 )
             }
@@ -134,13 +134,16 @@ nonisolated extension RuntimeNavigationGraph {
 
         private static func expand(
             _ node: NavigationTriangleID,
-            toward goal: (target: NavigationTriangleID, largeActor: Bool),
+            toward goal: (target: NavigationTriangleID, query: NavigationPathQuery),
             graph: RuntimeNavigationGraph,
             scratch: inout NavigationQueryScratch
         ) {
-            let (target, largeActor) = goal
+            let target = goal.target
             guard let baseCost = scratch.costs[node] else { return }
-            graph.transitions(from: node, largeActor: largeActor, into: &scratch.transitions)
+            graph.transitions(
+                from: node, largeActor: goal.query.largeActor, opensDoors: goal.query.opensDoors,
+                into: &scratch.transitions
+            )
             for transition in scratch.transitions
                 where !scratch.closed.contains(transition.target)
             {
@@ -275,6 +278,7 @@ nonisolated extension RuntimeNavigationGraph {
     func transitions(
         from node: NavigationTriangleID,
         largeActor: Bool = false,
+        opensDoors: Bool = true,
         into result: inout [NavigationTransition]
     ) {
         result.removeAll(keepingCapacity: true)
@@ -323,7 +327,9 @@ nonisolated extension RuntimeNavigationGraph {
                 portal: .edge(edgeVertices.0, edgeVertices.1)
             ))
         }
-        appendDoorTransitions(from: node, mesh: mesh, into: &result)
+        if opensDoors {
+            appendDoorTransitions(from: node, mesh: mesh, into: &result)
+        }
         result.sort(by: Self.transitionPrecedes)
     }
 

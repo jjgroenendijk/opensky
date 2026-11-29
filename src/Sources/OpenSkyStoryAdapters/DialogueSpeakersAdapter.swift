@@ -32,6 +32,7 @@ public protocol DialogueSpeakersHost: AnyObject, SendableMetatype {
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
     var factions: any FactionPort { get }
     var mountWorld: any MountWorldPort { get }
+    var player: any PlayerPort { get }
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var worldRecords: (any WorldRecordsPort)? { get }
@@ -56,13 +57,13 @@ extension DialogueSpeakersAdapter {
                 TalkTargetPicker.mayReach(observation.feet, along: ray),
                 !observation.isDead,
                 game.factions.hostility(of: observation.key) != .hostile,
-                mountLabel != nil || allowsPlayerDialogue(observation.key),
+                mountLabel != nil || activationRule(observation.key).offersPrompt,
                 let entry = streamer.referenceEntry(key: observation.key),
                 let actor = entry.placedActor
             else {
                 return nil
             }
-            return TalkCandidate(
+            var candidate = TalkCandidate(
                 key: observation.key,
                 reference: entry.formID,
                 base: actor.base,
@@ -70,7 +71,21 @@ extension DialogueSpeakersAdapter {
                 name: speakerName(entry: entry, fallback: observation.name),
                 actionLabel: mountLabel
             )
+            candidate.opensPockets = activationRule(observation.key).opensPockets
+            return candidate
         }
+    }
+
+    /// How the player may use `actor` now.
+    public func activationRule(_ actor: ReferenceKey) -> TalkActivationRule {
+        TalkActivationRule(
+            isPlayerSneaking: game.player.isSneaking,
+            isTeammate: game.scripts.bridge?.scriptedState(of: actor)
+                .flag(ScriptedStateName.playerTeammate) == true,
+            raceAllowsPickpocket: game.effectsWorld.race(of: actor)?.flags
+                .contains(.allowsPickpocket) ?? true,
+            mayTalk: allowsPlayerDialogue(actor)
+        )
     }
 
     /// `Actor.AllowPCDialogue` wins; without it, the race's `DATA` flag `0x200000` decides.

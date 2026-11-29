@@ -110,6 +110,10 @@ nonisolated public struct Race: Sendable {
         public static let noKnockdowns = Flags(rawValue: 0x0040_0000)
         /// The player may talk to the actor, unless a script says otherwise.
         public static let allowsPlayerDialogue = Flags(rawValue: 0x0020_0000)
+        /// The actor never opens a door, and its paths take none.
+        public static let neverOpensDoors = Flags(rawValue: 0x0010_0000)
+        /// A sneaking player may pickpocket the actor (docs/engine/pickpocket.md).
+        public static let allowsPickpocket = Flags(rawValue: 0x0080_0000)
         /// Health regenerates at the full rate in combat: trolls and the werewolf.
         public static let regeneratesHealthInCombat = Flags(rawValue: 0x0008_0000)
         public static let noWeaponBlood = Flags(rawValue: 0x0200_0000)
