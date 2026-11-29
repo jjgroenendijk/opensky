@@ -48,12 +48,15 @@ struct ActorMountPlayerTests {
     }
 
     @Test func anInactiveMountIgnoresActivation() {
+        host.fakeMounts.settings = .vanilla
         let mounts = MountWorldAdapter(game: host, stage: nil)
         #expect(!mounts.takeActivation())
         #expect(!mounts.isMountActive)
         #expect(mounts.flyingMounts.isEmpty)
         #expect(mounts.riddenMount == nil)
         #expect(mounts.mountKind == nil)
+        #expect(mounts.lookPitchRange == MountSettings.vanilla.lookPitchRange(on: .horse))
+        #expect(mounts.sittingMaximumLookDown == MountSettings.vanilla.sittingMaximumLookDown)
         #expect(mounts.lockCandidates().isEmpty)
         #expect(mounts.switchCandidates().isEmpty)
         #expect(mounts.allowsFlyingMountLandingRequests())
