@@ -151,7 +151,10 @@ extension PapyrusRuntime.Interpreter {
                 return .object(sibling)
             }
             // A form that is not of the type casts to None (CK wiki "Cast Reference").
-            return runtime.instance(for: handle) == nil ? value : .none
+            // A form without an instance still casts to an engine type, which has no
+            // variables; a script with variables needs its instance.
+            let isBare = runtime.instance(for: handle) == nil
+            return isBare && !runtime.holdsVariables(name) ? value : .none
         case let (.array(array), .array(elementType))
             where array.elementType == elementType:
             return value

@@ -85,6 +85,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
 
     private func beginStartUp(_ quest: Quest, key: ReferenceKey, runtime: any QuestAccess) {
         guard attempt({ try runtime.beginStartUp(quest.formID) }) != nil else { return }
+        bridge.world?.questRuns.retireStoppedNow(key)
         attachQuestScripts(quest, key: key)
         for stage in quest.stages where stage.flags.contains(.startUpStage) {
             _ = attempt { try setQuestStage(stage.index, for: key) }

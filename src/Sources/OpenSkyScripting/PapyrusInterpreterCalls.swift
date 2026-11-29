@@ -30,14 +30,7 @@ extension PapyrusRuntime.Interpreter {
         let function = try callName(operands[0], frame: frame)
         let receiverValue = try read(operands[1], frame: frame)
         if receiverValue == .none {
-            // The game logs "Cannot call ... on a None object" and the script goes on.
-            runtime.tally.noteNoneReceiver()
-            try write(
-                natives.nativeReturnType(operands[2]).defaultValue,
-                to: operands[2],
-                frame: frame
-            )
-            return .next
+            return try skipCallOnNone(destination: operands[2], frame: frame)
         }
         guard case let .object(value) = receiverValue else {
             throw .typeMismatch(
@@ -60,6 +53,9 @@ extension PapyrusRuntime.Interpreter {
             return intrinsic
         }
         let instance = runtime.instance(for: handle)
+        if instance == nil, lacksDeclaredScript(operands[1], frame: frame) {
+            return try skipCallOnNone(destination: operands[2], frame: frame)
+        }
         let target = try cachedTarget(
             frame: frame, script: instance?.rootScriptName ?? "", state: instance?.activeState ?? ""
         ) { () throws(PapyrusFault) -> PapyrusCallTarget in
@@ -339,6 +335,25 @@ extension PapyrusRuntime.Interpreter {
             spelling: spelling, key: keys?.function, scriptKey: keys?.script,
             mayBeStateCall: keys?.isStateCall ?? true
         )
+    }
+
+    /// The game logs "Cannot call ... on a None object" and the script goes on.
+    private func skipCallOnNone(
+        destination: PexValue,
+        frame: PapyrusFrame
+    ) throws(PapyrusFault) -> PapyrusFlow {
+        runtime.tally.noteNoneReceiver()
+        try write(natives.nativeReturnType(destination).defaultValue, to: destination, frame: frame)
+        return .next
+    }
+
+    /// A variable typed as a script with variables holds a form that has no such script.
+    /// The game leaves such a variable `None`, because the form cannot fill it.
+    private func lacksDeclaredScript(_ operand: PexValue, frame: PapyrusFrame) -> Bool {
+        guard case let .object(typeName) = declaredType(of: operand, frame: frame) else {
+            return false
+        }
+        return runtime.holdsVariables(typeName)
     }
 
     /// A call on a receiver with no script instance: a Papyrus wrapper of its declared

@@ -39,13 +39,15 @@ nonisolated public enum PapyrusFault: Error, Equatable, Sendable {
     case inheritanceDepthExceeded(script: String)
     case invalidResume
 
+    static let operandKind = "invalidOperand"
+
     var kind: String {
         switch self {
         case .callDepthExceeded: "callDepthExceeded"
         case .invalidJump: "invalidJump"
         case .typeMismatch: "typeMismatch"
         case .unknownOpcode: "unknownOpcode"
-        case .invalidOperand: "invalidOperand"
+        case .invalidOperand: Self.operandKind
         case .divideByZero: "divideByZero"
         case .arrayBounds: "arrayBounds"
         case .arrayLimitExceeded: "arrayLimitExceeded"
@@ -107,6 +109,8 @@ nonisolated public final class PapyrusTally {
     private(set) var noneReceiverTotal = 0
     private(set) var faultTotal = 0
     private(set) var faultKindCounts: [String: Int] = [:]
+    /// What each bad operand was, so a sweep row says which operand faulted.
+    private(set) var operandFaultCounts: [String: Int] = [:]
     private(set) var faults: [PapyrusFault] = []
     /// Kept past the `faults` cap, so an event can name the newest fault.
     private(set) var lastFault: String?
@@ -223,7 +227,10 @@ nonisolated public final class PapyrusTally {
         entries += nativeFailureReasons.map { ("failed native \($0.key)", $0.value) }
         entries += deviationCounts.map { ($0.key, $0.value) }
         entries += noneAnswerCounts.map { ("None from native \($0.key)", $0.value) }
-        entries += faultKindCounts.map { ("fault \($0.key)", $0.value) }
+        entries += faultKindCounts.filter { $0.key != PapyrusFault.operandKind }
+            .map { ("fault \($0.key)", $0.value) }
+        entries += operandFaultCounts
+            .map { ("fault \(PapyrusFault.operandKind): \($0.key)", $0.value) }
         for (name, count) in [
             ("unimplemented native, name not kept", unnamedUnimplementedNatives),
             ("call on a None receiver", noneReceiverTotal),
@@ -259,6 +266,9 @@ nonisolated public final class PapyrusTally {
         faultTotal += 1
         lastFault = script.map { "\($0): \(fault)" } ?? "\(fault)"
         faultKindCounts[fault.kind, default: 0] += 1
+        if case let .invalidOperand(_, detail) = fault {
+            Self.bump(&operandFaultCounts, detail, limit: limits.tallyNames)
+        }
         if faults.count < limits.faultRecords {
             faults.append(fault)
         }
