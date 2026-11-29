@@ -15,6 +15,18 @@ Sources: UESP [Skyrim:Pickpocket](https://en.uesp.net/wiki/Skyrim:Pickpocket) fo
 the Creation Kit wiki [Category:Settings](https://ck.uesp.net/wiki/Category:Settings) for the
 default game settings. The local install's game settings were checked against these defaults.
 
+## Who can be pickpocketed
+
+The race decides the prompt on a living target, with `DATA` flag `0x800000`
+([RACE DATA](../formats/race-data.md)):
+
+| The player | The target | Prompt and activation |
+| --- | --- | --- |
+| Sneaks | Not a teammate, race has the flag | "Pickpocket", opens the pickpocket menu |
+| Sneaks | Not a teammate, already caught the player | `sNoPickPocketAgain` |
+| Sneaks | Not a teammate, race lacks the flag | No prompt |
+| Does not sneak, or the target is a teammate | | "Talk", when the actor can talk (race flag `0x200000`, or its override) |
+
 ## The chance
 
 The chance is a percentage. Each `fPickPocket*` game setting is read from the load order, with the

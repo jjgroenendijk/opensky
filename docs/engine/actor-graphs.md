@@ -71,10 +71,18 @@ The mover moves a walking actor; the graph's walk and run states keep `bAnimatio
 so the game also moves them by the movement speed. When the graph sets `bAnimationDriven`, as an
 attack, an idle, or a turn in place does, its root motion moves and turns a standing actor. With
 `bAllowRotation` also set, only the travel applies. Root motion does not move an actor that walks,
-turns to a target, sits, plays a paired clip, or flies, because those already place it (clean-room
-read of `SkyrimSE.exe`, 2026-11-07).
+turns to a target, or flies, because those already place it.
 
-Root motion moves an actor through its character controller, the player and an NPC alike. Each
+A seated or sleeping actor (sit state 1 to 4, sleep state 5 to 8) is moved directly instead. The
+clip's travel is turned by the actor's heading, for a non-player actor first tilted by its
+pitch, and added to the position, its Z included. There is no ground test and no gravity, and
+the controller is then placed at the new point and turned to the heading. The clip's turn still
+changes the heading; while seated the look-down pitch is limited to `fSittingMaxLookingDown`
+(40 degrees). In a paired animation at sit state 3 no root motion applies. Example: at Helgen
+the player, still in the chopping block, moves 187 units back with the clip's own height
+([furniture](furniture.md#sitting-down-and-standing-up)).
+
+A standing actor's root motion goes through its character controller, the player and an NPC alike. Each
 frame the motion of every active clip with weight above 0 is weighted and summed, divided by the
 total weight, and scaled by the actor's scale. A mirrored clip negates its X travel and its turn.
 The actor's pitch tilts the travel. The motion over the frame time is the controller's wanted

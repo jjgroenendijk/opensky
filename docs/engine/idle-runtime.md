@@ -150,10 +150,23 @@ runs. The kill goes through a queue and lands in the same frame or the next.
 
 `Decapitate` does not kill. It equips the race's decapitation armour for the actor's sex, marks the
 actor as decapitated, and cuts the head ([decapitation](ragdoll.md#decapitation)). It does
-nothing to an actor already decapitated, or whose race has no such armour.
+nothing at all, with no armour, no mark, and no cut, in these cases:
+
+- the head is already cut;
+- the race's `DNAM` names no armour for the actor's sex. There is no fallback to the other
+  sex, so a female `DremoraRace` actor is never cut;
+- no armature of that armour fits the race. An armature fits when its race or one of its
+  additional races is the race's armour race (`RNAM`), or the race itself when it has no
+  `RNAM`. `SnowElfRace` and `ManakinRace` name `DecapitatedHead`, but no armature fits them;
+- the fitting armature has no model for the actor's sex. A female armature with no female
+  model uses the male one.
+
+The event does not test whether the actor is dead, does not read the race's body part data,
+and does not read a perk. `bDisableAllGore:General` blocks only the visible cut: the armour
+and the mark still happen.
 
 OpenSky cuts the head of the living actor at the event, and the death that follows keeps the
-cut. It cuts an actor whose race has a head body part, with or without a decapitation armour.
+cut.
 
 After an idle stops, the actor holds its idle state for 1 s before another idle starts.
 

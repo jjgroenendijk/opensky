@@ -179,8 +179,17 @@ process, such as a trap. With no node, an actor launches from its position plus 
 and anything else from its position. An AI-processed bow or staff user launches from the
 `Weapon` node of its weapon model. Of the 11 vanilla `NNAM`, only the three Dwemer ballista
 traps and `DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep
-`ProjectileNode`. The first time an `NPC_` base loads its 3D, each embedded weapon in its
-`CNTO` whose `NNAM` node the model lacks is removed from that base for the session.
+`ProjectileNode`.
+
+Once per `NPC_` base per session, when a reference of it loads its 3D and gets no behaviour graph,
+the game checks the base's `CNTO`. Each entry that is a weapon with flag `0x20` must find its
+`NNAM` node in the reference's whole loaded 3D, matched without case. An entry whose node is
+missing is removed from the base's `CNTO` for the rest of the session. Every reference of the base
+loses it: a reference counts the base entries plus its own changes, so it keeps only copies it
+gained beyond the base. After a removal, the next entry moves into the removed slot and is not
+checked, so of two embedded weapons in a row the second is never tested. An actor whose graph
+loads never runs this check. The weapon is never drawn on its `NNAM` node. No vanilla `NPC_`
+carries an embedded weapon.
 Flags-2 bit `0x40` gives the weapon a score of 0 when an NPC picks a
 combat weapon, so the AI never picks it for normal combat.
 

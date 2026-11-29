@@ -1,0 +1,109 @@
+---
+type: File Format
+title: Race data in the game
+description: How the game uses the RACE DATA values and flags: lengths, rates, biped objects, and the flag bits.
+tags: [format, plugin, actors, race]
+---
+
+# Race data in the game
+
+The `RACE` `DATA` layout is on [actor records](actors.md#race). This page says how the game uses
+each value.
+
+How the game uses the `DATA` values. Each length below is in game units and is multiplied by the
+actor's scale.
+
+- Unarmed reach: an actor with no weapon, or with the built-in fists, reaches this far. It is not
+  multiplied by `fCombatDistance` and never combines with a weapon's reach. `NordRace` reaches 96
+  units unarmed ([melee combat](../engine/melee-combat.md#reach-and-the-hit-volume)).
+- Acceleration, deceleration, and angular acceleration: each is the time in seconds to reach run
+  speed, to stop from it, or to reach the full turn rate
+  ([movement types](movement-types.md#acceleration)). A larger value ramps more slowly.
+  In combat pathing the rates are multiplied by `fCombatPathingAccelerationMult`,
+  `fCombatPathingDecelerationMult`, or `fCombatPathingRotationAccelerationMult` (2 each), which
+  halves each time. The combat turn speed is at least 2.25 on the normalized scale, which is
+  1.25 times rotate in place run.
+- Angular tolerance, in degrees: how close the actor must turn toward a point before it faces it.
+  With a ranged weapon type, `fAIUseWeaponToleranceDegrees` replaces it.
+- Aim angle tolerance, in degrees: the combat aim tolerance is the larger of this and
+  `fCombatAngleTolerance` (1), turned into radians. An actor turning to aim at its combat target
+  uses it with the angular acceleration above. When the aim asks for it, the behaviour graph
+  float `AimHeadingMax`, in degrees, can raise the tolerance; it never lowers it.
+- Flight radius: while the actor flies, its path requests use this radius times the actor's
+  scale (reference scale times `NAM6` height). When it does not fly, or while it lands, the
+  character controller's radius is used.
+- Shield biped object: the worn armour in that slot is the actor's shield, which the `IsShieldOut`
+  condition and the combat equip logic use. A left-hand weapon or a torch is placed in that slot,
+  and the equipment update marks the left hand as holding the shield. Body biped object: the
+  worn armour in that slot is the actor's body armour; -1 is none. When the player is hit and
+  does not block, each worn non-clothing armour with a rating above 0 counts once, except the
+  shield, and the body piece counts twice, as light or heavy. A random `r` in 0 to 5 then picks
+  the skill: Light Armor when `r` is below the light count, else Heavy Armor when it is below
+  light plus heavy, else none. The skill use is the damage. Example: a heavy cuirass and light
+  boots count 2 heavy and 1 light, so Light Armor gets the use one time in 5 and Heavy Armor two
+  times in 5. A blocked hit gives Block skill use instead, `blocked * fWeaponBlockSkillUseMult +
+  fWeaponBlockSkillUseBase` (1 and 0). Head and hair: the race
+  menu rebuilds the head from them after a race change. The player's race head, hair, body, and
+  shield slots are also kept with the player.
+- The male and female weights, and the two bytes after the skill pairs, have no known reader.
+
+More `DATA` flags:
+
+| Bit | Effect | Vanilla races |
+| --- | --- | --- |
+| `0x8` | The movement controller tilts the body front and back to the ground | Four-legged animals |
+| `0x10` | The movement controller tilts the body left and right to the ground | Mudcrab, spiders, mammoth |
+| `0x20` | No live reader | Ice wraith, magic anomaly |
+| `0x200` | The actor cannot move, and its AI does not move it. Setting its heading adds the X turn into Z | `dunMiddenEmptyRace` |
+| `0x800` | In combat, a swimming race (`0x40`) with this bit swims only when its combat state allows it | |
+| `0x8000` | Head tracking through the behaviour graph ([head tracking](../engine/head-tracking.md)) | |
+| `0x10000` | Spell aim follows the magic node's orientation | |
+| `0x40000` | The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED` | |
+| `0x80000` | Health regenerates at the full rate in combat ([actor values](../engine/actor-values.md)) | Trolls, werewolf |
+| `0x100000` | The actor never opens doors | |
+| `0x200000` | The player may talk to the actor, unless overridden | |
+| `0x800000` | The player may pickpocket the actor ([pickpocket](../engine/pickpocket.md)) | |
+| `0x1000000` | A non-player actor gets the proxy character controller | Dragons |
+| `0x4000000` | A race change rebuilds the head parts and adds the race's default head parts | |
+| `0x8000000` | A race change rebuilds the head parts from the race | `WerewolfBeastRace` |
+| `0x20000000` | A new membrane shader never matches an earlier one on the actor | |
+| `0x40000000` | The actor may dual wield | |
+| `0x80000000` | The actor's paths avoid roads | Mammoth, giant |
+
+What the flags do in detail:
+
+- `0x100000`: the AI door check refuses every door at once. Without the flag, the actor may open
+  a door; a locked one needs the key, or enough Lockpicking for the lock level. Its path
+  requests then also allow doors.
+- `0x80000000`: the actor's path requests carry an "avoid roads" flag.
+- `0x800000`: a sneaking player facing a living actor that is not a teammate gets the prompt
+  "Pickpocket", and activation opens the pickpocket menu. Without the flag a sneaking player gets
+  no prompt. A player who does not sneak, or a teammate, gets "Talk" when the actor can talk
+  (`0x200000`).
+- `0x40000000`: a weapon may be equipped in either hand. In combat, with the combat style's
+  dual-wield flag, the left-hand slot choice becomes the either-hand slot.
+- `0x10000`: a spell's start point is always the cast node's world position, or without a node,
+  the actor's position plus 0.7 times its bound height. With the flag and a node, the aim
+  direction follows the node's pitch and heading; otherwise the aim uses the actor's aim pitch
+  (angle X minus `AimHeadingCurrent`) and its heading. Continuous and beam projectiles use the
+  same rule each frame. In the combat magic and shout checks, the flag makes the firing arc
+  `max(fCombatMagicProjectileFiringArc, headTrackAngle * fCombatShoutHeadTrackingAngleMult)`, 30
+  and 0.9, or 0.5 while moving, capped at `fCombatShoutMaxHeadTrackingAngle` (180).
+- `0x40000`: the body layer applies when the character controller is built and when the actor
+  gets up. A ragdolled or dead actor uses layer 32 `DEADBIP` either way.
+- `0x1000000`: the proxy controller is the kind the player gets, instead of the rigid-body
+  controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind.
+- `0x20000000`: without the flag, a new membrane shader effect matches an earlier unfinished
+  shader effect of the same kind on the same target. What a match does is not known.
+- `0x20`: its only reader is a shadow check that nothing calls.
+
+The ground tilt of `0x8` and `0x10` takes the ground normal under the actor in the actor's
+own frame. The roll target is `-normal.x` and the pitch target is `normal.y`, each used
+directly as an angle in radians and clamped to plus or minus 0.820 (47 degrees). When the
+actor is placed, the target applies at once. While it moves, the tilt moves 30% of the way to
+the target at each update. Each ground sample restarts a 5-second timer; when it runs out,
+the tilt is worked out again. Example: a normal with `x = -0.2` gives a roll of 0.2 radians
+(11.5 degrees). Flags 2: `0x1` turns on velocity-obstacle avoidance, but only when
+the INI setting `bUseVelocityObstacles:Pathfinding` is on. `0x2` changes how the actor reacts to
+a hit from the player, and `0x8` and `0x10` are fallbacks of an actor ability check, which the
+mount checks use; their exact effects are not known.
