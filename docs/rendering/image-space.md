@@ -82,11 +82,17 @@ pixel is 0.03, about 8 out of 255. Mixed in linear light and then encoded, it is
 about 33 out of 255. Additive and multiply blends keep the hardware blend: they are not
 mixes, and the sum or product is what the game draws.
 
-Particles and ribbons keep the hardware blend in linear light. The main menu smoke stacks many
-cards of very low alpha. Each card moves the stored value by less than one step of the 8-bit
-target, so a gamma-space mix rounds every step away, and the smoke vanished: the region below
-the logo read 0 out of 255, where the reference game reads 18. The linear blend reads 14. The
-game renders into a float target, where these steps add up.
+The game blends particles and ribbons the same way, on stored values. It differs from an 8-bit
+target only in precision: its main target is a float format. By default that is 11/11/10 float
+(red and green 11 bits, blue 10, no alpha channel). With the game's 64-bit HDR target option,
+which the Ultra preset turns on, it is 16-bit float RGBA. No scene shader applies a gamma power;
+the only power is in the tone mapping.
+
+The main menu smoke stacks many cards of very low alpha. Each card moves the stored value by
+less than one step of an 8-bit target, so a gamma-space mix into 8 bits rounds every step away:
+the region below the logo read 0 out of 255, where the reference game reads 18. In a float
+target the steps add up. Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0
+on 2026-11-29.
 
 ## Combining modifiers
 
@@ -211,7 +217,7 @@ The launcher's "Low-health pulse" switch stands for the game's `bLowHealthIModEn
 - The scene renders into an 8-bit target, so tone mapping works on display-range color. With
   the game's `bUse64bitsHDRRenderTarget` on, the target is half-float in linear sRGB instead,
   and colour above 1 reaches the tone mapping. Only then does bloom draw. The game always
-  renders to a float target.
+  renders to a float target: 11/11/10 float by default, 16-bit float with the HDR option.
 - The bloom tap pattern, the radius step, and the receive-bloom threshold are not documented.
   OpenSky reads the receive threshold but does not use it.
 - The radial blur takes 8 taps with a linear ramp, not the game's taps and curve above, and

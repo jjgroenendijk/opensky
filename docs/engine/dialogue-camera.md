@@ -71,9 +71,9 @@ no dialogue zoom and no dialogue depth of field.
 
 ## The race menu portrait
 
-The race menu shows the player's face from the front. OpenSky writes that view on top of the
-active camera mode and remembers the player's own pose, which it puts back when the menu closes.
-The game's race menu camera is not described here yet.
+The race menu does not use the dialogue camera. It has its own camera, which glides to a face
+or body framing and back to the stored pose when the menu closes; see
+[the race menu camera](race-menu.md#the-camera).
 
 ## Speaker focus
 

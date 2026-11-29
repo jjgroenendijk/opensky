@@ -110,8 +110,16 @@ in the fog color, because the sum already shows the fogged scene behind it.
 | `DEST_COLOR`, `ZERO` (4 and 1) | Multiply | Modulation effects |
 | Anything else, or none | Alpha | Smoke, steam, water |
 
-The alpha pipeline blends in linear light, unlike blended meshes
-([blending](image-space.md#blending)).
+The game blends particles on stored gamma-space values in a float target, like other
+translucent meshes ([blending](image-space.md#blending)). The effect shader then does three
+more things:
+
+- An alpha test discards a pixel whose final alpha is below the draw's alpha reference.
+- A soft particle reads the scene depth and multiplies alpha by
+  `saturate((scene depth - particle depth) / soft depth)`. A pixel whose faded alpha is below
+  0.003 is discarded.
+- Falloff is worked out per vertex, so it needs vertex normals. A shape without normals uses a
+  falloff of 1.
 
 Placed and effect systems draw far to near, by the distance from the camera to the emitter
 origin. Inside an alpha or multiply system, the particles also draw far to near. Additive
