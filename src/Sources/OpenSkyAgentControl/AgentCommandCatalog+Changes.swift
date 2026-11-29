@@ -34,6 +34,15 @@ nonisolated extension AgentCommandCatalog {
             options: [value("ref", "ref", "The actor. Default: player.")]
         ),
         command(
+            "debug.equipspell", "Ready a spell in an actor's hand, as Actor.EquipSpell does.",
+            positionals: [requiredText("spell", "The SPEL. " + formHelp)],
+            options: [
+                value("hand", "hand", "The hand: left, right, or both. Default: right."),
+                value("ref", "ref", "The actor. Default: player."),
+                flag("off", "Take the spell out of the hand, as UnequipSpell does.")
+            ]
+        ),
+        command(
             "debug.enable", "Enable a reference, as ObjectReference.Enable does.",
             positionals: [requiredText("ref", anyRefHelp)]
         ),

@@ -29,6 +29,9 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case cast(spell: String, caster: String, target: String?)
     /// Adds or removes a spell, as `Actor.AddSpell` and `RemoveSpell` do.
     case spell(spell: String, reference: String, known: Bool)
+    /// Readies a spell in a hand, or clears the hand, as `Actor.EquipSpell` and
+    /// `UnequipSpell` do. `hands` holds `left`, `right`, or both.
+    case equipSpell(spell: String, reference: String, hands: [String], equipped: Bool)
     /// Enables or disables a reference, as `ObjectReference.Enable` and `Disable` do.
     case enable(reference: String, enabled: Bool)
     /// Deletes a reference, as `ObjectReference.Delete` does.
@@ -61,6 +64,7 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
                 spell: args.string("spell"), reference: args.optionalString("ref") ?? "player",
                 known: args.bool("on", default: true)
             )
+        case "equipspell": try parseEquipSpell(args)
         case "enable", "disable":
             try .enable(reference: args.string("ref"), enabled: name == "enable")
         case "delete": try .delete(reference: args.string("ref"))
@@ -100,6 +104,20 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             crossFade: args.bool("crossfade", default: false),
             remove: args.bool("off", default: false)
         ))
+    }
+
+    private static func parseEquipSpell(_ args: AgentArguments) throws(AgentFailure) -> Self {
+        let hand = try args.optionalString("hand") ?? "right"
+        let hands: [String]
+        switch hand {
+        case "left", "right": hands = [hand]
+        case "both": hands = ["left", "right"]
+        default: throw args.invalid("hand", "left, right, or both")
+        }
+        return try .equipSpell(
+            spell: args.string("spell"), reference: args.optionalString("ref") ?? "player",
+            hands: hands, equipped: !args.bool("off", default: false)
+        )
     }
 
     private static func parseDecal(_ args: AgentArguments) throws(AgentFailure) -> Self {

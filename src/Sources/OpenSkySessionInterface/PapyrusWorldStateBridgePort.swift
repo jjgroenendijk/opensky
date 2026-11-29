@@ -5,6 +5,7 @@ public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+public import OpenSkyMagicInterface
 public import OpenSkyQuestsInterface
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldState
@@ -20,6 +21,12 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     ) -> PapyrusActivationOutcome
     func actorFlags(of key: ReferenceKey, record: ActorBase.Flags?) -> ActorBase.Flags?
     @discardableResult func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool
+    @discardableResult func equipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool
+    @discardableResult func unequipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool
     @discardableResult func attachRunningQuestScripts() -> Int
     @discardableResult func attachScripts(ofQuest id: FormID) -> Int
     func baseObject(of key: ReferenceKey) -> FormID?
