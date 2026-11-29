@@ -167,7 +167,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         let base: (ReferenceKey) -> ReferenceTransformOverride?
         let bone: (ReferenceKey, String) -> SIMD3<Float>?
         let ground: (SIMD3<Float>) -> Float?
-        /// Zero places a towed follower at its link's distance, with no dynamics.
+        /// Zero runs no dynamics: see `towDistance`.
         let dt: Float
         var solved: [ReferenceKey: float4x4] = [:]
     }

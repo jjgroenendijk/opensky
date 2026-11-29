@@ -60,6 +60,22 @@ struct VehicleTowDynamicsTests {
         #expect(run.gaps.allSatisfy { $0 <= 200 + play + 0.01 && $0 >= 200 - play - 0.01 })
     }
 
+    /// A paused game still draws frames, with no time; they must not undo the lag.
+    @Test func aFrameWithNoTimeKeepsTheCartWhereItStands() {
+        var core = Self.towed()
+        _ = Self.drive(&core, from: 0, speed: 0, seconds: 0.1)
+        let run = Self.drive(&core, from: 0, speed: 150, seconds: 0.5)
+        let lagged = run.gaps.last ?? 0
+        let horse = ReferenceTransformOverride(position: [0, run.end, 0])
+        let poses = core.advance(base: { _ in horse }, ground: { _ in 0 }, dt: 0)
+        let still = run.end - (poses[Self.cart]?.position.y ?? 0)
+        #expect(lagged > 200.5)
+        #expect(abs(still - lagged) < 0.01, "the cart stays put on a frame with no time")
+        let jumped = ReferenceTransformOverride(position: [0, run.end + 500, 0])
+        let moved = core.advance(base: { _ in jumped }, ground: { _ in 0 }, dt: 0)
+        #expect(abs(run.end + 500 - (moved[Self.cart]?.position.y ?? 0) - 200) < 0.01)
+    }
+
     @Test func theCartRollsOnAfterTheHorseStopsThenSettles() {
         var core = Self.towed()
         _ = Self.drive(&core, from: 0, speed: 0, seconds: 0.1)
