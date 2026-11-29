@@ -210,10 +210,21 @@ public final class HUDCoordinator {
 
     /// Lines the movie showed, newest last, for the readout.
     public private(set) var shownNotifications: [String] = []
+    var noticeFilter = NoticeRepeatFilter()
+    /// The real time of the last `tick`, in seconds; the notice filter reads it.
+    var clock = 0.0
 
     public func showNotification(_ text: String) {
+        post(text)
+    }
+
+    /// False when the text showed less than 5 s ago, so the notice and its sound drop.
+    @discardableResult
+    func post(_ text: String) -> Bool {
+        guard noticeFilter.admit(text, now: clock) else { return false }
         shownNotifications = Array((shownNotifications + [text]).suffix(5))
         callMovie { HUDMovieBridge.showNotification(text, runtime: $0) }
+        return true
     }
 
     /// Big notices the movie showed, newest last, for the readout.

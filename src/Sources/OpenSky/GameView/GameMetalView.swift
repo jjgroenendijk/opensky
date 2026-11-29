@@ -109,8 +109,9 @@ final class GameMetalView: MTKView {
 
     override func keyDown(with event: NSEvent) {
         // Ignore autorepeat: the pressed-key set already holds the key, and a
-        // repeat carries no new state.
+        // repeat carries no new state. A locked Activate's repeat still tries its message.
         if event.isARepeat {
+            applyRepeat(event)
             return
         }
         if inMenu, takeMenuKey(event) {
@@ -362,5 +363,13 @@ extension GameMetalView {
     /// True when the Controls page took the button as the key it waits for.
     private func captureMouse(_ button: Int) -> Bool {
         onCapturedKey?(InputCode.mouse(button)) == true
+    }
+}
+
+extension GameMetalView {
+    private func applyRepeat(_ event: NSEvent) {
+        if !inMenu, bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate {
+            dispatcher.applyRepeat(.activate)
+        }
     }
 }
