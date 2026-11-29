@@ -23,6 +23,7 @@ public protocol ProgressionWorldHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var inventory: any InventoryPort { get }
     var localizedStringsLoader: (() -> LocalizedStrings)? { get }
     var mapWorld: any MapWorldPort { get }
@@ -115,8 +116,12 @@ extension ProgressionWorldAdapter: ProgressionWorld {
         else { return .none }
         var heavy = 0
         var light = 0
+        let race = game.effectsWorld.race(of: key)?.details.properties
+        let slots = ArmourRollSlots(
+            shield: race.map(\.shieldSlots) ?? .shield, body: race.map(\.bodySlots) ?? .body
+        )
         for item in equipment.equipped(on: holder) {
-            let parts = Self.armouredParts(of: item, in: items)
+            let parts = Self.armouredParts(of: item, in: items, slots: slots)
             switch items.armorType(item) {
             case .heavy: heavy += parts
             case .light: light += parts
@@ -126,15 +131,13 @@ extension ProgressionWorldAdapter: ProgressionWorld {
         return WornArmorProfile(heavyParts: heavy, lightParts: light)
     }
 
-    /// The body slots `item` covers for the armour roll: a shield and a piece worth
-    /// nothing count none, and the torso counts twice.
-    public static func armouredParts(of item: FormID, in items: ItemDefinitionStore) -> Int {
-        guard
-            let slots = items.armor[item.rawValue]?.bodyTemplate?.slots,
-            !slots.contains(.shield),
-            (items.definition(item)?.value ?? 0) > 0
-        else { return 0 }
-        return slots.rawValue.nonzeroBitCount + (slots.contains(.body) ? 1 : 0)
+    /// What `item` counts in the armour roll: a piece with a rating counts once, the
+    /// race's body piece twice, and the race's shield and a piece with no rating none.
+    public static func armouredParts(
+        of item: FormID, in items: ItemDefinitionStore, slots: ArmourRollSlots = .standard
+    ) -> Int {
+        guard let armor = items.armor[item.rawValue] else { return 0 }
+        return slots.parts(covering: armor.bodyTemplate?.slots ?? [], rating: armor.armorRating)
     }
 
     public func conditionContext() -> ConditionContext {
