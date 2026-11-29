@@ -35,6 +35,7 @@ nonisolated public struct RuntimeNavigationMesh: Sendable {
     public let triangles: [RuntimeNavigationTriangle]
     public let edgeLinks: [NavmeshGeometry.EdgeLink]
     public let doorLinksByTriangle: [Int: [FormID]]
+    let hasPreferredTriangles: Bool
 
     public init(navmesh: Navmesh, cell: CellSceneLocation) {
         formID = navmesh.formID
@@ -60,6 +61,7 @@ nonisolated public struct RuntimeNavigationMesh: Sendable {
                 isDegenerate: abs(twiceArea) <= NavigationGeometry.epsilon
             )
         }
+        hasPreferredTriangles = triangles.contains { $0.flags.contains(.preferred) }
         doorLinksByTriangle = Dictionary(
             grouping: navmesh.geometry.doorLinks.filter { $0.triangle >= 0 },
             by: { Int($0.triangle) }
@@ -118,6 +120,8 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
 
     /// Kept on residency changes, because the pathfinder asks once per searched triangle.
     private(set) var hasTeleportDoors = false
+    /// Whether any loaded triangle is preferred; such a triangle costs far less to cross.
+    private(set) var hasPreferredTriangles = false
 
     public mutating func setCell(_ location: CellSceneLocation, contents: NavigationCellContents) {
         removeCell(location)
@@ -161,6 +165,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
 
     private mutating func refreshTeleportDoors() {
         hasTeleportDoors = doors.values.contains { $0.destination != nil }
+        hasPreferredTriangles = navmeshes.values.contains(where: \.hasPreferredTriangles)
     }
 
     public mutating func retainCells(_ locations: Set<CellSceneLocation>) {

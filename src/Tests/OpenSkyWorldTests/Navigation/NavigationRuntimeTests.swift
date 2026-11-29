@@ -224,10 +224,10 @@ struct NavigationRuntimeTests {
 
     @Test
     func aSwimCostsFourTimesAWalkAndEnteringTheWaterFive() {
-        #expect(RuntimeNavigationGraph.Pathfinder.waterFactor(from: false, to: false) == 1)
-        #expect(RuntimeNavigationGraph.Pathfinder.waterFactor(from: false, to: true) == 5)
-        #expect(RuntimeNavigationGraph.Pathfinder.waterFactor(from: true, to: true) == 4)
-        #expect(RuntimeNavigationGraph.Pathfinder.waterFactor(from: true, to: false) == 4)
+        #expect(NavigationCost.waterFactor(from: false, to: false) == 1)
+        #expect(NavigationCost.waterFactor(from: false, to: true) == 5)
+        #expect(NavigationCost.waterFactor(from: true, to: true) == 4)
+        #expect(NavigationCost.waterFactor(from: true, to: false) == 5)
     }
 
     private static let crossCellQuery = NavigationPathQuery(
