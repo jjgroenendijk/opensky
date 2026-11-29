@@ -66,10 +66,9 @@ nonisolated public struct RaceMenuModel: Equatable, Sendable {
     ) {
         var identity = identity
         identity.face = Self.padded(identity.face)
-        // A made face has tint layers. Without them the face shows its bare
-        // grey texture, so it takes the race's first preset tints.
-        if identity.face.tints.isEmpty, let preset = options.presets.first {
-            identity.face.tints = preset.face.tints
+        // The full menu starts from the race and sex defaults; the limited one keeps the list.
+        if !limited {
+            identity.face.tints = Self.defaultTints(options)
         }
         self.identity = identity
         self.races = races
@@ -174,6 +173,18 @@ nonisolated public struct RaceMenuModel: Equatable, Sendable {
             PlayerTintLayer(maskIndex: mask.index, color: color.color, strength: color.strength),
             at: 0
         )
+    }
+
+    /// One layer per race tint mask: the `TIND` colour at the strength of the preset of that
+    /// colour (docs/engine/race-menu.md#opening-the-menu). A layer at strength 0 paints
+    /// nothing, so it is left out and the menu shows that mask as unused.
+    static func defaultTints(_ options: RaceMenuOptions) -> [PlayerTintLayer] {
+        options.tintMasks.compactMap { mask in
+            guard let color = mask.defaultColor, color.strength > 0 else { return nil }
+            return PlayerTintLayer(
+                maskIndex: mask.index, color: color.color, strength: color.strength
+            )
+        }
     }
 
     /// Every slider and part the menu edits, so a short record list reads as zeros.

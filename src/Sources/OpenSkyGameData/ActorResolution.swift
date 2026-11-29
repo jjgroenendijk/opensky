@@ -6,6 +6,7 @@
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import simd
 
 /// Terminal resolution failures. Per-field fallbacks never throw; only a
 /// broken chain (dangling FormID, cycle, unusable list) does.
@@ -523,17 +524,29 @@ nonisolated extension PlayerAppearanceOverride {
     /// The neutral grey of the skin shader's overlay: a layer at strength 0 gives it.
     static let neutralSkinTone: Float = 127
 
-    /// The body colour an NPC stores as `QNAM`: 127 + (layer - 127) × strength. This
-    /// fits all 2168 vanilla NPCs with a skin tone layer (docs/engine/race-menu.md).
+    /// The player's skin colour the race menu sets from the first skin tone layer:
+    /// `C × v + 127.5 × (1 − v)`. A race with no skin tone mask gives grey 128, and a
+    /// face with no layer keeps the record's `QNAM` (docs/engine/race-menu.md#opening-the-menu).
     public func skinToneLayerColour(masks: [RaceTintMask]) -> SIMD3<Float>? {
         let skinMasks = Set(
             masks.filter { $0.maskType == Self.skinToneMaskType }.compactMap(\.index)
         )
-        guard let layer = tints.last(where: { skinMasks.contains($0.maskIndex) }) else {
+        guard !skinMasks.isEmpty else { return SIMD3(repeating: 128) / 255 }
+        guard let layer = tints.first(where: { skinMasks.contains($0.maskIndex) }) else {
             return nil
         }
-        return Self.bodySkinTone(layer: layer.color, strength: layer.strength)
+        return Self.raceMenuSkinTone(layer: layer.color, strength: layer.strength)
     }
+
+    public static func raceMenuSkinTone(layer: SIMD4<UInt8>, strength: Float) -> SIMD3<Float> {
+        let colour = SIMD3(Float(layer.x), Float(layer.y), Float(layer.z))
+        let strength = min(max(strength, 0), 1)
+        let mixed = colour * strength + SIMD3(repeating: 127.5) * (1 - strength)
+        return simd_clamp(mixed, .zero, SIMD3(repeating: 255)) / 255
+    }
+
+    // The body colour an NPC stores as `QNAM`: 127 + (layer - 127) × strength. This
+    // fits all 2168 vanilla NPCs with a skin tone layer (docs/engine/race-menu.md).
 
     public static func bodySkinTone(layer: SIMD4<UInt8>, strength: Float) -> SIMD3<Float> {
         let colour = SIMD3(Float(layer.x), Float(layer.y), Float(layer.z))

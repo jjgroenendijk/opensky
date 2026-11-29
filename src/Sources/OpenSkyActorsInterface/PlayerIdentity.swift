@@ -74,26 +74,19 @@ nonisolated public struct PlayerIdentityState: WorldStateComponent, Sendable {
         self.face = face
     }
 
-    /// The vanilla `Player` record as an identity, before the race menu.
+    /// The vanilla `Player` record as an identity, before the race menu. The game ignores
+    /// the record's own tint layers: the list stays empty until the race menu opens.
     public init(record: ActorBase, details: ActorBaseDetails?, name: String) {
         let face = details.map { details in
             PlayerFace(
                 morphs: details.faceMorphs, parts: details.faceParts,
                 headParts: record.headParts, hairColor: details.hairColor,
-                tints: details.tintLayers.compactMap(Self.tint), weight: details.weight ?? 50,
+                tints: [], weight: details.weight ?? 50,
                 height: details.height ?? 1, faceTexture: details.headTexture
             )
         } ?? PlayerFace(headParts: record.headParts)
         self.init(
             race: record.race ?? FormID(0), isFemale: record.isFemale, name: name, face: face
-        )
-    }
-
-    private static func tint(_ layer: ActorTintLayer) -> PlayerTintLayer? {
-        guard let index = layer.index, let color = layer.color else { return nil }
-        return PlayerTintLayer(
-            maskIndex: index, color: color,
-            strength: Float(layer.interpolation ?? 100) / 100
         )
     }
 }

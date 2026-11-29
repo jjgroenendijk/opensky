@@ -102,6 +102,10 @@ public final class RaceMenuCoordinator {
         )
         model?.labels = world.raceMenuLabels
         model?.morphCounts = morphCounts
+        // The reset tint list and its skin colour show at once, before any slider moves.
+        if !limited, let reset = model?.identity {
+            world.applyPlayerIdentity(reset)
+        }
         isEditingName = false
         isZoomedIn = true
         menuMode.inputConsumer = world.menuInputConsumer

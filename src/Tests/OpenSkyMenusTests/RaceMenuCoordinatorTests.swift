@@ -125,7 +125,7 @@ struct RaceMenuCoordinatorTests {
         menu.route(.button(.cancel))
         #expect(!menu.isOpen)
         #expect(!menuMode.isMenuMode)
-        #expect(world.applied.map(\.name) == ["Ada"])
+        #expect(world.applied.map(\.name) == ["Prisoner", "Ada"], "opening applies the reset look")
         #expect(world.closedCount == 1)
         #expect(menu.snapshot.lastResult == "Ada, Nord, Male")
     }
@@ -142,6 +142,20 @@ struct RaceMenuCoordinatorTests {
         #expect(world.applied.count == 1, "moving between rows changes nothing")
     }
 
+    /// The full menu applies its reset look at once; the limited one changes nothing.
+    @Test @MainActor
+    func openingTheFullMenuAppliesTheLookBeforeAnySlider() {
+        let world = FakeRaceMenuWorld()
+        let limited = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        limited.open(limited: true)
+        #expect(world.applied.isEmpty)
+        limited.close()
+        world.applied.removeAll()
+        let full = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        full.open(limited: false)
+        #expect(world.applied.count == 1)
+    }
+
     @Test @MainActor
     func openWithoutAnIdentityFails() {
         let world = FakeRaceMenuWorld()
@@ -155,6 +169,7 @@ struct RaceMenuCoordinatorTests {
         let world = FakeRaceMenuWorld()
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(limited: false)
+        world.applied.removeAll()
         menu.resetToRecord()
         #expect(world.applied.isEmpty, "the open menu owns the identity")
         menu.close()

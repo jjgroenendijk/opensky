@@ -80,31 +80,33 @@ struct RaceMenuValuesTests {
         #expect(model.identity.face.tints.isEmpty)
     }
 
-    /// A face with no tint layers would show its bare grey texture, so the menu
-    /// opens with the first preset's tints and keeps the face's own parts.
-    @Test func anUnmadeFaceOpensWithThePresetTints() {
-        let skin = PlayerTintLayer(maskIndex: 6, color: [220, 180, 160, 255], strength: 1)
-        let preset = RacePreset(
-            name: "Nord", face: PlayerFace(headParts: [FormID(0xA9)], tints: [skin])
-        )
+    /// The full menu resets the tint list to the race and sex defaults when it opens;
+    /// the limited menu keeps the player's own list.
+    @Test func openingResetsTheTintsToTheRaceDefaults() {
+        let tone = RaceMenuColor(formID: FormID(0x20), color: [198, 176, 168, 0], strength: 1)
+        let unused = RaceMenuColor(formID: FormID(0x22), color: [1, 2, 3, 0], strength: 0)
+        let options = RaceMenuOptions(tintMasks: [
+            RaceMenuTintMask(
+                index: 1, type: RaceMenuModel.skinToneType, colors: [tone], defaultColor: tone
+            ),
+            RaceMenuTintMask(index: 2, type: 7, colors: [unused], defaultColor: unused),
+            RaceMenuTintMask(index: 3, type: 7, colors: [Self.red])
+        ])
         var identity = Self.identity
         identity.face.headParts = [FormID(0xA1)]
-        let fresh = RaceMenuModel(
-            identity: identity, races: [], limited: false,
-            options: RaceMenuOptions(presets: [preset])
-        )
-        #expect(fresh.identity.face.tints == [skin])
-        #expect(fresh.identity.face.headParts == [FormID(0xA1)])
-        identity.face.tints = [PlayerTintLayer(maskIndex: 6, color: [90, 60, 40, 255], strength: 1)]
-        let made = RaceMenuModel(
-            identity: identity, races: [], limited: false,
-            options: RaceMenuOptions(presets: [preset])
-        )
-        #expect(made.identity.face.tints == identity.face.tints)
+        identity.face.tints = [PlayerTintLayer(maskIndex: 3, color: [90, 60, 40, 255], strength: 1)]
+        let full = RaceMenuModel(identity: identity, races: [], limited: false, options: options)
+        #expect(full.identity.face.tints == [
+            PlayerTintLayer(maskIndex: 1, color: [198, 176, 168, 0], strength: 1)
+        ])
+        #expect(full.identity.face.headParts == [FormID(0xA1)])
+        let limited = RaceMenuModel(identity: identity, races: [], limited: true, options: options)
+        #expect(limited.identity.face.tints.contains(identity.face.tints[0]))
     }
 
-    /// Some presets have no skin tone layer. The face takes the mask's `TIND` colour
-    /// at its strength, so it is not white, and the body tone follows it.
+    /// The menu opens on the race defaults, not on a preset's tints. The skin layer takes
+    /// the mask's `TIND` colour at its strength, so it is not white, and the body tone
+    /// follows it.
     @Test func aPresetWithoutSkinToneTakesTheRaceDefault() {
         let grey = RaceMenuColor(formID: FormID(0x21), color: [235, 235, 235, 0], strength: 0.79)
         let skin = RaceMenuTintMask(
@@ -118,7 +120,7 @@ struct RaceMenuValuesTests {
             options: RaceMenuOptions(presets: [preset], tintMasks: [skin])
         )
         let layer = PlayerTintLayer(maskIndex: 4, color: [235, 235, 235, 0], strength: 0.79)
-        #expect(model.identity.face.tints == [layer, lips])
+        #expect(model.identity.face.tints == [layer])
         #expect(model.position(.tintColor(RaceMenuModel.skinToneType)) == 1)
         #expect(model.bodyToneLine == "Body tone: rgb 212 212 212")
     }
