@@ -30,8 +30,10 @@ private final class FakeVehicleWorld: VehicleWorld {
         nil
     }
 
+    var floor: Float?
+
     func vehicleGround(at _: SIMD3<Float>, excluding _: Set<ReferenceKey>) -> Float? {
-        nil
+        floor
     }
 
     func vehicleWheels(of _: ReferenceKey) -> [SIMD2<Float>]? {
@@ -157,6 +159,29 @@ struct VehicleCoordinatorTests {
         #expect(vehicles.animationEvent("ExitCartEnd", from: rider) == [.followerRests(
             rider,
             at: held
+        )])
+    }
+
+    /// Between the exit events nothing holds the passenger to the ground; once the exit
+    /// ends, it drops onto the floor below the cart bed (docs/engine/vehicles.md).
+    @Test func theExitHasNoGroundTestAndEndsOnTheFloor() throws {
+        let world = FakeVehicleWorld()
+        world.poses[cart] = ReferenceTransformOverride(position: SIMD3(0, 0, 40))
+        world.floor = 0
+        let vehicles = VehicleCoordinator(world: world)
+        #expect(vehicles.setVehicle(rider, vehicle: cart).isEmpty)
+        _ = vehicles.advance()
+        #expect(vehicles.animationEvent("ExitCartBegin", from: rider).isEmpty)
+        world.travel = VehicleRiderTravel(offset: SIMD3(0, -300, -2), yaw: 0)
+        _ = vehicles.advance()
+        let pose = try #require(vehicles.lastPoses[rider])
+        #expect(simd_distance(pose.position, SIMD3(0, -300, 38)) < 0.01)
+        let landed = ReferenceTransformOverride(
+            position: SIMD3(0, -300, 0), rotation: pose.rotation, scale: pose.scale
+        )
+        #expect(vehicles.animationEvent("ExitCartEnd", from: rider) == [.followerRests(
+            rider,
+            at: landed
         )])
     }
 

@@ -10,23 +10,34 @@ nonisolated extension VehicleCore {
     /// The seat pose moved to where `body` stands, a bone in the rider's root frame, so
     /// the rider stays where the exit clip left it instead of at the cart's centre.
     /// `ground` answers the floor height under a point; without one the seat height stays.
-    /// `start` moved by an exit clip's travel in its own frame (+x right, +y forward) and
-    /// turned by its counter-clockwise yaw, upright on the ground under it.
+    /// `start` moved by an exit clip's travel in its own frame (+x right, +y forward), height
+    /// included, and turned by its counter-clockwise yaw. Upright, with no ground test.
     public static func travelled(
         _ start: ReferenceTransformOverride,
-        by travel: VehicleRiderTravel,
-        ground: (SIMD3<Float>) -> Float?
+        by travel: VehicleRiderTravel
     ) -> ReferenceTransformOverride {
         let heading = start.rotation.z
         let forward = SIMD2(sin(heading), cos(heading))
         let right = SIMD2(forward.y, -forward.x)
         let step = right * travel.offset.x + forward * travel.offset.y
-        var position = start.position + SIMD3(step.x, step.y, travel.offset.z)
-        if let floor = ground(position + SIMD3(0, 0, groundSearchHeight)) {
-            position.z = floor
+        return ReferenceTransformOverride(
+            position: start.position + SIMD3(step.x, step.y, travel.offset.z),
+            rotation: SIMD3(0, 0, heading - travel.yaw), scale: start.scale
+        )
+    }
+
+    /// `pose` dropped onto the floor under it, as gravity drops a rider once its exit ends.
+    /// Without a floor it keeps its height.
+    public static func landed(
+        _ pose: ReferenceTransformOverride,
+        ground: (SIMD3<Float>) -> Float?
+    ) -> ReferenceTransformOverride {
+        guard let floor = ground(pose.position + SIMD3(0, 0, groundSearchHeight)) else {
+            return pose
         }
         return ReferenceTransformOverride(
-            position: position, rotation: SIMD3(0, 0, heading - travel.yaw), scale: start.scale
+            position: SIMD3(pose.position.x, pose.position.y, floor),
+            rotation: pose.rotation, scale: pose.scale
         )
     }
 
