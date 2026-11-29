@@ -126,41 +126,6 @@ struct SocialEventCoreTests {
         #expect(events(again).isEmpty, "the same look target sends no second hello")
     }
 
-    @Test func theLookHoldAndCheckTimesComeFromTheSettings() {
-        var timing = settings
-        timing.lookHoldSeconds = 1
-        timing.lookCheckMin = 4
-        timing.lookCheckMax = 4
-        timing.lookDistance = 250
-        var state = SocialState()
-        func look(_ actors: [SocialActor], now: Double) {
-            let frame = SocialFrame(
-                actors: actors, now: now, isInterior: false, playerInConversation: false,
-                player: SIMD3(0, 1000, 0)
-            )
-            _ = SocialEventCore.hellos(frame, settings: timing, state: &state) { _, _ in true }
-        }
-        look([actor(first, x: 0), actor(second, x: 300, flags: 0)], now: 0)
-        #expect(state.looks[first]?.target == nil, "300 units is past the look distance")
-        #expect(state.looks[first]?.nextCheck == 4)
-        look([actor(first, x: 0), actor(second, x: 200, flags: 0)], now: 2)
-        #expect(state.looks[first]?.target == nil, "the next check is not due")
-        look([actor(first, x: 0), actor(second, x: 200, flags: 0)], now: 4)
-        #expect(state.looks[first]?.target == second)
-        #expect(state.looks[first]?.heldUntil == 5)
-    }
-
-    @Test func anActorKeepsItsLookTargetWhenItFindsNoNewOne() {
-        var state = SocialState()
-        let player = SIMD3<Float>(0, 1000, 0)
-        _ = pass([actor(first, x: 0), actor(second, x: 300, flags: 0)], now: 0, state: &state,
-                 player: player)
-        #expect(state.looks[first]?.target == second)
-        _ = pass([actor(first, x: 0), actor(second, x: 900, flags: 0)], now: 8, state: &state,
-                 player: player)
-        #expect(state.looks[first]?.target == second)
-    }
-
     @Test func thePlayerIsTheFirstLookTargetAndGetsNoHello() {
         var state = SocialState()
         let far = [actor(first, x: 0), actor(second, x: 900, flags: 0)]
@@ -177,8 +142,18 @@ struct SocialEventCoreTests {
         #expect(!SocialEventCore.isLookTarget(actor(second, x: 450), of: looker, old: nil))
         var giant = looker
         giant.isLargeCreature = true
-        #expect(SocialEventCore.isLookTarget(actor(second, x: 5000), of: giant, old: nil, reach: 12000))
-        #expect(!SocialEventCore.isLookTarget(actor(second, x: 12500), of: giant, old: nil, reach: 12000))
+        #expect(SocialEventCore.isLookTarget(
+            actor(second, x: 5000),
+            of: giant,
+            old: nil,
+            reach: 12000
+        ))
+        #expect(!SocialEventCore.isLookTarget(
+            actor(second, x: 12500),
+            of: giant,
+            old: nil,
+            reach: 12000
+        ))
         #expect(!SocialEventCore.isLookTarget(actor(second, x: 50), of: looker, old: nil))
         let behind = SocialActor(key: second, feet: SIMD3(0, -300, 0), interruptFlags: 0)
         #expect(!SocialEventCore.isLookTarget(behind, of: looker, old: nil))

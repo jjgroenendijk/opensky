@@ -10,8 +10,8 @@ import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
-import OpenSkyScriptingInterface
 public import OpenSkyRendering
+import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
 public import OpenSkyWorldInterface
