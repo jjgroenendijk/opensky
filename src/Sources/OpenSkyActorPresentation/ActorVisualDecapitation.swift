@@ -74,17 +74,36 @@ nonisolated extension ResolvedActorVisual {
 }
 
 nonisolated extension ActorVisualResolver {
-    /// The race's decapitation armour (`RACE DNAM`) as parts for this look, each with its
-    /// own skin texture. Empty when the race names none.
-    public func decapitationGore(for visual: ResolvedActorVisual) -> [ResolvedBodyPart] {
+    /// The race's decapitation armour (`RACE DNAM`) for one sex, when the game would cut
+    /// with it: no fallback to the other sex, and one armature must fit the race's armour
+    /// race and have a model for the sex (docs/engine/idle-runtime.md#playback).
+    public func decapitationArmour(race raceID: FormID?, female: Bool) -> Armor? {
         guard
-            let raceID = visual.appearance.race.value,
-            let pair = races[raceID.rawValue]?.details.decapitateArmors
-        else { return [] }
+            let raceID, let race = races[raceID.rawValue],
+            let pair = race.details.decapitateArmors,
+            let armorID = female ? pair.female : pair.male,
+            let armor = armors[armorID.rawValue]
+        else { return nil }
+        let fitting = race.details.armorRace ?? raceID
+        let fits = armor.armatures.contains { id in
+            guard
+                let armature = armorAddons[id.rawValue],
+                armature.primaryRace == fitting || armature.additionalRaces.contains(fitting)
+            else { return false }
+            let model = female ? armature.femaleModelPath ?? armature.maleModelPath
+                : armature.maleModelPath
+            return model?.isEmpty == false
+        }
+        return fits ? armor : nil
+    }
+
+    /// The decapitation armour as parts for this look, each with its own skin texture.
+    /// Empty when the race gives none for the look's sex.
+    public func decapitationGore(for visual: ResolvedActorVisual) -> [ResolvedBodyPart] {
         let female = visual.appearance.isFemale.value
         guard
-            let armorID = female ? pair.female ?? pair.male : pair.male ?? pair.female,
-            let armor = armors[armorID.rawValue]
+            let raceID = visual.appearance.race.value,
+            let armor = decapitationArmour(race: raceID, female: female)
         else { return [] }
         var seen: Set<UInt32> = []
         var skips: [AppearanceSkip] = []

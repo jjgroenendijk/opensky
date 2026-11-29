@@ -22,6 +22,7 @@ public protocol RagdollRemainsHost: AnyObject, SendableMetatype {
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
     var effects: any EffectsPort { get }
     var effectsWorld: any EffectsWorldPort { get }
+    var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
     var menuWorld: any MenuWorldPort { get }
     var scripts: any ScriptPort { get }
@@ -43,9 +44,14 @@ extension RagdollRemainsAdapter {
     /// `BPND` flag 0x01: the part can be severed.
     public static let severableFlag: UInt8 = 0x01
 
-    /// The head part of the race's `BPTD`: part type 1, or a part marked severable.
+    /// The head part of the race's `BPTD`: part type 1, or a part marked severable. Nil
+    /// when the race gives no decapitation armour for the actor's sex, as the game then
+    /// cuts nothing (docs/engine/idle-runtime.md#playback).
     public func severableNode(of key: ReferenceKey) -> String? {
-        guard let parts = bodyParts(of: key)?.record.parts else { return nil }
+        let armour = key == .player
+            ? game.gameSession?.playerBody?.assembly.visual.decapitationArmour
+            : game.actorPlayback(for: key)?.decapitationArmour
+        guard armour != nil, let parts = bodyParts(of: key)?.record.parts else { return nil }
         let head = parts.first { $0.nodeData?.partType == Self.headPartType }
             ?? parts.first { ($0.nodeData?.flags ?? 0) & Self.severableFlag != 0 }
         return head?.nodeName

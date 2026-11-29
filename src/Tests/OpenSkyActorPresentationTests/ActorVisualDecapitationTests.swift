@@ -1,8 +1,10 @@
 // A decapitated look splits into a body and a head piece. Synthetic fixtures throughout.
 
+import Foundation
 @testable import OpenSkyActorPresentation
-import OpenSkyFormatsCore
+@testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import Testing
@@ -71,5 +73,92 @@ struct ActorVisualDecapitationTests {
         #expect(cut.body.parts.map(\.modelPath) == ["body.nif"])
         #expect(cut.head.parts.isEmpty)
         #expect(cut.head.faceGenMeshPath != nil)
+    }
+}
+
+/// The race's `DNAM` armour for the actor's own sex cuts only when one of its armatures
+/// fits the race's armour race and has a model for that sex.
+struct DecapitationArmourRuleTests {
+    private static let nord: UInt32 = 0x100
+    private static let elf: UInt32 = 0x101
+
+    private func race(_ formID: UInt32, male: UInt32, female: UInt32, armorRace: UInt32? = nil)
+        throws -> Race
+    {
+        var data = Data(count: 0x20)
+        data.appendUInt32(0x3)
+        var fields = ESMFixture.field("DATA", data) + ESMFixture.field("NAM3", Data())
+        var pair = Data()
+        pair.appendUInt32(male)
+        pair.appendUInt32(female)
+        fields += ESMFixture.field("DNAM", pair)
+        if let armorRace {
+            var link = Data()
+            link.appendUInt32(armorRace)
+            fields += ESMFixture.field("RNAM", link)
+        }
+        return try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record("RACE", formID: formID, data: fields)),
+            localized: false
+        )
+    }
+
+    private func link(_ type: String, _ formID: UInt32) -> Data {
+        var data = Data()
+        data.appendUInt32(formID)
+        return ESMFixture.field(type, data)
+    }
+
+    private func resolver(races: [Race]) throws -> ActorVisualResolver {
+        let base = makeResolver()
+        let armour = try Armor(record: ESMFixture.parseRecord(ESMFixture.record(
+            "ARMO", formID: 0x700, data: link("MODL", 0x710)
+        )), localized: false)
+        let neck = try ArmorAddon(record: ESMFixture.parseRecord(ESMFixture.record(
+            "ARMA", formID: 0x710,
+            data: link("RNAM", Self.nord) + ESMFixture.field("MOD2", ESMFixture.zstring("neck.nif"))
+        )))
+        return ActorVisualResolver(
+            races: Dictionary(uniqueKeysWithValues: races.map { ($0.formID.rawValue, $0) }),
+            armors: [0x700: armour],
+            armorAddons: [0x710: neck],
+            outfits: base.outfits,
+            leveledItems: base.leveledItems,
+            formIDResolver: base.formIDResolver
+        )
+    }
+
+    @Test func eachSexTakesOnlyItsOwnArmour() throws {
+        let resolver = try resolver(races: [race(Self.nord, male: 0x700, female: 0)])
+        #expect(resolver.decapitationArmour(race: FormID(Self.nord), female: false) != nil)
+        #expect(resolver.decapitationArmour(race: FormID(Self.nord), female: true) == nil)
+    }
+
+    @Test func aFemaleUsesTheMaleModelOfAFittingArmature() throws {
+        let resolver = try resolver(races: [race(Self.nord, male: 0x700, female: 0x700)])
+        #expect(resolver.decapitationArmour(race: FormID(Self.nord), female: true) != nil)
+    }
+
+    @Test func anArmatureMustFitTheArmourRace() throws {
+        let resolver = try resolver(races: [
+            race(Self.elf, male: 0x700, female: 0x700),
+            race(0x102, male: 0x700, female: 0x700, armorRace: Self.nord)
+        ])
+        #expect(resolver.decapitationArmour(race: FormID(Self.elf), female: false) == nil)
+        #expect(resolver.decapitationArmour(race: FormID(0x102), female: false) != nil)
+    }
+
+    @Test func theGoreFollowsTheSameRule() throws {
+        let resolver = try resolver(races: [race(Self.nord, male: 0x700, female: 0)])
+        func look(female: Bool) -> ResolvedActorVisual {
+            ResolvedActorVisual(
+                appearance: appearance(female: female, race: Self.nord), skeletonPath: nil,
+                skin: FormID(0x200), equippedSlots: [], parts: [], attachments: [],
+                usesRuntimeEquipment: false, faceGenMeshPath: nil, faceGenTintPath: nil, skips: []
+            )
+        }
+        #expect(resolver.decapitationGore(for: look(female: false))
+            .map(\.modelPath) == ["neck.nif"])
+        #expect(resolver.decapitationGore(for: look(female: true)).isEmpty)
     }
 }
