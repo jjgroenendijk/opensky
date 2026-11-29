@@ -158,7 +158,7 @@ struct PapyrusNativeActorTests {
         let fixture = try Self.fixture()
         let result = call(
             "GetActorValue", fixture, receiver: fixture.receiver,
-            arguments: [.string("Marksman")], returnType: .float
+            arguments: [.string("NoSuchValue")], returnType: .float
         )
         #expect(PapyrusWorldFixture.isInvalidArguments(result))
     }
