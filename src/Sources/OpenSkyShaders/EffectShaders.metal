@@ -129,16 +129,15 @@ static float4 particleColor(
         discard_fragment();
     }
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
+    float soft = effectSoftFade(
+        effect.flags, in.position.xy, in.worldPosition, effect.softDepth, frame, sceneDepth);
+    // A particle has no vertex normal, so it takes no falloff.
+    uint flags = effect.flags & ~uint(EffectFlagFalloff);
     float4 shaded = effectShade(
         sourceMap.sample(trilinear, in.texcoord), in.color, toEye, toEye,
-        EffectTerms{effect.flags, effect.falloff, effect.baseColor, effect.baseColorScale},
-        palette);
+        EffectTerms{flags, effect.falloff, effect.baseColor, effect.baseColorScale}, palette, soft);
     float alpha = shaded.a;
-    if ((effect.flags & EffectFlagSoft) != 0) {
-        alpha *=
-            softEffectFade(in.position.xy, in.worldPosition, effect.softDepth, frame, sceneDepth);
-    }
-    if (alpha <= 0.002) {
+    if (alpha < 0.003) {
         discard_fragment();
     }
     EffectLightInput light = {effect.flags, effect.lighting.x, in.worldPosition, toEye,
@@ -154,6 +153,30 @@ fragment float4 particleFragment(PARTICLE_FRAGMENT_ARGUMENTS)
 {
     return particleColor(
         in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
+}
+
+// The alpha mode mixes stored gamma-space values, as the game does
+// (docs/rendering/image-space.md#blending). A float target keeps each thin card's step.
+fragment float4 particleFragmentGammaMix(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])
+{
+    return gammaBlend(
+        particleColor(
+            in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear),
+        behind);
+}
+
+// An 8-bit target would round a step smaller than one level away, so the mix adds up to
+// half a level of noise before the store: on average the thin cards still add up.
+fragment float4
+particleFragmentGammaMixDithered(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])
+{
+    float4 source = particleColor(
+        in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
+    float3 mixed = mix(toGamma(behind.rgb), toGamma(source.rgb), source.a);
+    float2 seed = in.position.xy + frame.animationTime * 60.0;
+    float noise = fract(52.9829189 * fract(dot(seed, float2(0.06711056, 0.00583715))));
+    mixed = max(mixed + (noise - 0.5) / 255.0, 0.0);
+    return float4(toLinear(mixed), source.a + behind.a * (1.0 - source.a));
 }
 
 // Decals (docs/rendering/decals.md): a flat quad on the struck surface, lit by the

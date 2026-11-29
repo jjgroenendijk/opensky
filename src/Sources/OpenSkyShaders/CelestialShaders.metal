@@ -73,8 +73,8 @@ fragment float4 skyObjectFragment(
         terms.falloff = object.falloff;
         terms.baseColor = object.baseColor;
         terms.baseColorScale = object.baseColorScale;
-        shaded =
-            effectShade(texel, in.color, normalize(in.normal), normalize(in.toEye), terms, palette);
+        shaded = effectShade(
+            texel, in.color, normalize(in.normal), normalize(in.toEye), terms, palette, 1.0);
     }
     if ((object.flags & SkyObjectFlagAlphaOnly) != 0) {
         shaded.rgb = float3(1.0);

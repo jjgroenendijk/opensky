@@ -119,7 +119,7 @@ more things:
   `saturate((scene depth - particle depth) / soft depth)`. A pixel whose faded alpha is below
   0.003 is discarded.
 - Falloff is worked out per vertex, so it needs vertex normals. A shape without normals uses a
-  falloff of 1.
+  falloff of 1. OpenSky gives particles a falloff of 1.
 
 Placed and effect systems draw far to near, by the distance from the camera to the emitter
 origin. Inside an alpha or multiply system, the particles also draw far to near. Additive

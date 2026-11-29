@@ -42,7 +42,7 @@ fragment float4 menuSceneFragment(
         base, in.color, normal, toEye,
         EffectTerms{
             draw.effectFlags, draw.effectFalloff, draw.effectBaseColor, draw.effectBaseColorScale},
-        palette);
+        palette, 1.0);
     if (draw.cameraPosition.w > 0.0 && shaded.a <= draw.cameraPosition.w) {
         discard_fragment();
     }

@@ -456,7 +456,10 @@ extension Renderer {
         vertexFunction.name = names.vertex
         let fragmentFunction = MTL4LibraryFunctionDescriptor()
         fragmentFunction.library = library
-        fragmentFunction.name = names.fragment
+        let mixesInGamma = mode == .alpha && names.fragment == "particleFragment"
+        fragmentFunction.name = !mixesInGamma ? names.fragment
+            : view.colorPixelFormat == .rgba16Float ? "particleFragmentGammaMix"
+            : "particleFragmentGammaMixDithered"
         let descriptor = MTL4RenderPipelineDescriptor()
         descriptor.label = "\(names.label).\(mode)"
         descriptor.rasterSampleCount = view.sampleCount
@@ -466,7 +469,7 @@ extension Renderer {
             throw RendererError.pipelineAttachmentMissing
         }
         color.pixelFormat = view.colorPixelFormat
-        color.blendingState = .enabled
+        color.blendingState = mixesInGamma ? .disabled : .enabled
         switch mode {
         case .alpha:
             color.sourceRGBBlendFactor = .sourceAlpha
