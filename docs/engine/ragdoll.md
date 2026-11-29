@@ -84,12 +84,13 @@ would add a field to the component, not change its shape.
 
 There is no new menu and no new session type. A container session opens over any inventory
 owner. An `ACHR`'s inventory starts from its `NPC_` `CNTO` list, just like a chest's
-([interaction](interaction.md)). Opening the container menu with no chest under the
-crosshair picks the nearest dead actor.
+([interaction](interaction.md)).
 
-It picks the nearest one, not the crosshair target, because an `ACHR` is not a usable target. The
-cell build makes those from `CONT`, `DOOR`, `ACTI`, `TREE`, `FURN`, and item bases. A "Search"
-prompt on actors would also appear on living ones.
+The crosshair finds actors by their capsules, as it does for Talk. A living actor gets the Talk
+prompt; a dead one gets the Search prompt with its name, and the use key opens the container menu
+on its inventory, with the race's loot sounds ([actor sounds](actor-sounds.md#loot-sounds)). A
+dead actor is a Search target whatever its faction, so a dead enemy can be looted too. Opening the
+container menu with nothing under the crosshair, as the readout does, picks the nearest dead actor.
 
 ## Behavior modifiers
 

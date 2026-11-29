@@ -192,6 +192,8 @@ Getting up places nothing. When the sit state goes back to 0, there is no exit p
 search: the actor stays where the root motion left it, height included. From the next frame its
 character controller moves it with gravity, so it falls onto whatever is below. So the 187 units
 of the Helgen reaction move the player that far in its heading frame, through no collision.
+OpenSky tells a script idle apart from the seat's own clip. It moves a seated actor by the root
+motion of the script idle, keeps it seated, and stands it where that idle left it.
 
 Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a direct change from
 0 to 3 or 7, and also when the controller is built while the actor already sits:
