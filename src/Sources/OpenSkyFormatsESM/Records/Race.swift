@@ -104,8 +104,17 @@ nonisolated public struct Race: Sendable {
         public static let immobile = Flags(rawValue: 0x0000_0200)
         /// A hit does not knock the actor back.
         public static let notPushable = Flags(rawValue: 0x0000_0400)
+        /// The body tilts front and back, or left and right, to the ground under it.
+        public static let tiltsFrontBack = Flags(rawValue: 0x0000_0008)
+        public static let tiltsLeftRight = Flags(rawValue: 0x0000_0010)
+        /// The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED`.
+        public static let bodyAvoidsControllers = Flags(rawValue: 0x0004_0000)
+        /// A non-player actor gets the proxy character controller: dragons.
+        public static let usesProxyController = Flags(rawValue: 0x0100_0000)
         public static let noBloodSpray = Flags(rawValue: 0x0000_2000)
         public static let noBloodDecal = Flags(rawValue: 0x0000_4000)
+        /// The behaviour graph also drives the look, and the actor looks along its path.
+        public static let usesGraphHeadTracking = Flags(rawValue: 0x0000_8000)
         /// A knockdown staggers the actor instead.
         public static let noKnockdowns = Flags(rawValue: 0x0040_0000)
         /// The player may talk to the actor, unless a script says otherwise.

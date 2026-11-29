@@ -21,6 +21,7 @@ import simd
 public protocol AgentBehaviourHost: AnyObject, SendableMetatype {
     var actorGraphs: any ActorGraphPort { get }
     var aiWorld: any AIWorldPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
@@ -158,6 +159,7 @@ extension AgentBehaviourAdapter {
         return [
             "ref": .formID(target.formID.rawValue),
             "sitState": .init(Int(use?.sitState.rawValue ?? 0)),
+            "collision": collisionReadout(of: target.key),
             "furniture": occupancy.flatMap { formID(of: $0.seat.furniture) } ?? .null,
             "marker": occupancy.map { .init($0.seat.index) } ?? .null,
             "entry": occupancy.map { .init(Int($0.entry)) } ?? .null,
@@ -165,6 +167,20 @@ extension AgentBehaviourAdapter {
             "leaving": .bool(furniture.isLeavingSeat(target.key)),
             "idle": idleReport(of: target.key),
             "position": game.aiWorld.furnitureActorPosition(target.key).map { .init($0) } ?? .null
+        ]
+    }
+
+    private func collisionReadout(of actor: ReferenceKey) -> AgentJSON {
+        let flags = game.effectsWorld.race(of: actor)?.flags ?? []
+        let state = game.idleWorld.idles.seatedCollision.state(
+            of: actor, vehicle: game.vehicleWorld.vehicles.core.links[actor]?.carrier,
+            usesNoControllerLayer: flags.contains(.bodyAvoidsControllers)
+        )
+        return [
+            "layer": .init(Int(state.bodyLayer)),
+            "group": state.group.flatMap { formID(of: $0) } ?? .null,
+            "keyframed": .bool(state.isKeyframed),
+            "controllerCollides": .bool(state.controllerCollides)
         ]
     }
 

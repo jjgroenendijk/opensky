@@ -13,11 +13,14 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var fireIdleResult: IdleReport?
     public var actionEventCalls: [ActionEventCall] = []
     public var actionEventResult: String?
+    public var actionClipCalls: [ActionClipCall] = []
+    public var actionClipResult: (event: String, motion: AnimationRootMotion?)?
     public var addDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
     public var allowPreviousMarkerCalls: [ReferenceKey] = []
     public var enterFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
     public var enterFurnitureResult: IdleReport?
     public var furnitureResolutionValue: FurnitureConditionResolution?
+    public var seatedCollisionValue: SeatedCollisionLedger?
     public var holdsMarkerCalls: [ReferenceKey] = []
     public var holdsMarkerResult = false
     public var idleBoneCalls: [(actor: ReferenceKey, bone: String)] = []
@@ -32,6 +35,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var lastReportResult: IdleReport?
     public var leaveFurnitureCalls: [(actor: ReferenceKey, playsExit: Bool)] = []
     public var leaveFurnitureResult: IdleReport?
+    public var respondToFurnitureEventCalls: [(name: String, actor: ReferenceKey)] = []
+    public var respondToFurnitureEventResult: FurnitureResponse?
     public var leaveMarkerCalls: [ReferenceKey] = []
     public var ownGraphEventCalls: [(name: String, actor: ReferenceKey)] = []
     public var ownGraphEventResult = ""
@@ -88,6 +93,20 @@ extension FakeIdlePort {
         }
     }
 
+    nonisolated public struct ActionClipCall: CustomStringConvertible {
+        public let action: String
+        public let actor: ReferenceKey
+        public let target: ReferenceKey?
+
+        public var description: String {
+            [
+                "action: " + String(describing: action),
+                "actor: " + String(describing: actor),
+                "target: " + String(describing: target)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct StartKillMoveCall: CustomStringConvertible {
         public let action: String
         public let attacker: ReferenceKey
@@ -131,6 +150,13 @@ nonisolated extension FakeIdlePort {
         return actionEventResult
     }
 
+    public func actionClip(
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+    ) -> (event: String, motion: AnimationRootMotion?)? {
+        actionClipCalls.append(ActionClipCall(action: action, actor: actor, target: target))
+        return actionClipResult
+    }
+
     public func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {
         addDependentCalls.append((dependent: dependent, owner: owner))
     }
@@ -152,6 +178,15 @@ nonisolated extension FakeIdlePort {
             return furnitureResolutionValue
         }
         set { furnitureResolutionValue = newValue }
+    }
+
+    public var seatedCollision: SeatedCollisionLedger {
+        get {
+            guard let seatedCollisionValue
+            else { preconditionFailure("FakeIdlePort.seatedCollision is unset") }
+            return seatedCollisionValue
+        }
+        set { seatedCollisionValue = newValue }
     }
 
     public func holdsMarker(_ actor: ReferenceKey) -> Bool {
@@ -188,6 +223,14 @@ nonisolated extension FakeIdlePort {
     public func leaveFurniture(_ actor: ReferenceKey, playsExit: Bool) -> IdleReport? {
         leaveFurnitureCalls.append((actor: actor, playsExit: playsExit))
         return leaveFurnitureResult
+    }
+
+    @discardableResult
+    public func respondToFurnitureEvent(
+        _ name: String, from actor: ReferenceKey
+    ) -> FurnitureResponse? {
+        respondToFurnitureEventCalls.append((name: name, actor: actor))
+        return respondToFurnitureEventResult
     }
 
     public func leaveMarker(_ actor: ReferenceKey) {

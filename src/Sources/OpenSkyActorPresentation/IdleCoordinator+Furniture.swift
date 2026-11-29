@@ -31,8 +31,12 @@ extension IdleCoordinator {
         let report = play(selection, on: actor, source: "furniture", now: now)
         let loads = report.failure == "loading" && actor != .player
             && use.animationType == Self.sitAnimationType
-        entering.sitState = loads ? .loading : .sitting
+        // The graph's `idleChairSitting` or `idleBedSleeping` seats the actor. An entry
+        // with no known length seats it at once, because no event may ever come.
+        let entrySeconds = Self.exitSeconds(report)
+        entering.sitState = loads ? .loading : entrySeconds == nil ? .sitting : .readyToSit
         furnitureUses[actor] = entering
+        sittingBy[actor] = entrySeconds.map { now + $0 }
         return report
     }
 
@@ -45,6 +49,7 @@ extension IdleCoordinator {
         guard furnitureUses[actor] != nil else { return nil }
         let now = world?.idleAnimationTime ?? 0
         furnitureUses[actor]?.sitState = .readyToStand
+        sittingBy[actor] = nil
         let report = store.flatMap { store -> IdleReport? in
             guard playsExit else { return nil }
             let roots = store.roots(underAction: Self.furnitureEntryAction)
@@ -89,6 +94,27 @@ extension IdleCoordinator {
             return
         }
         standingUntil[report.actor] = now ... now + seconds
+    }
+
+    /// Runs the furniture action the response files give `name`, if any. Returns the
+    /// response that changed the actor's sit state.
+    @discardableResult
+    public func respondToFurnitureEvent(
+        _ name: String, from actor: ReferenceKey
+    ) -> FurnitureResponse? {
+        guard
+            let action = responses.action(for: name, isPlayer: actor == .player),
+            let response = FurnitureResponse(action: action),
+            let next = response.sitState(after: furnitureUses[actor]?.sitState ?? .notSitting)
+        else { return nil }
+        sittingBy[actor] = nil
+        guard next == .notSitting else {
+            furnitureUses[actor]?.sitState = next
+            return response
+        }
+        standingUntil[actor] = nil
+        furnitureUses[actor] = nil
+        return response
     }
 
     private static func exitSeconds(_ report: IdleReport) -> Float? {
@@ -138,6 +164,13 @@ extension IdleCoordinator {
     func advanceSitStates(now: Float) {
         for (actor, use) in furnitureUses where use.sitState == .loading {
             if sessions[actor]?.playing != nil {
+                furnitureUses[actor]?.sitState = .sitting
+            }
+        }
+        // An entry whose graph sent no sit event is seated when its clip is over.
+        for (actor, time) in sittingBy where now >= time {
+            sittingBy[actor] = nil
+            if furnitureUses[actor]?.sitState == .readyToSit {
                 furnitureUses[actor]?.sitState = .sitting
             }
         }

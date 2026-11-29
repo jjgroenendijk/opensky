@@ -17,6 +17,8 @@ private final class FakeFurnitureWorld: FurnitureWorld {
     var motions: [ReferenceKey: FurnitureMotionSample] = [:]
     var traits: [ReferenceKey: FurnitureActorTraits] = [:]
     var loadingExits: Set<ReferenceKey> = []
+    /// Whether each stand-up played its exit idle.
+    var exitIdles: [ReferenceKey: Bool] = [:]
     var special: Set<ReferenceKey> = []
     var ownedByOthers: Set<ReferenceKey> = []
     var viewYaw: Float?
@@ -49,8 +51,9 @@ private final class FakeFurnitureWorld: FurnitureWorld {
         seated[actor] = occupancy
     }
 
-    func placeStanding(_ actor: ReferenceKey, from _: FurnitureOccupancy) {
+    func placeStanding(_ actor: ReferenceKey, from _: FurnitureOccupancy, playsExit: Bool) {
         seated[actor] = nil
+        exitIdles[actor] = playsExit
     }
 
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {
@@ -254,6 +257,29 @@ struct FurnitureCoordinatorTests {
         #expect(world.stoodAt[farmer] == moved.root)
         #expect(!furniture.isLeavingSeat(farmer))
         #expect(furniture.displaced[farmer] == nil)
+    }
+
+    /// The graph's get-up event frees the seat with no exit idle, where the clip left
+    /// the actor.
+    @Test func theGraphFreesTheSeatWhereTheClipLeftTheActor() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
+        furniture.sit(farmer, in: seat)
+        var reaction = FurnitureMotionSample(
+            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
+            isFinished: false
+        )
+        reaction.isSeatClip = false
+        world.motions[farmer] = reaction
+        furniture.advance()
+
+        #expect(furniture.freeByGraph(farmer))
+        #expect(world.exitIdles[farmer] == false)
+        #expect(world.stoodAt[farmer] == [13, -187, 0])
+        #expect(!furniture.isInUse(bench, marker: nil, ignoringReserved: false))
+        #expect(!furniture.isLeavingSeat(farmer))
+        #expect(!furniture.freeByGraph(farmer))
     }
 
     @Test func childrenUseOnlyChildFurnitureAndOnlyDragonsUsePerches() {

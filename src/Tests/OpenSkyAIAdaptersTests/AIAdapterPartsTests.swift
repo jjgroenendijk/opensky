@@ -114,7 +114,7 @@ struct AIAdapterPartsTests {
         let occupancy = FurnitureOccupancy(seat: Self.seat, entry: 1)
         let pose = FurniturePose(root: [10, 0, 0], heading: 0)
         adapter.furnitureWorlds.placeSeated(Self.actor, in: occupancy)
-        adapter.furnitureWorlds.placeStanding(Self.actor, from: occupancy)
+        adapter.furnitureWorlds.placeStanding(Self.actor, from: occupancy, playsExit: true)
         adapter.furnitureWorlds.moveFurnitureActor(Self.actor, to: pose)
         adapter.furnitureWorlds.finishStanding(Self.actor, at: pose)
         #expect(host.fakeStreamer.actors.restActorCalls.map(\.actor) == [

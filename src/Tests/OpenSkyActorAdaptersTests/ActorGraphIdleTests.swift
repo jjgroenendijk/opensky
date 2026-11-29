@@ -96,17 +96,19 @@ struct ActorGraphIdleTests {
         #expect(idles.idleAnimationTime == nil)
     }
 
-    /// The trigger that leaves a seated actor's graph ends its furniture use.
-    @Test func theFurnitureExitTriggerGetsASeatedActorUp() {
+    /// The trigger that leaves a seated actor's graph is the graph's get-up event, and
+    /// an exit response frees the furniture.
+    @Test func theFurnitureExitTriggerAsksForTheGetUpResponse() {
         let idles = IdleWorldAdapter(game: host, stage: nil)
-        idles.idleAnimationEvent("IdleFurnitureExit", on: Self.actor)
-        #expect(host.fakeFurniture.standCalls.isEmpty, "an actor on no seat stays")
-        let seat = FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
-        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(
-            seat: PackageSeat(furniture: Self.actor, index: 0, seat: seat), entry: 0
-        )
         idles.idleAnimationEvent("idlefurnitureexit", on: Self.actor)
-        #expect(host.fakeFurniture.standCalls == [Self.actor])
+        #expect(host.fakeIdles.respondToFurnitureEventCalls.map(\.name) == ["IdleChairGetUp"])
+        #expect(host.fakeFurniture.freeByGraphCalls.isEmpty, "no response frees nothing")
+        host.fakeIdles.respondToFurnitureEventResult = .enterChair
+        idles.handleFurnitureEvent("idleChairSitting", from: Self.actor)
+        #expect(host.fakeFurniture.freeByGraphCalls.isEmpty, "sitting down frees nothing")
+        host.fakeIdles.respondToFurnitureEventResult = .exitChair
+        idles.handleFurnitureEvent("idleChairGetUp", from: Self.actor)
+        #expect(host.fakeFurniture.freeByGraphCalls == [Self.actor])
     }
 
     @Test func aTurnGoesThroughTheStreamer() {

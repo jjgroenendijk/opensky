@@ -12,6 +12,7 @@ import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombat
 import OpenSkyCombatAdapters
+import OpenSkyConditions
 import OpenSkyEffects
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -213,8 +214,10 @@ struct GameSessionScopeBuild {
         gameSession.motion.collisionQuery = { [weak streamer] bounds in
             streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
         }
-        gameSession.motion.characterCarry = { [weak streamer] capsule, feet in
-            streamer?.dynamicBodies.characterCarry(capsule: capsule, feetPosition: feet) ?? .zero
+        gameSession.motion.characterCarry = { [weak streamer, weak scope] capsule, feet in
+            guard scope?.playerCollision.controllerCollides != false else { return .zero }
+            return streamer?.dynamicBodies
+                .characterCarry(capsule: capsule, feetPosition: feet) ?? .zero
         }
         gameSession.locomotion.sampleWater = { [weak streamer] position in
             streamer?.collision.water(at: position)
@@ -311,8 +314,12 @@ struct GameSessionScopeBuild {
 
     /// The feet position comes from the walk controller, because the streamer
     /// receives only the eye position.
-    private static func playerCapsule(of gameSession: GameSession) -> PlayerCapsuleState? {
-        guard gameSession.movementMode.isPlayerControlled else { return nil }
+    /// A seated or riding player's controller collides with nothing, so it has no capsule.
+    private static func playerCapsule(
+        of gameSession: GameSession, collision: ActorCollisionState
+    ) -> PlayerCapsuleState? {
+        guard gameSession.movementMode.isPlayerControlled, collision.controllerCollides
+        else { return nil }
         return PlayerCapsuleState(
             capsule: gameSession.walkController.capsule,
             feetPosition: gameSession.walkController.feetPosition
@@ -389,7 +396,9 @@ extension GameSessionScopeBuild {
                 of: gameSession, reach: scope.followerCommandWorld.pickReach
             ),
             activate: activate,
-            playerCapsule: Self.playerCapsule(of: gameSession),
+            playerCapsule: Self.playerCapsule(
+                of: gameSession, collision: scope.playerCollision
+            ),
             frameTime: gameSession.lastCameraDelta,
             transitionTime: gameSession.lastTransitionDelta
         )

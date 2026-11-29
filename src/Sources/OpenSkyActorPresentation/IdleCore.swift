@@ -118,6 +118,8 @@ nonisolated public enum IdleCore {
     /// The trigger that takes a seated actor's graph back to its top state, which ends the
     /// furniture use (docs/engine/furniture.md).
     public static let furnitureExitEvent = "IdleFurnitureExit"
+    /// What the graph's top state sends when it starts: the furniture is free.
+    public static let chairGetUpEvent = "IdleChairGetUp"
 
     /// Sandbox and the use-idle-marker procedure send an actor to markers.
     static func usesMarkers(_ procedure: PackageProcedureKind?) -> Bool {

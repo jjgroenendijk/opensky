@@ -100,9 +100,13 @@ extension AISeatingAdapter {
             )
         }
 
-        public func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy) {
+        public func placeStanding(
+            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool = true
+        ) {
             owner.holdAssociatedSpell(of: occupancy.seat.seat, on: actor, while: false)
-            game.idleWorld.idles.leaveFurniture(actor)
+            if playsExit {
+                game.idleWorld.idles.leaveFurniture(actor)
+            }
             game.scripts.runtime?.queueFurnitureEvent(
                 sitting: false, actor: actor, furniture: occupancy.seat.furniture
             )
@@ -141,8 +145,10 @@ extension AISeatingAdapter {
         poses.placeSeated(actor, in: occupancy)
     }
 
-    func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy) {
-        poses.placeStanding(actor, from: occupancy)
+    func placeStanding(
+        _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool
+    ) {
+        poses.placeStanding(actor, from: occupancy, playsExit: playsExit)
     }
 
     func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {
