@@ -94,6 +94,10 @@ the region below the logo read 0 out of 255, where the reference game reads 18. 
 target the steps add up. Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0
 on 2026-11-29.
 
+OpenSky mixes alpha-blended particles and ribbons in gamma space too, from tile memory. With the
+half-float target the mix is exact. The default 8-bit target adds up to half a level of noise
+to each mix before the store, so a step smaller than one level still counts on average.
+
 ## Combining modifiers
 
 The [CK wiki "ImageSpace Modifiers"](https://ck.uesp.net/wiki/ImageSpace_Modifiers) page gives

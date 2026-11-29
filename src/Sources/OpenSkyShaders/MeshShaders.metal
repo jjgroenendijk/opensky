@@ -386,19 +386,19 @@ fragment float4 staticMeshFragment(
     float4 effect = 0.0;
     float alpha = diffuse.a * in.color.a * draw.materialAlpha;
     if (isEffect) {
+        float soft = effectSoftFade(
+            draw.effectFlags, in.position.xy, in.worldPosition, draw.effectSoftDepth, frame,
+            sceneDepth);
         effect = effectShade(
             diffuse, in.color, normalize(in.normal), toEye,
             EffectTerms{
                 draw.effectFlags, draw.effectFalloff, draw.effectBaseColor,
                 draw.effectBaseColorScale},
-            effectPalette);
-        alpha = effect.a * draw.materialAlpha;
-        if ((draw.effectFlags & EffectFlagSoft) != 0) {
-            alpha *= softEffectFade(
-                in.position.xy, in.worldPosition, draw.effectSoftDepth, frame, sceneDepth);
-        }
+            effectPalette, soft * draw.materialAlpha);
+        alpha = effect.a;
     }
-    if (alphaTestEnabled && alpha < draw.alphaThreshold) {
+    bool softDrop = isEffect && (draw.effectFlags & EffectFlagSoft) != 0 && alpha < 0.003;
+    if (softDrop || (alphaTestEnabled && alpha < draw.alphaThreshold)) {
         discard_fragment();
     }
     // Screen-door pixels drop at the return: a discard here would break the derivatives

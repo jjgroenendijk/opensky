@@ -1,7 +1,7 @@
 #pragma once
 
-// BSEffectShaderProperty shading: unlit, base color, palette, and falloff. The
-// model follows NifSkope's open-source effect shader (sk_effectshader.frag).
+// BSEffectShaderProperty shading: unlit, base color, palette, and falloff, as the game's
+// effect shader works (docs/formats/nif-materials.md#effect-shapes).
 
 #include "ShaderCommon.h"
 
@@ -20,7 +20,8 @@ static inline float4 effectShade(
     float3 normal,
     float3 toEye,
     EffectTerms terms,
-    texture2d<float> palette)
+    texture2d<float> palette,
+    float fade)
 {
     constexpr sampler paletteSampler(filter::linear, address::clamp_to_edge);
     uint flags = terms.flags;
@@ -33,15 +34,15 @@ static inline float4 effectShade(
         falloff = mix(max(range.w, 0.0), min(range.z, 1.0), facing);
     }
     float4 glow = terms.baseColor;
-    float alphaScale = glow.a * glow.a;
     float3 rgb = base.rgb * tint.rgb * glow.rgb;
-    float alpha = base.a * tint.a * falloff * alphaScale;
+    float alpha = base.a * tint.a * falloff * glow.a * fade;
     if ((flags & EffectFlagPaletteColor) != 0) {
-        float2 at = saturate(float2(base.g, tint.g * falloff * glow.r));
+        float2 at = saturate(float2(base.g, tint.r * glow.r));
         rgb = palette.sample(paletteSampler, at).rgb;
     }
+    // The fade goes into the lookup, and the palette's alpha is used as it is.
     if ((flags & EffectFlagPaletteAlpha) != 0) {
-        float2 at = saturate(float2(base.a, tint.a * falloff * alphaScale));
+        float2 at = saturate(float2(base.a, tint.a * glow.a * falloff * fade));
         alpha = palette.sample(paletteSampler, at).a;
     }
     return float4(rgb * terms.baseColorScale, alpha);
@@ -65,6 +66,20 @@ static inline float softEffectFade(
     float behind = unproject.y / (stored + unproject.x);
     float own = dot(worldPosition - frame.cameraPosition, frame.cameraForward);
     return saturate((behind - own) / softDepth);
+}
+
+// The soft fade of an effect with the soft flag; 1 for any other.
+static inline float effectSoftFade(
+    uint flags,
+    float2 pixel,
+    float3 worldPosition,
+    float softDepth,
+    constant FrameUniforms &frame,
+    depth2d<float> sceneDepth)
+{
+    return (flags & EffectFlagSoft) != 0
+               ? softEffectFade(pixel, worldPosition, softDepth, frame, sceneDepth)
+               : 1.0;
 }
 
 struct EffectLightInput
