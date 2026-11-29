@@ -346,3 +346,13 @@ The menu adds two lights near the player, at (0.5, -600, 60.5) and (0.5, -150, 6
 
 [WARNING] The axis of the 10 degree turn and the frame of the two light positions are not known;
 see [unverified values](unverified-values.md).
+
+### In OpenSky
+
+OpenSky builds the two framings, the glides, `ZoomPC`, and the body drawn in first person. The base
+point is the first-person one, 0.955 of the capsule height above the feet, in both camera modes.
+These parts differ:
+
+- The menu closes at once, and the camera glides back after it, while the world runs again.
+- A model reload does not snap: the glide follows the framing as it moves.
+- The standing pose event, `LookAtOnGain`, the head look input, and the two lights are not built.

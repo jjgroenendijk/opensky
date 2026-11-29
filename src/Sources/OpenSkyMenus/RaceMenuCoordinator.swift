@@ -107,7 +107,8 @@ public final class RaceMenuCoordinator {
             world.applyPlayerIdentity(reset)
         }
         isEditingName = false
-        isZoomedIn = true
+        // The limited menu opens on the body framing.
+        isZoomedIn = !limited
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
         if movieEnabled {
