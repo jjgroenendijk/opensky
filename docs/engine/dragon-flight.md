@@ -379,4 +379,5 @@ with the rider's orders and the breath step.
   the observed motion at Helgen is the same.
 - OpenSky's take-off is a timed climb, not the take-off clip's root motion, and it runs no
   clearance test for a take-off or landing clip.
-- An orbit curve takes 6 points, 45 degrees apart, counter-clockwise.
+- An orbit curve takes 2 points, 45 degrees apart, counter-clockwise. A curve does not pass
+  through its middle points, so more points would cut deep inside the orbit.

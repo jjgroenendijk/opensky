@@ -17,7 +17,6 @@ import OpenSkyCombatAdapters
 import OpenSkyCrime
 import OpenSkyDialogue
 import OpenSkyDialogueInterface
-import OpenSkyConditions
 import OpenSkyEffects
 import OpenSkyFactions
 import OpenSkyFormatsCore
@@ -349,11 +348,6 @@ final class GameSessionScope {
     /// Carts, riders, and the actor AI natives.
     lazy var vehicleWorld = VehicleWorldAdapter(game: ports, stage: stage)
     lazy var vehicles = VehicleCoordinator(world: vehicleWorld)
-
-    /// What the player's body and controller collide as: changed while it sits or rides.
-    var playerCollision: ActorCollisionState {
-        idles.seatedCollision.state(of: .player, vehicle: vehicles.core.links[.player]?.carrier)
-    }
     /// The player's horse or dragon.
     lazy var mountWorld = MountWorldAdapter(game: ports, stage: stage)
     lazy var mounts = factories.makeMounts()
