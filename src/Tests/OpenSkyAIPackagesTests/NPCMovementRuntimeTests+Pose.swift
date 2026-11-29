@@ -27,6 +27,8 @@ extension NPCMovementRuntimeTests {
             runtime.advance(by: 1 / 60, world: Self.world())
         }
         let walking = try #require(runtime.transform(for: actor))
+        let ahead = try #require(runtime.pathAhead(of: actor))
+        #expect(ahead.speed > 0 && ahead.points.last == SIMD3(2000, 0, 0))
         #expect(abs(walking.rotation.z - .pi / 2) < 0.01)
 
         runtime.face(Self.face(

@@ -86,6 +86,16 @@ struct AppearanceRecordDecodeTests {
         #expect(template.armorType == nil)
     }
 
+    /// A biped object index names one slot bit; -1 names none.
+    @Test func aRaceBipedObjectNamesItsSlot() throws {
+        #expect(RaceProperties.slots(ofBipedObject: 9) == BodySlots(rawValue: 1 << 9))
+        #expect(RaceProperties.slots(ofBipedObject: -1) == nil)
+        var reader = BinaryReader(Data(count: 164))
+        let properties = try RaceProperties(&reader)
+        #expect(properties.shieldSlots == BodySlots(rawValue: 1))
+        #expect(properties.bodySlots == BodySlots(rawValue: 1))
+    }
+
     @Test func bodySlotsOverlapDetectsSharedSlot() {
         #expect(BodySlots([.body, .feet]).overlaps([.feet, .hands]))
         #expect(!BodySlots([.body, .feet]).overlaps([.hands, .head]))

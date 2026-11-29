@@ -51,6 +51,22 @@ struct AgentChangesTests {
         #expect(bridge.removeSpellCalls.count == 1)
     }
 
+    @Test func aSpellIsReadiedInEachNamedHandAndTakenOutAgain() throws {
+        bridge.equipSpellResult = true
+        let change = AgentWorldChange.equipSpell(
+            spell: "B8780", reference: "player", hands: ["left", "right"], equipped: true
+        )
+        let answer = try result(change)
+        #expect(bridge.equipSpellCalls.map { "\($0.source)" } == ["left", "right"])
+        #expect(bridge.equipSpellCalls.map(\.actor) == [.player, .player])
+        #expect(answer["changed"] == .object(["left": .bool(true), "right": .bool(true)]))
+        let off = try result(.equipSpell(
+            spell: "B8780", reference: "player", hands: ["right"], equipped: false
+        ))
+        #expect(bridge.unequipSpellCalls.map { "\($0.source)" } == ["right"])
+        #expect(off["equipped"] == .bool(false))
+    }
+
     @Test func aCastNamesTheCasterAndTheTarget() throws {
         bridge.castSpellResult = true
         _ = try result(.cast(spell: "B8780", caster: "player", target: "B8780"))
