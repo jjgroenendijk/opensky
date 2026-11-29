@@ -13,10 +13,14 @@ public protocol IdlePort: AnyObject {
         ignoringConditions: Bool
     ) -> IdleReport?
     func actionEvent(_ action: String, for actor: ReferenceKey, target: ReferenceKey?) -> String?
+    func actionClip(
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+    ) -> (event: String, motion: AnimationRootMotion?)?
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?
     var furnitureResolution: FurnitureConditionResolution { get }
+    var seatedCollision: SeatedCollisionLedger { get }
     func holdsMarker(_ actor: ReferenceKey) -> Bool
     func idleBone(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>?
     func idleBoneForward(of actor: ReferenceKey, named bone: String) -> SIMD3<Float>?
@@ -24,6 +28,9 @@ public protocol IdlePort: AnyObject {
     func isExitLoading(_ actor: ReferenceKey) -> Bool
     func lastReport(of actor: ReferenceKey) -> IdleReport?
     @discardableResult func leaveFurniture(_ actor: ReferenceKey, playsExit: Bool) -> IdleReport?
+    @discardableResult func respondToFurnitureEvent(
+        _ name: String, from actor: ReferenceKey
+    ) -> FurnitureResponse?
     func leaveMarker(_ actor: ReferenceKey)
     func ownGraphEvent(_ name: String, from actor: ReferenceKey) -> String
     func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay?

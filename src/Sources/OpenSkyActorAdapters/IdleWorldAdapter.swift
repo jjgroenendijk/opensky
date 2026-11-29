@@ -2,12 +2,15 @@
 // ports from the session systems and runs the idle pass in the frame loop.
 // See docs/engine/coordinators.md.
 
+import Foundation
 public import OpenSkyActorPresentation
 import OpenSkyAIPackages
 import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
 public import OpenSkyConditions
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyNavigation
@@ -61,10 +64,18 @@ public final class IdleWorldAdapter {
             let files = game.audioFileSystem,
             let clips = game.animationClips
         else { return nil }
+        let table: (String) -> ActorResponseTable = { path in
+            guard files.exists(path) else { return ActorResponseTable() }
+            return attempt { try ActorResponseTable(data: files.contents(forPath: path)) }
+                ?? ActorResponseTable()
+        }
         return IdleSessionData(
             store: store, files: files, clips: clips, conditionFunctions: .standard,
             markerSettings: (game.actorRecords?.gameSettings)
-                .map { IdleMarkerSettings.resolve(store: $0) } ?? .vanilla
+                .map { IdleMarkerSettings.resolve(store: $0) } ?? .vanilla,
+            responses: ActorResponses(
+                actor: table(ActorResponses.actorPath), player: table(ActorResponses.playerPath)
+            )
         )
     }
 }
@@ -72,12 +83,7 @@ public final class IdleWorldAdapter {
 extension IdleWorldAdapter: IdleWorld {
     public func idleAnimationEvent(_ name: String, on actor: ReferenceKey) {
         game.vehicleWorld.handleIdleAnimationEvent(name, from: actor)
-        if
-            name.lowercased() == IdleCore.furnitureExitEvent.lowercased(),
-            game.furniture.occupancies[actor] != nil
-        {
-            game.furniture.stand(actor)
-        }
+        handleFurnitureEvent(name, from: actor)
     }
 
     public func idleConditionContext() -> ConditionContext {
@@ -97,4 +103,19 @@ extension IdleWorldAdapter: IdleWorld {
     }
 }
 
-extension IdleWorldAdapter: IdleWorldPort {}
+extension IdleWorldAdapter: IdleWorldPort {
+    /// A get-up event frees the furniture, as the response files say. The clip trigger
+    /// `IdleFurnitureExit` takes the game's graph to its top state, which sends
+    /// `IdleChairGetUp`; an idle played without that graph step gets the event here.
+    public func handleFurnitureEvent(_ name: String, from actor: ReferenceKey) {
+        let leavesGraphState =
+            name.caseInsensitiveCompare(IdleCore.furnitureExitEvent) == .orderedSame
+        let event = leavesGraphState ? IdleCore.chairGetUpEvent : name
+        guard let response = game.idles.respondToFurnitureEvent(event, from: actor) else {
+            return
+        }
+        if response.isExit {
+            game.furniture.freeByGraph(actor)
+        }
+    }
+}

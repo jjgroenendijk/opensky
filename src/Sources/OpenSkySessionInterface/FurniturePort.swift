@@ -6,6 +6,7 @@ public protocol FurniturePort: AnyObject {
     associatedtype FurnitureSeatLedger: FurnitureSeatLedgerPort
     func advance()
     var exits: [ReferenceKey: FurnitureOccupancy] { get }
+    @discardableResult func freeByGraph(_ actor: ReferenceKey) -> Bool
     @discardableResult func greet(_ actor: ReferenceKey) -> Bool
     func isInUse(_ furniture: ReferenceKey, marker: Int?, ignoringReserved: Bool) -> Bool
     func isLeavingSeat(_ actor: ReferenceKey) -> Bool

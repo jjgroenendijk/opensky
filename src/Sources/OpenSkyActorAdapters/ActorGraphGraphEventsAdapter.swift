@@ -47,6 +47,7 @@ extension ActorGraphGraphEventsAdapter {
         game.gameSession?.animationEvents?.handle(name, from: actor)
         game.dragonFlight.handle(name, from: actor)
         game.vehicleWorld.handleBodyEvent(name, from: actor)
+        game.idleWorld.handleFurnitureEvent(name, from: actor)
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
         guard
             let feet = game.actorWorld.combatActor(key: actor)?.feet,

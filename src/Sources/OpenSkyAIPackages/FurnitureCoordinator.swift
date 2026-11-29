@@ -22,8 +22,9 @@ public protocol FurnitureWorld: AnyObject {
     func furnitureOwnerAllows(_ actor: ReferenceKey, _ furniture: ReferenceKey) -> Bool
     /// Sets the actor on the seat, starts its entry idle, and tells the scripts.
     func placeSeated(_ actor: ReferenceKey, in occupancy: FurnitureOccupancy)
-    /// Starts the exit idle and tells the scripts.
-    func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy)
+    /// Tells the scripts, and with `playsExit` starts the exit idle. Without it the
+    /// actor's graph already left its furniture state.
+    func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool)
     /// Whether the actor's exit idle still loads; it stays on the seat until it plays.
     func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool
     /// The root motion of the entry or exit clip the actor plays now, if it has one.
@@ -121,7 +122,7 @@ public final class FurnitureCoordinator {
     public func stand(_ actor: ReferenceKey) -> Bool {
         let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
-        world?.placeStanding(actor, from: occupancy)
+        world?.placeStanding(actor, from: occupancy, playsExit: true)
         // Getting up places nothing: the actor stays where the idle's root motion left it.
         if let moved {
             world?.finishStanding(actor, at: moved)
@@ -129,6 +130,18 @@ public final class FurnitureCoordinator {
         }
         exits[actor] = occupancy
         advance()
+        return true
+    }
+
+    /// The actor's graph sent a get-up event while nobody had stood it up, as a script
+    /// idle over a seat does. Getting up places nothing: the actor stays where the idle's
+    /// root motion left it. False when the actor holds no seat.
+    @discardableResult
+    public func freeByGraph(_ actor: ReferenceKey) -> Bool {
+        let moved = displaced[actor]
+        guard let occupancy = vacate(actor) else { return false }
+        world?.placeStanding(actor, from: occupancy, playsExit: false)
+        world?.finishStanding(actor, at: moved ?? occupancy.seat.seat.seatedPose)
         return true
     }
 

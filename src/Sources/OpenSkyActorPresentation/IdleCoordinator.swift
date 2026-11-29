@@ -57,6 +57,8 @@ public struct IdleSessionData {
     public let planWorker: (any AssetLoadWorking<IdlePlanKey, IdlePlaybackPlan>)?
     /// The arrival radius and the pause between idles.
     public let markerSettings: IdleMarkerSettings
+    /// The response files of the load order.
+    public let responses: ActorResponses
 
     public init(
         store: IdleStore,
@@ -64,9 +66,11 @@ public struct IdleSessionData {
         clips: ActorClipLoader,
         conditionFunctions: ConditionFunctionRegistry,
         planWorker: (any AssetLoadWorking<IdlePlanKey, IdlePlaybackPlan>)? = nil,
-        markerSettings: IdleMarkerSettings = .vanilla
+        markerSettings: IdleMarkerSettings = .vanilla,
+        responses: ActorResponses = .empty
     ) {
         self.store = store
+        self.responses = responses
         self.markerSettings = markerSettings
         self.conditionFunctions = conditionFunctions
         self.files = files
@@ -154,15 +158,24 @@ public final class IdleCoordinator {
     }
 
     public let store: IdleStore?
-    private let plans: IdlePlanLoader?
+    let plans: IdlePlanLoader?
     let clips: ActorClipLoader?
     var sessions: [ReferenceKey: Session] = [:]
     /// Where each actor's graph is after its last idle, so the next event starts there.
     var positions: [ReferenceKey: BehaviorStatePosition] = [:]
     /// Actors on a furniture marker, for the furniture condition functions.
-    var furnitureUses: [ReferenceKey: FurnitureUse] = [:]
+    var furnitureUses: [ReferenceKey: FurnitureUse] = [:] {
+        didSet { seatedCollision.note(from: oldValue, to: furnitureUses) }
+    }
+
+    /// Which actors sit, for their collision.
+    public private(set) var seatedCollision = SeatedCollisionLedger()
     /// When each actor that gets up from furniture stops reading `GetSitting` 4.
     var standingUntil: [ReferenceKey: ClosedRange<Float>] = [:]
+    /// When each actor on its way into furniture counts as seated without a sit event.
+    var sittingBy: [ReferenceKey: Float] = [:]
+    /// Which engine action each graph event asks for.
+    public var responses: ActorResponses
     /// Actors that take each owner's idle events too, in the order they were added.
     var dependents: [ReferenceKey: [ReferenceKey]] = [:]
     /// The paired animations playing now, oldest first.
@@ -202,6 +215,7 @@ public final class IdleCoordinator {
         clips = data?.clips
         conditionFunctions = data?.conditionFunctions ?? ConditionFunctionRegistry()
         markerSettings = data?.markerSettings ?? .vanilla
+        responses = data?.responses ?? .empty
         markerClaims.arrivalRadius = markerSettings.arrivalRadius
         plans = data?.planLoader()
     }
@@ -423,7 +437,7 @@ extension IdleCoordinator {
     }
 
     /// An actor that runs its own graph rolls there; one without plays a rolled variant.
-    private func planVariant(for actor: ReferenceKey) -> Int {
+    func planVariant(for actor: ReferenceKey) -> Int {
         let runsGraph = world?.runsOwnGraph(actor) == true
         return runsGraph || actor == .player ? 0 : random(IdlePlanKey.variants)
     }

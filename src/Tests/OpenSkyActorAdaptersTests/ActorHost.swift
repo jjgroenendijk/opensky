@@ -25,6 +25,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()
+    let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeAiWorld = FakeAIWorldPort()
     let fakeAudio = FakeAudioPort()
     let fakeCinematicCamera = FakeCinematicCameraPort()
@@ -94,6 +95,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var actorWorld: any ActorWorldPort {
         fakeActorWorld
+    }
+
+    var effectsWorld: any EffectsWorldPort {
+        fakeEffectsWorld
     }
 
     var aiWorld: any AIWorldPort {

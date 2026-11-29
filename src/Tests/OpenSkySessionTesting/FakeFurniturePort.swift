@@ -9,6 +9,8 @@ nonisolated public final class FakeFurniturePort: FurniturePort {
     public typealias FurnitureSeatLedger = FakeFurnitureSeatLedgerPort
     public var advanceCallCount = 0
     public var exits: [ReferenceKey: FurnitureOccupancy] = [:]
+    public var freeByGraphCalls: [ReferenceKey] = []
+    public var freeByGraphResult = false
     public var greetCalls: [ReferenceKey] = []
     public var greetResult = false
     public var isInUseCalls: [IsInUseCall] = []
@@ -71,6 +73,12 @@ extension FakeFurniturePort {
 nonisolated extension FakeFurniturePort {
     public func advance() {
         advanceCallCount += 1
+    }
+
+    @discardableResult
+    public func freeByGraph(_ actor: ReferenceKey) -> Bool {
+        freeByGraphCalls.append(actor)
+        return freeByGraphResult
     }
 
     @discardableResult

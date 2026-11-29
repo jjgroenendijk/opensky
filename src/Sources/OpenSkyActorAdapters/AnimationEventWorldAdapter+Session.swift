@@ -50,6 +50,10 @@ struct PlayerAnimationEventStep {
             {
                 game?.scripts.bridge?.killActor(.player, killer: killer)
             }
+            // The AI-driven player gets up too, as from the chopping block.
+            for name in names {
+                game?.idleWorld.handleFurnitureEvent(name, from: .player)
+            }
             guard gameSession.movementMode.isPlayerControlled else { return }
             for name in names {
                 events?.handle(name, from: .player)

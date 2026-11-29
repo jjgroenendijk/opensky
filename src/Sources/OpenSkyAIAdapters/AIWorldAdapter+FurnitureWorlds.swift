@@ -43,8 +43,10 @@ extension AIWorldAdapter {
             seating.placeSeated(actor, in: occupancy)
         }
 
-        public func placeStanding(_ actor: ReferenceKey, from occupancy: FurnitureOccupancy) {
-            seating.placeStanding(actor, from: occupancy)
+        public func placeStanding(
+            _ actor: ReferenceKey, from occupancy: FurnitureOccupancy, playsExit: Bool
+        ) {
+            seating.placeStanding(actor, from: occupancy, playsExit: playsExit)
         }
 
         public func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {
