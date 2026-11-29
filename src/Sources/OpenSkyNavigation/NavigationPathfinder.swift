@@ -161,10 +161,8 @@ nonisolated extension RuntimeNavigationGraph {
             }
         }
 
-        /// A jump costs as much as this much more walking, so a path walks around a ledge
-        /// when the way round is short. OpenSky's own number.
-        static let ledgePenalty: Float = 128
-
+        /// The cost of one step: the flat distance between the two triangle centres, times
+        /// the factors of docs/engine/navigation.md#search.
         private static func transitionCost(
             _ transition: NavigationTransition,
             from source: NavigationTriangleID,
@@ -176,32 +174,27 @@ nonisolated extension RuntimeNavigationGraph {
             else { return .greatestFiniteMagnitude }
             let sourceCenter = sourceTriangle.centroid
             let targetCenter = targetTriangle.centroid
+            let flat = simd_distance(sourceCenter.xy, targetCenter.xy)
             let length: Float = switch transition.portal {
             case let .edge(first, second):
-                simd_distance(sourceCenter, (first + second) / 2)
-                    + simd_distance((first + second) / 2, targetCenter)
+                flat * NavigationCost.widthFactor(edgeLength: simd_distance(first.xy, second.xy))
             case let .door(_, sourceDoor, targetDoor):
-                simd_distance(sourceCenter, sourceDoor) + simd_distance(targetDoor, targetCenter)
-            case let .ledge(from, landing):
-                simd_distance(sourceCenter, from) + simd_distance(from, landing)
-                    + simd_distance(landing, targetCenter) + Self.ledgePenalty
+                (simd_distance(sourceCenter, sourceDoor) + simd_distance(targetDoor, targetCenter))
+                    * NavigationCost.doorFactor
+            case .ledge:
+                flat
             }
-            return length * waterFactor(
-                from: sourceTriangle.flags.contains(.water),
-                to: targetTriangle.flags.contains(.water)
-            )
+            return length
+                * NavigationCost.waterFactor(
+                    from: sourceTriangle.flags.contains(.water),
+                    to: targetTriangle.flags.contains(.water)
+                )
+                * (targetTriangle.flags.contains(.preferred) ? NavigationCost.preferredFactor : 1)
         }
 
-        /// A swim costs more than a walk, and entering the water more still, so a path swims
-        /// only where the way round on land is far longer.
-        static func waterFactor(from sourceIsWater: Bool, to targetIsWater: Bool) -> Float {
-            switch (sourceIsWater, targetIsWater) {
-            case (false, true): 5
-            case (true, _): 4
-            case (false, false): 1
-            }
-        }
-
+        /// The straight distance, scaled so that it never passes the real cost: a preferred
+        /// triangle and a wide edge make a step cheap. A teleport door can be a shortcut
+        /// through space, so a graph with one gets no estimate.
         private static func heuristic(
             _ node: NavigationTriangleID,
             target: NavigationTriangleID,
@@ -212,7 +205,9 @@ nonisolated extension RuntimeNavigationGraph {
                 let start = graph.triangle(node)?.centroid,
                 let finish = graph.triangle(target)?.centroid
             else { return 0 }
-            return simd_distance(start, finish)
+            let scale = graph.hasPreferredTriangles
+                ? NavigationCost.preferredFactor : NavigationCost.widestEdgeFactor
+            return simd_distance(start.xy, finish.xy) * scale
         }
 
         private static func makePath(
@@ -301,7 +296,9 @@ nonisolated extension RuntimeNavigationGraph {
                 target = NavigationTriangleID(
                     navmesh: link.navmesh, triangle: Int(link.triangle)
                 )
-                isLedge = link.type == .ledgeUp || link.type == .ledgeDown
+                // The search crosses a portal and a ledge down, and no other link type.
+                guard link.type == .portal || link.type == .ledgeDown else { continue }
+                isLedge = link.type == .ledgeDown
             } else {
                 target = NavigationTriangleID(navmesh: node.navmesh, triangle: Int(neighbor))
             }
@@ -393,5 +390,38 @@ nonisolated extension RuntimeNavigationGraph {
             return (leftSecond.x, leftSecond.y, leftSecond.z)
                 < (rightSecond.x, rightSecond.y, rightSecond.z)
         }
+    }
+}
+
+/// The factors of the path cost (docs/engine/navigation.md#search).
+nonisolated enum NavigationCost {
+    /// `fPreferredTriangleMultiplier`: a step into a preferred triangle.
+    static let preferredFactor: Float = 0.01
+    /// `fWaterTriangleCostMultiplier`: a step inside water.
+    static let waterFactor: Float = 4
+    /// `fWaterTriangleCrossingCostMultiplier`: a step between land and water, either way.
+    static let waterCrossingFactor: Float = 5
+    /// `fMaxEdgeLength`: an edge this long or longer has the lowest width factor.
+    static let widestEdge: Float = 512
+    static let widestEdgeFactor: Float = 0.5
+    /// A load door costs three times the walk to it and from it.
+    static let doorFactor: Float = 3
+
+    /// From 1 for an edge of no length down to 0.5 for an edge of 512 units or more.
+    static func widthFactor(edgeLength: Float) -> Float {
+        (1 + simd_clamp(1 - edgeLength / widestEdge, 0, 1)) * 0.5
+    }
+
+    static func waterFactor(from sourceIsWater: Bool, to targetIsWater: Bool) -> Float {
+        if sourceIsWater != targetIsWater {
+            return waterCrossingFactor
+        }
+        return targetIsWater ? waterFactor : 1
+    }
+}
+
+nonisolated extension SIMD3<Float> {
+    fileprivate var xy: SIMD2<Float> {
+        SIMD2(x, y)
     }
 }
