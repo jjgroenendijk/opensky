@@ -69,4 +69,16 @@ struct NoticeRepeatFilterTests {
         hud.showNotification("Your hands are bound.")
         #expect(hud.shownNotifications == ["Your hands are bound.", "Your hands are bound."])
     }
+
+    @Test func twoFiltersMatchWhenTheyShowedTheSameTextsAtTheSameTimes() {
+        var first = NoticeRepeatFilter()
+        var second = NoticeRepeatFilter()
+        #expect(first == second)
+        _ = first.admit("a", now: 1)
+        #expect(first != second)
+        _ = second.admit("a", now: 1)
+        #expect(first == second)
+        _ = second.admit("b", now: 2)
+        #expect(first != second)
+    }
 }
