@@ -206,11 +206,10 @@ extension PapyrusNativeFunctions.ActorNatives {
     }
 
     /// The vanilla actor-value index the string argument at `index` names, or nil
-    /// when it is missing, not a string, or no vanilla name. Papyrus synonyms such
-    /// as `Marksman` are not aliased.
+    /// when it is missing, not a string, or not the game's script name for a value.
     public static func actorValueIndex(_ call: PapyrusNativeCall, at index: Int) -> Int32? {
         guard let name = string(call, at: index) else { return nil }
-        return ActorValueIdentity.index(named: name)
+        return ActorValueIdentity.index(scriptName: name)
     }
 
     /// The failure for an actor-value name that names no vanilla actor value.

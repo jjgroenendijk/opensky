@@ -177,6 +177,42 @@ nonisolated public enum ActorValueIdentity: Sendable {
         return index(named: alias)
     }
 
+    /// Script names that differ from the table's spelling, from the Creation Kit wiki's
+    /// "Actor Value" list. See docs/engine/actor-value-names.md.
+    static let scriptNames: [String: String] = [
+        "Marksman": "Archery", "Speechcraft": "Speech", "CritChance": "Critical Chance",
+        "FireResist": "Resist Fire", "ElectricResist": "Resist Shock",
+        "FrostResist": "Resist Frost", "MagicResist": "Resist Magic",
+        "DiseaseResist": "Resist Disease"
+    ]
+
+    /// Table spellings the game's script lookup does not know.
+    static let namesNoScriptKnows = ["Archery", "Speech"]
+
+    /// Index of the actor value a script spells `name`, in any letter case.
+    public static func index(scriptName name: String) -> Int32? {
+        let key = name.lowercased()
+        if let table = scriptNamesByKey[key] {
+            return index(named: table)
+        }
+        guard !namesNoScriptKnows.contains(where: { $0.lowercased() == key }) else { return nil }
+        return skillModifierIndex(scriptName: key) ?? index(named: name)
+    }
+
+    /// `<skill>Mod` and `<skill>PowerMod`, which follow the skills in the same order.
+    private static func skillModifierIndex(scriptName key: String) -> Int32? {
+        for (suffix, first) in [("powermod", Int32(135)), ("mod", Int32(96))]
+            where key.hasSuffix(suffix)
+        {
+            guard
+                let skill = index(scriptName: String(key.dropLast(suffix.count))),
+                isSkill(index: skill)
+            else { return nil }
+            return first + skill - firstSkillIndex
+        }
+        return nil
+    }
+
     /// A report-safe spelling of whatever a caller was given: the vanilla name
     /// when the index names one, and the bare number otherwise, so a tally line
     /// always names something.
@@ -188,6 +224,9 @@ nonisolated public enum ActorValueIdentity: Sendable {
 
     private static let aliasesByKey: [String: String] = recordNameAliases
         .reduce(into: [:]) { table, entry in table[normalized(entry.key)] = entry.value }
+
+    private static let scriptNamesByKey: [String: String] = scriptNames
+        .reduce(into: [:]) { table, entry in table[entry.key.lowercased()] = entry.value }
 
     private static let namesByKey: [String: Int32] = vanillaNames
         .enumerated()

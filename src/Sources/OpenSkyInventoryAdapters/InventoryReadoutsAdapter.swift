@@ -123,7 +123,7 @@ extension InventoryReadoutsAdapter {
     }
 
     public func playerSpeechSkill() -> Float? {
-        guard let speech = ActorValueIdentity.index(named: "Speechcraft") else { return nil }
+        guard let speech = ActorValueIdentity.index(named: "Speech") else { return nil }
         return game.actorValues.runtime?.value(at: speech, on: .player)
     }
 }
