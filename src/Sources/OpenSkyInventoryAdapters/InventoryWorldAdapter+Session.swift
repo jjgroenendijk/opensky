@@ -67,33 +67,41 @@ final class InventoryInteractions {
     }
 
     func registerInventoryWorldItems(stage: SessionStage) {
-        let streamer = stage.streamer
-        streamer.events.onInteraction.register(.worldItems) { [weak self] event in
-            guard let self else { return }
-            let action = event.target.interaction.action
-            if action == .take, openBook(event.target.interaction) {
-                return
-            }
-            if event.target.interaction.isBed {
-                // An inmate's bed asks to serve the sentence (UESP "Skyrim:Crime").
-                if game.crime.jailStay != nil {
-                    askToServeSentence()
-                    return
-                }
-                game.menuScreens.sleepWait.open(
-                    sleeping: true, bed: event.target.interaction.reference
-                )
-                return
-            }
-            if useFurniture(event.target.interaction) {
-                return
-            }
-            InventoryCommandRunner(game: hosts)
-                .run(game.inventory.itemActions.handleInteraction(action))
-            if action == .use, game.inventory.isCrafting {
-                game.menuScreens.crafting.open()
-            }
+        stage.streamer.events.onInteraction.register(.worldItems) { [weak self] event in
+            self?.use(event.target.interaction)
         }
+    }
+
+    /// The use key on one target: a book, a bed, a seat, or a corpse first, then the
+    /// item actions, then the menu the action opens.
+    func use(_ interaction: PlacedInteraction) {
+        let action = interaction.action
+        if action == .take, openBook(interaction) {
+            return
+        }
+        if useBed(interaction) || useFurniture(interaction) || searchCorpse(interaction) {
+            return
+        }
+        InventoryCommandRunner(game: hosts)
+            .run(game.inventory.itemActions.handleInteraction(action))
+        if action == .search {
+            game.containerMenu.open()
+        }
+        if action == .use, game.inventory.isCrafting {
+            game.menuScreens.crafting.open()
+        }
+    }
+
+    /// A bed opens the rest menu; an inmate's bed asks to serve the sentence (UESP
+    /// "Skyrim:Crime").
+    func useBed(_ interaction: PlacedInteraction) -> Bool {
+        guard interaction.isBed else { return false }
+        if game.crime.jailStay != nil {
+            askToServeSentence()
+        } else {
+            game.menuScreens.sleepWait.open(sleeping: true, bed: interaction.reference)
+        }
+        return true
     }
 
     func askToServeSentence() {
@@ -117,6 +125,19 @@ final class InventoryInteractions {
         else { return false }
         if case .failure(.disabled) = game.furniture.use(key, by: .player) {
             return false
+        }
+        return true
+    }
+
+    /// Searching a dead actor opens the container menu on its inventory.
+    /// - Returns: false when `interaction` is no dead actor.
+    func searchCorpse(_ interaction: PlacedInteraction) -> Bool {
+        guard interaction.action == .search, interaction.isCorpse else { return false }
+        if
+            let key = game.streamer.referenceEntry(formID: interaction.reference)?.key,
+            game.ragdoll.searchCorpse(key)
+        {
+            game.containerMenu.open()
         }
         return true
     }

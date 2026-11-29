@@ -1494,9 +1494,9 @@ targets += composition(
         "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
         "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsTesting",
         "OpenSkyGameData", "OpenSkyMenusInterface",
-        "OpenSkyPhysics", "OpenSkyQuests", "OpenSkyQuestsInterface", "OpenSkyRendering",
-        "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
-        "OpenSkyWorldInterface", "OpenSkyWorldState"
+        "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuests", "OpenSkyQuestsInterface",
+        "OpenSkyRendering", "OpenSkyScriptingInterface", "OpenSkySessionInterface",
+        "OpenSkySessionTesting", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ]
 )
 

@@ -46,18 +46,17 @@ public struct DialogueSpeakersAdapter {
 }
 
 extension DialogueSpeakersAdapter {
-    /// Dead and hostile actors are left out, and so are actors `ray` cannot reach and actors
-    /// the player may not talk to. An actor with no passing topic still opens an empty menu,
-    /// so the condition trace can explain why.
+    /// Hostile actors are left out, and so are actors `ray` cannot reach and actors the
+    /// player may not talk to. A dead actor stays, to be searched. An actor with no passing
+    /// topic still opens an empty menu, so the condition trace can explain why.
     public func talkCandidates(along ray: InteractionRay) -> [TalkCandidate] {
         let streamer = game.streamer
         return game.actorWorld.combatActors().compactMap { observation in
-            let mountLabel = game.mountWorld.promptLabel(for: observation.key)
+            let mountLabel = observation.isDead ? nil
+                : game.mountWorld.promptLabel(for: observation.key)
             guard
                 TalkTargetPicker.mayReach(observation.feet, along: ray),
-                !observation.isDead,
-                game.factions.hostility(of: observation.key) != .hostile,
-                mountLabel != nil || activationRule(observation.key).offersPrompt,
+                observation.isDead || mayTalk(to: observation.key, mountLabel: mountLabel),
                 let entry = streamer.referenceEntry(key: observation.key),
                 let actor = entry.placedActor
             else {
@@ -71,9 +70,16 @@ extension DialogueSpeakersAdapter {
                 name: speakerName(entry: entry, fallback: observation.name),
                 actionLabel: mountLabel
             )
-            candidate.opensPockets = activationRule(observation.key).opensPockets
+            candidate.isDead = observation.isDead
+            candidate.opensPockets = !observation.isDead
+                && activationRule(observation.key).opensPockets
             return candidate
         }
+    }
+
+    private func mayTalk(to actor: ReferenceKey, mountLabel: String?) -> Bool {
+        game.factions.hostility(of: actor) != .hostile
+            && (mountLabel != nil || activationRule(actor).offersPrompt)
     }
 
     /// How the player may use `actor` now.

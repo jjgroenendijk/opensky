@@ -74,6 +74,8 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public var hasLabelOverride = false
     /// A talk target a sneaking player pickpockets instead.
     public var talkOpensPockets = false
+    /// A dead actor: the use key opens the container menu on its inventory.
+    public var isCorpse = false
     /// `XAPD` Parent Activate Only: the use key shows `sRemoteActivation`; a script or the
     /// activate parent opens it.
     public var parentActivateOnly = false

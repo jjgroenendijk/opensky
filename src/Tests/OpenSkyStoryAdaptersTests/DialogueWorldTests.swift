@@ -1,14 +1,18 @@
 // The dialogue world starts talks, names speakers, and runs dialogue commands.
 
+import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+import OpenSkyPlayer
 import OpenSkySessionTesting
 import OpenSkyStoryAdapters
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -122,6 +126,26 @@ struct DialogueWorldTests {
         let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
         #expect(adapter.speakers.talkCandidates(along: ray).isEmpty)
         #expect(host.fakeFactions.hostilityCalls == [Self.speaker])
+    }
+
+    /// A dead actor is searched instead: no hostility or talk check, and no pockets.
+    @Test func aDeadActorIsASearchCandidate() throws {
+        host.fakeActorWorld.combatActorsResult = [
+            CombatActorObservation(key: Self.speaker, feet: SIMD3(0, 50, 0), isDead: true)
+        ]
+        let fields = ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
+            + ESMFixture.field("DATA", Data(count: 24))
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x41, data: fields)
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
+            key: Self.speaker, formID: FormID(0x41), isPersistent: true, record: .actor(actor)
+        )
+        let ray = try #require(InteractionRay(origin: .zero, direction: SIMD3(0, 1, 0)))
+        let candidate = try #require(adapter.speakers.talkCandidates(along: ray).first)
+        #expect(candidate.isDead)
+        #expect(!candidate.opensPockets)
+        #expect(host.fakeFactions.hostilityCalls.isEmpty)
     }
 
     @Test func packageAndFacingCommandsReachTheirPorts() {

@@ -52,17 +52,20 @@ extension CellStreamer.ResidentSteps {
 
     /// One picked actor as a crosshair target, so HUD prompt, compass and readout read it the
     /// usual way. No sounds: a greeting is voice, not the base record's activation sound.
+    /// A dead actor is searched, as a container is.
     private static func talkTarget(_ hit: TalkHit) -> InteractionTarget {
+        let action: InteractionAction = hit.candidate.isDead ? .search : .talk
         var interaction = PlacedInteraction(
             reference: hit.candidate.reference,
             base: hit.candidate.base,
             position: hit.candidate.feet,
             name: hit.candidate.name,
-            action: .talk,
-            actionLabel: hit.candidate.actionLabel ?? InteractionAction.talk.defaultLabel,
+            action: action,
+            actionLabel: hit.candidate.actionLabel ?? action.defaultLabel,
             sounds: nil
         )
         interaction.talkOpensPockets = hit.candidate.opensPockets
+        interaction.isCorpse = hit.candidate.isDead
         return InteractionTarget(
             interaction: interaction,
             hitPosition: hit.position,

@@ -79,6 +79,27 @@ struct InventoryWorldAdapterTests {
         #expect(book.openCalls.isEmpty)
     }
 
+    @Test func searchingADeadActorOpensTheContainerMenuOnIt() throws {
+        var corpse = InventoryAdapterFixture.interaction(.search)
+        #expect(!adapter.interactions.searchCorpse(corpse))
+        corpse.isCorpse = true
+        #expect(adapter.interactions.searchCorpse(corpse))
+        #expect(host.fakeContainerMenu.openCallCount == 0)
+        let entry = try InventoryAdapterFixture.referenceEntry()
+        host.fakeStreamer.referenceEntryFormIDResult = entry
+        host.fakeRagdoll.searchCorpseResult = true
+        #expect(adapter.interactions.searchCorpse(corpse))
+        #expect(host.fakeRagdoll.searchCorpseCalls == [entry.key])
+        #expect(host.fakeContainerMenu.openCallCount == 1)
+    }
+
+    @Test func searchingAChestOpensTheContainerMenuAfterTheItemActions() {
+        adapter.interactions.use(InventoryAdapterFixture.interaction(.search))
+        #expect(host.fakeContainerMenu.openCallCount == 1)
+        adapter.interactions.use(InventoryAdapterFixture.interaction(.take))
+        #expect(host.fakeContainerMenu.openCallCount == 1)
+    }
+
     @Test func onlyAFreeChairSeatsThePlayer() throws {
         let chair = InventoryAdapterFixture.interaction(
             .activate, seats: [InventoryAdapterFixture.seat()]

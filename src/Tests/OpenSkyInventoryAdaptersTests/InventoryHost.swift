@@ -17,6 +17,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeAudio = FakeAudioPort()
     let fakeCombat = FakeCombatPort()
     let fakeCombatWorld = FakeCombatWorldPort()
+    let fakeContainerMenu = FakeContainerMenuPort()
     let fakeCrime = FakeCrimePort()
     let fakeFactions = FakeFactionPort()
     let fakeFurniture = FakeFurniturePort()
@@ -35,6 +36,7 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
     let fakeProgression = FakeProgressionPort()
+    let fakeRagdoll = FakeRagdollPort()
     let fakeRagdollWorld = FakeRagdollWorldPort()
     let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScenes = FakeScenePort()
@@ -60,6 +62,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var combatWorld: any CombatWorldPort {
         fakeCombatWorld
+    }
+
+    var containerMenu: any ContainerMenuPort {
+        fakeContainerMenu
     }
 
     var crime: any CrimePort {
@@ -132,6 +138,10 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var progression: any ProgressionPort {
         fakeProgression
+    }
+
+    var ragdoll: any RagdollPort {
+        fakeRagdoll
     }
 
     var ragdollWorld: any RagdollWorldPort {
