@@ -37,8 +37,12 @@ struct ActivationPromptTests {
             ActivationPrompt.text(for: interaction(.take), context: .init(isBook: true)) == .read
         )
         let sneaking = ActivationPromptContext(isPlayerSneaking: true)
-        #expect(ActivationPrompt.text(for: interaction(.talk), context: sneaking) == .pickpocket)
-        #expect(ActivationPrompt.text(for: interaction(.talk), context: .init()) == .talk)
+        var pockets = interaction(.talk)
+        pockets.talkOpensPockets = true
+        #expect(ActivationPrompt.text(for: pockets, context: sneaking) == .pickpocket)
+        #expect(ActivationPrompt.text(for: pockets, context: .init()) == .talk)
+        // A teammate, or a race without the pickpocket flag, still reads Talk.
+        #expect(ActivationPrompt.text(for: interaction(.talk), context: sneaking) == .talk)
     }
 
     @Test func furnitureSitsOrSleepsAndAnAuthoredVerbStays() {

@@ -113,6 +113,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public let projectionRadius: Float
     /// Large-actor pathing: the path keeps off triangles marked "no large creatures".
     public let largeActor: Bool
+    /// False for a race with `DATA` flag `0x100000`: the path takes no door.
+    public var opensDoors = true
 
     public init(
         start: SIMD3<Float>,

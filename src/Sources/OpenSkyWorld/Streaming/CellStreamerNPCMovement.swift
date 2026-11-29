@@ -33,6 +33,8 @@ public struct CellStreamerNPCMovementState {
     public var heightScale: ((ReferenceKey) -> Float)?
     /// The actor's race cannot move; nil counts as false.
     public var isImmobile: ((ReferenceKey) -> Bool)?
+    /// The actor's race never opens doors; nil counts as false.
+    public var neverOpensDoors: ((ReferenceKey) -> Bool)?
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
@@ -129,6 +131,11 @@ extension CellStreamer.ActorSteps {
     public var npcIsImmobile: ((ReferenceKey) -> Bool)? {
         get { streamer.npcMovementState.isImmobile }
         nonmutating set { streamer.npcMovementState.isImmobile = newValue }
+    }
+
+    public var npcNeverOpensDoors: ((ReferenceKey) -> Bool)? {
+        get { streamer.npcMovementState.neverOpensDoors }
+        nonmutating set { streamer.npcMovementState.neverOpensDoors = newValue }
     }
 
     /// The race facts that decide how a current pushes a walking NPC.

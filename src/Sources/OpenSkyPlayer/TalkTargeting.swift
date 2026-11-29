@@ -58,6 +58,8 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
     public let name: String
     /// The prompt's verb, such as `sRide` on a mount. Nil reads "Talk to".
     public let actionLabel: String?
+    /// A sneaking player's use opens the pockets instead of a talk.
+    public var opensPockets = false
 
     public init(
         key: ReferenceKey,
@@ -171,5 +173,38 @@ nonisolated public enum TalkTargetPicker: Sendable {
             return candidate.candidate.reference.rawValue < current.candidate.reference.rawValue
         }
         return candidate.distance < current.distance
+    }
+}
+
+/// Who the player may use a living actor for, and how: docs/engine/pickpocket.md, "Who can be
+/// pickpocketed".
+nonisolated public struct TalkActivationRule: Equatable, Sendable {
+    public var isPlayerSneaking: Bool
+    public var isTeammate: Bool
+    /// The race's `DATA` flag `0x800000`.
+    public var raceAllowsPickpocket: Bool
+    /// The race's `DATA` flag `0x200000`, or a script's override.
+    public var mayTalk: Bool
+
+    public init(
+        isPlayerSneaking: Bool,
+        isTeammate: Bool,
+        raceAllowsPickpocket: Bool,
+        mayTalk: Bool
+    ) {
+        self.isPlayerSneaking = isPlayerSneaking
+        self.isTeammate = isTeammate
+        self.raceAllowsPickpocket = raceAllowsPickpocket
+        self.mayTalk = mayTalk
+    }
+
+    /// A sneaking player's use of this actor opens its pockets.
+    public var opensPockets: Bool {
+        raceAllowsPickpocket && !isTeammate
+    }
+
+    /// Whether the actor shows a prompt at all.
+    public var offersPrompt: Bool {
+        isPlayerSneaking && !isTeammate ? raceAllowsPickpocket : mayTalk
     }
 }

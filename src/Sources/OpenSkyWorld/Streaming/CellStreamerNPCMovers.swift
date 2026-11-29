@@ -41,12 +41,11 @@ extension CellNPCMovers {
                 of: entry,
                 in: streamer.stateSource()
             )
-        let result = direct ? .path(.straight(to: point)) : streamer.navigation
-            .findPath(NavigationPathQuery(
-                start: standing.position,
-                target: point,
-                capsuleRadius: PlayerCapsule.standard.radius
-            ))
+        var query = NavigationPathQuery(
+            start: standing.position, target: point, capsuleRadius: PlayerCapsule.standard.radius
+        )
+        query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
+        let result = direct ? .path(.straight(to: point)) : streamer.navigation.findPath(query)
         let swim = streamer.npcMovementState.swimBreadcrumbs.trail(
             from: standing.position,
             to: point
@@ -75,6 +74,7 @@ extension CellNPCMovers {
             ignoresStatics: direct,
             gait: gait
         )
+        start.opensDoors = query.opensDoors
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }

@@ -102,6 +102,8 @@ public struct NPCMoveStart {
     /// A marker walk follows the terrain through rocks and logs, as a static-pathing
     /// patrol keeps to its authored line.
     public var ignoresStatics = false
+    /// False for a race that never opens doors: a repath takes no door either.
+    public var opensDoors = true
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.

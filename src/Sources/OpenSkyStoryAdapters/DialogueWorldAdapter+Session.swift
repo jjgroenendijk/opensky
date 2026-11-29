@@ -55,7 +55,11 @@ extension DialogueWorldAdapter {
         if game.mountWorld.mountOnActivation(event.speaker) {
             return
         }
-        if game.player.isSneaking, game.containerMenu.openPickpocket(of: event.speaker) {
+        let rule = speakers.activationRule(event.speaker)
+        if
+            rule.isPlayerSneaking, rule.opensPockets,
+            game.containerMenu.openPickpocket(of: event.speaker)
+        {
             return
         }
         game.dialogueMenu.begin(with: event.speaker)
