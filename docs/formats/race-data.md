@@ -132,4 +132,3 @@ mount checks use; their exact effects are not known.
   shield slot and counts the armour in its body slot twice. A race with -1 has no such slot.
 - `0x40000`: `openskycli game state furniture <ref>` reports layer 33 for a standing actor of
   such a race ([furniture](../engine/furniture.md#sitting-down-and-standing-up)).
-

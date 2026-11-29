@@ -228,8 +228,8 @@ no sit event reads sit state 3 when its entry clip is over. OpenSky has no ragdo
 living actor, so the seated collision is a state: while an actor sits or rides, the player's
 controller pushes no loose object and is carried by none, and `state furniture` reports the
 layer, the group, and the two switches. OpenSky reads the controller's flag as "collides with
-nothing", and gives a seated actor the group of its furniture, else of its vehicle. OpenSky starts an entry at sit state 2, so every change
-away from state 0 turns the seated collision on.
+nothing", and gives a seated actor the group of its furniture, else of its vehicle. OpenSky
+starts an entry at sit state 2, so every change away from state 0 turns the seated collision on.
 
 The execution at Helgen needs this. `MQ101Scene4` gives the prisoner
 `MQ101PrisonerToChoppingBlock` from two actions in a row (phases 37 to 38, then 39 to 41), and
