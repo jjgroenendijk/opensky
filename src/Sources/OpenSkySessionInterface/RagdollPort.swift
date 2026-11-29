@@ -13,6 +13,7 @@ public protocol RagdollPort: AnyObject {
     /// The ragdoll the actor's skeleton carries, while the actor is loaded.
     func ragdollDefinition(of key: ReferenceKey) -> RagdollDefinition?
     @discardableResult func dismember(_ key: ReferenceKey) -> Bool
+    @discardableResult func decapitate(_ key: ReferenceKey) -> Bool
     func dropPlayerBody()
     @discardableResult func knockDown(
         _ key: ReferenceKey,

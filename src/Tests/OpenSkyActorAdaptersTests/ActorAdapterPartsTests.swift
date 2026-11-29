@@ -40,6 +40,14 @@ struct ActorAdapterPartsTests {
         #expect(session.playerSeat != nil)
     }
 
+    @Test func theDecapitateEventCutsTheActorsHead() {
+        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
+        vehicles.handleBodyEvent("SoundPlay", from: Self.actor)
+        #expect(host.fakeRagdoll.decapitateCalls.isEmpty)
+        vehicles.handleBodyEvent("decapitate", from: Self.actor)
+        #expect(host.fakeRagdoll.decapitateCalls == [Self.actor])
+    }
+
     @Test func withoutASessionTheSeatViewTurnsNothing() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
         vehicles.placePlayer(at: ReferenceTransformOverride(position: .zero))

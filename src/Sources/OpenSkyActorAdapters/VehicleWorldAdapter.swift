@@ -29,6 +29,7 @@ public protocol VehicleWorldHost: AnyObject, SendableMetatype {
     func actorPlayback(for key: ReferenceKey) -> (any ActorAnimationPlaybackPort)?
     var idleWorld: any IdleWorldPort { get }
     var packages: any PackagePort { get }
+    var ragdoll: any RagdollPort { get }
     var renderer: (any RendererPort)? { get }
     var gameSession: (any GameSessionPort)? { get }
     var hud: any HUDPort { get }
@@ -73,6 +74,9 @@ public final class VehicleWorldAdapter {
         run(vehicles.animationEvent(name, from: actor))
         if name.caseInsensitiveCompare(IdleCore.killEvent) == .orderedSame {
             game.scripts.bridge?.killActor(actor, killer: nil)
+        }
+        if name.caseInsensitiveCompare(IdleCore.decapitateEvent) == .orderedSame {
+            game.ragdoll.decapitate(actor)
         }
     }
 }

@@ -80,8 +80,21 @@ extension RagdollCoordinator {
     /// - Returns: false for a living actor, one already cut, or one with no head part.
     @discardableResult
     public func dismember(_ key: ReferenceKey) -> Bool {
+        guard store.component(ActorDeathState.self, for: key)?.isDead == true else {
+            return false
+        }
+        return decapitate(key)
+    }
+
+    /// The `Decapitate` animation event: cuts the head and does not kill, so an actor
+    /// at the block loses its head before its clip kills it
+    /// (docs/engine/idle-runtime.md#animation-events).
+    /// - Returns: false for an actor already cut, or one with no head part.
+    @discardableResult
+    public func decapitate(_ key: ReferenceKey) -> Bool {
+        let state = store.component(ActorDeathState.self, for: key)
+            ?? ActorDeathState(isDead: false)
         guard
-            let state = store.component(ActorDeathState.self, for: key), state.isDead,
             state.severedNode == nil,
             let node = world.severableNode(of: key),
             let pose = world.ragdollPose(of: key)

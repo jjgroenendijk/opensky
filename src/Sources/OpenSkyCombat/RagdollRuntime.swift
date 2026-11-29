@@ -147,6 +147,13 @@ public final class RagdollRuntime: DeathReporting {
 
     // MARK: - Death
 
+    /// The death of an actor that may have lost its head while alive: the cut is kept.
+    private static func dying(_ earlier: ActorDeathState?) -> ActorDeathState {
+        var state = earlier ?? .justDied
+        state.isDead = true
+        return state
+    }
+
     /// One actor's health reached zero. Idempotent, so a per-frame sweep can call it.
     /// Every death path arrives here, so `OnDying` and `OnDeath` fire once.
     /// - Parameter killer: who caused the death, or nil (the `akKiller` default).
@@ -156,11 +163,11 @@ public final class RagdollRuntime: DeathReporting {
         guard let seam, seam.deathState(of: key)?.isDead != true else { return false }
         guard let actor = seam.ragdollActor(for: key) else {
             guard let home = seam.unloadedActorHome(of: key) else { return false }
-            seam.writeDeathState(.justDied, for: key, in: home)
+            seam.writeDeathState(Self.dying(seam.deathState(of: key)), for: key, in: home)
             deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)
             return true
         }
-        seam.writeDeathState(.justDied, for: key, in: actor.cell)
+        seam.writeDeathState(Self.dying(seam.deathState(of: key)), for: key, in: actor.cell)
         deathEventsQueued += seam.queueActorDeathEvents(for: key, killer: killer)
         startFall(of: key)
         return true
