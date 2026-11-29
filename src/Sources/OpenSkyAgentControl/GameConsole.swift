@@ -51,7 +51,7 @@ public final class GameConsole {
     private struct Running {
         let lineID: Int
         let job: Job
-        var result = ConsoleLineResult()
+        var result: ConsoleLineResult
     }
 
     private let router: AgentCommandRouter
