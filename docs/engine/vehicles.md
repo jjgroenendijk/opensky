@@ -230,11 +230,20 @@ call `SetVehicle` (read with `openskycli pex`):
 So the game ends a link on its own when the exit state ends, and `ExitCartEnd` is the event that
 marks that moment. OpenSky takes any actor off its vehicle on that event.
 
-While seated, a rider reads `GetSitState` 3. `ExitCartBegin` frees it from the vehicle. From then
-on it moves like any actor, by its root motion through the character controller, with gravity and
-ground following ([actor graphs](actor-graphs.md#pose)). So the exit motion is not applied
-in the cart's frame. `ExitCartEnd` acts as `SetVehicle(None)`: the sit state goes back to 0 and the
-link clears. Neither event puts the rider on the ground; the controller does.
+While seated, a rider reads `GetSitState` 3, and its 3D follows the cart's physics body.
+`ExitCartBegin` stops that and stops the actor's movement tween. The link and sit state 3 stay.
+From then on the rider moves by its root motion, not in the cart's frame. `ExitCartEnd` acts as
+`SetVehicle(None)`: the sit state goes back to 0 and the link clears. Neither event places the
+rider, and nothing snaps it to the ground.
+
+`SetVehicle` with a vehicle sets sit state 3 through the same state change as furniture, so the
+rider's controller collides with nothing and its body is on layer 33 in the vehicle's collision
+group ([furniture](furniture.md#sitting-down-and-standing-up)). `ExitCartBegin` removes only the
+rider's attachment to the cart's 3D, in first and third person, and resets its movement handler.
+So between the two events the rider moves directly by its root motion in its heading frame:
+no controller step, no gravity, no ground following, and no collision with the cart bed or
+anything else. From the frame after `ExitCartEnd` the controller collides again and applies
+gravity, and the rider drops to the ground below.
 
 ### How an exit state ends
 

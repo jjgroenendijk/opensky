@@ -171,7 +171,7 @@ with them.
 | `LNAM`, `INAM` | FormID | Room lighting template and image space |
 | `XLRM` | FormID | A linked room; repeated |
 | `XMBP` | 0 bytes | Multibound primitive marker; skipped at load |
-| `XRGD` | 28 bytes each | Ragdoll bone: uint8 bone ID, 3 unused bytes, position, rotation |
+| `XRGD` | 28 bytes each | Ragdoll body pose: uint8 part number, 3 unused bytes, position, rotation |
 | `XRGB` | 3 floats | Ragdoll biped rotation |
 | `XPWR` | FormID, uint32 | Water that reflects (0x01) or refracts (0x02) this reference; repeated |
 | `XLTW` | FormID | A water this light lights; repeated |
@@ -236,6 +236,29 @@ the first child of the actor's 3D root. They are Euler angles in radians, M = Rx
 the same convention as a reference's rotation. The `XRGD` bone pose is applied after it. When
 the game saves a ragdoll pose, it writes that node's rotation back as the same three angles.
 Example: (0, 0, 1.5708) turns the node 90 degrees about Z.
+
+`XRGD` is the pose of each rigid body of the reference's 3D:
+
+- The entry count is the field size over 28, kept in one byte. A size that is not a whole number
+  of entries counts as no entry.
+- Entries go to bodies in order: a depth-first walk of the whole loaded 3D, a node before its
+  children, in child order. Each node with a collision object that holds a rigid body takes one
+  entry, also on an attached model such as a weapon. A fade node with its own collision ends the
+  walk below it: it is not posed and its children are not visited.
+- The first byte is not an index. It must equal the part number of that body's collision filter
+  (bits 8 to 12 of the NIF Havok filter), and serves only as a check. The vanilla humanoid order
+  is 2, 8, 9, 10, 14, 15, 16, 2, 3, 4, 0, 1, 11, 12, 13, 5, 6, 7. Creatures often have all zeros.
+- The position is the node's local translation, relative to its parent node. The rotation is its
+  local rotation as Euler angles in radians, converted as for `XRGB`. Example: a spine body with
+  position (0.03, 0.04, 31.3).
+
+The pose applies at the end of the 3D load of a dead actor, or one knocked down or in ragdoll. A
+living standing actor ignores it. `XRGB` goes first. Each matched node then takes the entry's
+translation and rotation, its body moves to the node, and the body becomes dynamic. So the corpse
+starts in that pose and simulates from it: a pose that floats falls. A body after the last entry
+keeps the skeleton pose. A part number that does not match, or fewer bodies than entries, stops
+the pose there: posed bodies keep it, and the whole 3D becomes dynamic. A dead actor with `XRGD`
+skips the set-up a corpse without a stored pose gets at load.
 
 `XNDP` is bookkeeping between a door and its navmesh. It changes nothing else.
 

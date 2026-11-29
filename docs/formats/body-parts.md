@@ -197,9 +197,11 @@ max angle, and the IK flags 0x02, 0x04, 0x10, and 0x20 change nothing in play.
 ### Decapitation
 
 A decapitation is not a dismember roll. The `Decapitate` animation event starts it, as kill moves
-send. It needs a head that is still on and a race decapitation item for the actor's sex. The game
-equips that item, marks the head as gone, and throws the head along the push direction at 250
-units a second. The blood effect after it lasts 5 seconds.
+send. It needs a head that is still on and a race decapitation item for the actor's sex, with an
+armature that fits the race and has a model for that sex
+([idle runtime](../engine/idle-runtime.md#playback)). It does not read `BPTD`. The game equips
+that item, marks the head as gone, and throws the head from its parent node toward it at 250 units
+a second. The blood effect after it lasts 5 seconds.
 
 ### Vanilla data
 

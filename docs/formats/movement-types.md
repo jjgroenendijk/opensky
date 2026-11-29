@@ -55,7 +55,8 @@ A race `MTYP` counts only when a `SPED` follows it; a lone `MTYP` is dropped at 
   `NPC_` height), then by SpeedMult (actor value 30) / 100. A SpeedMult of 0 counts as 100.
 - The rotations are not scaled.
 - An over-encumbered actor, whose inventory weight is above its carry weight after the carry
-  weight entry point, runs at its walk speeds.
+  weight entry point, runs at its walk speeds: each run speed takes its walk value, and rotate in
+  place run takes rotate in place walk.
 - Otherwise each run speed is `max(walk, run * f)`, with
   `f = 1 - effect * (min(w, fMoveWeightMax) + fMoveWeightMin) / (fMoveWeightMax - fMoveWeightMin)`.
   `effect` is `fMoveEncumEffect` (0.3) with a weapon drawn, else `fMoveEncumEffectNoWeapon`
@@ -63,24 +64,40 @@ A race `MTYP` counts only when a `SPED` follows it; a lone `MTYP` is dropped at 
   equipment; which weight is not known.
 - An actor can strafe only when all four left and right speeds are above 0.
 
+## Direction
+
+A move in any direction mixes the four directional speeds. Normalise the direction; `x` is its
+side part and `y` its forward part. The side speed is the right speed when `x >= 0`, else the
+left speed. The forward speed is the forward speed when `y >= 0`, else the back speed. Then:
+
+`speed = (|x| * side + |y| * forward) / (|x| + |y|)`
+
+The weights are the absolute parts, not an angle. Example: a move half forward and half right,
+with forward 370 and right 250, gives `(0.707 * 250 + 0.707 * 370) / 1.414 = 310` units per
+second. Walk and run each use their own four speeds.
+
+A second form starts from a wanted velocity of length `L`. Each part is clamped to its
+directional speed, `min(|x| * L, side)` and `min(|y| * L, forward)`, and the result is
+`(side part + forward part) / (|x| + |y|)`.
+
 ## Normalized speed
 
-Paths and the AI ask for a speed `n` on a scale where 1 is walk and 2 is run. With forward walk
-`W` and forward run `R`:
+Paths and the AI ask for a speed `n` on a scale where 1 is walk and 2 is run. With walk `W` and
+run `R` in the direction of travel:
 
-| `n` | Units per second |
-| --- | --- |
-| up to 1 | `n * W` |
-| 1 to 2 | `(2 - n) * W + (n - 1) * R` |
-| above 2 | `(n - 1) * R` |
+| `n` | Units per second | Turn rate |
+| --- | --- | --- |
+| below 1 | `n * W` | `n * rotate walk` |
+| 1 to below 2 | `(2 - n) * W + (n - 1) * R` | the same blend of rotate walk and run |
+| 2 and above | `R` | `(n - 1) * rotate run` |
 
-Example: with `W` 80 and `R` 370, `n = 1.5` is 225 units per second. A normalized turn speed
-uses rotate in place walk and run the same way.
+Example: with `W` 80 and `R` 370, `n = 1.5` is 225 units per second, and `n = 3` is 370. A turn
+rate below 1 degree per second counts as no turn.
 
 ## Acceleration
 
 The race's `DATA` acceleration `A`, deceleration `D`, and angular acceleration `G` are times in
-seconds ([RACE DATA](actors.md#race-data-in-the-game)):
+seconds ([RACE DATA](race-data.md)):
 
 - acceleration = `max(R, speed) / A`, in units per second squared;
 - deceleration = `max(R, speed) / D`;
@@ -99,3 +116,24 @@ units.
 
 The game's per-frame step is not known in detail. The rule above implies
 `speed += min(acceleration * dt, target - speed)`, and the same for the turn rate.
+
+## Graph variables
+
+Each frame the game writes these behaviour graph variables from the actor's movement. It skips
+them while the actor's process marks the graph as driving them.
+
+| Variable | Value | Event when it crosses |
+| --- | --- | --- |
+| `Speed` | The actor's speed divided by its scale | 5 units per second: a start or stop moving event to the AI |
+| `Direction` | The angle of travel against the facing, wrapped to 0 to 2 pi, divided by 2 pi | The band 0.25 to 0.75, and the band above 0 to 0.5 |
+| `TurnDelta` | The turn rate times -57.2958: degrees per second, sign flipped | An absolute value of 1 |
+| `TargetSpeed` | The wanted speed | |
+
+The same pass writes `Pitch`, `Roll`, `PitchDelta`, `iWantBlock`, `bHeadTracking`,
+`weaponSpeedMult`, and `leftWeaponSpeedMult`. Example: an actor moving straight back has
+`Direction` 0.5. When the graph drives by root motion and `bSpeedSynced` is set, the graph's
+`Speed` times the scale becomes the actor's speed, and the speed and direction come from the root
+motion, unless `bIsSynced` is set.
+
+When the movement type changes and the actor's ability to strafe changes with it, the movement
+controller is told.

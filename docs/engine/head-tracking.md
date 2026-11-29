@@ -90,6 +90,37 @@ speeds as degrees per second, because a 60 degree yaw matches what an actor does
 The pitch range is wider than the 30 degrees OpenSky used before; it was not compared with the
 game. The behind angle and the neck share are OpenSky's own.
 
+### Through the behaviour graph
+
+A race with `DATA` flag `0x8000` ([RACE DATA](../formats/race-data.md)) also
+drives the look through its graph. The look target goes to the graph variable `TargetLocation`,
+and graph head tracking is turned on; with no target it is turned off. When the actor's own
+head-track flag is set, the graph bool `LookAtOutOfRange` makes the body turn toward the target.
+The combat head-tracking angle is `LookAtHeadingMaxAngle` times 2. Scene dialogue cannot start
+while `LookAtOutOfRange` is true and the angle to the partner is above
+`fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or above
+`fAIMaxAngleRangeMovingToStartSceneDialogue` (80) while the actor moves. A race without the flag
+runs none of this.
+
+More head-tracking settings and their vanilla values:
+
+| Setting | Vanilla |
+| --- | --- |
+| `iUpdateActorsPerFrame:HeadTracking` | 10 actors per frame |
+| `fAIMaxLargeCreatureHeadTrackDistance` | 12000 units |
+| `fAIMaxHeadTrackDistanceFromPC` | 2000 units |
+| `fUpdateDelaySeconds` | 1 to 1.5 seconds |
+| `fUpdateDelayNewTargetSeconds` | 3 to 8 seconds |
+| `fAIRevertToScriptTracking` | -3 |
+| `fAIStayonScriptHeadtrack` | 20 |
+| `fMinPathLookAtPointDist`, `fMaxPathLookAtPointDist` | 128 and 512 units |
+| `fPathLookAtPointTime` | 2 seconds |
+| `bDisableHeadTracking` | a switch that turns head tracking off |
+
+The look-down limits of a rider are `fMountedMaxLookingDown` (40 degrees) and
+`fFlyingMountedMaxLookingDown` (70); a horse pitches up at most `fHorseMaxUpwardPitch` (25) and a
+dragon `fDragonMaxUpwardPitch` (45).
+
 ### Glances
 
 While an actor looks at a target, it can glance away. Each cycle lasts the reset timer. At the

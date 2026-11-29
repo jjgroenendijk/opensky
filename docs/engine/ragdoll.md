@@ -70,7 +70,9 @@ rewritten every regeneration step. Death is a latch that only a resurrection cle
 in its own `DETH` chunk. A build that does not know the chunk skips it and loads the rest
 ([save chunks](../formats/opensky-save-actor-chunks.md)).
 
-The resting root transform is saved. The pose of each bone is not. 18 bodies is 144 floats per
+The resting root transform is saved. The pose of each bone is not. The game does keep it: it
+captures each body's pose from the live ragdoll in the same form as a placed reference's `XRGD`
+([placed references](../formats/placed-references.md)). 18 bodies is 144 floats per
 corpse, and each would have to survive a save, a load, and a cell rebuild.
 
 A player can see the result: a corpse reloads at the place and facing where it came to rest, but
@@ -158,7 +160,15 @@ Decapitation is the only dismemberment in Skyrim. The head is body part type 1
 (<https://ck.uesp.net/wiki/Skyrim_bodyparts_number>). In the game, a standing power attack can
 decapitate when the attacker has the Savage Strike (one-handed) or Devastating Blow (two-handed)
 perk (<https://en.uesp.net/wiki/Skyrim:One-handed>, <https://en.uesp.net/wiki/Skyrim:Two-handed>).
-OpenSky rolls `iCombatDismemberPartChance` on such a kill, with any blade, axe, or mace. The cut:
+The perk only lets a kill move play, and the kill move's clip raises the `Decapitate` animation
+event. That event is the only place the game cuts a head, so every cut follows the armour rule
+of that event ([idle runtime](idle-runtime.md#playback)). No code reads
+`iCombatDismemberPartChance`.
+
+OpenSky also rolls `iCombatDismemberPartChance` on such a kill, with any blade, axe, or mace,
+because it has few kill moves. The roll cuts only an actor that the `Decapitate` rule would cut.
+The game equips the armour as a worn item and unequips the worn items whose slots it shares.
+The cut:
 
 - The node of the race's `BPTD` head part is kept in the death state. The write rebuilds the
   cell, and the build draws the actor as two pieces. A loaded save shows them the same way.
@@ -190,8 +200,12 @@ The head falls as one sphere body, 10 units in radius and 5 kg, against the stat
 ragdolls use. It starts at the head bone as the body is drawn, ragdoll included, so a head cut
 from a fallen body starts at its neck on the floor. It keeps the pose it was cut in. It flies 120
 units per second away from the blow and 160 units per second up, and turns at 6 radians per
-second about the axis across the blow. The game throws the head at 250 units per second and lets
-it bleed for 5 s; the split of the speed and the turn are OpenSky's choice.
+second about the axis across the blow. The game throws the head at `fDecapInitialSpeed:Combat`
+(250) units per second, from the head's parent node toward the head, with a share of the
+direction from the killer, and lets it bleed for 5 s. It throws nothing when the actor sits or
+sleeps, and nothing when a cut body loads again. The split of the speed and the turn are
+OpenSky's choice. When the game restores the actor, it takes one decapitation armour off and puts
+the head back.
 Once the head body sleeps, its resting place goes into the death state, and a save keeps it
 with the cut node. A cut body that loads with no resting place, such as one saved while the head
 still fell, drops its head from the neck. The head lasts as long as the body.

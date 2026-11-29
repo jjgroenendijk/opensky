@@ -175,7 +175,36 @@ Furniture the new package does not accept makes the actor get up through its exi
 then walk to the new seat. An actor that cannot play the exit, such as one with no 3D, goes
 straight to the exit point. Nothing sends a seat idle again while the actor stays seated: when
 an idle a script played ends, the behaviour graph goes back to the seat loop.
-`ChairFurnitureExit` and `BedFurnitureExit`, raised at the end of an exit, free the furniture.
+The behaviour graph events `idleChairGetUp`, `idleBedGetUp`, and `idleSleepGetUp` free the
+furniture. The data files `meshes\responses\actorresponse.txt` and
+`playercharacterresponse.txt` map them to the engine, matched without case. The player's file
+falls back to the actor's file for every other event. An NPC's chair exit acts only in sit states
+1 to 4; the player's exit sets sit state 0 without a check. `idleChairSitting` enters sit state 3.
+
+At Helgen the player stays in the chopping block through the whole Alduin reaction. The script
+plays `IdleExecutionerAlduinReactionDeath`, and the graph stays in `Executionee_State` of
+`mt_behavior.hkx` with `AOExecutioneeAlduinReaction.hkx` (11.667 s). That clip moves the root
+about 187 units back and 13 to the side between 1.6 s and 4.7 s, with no turn. Its trigger
+`IdleFurnitureExit` at 10.667 s takes the graph to `MT_State`, which raises `IdleChairGetUp` and
+ends the furniture use.
+
+Getting up places nothing. When the sit state goes back to 0, there is no exit point and no ground
+search: the actor stays where the root motion left it, height included. From the next frame its
+character controller moves it with gravity, so it falls onto whatever is below. So the 187 units
+of the Helgen reaction move the player that far in its heading frame, through no collision.
+
+Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a direct change from
+0 to 3 or 7, and also when the controller is built while the actor already sits:
+
+- the body ragdoll becomes keyframed;
+- the body moves to collision layer 33 `BIPED_NO_CC`, in the furniture's collision group;
+- the character controller collides with nothing, or only with a small set of layers when a
+  group applies.
+
+Getting up undoes each: the controller collides again, and the body goes back to layer 8
+`BIPED`, or 33 for a race with `DATA` flag `0x40000`. The furniture marker's reservation is
+released and the actor's furniture data is cleared. A high-process actor goes through the full
+state change; a low-process actor goes through its movement controller.
 
 The execution at Helgen needs this. `MQ101Scene4` gives the prisoner
 `MQ101PrisonerToChoppingBlock` from two actions in a row (phases 37 to 38, then 39 to 41), and
