@@ -1389,7 +1389,8 @@ targets += composition(
     ],
     tests: [
         "OpenSkyAgentControl", "OpenSkyCombatInterface", "OpenSkyConditions",
-        "OpenSkyEngineTesting", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting",
+        "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
+        "OpenSkyFormatsTesting",
         "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyLaunch", "OpenSkyLoading", "OpenSkyMagicInterface",
         "OpenSkyMenus",

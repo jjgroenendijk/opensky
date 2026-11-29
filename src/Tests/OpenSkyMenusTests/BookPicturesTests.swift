@@ -37,5 +37,6 @@ struct BookPicturesTests {
 
     @Test func withoutGameDataThereIsNothingToWaitFor() {
         #expect(BookPictures(loader: { nil }).isReady(["img://a.png"]))
+        #expect(BookPictures(files: { nil }).isReady(["img://a.png"]))
     }
 }

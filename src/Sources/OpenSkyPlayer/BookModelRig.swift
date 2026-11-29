@@ -32,6 +32,21 @@ nonisolated public struct LoadedBookModel: Sendable {
     /// The inventory marker's turn, radians about X, Y, and Z; nil without a marker.
     public let inventoryTurn: SIMD3<Float>?
 
+    public init(
+        model: Model, asset: BehaviorProjectAsset, referencePaths: [String: String] = [:],
+        paperTexture: String? = nil, pageTextUV: (min: SIMD2<Float>, max: SIMD2<Float>)? = nil,
+        isNote: Bool, centre: SIMD3<Float> = .zero, inventoryTurn: SIMD3<Float>? = nil
+    ) {
+        self.model = model
+        self.asset = asset
+        self.referencePaths = referencePaths
+        self.paperTexture = paperTexture
+        self.pageTextUV = pageTextUV
+        self.isNote = isNote
+        self.centre = centre
+        self.inventoryTurn = inventoryTurn
+    }
+
     /// The page shape names, in page target order.
     public static let pageShapes = (1 ... 4).map { "Base Page\($0)" }
 

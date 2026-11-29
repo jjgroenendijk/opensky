@@ -19,7 +19,7 @@ public final class BookPageTargets {
     /// Where the movie stage is drawn, in 0 to 1 of the target: x, y, width, height.
     public let textRect: SIMD4<Float>
 
-    init(
+    public init(
         pages: [any MTLTexture], depthStencil: any MTLTexture, paper: (any MTLTexture)?,
         textRect: SIMD4<Float>
     ) {
