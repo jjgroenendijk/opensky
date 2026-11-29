@@ -99,12 +99,15 @@ final class CrimeOwnershipWorld: CrimeWorld {
 
     /// The game's order: a script-set owner, the reference's own `XOWN`, the owner of the
     /// door at the other end of a teleport link, the encounter zone's owner, then the
-    /// owner of the cell, which a script may have set too.
+    /// owner of the cell, which a script may have set too. An actor takes no place's owner:
+    /// what the player loots from a body is never stolen.
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner? {
         if let scripted = scriptedOwner?(key) {
             return scripted
         }
-        let reference = world.references?.referenceEntry(key: key)?.placedReference
+        let entry = world.references?.referenceEntry(key: key)
+        guard entry?.placedActor == nil else { return nil }
+        let reference = entry?.placedReference
         if let owner = reference.flatMap(ownOwner(of:)) {
             return owner
         }

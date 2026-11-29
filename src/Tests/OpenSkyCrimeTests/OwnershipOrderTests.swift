@@ -80,6 +80,28 @@ struct OwnershipOrderTests {
         #expect(coordinator.crimeOwner(of: references.entries[0].key)?.key == Self.hold)
     }
 
+    /// A body in an owned inn is no one's: looting it is not theft.
+    @Test func anActorInAnOwnedCellHasNoOwner() throws {
+        let world = FakeCrimeSessionWorld()
+        let coordinator = try Self.coordinator(world)
+        let references = FakeCrimeReferences(cell: Self.shop)
+        world.references = references
+        world.cellOwners[Self.shop] = RecordOwnership(owner: FormID(CrimeFixture.Factions.hold))
+        var name = Data()
+        name.appendUInt32(0x701)
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(ESMFixture.record(
+            "ACHR", formID: 0x960,
+            data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", Data(count: 24))
+        )))
+        references.entries = [RuntimeReferenceEntry(
+            key: .plugin(name: CrimeFixture.pluginName, objectID: 0x960),
+            formID: FormID(0x960), isPersistent: true, record: .actor(actor)
+        )]
+        #expect(coordinator.crimeOwner(of: references.entries[0].key) == nil)
+        #expect(!coordinator.ownershipVerdict(on: references.entries[0].key).isTheft)
+        #expect(coordinator.crimeOwner(of: Self.plate)?.key == Self.hold)
+    }
+
     private static func door(_ objectID: UInt32, fields: Data) throws -> RuntimeReferenceEntry {
         var base = Data()
         base.appendUInt32(0x700)
