@@ -49,6 +49,7 @@ nonisolated public struct AgentCommandSpec: Sendable {
 
 nonisolated public enum AgentCommandCatalog {
     public static let all: [AgentCommandSpec] = session + time + input + state + musicRead + debug
+        + console
 
     private static let byName = Dictionary(uniqueKeysWithValues: all.map { ($0.name, $0) })
 
@@ -110,6 +111,19 @@ nonisolated public enum AgentCommandCatalog {
                 value("out", "dir", "An absolute folder for the result."),
                 flag("stop", "Stop the running tour and keep the scenes measured so far.")
             ]
+        )
+    ]
+
+    private static let console: [AgentCommandSpec] = [
+        command(
+            "console.run", "Run one line in the developer console, as if typed there.",
+            positionals: [requiredText("line", "The whole line, quoted, such as 'coc Riverwood'.")]
+        ),
+        command("console.open", "Show the developer console window."),
+        command("console.close", "Hide the developer console window."),
+        command(
+            "state.console", "The console window, its history, and its last output lines.",
+            options: [value("limit", "n", "Output lines to list. Default: 50.")]
         )
     ]
 

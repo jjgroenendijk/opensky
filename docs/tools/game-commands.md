@@ -256,6 +256,18 @@ both games. A reference may also be one outside the loaded cells.
 | `debug decal` | `state actors` `skinDecals` |
 | `debug gamepad` | `state menu` `movie.focus`, `movie.focusLabel`, `movie.pointerTarget` (the clip a click reaches), `movie.pointerTop` (the topmost clip under the cursor), `movie.controllers`, and `movie.platform`; `gamepad.count` and `gamepad.lastUserEvent`, the last gameplay event a gamepad pressed, such as `Jump` |
 
+## Console
+
+The [developer console](game-console.md) runs one line at a time, from its window or from these
+commands. They work with no game running, except a line that needs the game.
+
+| Command | Does |
+| --- | --- |
+| `console run <line>` | Runs `line` as if typed in the console, and replies with `ok` and the printed `lines`. Quote the line: `console run "coc Riverwood"`. The line shows in the window's output and history |
+| `console open` | Shows the console window, also with the "Developer console" setting off |
+| `console close` | Hides the console window |
+| `state console [--limit <n>]` | Whether the window is shown, whether a line runs, the last 20 history lines, and the last `n` output lines (50 by default) with their kind: `input`, `output`, `error`, or `info` |
+
 ## Benchmark
 
 | Command | Does |

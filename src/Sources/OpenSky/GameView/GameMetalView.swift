@@ -69,6 +69,8 @@ final class GameMetalView: MTKView {
     var onCapturedKey: ((UInt32) -> Bool)?
     /// A menu that takes typed text, such as the race menu name; true when it did.
     var onTypedText: ((String) -> Bool)?
+    /// The console key; true when the developer console took it.
+    var onConsoleKey: (() -> Bool)?
 
     /// The path every key press takes, shared with the agent control server.
     var dispatcher: GameInputDispatcher {
@@ -88,6 +90,8 @@ final class GameMetalView: MTKView {
     private enum KeyCode {
         static let escape: UInt16 = 53
         static let textKeysExcluded: Set<UInt16> = [36, 76, 53]
+        /// The control map's `Console` event, scan code 0x29: the key left of 1.
+        static let console = DirectInputKeyCodes.macKeyCode(0x29) ?? 50
     }
 
     private var inMenu: Bool {
@@ -114,6 +118,9 @@ final class GameMetalView: MTKView {
             applyRepeat(event)
             return
         }
+        if event.keyCode == KeyCode.console, onConsoleKey?() == true {
+            return
+        }
         if inMenu, takeMenuKey(event) {
             return
         }
@@ -136,18 +143,6 @@ final class GameMetalView: MTKView {
         if inMenu, bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate {
             dispatcher.apply(.activate, .press)
         }
-    }
-
-    /// Key capture for the Controls page, then typed text for a name field.
-    private func takeMenuKey(_ event: NSEvent) -> Bool {
-        if let code = DirectInputKeyCodes.scanCode(event.keyCode), onCapturedKey?(code) == true {
-            return true
-        }
-        guard
-            !KeyCode.textKeysExcluded.contains(event.keyCode),
-            let text = event.characters, !text.isEmpty
-        else { return false }
-        return onTypedText?(text) == true
     }
 
     override func keyUp(with event: NSEvent) {
@@ -367,6 +362,18 @@ extension GameMetalView {
 }
 
 extension GameMetalView {
+    /// Key capture for the Controls page, then typed text for a name field.
+    private func takeMenuKey(_ event: NSEvent) -> Bool {
+        if let code = DirectInputKeyCodes.scanCode(event.keyCode), onCapturedKey?(code) == true {
+            return true
+        }
+        guard
+            !KeyCode.textKeysExcluded.contains(event.keyCode),
+            let text = event.characters, !text.isEmpty
+        else { return false }
+        return onTypedText?(text) == true
+    }
+
     private func applyRepeat(_ event: NSEvent) {
         if !inMenu, bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate {
             dispatcher.applyRepeat(.activate)

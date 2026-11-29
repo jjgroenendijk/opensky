@@ -81,8 +81,10 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         hiddenRunActivity.map(ProcessInfo.processInfo.endActivity)
     }
 
+    /// A hidden agent run never shows the game window, so hiding the console window there
+    /// must not end the run; `game quit` ends it.
     func applicationShouldTerminateAfterLastWindowClosed(_: NSApplication) -> Bool {
-        true
+        hiddenRunActivity == nil
     }
 
     // MARK: - Launcher

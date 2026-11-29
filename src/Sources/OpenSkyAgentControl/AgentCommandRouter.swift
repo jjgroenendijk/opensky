@@ -41,6 +41,8 @@ public final class AgentCommandRouter {
     public private(set) var eventLog = AgentEventLog()
     /// Set by `quit`; the host quits once the reply is written.
     public private(set) var quitRequested = false
+    /// The developer console; its commands work with no game running.
+    public weak var console: GameConsole?
 
     /// True once per `quit` request, so the app terminates once.
     public func consumeQuitRequest() -> Bool {
@@ -83,6 +85,13 @@ public final class AgentCommandRouter {
         }
         if request.command == "catalog" {
             return .done(.success(AgentCommandList.builtIn.json))
+        }
+        if request.command.hasPrefix("console.") || request.command == "state.console" {
+            do {
+                return try routeConsole(request.command, args: args, now: now)
+            } catch {
+                return .done(.failure(error))
+            }
         }
         guard let world else {
             return .done(.failure(AgentFailure(.notReady, "no game is running in the app")))
