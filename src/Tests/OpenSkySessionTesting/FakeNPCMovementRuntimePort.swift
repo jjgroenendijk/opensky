@@ -11,6 +11,8 @@ nonisolated public final class FakeNPCMovementRuntimePort: NPCMovementRuntimePor
     public var hasRoomResult = false
     public var motionFactsCallCount = 0
     public var motionFactsResult: [ReferenceKey: ReferenceMotionFacts] = [:]
+    public var pathAheadCalls: [ReferenceKey] = []
+    public var pathAheadResult: (speed: Float, points: [SIMD3<Float>])?
     public var swimmingActorsCallCount = 0
     public var swimmingActorsResult: Set<ReferenceKey> = []
     public var movementBandCalls: [ReferenceKey] = []
@@ -28,6 +30,11 @@ nonisolated extension FakeNPCMovementRuntimePort {
     public func motionFacts() -> [ReferenceKey: ReferenceMotionFacts] {
         motionFactsCallCount += 1
         return motionFactsResult
+    }
+
+    public func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])? {
+        pathAheadCalls.append(actor)
+        return pathAheadResult
     }
 
     public func swimmingActors() -> Set<ReferenceKey> {

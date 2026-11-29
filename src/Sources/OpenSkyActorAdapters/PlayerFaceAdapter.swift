@@ -10,6 +10,7 @@ import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRenderCore
+import OpenSkyScriptingInterface
 public import OpenSkyRendering
 public import OpenSkySessionInterface
 import OpenSkyWorld
@@ -24,9 +25,11 @@ public protocol PlayerFaceHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var dialogueMenu: any DialogueMenuPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var menuWorld: any MenuWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var renderer: (any RendererPort)? { get }
+    var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
 }
 
@@ -94,9 +97,25 @@ extension PlayerFaceAdapter {
                 let playback = renderer.scene.actorPlayback(for: formID)
             else { return nil }
             let delta = deltas[formID.rawValue] ?? matrix_identity_float4x4
+            let flags = game.effectsWorld.race(of: actor.key)?.flags ?? []
             return HeadTrackingSubject(
-                key: actor.key, playback: playback, worldFromActor: delta * playback.transform
+                key: actor.key, playback: playback, worldFromActor: delta * playback.transform,
+                tracksPath: flags.contains(.usesGraphHeadTracking)
             )
+        }
+    }
+
+    public func scriptLook(of key: ReferenceKey) -> HeadScriptLook {
+        let scripted = game.scripts.bridge?.scriptedState(of: key)
+        return HeadScriptLook(
+            target: scripted?.form(ScriptedStateName.lookAt),
+            isOff: scripted?.flag(ScriptedStateName.headTracking) == false
+        )
+    }
+
+    public func pathAhead(of key: ReferenceKey) -> HeadPathAhead? {
+        game.streamer.npcMovement.pathAhead(of: key).map {
+            HeadPathAhead(speed: $0.speed, points: $0.points)
         }
     }
 

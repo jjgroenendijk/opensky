@@ -122,17 +122,18 @@ nonisolated public enum SocialEventCore {
             state: &state, canSee: canSee
         )
         if !frame.playerInConversation {
-            commands += hellos(frame, state: &state, canSee: canSee)
+            commands += hellos(frame, settings: settings, state: &state, canSee: canSee)
             commands += conversations(frame, settings: settings, elapsed: elapsed, state: &state)
         }
         commands += progress(frame, settings: settings, state: &state, canSee: canSee)
         return commands
     }
 
-    /// The default look target of each free actor near the player, checked every 1.0 to
-    /// 1.5 s and held 5 s. A walker with flag 0x02 whose new target is an NPC sends `AHEL`.
+    /// The default look target of each free actor near the player, checked and held by
+    /// the look settings. A walker with flag 0x02 whose new target is an NPC sends `AHEL`.
     static func hellos(
-        _ frame: SocialFrame, state: inout SocialState,
+        _ frame: SocialFrame, settings: SocialSettings = .documentedDefaults,
+        state: inout SocialState,
         canSee: (SocialActor, SocialActor) -> Bool
     ) -> [SocialEventCommand] {
         guard let playerFeet = frame.player else { return [] }
@@ -141,14 +142,14 @@ nonisolated public enum SocialEventCore {
         var checks = 0
         for looker in frame.actors where looker.isFree {
             guard
-                checks < SocialLimits.lookChecksPerPass,
+                checks < settings.lookChecksPerPass,
                 simd_distance(looker.feet, playerFeet) <= (looker.isLargeCreature
-                    ? SocialLimits.largeCreatureLookDistance : SocialLimits.lookPlayerDistance)
+                    ? settings.largeCreatureLookDistance : settings.lookPlayerDistance)
             else { continue }
             let last = state.looks[looker.key]
             guard frame.now >= (last?.nextCheck ?? -.infinity) else { continue }
             checks += 1
-            let span = SocialLimits.lookCheckSeconds
+            let span = Double(settings.lookCheckMin) ... Double(settings.lookCheckMax)
             let unit = Double(state.random.next() % 1000) / 1000
             var look = SocialLook(
                 nextCheck: frame.now + span.lowerBound + (span.upperBound - span.lowerBound) * unit,
@@ -161,15 +162,18 @@ nonisolated public enum SocialEventCore {
                 look.target = nil
                 continue
             }
-            guard frame.now >= look.heldUntil else { continue }
+            // A new pick waits until the hold is over, and no candidate keeps the old target.
+            guard frame.now > look.heldUntil else { continue }
             let old = look.target
             let candidates = [player] + frame.actors
+            let reach = looker.isLargeCreature
+                ? settings.largeCreatureLookDistance : settings.lookDistance
             let target = candidates.first {
-                isLookTarget($0, of: looker, old: old) && canSee(looker, $0)
+                isLookTarget($0, of: looker, old: old, reach: reach) && canSee(looker, $0)
             }
-            look.target = target?.key
             guard let target else { continue }
-            look.heldUntil = frame.now + SocialLimits.lookHoldSeconds
+            look.target = target.key
+            look.heldUntil = frame.now + Double(settings.lookHoldSeconds)
             guard target.key != .player else { continue }
             commands.append(.look(looker.key, at: target.key))
             let walks = last.map {
@@ -184,13 +188,12 @@ nonisolated public enum SocialEventCore {
 
     /// The rules of docs/engine/head-tracking.md#the-default-target, without detection.
     static func isLookTarget(
-        _ target: SocialActor, of looker: SocialActor, old: ReferenceKey?
+        _ target: SocialActor, of looker: SocialActor, old: ReferenceKey?,
+        reach: Float = SocialSettings.documentedDefaults.lookDistance
     ) -> Bool {
         guard target.key != looker.key, !target.isDead else { return false }
         let offset = target.feet - looker.feet
         let distance = simd_length(offset)
-        let reach = looker.isLargeCreature
-            ? SocialLimits.largeCreatureLookDistance : SocialLimits.lookDistance
         guard distance <= reach else { return false }
         if target.key != .player, distance < SocialLimits.lookNearDistance {
             return false

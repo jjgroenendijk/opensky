@@ -13,11 +13,17 @@ public struct HeadTrackingSubject {
     public let playback: ActorAnimationPlayback
     /// The drawn transform: the actor's skeleton frame to world space.
     public let worldFromActor: float4x4
+    /// The race has `DATA` flag 0x8000, so the actor looks along its path.
+    public let tracksPath: Bool
 
-    public init(key: ReferenceKey, playback: ActorAnimationPlayback, worldFromActor: float4x4) {
+    public init(
+        key: ReferenceKey, playback: ActorAnimationPlayback, worldFromActor: float4x4,
+        tracksPath: Bool = false
+    ) {
         self.key = key
         self.playback = playback
         self.worldFromActor = worldFromActor
+        self.tracksPath = tracksPath
     }
 }
 
@@ -27,6 +33,20 @@ public protocol HeadTrackingWorld: AnyObject {
     var headTrackingSubjects: [HeadTrackingSubject] { get }
     /// Where `key`'s eyes are in world space, the player included. Nil when not loaded.
     func headPosition(of key: ReferenceKey) -> SIMD3<Float>?
+    /// What a script asked of `key`'s head.
+    func scriptLook(of key: ReferenceKey) -> HeadScriptLook
+    /// The path `key` walks now. Nil when it does not walk.
+    func pathAhead(of key: ReferenceKey) -> HeadPathAhead?
+}
+
+extension HeadTrackingWorld {
+    public func scriptLook(of _: ReferenceKey) -> HeadScriptLook {
+        .none
+    }
+
+    public func pathAhead(of _: ReferenceKey) -> HeadPathAhead? {
+        nil
+    }
 }
 
 public final class HeadTrackingCoordinator {
@@ -61,6 +81,9 @@ public final class HeadTrackingCoordinator {
     /// When each actor last had the player within its notice distance.
     private var lastNoticed: [ReferenceKey: Float] = [:]
     public private(set) var looks: [ReferenceKey: HeadLook] = [:]
+    /// The script look-away timer of each actor that looks at a script target.
+    public private(set) var scriptTimers: [ReferenceKey: Float] = [:]
+    private var scriptTargets: [ReferenceKey: ReferenceKey] = [:]
 
     /// `settings` gives the persisted head tracking switch.
     public init(
@@ -82,9 +105,21 @@ public final class HeadTrackingCoordinator {
         _ target: ReferenceKey?, for actor: ReferenceKey, seconds: Float? = nil,
         dialogue: Bool = false
     ) {
-        targets[actor] = target.map {
-            HeldTarget(target: $0, until: seconds.map { clock + $0 }, isDialogue: dialogue)
+        guard let target else {
+            targets[actor] = targets[actor].flatMap(handedOver)
+            return
         }
+        targets[actor] = HeldTarget(
+            target: target, until: seconds.map { clock + $0 }, isDialogue: dialogue
+        )
+    }
+
+    /// A dialogue target that ends becomes the default target for the hold time.
+    private func handedOver(_ held: HeldTarget) -> HeldTarget? {
+        guard held.isDialogue, settings.holdDefault > 0 else { return nil }
+        return HeldTarget(
+            target: held.target, until: clock + settings.holdDefault, isDialogue: false
+        )
     }
 
     /// A clip's `HeadTrackingOff` holds the head forward, so an attack aims where the body
@@ -99,16 +134,21 @@ public final class HeadTrackingCoordinator {
 
     public func tick(deltaTime: Float) {
         clock += max(deltaTime, 0)
-        targets = targets.filter { $0.value.until.map { $0 > clock } ?? true }
-        guard isEnabled, !settings.isDisabled, let world else { return }
+        for (actor, held) in targets where held.until.map({ $0 <= clock }) ?? false {
+            targets[actor] = handedOver(held)
+        }
+        guard isEnabled, let world else { return }
         var nextLooks: [ReferenceKey: HeadLook] = [:]
-        var nextTargets: [ReferenceKey: ReferenceKey] = [:]
         let player = world.headPosition(of: .player)
         for subject in world.headTrackingSubjects {
-            let target = chosenTarget(of: subject, player: player)
-            let aim = target.flatMap { key in
-                world.headPosition(of: key).flatMap { look(of: subject, toward: $0) }
-            }
+            let script = world.scriptLook(of: subject.key)
+            noteScriptTarget(script.target, of: subject.key)
+            let target = script.isOff ? nil : chosenTarget(
+                of: subject, script: script.target, player: player, deltaTime: deltaTime
+            )
+            let point = target.flatMap(world.headPosition(of:))
+                ?? (script.isOff ? nil : pathPoint(of: subject, in: world))
+            let aim = point.flatMap { look(of: subject, toward: $0) }
             let goal = aim.map { withGlance($0, subject: subject.key) } ?? .forward
             let step = HeadTrackingCore.turn(
                 (looks[subject.key] ?? .forward, turning.contains(subject.key) || aim == nil),
@@ -122,9 +162,10 @@ public final class HeadTrackingCoordinator {
             }
             subject.playback.headLook = step.look
             nextLooks[subject.key] = step.look
-            nextTargets[subject.key] = aim == nil ? nil : target
         }
         looks = nextLooks
+        scriptTimers = scriptTimers.filter { nextLooks[$0.key] != nil }
+        scriptTargets = scriptTargets.filter { nextLooks[$0.key] != nil }
         turning.formIntersection(nextLooks.keys)
         lastNoticed = lastNoticed.filter { clock - $0.value <= settings.holdDefault }
     }
@@ -144,14 +185,54 @@ public final class HeadTrackingCoordinator {
         )
     }
 
-    private func chosenTarget(
-        of subject: HeadTrackingSubject,
-        player: SIMD3<Float>?
-    ) -> ReferenceKey? {
-        guard !heldForward.contains(subject.key) else { return nil }
-        if let held = targets[subject.key] {
-            return held.target
+    /// A script target that `ClearLookAt` removed becomes the default target for the
+    /// hold time, unless another target is already held.
+    private func noteScriptTarget(_ target: ReferenceKey?, of actor: ReferenceKey) {
+        if target == nil, let old = scriptTargets[actor], targets[actor] == nil {
+            targets[actor] = handedOver(HeldTarget(target: old, until: nil, isDialogue: true))
         }
+        scriptTargets[actor] = target
+    }
+
+    private func chosenTarget(
+        of subject: HeadTrackingSubject, script: ReferenceKey?,
+        player: SIMD3<Float>?, deltaTime: Float
+    ) -> ReferenceKey? {
+        guard !heldForward.contains(subject.key), !settings.isDisabled else { return nil }
+        let held = targets[subject.key]
+        let isDialogue = held?.isDialogue == true
+        let choice = HeadLookTargets(
+            dialogue: isDialogue ? held?.target : nil,
+            script: script,
+            fallback: (isDialogue ? nil : held?.target)
+                ?? defaultTarget(of: subject, player: player)
+        )
+        guard choice.dialogue == nil, script != nil else {
+            scriptTimers[subject.key] = nil
+            return choice.chosen(looksAway: false)
+        }
+        let looksAway = HeadTrackingCore.stepScriptTimer(
+            &scriptTimers[subject.key], deltaTime: deltaTime, settings: settings
+        )
+        return choice.chosen(looksAway: looksAway)
+    }
+
+    /// The point on its path a walking actor looks at, raised to its eye height.
+    private func pathPoint(
+        of subject: HeadTrackingSubject, in world: any HeadTrackingWorld
+    ) -> SIMD3<Float>? {
+        guard
+            subject.tracksPath, !heldForward.contains(subject.key),
+            let path = world.pathAhead(of: subject.key),
+            let point = HeadTrackingCore.pathLookPoint(path, settings: settings)
+        else { return nil }
+        let eye = subject.worldFromActor * SIMD4(0, 0, Self.eyeHeight, 1)
+        return point + SIMD3(0, 0, eye.z - subject.worldFromActor.columns.3.z)
+    }
+
+    private func defaultTarget(
+        of subject: HeadTrackingSubject, player: SIMD3<Float>?
+    ) -> ReferenceKey? {
         guard subject.key != .player, let player else { return nil }
         let origin = subject.worldFromActor.columns.3
         let distance = simd_distance(SIMD2(origin.x, origin.y), SIMD2(player.x, player.y))

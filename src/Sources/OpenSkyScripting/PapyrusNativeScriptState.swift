@@ -54,7 +54,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         ScriptedFlag("Actor", "SetNotShowOnStealthMeter", ScriptedStateName.notShowOnStealthMeter),
         ScriptedFlag("Actor", "SetDontMove", "dontMove"),
         ScriptedFlag("Actor", "SetAttackActorOnSight", "attackActorOnSight"),
-        ScriptedFlag("Actor", "SetHeadTracking", "headTracking"),
+        ScriptedFlag("Actor", "SetHeadTracking", ScriptedStateName.headTracking),
         ScriptedFlag("Actor", "SetPlayerResistingArrest", "resistingArrest"),
         ScriptedFlag("Actor", "AllowBleedoutDialogue", "bleedoutDialogue"),
         ScriptedFlag("Actor", "AllowPCDialogue", ScriptedStateName.pcDialogue),
@@ -70,7 +70,8 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
 
     private static let recordFlagNames: Set<String> = [
         ScriptedStateName.ghost, ScriptedStateName.notShowOnStealthMeter,
-        ScriptedStateName.essential, ScriptedStateName.protected, ScriptedStateName.invulnerable
+        ScriptedStateName.essential, ScriptedStateName.protected, ScriptedStateName.invulnerable,
+        ScriptedStateName.headTracking
     ]
 
     /// One `Actor` number a setter stores; the getter reads 0 until it is set.
@@ -106,6 +107,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
                 let isSet = boolean(call, at: 0, default: true)
                 let wasSet = bridge.scriptedState(of: key).flag(flag.name) == true
                 // A flag the record also holds keeps false, so it hides the record's flag.
+                // Head tracking is on until a script turns it off, so its false is kept too.
                 let cleared: Bool? = recordFlagNames.contains(flag.name) ? false : nil
                 bridge.updateScriptedState(of: key) {
                     $0.setFlag(flag.name, isSet ? true : cleared)

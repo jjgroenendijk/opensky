@@ -17,6 +17,15 @@ nonisolated public struct SocialSettings: Equatable, Sendable {
     public var observeCombatChance: Float
     /// Seconds a watcher remembers a fighter it no longer sees fight.
     public var spectatorRememberSeconds: Float
+    /// The default look target: how often an actor checks, how long it holds a target,
+    /// how many actors check in one pass, and the distances (docs/engine/head-tracking.md).
+    public var lookCheckMin: Float = 1
+    public var lookCheckMax: Float = 1.5
+    public var lookHoldSeconds: Float = 5
+    public var lookChecksPerPass = 10
+    public var lookDistance: Float = 400
+    public var lookPlayerDistance: Float = 2000
+    public var largeCreatureLookDistance: Float = 12000
 
     public static let documentedDefaults = SocialSettings(
         radius: 500, interiorRadius: 500, timerMin: 10, timerMax: 30, triggerDistance: 200,
@@ -56,6 +65,16 @@ nonisolated public struct SocialSettings: Equatable, Sendable {
         read("fAISocialchanceForConversation", \.observeCombatChance)
         read("fAISpectatorRememberThreatTimer", \.spectatorRememberSeconds)
         settings.timerMax = max(settings.timerMin, settings.timerMax)
+        read("fUpdateDelaySecondsMin", \.lookCheckMin)
+        read("fUpdateDelaySecondsMax", \.lookCheckMax)
+        settings.lookCheckMax = max(settings.lookCheckMin, settings.lookCheckMax)
+        read("fAIHoldDefaultHeadTrackTimer", \.lookHoldSeconds)
+        read("fAIMaxHeadTrackDistance", \.lookDistance)
+        read("fAIMaxHeadTrackDistanceFromPC", \.lookPlayerDistance)
+        read("fAIMaxLargeCreatureHeadTrackDistance", \.largeCreatureLookDistance)
+        if let count = store.integer("iUpdateActorsPerFrame"), count > 0 {
+            settings.lookChecksPerPass = count
+        }
         return settings
     }
 }
