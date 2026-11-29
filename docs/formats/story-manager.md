@@ -28,7 +28,7 @@ All three types share one layout.
 | `PNAM` | FormID | Parent node |
 | `SNAM` | FormID | Previous sibling, null for the first child |
 | `CITC`, `CTDA` | conditions | When the node may run |
-| `DNAM` | uint32 | Flags: 0x01 random, 0x02 warn if no child quest started; quest nodes add 0x10000, 0x20000, 0x40000 |
+| `DNAM` | uint32 | Flags: 0x01 random, 0x02 warn if no child quest started (no reader found; not confirmed); quest nodes add 0x10000, 0x20000, 0x40000 |
 | `XNAM` | uint32 | Maximum concurrent quests; 0 is no limit |
 | `MNAM` | uint32 | Number of quests to run |
 | `QNAM` | uint32 | Declared quest count |

@@ -53,7 +53,10 @@ Both use the placed-reference layout of [placed references](placed-references.md
 `PHZD` and 44 `PGRE` records; 369 `PHZD` carry an `XESP` enable parent.
 
 The game stores `XSCL` as a whole number of hundredths, rounded: 1.234 becomes 1.23. A hazard
-takes the `HAZD` radius as it is, not times the scale. `XOWN` gives ownership as on any
+takes the `HAZD` radius as it is, not times the scale. A hazard made by a launch, such as
+from a spell or an explosion, takes the radius and lifetime the launch gives instead; the
+lifetime may be unlimited. Without them it falls back to the `HAZD` values. How a placed `PHZD` or
+`PGRE` uses its scale is not known. `XOWN` gives ownership as on any
 reference. Nothing reads the `HAZD` image-space radius at offset 12.
 
 ## Links

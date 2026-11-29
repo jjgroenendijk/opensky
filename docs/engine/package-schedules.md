@@ -248,8 +248,11 @@ schedule picks again and the new tree starts from its root.
 The actor's own tree waits, and a new one starts after the wait:
 
 - while a conversation or an arrest holds the actor,
-- while the actor fights. A package with the Ignore Combat flag keeps the actor out of
-  fights ([combat](combat.md#combat-state-is-derived)), so its tree runs on,
+- while the actor fights. In combat a combat package normally replaces the chosen package. A
+  package with the Ignore Combat flag is kept instead, so its tree runs on. An actor with combat
+  AI keeps its combat state, but its combat behaviour is suspended while the package runs, and
+  restarts as `Combat` or `LowCombat` once a package without the flag runs. A combat override
+  item can set the flag on the running package ([packages](../formats/packages.md)),
 - while the actor is dead, for good,
 - while the actor is a horse that walks its rider's package.
 

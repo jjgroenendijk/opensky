@@ -48,7 +48,13 @@ Header flag 0x80000 is an older allow-dual-wielding switch.
 
 ## What the values change
 
-Most values pick a point between two game settings. In this section,
+Most values pick a point between two settings. Almost all of these settings are values built
+into the program, not `GMST` records in `Skyrim.esm`: the fallback, circle, strafe, and flanking
+limits, `fCombatAttackChanceMin` and `...Max`, the bash chances, `fCombatHitConeAngle`, and
+others. Of the advance and bash settings, `Skyrim.esm` holds only `fCombatBashReach` (141; the
+program's default is 128), `fCombatAdvanceInnerRadiusMax` (256), and the outer advance radius
+Min, Mid, and Max (128, 256, 512). It also holds `fCombatBlockChanceWeaponMult` at 0.25, the same
+as the default. In this section,
 `lerp(v, Min, Max) = Min + (Max - Min) * v`. Example: a circle multiplier of 0.2 gives a circle
 chance of `lerp(0.2, 0, 0.75) = 0.15`.
 

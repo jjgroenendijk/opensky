@@ -138,20 +138,22 @@ skipped. The cubes draw only while shadows are on.
 
 - Faces run +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up. A face looks along its axis.
   Its right vector is `cross(forward, up)`. The near plane is 8 units from the light, and
-  the far plane is the light's radius.
+  the far plane is the light's radius. The 8 units are OpenSky's: the game passes the base
+  `LIGH` near-clip value into the shadow light, beside the depth bias.
 - Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
   terrain. They go through the auxiliary rings, culled by each face's frustum.
 - The scene shader takes the face whose axis is the largest part of the offset from the
   light, and compares one bilinear depth sample. The receiver first moves 2 units along its
   normal against acne. The factor scales only that light's term, on meshes and terrain.
 
-All three shadow types draw as a full cube: a spotlight's cone and a hemisphere's half are
-not cut. The game cuts them: a spotlight's view uses its field of view plus the reference's
-`XLIG` FOV offset, and a hemisphere uses pi. The game also passes the `XLIG` shadow depth
-bias (default 1.0) into the light; OpenSky multiplies the 2-unit receiver offset by it
-([placed references](../formats/placed-references.md#how-the-game-uses-the-reference-extras)). The launcher's
-graphics page holds the "Shadows from lights" switch, and `openskycli game debug shadows`
-reads how many lights drew a cube in `shadowLights`.
+All three shadow types draw as a full cube: a spotlight's cone and a hemisphere's half are not cut.
+The game cuts them: a spotlight's view uses its field of view plus the reference's `XLIG` FOV
+offset, `(FOV + offset) * pi / 180`, a hemisphere uses pi, and an omni light 2 pi. The game also
+passes the `XLIG` shadow depth bias (default 1.0) into the light; OpenSky multiplies the 2-unit
+receiver offset by it ([placed
+references](../formats/placed-references.md#how-the-game-uses-the-reference-extras)). The launcher's
+graphics page holds the "Shadows from lights" switch, and `openskycli game debug shadows` reads how
+many lights drew a cube in `shadowLights`.
 
 ## Choosing the quality
 
