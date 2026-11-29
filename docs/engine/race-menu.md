@@ -104,9 +104,6 @@ A change of race, sex, or preset repeats the three steps and reloads the player'
 preset brings its own tint layers. The face tint uses at most 16 layers, and only layers with a
 strength above 0.
 
-[WARNING] OpenSky does not apply the look when the menu opens. Only a change in the menu does, so
-the head first shows grey.
-
 ## Limited mode
 
 `Game.ShowLimitedRaceMenu` hides the name and sex rows, and the race row disappears once

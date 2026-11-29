@@ -271,7 +271,10 @@ struct ActorTemplateResolverTests {
         override.skinTone = override.skinToneLayerColour(masks: [lip, skin])
         #expect(override.skinTone == SIMD3(1, 0.2, 0))
         #expect(base.applying(override).skinTone == SIMD3(1, 0.2, 0))
-        #expect(override.skinToneLayerColour(masks: [lip]) == nil)
+        // A race with no skin tone mask gives grey 128; a face without the layer keeps QNAM.
+        #expect(override.skinToneLayerColour(masks: [lip]) == SIMD3(repeating: 128) / 255)
+        override.tints.removeLast()
+        #expect(override.skinToneLayerColour(masks: [lip, skin]) == nil)
     }
 
     @Test func useInventoryPullsOutfitFromTemplateOnly() throws {

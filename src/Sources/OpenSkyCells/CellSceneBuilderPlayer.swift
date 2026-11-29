@@ -123,8 +123,10 @@ nonisolated extension CellSceneBuilder.CellPlayerRigBuilder {
     }
 
     /// The face takes the race's default skin tone when it has no layer of its own,
-    /// and the body takes the colour of that layer.
+    /// and the body takes the colour of that layer. Before the race menu the tint list
+    /// is empty, and the skin keeps the `Player` record's `QNAM`.
     func withSkinTone(_ override: PlayerAppearanceOverride) -> PlayerAppearanceOverride {
+        guard !override.tints.isEmpty else { return override }
         var override = override
         let masks = owner.actorBuilder.chargen.raceTintMasks(override)
         let resolver = owner.actorVisualResolver
