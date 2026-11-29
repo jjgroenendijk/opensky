@@ -48,6 +48,10 @@ nonisolated public enum DragonFlightGraphNames {
     public static let tweenPosition = "TweenPosition"
     /// Bound to `BSTweenerModifier.targetRotation`, a world rotation.
     public static let tweenRotation = "TweenRotation"
+    /// The heading still to turn when the fly stop runs, as a share of a full turn.
+    public static let tweenEntryDirection = "TweenEntryDirection"
+    /// The flat speed of the landing clip the landing path was built for.
+    public static let tweenSpeed = "TweenSpeed"
     public static let isOnGround = "IsOnGround"
 
     /// The rider's graph: how far the mount's climb tilts the rider's aim, radians.
@@ -56,7 +60,7 @@ nonisolated public enum DragonFlightGraphNames {
     /// Every variable flight writes, the rider's included.
     public static let variables = [
         targetSpeed, pitchDelta, moveDirectionZ, distanceToGoal, tweenPosition, tweenRotation,
-        isOnGround, riderPitchOffset
+        tweenEntryDirection, tweenSpeed, isOnGround, riderPitchOffset
     ]
 
     /// `DistToGoal` with no landing point: farther than any test in the graph.
@@ -87,14 +91,19 @@ nonisolated public enum DragonFlightGraphNames {
     public static func inputs(
         _ state: DragonFlightState, settings: DragonFlightSettings
     ) -> [(name: String, value: BehaviorVariableValue)] {
-        let goal = state.landingPoint ?? state.feet
-        let distance = state.landingPoint.map { simd_distance($0, state.feet) } ?? noGoalDistance
+        // The tween target is the landing point once the fly stop ran; before that it
+        // is the dragon itself, so the tweener moves nothing.
+        let lands = state.isApproaching
+        let goal = lands ? state.landingPoint ?? state.feet : state.feet
+        let goalYaw = lands ? state.landingYaw ?? state.yaw : state.yaw
+        let distance = state.path?.remaining
+            ?? state.landingPoint.map { simd_distance($0, state.feet) } ?? noGoalDistance
         let target: Float = switch state.phase {
         case .grounded, .hovering, .perched: 0
         case .takingOff, .cruising: settings.cruiseSpeed
         case .landing: settings.landingSpeed
         }
-        let heading = Float.pi / 2 - state.yaw
+        let heading = Float.pi / 2 - goalYaw
         let rotation = ActorGraphCore.worldRotation(placementRotationZ: heading)
         return [
             (targetSpeed, .real(target)),
@@ -103,6 +112,8 @@ nonisolated public enum DragonFlightGraphNames {
             (distanceToGoal, .real(distance)),
             (tweenPosition, .quad(SIMD4(goal, 0))),
             (tweenRotation, .quad(rotation.vector)),
+            (tweenEntryDirection, .real(state.tweenEntryDirection)),
+            (tweenSpeed, .real(state.landingPoint == nil ? 0 : state.landingClip?.flatSpeed ?? 0)),
             (isOnGround, .bool(state.phase == .grounded || state.phase == .perched))
         ]
     }

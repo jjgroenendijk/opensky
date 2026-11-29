@@ -8,6 +8,7 @@ import OpenSkyAIPackages
 public import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
+import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPlayer
@@ -103,10 +104,18 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
         }
     }
 
-    public func landingEvent(for actor: ReferenceKey, perch: ReferenceKey?) -> String? {
-        game.idleWorld.idles.actionEvent(
+    public func landingClip(for actor: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip? {
+        let clip = game.idleWorld.idles.actionClip(
             DragonFlightGraphNames.landingAction, for: actor, target: perch
         )
+        return clip.map { clip in
+            let scale = game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
+            return DragonLandingClip(
+                event: clip.event,
+                travel: (clip.motion.map { $0.offset(at: $0.duration) } ?? .zero) * scale,
+                seconds: clip.motion?.duration ?? 0
+            )
+        }
     }
 
     public func holdForFlight(_ actor: ReferenceKey) -> (feet: SIMD3<Float>, yaw: Float)? {
