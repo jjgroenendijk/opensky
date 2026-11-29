@@ -34,7 +34,8 @@ nonisolated public struct DragonFlightPath: Equatable, Sendable {
             let point = Self.point(
                 on: controlPoints, at: Float(index) / Float(Self.sampleCount)
             )
-            lengths.append((lengths.last ?? 0) + (samples.last.map { simd_distance($0, point) } ?? 0))
+            lengths
+                .append((lengths.last ?? 0) + (samples.last.map { simd_distance($0, point) } ?? 0))
             samples.append(point)
         }
         self.samples = samples

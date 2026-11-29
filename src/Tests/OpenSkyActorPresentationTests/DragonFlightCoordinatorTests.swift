@@ -29,8 +29,11 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
         perches
     }
 
+    /// How the landing clip moves the root: z up.
+    var clipTravel = SIMD3<Float>.zero
+
     func landingClip(for _: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip? {
-        treeEvents[perch].map { DragonLandingClip(event: $0) }
+        treeEvents[perch].map { DragonLandingClip(event: $0, travel: clipTravel, seconds: 2) }
     }
 
     var reachedPackageTargets: [ReferenceKey] = []
@@ -139,12 +142,16 @@ struct DragonFlightCoordinatorTests {
 
     @Test func clipEventsPlayDustAndTouchDown() {
         let (flight, world) = setUp()
+        // The landing clip comes down 2,000 units, so the landing path ends that high.
+        world.clipTravel = SIMD3(0, 0, -2000)
         #expect(flight.handle("FlightLandingEffect", from: Self.dragon))
         #expect(!flight.handle("WingFlapLeft", from: Self.dragon))
         flight.order(.takeOff, for: Self.dragon)
         tick(flight, seconds: 8)
         flight.order(.land, for: Self.dragon)
-        flight.tick(deltaTime: 1.0 / 30)
+        for _ in 0 ..< 1200 where flight.phase(of: Self.dragon) != .landing {
+            flight.tick(deltaTime: 1.0 / 30)
+        }
         #expect(flight.phase(of: Self.dragon) == .landing)
         flight.handle("flightlandingeffect", from: Self.dragon)
         #expect(world.dust.count == 1 && world.dust.first?.z == 0)
