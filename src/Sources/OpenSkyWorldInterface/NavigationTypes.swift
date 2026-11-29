@@ -115,6 +115,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public let largeActor: Bool
     /// False for a race with `DATA` flag `0x100000`: the path takes no door.
     public var opensDoors = true
+    /// True for a race with `DATA` flag `0x80000000`: preferred triangles cost more.
+    public var avoidsPreferred = false
 
     public init(
         start: SIMD3<Float>,

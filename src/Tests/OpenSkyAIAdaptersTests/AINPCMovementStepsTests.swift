@@ -23,6 +23,7 @@ struct AINPCMovementStepsTests {
         var npcHeightScale: ((ReferenceKey) -> Float)?
         var npcIsImmobile: ((ReferenceKey) -> Bool)?
         var npcNeverOpensDoors: ((ReferenceKey) -> Bool)?
+        var npcAvoidsRoads: ((ReferenceKey) -> Bool)?
         var npcAngularTolerance: ((ReferenceKey) -> Float?)?
         var rebuilt: [CellSceneLocation] = []
         var cellStreamer: Hooks {
@@ -65,6 +66,7 @@ struct AINPCMovementStepsTests {
         #expect(hooks.npcStandingActors != nil)
         #expect(hooks.npcIsImmobile?(Self.actor) == false)
         #expect(hooks.npcNeverOpensDoors?(Self.actor) == false)
+        #expect(hooks.npcAvoidsRoads?(Self.actor) == false)
         #expect(hooks.rebuilt.isEmpty)
     }
 }

@@ -121,6 +121,8 @@ nonisolated public struct Race: Sendable {
         public static let allowsPlayerDialogue = Flags(rawValue: 0x0020_0000)
         /// The actor never opens a door, and its paths take none.
         public static let neverOpensDoors = Flags(rawValue: 0x0010_0000)
+        /// The actor's paths avoid roads.
+        public static let avoidsRoads = Flags(rawValue: 0x8000_0000)
         /// A sneaking player may pickpocket the actor (docs/engine/pickpocket.md).
         public static let allowsPickpocket = Flags(rawValue: 0x0080_0000)
         /// Health regenerates at the full rate in combat: trolls and the werewolf.

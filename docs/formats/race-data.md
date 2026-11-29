@@ -130,5 +130,9 @@ mount checks use; their exact effects are not known.
   goal stays one radius above the ground ([dragon flight](../engine/dragon-flight.md#the-flight-path)).
 - Shield and body biped objects: the armour skill roll leaves out the armour in the race's
   shield slot and counts the armour in its body slot twice. A race with -1 has no such slot.
+- `0x80000000`: the actor's path requests avoid roads, with the two cost factors above
+  ([navigation](../engine/navigation.md#search)).
+- `0x8000`: a walking actor with no look target looks along its path
+  ([head tracking](../engine/head-tracking.md#the-path-point)).
 - `0x40000`: `openskycli game state furniture <ref>` reports layer 33 for a standing actor of
   such a race ([furniture](../engine/furniture.md#sitting-down-and-standing-up)).
