@@ -24,6 +24,11 @@ struct PapyrusNativeConditionTwinTests {
             call.referenceKey().map { _ in 0 }
         })
         registry.register(ConditionFunction(
+            index: 597, name: "GetEquippedItemType", parameter1: .integer
+        ) { call in
+            .success(call.parameter1?.rawValue == 1 ? 7 : 9)
+        })
+        registry.register(ConditionFunction(
             index: 682, name: "WornHasKeyword", parameter1: .formID
         ) { call in
             .success(ConditionFunctions.parameterKey(call, call.parameter1) == door ? 1 : 0)
@@ -59,6 +64,14 @@ struct PapyrusNativeConditionTwinTests {
             == .returned(.integer(3)))
         #expect(Self.call(fixture, "GetFlyingState", returnType: .integer)
             == .returned(.integer(0)))
+    }
+
+    @Test func theHandReachesTheEquippedItemCondition() throws {
+        let fixture = try Self.fixture()
+        #expect(Self.call(fixture, "GetEquippedItemType", [.integer(1)], returnType: .integer)
+            == .returned(.integer(7)))
+        #expect(Self.call(fixture, "GetEquippedItemType", [.integer(0)], returnType: .integer)
+            == .returned(.integer(9)))
     }
 
     @Test func anObjectArgumentReachesTheConditionAsItsForm() throws {

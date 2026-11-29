@@ -65,6 +65,48 @@ struct PapyrusNativeWorldReadTests {
         #expect(commonParent(fixture, Self.townID, Self.caveID) == .returned(.boolean(false)))
     }
 
+    @Test func aCellIsAttachedWhileALoadedReferenceSitsInIt() throws {
+        let fixture = try Fixture.make()
+        fixture.session.bridge.formIDResolver = PapyrusWorldFixture.resolver
+        let attached = { () -> PapyrusNativeResult in
+            fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+                "Cell", "IsAttached", receiver: fixture.handle(Self.cellID), returnType: .boolean
+            ))
+        }
+        fixture.session.bridge.natives.session.conditionData = {
+            ConditionDataResolution(cells: [
+                fixture.key: ReferenceCell(cell: FormID(Self.cellID), worldspace: nil)
+            ])
+        }
+        #expect(attached() == .returned(.boolean(true)))
+        fixture.session.bridge.natives.session.conditionData = { .empty }
+        #expect(attached() == .returned(.boolean(false)))
+    }
+
+    /// The native passes the reference and the difficulty on, and 4 without one.
+    @Test func theEncounterLevelComesFromTheSession() throws {
+        let fixture = try Fixture.make()
+        var asked: [Int32] = []
+        fixture.session.bridge.natives.session.encounterLevel = { key, difficulty in
+            asked.append(difficulty)
+            return key == fixture.key ? 12 : nil
+        }
+        #expect(fixture.call(
+            "CalculateEncounterLevel",
+            arguments: [.integer(0)],
+            returnType: .integer
+        )
+            == .returned(.integer(12)))
+        #expect(fixture.call("CalculateEncounterLevel", returnType: .integer)
+            == .returned(.integer(12)))
+        #expect(asked == [0, 4])
+        fixture.session.bridge.natives.session.encounterLevel = nil
+        guard case .failed = fixture.call("CalculateEncounterLevel", returnType: .integer) else {
+            Issue.record("CalculateEncounterLevel without leveled lists should fail")
+            return
+        }
+    }
+
     @Test func aCellIsAnInteriorWithoutAWorldspace() throws {
         let fixture = try Fixture.make()
         fixture.session.bridge.formIDResolver = PapyrusWorldFixture.resolver

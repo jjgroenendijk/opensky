@@ -86,15 +86,15 @@ struct DialogueSharedAndResetTests {
         #expect(later.info.rawValue == Self.resetInfo)
     }
 
-    /// The wait belongs to the speaker who said the line; another may say it at once.
-    @Test func anotherSpeakerDoesNotWait() throws {
+    /// The wait belongs to the line, so another speaker waits too.
+    @Test func anotherSpeakerWaitsToo() throws {
         let store = WorldStateStore()
         let dialogue = try resetStore()
         try runtime(store: store, dialogue: dialogue, hour: 8)
             .choose(FormID(Self.resetInfo), speaker: DialogueRuntimeFixture.speakerKey)
         let other = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.targetFormID)
         let offer = try winner(runtime(store: store, dialogue: dialogue, hour: 9), speaker: other)
-        #expect(offer?.info.rawValue == Self.resetInfo)
+        #expect(offer?.info.rawValue == Self.fallbackInfo)
     }
 
     /// With no clock nothing can be measured, so the line is not held back.
@@ -110,9 +110,9 @@ struct DialogueSharedAndResetTests {
     @Test func aLineWithNoResetTimeRepeatsAtOnce() {
         let speaker = DialogueRuntimeFixture.speakerKey
         let state = DialogueRuntimeState().said(by: speaker, onDay: 3)
-        #expect(state.hasReset(resetHours: 0, speaker: speaker, onDay: 3))
-        #expect(!state.hasReset(resetHours: 1, speaker: speaker, onDay: 3))
-        #expect(state.hasReset(resetHours: 24, speaker: speaker, onDay: 4))
+        #expect(state.hasReset(resetHours: 0, onDay: 3))
+        #expect(!state.hasReset(resetHours: 1, onDay: 3))
+        #expect(state.hasReset(resetHours: 24, onDay: 4))
     }
 
     // MARK: - Shared responses

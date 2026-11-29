@@ -1,5 +1,5 @@
-// Traced stubs for the trap census natives the engine cannot run yet: detection and
-// controller shakes. Each answers the type's empty value and counts as
+// Traced stubs for the trap census natives the engine cannot run yet: the actor
+// cause, a cast interrupt, and controller shakes. Each answers the type's empty value and counts as
 // `.stubbed`.
 
 import Foundation
@@ -21,12 +21,8 @@ extension PapyrusNativeFunctions.TrapStubsNatives {
 
     private static let trapStubs: [TrapStub] = [
         TrapStub("ObjectReference", "SetActorCause", .none),
-        TrapStub("ObjectReference", "CalculateEncounterLevel", .integer(1)),
         TrapStub("ObjectReference", "InterruptCast", .none),
-        TrapStub("ObjectReference", "Say", .none),
-        TrapStub("Game", "ShakeController", .none),
-        TrapStub("Actor", "GetEquippedItemType", .integer(0)),
-        TrapStub("Cell", "IsAttached", .boolean(true))
+        TrapStub("Game", "ShakeController", .none)
     ]
 
     static func installTrapStubs(into registry: inout PapyrusNativeRegistry) {

@@ -62,10 +62,14 @@ extension PapyrusNativeFunctions.ActorStateNatives {
         scriptState("Actor", "IsCommandedActor", into: &registry) { _, bridge, key in
             .returned(.boolean(bridge.natives.magic.isCommandedActor?(key) ?? false))
         }
-        // `AddAchievement(int)`: OpenSky reports to no platform, so it is a stub.
+        // `AddAchievement(int)` writes the game's log line. OpenSky reports to no platform.
         registry.register(PapyrusNativeFunction(
             scriptName: "Game", functionName: "AddAchievement"
-        ) { _, _ in .deviated(.none, .stubbed) })
+        ) { call, context in
+            let id = integer(call, at: 0) ?? 0
+            context.log.append("*Achievement \(id) awarded - a winnar is you!*")
+            return .returned(.none)
+        })
     }
 }
 

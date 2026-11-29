@@ -30,7 +30,10 @@ extension DialogueRuntime {
             : info.resetHours > 0 ? currentDay : nil
         // A refusal is not marked as said, so it stays on offer.
         if !info.flags.contains(.infoRefusal) {
-            store.set(saidState(of: id).said(by: speaker, onDay: day), for: key)
+            let inRound = info.flags.contains(.random)
+                && dialogue.topic(ofInfo: id)?.doAllBeforeRepeating == true
+            let state = saidState(of: id).said(by: speaker, onDay: day)
+            store.set(inRound ? state.usedInRound(true) : state, for: key)
             noteBranch(ofSaid: id, speaker: speaker)
         }
 

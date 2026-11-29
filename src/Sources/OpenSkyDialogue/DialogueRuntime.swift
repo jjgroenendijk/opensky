@@ -149,19 +149,6 @@ public struct DialogueRuntime: DialogueAccess {
         ).offers.first
     }
 
-    /// Selection over the topics of one `SNAM` subtype, such as `TRES` trespass lines.
-    public func topics(subtype: FourCC, speaker: ReferenceKey) -> DialogueSelection {
-        selectTopics(dialogue.sortedTopics(subtype: subtype), speaker: speaker)
-    }
-
-    /// Selection restricted to the topics `ids` names, which is what a chosen
-    /// response's TCLT links produce.
-    public func topics(linked ids: [FormID], speaker: ReferenceKey) -> DialogueSelection {
-        selectTopics(ids.compactMap { dialogue.topic($0) }, speaker: speaker)
-    }
-
-    // MARK: - Private
-
     /// One pass over `topics`, ordered and traced. Every topic is evaluated, even after
     /// winners, so the tally can explain why an expected line did not appear.
     func selectTopics(_ topics: [DialogueTopic], speaker: ReferenceKey) -> DialogueSelection {
@@ -190,10 +177,10 @@ public struct DialogueRuntime: DialogueAccess {
         }
     }
 
-    /// Walks one topic's responses in file order. A passing Random response goes on a
-    /// stack, which the next passing response that is not Random, or is Random End,
-    /// closes; one stacked response is then picked
-    /// (<https://ck.uesp.net/wiki/Topic_Info>). Later entries are `.notReached`.
+    /// Walks one topic's responses in file order. The first passing response that is
+    /// not Random wins when no Random one passed before it; otherwise it only ends the
+    /// run. Passing Random responses are collected up to a Random End, and one is
+    /// picked. Later entries are `.notReached`. See docs/engine/dialogue.md.
     private func consider(
         topic: DialogueTopic,
         speaker: ReferenceKey,
@@ -237,8 +224,18 @@ public struct DialogueRuntime: DialogueAccess {
             let trace = evaluate(info: info, topic: topic, speaker: speaker, evaluator: &evaluator)
             traces.append(trace)
             guard trace.isWinner else { continue }
-            stack.append(traces.count - 1)
-            isClosed = !info.flags.contains(.random) || info.flags.contains(.randomEnd)
+            let isRandom = info.flags.contains(.random)
+            isClosed = !isRandom || info.flags.contains(.randomEnd)
+            if isRandom || stack.isEmpty {
+                stack.append(traces.count - 1)
+            } else {
+                traces[traces.count - 1] = DialogueInfoTrace(
+                    info: info.formID, outcome: trace.outcome, rejection: .notReached
+                )
+            }
+        }
+        if topic.doAllBeforeRepeating {
+            stack = unusedInRound(stack, in: &traces)
         }
         let winner = pick(from: stack, in: &traces)
         return DialogueTopicOffer(
@@ -246,6 +243,29 @@ public struct DialogueRuntime: DialogueAccess {
             info: winner ?? infos.first?.formID ?? FormID(0),
             considered: traces
         )
+    }
+
+    /// "Do all before repeating": Random responses said in this round are set aside.
+    /// When none is left, the round starts again with all of them.
+    private func unusedInRound(_ stack: [Int], in traces: inout [DialogueInfoTrace]) -> [Int] {
+        let used = stack.filter { saidState(of: traces[$0].info).usedInRound }
+        guard !used.isEmpty else { return stack }
+        guard used.count < stack.count else {
+            for index in stack {
+                let info = traces[index].info
+                if let key = dialogue.key(forInfo: info) {
+                    store.set(saidState(of: info).usedInRound(false), for: key)
+                }
+            }
+            return stack
+        }
+        for index in used {
+            let trace = traces[index]
+            traces[index] = DialogueInfoTrace(
+                info: trace.info, outcome: trace.outcome, rejection: .lostRandomPick
+            )
+        }
+        return stack.filter { !used.contains($0) }
     }
 
     /// Keeps one stacked response as the winner and marks the others `.lostRandomPick`.
@@ -270,10 +290,10 @@ public struct DialogueRuntime: DialogueAccess {
         evaluator: inout ConditionEvaluator
     ) -> DialogueInfoTrace {
         let said = saidState(of: info.formID)
-        if info.flags.contains(.sayOnce), said.hasBeenSaid(by: speaker) {
+        if info.flags.contains(.sayOnce), said.hasBeenSaid {
             return DialogueInfoTrace(info: info.formID, outcome: nil, rejection: .alreadySaid)
         }
-        if !said.hasReset(resetHours: info.resetHours, speaker: speaker, onDay: currentDay) {
+        if !said.hasReset(resetHours: info.resetHours, onDay: currentDay) {
             return DialogueInfoTrace(info: info.formID, outcome: nil, rejection: .waitingForReset)
         }
         if let forced = info.speaker, !speaks(speaker, as: forced) {
@@ -316,6 +336,34 @@ public struct DialogueRuntime: DialogueAccess {
         evaluator.context.formIDTranslation = questStates.translation(of: id)
         return evaluator.evaluate(conditions)
     }
+}
+
+/// The clock and reference reads a dialogue choice makes on its condition context.
+enum DialogueContextReads {
+    static func currentDay(in context: ConditionContext) -> Double? {
+        context.globals.floatValue(editorID: GameClock.TimeGlobal.gameDaysPassed.editorID)
+            .map(Double.init)
+    }
+
+    static func speaks(
+        _ speaker: ReferenceKey, as forced: FormID, in context: ConditionContext
+    ) -> Bool {
+        guard let entry = context.references[speaker] else { return true }
+        return ConditionFunctions.baseForm(of: entry) == forced
+    }
+}
+
+extension DialogueRuntime {
+    /// Selection over the topics of one `SNAM` subtype, such as `TRES` trespass lines.
+    public func topics(subtype: FourCC, speaker: ReferenceKey) -> DialogueSelection {
+        selectTopics(dialogue.sortedTopics(subtype: subtype), speaker: speaker)
+    }
+
+    /// Selection restricted to the topics `ids` names, which is what a chosen
+    /// response's TCLT links produce.
+    public func topics(linked ids: [FormID], speaker: ReferenceKey) -> DialogueSelection {
+        selectTopics(ids.compactMap { dialogue.topic($0) }, speaker: speaker)
+    }
 
     /// `GameDaysPassed`, or nil in a context with no clock.
     var currentDay: Double? {
@@ -333,20 +381,5 @@ public struct DialogueRuntime: DialogueAccess {
     /// speaker with no indexed record passes, so it is not silenced for no reason.
     private func speaks(_ speaker: ReferenceKey, as forced: FormID) -> Bool {
         DialogueContextReads.speaks(speaker, as: forced, in: context)
-    }
-}
-
-/// The clock and reference reads a dialogue choice makes on its condition context.
-enum DialogueContextReads {
-    static func currentDay(in context: ConditionContext) -> Double? {
-        context.globals.floatValue(editorID: GameClock.TimeGlobal.gameDaysPassed.editorID)
-            .map(Double.init)
-    }
-
-    static func speaks(
-        _ speaker: ReferenceKey, as forced: FormID, in context: ConditionContext
-    ) -> Bool {
-        guard let entry = context.references[speaker] else { return true }
-        return ConditionFunctions.baseForm(of: entry) == forced
     }
 }

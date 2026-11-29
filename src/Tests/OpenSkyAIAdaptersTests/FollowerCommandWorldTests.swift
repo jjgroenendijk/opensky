@@ -26,7 +26,7 @@ struct FollowerCommandWorldTests {
         adapter.favorStateChanged(Self.follower, isDoingFavor: true)
         adapter.favorStateChanged(Self.follower, isDoingFavor: false)
         #expect(host.fakeDialogue.favorLineCalls.map(\.subtype) == ["SHOW", "FEXT"])
-        #expect(host.fakeStoryWorld.sayCalls.map(\.id) == [FormID(0x70), FormID(0x70)])
+        #expect(host.fakeStoryWorld.sayIdSpeakerCalls.map(\.id) == [FormID(0x70), FormID(0x70)])
         #expect(host.fakeFollowerCommands.favorStartedCalls == [Self.follower])
         #expect(host.fakeFollowerCommands.favorEndedCalls == [Self.follower])
     }
@@ -35,7 +35,7 @@ struct FollowerCommandWorldTests {
         adapter.endFavor(Self.follower, announces: false)
         adapter.endFavor(Self.follower, announces: true)
         #expect(host.fakeDialogue.favorLineCalls.map(\.subtype) == ["FEXT"])
-        #expect(host.fakeStoryWorld.sayCalls.isEmpty)
+        #expect(host.fakeStoryWorld.sayIdSpeakerCalls.isEmpty)
     }
 
     @Test func holdingTheUseKeyEntersCommandMode() {

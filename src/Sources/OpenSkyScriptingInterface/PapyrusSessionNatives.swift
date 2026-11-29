@@ -22,6 +22,8 @@ public struct PapyrusSessionNatives {
     public var packageTemplate: ((FormID) -> FormID?)?
     /// Changes a cell's fog; false when the cell is not the loaded interior.
     public var cellFog: ((FormID, PapyrusFogChange) -> Bool)?
+    /// The encounter level of a reference's place at a difficulty of 0 to 3.
+    public var encounterLevel: ((ReferenceKey, Int32) -> Int32?)?
     /// Kilograms of a body Havok moves, or nil when none does.
     public var havokMass: ((ReferenceKey) -> Float?)?
     /// Hands the drawn pose of every moving reference to the renderer, after each change.

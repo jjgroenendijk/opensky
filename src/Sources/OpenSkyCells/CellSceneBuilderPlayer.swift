@@ -30,7 +30,8 @@ nonisolated extension CellSceneBuilder.CellPlayerRigBuilder {
                             .bindings
                     } ?? [:],
                     capeArmor: request.firstPerson
-                        ? nil : owner.actorVisualResolver?.verletCapeArmor
+                        ? nil : owner.actorVisualResolver?.verletCapeArmor,
+                    capeNode: owner.actorVisualResolver?.verletCapeNode
                 )
             }
     }

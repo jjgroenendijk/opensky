@@ -76,19 +76,42 @@ struct DialogueStackAndFlowTests {
         #expect(rejections.last == .notReached)
     }
 
-    /// A plain passing line closes the stack and joins it.
-    @Test func aPlainLineClosesTheStack() throws {
+    /// A plain passing line after Random lines ends the stack and is no candidate.
+    @Test func aPlainLineEndsTheStackWithoutJoiningIt() throws {
         let infos = Self.info(0x200, flags: Self.random) + Self.info(0x201)
             + Self.info(0x202)
         let offer = try #require(try offer(runtime(infos, pick: 1), speaker: speaker))
-        #expect(offer.info.rawValue == 0x201)
-        #expect(offer.considered.map(\.rejection) == [.lostRandomPick, nil, .notReached])
+        #expect(offer.info.rawValue == 0x200)
+        #expect(offer.considered.map(\.rejection) == [nil, .notReached, .notReached])
+    }
+
+    /// "Do all before repeating": each Random line is said once before any repeats.
+    @Test func doAllBeforeRepeatingSetsSaidLinesAside() throws {
+        let infos = Self.info(0x200, flags: Self.random) + Self.info(0x201, flags: Self.random)
+            + Self.info(0x202, flags: Self.random | Self.randomEnd)
+        let store = WorldStateStore()
+        var runtime = try DialogueRuntime(
+            store: store,
+            dialogue: DialogueFixture.store(dialogueChildren: Self.topic(
+                Self.topic, extra: DialogueFixture.topicData(repeatsAll: true), infos: infos
+            )),
+            context: DialogueRuntimeFixture.context().using(.dialogueTests)
+        )
+        // Always the first line that is left.
+        runtime.randomPick = { _ in 0 }
+        var said: [UInt32] = []
+        for _ in 0 ..< 4 {
+            let offer = try #require(offer(runtime, speaker: speaker))
+            said.append(offer.info.rawValue)
+            try runtime.choose(offer.info, speaker: speaker)
+        }
+        #expect(said == [0x200, 0x201, 0x202, 0x200])
     }
 
     // MARK: - Say Once
 
-    /// A Say Once line is spent for the speaker who said it, not for another one.
-    @Test func sayOnceHoldsPerSpeaker() throws {
+    /// A Say Once line is spent for every speaker once one of them said it.
+    @Test func sayOnceHoldsForEverySpeaker() throws {
         let store = WorldStateStore()
         let infos = Self.info(0x200, flags: Self.sayOnce) + Self.info(0x201)
         let runtime = try runtime(infos, store: store)
@@ -97,14 +120,7 @@ struct DialogueStackAndFlowTests {
         #expect(again.info.rawValue == 0x201)
         #expect(again.considered.first?.rejection == .alreadySaid)
         let other = ConditionEvaluatorFixture.key(ConditionEvaluatorFixture.targetFormID)
-        #expect(offer(runtime, speaker: other)?.info.rawValue == 0x200)
-    }
-
-    /// A count with no speaker, as an older save stores it, spends the line for all.
-    @Test func aCountWithoutSpeakersCountsForEveryone() {
-        let state = DialogueRuntimeState(saidCount: 1)
-        #expect(state.hasBeenSaid(by: speaker))
-        #expect(!DialogueRuntimeState().hasBeenSaid(by: speaker))
+        #expect(offer(runtime, speaker: other)?.info.rawValue == 0x201)
     }
 
     // MARK: - Coordinator flow

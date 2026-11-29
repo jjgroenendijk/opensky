@@ -179,6 +179,25 @@ extension StoryAmbientTalkAdapter {
         return seconds
     }
 
+    /// The first line of the topic whose conditions pass, said by `speaker`. An actor
+    /// speaks as itself, and a dead one says nothing; another reference picks the line
+    /// as `speakAs`.
+    public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
+        let actor = game.actorWorld.combatActor(key: speaker)
+        let voice = actor == nil ? speakAs ?? speaker : speaker
+        guard
+            actor?.isDead != true,
+            let runtime = game.dialogue.runtime,
+            let offer = runtime.topics(linked: [topic], speaker: voice).offers.first,
+            attempt({ try runtime.choose(offer.info, speaker: voice) }) != nil,
+            let info = runtime.dialogue.info(offer.info)
+        else { return false }
+        let seconds = sceneLines.lineDuration(of: info, speaker: speaker) ?? SceneLine
+            .defaultSeconds
+        sceneLines.speak(info: offer.info, speaker: speaker, lookAt: nil, seconds: seconds)
+        return true
+    }
+
     private func sayAmbient(_ line: AmbientLine) {
         guard let info = game.dialogue.runtime?.dialogue.info(line.info) else { return }
         let seconds = sceneLines.lineDuration(of: info, speaker: line.speaker) ?? SceneLine

@@ -15,9 +15,6 @@ import simd
 import Synchronization
 
 nonisolated public final class ClothPlayback: RenderAnimation {
-    /// The object the cloth starts on, matched without case.
-    public static let shapeName = "VampLordCapeMesh"
-
     public let actor: FormID
     /// The bone the cape rides, from its `Prn` extra data.
     public let bone: String
@@ -43,22 +40,23 @@ nonisolated public final class ClothPlayback: RenderAnimation {
         triangles = mesh.triangleIndices()
     }
 
-    /// The cloth of the actor wearing `assembly`, or nil when no worn part is the
-    /// `capeArmor` or its model has no cape shape. `body` is the actor's bounds.
+    /// The cloth of the actor wearing `assembly`, or nil when no worn part is the cape
+    /// armour or its model has no object of the cape's name, matched without case.
     public static func make(
         actor: FormID,
         assembly: ActorAssembly<ActorRenderAsset>,
-        capeArmor: FormID?
+        cape: (armor: FormID?, node: String)?
     ) -> ClothPlayback? {
-        guard let capeArmor else { return nil }
-        let cape = assembly.models.first { model in
+        guard let cape, let capeArmor = cape.armor else { return nil }
+        let shapeName = cape.node
+        let worn = assembly.models.first { model in
             guard case let .body(part) = model.role else { return false }
             switch part.origin {
             case let .skin(armor), let .outfit(armor): return armor == capeArmor
             }
         }
         guard
-            let cape,
+            let cape = worn,
             let mesh = cape.asset.model.meshes.first(where: {
                 $0.name?.caseInsensitiveCompare(shapeName) == .orderedSame
             }),

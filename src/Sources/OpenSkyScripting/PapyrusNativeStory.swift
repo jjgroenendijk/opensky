@@ -36,6 +36,7 @@ extension PapyrusNativeFunctions.StoryNatives {
         registerStory(&registry, script: "Scene", "IsPlaying") { _, world, scene in
             .returned(.boolean(world.ports.story?.isScenePlaying(scene) ?? false))
         }
+        installSay(into: &registry)
         // `Scene GetCurrentScene()` (<https://ck.uesp.net/wiki/GetCurrentScene_-_ObjectReference>).
         registry.register(PapyrusNativeFunction(
             scriptName: "ObjectReference", functionName: "GetCurrentScene"
@@ -47,6 +48,35 @@ extension PapyrusNativeFunctions.StoryNatives {
             else { return failure(call, "GetCurrentScene needs a reference and the scene runtime") }
             return .returned(story.currentScene(of: key)
                 .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ?? .none)
+        })
+    }
+
+    /// `Say(Topic akTopicToSay, Actor akActorToSpeakAs = None, bool abSpeakInPlayersHead)`.
+    /// An actor speaks as itself; another reference may speak as `akActorToSpeakAs`.
+    private static func installSay(into registry: inout PapyrusNativeRegistry) {
+        registry.register(PapyrusNativeFunction(
+            scriptName: "ObjectReference", functionName: "Say"
+        ) { call, context in
+            guard
+                let world = context.world as? PapyrusWorldStateBridge,
+                let speaker = call.receiver.flatMap(world.referenceKey(for:))
+            else { return failure(call, "Say needs a world runtime and a reference") }
+            guard
+                let handle = objectArgument(call, at: 0),
+                case let .plugin(plugin, objectID)? = world.referenceKey(for: handle),
+                let topic = world.formIDResolver?.localFormID(
+                    of: ResolvedFormID(plugin: plugin, objectID: objectID)
+                )
+            else {
+                context.log.append("cannot speak a None topic info")
+                return .returned(.none)
+            }
+            let other = objectArgument(call, at: 1).flatMap { world.referenceKey(for: $0) }
+            guard let story = world.ports.story else {
+                return .deviated(.none, .stubbed)
+            }
+            story.say(topic: topic, speaker: speaker, speakAs: other)
+            return .returned(.none)
         })
     }
 

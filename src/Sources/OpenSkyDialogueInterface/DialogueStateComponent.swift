@@ -1,6 +1,5 @@
 // Dialogue state as a world-state component: one INFO's said-state, keyed by
-// the INFO's `ReferenceKey`. Say Once is per speaker: "a different actor that
-// qualifies may say it" (<https://ck.uesp.net/wiki/Topic_Info>).
+// the INFO's `ReferenceKey`. Say Once and the reset time count for every speaker.
 // Branch progress is not stored; it follows from the INFO record and said-state.
 // See docs/engine/runtime-state.md and docs/engine/dialogue.md.
 
@@ -32,6 +31,8 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
     /// `GameDaysPassed` when each speaker last said the response, kept for a response
     /// with a reset time or Say Once. A Say Once line said without a clock stores day 0.
     public private(set) var saidDays: [ReferenceKey: Double]
+    /// Said in the topic's current "do all before repeating" round. Not saved.
+    public private(set) var usedInRound = false
 
     /// The state an INFO has before anything says it, which is the baseline of
     /// every INFO in every plugin: a response nothing has spoken.
@@ -49,12 +50,6 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
     /// Whether this response has ever been said, by anyone.
     public var hasBeenSaid: Bool {
         saidCount > 0
-    }
-
-    /// The Say Once test. A count with no speaker on record, as an older save has,
-    /// counts for every speaker.
-    public func hasBeenSaid(by speaker: ReferenceKey) -> Bool {
-        saidDays[speaker] != nil || (saidCount > 0 && saidDays.isEmpty)
     }
 
     /// True when nothing has said this response, which is the state that must
@@ -82,11 +77,18 @@ nonisolated public struct DialogueRuntimeState: WorldStateComponent, Sendable {
         return state
     }
 
-    /// Whether `speaker` may say a line with `resetHours` again on `day`. Without a
-    /// said time or a clock nothing can be measured, so the line is not held back.
-    public func hasReset(resetHours: Float, speaker: ReferenceKey, onDay day: Double?) -> Bool {
-        guard resetHours > 0, let last = saidDays[speaker], let day else { return true }
+    /// Whether a line with `resetHours` may be said again on `day`, by anyone. Without
+    /// a said time or a clock nothing can be measured, so the line is not held back.
+    public func hasReset(resetHours: Float, onDay day: Double?) -> Bool {
+        guard resetHours > 0, let last = saidDays.values.max(), let day else { return true }
         return (day - last) * 24 >= Double(resetHours)
+    }
+
+    /// This state with its round mark set or cleared.
+    public func usedInRound(_ used: Bool) -> Self {
+        var state = self
+        state.usedInRound = used
+        return state
     }
 }
 

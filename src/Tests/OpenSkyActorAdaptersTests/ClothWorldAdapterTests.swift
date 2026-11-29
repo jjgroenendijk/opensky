@@ -6,6 +6,7 @@ import OpenSkyActorAdapters
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
+import OpenSkyGameData
 @testable import OpenSkyPlayer
 @testable import OpenSkyRenderResources
 import OpenSkySessionTesting
@@ -27,7 +28,7 @@ struct ClothWorldAdapterTests {
     private static func cloth(actor: FormID) throws -> ClothPlayback {
         let device = try #require(MTLCreateSystemDefaultDevice())
         let mesh = try RenderMesh(device: device, mesh: Mesh(
-            name: ClothPlayback.shapeName, transform: matrix_identity_float4x4,
+            name: ClothSettings.vanilla.capeNode, transform: matrix_identity_float4x4,
             positions: [SIMD3(0, 0, 0), SIMD3(10, 0, 0), SIMD3(0, 0, -10)],
             normals: [], tangents: [], bitangents: [], uvs: [], colors: [],
             indices: [0, 1, 2], materialSlot: 0

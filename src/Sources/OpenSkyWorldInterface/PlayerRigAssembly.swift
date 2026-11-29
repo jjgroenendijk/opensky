@@ -48,14 +48,18 @@ nonisolated public struct PlayerRigAssembly<Asset: Sendable, FaceMorph: Sendable
     public let faceMorphs: [ObjectIdentifier: FaceMorph]
     /// The armour whose worn model hangs cloth on the body; nil for none.
     public let capeArmor: FormID?
+    /// The object of that model the cloth starts on.
+    public let capeNode: String?
 
     public init(
         assembly: ActorAssembly<Asset>,
         faceMorphs: [ObjectIdentifier: FaceMorph] = [:],
-        capeArmor: FormID? = nil
+        capeArmor: FormID? = nil,
+        capeNode: String? = nil
     ) {
         self.assembly = assembly
         self.faceMorphs = faceMorphs
         self.capeArmor = capeArmor
+        self.capeNode = capeNode
     }
 }

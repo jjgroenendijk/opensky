@@ -34,7 +34,8 @@ nonisolated extension PlayerBody {
             ),
             faceMorphs: rig.faceMorphs,
             cloth: ClothPlayback.make(
-                actor: PlayerBody.actorFormID, assembly: rig.assembly, capeArmor: rig.capeArmor
+                actor: PlayerBody.actorFormID, assembly: rig.assembly,
+                cape: rig.capeNode.map { (rig.capeArmor, $0) }
             )
         )
     }

@@ -6,6 +6,7 @@ import Metal
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
+import OpenSkyGameData
 import OpenSkyPhysics
 @testable import OpenSkyPlayer
 @testable import OpenSkyRenderResources
@@ -45,7 +46,7 @@ struct ClothPlaybackTests {
 
     private static func playback(device: any MTLDevice) throws -> ClothPlayback {
         let mesh = try RenderMesh(device: device, mesh: Mesh(
-            name: ClothPlayback.shapeName, transform: matrix_identity_float4x4,
+            name: ClothSettings.vanilla.capeNode, transform: matrix_identity_float4x4,
             positions: positions, normals: [], tangents: [], bitangents: [], uvs: [],
             colors: [], indices: indices, materialSlot: 0
         ))

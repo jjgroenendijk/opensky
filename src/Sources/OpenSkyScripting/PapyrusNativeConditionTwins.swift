@@ -45,6 +45,10 @@ extension PapyrusNativeFunctions.ConditionTwinsNatives {
         ConditionTwin(
             script: "Actor", native: "IsBeingRidden", function: 714, returnType: .boolean
         ),
+        ConditionTwin(
+            script: "Actor", native: "GetEquippedItemType", function: 597,
+            returnType: .integer, parameter1: .integer(0)
+        ),
         ConditionTwin(script: "Actor", native: "GetSitState", function: 159, returnType: .integer),
         ConditionTwin(script: "Actor", native: "GetSleepState", function: 49, returnType: .integer),
         ConditionTwin(script: "Actor", native: "GetGoldAmount", function: 48, returnType: .integer),

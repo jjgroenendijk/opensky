@@ -27,11 +27,31 @@ struct DialogueTopicRecordTests {
         #expect(topic.owningBranch == FormID(0x400))
         #expect(topic.owningQuest == FormID(0x500))
         #expect(topic.doAllBeforeRepeating)
-        #expect(topic.category == .combat)
+        #expect(topic.category == .miscellaneous)
         #expect(topic.legacySubtype == 79)
         #expect(topic.subtype == "HELO")
         #expect(topic.declaredInfoCount == 2)
         #expect(topic.skipped.isEmpty)
+    }
+
+    /// The subtype decides the category; the `DATA` byte counts only without one.
+    @Test func theCategoryComesFromTheSubtype() throws {
+        let cases: [(String, DialogueTopic.Category)] = [
+            ("CUST", .player), ("FVDL", .favor), ("SCEN", .scene), ("ATCK", .combat),
+            ("SHOW", .favors), ("ALIL", .detection), ("TRAV", .service), ("GBYE", .miscellaneous)
+        ]
+        for (subtype, category) in cases {
+            let topic = try DialogueFixture.topic(
+                DialogueFixture.topicData(category: 3) + DialogueFixture.subtype(subtype)
+            )
+            #expect(topic.category == category, "\(subtype)")
+        }
+        let bare = try DialogueFixture.topic(DialogueFixture.topicData(category: 3))
+        #expect(bare.category == .combat)
+        let unknown = try DialogueFixture.topic(
+            DialogueFixture.topicData(category: 5) + DialogueFixture.subtype("ZZZZ")
+        )
+        #expect(unknown.category == .detection)
     }
 
     @Test func decodesCompressedTopic() throws {
