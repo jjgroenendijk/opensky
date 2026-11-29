@@ -89,7 +89,9 @@ owner. An `ACHR`'s inventory starts from its `NPC_` `CNTO` list, just like a che
 The crosshair finds actors by their capsules, as it does for Talk. A living actor gets the Talk
 prompt; a dead one gets the Search prompt with its name, and the use key opens the container menu
 on its inventory, with the race's loot sounds ([actor sounds](actor-sounds.md#loot-sounds)). A
-dead actor is a Search target whatever its faction, so a dead enemy can be looted too. Opening the
+dead actor is a Search target whatever its faction, so a dead enemy can be looted too. A body is no
+one's property, even in an owned inn or shop: the prompt is never the red Steal from, and what the
+player takes is not marked stolen (UESP, "Skyrim:Crime" and "Skyrim:Drelas' Cottage"). Opening the
 container menu with nothing under the crosshair, as the readout does, picks the nearest dead actor.
 
 ## Behavior modifiers
