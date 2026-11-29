@@ -1,6 +1,7 @@
 // The race menu camera: where each framing stands and how a glide eases.
 
 import OpenSkyCamera
+import OpenSkyWorldInterface
 import Testing
 
 struct RaceMenuCameraTests {
@@ -61,5 +62,20 @@ struct RaceMenuCameraTests {
         #expect(glide.pose(to: to, at: 6) == RaceMenuCamera.Pose(
             eye: to.eye, yaw: 3 + (2 * .pi - 6), pitch: 0.2
         ))
+    }
+
+    /// The dialogue camera takes the last race menu pose as a fixed shot of the player.
+    @Test func aPoseLooksAlongItsYawAndPitchAndBecomesAFixedShot() {
+        let pose = RaceMenuCamera.Pose(eye: SIMD3(1, 2, 3), yaw: .pi / 2, pitch: 0)
+        #expect(near(pose.forward.x, 0))
+        #expect(near(pose.forward.y, 1))
+        let shot = pose.cinematicPose
+        #expect(near(shot.lookAt.y, 102))
+        #expect(!shot.avoidsGeometry)
+        let focus = DialogueCameraFocus(playerFrom: shot)
+        #expect(focus.framesPlayer)
+        #expect(focus.fixedPose == shot)
+        #expect(focus.headPosition == shot.lookAt)
+        #expect(focus.viewpoint == nil)
     }
 }
