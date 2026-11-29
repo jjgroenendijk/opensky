@@ -95,9 +95,12 @@ struct HeadTrackingTests {
         let store = try GameSettingFixture.store([
             "fHeadTrackSpeedMax": .float(90), "fTrackDeadZoneXY": .float(2),
             "fAIHeadTrackDialogueOffsetRandomValue": .float(6),
-            "fAIHeadTrackOffsetRandomValueMax": .float(4)
+            "fAIHeadTrackOffsetRandomValueMax": .float(4),
+            "bDisableHeadTracking": .boolean(true)
         ])
         let settings = HeadTrackingSettings.resolve(store: store)
+        #expect(settings.isDisabled)
+        #expect(!HeadTrackingSettings.vanilla.isDisabled)
         #expect(settings.speedMax == 90 && settings.deadZoneXY == 2)
         #expect(settings.dialogue.offsetMin == 6 && settings.dialogue.offsetMax == 6)
         #expect(settings.idle.offsetMin == 0 && settings.idle.offsetMax == 4)

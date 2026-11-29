@@ -205,8 +205,10 @@ public final class PlayerMountDrive {
 public protocol PlayerMountDriving: AnyObject {
     /// A mount is under the player, in any phase.
     var isMountActive: Bool { get }
-    /// How far, in radians, the rider may look down.
-    var maximumLookDown: Float { get }
+    /// The pitch, in radians, the rider's view may take on its mount.
+    var lookPitchRange: ClosedRange<Float> { get }
+    /// How far, in radians, a seated player may look down.
+    var sittingMaximumLookDown: Float { get }
     /// What the player rides, or nil on foot.
     var mountKind: MountKind? { get }
     /// Steps the mount by one input frame. Nil when no mount is under the player.

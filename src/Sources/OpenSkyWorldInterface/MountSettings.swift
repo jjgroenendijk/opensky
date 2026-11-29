@@ -7,8 +7,17 @@ nonisolated public struct MountSettings: Equatable, Sendable {
     /// `iHorseTurnDegreesRampUpPerSecond`: how much faster, in degrees a second, the turn
     /// grows each second it is held.
     public var turnRampUpDegreesPerSecond: Float = 80
-    /// `fMountedMaxLookingDown`: how far, in degrees, a rider may look down.
+    /// `fMountedMaxLookingDown`: how far, in degrees, a horse rider may look down.
     public var maximumLookDownDegrees: Float = 40
+    /// `fFlyingMountedMaxLookingDown`: how far, in degrees, a dragon rider may look down.
+    public var flyingMaximumLookDownDegrees: Float = 70
+    /// `fHorseMaxUpwardPitch` and `fDragonMaxUpwardPitch`: how far, in degrees, the rider's
+    /// view may pitch up (docs/engine/head-tracking.md).
+    public var horseMaximumUpwardPitchDegrees: Float = 25
+    public var dragonMaximumUpwardPitchDegrees: Float = 45
+    /// `fSittingMaxLookingDown`: how far, in degrees, a seated player may look down
+    /// (docs/engine/actor-graphs.md#pose).
+    public var sittingMaximumLookDownDegrees: Float = 40
     /// `sNotAllowedToUseAutoDoorsWhileonHorse`: why a rider cannot use a door.
     public var doorRefusal = "Dismount Horse before going through door."
     /// `sRide`: the use-key prompt on a mount.
@@ -38,8 +47,17 @@ nonisolated public struct MountSettings: Equatable, Sendable {
         turnRampUpDegreesPerSecond * .pi / 180
     }
 
-    public var maximumLookDown: Float {
-        maximumLookDownDegrees * .pi / 180
+    /// The pitch a rider's view may take on `kind`, in radians; negative looks down.
+    public func lookPitchRange(on kind: MountKind) -> ClosedRange<Float> {
+        let (down, up) = switch kind {
+        case .horse: (maximumLookDownDegrees, horseMaximumUpwardPitchDegrees)
+        case .dragon: (flyingMaximumLookDownDegrees, dragonMaximumUpwardPitchDegrees)
+        }
+        return -down * .pi / 180 ... up * .pi / 180
+    }
+
+    public var sittingMaximumLookDown: Float {
+        sittingMaximumLookDownDegrees * .pi / 180
     }
 
     public static func resolve(store: GameSettingStore) -> Self {
@@ -54,8 +72,17 @@ nonisolated public struct MountSettings: Equatable, Sendable {
         if let ramp = store.integer("iHorseTurnDegreesRampUpPerSecond"), ramp > 0 {
             settings.turnRampUpDegreesPerSecond = Float(ramp)
         }
-        if let down = store.number("fMountedMaxLookingDown"), down > 0 {
-            settings.maximumLookDownDegrees = down
+        let limits: [(String, WritableKeyPath<Self, Float>)] = [
+            ("fMountedMaxLookingDown", \.maximumLookDownDegrees),
+            ("fFlyingMountedMaxLookingDown", \.flyingMaximumLookDownDegrees),
+            ("fHorseMaxUpwardPitch", \.horseMaximumUpwardPitchDegrees),
+            ("fDragonMaxUpwardPitch", \.dragonMaximumUpwardPitchDegrees),
+            ("fSittingMaxLookingDown", \.sittingMaximumLookDownDegrees)
+        ]
+        for (editorID, keyPath) in limits {
+            if let degrees = store.number(editorID), degrees > 0 {
+                settings[keyPath: keyPath] = degrees
+            }
         }
         store.read(
             "sNotAllowedToUseAutoDoorsWhileonHorse", into: &settings, \.doorRefusal, text: text
