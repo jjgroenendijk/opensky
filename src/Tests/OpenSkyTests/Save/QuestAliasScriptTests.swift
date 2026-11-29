@@ -118,6 +118,7 @@ struct QuestAliasScriptTests {
         let runtime = try #require(session.bridge.questRuntime)
 
         try session.bridge.stopQuest(for: PapyrusQuestFixture.questKey)
+        PapyrusWorldFixture.drain(session.world)
 
         #expect(session.world.instancesByKey[aliasKey] == nil)
         #expect(session.world.questAliasInstanceKeys.isEmpty)
