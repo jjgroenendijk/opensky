@@ -77,6 +77,36 @@ struct NPCMoverTraversalTests {
         #expect(abs(scaled.stepPlan(frameTime: 0.05).speed - 900) < 1e-3)
     }
 
+    /// Half forward and half right, with forward run 370 and right run 250, moves at 310.
+    @Test func aMoveMixesTheDirectionalSpeedsByItsParts() throws {
+        let speeds = try #require(MovementType.Speeds(values: [
+            80, 250, 80, 250, 80, 370, 60, 200, 1.57, 3.14, 3.14
+        ]))
+        #expect(abs(speeds.speed(along: SIMD2(0.707, 0.707), running: true) - 310) < 0.01)
+        #expect(speeds.speed(along: SIMD2(0, -1), running: true) == 200)
+        #expect(speeds.speed(along: SIMD2(-1, 0), running: false) == 80)
+        #expect(abs(speeds.directionShare(along: SIMD2(0, -1), running: false) - 0.75) < 1e-6)
+        #expect(speeds.directionShare(along: .zero, running: true) == 1)
+        #expect(abs(speeds.turnRate(walkRunBlend: 0.5) - 2.355) < 1e-4)
+        var configuration = PlayerMovementConfiguration.synthetic
+        configuration.walkingTypeSpeeds = speeds
+        #expect(abs(configuration.directionShare(of: .run, along: SIMD2(1, 0)) - 250 / 370) < 1e-6)
+        #expect(configuration.directionShare(of: .sprint, along: SIMD2(0, -1)) == 1)
+    }
+
+    /// A walking NPC turns at its movement type's rotate in place walk speed.
+    @Test func aWalkTurnsAtTheMovementTypesRotateSpeed() {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
+        )
+        var mover = Self.mover(path: path, gait: .walk)
+        mover.movementSpeeds = ActorMovementSpeeds(speeds: MovementType.Speeds(values: [
+            100, 400, 100, 400, 125, 450, 108, 300, 1.5, 3, 3
+        ]))
+        // The placement faces +Y, a quarter turn from the waypoint.
+        #expect(abs(mover.stepPlan(frameTime: 0.1).yaw - (.pi / 2 - 0.15)) < 1e-4)
+    }
+
     /// A taller NPC walks faster by its height, on top of its reference scale.
     @Test func theHeightMultipliesTheSpeed() {
         let path = NPCMovementRuntimeTests.path(

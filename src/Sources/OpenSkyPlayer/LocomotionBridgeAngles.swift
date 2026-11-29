@@ -8,6 +8,22 @@ import OpenSkyWorldInterface
 import simd
 
 nonisolated extension LocomotionBridge {
+    /// Speed of one gait along `direction`, slowed by the movement type's side and back
+    /// speeds (docs/formats/movement-types.md#direction).
+    func speed(of gait: LocomotionGait, along direction: SIMD2<Float>, yaw: Float) -> Float {
+        speed(of: gait) * configuration.directionShare(
+            of: gait,
+            along: Self.local(direction, yaw: yaw)
+        )
+    }
+
+    /// `direction` in the frame of `yaw`: x to the right, y forward.
+    static func local(_ direction: SIMD2<Float>, yaw: Float) -> SIMD2<Float> {
+        let forward = SIMD2<Float>(cosf(yaw), sinf(yaw))
+        let right = SIMD2<Float>(sinf(yaw), -cosf(yaw))
+        return SIMD2(simd_dot(direction, right), simd_dot(direction, forward))
+    }
+
     /// Speed of one gait, units per second, after `SpeedMult`; worn weight slows a run, but
     /// never below the walk.
     func speed(of gait: LocomotionGait) -> Float {

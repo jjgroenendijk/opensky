@@ -75,6 +75,16 @@ extension NPCMover {
         return movementSpeeds.run(base * factor, walk: walk * factor)
     }
 
+    /// The movement type's rotate in place speeds, blended as the speed is; a swim, or an
+    /// actor without speeds, keeps the default rate.
+    func movingTurnRate(gait: LocomotionGait) -> Float {
+        guard !isSwimming, let speeds = movementSpeeds.speeds else { return turnRate }
+        let running = gait == .run || gait == .sprint
+        let blend = walkRunBlend ?? (running ? 1 : 0)
+        let rate = speeds.turnRate(walkRunBlend: movementSpeeds.canRun ? blend : 0)
+        return rate > 0 && rate.isFinite ? rate : turnRate
+    }
+
     func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
         let waypoint = path.waypoints[waypointIndex]
         let delta = SIMD2(
@@ -104,7 +114,7 @@ extension NPCMover {
         let turnedYaw = NPCYawMath.turn(
             from: yaw,
             to: targetYaw,
-            maximum: turnRate * max(frameTime, 0)
+            maximum: movingTurnRate(gait: nextGait) * max(frameTime, 0)
         )
         return NPCMoverStepPlan(
             speed: speed,

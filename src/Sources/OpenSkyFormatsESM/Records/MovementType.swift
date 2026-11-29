@@ -186,3 +186,30 @@ nonisolated public struct MovementTypeStore: Equatable, Sendable {
         }
     }
 }
+
+nonisolated extension MovementType.Speeds {
+    /// The speed of a move along `local`, x to the right and y forward: the four
+    /// directional speeds mixed by the absolute parts (docs/formats/movement-types.md#direction).
+    public func speed(along local: SIMD2<Float>, running: Bool) -> Float {
+        let weight = abs(local.x) + abs(local.y)
+        let forward = running ? forwardRun : forwardWalk
+        guard weight > 0, weight.isFinite else { return forward }
+        let side = local.x >= 0 ? (running ? rightRun : rightWalk) : (running ? leftRun : leftWalk)
+        let ahead = local.y >= 0 ? forward : (running ? backRun : backWalk)
+        return (abs(local.x) * side + abs(local.y) * ahead) / weight
+    }
+
+    /// The share of the forward speed a move along `local` keeps; 1 straight ahead.
+    public func directionShare(along local: SIMD2<Float>, running: Bool) -> Float {
+        let forward = running ? forwardRun : forwardWalk
+        guard forward > 0 else { return 1 }
+        return speed(along: local, running: running) / forward
+    }
+
+    /// The turn rate in radians per second at `blend` from walk (0) to run (1), from the
+    /// rotate in place speeds (docs/formats/movement-types.md#normalized-speed).
+    public func turnRate(walkRunBlend blend: Float) -> Float {
+        let share = min(max(blend, 0), 1)
+        return rotateInPlaceWalk + (rotateInPlaceRun - rotateInPlaceWalk) * share
+    }
+}
