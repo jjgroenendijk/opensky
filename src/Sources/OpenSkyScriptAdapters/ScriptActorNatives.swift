@@ -55,6 +55,11 @@ extension ScriptActorBindingsAdapter {
             let body = SIMD3<Float>(0, 0, PlayerCapsule.standard.torsoHeight)
             return game?.aiWorld.lightLevel(at: feet + body) ?? 1
         }
+        bridge.natives.session.encounterLevel = { [weak game = self.game] key, difficulty in
+            game?.actorValues.runtime?.baselines.leveling.encounterLevel(
+                of: key, cell: game?.streamer.cellLocation(of: key), difficulty: difficulty
+            )
+        }
         bridge.natives.session.cellFog = { [sky = self.skyBindings] cell, change in
             sky.changeFog(change, in: cell)
         }

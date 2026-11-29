@@ -21,7 +21,7 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var rerunSessionStartCallCount = 0
     public var requestConversationCalls: [(speaker: ReferenceKey, partner: ReferenceKey)] = []
     public var requestConversationResult = false
-    public var sayCalls: [(id: FormID, speaker: ReferenceKey)] = []
+    public var sayIdSpeakerCalls: [(id: FormID, speaker: ReferenceKey)] = []
     public var sayOwnLineCalls: [(line: NPCSpeechLine, speaker: ReferenceKey)] = []
     public var sayTopicCalls: [SayTopicCall] = []
     public var sayTopicResult: Float?
@@ -36,6 +36,8 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var voicePathsResult: [String] = []
     public var sendStoryEventCalls: [StoryEventData] = []
     public var sendStoryEventResult = false
+    public var sayTopicSpeakerSpeakAsCalls: [SayTopicSpeakerSpeakAsCall] = []
+    public var sayTopicSpeakerSpeakAsResult = false
     public var startSceneCalls: [(scene: FormID, force: Bool)] = []
     public var startSceneResult = false
     public var stopSceneCalls: [FormID] = []
@@ -91,6 +93,20 @@ extension FakeStoryWorldPort {
             ].joined(separator: ", ")
         }
     }
+
+    nonisolated public struct SayTopicSpeakerSpeakAsCall: CustomStringConvertible {
+        public let topic: FormID
+        public let speaker: ReferenceKey
+        public let speakAs: ReferenceKey?
+
+        public var description: String {
+            [
+                "topic: " + String(describing: topic),
+                "speaker: " + String(describing: speaker),
+                "speakAs: " + String(describing: speakAs)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeStoryWorldPort {
@@ -127,7 +143,7 @@ nonisolated extension FakeStoryWorldPort {
     }
 
     public func say(_ id: FormID, speaker: ReferenceKey) {
-        sayCalls.append((id: id, speaker: speaker))
+        sayIdSpeakerCalls.append((id: id, speaker: speaker))
     }
 
     public func sayOwnLine(_ line: NPCSpeechLine, speaker: ReferenceKey) {
@@ -173,6 +189,18 @@ nonisolated extension FakeStoryWorldPort {
     public func sendStoryEvent(_ event: StoryEventData) -> Bool {
         sendStoryEventCalls.append(event)
         return sendStoryEventResult
+    }
+
+    @discardableResult
+    public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?)
+        -> Bool
+    {
+        sayTopicSpeakerSpeakAsCalls.append(SayTopicSpeakerSpeakAsCall(
+            topic: topic,
+            speaker: speaker,
+            speakAs: speakAs
+        ))
+        return sayTopicSpeakerSpeakAsResult
     }
 
     public func startScene(_ scene: FormID, force: Bool) -> Bool {

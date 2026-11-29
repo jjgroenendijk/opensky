@@ -74,6 +74,9 @@ extension StoryWorldAdapter {
         runtime.aliasDataChanged = { [weak self] changes in
             self?.giveAliasData(changes)
         }
+        runtime.globalValue = { [weak self] global in
+            self?.game.runtimeState.globalResolution().floatValue(for: global)
+        }
         return runtime
     }
 

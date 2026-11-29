@@ -19,6 +19,13 @@ private final class FakeStoryBridge: PapyrusStoryBridge {
         false
     }
 
+    var said: [(topic: FormID, speaker: ReferenceKey)] = []
+
+    func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
+        said.append((topic, speaker))
+        return true
+    }
+
     func stopScene(_ scene: FormID) {}
 
     func isScenePlaying(_ scene: FormID) -> Bool {
@@ -45,5 +52,18 @@ struct PapyrusNativeSceneTests {
         #expect(read() == .returned(.none))
         story.scenes[fixture.key] = FormID(PapyrusNativeReferenceFixture.doorID)
         #expect(read() == .returned(.object(fixture.handle(PapyrusNativeReferenceFixture.doorID))))
+    }
+
+    @Test func sayHandsTheTopicToTheStoryBridge() throws {
+        let fixture = try PapyrusNativeReferenceFixture.make()
+        let story = FakeStoryBridge()
+        fixture.session.bridge.ports.story = story
+        let topic = PapyrusValue.object(fixture.handle(PapyrusNativeReferenceFixture.doorID))
+        #expect(fixture.call("Say", arguments: [topic, .none, .boolean(false)]) == .returned(.none))
+        #expect(story.said.map(\.speaker) == [fixture.key])
+        #expect(story.said.map(\.topic) == [FormID(PapyrusNativeReferenceFixture.doorID)])
+
+        #expect(fixture.call("Say", arguments: [.none, .none, .boolean(false)]) == .returned(.none))
+        #expect(story.said.count == 1)
     }
 }

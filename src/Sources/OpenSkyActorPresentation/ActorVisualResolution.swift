@@ -92,6 +92,8 @@ nonisolated public struct ActorVisualResolver: Sendable {
     /// The armour whose worn model hangs cloth on the actor: the default object "Verlet
     /// Cape" (`DOBJ` `AIVC`), nil without Dawnguard (docs/engine/cape-cloth.md).
     public var verletCapeArmor: FormID?
+    /// `sVerletCape`: the object of that model the cloth starts on.
+    public var verletCapeNode = ClothSettings.vanilla.capeNode
 
     var outfitter: ActorOutfitResolver {
         ActorOutfitResolver(

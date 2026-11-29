@@ -140,6 +140,17 @@ nonisolated public struct LeveledListRoller: Sendable {
         )
     }
 
+    /// `CalculateEncounterLevel`: the encounter level of the reference's place times the
+    /// difficulty's multiplier, rounded down, and at least 1. A difficulty outside 0
+    /// to 3 multiplies by 1 (docs/engine/leveled-lists.md#encounter-level-for-scripts).
+    public func encounterLevel(
+        of reference: ReferenceKey, cell: CellSceneLocation?, difficulty: Int32
+    ) -> Int32 {
+        let level = roll(for: reference, base: nil, cell: cell, frozenLevel: nil).encounterLevel
+        let mult = settings.actorMult(LeveledActorDifficulty(rawValue: difficulty) ?? .none)
+        return Int32(max(1, (Double(level) * mult).rounded(.down)))
+    }
+
     /// A placed actor's roll. Nil for the player and a generated actor.
     public func roll(of holder: ActorValueHolder, frozenLevel: Int?) -> LeveledRoll? {
         guard case let .actor(base) = holder.subject else { return nil }

@@ -254,6 +254,7 @@ extension GapsGatherer {
         static func read(store: GameSettingStore) {
             _ = LargeReferenceSettings.resolve(store: store)
             _ = GrabSettings.resolve(store: store)
+            _ = ClothSettings.resolve(store: store)
         }
     }
 }

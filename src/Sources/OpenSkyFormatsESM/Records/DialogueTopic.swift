@@ -64,12 +64,49 @@ nonisolated public struct DialogueTopic: Sendable {
         owningBranch = contents.owningBranch
         owningQuest = contents.owningQuest
         doAllBeforeRepeating = contents.doAllBeforeRepeating
-        category = contents.category
+        category = contents.subtype.flatMap(Category.init(subtype:)) ?? contents.category
         legacySubtype = contents.legacySubtype
         subtype = contents.subtype
         declaredInfoCount = contents.declaredInfoCount
         skipped = contents.tally
     }
+}
+
+nonisolated extension DialogueTopic.Category {
+    /// The game takes the category from SNAM and drops the one in DATA
+    /// (docs/formats/dialogue.md#topic-category). Nil for a code the table lacks.
+    init?(subtype: FourCC) {
+        guard let category = Self.bySubtype[subtype] else { return nil }
+        self = category
+    }
+
+    private static let subtypes: [(Self, [FourCC])] = [
+        (.player, ["CUST", "PFGT", "RUMO"]),
+        (.favor, [
+            "ASKF", "ASKG", "BRIB", "FAVO", "FLAT", "FOLL", "FRJT", "FVDL", "GIFF", "INTI", "SHRE"
+        ]),
+        (.scene, ["SCEN"]),
+        (.combat, [
+            "ACYI", "ALKL", "ASNC", "ASSA", "ATCK", "AVTH", "BASH", "BLED", "BLOC", "DETH",
+            "FLEE", "GRST", "HIT_", "MUNC", "MURD", "PICC", "PICN", "POAT", "STEA", "STFN",
+            "TAUT", "TRAN", "TRES", "VPEL", "VPES", "VPSL", "VPSS", "WTCR", "YIEL"
+        ]),
+        (.favors, ["AGRE", "FEXT", "MREF", "REFU", "SHOW"]),
+        (.detection, [
+            "ALIL", "ALTC", "ALTN", "COLO", "COTN", "DFDA", "LOIL", "LOTC", "LOTN", "NOTA", "NOTC"
+        ]),
+        (.service, ["BAEX", "RCEX", "RECH", "REEX", "REPA", "SERU", "TRAI", "TRAV", "TREX"]),
+        (.miscellaneous, [
+            "ACAC", "BREA", "DEOB", "ENBZ", "EXBZ", "FIWE", "GBYE", "GRNT", "HELO", "IDAT",
+            "IDLE", "JUMP", "KNOO", "LOOB", "LWBS", "NOTI", "OBCO", "OUTB", "PCPS", "PCSH",
+            "PCSS", "PICT", "PIRN", "PURS", "STOF", "SWMW", "TITG", "ZKEY"
+        ])
+    ]
+
+    private static let bySubtype: [FourCC: Self] = Dictionary(
+        subtypes.flatMap { category, codes in codes.map { ($0, category) } },
+        uniquingKeysWith: { first, _ in first }
+    )
 }
 
 nonisolated extension DialogueTopic {

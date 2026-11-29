@@ -61,6 +61,11 @@ nonisolated public struct ConditionDataResolution: Sendable {
         cells.values.first { $0.cell == cell }.map { $0.worldspace == nil }
     }
 
+    /// `Cell.IsAttached`: true while a loaded reference sits in `cell`.
+    public func isAttached(cell: FormID) -> Bool {
+        cells.values.contains { $0.cell == cell }
+    }
+
     /// A copy that reads FormIDs from `plugin`.
     public func with(sourcePlugin plugin: String?) -> Self {
         Self(

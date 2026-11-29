@@ -46,7 +46,7 @@ nonisolated extension CellSceneBuilder.CellActorRecorder {
         let faceMorph = owner.actorBuilder.morphs.makeFaceMorphPlayback(assembly: assembly)
         let cloth = ClothPlayback.make(
             actor: assembly.actor, assembly: assembly,
-            capeArmor: owner.actorVisualResolver?.verletCapeArmor
+            cape: owner.actorVisualResolver.map { ($0.verletCapeArmor, $0.verletCapeNode) }
         )
         let morphs = (faceMorph?.renderBuffers ?? [:])
             .merging(cloth?.renderBinding ?? [:]) { face, _ in face }

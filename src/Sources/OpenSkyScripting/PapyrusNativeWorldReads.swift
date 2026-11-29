@@ -21,6 +21,23 @@ extension PapyrusNativeFunctions.WorldReadsNatives {
             else { return failure(call, "IsInterior needs a loaded cell") }
             return .returned(.boolean(interior))
         }
+        scriptState("Cell", "IsAttached", into: &registry) { call, bridge, key in
+            guard
+                let word = bridge.conditionTwins.loadOrderWord(of: key),
+                let data = bridge.natives.session.conditionData?()
+            else { return failure(call, "IsAttached needs a session with cells") }
+            return .returned(.boolean(data.isAttached(cell: FormID(word))))
+        }
+        // The zone level of the reference's place, scaled by the difficulty.
+        scriptState(
+            "ObjectReference", "CalculateEncounterLevel", into: &registry
+        ) { call, bridge, key in
+            let difficulty = integer(call, at: 0) ?? 4
+            guard let level = bridge.natives.session.encounterLevel?(key, difficulty) else {
+                return failure(call, "CalculateEncounterLevel needs a session with leveled lists")
+            }
+            return .returned(.integer(level))
+        }
         // Only the player's conversation is modelled; the game returns None on the player.
         scriptState("Actor", "GetDialogueTarget", into: &registry) { call, bridge, key in
             guard
@@ -48,6 +65,10 @@ extension PapyrusNativeFunctions.WorldReadsNatives {
                 return .returned(.float(size * scale))
             }
         }
+        installMassAndBribe(into: &registry)
+    }
+
+    private static func installMassAndBribe(into registry: inout PapyrusNativeRegistry) {
         // "The object has to be controlled by Havok ... or this function will always return 0."
         scriptState("ObjectReference", "GetMass", into: &registry) { call, bridge, key in
             guard let mass = bridge.natives.session.havokMass else {

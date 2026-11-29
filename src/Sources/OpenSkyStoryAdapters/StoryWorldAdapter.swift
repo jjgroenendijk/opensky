@@ -167,6 +167,10 @@ extension StoryWorldAdapter: PapyrusStoryBridge {
         StoryEvents(host: self).sendStoryEvent(event)
     }
 
+    public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
+        ambientTalk.say(topic: topic, speaker: speaker, speakAs: speakAs)
+    }
+
     public func startScene(_ scene: FormID, force: Bool) -> Bool {
         scenes.start(scene, force: force)
         return scenes.playing.contains(scene)

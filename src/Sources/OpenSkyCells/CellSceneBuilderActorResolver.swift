@@ -127,12 +127,16 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
             return (template, visual)
         }
         let loadOrder = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder
-        let (template, visual) = owner.loadPhases.measure(.actorIndex) {
+        let strings = owner.localizedStrings
+        var (template, visual) = owner.loadPhases.measure(.actorIndex) {
             (
                 ActorTemplateResolver.build(from: loadOrder, leveling: owner.leveling),
                 ActorVisualResolver.build(from: loadOrder, leveling: owner.leveling)
             )
         }
+        visual.verletCapeNode = ClothSettings.resolve(
+            store: GameSettingStore(plugins: loadOrder.files)
+        ) { strings?.scoped(to: $0.sourcePlugin).resolve($0.text) }.capeNode
         owner.actorTemplateResolver = template
         owner.actorVisualResolver = visual
         return (template, visual)
