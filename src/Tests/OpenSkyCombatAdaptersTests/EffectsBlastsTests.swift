@@ -76,6 +76,7 @@ struct EffectsBlastsTests {
         #expect(transform?.columns.3 == SIMD4(1, 2, 3, 1))
         #expect(adapter.effectTransform(of: .player) == nil)
         #expect(adapter.effectBones(of: Self.actor).isEmpty)
+        #expect(adapter.effectBones(of: .player).isEmpty, "no player body yet")
         #expect(adapter.effectCamera == nil)
         #expect(adapter.membraneTarget(of: .player) == .player)
         #expect(adapter.membraneTarget(of: Self.actor) == .actor(0x20))
