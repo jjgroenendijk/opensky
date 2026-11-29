@@ -41,13 +41,13 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
     let headBipedObject: Int32
     let hairBipedObject: Int32
     public let injuredHealthPercent: Float
-    let shieldBipedObject: Int32
+    public let shieldBipedObject: Int32
     /// How far a bare-handed swing reaches, in world units, before the actor's scale.
     public let unarmedReach: Float
-    let bodyBipedObject: Int32
-    let aimAngleTolerance: Float
-    let flightRadius: Float
-    let angularAccelerationRate: Float
+    public let bodyBipedObject: Int32
+    public let aimAngleTolerance: Float
+    public let flightRadius: Float
+    public let angularAccelerationRate: Float
     /// Degrees: how close a turn must come to its bearing before the actor faces it.
     public let angularTolerance: Float
     /// 0x01 advanced avoidance, 0x02 non-hostile, 0x10 allow mounted combat.
@@ -83,6 +83,23 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
         mountOffsets = try MountOffsets(
             mount: reader.readFloat3(), dismount: reader.readFloat3(), camera: reader.readFloat3()
         )
+    }
+}
+
+nonisolated extension RaceProperties {
+    /// The slot a biped object index names; -1 names none.
+    static func slots(ofBipedObject index: Int32) -> BodySlots? {
+        (0 ..< 32).contains(index) ? BodySlots(rawValue: 1 << UInt32(index)) : nil
+    }
+
+    /// The slot whose worn armour is the actor's shield.
+    public var shieldSlots: BodySlots? {
+        Self.slots(ofBipedObject: shieldBipedObject)
+    }
+
+    /// The slot whose worn armour is the actor's body armour.
+    public var bodySlots: BodySlots? {
+        Self.slots(ofBipedObject: bodyBipedObject)
     }
 }
 

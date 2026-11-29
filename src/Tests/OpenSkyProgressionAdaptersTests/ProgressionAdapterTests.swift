@@ -19,6 +19,7 @@ final class ProgressionHost: ProgressionWorldHost, ProgressionTrainingHost, Prog
     let fakeActorWorld = FakeActorWorldPort()
     let fakeCombat = FakeCombatPort()
     let fakeDialogueWorld = FakeDialogueWorldPort()
+    let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeHUD = FakeHUDPort()
     let fakeInventory = FakeInventoryPort()
     let fakeJournalMenu = FakeJournalMenuPort()
@@ -37,6 +38,10 @@ final class ProgressionHost: ProgressionWorldHost, ProgressionTrainingHost, Prog
 
     var actorWorld: any ActorWorldPort {
         fakeActorWorld
+    }
+
+    var effectsWorld: any EffectsWorldPort {
+        fakeEffectsWorld
     }
 
     var combat: any CombatPort {
