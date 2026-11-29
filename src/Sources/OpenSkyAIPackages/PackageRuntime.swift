@@ -143,10 +143,12 @@ nonisolated public struct ActorPackageRuntime {
         actor: ReferenceKey, clock: GameClock, context: ConditionContext
     ) {
         actors[actor]?.completing = nil
+        let ended = actors[actor]?.current?.package
+        actors[actor]?.noteRan(ended, at: clock)
         if actors[actor]?.source == .script {
             actors[actor]?.scriptPackage = nil
         }
-        reevaluate(actor: actor, clock: clock, context: context, keepsOncePerDay: false)
+        reevaluate(actor: actor, clock: clock, context: context)
     }
 
     public func override(for actor: ReferenceKey) -> PackageOverride? {
@@ -205,27 +207,37 @@ nonisolated public struct ActorPackageRuntime {
     mutating func reevaluate(
         actor: ReferenceKey,
         clock: GameClock,
-        context: ConditionContext,
-        keepsOncePerDay: Bool = true
+        context: ConditionContext
     ) {
         guard var state = actors[actor] else { return }
         var evaluationContext = context
         evaluationContext.subject = actor
         evaluationContext.clock = clock
-        let previous = state.current?.package.formID
+        let before = state.current?.package
+        let previous = before?.formID
         state.dropSpentScriptPackage()
-        if state.override != nil || state.completing == nil || state.completing != previous {
+        // A "Must Complete" package with a duration is let go when its time is over.
+        let timeIsOver = before.map {
+            $0.schedule.durationMinutes > 0 && !$0.schedule.matches(clock)
+        } ?? false
+        if state.override != nil || state.completing != previous || previous == nil || timeIsOver {
             state.completing = nil
             let pick = choose(
                 for: state, clock: clock, context: &evaluationContext,
-                ranToday: state.ranToday(at: clock, except: keepsOncePerDay ? previous : nil)
+                ranToday: state.ranToday(at: clock)
             )
             state.current = pick?.package
             state.source = pick?.source
             if pick?.source == .script {
                 state.scriptPackage?.isPicked = true
             }
-            state.noteOncePerDay(state.current?.package, at: clock)
+            // A package with a duration has run for the day once its time is over.
+            if
+                let before, before.schedule.durationMinutes > 0,
+                pick?.package.package.formID != previous
+            {
+                state.noteRan(before, at: clock)
+            }
         }
         state.lastEvaluationGameSeconds = clock.totalGameSeconds
         state.nextEvaluationGameSeconds = nextEvaluation(after: clock, stack: state.allPackages)
@@ -282,27 +294,17 @@ nonisolated public struct ActorPackageRuntime {
         var override: PackageOverride?
         var aliasStack: PackageAliasStack?
         var completing: FormID?
-        /// When each "Once Per Day" package was first picked in its current 24-hour block.
-        var oncePerDayStarts: [FormID: Double] = [:]
+        /// The game day on which each "Once Per Day" package last ran
+        /// (docs/engine/package-schedules.md#when-to-pick-again).
+        var oncePerDayDays: [FormID: Int] = [:]
 
-        /// "Once Per Day" packages picked less than a day ago, other than `current`.
-        func ranToday(at clock: GameClock, except current: FormID?) -> Set<FormID> {
-            Set(oncePerDayStarts.filter {
-                $0.key != current && clock.totalGameSeconds >= $0.value
-                    && clock.totalGameSeconds - $0.value < GameClock.secondsPerDay
-            }.keys)
+        func ranToday(at clock: GameClock) -> Set<FormID> {
+            Set(oncePerDayDays.filter { $0.value == clock.dayNumber }.keys)
         }
 
-        mutating func noteOncePerDay(_ package: Package?, at clock: GameClock) {
+        mutating func noteRan(_ package: Package?, at clock: GameClock) {
             guard let package, package.general.flags.contains(.oncePerDay) else { return }
-            let start = oncePerDayStarts[package.formID]
-            if
-                let start, clock.totalGameSeconds >= start,
-                clock.totalGameSeconds - start < GameClock.secondsPerDay
-            {
-                return
-            }
-            oncePerDayStarts[package.formID] = clock.totalGameSeconds
+            oncePerDayDays[package.formID] = clock.dayNumber
         }
 
         func needsEvaluation(at clock: GameClock) -> Bool {
