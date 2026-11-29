@@ -41,18 +41,86 @@ the procedure tree belong to one branch.
 | 0 | uint32 | Flags |
 | 4 | uint8 | Kind: 18 package, 19 template |
 | 5 | uint8 | Interrupt override |
-| 6 | uint8 | Preferred speed: walk, jog, run, fast walk |
+| 6 | uint8 | Preferred speed |
 | 7 | uint8 | Skipped |
 | 8 | uint16 | Interrupt flags |
 | 10 | uint16 | Skipped |
 
-OpenSky names these flags: must complete, keep speed at goal, unlock doors at package start
-(`0x40`), unlock doors on package change (`0x80`), once per day, use preferred speed, always
-sneak, ignore combat, weapons unequipped, weapon drawn, and wear sleep outfit
-([UESP PACK](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/PACK)). It keeps the other
-bits as raw values. The two door flags open the owner's cell to the player
-([trespass](../engine/crime.md#opened-by-the-owner)). The wear sleep outfit flag (`0x20000000`)
-is only copied with the other flags; nothing reads it, so a package puts no outfit on.
+The file holds only kind 18 and 19. The game uses more kind numbers for the packages it makes
+itself, such as an alarm, a flee, or a dialogue package.
+
+When a package starts to run, the game copies its flags, interrupt flags, and speed to the
+actor. An override on a procedure branch (`PFO2`) changes the copy, not the record.
+
+### Flags
+
+| Bit | Name | What the game does |
+| --- | --- | --- |
+| `0x4` | Must complete | The package stays until its procedure is done, or its duration ends |
+| `0x8` | Maintain speed at goal | The actor keeps its speed at the goal and does not slow to a stop |
+| `0x40` | Unlock doors at start | Unlocks the actor's doors ([trespass](../engine/crime.md#opened-by-the-owner)) |
+| `0x80` | Unlock doors on change | The same doors, when the package changes or is picked again |
+| `0x200` | Continue if the player is near | A pick keeps the package while the player is in the actor's cell |
+| `0x400` | Once per day | Not picked again on the game day it ran |
+| `0x2000` | Use preferred speed | The speed byte applies |
+| `0x20000` | Always sneak | The actor sneaks while it is not in combat, and stands up when the package ends |
+| `0x40000` | Allow swimming | A race that both walks and swims may path through water |
+| `0x100000` | Ignore combat | A combat package does not replace this one |
+| `0x200000` | Weapons unequipped | The actor puts its weapon away |
+| `0x800000` | Weapon drawn | The actor holds its weapon drawn |
+| `0x8000000` | No combat alert | The actor's combat does not alert, and its scene is not told of it |
+
+- **Door flags.** The game looks at the doors within 5,000 units in the loaded cells. It unlocks a
+  door that the actor owns, or whose owner faction has the actor at the needed rank. A door
+  without an owner uses the owner of its cell. A door with no owner at all stays locked. The
+  door on the other side of a load door is unlocked too. A dead actor unlocks nothing.
+- **Always sneak.** An actor that is not the player and not in combat sneaks when a script
+  forces it, when its package has the flag, or when it follows a sneaking player.
+- **Allow swimming.** It counts only outside combat and outside a dialogue package.
+- **Ignore combat.** The actor stays in combat, but its combat behaviour waits while the
+  package runs. It goes on under a package without the flag.
+- **Weapons unequipped.** The actor sheathes a drawn weapon when the package is applied. When
+  a package without the flag replaces it, the actor equips its best weapon again. When combat
+  starts under the flag and without ignore combat, it equips its best weapon.
+- **Weapon drawn.** Each package update equips the best weapon and draws it, except while the
+  actor sits, sleeps, or uses furniture. Under a package without the flag, the next update
+  sheathes it, unless another rule keeps it out: a follower within
+  `fAIDistanceTeammateDrawWeapon` (2,000) of a player with a drawn weapon keeps it drawn.
+- **No combat alert.** A scene action can pause or end when its actor enters combat
+  ([scenes](../engine/scenes.md)). Under this flag the scene does not hear of the combat.
+
+The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package runs. Nothing
+reads `0x1`, `0x10`, `0x20`, `0x100`, `0x1000`, or the wear sleep outfit flag `0x20000000`, so
+a package puts no outfit on. The use of `0x4000`, `0x80000`, `0x400000`, `0x1000000`,
+`0x2000000`, `0x4000000`, and `0x10000000` is not known.
+
+### Preferred speed
+
+The byte applies only with flag `0x2000`: 1 is jog, 2 is run, 3 is fast walk, and every other
+value walks. One vanilla record holds 255, and its flag is clear. Without the flag the actor
+walks; a dialogue package runs. A record with a form version below 21 always runs.
+
+### Interrupt override and interrupt flags
+
+The override byte is 0 in most records and 4 in combat packages. A procedure runs during
+combat only when the byte is 4; any other package waits. The game uses 1 for a spectator, 2 for
+observing a dead body, and 3 for a guard warning in the packages it makes itself.
+
+Each interrupt flag allows one behaviour. The behaviour is blocked while the bit is clear.
+
+| Bit | Behaviour |
+| --- | --- |
+| `0x1` | Hellos to the player |
+| `0x2` | Random conversations |
+| `0x4` | Observe combat |
+| `0x8` | Greet a corpse |
+| `0x10` | Reactions to the player's actions |
+| `0x20` | Friendly fire comments |
+| `0x40` | Aggro radius: a clear bit makes the actor ignore the warn and attack radius |
+| `0x80` | Idle chatter |
+| `0x200` | World interactions |
+
+No use of `0x100` is known.
 
 ## PSDT: schedule, 12 bytes
 
@@ -89,11 +157,45 @@ field. After the values, repeated `UNAM` bytes give each value its index.
 | SingleRef, TargetSelector | `PTDA`, 12 bytes | Kind, value, count or distance |
 | Topic | `TPIC` FormID or a `PDTO` pair | Topic FormID |
 
-Location kinds: near reference, in cell, near package start, near editor location, near
-linked reference, reference alias, location alias, near self.
+Location kinds (`PLDT`):
 
-Target kinds: specific reference, object ID, object type, linked reference, reference
-alias, unknown selector, actor.
+| Kind | Place | Value |
+| --- | --- | --- |
+| 0 | Near a reference | The reference |
+| 1 | In a cell | The cell |
+| 2 | Near the place where the package started | |
+| 3 | Near the actor's editor location | |
+| 4 | An object | The base object. The search is near the actor |
+| 5 | An object type | The type number, as in the target list below |
+| 6 | Near a linked reference | The keyword of the link |
+| 7 | At the package location | |
+| 8 | A reference alias | The alias ID in the package's owner quest |
+| 9 | A location alias | The alias ID |
+| 10 | A reference of the interrupt | 0 threat, 1 dead actor, 2 guarded place, 3 trespasser |
+| 11 | A data input of the template | The input's index |
+| 12 | Near the actor itself | |
+
+Kinds 2 and 3 use a radius of at least `fAIDistanceRadiusMinLocation` (100). Kind 4 searches
+within the package's radius, or within `fAIAcquireObjectDistance` (4,000) without one. Kind 8
+works only in a package with an owner quest and falls back to the actor itself. Vanilla uses
+kinds 0, 1, 2, 3, 6, 8, 9, 11, and 12.
+
+Target kinds (`PTDA`):
+
+| Kind | Target | Value |
+| --- | --- | --- |
+| 0 | A reference | The reference |
+| 1 | An object | The base object, with a count. The search covers `fTargetSearchRadius` (20,000) |
+| 2 | An object type | The type number |
+| 3 | A linked reference | The keyword of the link |
+| 4 | A reference alias | The alias ID |
+| 5 | A reference of the interrupt | As location kind 10, and 4 is the combat target |
+| 6 | The actor itself | |
+
+Kind 7 has no handler in the game. The object types, from 0: none, activators, armour, books,
+containers, doors, ingredients, lights, miscellaneous, flora, furniture, any weapon, ammunition,
+keys, alchemy, food, all combat wearable, all wearable, no weapon, melee weapons, ranged weapons,
+any spell, target spells, touch spells, self spells, any actor, beds, chairs, shouts.
 
 OpenSky keeps unknown kind numbers raw. An unknown type is kept as its type name and bytes.
 OpenSky does not guess its value.
@@ -106,16 +208,21 @@ type. Its conditions, `PRCB` root data (branch count and flags), `PNAM` procedur
 `PFOR` has no explained layout, so it stays raw. AI runs this tree
 ([package schedules](../engine/package-schedules.md#procedure-tree)).
 
-After the branches come the template's own data inputs. Each one is a `UNAM` index, a
-`BNAM` name, and a 4-byte `PNAM` public flag. The decoder tells this `PNAM` from a
-procedure `PNAM` by position, not by size, because a short procedure name such as `Sit`
-is also 4 bytes.
+After the branches come the template's own data inputs. Each one is a `UNAM` index, a `BNAM` name,
+and a 4-byte `PNAM` public flag. The game uses neither the name nor the flag while it runs; they
+serve the editor. The decoder tells this `PNAM` from a procedure `PNAM` by position, not by size,
+because a short procedure name such as `Sit` is also 4 bytes.
 
 ## Events
 
 `POBA`, `POEA`, and `POCA` open the begin, end, and change events. Each has an `INAM`
 idle and a `PDTO` topic. `SCHR`, `SCDA`, `SCTX`, `QNAM`, and `TNAM` there are left over
-from older Creation Kit versions. xEdit marks them unused, so they stay raw.
+from older Creation Kit versions. xEdit marks them unused, the game does not use them, and
+they stay raw.
+
+`PDTO` is 8 bytes: a uint32 type and a value. Type 0 holds a `DIAL` FormID. Type 1 holds a
+four-character topic subtype. [Package events](../engine/package-events.md)
+says when each event runs and what it does.
 
 ## Errors and skipped fields
 

@@ -24,17 +24,42 @@ for that code in tree order, and each node's children in sibling order:
 
 1. A node whose conditions fail is skipped with its whole subtree.
 2. An event or branch node tries its children in order until one consumes the event.
-3. A quest node tries its quests. A quest starts when it is not running, its reset time has
-   passed, and its own story-manager conditions (`QUST` after `NEXT`) pass. Starting fills the
-   quest's aliases from the event data.
+3. A quest node tries its quests. A quest may start when all of these hold:
+   - it is not starting, running, or stopping, and this event did not start it already;
+   - its reset wait has passed;
+   - it is not a "Run Once" quest that this node started before;
+   - its own story-manager conditions (`QUST` after `NEXT`) pass.
+
+   Starting fills the quest's aliases from the event data.
 4. A quest node starts one quest, or up to its "number of quests to run" when flag 0x40000 is
-   set. With flag 0x10000 (do all before repeating) the quests started least often go first.
+   set.
 5. A quest node that started a quest consumes the event, and the walk stops. With flag 0x20000
    (shares event) it does not, so the walk goes on to the next sibling.
-6. Flag 0x01 (random) starts the children or quests at a random position and goes round. The
-   position comes from the session's seeded random stream, so a seeded session repeats.
+6. Flag 0x01 (random) picks one of the quests that may start, each with the same chance. A
+   quest that fails to start is dropped and the node picks again. Without the flag the quests
+   are tried in list order. OpenSky draws from the session's seeded random stream, so a
+   seeded session repeats.
 
-A quest node with a maximum of concurrent quests stops when that many of its quests run.
+A quest node with a maximum of concurrent quests (`XNAM`) stops when that many of its quests
+are starting, running, or stopping. 0 means no limit.
+
+### Reset wait
+
+A quest entry waits only when its `FNAM` bit 0x1 is set or it has an `RNAM`. `FNAM` gives a
+wait of 24 game hours, and `RNAM` replaces that with its own hours. An entry with neither has
+no wait. The clock is the `GameDaysPassed` global: the wait has passed when the days since the
+node last started the quest are at least the hours divided by 24.
+
+Example: an entry has `RNAM` 12. The node starts the quest at day 3.0. The quest ends at once.
+The node may start it again from day 3.5.
+
+### Do all before repeating
+
+With flag 0x10000 the node skips every quest it has started before. When nothing could start,
+and no quest the node started has a reset wait, the node forgets those starts and tries once
+more. So each quest runs once before any runs a second time.
+
+Flag 0x02, "warn if no child quest started", has no known effect in the game.
 
 Conditions are checked with the player as subject and event member `R1` as target. OpenSky
 chose these: the wiki does not say what Subject means for a story-manager node, and in the
@@ -174,10 +199,10 @@ running quests after a load, and starts by the story manager walk itself start t
 and send no `QSTR`.
 
 At a new game, before the player is placed, the game walks every quest once in load order. Each
-quest with `QUST DNAM` flag 0x0010 (Start Game Enabled) starts directly: its aliases fill, and it
-runs. No `QSTR` is sent and no event node is walked. All 329 such quests of `Skyrim.esm` have
-flags 0x0011. After a load, the same walk starts the flagged quests that have no saved state and
-are not running, such as quests a new plugin adds.
+quest that is start game enabled ([quest flags](quest-flags.md#quest-flags)) starts directly: its
+aliases fill, and it runs. No `QSTR` is sent and no event node is walked. All 329 such quests of
+`Skyrim.esm` have flags 0x0011. After a load, the same walk starts the flagged quests that have no
+saved state and are not running, such as quests a new plugin adds.
 
 ```mermaid
 flowchart LR
@@ -224,10 +249,10 @@ the three DLC, and the two free Creation Club plugins.
 
 ## State and saving
 
-The story manager keeps, per quest it started, the time of the last start and a count. The
-reset time and "do all before repeating" read them. The world-state component is
-`storyManager`, keyed by the `QUST`, and a save stores it in the `SMQS` chunk
-([world chunks](../formats/opensky-save-world-chunks.md)).
+The game keeps the time of the last start per quest per node. OpenSky keeps it per quest, with a
+count that nothing reads. The reset wait and "do all before repeating" read the time. The
+world-state component is `storyManager`, keyed by the `QUST`, and a save stores it in the `SMQS`
+chunk ([world chunks](../formats/opensky-save-world-chunks.md)).
 
 ## Observed on the install
 

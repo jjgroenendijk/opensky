@@ -55,6 +55,28 @@ Its direct children are the `INFO` records, in order.
 Categories 0 to 7: player, favor, scene, combat, favors, detection, service,
 miscellaneous. OpenSky keeps unknown values. It never trusts `TIFC` over the real children.
 
+When a topic has an `SNAM`, the game does not use the category byte of `DATA`. It takes the
+category from the subtype, through a fixed table of 103 subtypes:
+
+| Category | Subtypes |
+| --- | --- |
+| 0 player | `CUST`, force greet, rumors |
+| 1 favor | The favor dialogue custom code `FVDL`, then intimidate, flatter, bribe, ask gift, gift, ask favor, favor, show relationships, follow, reject |
+| 2 scene | `SCEN` only |
+| 3 combat | Attack to the end of the voice power lines |
+| 4 favors | Show, agree, refuse, exit favor state, moral refusal, and the six flying mount codes |
+| 5 detection | Alert idle to detect friend die |
+| 6 service | Service refusal to training exit |
+| 7 miscellaneous | Observe combat to leave water breath, with hello, idle, and shared info |
+
+The category of a subtype is the tab in its setting name, below: `HELO` is
+`sTopicSubtypeTextMiscellaneousHello`, so it is in category 7. The six flying mount codes have no
+setting. A subtype outside the table gives the topic no subtype and no usable category. Every
+`DIAL` on the install has an `SNAM`, so OpenSky also takes the category from the subtype.
+
+The game keeps `PNAM` as a whole number: a value above 100 becomes 255, a value from 1 to 100
+loses its fraction, and a value below 1 becomes 0.
+
 Each subtype has a name in a string setting, `sTopicSubtypeText` plus the tab and the name: `HELO`
 is `sTopicSubtypeTextMiscellaneousHello`, and `CUST` is `sTopicSubtypeTextPlayerDialogueCustom`. The
 tabs are `PlayerDialogue`, `FavorDialogue`, `SceneDialogue`, `Combat`, `Favors`, `Detection`,

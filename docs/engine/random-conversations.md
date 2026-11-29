@@ -120,7 +120,7 @@ result goes back to both actors:
 The 20 s wait belongs only to `DialogueActivate` and the In Game Dialogue package, which send
 their own `ADIA`.
 
-When the answering quest's [scene](scenes.md#conversation-scenes) is about to begin, the
+When the answering quest's [scene](conversation-scenes.md) is about to begin, the
 game checks both actors again by the partner rules above. A failed check stops the scene. A
 partner that is in another dialogue makes the game try again after 1 s.
 

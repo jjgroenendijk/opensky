@@ -59,6 +59,15 @@ A handle does not need an instance. `VMAD` may inject a world object whose scrip
 A method call on that handle goes straight to native dispatch, and the script name is the declared
 Papyrus type of the receiver.
 
+A function of a script that holds variables needs an instance to run on. A cast of a form to
+such a script gives `None` when the form has no instance of it, as a cast to a script the form
+does not carry does in the game. A call whose receiver is declared as such a script, on a handle
+without an instance, is skipped like a call on `None`. A cast to an engine type, such as `Actor`
+or `Form`, still passes, because those scripts hold no variables.
+
+Example: `(akActivator as DefaultActivateSelf)` on a lever that carries only `TrapLever` gives
+`None`, so the call after it is skipped and counted as a call on `None`.
+
 Variables are stored under the script that declared them. So a child and a parent can each own a
 private variable with the same name, and a function reads the scope of its own script first. When
 its own script declares no such name, lookup walks up the parent chain. The install needs this: the
@@ -295,7 +304,7 @@ The public references do not fully describe the VM. These are OpenSky's choices:
   page says. An element read on it gives the default, and a write is dropped.
   `PapyrusTally.noneReceiverTotal` counts every one.
 - A failed cast faults the call. The wiki gives valid cast directions but no failure value. A handle
-  with no instance is accepted as any object type, because this layer has no world type registry.
+  with no instance is accepted as any engine type, because this layer has no world type registry.
   Before it faults, a cast tries another instance on the same form whose script has the target type,
   because the game keeps all scripts of one form in one object.
 - Float equality allows four ULPs of relative difference. The wiki says the game uses a small

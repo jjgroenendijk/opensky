@@ -203,11 +203,14 @@ One entry per quest whose state differs from the plugins:
 | uint16 | stage | one per `stageCount`, ascending |
 | uint32 | objectiveCount | objectives that follow |
 | bytes | objectives | per objective: uint16 index, uint8 flags (bit 0 displayed, bit 1 completed, bit 2 failed) |
+| bytes | start request | only with flag bit 4: the queued start |
+| uint32 | globalCopyCount | the quest's own copies of its text globals ([journal](../engine/journal.md#text-replacement)) |
+| bytes | globalCopies | per copy: uint32 load-order FormID of the `GLOB`, float32 value; ascending FormID |
 
 These flags are OpenSky's own. They describe the session, not the QUST `DNAM`. A quest has no
 cell, so there is no cell field. Repeated or unsorted stages are sorted. Unknown objective
-flag bits are ignored, so a newer build can add one. Minimum sizes: 16 bytes per entry, 2
-per stage, 3 per objective.
+flag bits are ignored, so a newer build can add one. Minimum sizes: 20 bytes per entry, 2
+per stage, 3 per objective, 8 per global copy.
 
 ## QJLG: journal log entries
 
@@ -319,7 +322,7 @@ the player's crimes are reported. Size: 10 bytes per entry.
 
 One entry for the player: the key, the cell, a uint32 stat count, then per stat its name as a
 string and an int32 value, sorted by name. The names are the
-[journal's stats](../engine/journal.md#stats-page). Three use lists follow, for the weapons, the
+[journal's stats](../engine/journal-stats.md). Three use lists follow, for the weapons, the
 spells, and the shouts the player used last: each a uint32 count, then that many keys, oldest
 first, at most 100 ([favourites](../engine/statistics.md#favourites)). Minimum size: 24 bytes per
 entry, 6 per stat.

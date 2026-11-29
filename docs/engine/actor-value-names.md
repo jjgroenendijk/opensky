@@ -21,18 +21,50 @@ later index one off. Health is 24, magicka 25, and stamina 26 because that file 
 
 ## Matching names
 
-Names are matched with every character that is not a letter or digit removed, and the rest in lower
-case. So xEdit's `One-Handed`, Papyrus's `OneHanded`, and a script's `"one handed"` are one name.
+OpenSky's own lookups match a name with every character that is not a letter or digit removed,
+and the rest in lower case. So xEdit's `One-Handed` and `OneHanded` are one name.
 
-Papyrus uses a few different words for the same value. For example, `Marksman` is index 8, which
-xEdit spells `Archery`. The name lookup does not add aliases for these. A failed lookup then means
-only "no vanilla actor value has this name".
-
-Three vanilla `AVIF` records use that older vocabulary in their editor IDs: `AVMarksman`,
+Three vanilla `AVIF` records use an older vocabulary in their editor IDs: `AVMarksman`,
 `AVSpeechcraft`, and `AVMysticism`. Those three are mapped, through a separate lookup that only
 [actor value information](../formats/actor-value-information.md) uses. The mapping was read from the
 data: each record's own `FULL` string resolves through the `Skyrim.esm` string table to `Archery`,
 `Speech`, and `Illusion`.
+
+## Names in scripts
+
+A Papyrus native such as `GetActorValue` or `Game.AdvanceSkill` takes the value as a name. The
+game compares the name with one built-in name per actor value. The letter case does not
+matter, and nothing else is ignored: the game knows no second spelling of a value.
+
+The game's names of the 18 skills are `OneHanded`, `TwoHanded`, `Marksman`, `Block`,
+`Smithing`, `HeavyArmor`, `LightArmor`, `Pickpocket`, `Lockpicking`, `Sneak`, `Alchemy`,
+`Speechcraft`, `Alteration`, `Conjuration`, `Destruction`, `Illusion`, `Restoration`, and
+`Enchanting`. So `Archery`, `Speech`, and `Mysticism` name no value in a script. A name the
+game does not know gives no actor value, and the native logs an error and does nothing.
+
+`Game.AdvanceSkill` logs `Actor value "<name>" is not a Skill.` for a value that is not a
+skill. With an amount of 0 or less it logs "Invalid skill advancement amount, must be
+positive." and does nothing.
+
+The Creation Kit wiki lists the script names (<https://ck.uesp.net/wiki/Actor_Value>). These
+differ from xEdit's spelling in more than spaces, so OpenSky maps them:
+
+| Script name | xEdit name |
+| --- | --- |
+| `Marksman` | Archery |
+| `Speechcraft` | Speech |
+| `CritChance` | Critical Chance |
+| `FireResist`, `ElectricResist`, `FrostResist` | Resist Fire, Resist Shock, Resist Frost |
+| `MagicResist`, `DiseaseResist` | Resist Magic, Resist Disease |
+| `MarksmanMod`, `SpeechcraftMod`, `SneakMod` and the other `<skill>Mod` names | The skill's "Modifier" value |
+| `<skill>PowerMod` | The skill's "Power Modifier" value |
+
+Example: the vanilla speech check scripts call `GetActorValue("Speechcraft")` and pass the
+result to `Game.AdvanceSkill("Speechcraft", ...)`.
+
+OpenSky differs in one point. For a value with no row above, it still accepts xEdit's spelling
+with spaces and hyphens removed, because the game's full name list was not read. `Archery` and
+`Speech` are refused, as in the game.
 
 ## Every index answers
 

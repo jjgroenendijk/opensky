@@ -199,15 +199,35 @@ The text is scanned, not matched with a regular expression, so an unclosed `<` c
 tag whose alias has no fill shows `sInvalidTagString`, "[...]" in the vanilla text, as the wiki
 says for an unfilled alias. A tag of a family OpenSky does not read stays exactly as written.
 
-The app names an alias through the loaded cells: the alias's reference, then that reference's
+The game does not look at the reference when it shows the text. An alias with the "stores
+text" flag stores its object when it fills ([alias flags](quest-flags.md#alias-flags)), and
+the tag reads that stored object. So the text is the same whether the fill is loaded or not,
+and it shows the invalid-tag text only when nothing is stored. With no qualifier, a reference
+alias with an `ALDN` display name shows that name. `<Alias=Player>` names the player.
+
+OpenSky names an alias through the loaded cells: the alias's reference, then that reference's
 name. So a fill outside the loaded area shows the invalid-tag text.
 
 ## Text replacement
 
-`<Global=Name>` shows the current value of the global `Name`. A whole value prints as an
-integer, and a fraction to two places, as the wiki gives for a float global. A missing global
-shows `sInvalidTagString`. The game keeps the value from when the quest started, unless a script
-calls `UpdateCurrentInstanceGlobal`; OpenSky shows the current value.
+`<Global=Name>` shows the value of the global `Name`. The format follows the type of the
+global, not its value: a float global prints two decimals, so 3 shows as "3.00", and a short or
+long global prints none. A missing global shows `sInvalidTagString`, and so does a global that
+the quest does not list.
+
+The tag does not read the global itself when the quest lists it as a text global (`QUST QTGL`).
+When the quest starts, it copies the value of each listed global. The tag shows the copy, so a
+later change to the global does not change the journal text. Papyrus
+`Quest.UpdateCurrentInstanceGlobal(global)` copies the value again. It answers true when the
+quest already held a copy of that global. A listed global with no copy yet gets one, and the
+call answers false. A global the quest does not list gets no copy and answers false.
+
+A quest that runs from the start of the game in OpenSky has no copies, because nothing started
+it. Its tags show the current value of each listed global until the quest starts again.
+
+Example: a bounty quest lists `BountyGold`, which is 100 when the quest starts. The objective
+"Collect <Global=BountyGold> gold" shows 100. A script sets the global to 250; the text still
+shows 100 until the script calls `UpdateCurrentInstanceGlobal`.
 
 `<Global.Time=Name>` reads the value as hours. One hour or more prints with one decimal and
 `sTimeHours`, such as "1.5 Hours". Less prints the minutes and `sTimeMinutes`, and a value of 0
@@ -259,66 +279,6 @@ tick budget limits them. Quest conditions run no bytecode.
 A script object property can bind only to a handle that already exists. Quests start when the
 session is set up, and cells stream in later. So a lever in a cell can reach its quest through an
 automatic `VMAD` property, but only if the quest started first.
-
-## Stats page
-
-The Stats page is `/QuestJournalFader/Menu_mc/StatsFader/Page_mc`. On load it builds six
-categories: General, Quest, Combat, Magic, Crafting, and Crime. When the page first opens and
-its `bUpdated` is false, it calls `updateStats` with the callback `PopulateStatsList`. That
-function reads its arguments in fours: the stat name without its `$`, the value, the category
-index, and one value it does not read. It appends, so OpenSky calls it once per open, right
-after the movie starts, and sets `bUpdated` so the page does not ask again.
-
-The stats are the misc stats `Game.QueryStat` reads. The names come from the Creation Kit page
-<https://ck.uesp.net/wiki/QueryStat_-_Game>, which lists 104 of them. The page does not give
-categories. The list runs in the six groups' order, so OpenSky splits it there: General ends at
-"Mauls", Quest at "Questlines Completed", Combat at "Bunnies Slaughtered", Magic at "Souls
-Trapped", Crafting at "Wings Plucked", and Crime holds the rest. The page leaves out the
-ten per-hold bounties, which is OpenSky's reading.
-
-The stats are saved in the `MSTS` chunk. OpenSky counts these:
-
-| Stat | Counted when |
-| --- | --- |
-| Quests Completed, and the quest type's own stat | A journal quest is completed the first time |
-| Misc Objectives Completed | An objective of a misc quest is completed the first time |
-| Locations Discovered | A map marker is discovered |
-| Dungeons Cleared | A location clears |
-| Skill Increases | A skill gains a level |
-| Training Sessions | A trainer trains the player |
-| Diseases Contracted | The player catches a disease |
-| People, Animals, Creatures, Undead, Daedra, and Automatons Killed | The player kills an actor of that type |
-| Weapons Made, Armor Made, Weapons Improved, Armor Improved | The player crafts or tempers one |
-| Potions Mixed, Poisons Mixed | The player brews one, or cooks food |
-| Food Eaten, Potions Used, Ingredients Eaten, Poisons Used | The player eats, drinks, or uses one |
-| Gold Found, Most Gold Carried | The player picks up gold, or carries more than before |
-| Barters, Chests Looted | The player trades, or opens a container |
-| Hours Slept, Hours Waiting | The player rests |
-| Words Of Power Learned, Words Of Power Unlocked, Times Shouted | The player learns, unlocks, or shouts |
-| Souls Trapped, Soul Gems Used, Magic Items Made | The player traps a soul, recharges, or enchants |
-| Ingredients Harvested, Nirnroots Found | The player harvests a plant |
-| Books Read, Skill Books Read, Spells Learned | The player reads a book the first time |
-| Locks Picked | The player picks a lock |
-| Pockets Picked, Items Pickpocketed | The player pickpockets |
-| Total Lifetime Bounty, Largest Bounty, Fines Paid | A bounty is placed or paid |
-| Times Jailed, Days Jailed, Jail Escapes | The player is jailed, serves, or escapes |
-| Items Stolen, Horses Stolen, Assaults, Murders, Trespasses | The player commits the crime |
-| Days Passed, Days as a Vampire, Days as a Werewolf | The clock passes midnight |
-| Mauls, Bunnies Slaughtered | The player kills in beast form, or kills a rabbit |
-| Critical Strikes, Sneak Attacks, Backstabs | The player lands a critical hit or a sneak attack |
-| Weapons Disarmed, Dragon Souls Collected | The player disarms an actor, or gains a dragon soul |
-| Shouts Learned, Shouts Unlocked, Shouts Mastered | A script teaches or unlocks a word, or a soul unlocks a shout's last word |
-
-`Game.IncrementStat` and `Game.QueryStat` change and read any of them. The quest type's stat is
-the one its name gives: main quests count "Main Quests Completed", Dawnguard quests (type 10)
-"Dawnguard Quests Completed", and so on. Every other stat stays 0 until a script counts it, as
-Persuasions, Bribes, and Intimidations do in the game too.
-
-The four "Favorite" rows show a name instead of a count: the weapon, the spell, the school, and
-the shout the player used most, or "None"
-([general stats](statistics.md#favourites)).
-
-What raises each stat in the game is on [General stats](statistics.md).
 
 ## HUD notices
 
