@@ -22,6 +22,8 @@ public final class AgentControlCoordinator {
     static let recentCommandLimit = 12
 
     public let router: AgentCommandRouter
+    /// The developer console; the app's console window shows it.
+    public let console: GameConsole
     public let socketPath: String
     public private(set) var recentCommands: [String] = []
     /// The app's version string for the hello line.
@@ -43,6 +45,8 @@ public final class AgentControlCoordinator {
     ) {
         self.socketPath = socketPath
         router = AgentCommandRouter(world: world)
+        console = GameConsole(router: router)
+        router.console = console
         self.enabledChanged = enabledChanged
     }
 
@@ -84,6 +88,7 @@ public final class AgentControlCoordinator {
     /// One pass: accept, read, run queued requests, advance waits, write.
     public func poll() {
         guard let server else { return }
+        console.poll(now: now())
         router.pollWorldEvents()
         for event in server.poll() {
             receive(event, server: server)
@@ -200,6 +205,16 @@ public final class AgentControlCoordinator {
 }
 
 extension AgentControlCoordinator {
+    /// Runs the console's queued lines while the socket is off.
+    public func pollConsole() {
+        console.poll(now: now())
+    }
+
+    /// Submits a line typed in the console window.
+    public func submitConsoleLine(_ line: String) {
+        console.submit(line, now: now())
+    }
+
     public var agentControlSnapshot: AgentControlSnapshot {
         snapshot
     }

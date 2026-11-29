@@ -38,7 +38,8 @@ The app opens on the launcher. The launcher holds:
   - Settings holds the game folder, the install check, plugins.txt, the string-table
     language, the Skyrim saves folder, the Survival Mode choice (off, on, or ask in a new
     game), and, under "Show details", the
-    [agent control](agent-control.md) switch and the reference game prefix. The
+    [agent control](agent-control.md) and [developer console](game-console.md) switches and
+    the reference game prefix. The
     game folder is a load setting, so it sits with the others and not on the page a
     player starts from.
   - Asset Optimisation picks the texture quality, the folder, and direct GPU loading, and

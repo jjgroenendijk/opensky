@@ -267,6 +267,8 @@ nonisolated extension PlayerSettingID {
     public static let fullScreen = Self("window.fullScreen")
     /// The app opens the `openskycli game` socket at start (docs/tools/agent-control.md).
     public static let agentControl = Self("developer.agentControl")
+    /// The console key shows the developer console window (docs/tools/game-console.md).
+    public static let developerConsole = Self("developer.console")
     /// Actors blink on their own.
     public static let characterBlinking = Self("characters.blinking")
     /// Actors' eyes drift by the emotion they show.

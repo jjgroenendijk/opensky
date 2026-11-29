@@ -180,15 +180,21 @@ struct LauncherTests {
         #expect(find("SettingsChooseGameFolderControl", in: page.view) != nil)
     }
 
-    @Test func agentControlIsOnByDefaultAndTheBoxWritesTheSetting() throws {
+    /// Agent control starts on and the developer console off; each box writes its setting.
+    @Test(arguments: [
+        ("SettingsAgentControlControl", PlayerSettingID.agentControl),
+        ("SettingsDeveloperConsoleControl", PlayerSettingID.developerConsole)
+    ])
+    func aDeveloperBoxWritesItsSetting(_ box: (id: String, setting: PlayerSettingID)) throws {
         let store = PlayerSettingsStore(persistence: nil)
         let page = SettingsViewController()
         page.playerSettings = { store }
         page.loadViewIfNeeded()
-        let box = try #require(button("SettingsAgentControlControl", in: page.view))
-        #expect(box.state == .on)
-        box.performClick(nil)
-        #expect(!store.bool(.agentControl))
+        let control = try #require(button(box.id, in: page.view))
+        let startsOn = box.setting == .agentControl
+        #expect(control.state == (startsOn ? .on : .off))
+        control.performClick(nil)
+        #expect(store.bool(box.setting) == !startsOn)
     }
 
     @Test func theSidebarSwitchShowsDetailsOnEveryPage() throws {

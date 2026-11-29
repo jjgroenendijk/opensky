@@ -235,6 +235,14 @@ extension GameViewController {
         gameView.onCapturedKey = { [weak self] code in
             self?.session?.systemMenu.captureKey(scanCode: code) ?? false
         }
+        gameView.onConsoleKey = {
+            guard ConsoleWindowController.isEnabled else { return false }
+            NotificationCenter.default.post(
+                name: ConsoleWindowController.toggleRequested,
+                object: nil
+            )
+            return true
+        }
         gameView.onTypedText = { [weak self] text in
             guard let session = self?.session else { return false }
             return session.raceMenu.type(text) || session.menuScreens.textEntry.type(text)

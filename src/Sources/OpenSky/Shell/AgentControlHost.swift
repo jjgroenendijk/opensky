@@ -32,6 +32,8 @@ final class AgentControlHost {
     }
 
     private var timer: Timer?
+    /// The developer console window, built at start so `console open` finds it.
+    private var consoleWindow: ConsoleWindowController?
 
     init(
         currentGame: @escaping () -> GameViewController?,
@@ -42,6 +44,8 @@ final class AgentControlHost {
         coordinator.appVersion = Bundle.main
             .object(forInfoDictionaryKey: "CFBundleShortVersionString")
             as? String ?? "dev"
+        coordinator.console.cli = ConsoleCLIProcessRunner(executable: Self.bundledCLI())
+        consoleWindow = ConsoleWindowController(coordinator: coordinator)
         applySetting()
         NotificationCenter.default.addObserver(
             self, selector: #selector(applySetting), name: Self.settingChanged, object: nil
@@ -72,5 +76,24 @@ final class AgentControlHost {
     private func stopPolling() {
         timer?.invalidate()
         timer = nil
+    }
+}
+
+extension AgentControlHost {
+    /// `make install` puts `openskycli` beside the app's executable; a build keeps it beside
+    /// the `.app` in the same products folder.
+    static func bundledCLI() -> URL {
+        let executable = Bundle.main.executableURL ?? URL(fileURLWithPath: "/")
+        let inside = executable.deletingLastPathComponent().appendingPathComponent("openskycli")
+        let beside = Bundle.main.bundleURL.deletingLastPathComponent()
+            .appendingPathComponent("openskycli")
+        let files = FileManager.default
+        if
+            !files.isExecutableFile(atPath: inside.path),
+            files.isExecutableFile(atPath: beside.path)
+        {
+            return beside
+        }
+        return inside
     }
 }
