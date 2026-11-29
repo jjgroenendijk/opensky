@@ -161,6 +161,11 @@ struct AIAdapterPartsTests {
         #expect(adapter.packageMoves.packageActorPosition(Self.actor) == nil)
     }
 
+    @Test func anActorWithNoMoverIsWhereTheWorldStatePutIt() {
+        host.fakeWorldState.componentResult = ReferenceTransformOverride(position: [5, 6, 7])
+        #expect(adapter.packageMoves.packageActorPosition(Self.actor) == [5, 6, 7])
+    }
+
     @Test func aCameraOverEmptyGroundCommandsNothing() {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: [1, 2, 3], yaw: 0, pitch: 0)
