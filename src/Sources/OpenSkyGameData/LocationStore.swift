@@ -36,6 +36,10 @@ nonisolated public struct LocationStore: Sendable {
     /// first and FormID order within one, built once at load.
     let descendants: [LocationIdentity: [ResolvedFormID]]
 
+    /// What the `LCID`, `ACID`, `LCEP`, and `ACEP` lists say about references, which
+    /// answers "disabled" for a reference that is not loaded.
+    public let listedEnableStates: LocationEnableLists
+
     public var locations: [ResolvedFormID: ResolvedLocation] {
         table.values
     }
@@ -66,6 +70,7 @@ nonisolated public struct LocationStore: Sendable {
         uniqueActorReferences = persistentActors.merging(listed.references) { _, listed in listed }
         editorLocations = listed.locations
         referenceTypes = Self.referenceTypes(in: table.values.values, index: index)
+        listedEnableStates = LocationEnableLists(locations: table.values.values, index: index)
         let defaults = DefaultObjectStore(index: index)
         bossType = defaults.object(tag: "LRTB").map(ReferenceKey.init(resolved:))
         clearableKeyword = defaults.object(tag: "KWDO")

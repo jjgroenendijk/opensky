@@ -85,9 +85,10 @@ nonisolated public struct Location: Equatable, Sendable {
     }
 
     public struct EnableParent: Equatable, Sendable {
-        let reference: FormID
-        let parent: FormID
-        let flags: UInt8
+        public let reference: FormID
+        public let parent: FormID
+        /// Any value other than 0 sets the reference opposite to its parent.
+        public let flags: UInt8
     }
 
     public let formID: FormID
