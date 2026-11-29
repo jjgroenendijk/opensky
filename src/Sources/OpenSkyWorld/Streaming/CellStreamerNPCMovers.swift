@@ -41,11 +41,7 @@ extension CellNPCMovers {
                 of: entry,
                 in: streamer.stateSource()
             )
-        var query = NavigationPathQuery(
-            start: standing.position, target: point, capsuleRadius: PlayerCapsule.standard.radius
-        )
-        query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
-        query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
+        let query = pathQuery(for: actor, from: standing.position, to: point)
         let result = direct ? .path(.straight(to: point)) : streamer.navigation.findPath(query)
         let swim = streamer.npcMovementState.swimBreadcrumbs.trail(
             from: standing.position,
@@ -83,6 +79,17 @@ extension CellNPCMovers {
         start.heightScale = height
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .moverCapReached
+    }
+
+    private func pathQuery(
+        for actor: ReferenceKey, from start: SIMD3<Float>, to point: SIMD3<Float>
+    ) -> NavigationPathQuery {
+        var query = NavigationPathQuery(
+            start: start, target: point, capsuleRadius: PlayerCapsule.standard.radius
+        )
+        query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
+        query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
+        return query
     }
 
     func advanceNPCMovement(frameTime: Float) {

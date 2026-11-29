@@ -422,34 +422,6 @@ nonisolated private struct Flight {
         }
     }
 
-    /// The body lags the curve it steers along, so the curve can end before the body
-    /// reaches the approach point. It then flies the rest in a straight line.
-    private mutating func close(on target: SIMD3<Float>) {
-        let offset = target - state.feet
-        let left = simd_length(offset)
-        guard left > 0.001 else { return }
-        let air = max(state.airSpeed, settings.landingSpeed)
-        let velocity = offset / left * min(air, left / max(deltaTime, 0.0001))
-        state.feet += velocity * deltaTime
-        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
-        state.verticalSpeed = velocity.z
-        if state.speed > 1 {
-            state.yaw = atan2(velocity.y, velocity.x)
-        }
-    }
-
-    private mutating func flyStop() {
-        guard let point = state.landingPoint else { return enterCruise(raising: nil) }
-        let wanted = state.landingYaw ?? state.yaw
-        state.path = nil
-        state.isApproaching = true
-        state.tweenStart = .init(yaw: state.yaw, distance: simd_distance(state.feet, point))
-        // The game counts headings clockwise, so the turn left over has the other sign.
-        let turn = (state.yaw - wanted).truncatingRemainder(dividingBy: 2 * .pi)
-        state.tweenEntryDirection = (turn < 0 ? turn + 2 * .pi : turn) / (2 * .pi)
-        enter(.landing, raising: .beginApproach)
-    }
-
     /// Follows the curve: the body turns toward a point ahead on it and moves along
     /// its own facing, so the curve steers the dragon and never places it.
     private mutating func follow() {
@@ -480,42 +452,6 @@ nonisolated private struct Flight {
         state.path = path
     }
 
-    /// After the fly stop: straight to the landing point at the speed it has, turning
-    /// to the landing heading on the way.
-    private mutating func land(_: DragonFlightGoal) {
-        guard let target = state.landingPoint else { return enterCruise(raising: .cancelLanding) }
-        let offset = target - state.feet
-        let left = simd_length(offset)
-        let step = max(state.airSpeed, settings.landingSpeed) * deltaTime
-        guard left > max(step, DragonFlightRules.arrivalDistance) else { return touchDown(target) }
-        let velocity = offset / left * (step / deltaTime)
-        state.feet += velocity * deltaTime
-        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
-        state.verticalSpeed = velocity.z
-        guard let start = state.tweenStart, let wanted = state.landingYaw else { return }
-        let done = 1 - (left - step) / max(start.distance, 1)
-        let turn = remainder(wanted - start.yaw, 2 * Float.pi) * min(max(done, 0), 1)
-        state.yaw = remainder(start.yaw + turn, 2 * Float.pi)
-    }
-
-    private mutating func touchDown(_ target: SIMD3<Float>) {
-        state.yaw = state.landingYaw ?? state.yaw
-        state.speed = 0
-        state.verticalSpeed = 0
-        state.landingPoint = nil
-        state.landingYaw = nil
-        state.tweenStart = nil
-        state.isApproaching = false
-        state.landingRequest = .none
-        if let perch = state.perch {
-            state.feet = perch.feet
-            state.yaw = perch.yaw
-            return enter(.perched, raising: .perched)
-        }
-        state.feet = SIMD3(target.x, target.y, groundHeight(at: SIMD2(target.x, target.y)))
-        enter(.grounded, raising: .landed)
-    }
-
     /// Sits while the goal is this perch; any other goal takes off from it.
     private mutating func sit(_ goal: DragonFlightGoal) {
         if let perch = state.perch, goal.perch?.reference == perch.reference {
@@ -544,5 +480,72 @@ nonisolated private struct Flight {
         let next = position + step
         let floor = groundHeight(at: next)
         state.feet = SIMD3(next.x, next.y, max(state.feet.z + rise, floor))
+    }
+}
+
+/// The last part of a landing: the straight run-in, the fly stop, and the touchdown.
+nonisolated extension Flight {
+    /// The body lags the curve it steers along, so the curve can end before the body
+    /// reaches the approach point. It then flies the rest in a straight line.
+    mutating func close(on target: SIMD3<Float>) {
+        let offset = target - state.feet
+        let left = simd_length(offset)
+        guard left > 0.001 else { return }
+        let air = max(state.airSpeed, settings.landingSpeed)
+        let velocity = offset / left * min(air, left / max(deltaTime, 0.0001))
+        state.feet += velocity * deltaTime
+        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
+        state.verticalSpeed = velocity.z
+        if state.speed > 1 {
+            state.yaw = atan2(velocity.y, velocity.x)
+        }
+    }
+
+    mutating func flyStop() {
+        guard let point = state.landingPoint else { return enterCruise(raising: nil) }
+        let wanted = state.landingYaw ?? state.yaw
+        state.path = nil
+        state.isApproaching = true
+        state.tweenStart = .init(yaw: state.yaw, distance: simd_distance(state.feet, point))
+        // The game counts headings clockwise, so the turn left over has the other sign.
+        let turn = (state.yaw - wanted).truncatingRemainder(dividingBy: 2 * .pi)
+        state.tweenEntryDirection = (turn < 0 ? turn + 2 * .pi : turn) / (2 * .pi)
+        enter(.landing, raising: .beginApproach)
+    }
+
+    /// After the fly stop: straight to the landing point at the speed it has, turning
+    /// to the landing heading on the way.
+    mutating func land(_: DragonFlightGoal) {
+        guard let target = state.landingPoint else { return enterCruise(raising: .cancelLanding) }
+        let offset = target - state.feet
+        let left = simd_length(offset)
+        let step = max(state.airSpeed, settings.landingSpeed) * deltaTime
+        guard left > max(step, DragonFlightRules.arrivalDistance) else { return touchDown(target) }
+        let velocity = offset / left * (step / deltaTime)
+        state.feet += velocity * deltaTime
+        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
+        state.verticalSpeed = velocity.z
+        guard let start = state.tweenStart, let wanted = state.landingYaw else { return }
+        let done = 1 - (left - step) / max(start.distance, 1)
+        let turn = remainder(wanted - start.yaw, 2 * Float.pi) * min(max(done, 0), 1)
+        state.yaw = remainder(start.yaw + turn, 2 * Float.pi)
+    }
+
+    mutating func touchDown(_ target: SIMD3<Float>) {
+        state.yaw = state.landingYaw ?? state.yaw
+        state.speed = 0
+        state.verticalSpeed = 0
+        state.landingPoint = nil
+        state.landingYaw = nil
+        state.tweenStart = nil
+        state.isApproaching = false
+        state.landingRequest = .none
+        if let perch = state.perch {
+            state.feet = perch.feet
+            state.yaw = perch.yaw
+            return enter(.perched, raising: .perched)
+        }
+        state.feet = SIMD3(target.x, target.y, groundHeight(at: SIMD2(target.x, target.y)))
+        enter(.grounded, raising: .landed)
     }
 }
