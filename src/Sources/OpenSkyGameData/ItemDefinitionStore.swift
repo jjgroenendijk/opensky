@@ -181,6 +181,8 @@ nonisolated public final class ItemDefinitionStore {
 
     /// The pickup and putdown sounds of items that name none of their own.
     public internal(set) var soundDefaults = ItemSoundDefaults()
+    /// The player's voice types, from the same Default Objects record.
+    public internal(set) var playerVoices = PlayerVoiceDefaults()
 
     /// The weapon terms of `enchantedValue(of:settings:)`, from the load order.
     public var enchantedValueSettings = EnchantedValueSettings.vanilla
@@ -280,6 +282,7 @@ nonisolated public final class ItemDefinitionStore {
             try Scroll(record: $0, localized: $1)
         }
         soundDefaults = ItemSoundDefaults(loadOrder: loadOrder)
+        playerVoices = PlayerVoiceDefaults(loadOrder: loadOrder)
         applyTemplatedViews(ownWeapons: ownWeapons, strings: strings)
     }
 

@@ -28,7 +28,9 @@ public import simd
 @MainActor
 public protocol DialogueSpeakersHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var combat: any CombatPort { get }
     var effectsWorld: any EffectsWorldPort { get }
+    var menuWorld: any MenuWorldPort { get }
     func animatedPose(for key: ReferenceKey) -> [String: float4x4]?
     var factions: any FactionPort { get }
     var mountWorld: any MountWorldPort { get }
@@ -140,6 +142,10 @@ extension DialogueSpeakersAdapter {
             let voice = voiceTypes.byRoll[key] ?? records.voiceType(ofBase: base, roll: roll)
             voiceTypes.byRoll[key] = voice
             voices[entry.key] = voice
+        }
+        // The player's voice comes from the Default Objects, never from its race.
+        if let isFemale = game.menuWorld.playerIdentity?.isFemale {
+            voices[.player] = game.combat.items?.playerVoices.voiceType(isFemale: isFemale)
         }
         return voices
     }
