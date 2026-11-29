@@ -132,6 +132,7 @@ extension AgentActorReadoutAdapter {
             "social": socialState(of: actor.key),
             "eyeTexture": actors.eyeTexture(of: actor.key),
             "severed": actors.severedState(of: actor.key),
+            "storedPose": actors.storedPoseState(of: actor.key),
             "soundLoops": .array(
                 (game.gameSession?.soundDirector?.actorLoopNames(of: actor.key) ?? [])
                     .map(AgentJSON.string)

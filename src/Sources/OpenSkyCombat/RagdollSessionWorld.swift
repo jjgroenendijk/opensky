@@ -51,6 +51,19 @@ nonisolated public struct RagdollActorPose: Sendable {
     }
 }
 
+/// What a placed actor's record says about its death: header flag `0x200`, and the
+/// `XRGD`/`XRGB` pose it lies in
+/// (docs/formats/placed-references.md#how-the-game-uses-the-reference-extras).
+nonisolated public struct PlacedDeath: Equatable, Sendable {
+    public let startsDead: Bool
+    public let pose: RagdollStoredPose?
+
+    public init(startsDead: Bool, pose: RagdollStoredPose?) {
+        self.startsDead = startsDead
+        self.pose = pose
+    }
+}
+
 /// What `RagdollCoordinator` reads from the running world.
 public protocol RagdollSessionWorld: AnyObject {
     /// Resident actors in streaming order.
@@ -102,6 +115,8 @@ public protocol RagdollSessionWorld: AnyObject {
     func restoreHealthShare(_ share: Float, of key: ReferenceKey)
     /// The seconds the running `hkbGetUpModifier` blends over, or nil when none runs.
     func getUpDuration(of key: ReferenceKey) -> Float?
+    /// Nil for an actor that does not start dead and stores no pose.
+    func placedDeath(of key: ReferenceKey) -> PlacedDeath?
 }
 
 extension RagdollSessionWorld {

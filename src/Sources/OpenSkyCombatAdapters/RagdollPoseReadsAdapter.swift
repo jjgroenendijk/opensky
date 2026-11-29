@@ -98,6 +98,18 @@ extension RagdollPoseReadsAdapter {
         )
     }
 
+    public func placedDeath(of key: ReferenceKey) -> PlacedDeath? {
+        guard let actor = game.streamer.referenceEntry(key: key)?.placedActor else { return nil }
+        let bones = actor.details.ragdollBones.map {
+            RagdollStoredBone(part: $0.boneID, position: $0.position, rotation: $0.rotation)
+        }
+        let pose = bones.isEmpty ? nil : RagdollStoredPose(
+            bones: bones, rootRotation: actor.details.ragdollBipedRotation
+        )
+        guard actor.startsDead || pose != nil else { return nil }
+        return PlacedDeath(startsDead: actor.startsDead, pose: pose)
+    }
+
     public func animatedPose(of key: ReferenceKey) -> [String: float4x4]? {
         if key == .player {
             return game.gameSession?.playerAnimation?.animatedBonesByName

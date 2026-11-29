@@ -63,6 +63,10 @@ public final class RagdollCoordinator {
     public internal(set) var knockdowns = KnockdownTracker()
     /// Knockdown commands raised between frames, run with the next frame's.
     var queuedKnockdownCommands: [RagdollCommand] = []
+    /// Residents whose record death was applied since they loaded.
+    var placedDeathsApplied: Set<ReferenceKey> = []
+    /// The record pose the next activation of an actor starts from.
+    var storedPoses: [ReferenceKey: RagdollStoredPose] = [:]
 
     public init(store: WorldStateStore, world: any RagdollSessionWorld, data: RagdollSessionData?) {
         self.store = store
@@ -85,6 +89,7 @@ public final class RagdollCoordinator {
         clock += max(delta.isFinite ? delta : 0, 0)
         runtime.retainRagdolls(in: world.residentRagdollCells)
         let recoveries = recoverFromBleedout(delta: delta)
+        applyPlacedDeaths(runtime: runtime)
         let murders = killZeroHealthActors(runtime: runtime)
         removeExcessDead(runtime: runtime)
         for key in runtime.pendingHandOffs.sorted() {
@@ -268,12 +273,16 @@ extension RagdollCoordinator: RagdollWorldSeam {
             let pose = world.ragdollPose(of: key),
             let definition = definition(for: pose)
         else { return nil }
+        let stored = storedPoses[key]?.boneMatrices(
+            animated: pose.animatedBoneMatrices, parents: pose.skeleton.parentIndices,
+            definition: definition
+        )
         return RagdollActor(
             key: key,
             cell: pose.cell,
             reference: pose.reference,
             definition: definition,
-            animatedBoneMatrices: pose.animatedBoneMatrices,
+            animatedBoneMatrices: stored ?? pose.animatedBoneMatrices,
             actorToWorld: pose.actorToWorld,
             impulse: deathImpulses[key] ?? .zero
         )

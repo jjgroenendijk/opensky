@@ -117,6 +117,24 @@ extension AgentActorsAdapter {
         return ["ref": .formID(actor.formID.rawValue), "severed": severedState(of: actor.key)]
     }
 
+    /// The pose the actor's record stores (`XRGD`, after `XRGB`). Null when it stores none.
+    func storedPoseState(of key: ReferenceKey) -> AgentJSON {
+        guard let actor = game.streamer.referenceEntry(key: key)?.placedActor else { return .null }
+        let bones = actor.details.ragdollBones
+        guard actor.startsDead || !bones.isEmpty else { return .null }
+        return [
+            "startsDead": .bool(actor.startsDead),
+            "rootRotation": actor.details.ragdollBipedRotation.map { .init($0) } ?? .null,
+            "bones": .array(bones.map { bone in
+                [
+                    "part": .number(Double(bone.boneID)),
+                    "position": .init(bone.position),
+                    "rotation": .init(bone.rotation)
+                ]
+            })
+        ]
+    }
+
     /// The cut of a decapitated actor: the node, and where its head is. Null while whole.
     func severedState(of key: ReferenceKey) -> AgentJSON {
         guard
