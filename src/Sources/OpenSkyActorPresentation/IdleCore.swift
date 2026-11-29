@@ -113,6 +113,8 @@ nonisolated public enum IdleCore {
     /// The clip event that kills the actor playing it, as the executionee's chop clip
     /// raises it. OpenSky's reading of the name; no source documents it.
     public static let killEvent = "KillActor"
+    /// Cuts the head of the actor that plays the clip. It does not kill.
+    public static let decapitateEvent = "Decapitate"
 
     /// Sandbox and the use-idle-marker procedure send an actor to markers.
     static func usesMarkers(_ procedure: PackageProcedureKind?) -> Bool {

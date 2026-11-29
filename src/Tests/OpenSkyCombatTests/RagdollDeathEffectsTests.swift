@@ -152,6 +152,29 @@ struct RagdollDeathEffectsTests {
     }
 
     @Test
+    func theDecapitateEventCutsALivingActorAndTheDeathKeepsTheCut() throws {
+        let (coordinator, world) = Self.session()
+        world.severable = "NPC Head [Head]"
+        world.animatedBones = ["NPC Head [Head]": MatrixMath.translation(SIMD3(100, 0, 120))]
+        #expect(!coordinator.dismember(Self.victim), "a blow cuts only a dead actor")
+        #expect(coordinator.decapitate(Self.victim))
+        let alive = try #require(
+            coordinator.store.component(ActorDeathState.self, for: Self.victim)
+        )
+        #expect(!alive.isDead)
+        #expect(alive.severedNode == "NPC Head [Head]")
+        #expect(coordinator.severedHeads[Self.victim] != nil)
+        #expect(!coordinator.decapitate(Self.victim), "a cut head stays cut")
+
+        Self.kill(coordinator, world)
+        let dead = try #require(
+            coordinator.store.component(ActorDeathState.self, for: Self.victim)
+        )
+        #expect(dead.isDead)
+        #expect(dead.severedNode == "NPC Head [Head]")
+    }
+
+    @Test
     func aCutHeadFallsAndPublishesItsOwnPose() throws {
         let (coordinator, world) = Self.session()
         world.severable = "NPC Head [Head]"

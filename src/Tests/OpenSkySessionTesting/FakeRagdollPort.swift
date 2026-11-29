@@ -19,6 +19,8 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var ragdollDefinitionResult: RagdollDefinition?
     public var dismemberCalls: [ReferenceKey] = []
     public var dismemberResult = false
+    public var decapitateCalls: [ReferenceKey] = []
+    public var decapitateResult = false
     public var dropPlayerBodyCallCount = 0
     public var knockDownCalls: [KnockDownCall] = []
     public var knockDownResult = false
@@ -106,6 +108,12 @@ nonisolated extension FakeRagdollPort {
     public func dismember(_ key: ReferenceKey) -> Bool {
         dismemberCalls.append(key)
         return dismemberResult
+    }
+
+    @discardableResult
+    public func decapitate(_ key: ReferenceKey) -> Bool {
+        decapitateCalls.append(key)
+        return decapitateResult
     }
 
     public func dropPlayerBody() {
