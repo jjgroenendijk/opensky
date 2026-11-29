@@ -22,6 +22,7 @@ public protocol DragonFlightCandidatesHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var mounts: any MountPort { get }
     var packages: any PackagePort { get }
     var scripts: any ScriptPort { get }
@@ -51,6 +52,11 @@ extension DragonFlightCandidatesAdapter {
         candidate.canFlyHere = game.streamer.interiorScene == nil
         candidate.isRidden = game.mounts.drive?.mount == actor.key
         candidate.isDead = actor.isDead
+        // Path requests of a flying actor use the race's flight radius at its scale.
+        if let race = game.effectsWorld.race(of: actor.key)?.details.properties {
+            let scale = game.streamer.referenceEntry(key: actor.key)?.placedActor?.scale ?? 1
+            candidate.flightRadius = race.flightRadius * scale * race.height.male
+        }
         candidate.packageFlight = game.packages.flightTarget(of: actor.key).map {
             switch $0 {
             case let .point(point): .point(point)

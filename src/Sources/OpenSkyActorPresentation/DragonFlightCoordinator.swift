@@ -27,6 +27,8 @@ nonisolated public struct DragonFlightCandidate: Equatable, Sendable {
     /// The feet of whoever it fights.
     public var target: SIMD3<Float>?
     public var orbitRadius: Float = 4000
+    /// The race's flight radius times the actor's scale.
+    public var flightRadius: Float = 0
     /// `SetAllowFlying`; true until a script says otherwise.
     public var isAllowedToFly = true
     /// False in an interior, where no dragon flies.
@@ -57,9 +59,9 @@ public protocol DragonFlightWorld: AnyObject {
     func dragonFlightCandidates() -> [DragonFlightCandidate]
     /// The perches in the loaded cells.
     func dragonPerches() -> [DragonPerch]
-    /// The landing event the `ActionFlyStop` idle tree picks, testing the perch as the
-    /// Target. Nil when no tree is loaded.
-    func landingEvent(for actor: ReferenceKey, perch: ReferenceKey?) -> String?
+    /// The landing clip the `ActionFlyStop` idle tree picks, testing the perch as the
+    /// Target. Nil when no tree is loaded. Its travel is zero while the clip still loads.
+    func landingClip(for actor: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip?
     /// Takes the actor from its packages and mover. Nil when it cannot be held.
     func holdForFlight(_ actor: ReferenceKey) -> (feet: SIMD3<Float>, yaw: Float)?
     /// Moves the held actor and writes its graph's flight inputs.
@@ -170,6 +172,15 @@ public final class DragonFlightCoordinator {
             state = DragonFlightState(feet: hold.feet, yaw: hold.yaw)
             homes[key] = hold.feet
         }
+        // The landing path ends where the landing clip starts, so the clip is picked
+        // before the fly stop. The idle tree reads the request of the stored state.
+        if state.phase == .cruising || state.phase == .takingOff || state.phase == .hovering {
+            state.landingClip = goal.isAirborne && goal.perchReference == nil ? nil
+                : world.landingClip(for: key, perch: goal.perchReference)
+                ?? state.landingClip
+        }
+        var settings = settings
+        settings.flightRadius = candidate.flightRadius
         let step = DragonFlightRules.step(
             (state, goal), settings: settings, deltaTime: deltaTime,
             ground: { [weak world] in world?.flightGroundHeight(at: $0) }
@@ -199,7 +210,8 @@ public final class DragonFlightCoordinator {
         world: any DragonFlightWorld
     ) -> String? {
         guard event == .beginApproach else { return DragonFlightGraphNames.event(for: event) }
-        let name = world.landingEvent(for: actor, perch: state.perch?.reference)
+        // A hasty or crash request is set in this step, so the tree is asked again.
+        let name = world.landingClip(for: actor, perch: state.perch?.reference)?.event
             ?? DragonFlightGraphNames.landingEvent(for: state.landingRequest)
         landingEvents[actor] = name
         return name

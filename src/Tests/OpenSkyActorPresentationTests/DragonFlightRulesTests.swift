@@ -97,27 +97,110 @@ struct DragonFlightRulesTests {
             (hovering, .ground(nil)), settings: Self.settings, deltaTime: Self.step,
             ground: { _ in 0 }
         )
-        #expect(step.events == [.stopHover, .beginLanding])
-        #expect(step.state.phase == .landing)
+        #expect(step.events == [.stopHover])
+        #expect(step.state.phase == .cruising)
+        let next = Self.fly(step.state, toward: .ground(nil), seconds: Self.step)
+        #expect(next.events.first == .beginLanding)
     }
 
-    @Test func onlyALandingBeforeItsApproachCanBeCalledOff() {
+    @Test func onlyALandingBeforeItsFlyStopCanBeCalledOff() {
         let far = SIMD3<Float>(50000, 0, 0)
         let landing = Self.fly(
             Self.cruising(at: SIMD3(0, 0, 1500)),
             toward: .ground(far),
             seconds: 1
         )
-        #expect(landing.state.phase == .landing && !landing.state.isApproaching)
+        #expect(landing.state.phase == .cruising && !landing.state.isApproaching)
+        #expect(landing.state.landingPoint == far)
         let circle = DragonFlightGoal.circle(center: SIMD3(0, 0, 0), radius: 4000)
         let called = Self.fly(landing.state, toward: circle, seconds: Self.step)
         #expect(called.events == [.cancelLanding])
-        #expect(called.state.phase == .cruising)
+        #expect(called.state.phase == .cruising && called.state.landingPoint == nil)
 
-        var approaching = landing.state
-        approaching.isApproaching = true
-        let kept = Self.fly(approaching, toward: circle, seconds: Self.step)
+        var stopped = landing.state
+        stopped.phase = .landing
+        stopped.isApproaching = true
+        let kept = Self.fly(stopped, toward: circle, seconds: Self.step)
         #expect(kept.state.phase == .landing)
+    }
+
+    /// The path ends where the landing clip starts: the perch minus the clip's travel,
+    /// turned to the perch heading. The fly stop runs there, not at the perch.
+    @Test func theLandingPathEndsWhereTheLandingClipStarts() {
+        let perch = DragonPerch(reference: .generated(9), feet: SIMD3(8000, 0, 800), yaw: .pi / 2)
+        let clip = DragonLandingClip(event: "FlyStopPerch", travel: SIMD3(0, 100, -2000), seconds: 4)
+        #expect(clip.approachPoint(to: perch.feet, yaw: perch.yaw) == SIMD3(8000, -100, 2800))
+        #expect(clip.flatSpeed == 25)
+        var state = Self.cruising(at: SIMD3(0, 0, 2800))
+        state.landingClip = clip
+        var stop: DragonFlightState?
+        for _ in 0 ..< 600 where stop == nil {
+            let result = DragonFlightRules.step(
+                (state, .perch(perch)), settings: Self.settings, deltaTime: Self.step,
+                ground: { _ in 0 }
+            )
+            state = result.state
+            if result.events.contains(.beginApproach) {
+                stop = state
+            }
+        }
+        guard let stop else {
+            Issue.record("no fly stop")
+            return
+        }
+        #expect(stop.phase == .landing && stop.isApproaching)
+        #expect(simd_distance(stop.feet, SIMD3(8000, -100, 2800)) < 400)
+        // The yaw 0 dragon still has a quarter turn left, clockwise in game headings.
+        #expect(abs(stop.tweenEntryDirection - 0.75) < 0.1)
+    }
+
+    /// After the fly stop the dragon moves straight to the perch at the speed it has,
+    /// and turns evenly to the perch heading, with no jump at the end.
+    @Test func afterTheFlyStopTheDragonMovesEvenlyOntoThePerch() {
+        let perch = DragonPerch(reference: .generated(9), feet: SIMD3(0, 0, 0), yaw: 1)
+        var state = Self.cruising(at: SIMD3(0, 0, 2000))
+        state.landingClip = DragonLandingClip(event: "x", travel: SIMD3(0, 0, -2000), seconds: 4)
+        var yaws: [Float] = []
+        var heights: [Float] = []
+        for _ in 0 ..< 300 where state.phase != .perched {
+            state = DragonFlightRules.step(
+                (state, .perch(perch)), settings: Self.settings, deltaTime: Self.step,
+                ground: { _ in -5000 }
+            ).state
+            if state.phase == .landing {
+                yaws.append(state.yaw)
+                heights.append(state.feet.z)
+            }
+        }
+        #expect(state.phase == .perched && state.feet == perch.feet && state.yaw == 1)
+        #expect(yaws.count > 20)
+        let turns = zip(yaws, yaws.dropFirst()).map { $1 - $0 }
+        #expect(turns.allSatisfy { $0 >= 0 && $0 < 0.06 })
+        let drops = zip(heights, heights.dropFirst()).map { $0 - $1 }
+        let fastest = Self.settings.cruiseSpeed * Self.step * 1.01
+        #expect(drops.allSatisfy { $0 > 0 && $0 <= fastest })
+        #expect(1 - (yaws.last ?? 0) < 0.06)
+    }
+
+    @Test func aCurveLeavesAlongTheHeadingAndEndsAtItsLastPoint() {
+        let path = DragonFlightPath(
+            from: .zero, forward: SIMD3(1, 0, 0), lead: 500,
+            through: [SIMD3(1000, 1000, 0), SIMD3(1000, 3000, 300)]
+        )
+        #expect(path.controlPoints.count == 4)
+        #expect(simd_distance(path.point(at: path.length), SIMD3(1000, 3000, 300)) < 0.01)
+        let first = path.direction(at: 0) ?? .zero
+        #expect(first.x > 0.99)
+        #expect(path.length > simd_length(SIMD3<Float>(1000, 3000, 300)))
+        #expect(!path.isUsedUp && path.remaining == path.length)
+        var flown = path
+        flown.travelled = path.length + 1
+        #expect(flown.isUsedUp && flown.remaining == 0)
+        let many = DragonFlightPath(
+            from: .zero, forward: SIMD3(1, 0, 0), lead: 1,
+            through: (1 ... 20).map { SIMD3(Float($0) * 100, 0, 0) }
+        )
+        #expect(many.controlPoints.count == 8)
     }
 
     @Test func aFlightNeverSinksBelowTheGround() {
@@ -137,6 +220,20 @@ struct DragonFlightRulesTests {
         )
         #expect(inputs[DragonFlightGraphNames.targetSpeed] == .real(Self.settings.cruiseSpeed))
         #expect(inputs[DragonFlightGraphNames.isOnGround] == .bool(false))
+        #expect(inputs[DragonFlightGraphNames.tweenPosition] == .quad(SIMD4(state.feet, 0)))
+        #expect(inputs[DragonFlightGraphNames.tweenSpeed] == .real(0))
+        var stopped = state
+        stopped.isApproaching = true
+        stopped.landingPoint = SIMD3(100, 0, 0)
+        stopped.landingClip = DragonLandingClip(event: "x", travel: SIMD3(0, 80, 0), seconds: 2)
+        stopped.tweenEntryDirection = 0.25
+        let landing = Dictionary(
+            uniqueKeysWithValues: DragonFlightGraphNames.inputs(stopped, settings: Self.settings)
+                .map { ($0.name, $0.value) }
+        )
+        #expect(landing[DragonFlightGraphNames.tweenPosition] == .quad(SIMD4(100, 0, 0, 0)))
+        #expect(landing[DragonFlightGraphNames.tweenSpeed] == .real(40))
+        #expect(landing[DragonFlightGraphNames.tweenEntryDirection] == .real(0.25))
         #expect(inputs[DragonFlightGraphNames.distanceToGoal]
             == .real(DragonFlightGraphNames.noGoalDistance))
         #expect(DragonFlightGraphNames.event(for: .beginApproach) == "FlyStopDefault")
@@ -149,6 +246,7 @@ struct DragonFlightRulesTests {
         let step = Self.fly(start, toward: .ground(nil, .crash), seconds: Self.step)
         #expect(step.events == [.beginLanding, .beginApproach])
         #expect(step.state.landingRequest == .crash && step.state.isApproaching)
+        #expect(step.state.phase == .landing)
         let down = Self.fly(step.state, toward: .ground(nil, .crash), seconds: 30)
         #expect(down.state.phase == .grounded)
         #expect(down.state.landingRequest == .none)

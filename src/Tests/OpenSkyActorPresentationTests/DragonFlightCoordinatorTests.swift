@@ -29,8 +29,8 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
         perches
     }
 
-    func landingEvent(for _: ReferenceKey, perch: ReferenceKey?) -> String? {
-        treeEvents[perch]
+    func landingClip(for _: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip? {
+        treeEvents[perch].map { DragonLandingClip(event: $0) }
     }
 
     var reachedPackageTargets: [ReferenceKey] = []
