@@ -12,7 +12,8 @@ A `PACK` record describes something an actor does at a scheduled time, for examp
 in bed from 22:00 to 6:00". An NPC lists its packages in order in repeated `NPC_ PKID`
 fields. The first package whose schedule and conditions are true wins. A template package
 gives the procedure. The package that uses the template gives the schedule, the conditions,
-and the data.
+and the data. A package of kind 18 or 19 that uses a template must also pass the template's own
+conditions; the two kinds behave the same here.
 
 See [package schedules](../engine/package-schedules.md) for the runtime and
 [conditions](conditions.md) for the `CTDA` layout.

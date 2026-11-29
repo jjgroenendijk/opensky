@@ -171,15 +171,23 @@ embedded, `0x80` not playable), `0x34`, `0x38`, and `0x3C` float32 rumble left m
 right motor strength, and seconds (the Creation Kit's Rumble tab), `0x4C` int32 skill as an
 actor value (-1 for none), `0x60` float32 stagger. The rest is padding or old Fallout fields.
 
-At load, a speed or reach at or below 0 becomes 1. The INI setting `bForceNPCsUseAmmo` sets
-flags-2 bit `0x2` on every weapon. Flag `0x20` (embedded) with a non-empty `NNAM` makes `NNAM`
-the node a projectile launches from, else `##ProjectileNode`. Without both, the game uses
-`ProjectileNode`, then `##ProjectileNode`. This search runs only for a shooter with no AI
-process, such as a trap. With no node, an actor launches from its position plus 96 units up,
-and anything else from its position. An AI-processed bow or staff user launches from the
-`Weapon` node of its weapon model. Of the 11 vanilla `NNAM`, only the three Dwemer ballista
-traps and `DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep
-`ProjectileNode`.
+At load the game also keeps a resist actor value from `DNAM` only when it is 39 to 45; any other
+value becomes none. A skill outside actor values 6 to 23 becomes none. The float just after the
+sight field of view is read and thrown away. Some values go into an optional ranged block, made
+only when one of them differs from its default: the sight field of view, an unnamed float (0.8 on
+a sword, 5.0 on a bow), the three rumble values, one more unnamed float, and the projectile count.
+`DNAM` also holds the VATS chance, the attack animation, the minimum and maximum range (500 and
+2000 on a bow), the on-hit behaviour, and an animation multiplier.
+
+At load, a speed or reach at or below 0 becomes 1. The INI setting `bForceNPCsUseAmmo` sets flags-2
+bit `0x2` on every weapon. Flag `0x20` (embedded) with a non-empty `NNAM` makes `NNAM` the node a
+projectile launches from, else `##ProjectileNode`. Without both, the game uses `ProjectileNode`,
+then `##ProjectileNode`. This search runs only for a shooter with no AI process, such as a trap.
+With no node, an actor launches from its position plus 96 units up, and anything else from its
+position. An AI-processed bow or staff user launches from a cached launch node, or else from the
+`Weapon` node of its equipped weapon's own model; a crossbow has its own node lookup. `NNAM` is not
+used on these paths. Of the 11 vanilla `NNAM`, only the three Dwemer ballista traps and
+`DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep `ProjectileNode`.
 
 Once per `NPC_` base per session, when a reference of it loads its 3D and gets no behaviour graph,
 the game checks the base's `CNTO`. Each entry that is a weapon with flag `0x20` must find its
@@ -207,8 +215,11 @@ keeps the weapon out of every NPC weapon choice. Bit `0x2000` marks a bound weap
 
 xEdit names a `DNAM` byte "Embedded Weapon AV" (offset `0x1B`, not confirmed). The game reads
 it as actor value 46 plus the byte, at most 52: the body-part condition values. An actor that
-holds an embedded weapon reads that actor value (100 without one) and works out value × 0.1,
-less 1 when that is above 1. What this number drives is not known.
+holds an embedded weapon reads that actor value (100 without one). It rounds value × 0.1 up to a
+whole number, then takes 1 off when that is above 1, so the result runs from 0 to 9. Example: 55
+gives 6, then 5; 100 gives 9. What this number drives is not known. One inventory walk that asks
+for playable items skips embedded weapons. Which menu or action uses it is not known; likely not
+the inventory menu, because `DLC2BloodskalBlade` is embedded and playable.
 
 `WNAM` names a `STAT`. The player's weapon shows that static's model, in first and in third
 person. An NPC's weapon shows the weapon's own `MODL`.

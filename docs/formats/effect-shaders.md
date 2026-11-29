@@ -48,3 +48,13 @@ Most members are floats. These are not:
 Flags: 0x01 no membrane shader, 0x08 no particle shader, 0x20 skin only, 0x8000 animated
 particles, 0x01000000 blood geometry: on a weapon enchantment the shader covers the weapon's
 blood geometry instead of the whole model. A size that is not a multiple of 4 is tallied.
+
+These flags are the word near the end of `DATA`, member 96 of 100. The first legacy flags byte is
+turned into that word only for a record of form version below 26; vanilla `EnchFireFXShader`
+holds 0x4E in both places. Flags 0x10000 and 0x20000 are read as a pair when the shader is set up;
+vanilla `EnchArmorFireFXS` holds 0x3000E, which sets both. Their names are not known.
+
+With the blood geometry flag, the game first makes the weapon's blood geometry visible and sets
+its blood fade to 0. It then searches the weapon model depth first for the first shape marked as
+weapon blood geometry or as a decal, and puts the shader on that shape only, or on the weapon node
+when there is none. No `Skyrim.esm` `EFSH` sets the flag.

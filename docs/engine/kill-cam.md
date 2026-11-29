@@ -112,10 +112,25 @@ A cinematic pose outranks a dialogue pose.
 ## Camera shake
 
 `Game.ShakeCamera(source, strength, duration)` adds a wobble to the eye: three sine waves that
-fade to zero over the duration. Full strength moves the eye by up to 6 units. A source actor
-farther away shakes less, falling linearly to zero at 2,048 units. The masters set no
-`fCameraShakeTime`, so a duration of zero or less uses 1 second. These numbers are OpenSky's
-choice; no source gives the game's.
+fade to zero over the duration. Full strength moves the eye by up to 6 units; that size is
+OpenSky's own. The game's strength rule:
+
+- Strength is clamped to 0 to 1, and 0 does nothing. No source means the player.
+- With `d` the distance from the camera to the source, the near distance is
+  `max(fCameraShakeDistFadeStart * strength, fCameraShakeDistMin)`, 2000 and 300.
+- Within the near distance the full strength applies. Beyond it, up to near plus
+  `fCameraShakeDistFadeDelta * strength` (2500), the strength is
+  `strength * (1 - (d - near) / (2500 * strength))`, clamped to `fCameraShakeMultMin` (0) and 1.
+  Farther away there is no shake.
+- There is one shake at a time: a new call replaces the old one.
+- The duration is the given value when above 0, else `fCameraShakeTime`, 1.25 s by default.
+  `Skyrim.esm` overrides none of these settings.
+
+Example: strength 0.5 at 1500 units has a near distance of 1000, so it shakes at
+`0.5 * (1 - 500 / 1250) = 0.3`.
+
+[WARNING] OpenSky does not follow this rule yet: its shake falls linearly to zero at 2,048 units,
+and a duration of zero or less uses 1 second.
 
 The shake adds to whatever pose is active: the player camera, the dialogue camera, or a
 kill cam. `Game.ForceFirstPerson` and `Game.ForceThirdPerson` set the camera mode directly.

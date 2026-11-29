@@ -110,10 +110,11 @@ enchanted weapon's enchantment sits in the slot of its hand, so its equip abilit
 weapon as it is equipped and unequipped.
 
 The script-effect AI score (`0x90`) is the value the combat AI gives an effect of the Script
-archetype when it rates a spell. Other archetypes get a value worked out from their magnitude and
-actor value. The script-effect AI delay (`0x94`) is a wait: after an NPC casts such a spell, it
-picks no script-effect spell again until the delay has passed. All script-effect spells of one
-caster share that wait.
+archetype when it rates a spell, at weight 1. Other effects score only when they match one of 23
+fixed entries, by archetype, primary actor value, hostile flag, and delivery on Self; every other
+effect scores 0. The rules are on [AI spell use](../engine/ai-spell-use.md). The script-effect AI
+delay (`0x94`) is a wait: after an NPC casts such a spell, it picks no script-effect spell again
+until the delay has passed. All script-effect spells of one caster share that wait.
 
 The menu display object (`MDOB`) and the spellmaking area (`0x2C`) change nothing in play; only
 menus and the editor read them. The game does not check an art object's type (`ARTO DNAM`) when

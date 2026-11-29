@@ -139,6 +139,16 @@ then starts `Sequence1`, waits 5 s, starts `Sequence2`, waits 12 s, starts `Sequ
 starts `Sequence4`, waits 10 s, and closes the titles. The movie runs at 30 frames a second, and
 each clip's own length ends its title; the timer only starts the next one.
 
+The script waits count real time. `Utility.Wait` adds real milliseconds, at most 166 ms per script
+update, and moves on only while no pausing menu is open; the longest wait is 86,400 s, and a wait of
+0 or less returns at once. `Utility.WaitMenuMode` uses the same counter but runs on in menus.
+`Utility.WaitGameTime` counts thousandths of a game day, about 4.3 real seconds at timescale 20.
+The simulation's frame time is real time, at most 1/6 s per frame, times the global time
+multiplier, and it stops while the window is not active unless `bAlwaysActive:General` is set.
+So a title card's timer and the cart ride both stop in pausing menus, but drift apart when a frame
+takes longer than 1/6 s, when the time multiplier is not 1, or through the 166 ms cap. The fade's
+and the titles' own clocks are not known.
+
 | Clip | Frames | Fade in | Fade out starts | Gone after |
 | --- | --- | --- | --- | --- |
 | `Sequence1`, `Sequence2` | 135 | frames 0 to 37 | frame 89 | 4.5 s |

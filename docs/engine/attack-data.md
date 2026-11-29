@@ -108,7 +108,7 @@ The hit frame also sets the time of the actor's last attack, which the
 flowchart TD
     A["Attack step"] --> B{"Last attack ended under 1.5 s ago and still animating?"}
     B -- yes --> Z["No attack"]
-    B -- no --> C{"Predicted distance below reach + attack travel + 512?"}
+    B -- no --> C{"Distance now below reach + attack travel + 512?"}
     C -- no --> Z
     C -- yes --> D["Candidates with weights"]
     D --> E{"Any left?"}
@@ -121,6 +121,9 @@ flowchart TD
     H -- yes --> S["Start it, note the time"]
     R --> E
 ```
+
+The 512 units are `fCombatAttackCheckTargetRangeDistance`. The gate compares the distance
+between the actors now, not a distance predicted ahead.
 
 The time a previous attack ended is noted when its attack state went back to none or reached the
 combo window. The attack travel is the longest forward travel of the actor's attack clips plus a
@@ -217,7 +220,8 @@ actor's own attack state is none and its item can bash
 pick as a swing, over the attacks with flag `0x2`, so the attack chances choose between a bash
 and a power bash. Vanilla `NordRace` gives `bashStart` a chance of 0.5 and `bashPowerStart` 0.33.
 The bash says the Bash combat topic and lasts until the attack state is back to none. While the
-actor bashes, its melee reach is `fCombatBashReach` (141).
+actor bashes, its melee reach is `fCombatBashReach`: 141 in `Skyrim.esm`, 128 as the
+program's own default.
 
 Every hit landed in the bash state is a bash, with the Block skill:
 

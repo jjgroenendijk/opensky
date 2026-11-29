@@ -47,6 +47,11 @@ the rest of the record still decodes.
 | `MGEF` | `DATA` offset `0x74` | enchant art |
 | `DUAL` | `DATA` offset `0x0C` | hit-effect art of a dual cast |
 
+When the `MGEF` names hit visuals, their effect shader and art come before the `MGEF`'s own
+hit shader and hit-effect art. The `DUAL` record counts only when the spell is dual cast. Each
+non-empty `DUAL` link then replaces the effect's own projectile, explosion, hit shader, hit-effect
+art, and impact data set, hit visuals included ([spellcasting](../engine/spellcasting.md)).
+
 `MGEF DATA` offset `0x6C` is the dual-cast art. It names a `DUAL`, not an `ARTO`. Each link
 resolves relative to the plugin that wrote it, like every other FormID link.
 

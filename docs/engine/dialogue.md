@@ -301,8 +301,16 @@ describes the first three; how the others apply is OpenSky's reading of their na
 | `fCommentOnPlayerKnockingThings` | 40 s | The same, for the player pushing a loose object (`KNOO`) |
 | `fBumpReactionSmallWaitTimer` | 3 s | One speaker's next bump line (`ACAC`); the bump rule is in [bump reactions](bump-reactions.md) |
 | `fSpeechDelay` | 0.1 s | A line said outside a conversation starts this long after it is chosen |
-| `fDialogSpeechDelaySeconds`, `fSubtitleSpeechDelay` | 2 s, 8 s | A line with no voice file stays up for its reading time, kept inside this window |
-| `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | The wait before a scene flagged "Repeat while true" plays again ([scenes](scenes.md)) |
+| `fSubtitleSpeechDelay` | 8 s (1.5 s program default) | The length of a line said by a reference that is not an actor and whose response has no voice path; also the fallback when speech fails. No code reads `fDialogSpeechDelaySeconds` |
+| `fGameplayVoiceFilePadding` | 0.5 s (0.25 s program default) | Added to a voiced line's sound length. Also added to a silent line |
+| `fAIDefaultSpeechMult` | 0.15 s (0.05 s program default) | Per character of response text, for a line with no voice length, plus the padding, with no lower or upper limit. With no response, 20 characters: 3.5 s |
+| `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts. It has no link to "Repeat while true" ([scenes](scenes.md)) |
+| `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends |
+
+A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. A
+per-actor state bit skips the padding; what sets it is not known. A scene with "Repeat while true"
+goes back to phase 1 at once, with no wait, when its conditions pass after the last phase, and
+ends when they fail.
 
 `fCombatSpeakTauntChance` and `fAIMinGreetingDistance` are the CK wiki table values; the
 wiki's Scenes category also gives 150 units for the greeting distance

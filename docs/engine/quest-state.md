@@ -107,13 +107,13 @@ stateDiagram-v2
   every 5 candidates of a Find Matching Reference search. When it runs out, the fill goes on
   from the same alias in a later frame. Only one quest at a time waits like this. A failure
   clears the aliases, and every waiting script gets `false`.
-- **Reset.** After the last alias fills, the quest is reset: every stage is marked not done, the
-  current stage becomes 0, objectives reset, and `IsCompleted()` becomes false. A quest resets
-  when it starts, not when it stops, so a stopped quest keeps its stages until the next start.
-  From here `IsStarting()` is true and `IsRunning()` is false.
-- **Preparing.** The alias references are made ready, including references in cells that are
-  not loaded. This usually ends on a later frame. Then "Create Reference" aliases are created,
-  "Initially Disabled" aliases are disabled, and alias scripts bind to their references.
+- **Reset.** After the last alias fills, the quest is reset: stages not done, current stage 0,
+  objectives reset, and the completed, failed, and "start shown" marks cleared. "Start shown" is
+  set when an objective first shows, with the started notice (not for a miscellaneous quest); so a
+  restart shows it again. A quest resets when it starts, not when it stops; `IsStarting()` is true.
+- **Preparing.** Alias references are made ready, also in unloaded cells, then "Create Reference"
+  aliases are created; one with "Initially Disabled" stays disabled ([quest flags](quest-flags.md)).
+  Alias scripts then bind to their references. This usually ends on a later frame.
 - **Start-up.** On the next quest update, the quest and alias scripts reset and `OnInit` runs.
   Next, a quest the story manager started gets its `OnStory` event; a quest started by a script
   gets none. Then every stage flagged "Start Up Stage" runs and is marked done at once, and the

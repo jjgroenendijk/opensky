@@ -210,7 +210,7 @@ member belongs to the opener just before it, so these groups are read in file or
 | Group | Fields | Used by |
 | --- | --- | --- |
 | Model | `MODL` path, then `MODT` texture hashes and `MODS` alternate textures | Most base records; other slots use `MOD2`/`MO2T`/`MO2S` and so on |
-| Destruction | `DEST` header (int32 health, uint8 stage count, uint8 VATS targetable, 2 bytes), then per stage `DSTD` (20 bytes), `DMDL`/`DMDT`/`DMDS` model, `DSTF` end marker | `NPC_` and many base objects |
+| Destruction | `DEST` header (int32 health, uint8 stage count, uint8 VATS targetable, 2 bytes), then per stage `DSTD` (20 bytes), `DMDL`/`DMDT`/`DMDS` model, `DSTF` end marker | `NPC_` and many base objects. A reference is destructible only when its base's `DEST` has at least one stage; otherwise all destruction damage is ignored. A `RACE` never reads `DEST` |
 | Attack | `ATKD` (44 bytes: damage multiplier, chance, spell, flags, attack angle, strike angle, stagger, attack type, knockdown, recovery time, stamina multiplier), then `ATKE` event name | `RACE`, `NPC_` |
 | Inventory | `COCT` count, `CNTO` (FormID, int32 count), optional `COED` (owner, uint32 rank or global, float health) | `CONT`, `NPC_` |
 

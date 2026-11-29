@@ -247,7 +247,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(CELL, ...)`.
 | `ONAM` | 16 bytes | Map offset: scale, then X, Y, Z offset |
 | `NAMA` | float | Distant LOD multiplier on the block-level split distances |
 | `NAM0`, `NAM9` | 2 floats | Bounds min and max, in game units; the union over all plugins |
-| `NNAM` | zstring | Canopy shadow, unused |
+| `NNAM` | zstring | Canopy shadow; read at load, use not known |
 | `TNAM`, `UNAM` | zstring | HD LOD diffuse and normal textures; skipped at load |
 | `OFST` | bytes | One uint32 offset per cell; kept per plugin |
 
