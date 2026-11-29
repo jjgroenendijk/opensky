@@ -23,7 +23,7 @@ struct SocialLookSettingsTests {
     }
 
     @Test func missingLookSettingsKeepTheGameDefaults() throws {
-        let settings = SocialSettings.resolve(store: try GameSettingFixture.store([:]))
+        let settings = try SocialSettings.resolve(store: GameSettingFixture.store([:]))
         #expect(settings.lookCheckMin == 1 && settings.lookCheckMax == 1.5)
         #expect(settings.lookHoldSeconds == 5 && settings.lookChecksPerPass == 10)
         #expect(settings.lookDistance == 400 && settings.lookPlayerDistance == 2000)

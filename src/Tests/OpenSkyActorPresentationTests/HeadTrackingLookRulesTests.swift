@@ -2,8 +2,8 @@
 
 @testable import OpenSkyActorPresentation
 import OpenSkyEngineTesting
-import OpenSkyFormatsTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import simd
 import Testing
@@ -33,13 +33,14 @@ struct HeadTrackingLookRulesTests {
         var timer: Float?
         var away: [Bool] = []
         // One step a second: 20 s on the script target, 3 s away, then again.
-        for _ in 0 ..< 46 {
+        for _ in 0 ..< 47 {
             away.append(HeadTrackingCore.stepScriptTimer(&timer, deltaTime: 1, settings: settings))
         }
         #expect(away[0 ..< 20].allSatisfy { !$0 })
-        #expect(away[20 ..< 23].allSatisfy(\.self))
-        #expect(away[23 ..< 43].allSatisfy { !$0 })
-        #expect(away[43 ..< 46].allSatisfy(\.self))
+        #expect(!away[20 ..< 23].contains(false))
+        // The step that takes the timer below -3 starts it again at 20.
+        #expect(away[23 ..< 44].allSatisfy { !$0 })
+        #expect(!away[44 ..< 47].contains(false))
     }
 
     @Test func theScriptTimesComeFromTheGame() throws {
