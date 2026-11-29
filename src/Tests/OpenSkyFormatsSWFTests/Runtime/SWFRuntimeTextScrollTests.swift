@@ -84,13 +84,15 @@ struct SWFRuntimeTextScrollTests {
         #expect(Self.call("getLineOffset", 3, on: field, runtime) == .integer(6))
         #expect(Self.call("getLineOffset", 9, on: field, runtime) == .integer(-1))
         let box = try #require(Self.call("getCharBoundaries", 6, on: field, runtime).objectValue)
-        #expect(box.lookup("y")?.property.value == .number(150))
+        // The line top from line 0, plus the 2-pixel gutter; a line break has no box.
+        #expect(box.lookup("y")?.property.value == .number(152))
+        #expect(Self.call("getCharBoundaries", 1, on: field, runtime) == .null)
         #expect(box.lookup("width")?.property.value == .number(25))
         let getter = try #require(box.lookup("bottom")?.property.getter)
         let bottom = AS2Interpreter.invoke(
             in: runtime.runtime, .object(getter), thisValue: .object(box), arguments: []
         ).value
-        #expect(bottom == .number(200))
+        #expect(bottom == .number(202))
         let metrics = try #require(Self.call("getLineMetrics", 0, on: field, runtime).objectValue)
         #expect(metrics.lookup("width")?.property.value == .number(30))
         #expect(metrics.lookup("ascent")?.property.value == .number(40))
@@ -152,5 +154,65 @@ struct SWFRuntimeTextScrollTests {
         field.object.assign(.string("top"), for: "verticalAutoSize")
         #expect(runtime.displayProperty(.height, of: field) == .number(204))
         #expect(runtime.displayProperty(.positionY, of: field) == .number(0))
+    }
+
+    private static func call(
+        _ name: String, _ arguments: [AS2Value], on field: SWFDisplayObject,
+        _ runtime: SWFMovieRuntime
+    ) -> AS2Value {
+        AS2Interpreter.invoke(
+            in: runtime.runtime, field.object.lookup(name)?.property.value ?? .undefined,
+            thisValue: .object(field.object), arguments: arguments
+        ).value
+    }
+
+    /// Lines stack 50 pixels apart; below the last line there is none.
+    @Test func theLineAtAPointCountsFromTheFieldsTop() throws {
+        let (runtime, field) = try Self.started()
+        #expect(Self.call("getLineIndexAtPoint", [.number(0), .number(60)], on: field, runtime)
+            == .integer(1))
+        #expect(Self.call("getLineIndexAtPoint", [.number(0), .number(160)], on: field, runtime)
+            == .integer(3))
+        #expect(Self.call("getLineIndexAtPoint", [.number(0), .number(250)], on: field, runtime)
+            == .integer(-1))
+    }
+
+    /// The book movie's page cut: drop the text before line 1 and from line 3 on.
+    @Test func replaceTextCutsOnePageOutOfTheText() throws {
+        let (runtime, field) = try Self.started()
+        #expect(runtime.member("length", of: field) == .integer(7))
+        _ = Self.call("replaceText", [.number(0), .number(2), .string("")], on: field, runtime)
+        _ = Self.call("replaceText", [.number(4), .number(5), .string("")], on: field, runtime)
+        #expect(runtime.text(of: field) == "B\nA\n")
+        _ = Self.call("replaceText", [.number(-1), .number(2), .string("")], on: field, runtime)
+        _ = Self.call("replaceText", [.number(2), .number(1), .string("")], on: field, runtime)
+        _ = Self.call("replaceText", [.number(9), .number(9), .string("")], on: field, runtime)
+        #expect(runtime.text(of: field) == "B\nA\n")
+        _ = Self.call("replaceText", [.number(9), .number(9), .string("B")], on: field, runtime)
+        #expect(runtime.text(of: field) == "B\nA\nB")
+    }
+
+    /// Line starts count UTF-16 units, as `replaceText` does, and a CR LF pair is two
+    /// breaks with an empty line between.
+    @Test func everyCarriageReturnAndLineFeedEndsALine() {
+        let paragraphs = SWFTextLayout.paragraphs(in: "AB\r\nB\rA\n")
+        #expect(paragraphs.map(\.start) == [0, 3, 4, 6, 8])
+        #expect(paragraphs.map(\.text) == ["AB", "", "B", "A", ""])
+    }
+
+    /// Styles and paragraph alignments after the cut move with their text.
+    @Test func aCutMovesTheStylesAfterIt() {
+        let edit = SWFMovieRuntime.TextEdit(removed: Array("A\nB".utf16), added: [], at: 0)
+        let styles = SWFTextStyles(
+            spans: [
+                SWFTextStyleSpan(start: 0),
+                SWFTextStyleSpan(start: 2),
+                SWFTextStyleSpan(start: 5)
+            ],
+            alignments: [0: 1, 1: 2, 2: 3]
+        )
+        let moved = edit.styles(styles, paragraph: 0)
+        #expect(moved.spans.map(\.start) == [0, 2])
+        #expect(moved.alignments == [0: 1, 1: 3])
     }
 }

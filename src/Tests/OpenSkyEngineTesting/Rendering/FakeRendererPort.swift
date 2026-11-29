@@ -168,6 +168,28 @@ public final class FakeRendererPort: RendererPort {
         menuScenes.append(scene)
     }
 
+    public var isBookModelShown = false
+    public var bookModelLights: [RenderPointLight] = []
+    public var bookModelCamera: BookModelCamera?
+    public private(set) var bookPagesAsked: [Int] = []
+    public var lastBookPageDrawn: Int? {
+        bookPagesAsked.last
+    }
+
+    public func makeBookPageTargets(
+        paper _: (any MTLTexture)?, textRect _: SIMD4<Float>
+    ) throws -> BookPageTargets {
+        throw FakeError.noOffscreenFrames
+    }
+
+    public func setBookModel(_ rig: (any RenderRig)?, pages _: BookPageTargets?) throws {
+        isBookModelShown = rig != nil
+    }
+
+    public func drawBookPage(_ index: Int) {
+        bookPagesAsked.append(index)
+    }
+
     public func setMoviePicture(_ picture: MoviePicture?, letterbox: Bool) {
         moviePictures.append((picture, letterbox))
     }

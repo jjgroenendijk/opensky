@@ -36,6 +36,23 @@ nonisolated extension SWFMovieScene {
         )
     }
 
+    /// The scene with `bitmap` exported under `name`, so an `<img src>` of that name draws
+    /// it. Unchanged when the name is taken or the character ids run out.
+    public func addingPicture(_ name: String, bitmap: SWFBitmap) -> SWFMovieScene {
+        var movie = movie
+        let next = Int(movie.characters.keys.max() ?? 0) + 1
+        guard movie.exportedNames[name] == nil, next <= Int(UInt16.max) else { return self }
+        movie.characters[UInt16(next)] = .bitmap(SWFBitmap(
+            characterId: UInt16(next), width: bitmap.width, height: bitmap.height,
+            pixels: bitmap.pixels, premultipliedAlpha: bitmap.premultipliedAlpha,
+            sourceFormat: bitmap.sourceFormat, jpegDeblockParam: nil
+        ))
+        movie.exportedNames[name] = UInt16(next)
+        return SWFMovieScene(
+            movie: movie, externalFonts: externalFonts, unresolvedFontNames: unresolvedFontNames
+        )
+    }
+
     /// One bitmap pixel per screen pixel: shapes are in twips, 20 to a pixel.
     private static func pictureShape(_ slot: SWFImageSlot) -> SWFShapeDefinition {
         let right = Int32(slot.width * 20)

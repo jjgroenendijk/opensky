@@ -59,6 +59,15 @@ public protocol RendererPort: AnyObject {
     ) throws
     func setLoadingScene(_ cover: LoadingCoverScene?) throws
     func setMenuScene(_ scene: MenuScene?)
+    func makeBookPageTargets(
+        paper: (any MTLTexture)?, textRect: SIMD4<Float>
+    ) throws -> BookPageTargets
+    func setBookModel(_ rig: (any RenderRig)?, pages: BookPageTargets?) throws
+    var isBookModelShown: Bool { get }
+    var bookModelLights: [RenderPointLight] { get set }
+    var bookModelCamera: BookModelCamera? { get set }
+    func drawBookPage(_ index: Int)
+    var lastBookPageDrawn: Int? { get }
     func setMoviePicture(_ picture: MoviePicture?, letterbox: Bool)
     var shadowQuality: ShadowQuality { get set }
     var swfEnabled: Bool { get set }

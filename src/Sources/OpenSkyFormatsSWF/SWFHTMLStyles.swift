@@ -131,6 +131,8 @@ nonisolated extension SWFHTMLText {
         var fonts: [SWFTextStyleSpan] = []
         var paragraph = 0
         var endsWithParagraph = false
+        /// The open `<p>` alignment; each paragraph inside it takes it.
+        var align: UInt8?
 
         var offset: Int {
             content.text.utf16.count
@@ -142,6 +144,14 @@ nonisolated extension SWFHTMLText {
             switch character {
             case "<": tag = ""
             case "&": entity = ""
+            case "\r\n":
+                // Two breaks: HTML text never merges a CR with the LF after it.
+                append(text: String(character))
+                startParagraph()
+                startParagraph()
+            case "\n", "\r":
+                append(text: String(character))
+                startParagraph()
             default: append(text: String(character))
             }
         }
@@ -162,12 +172,16 @@ nonisolated extension SWFHTMLText {
                 _ = fonts.popLast()
                 markStyle(fonts.last ?? SWFTextStyleSpan(start: 0))
             case "p":
-                if let align = attributes["align"].flatMap(Self.alignCode) {
+                align = attributes["align"].flatMap(Self.alignCode)
+                if let align {
                     content.styles.alignments[paragraph] = align
                 }
             case "/p", "br", "br/":
                 content.text.append(SWFHTMLText.paragraphEnd)
-                paragraph += 1
+                if name == "/p" {
+                    align = nil
+                }
+                startParagraph()
                 endsWithParagraph = name == "/p"
             case "img":
                 if let image = SWFHTMLText.image(fromTag: trimmed) {
@@ -176,6 +190,13 @@ nonisolated extension SWFHTMLText {
                 }
             default:
                 break
+            }
+        }
+
+        private mutating func startParagraph() {
+            paragraph += 1
+            if let align {
+                content.styles.alignments[paragraph] = align
             }
         }
 

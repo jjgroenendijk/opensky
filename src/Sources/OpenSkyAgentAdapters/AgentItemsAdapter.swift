@@ -37,6 +37,20 @@ public struct AgentItemsAdapter {
 }
 
 extension AgentItemsAdapter {
+    /// The item an editor ID names, for commands that open a menu on it.
+    func itemFormID(_ editorID: String) throws(AgentFailure) -> FormID {
+        guard let runtime = game.inventory.runtime else {
+            throw AgentFailure(.notReady, "item data is not loaded")
+        }
+        guard let item = runtime.inventory.baselines.items.definition(editorID: editorID)?.formID
+        else {
+            throw AgentFailure(.notFound, "no item '\(editorID)'")
+        }
+        return item
+    }
+}
+
+extension AgentItemsAdapter {
     public func changeActor(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON {
         switch command {
         case let .setActorValue(reference, name, value):

@@ -48,11 +48,27 @@ public class MenuScreen<Event> {
         prepare: ((SWFMovieRuntime) -> Void)? = nil,
         activate: @escaping (SWFMovieRuntime) throws -> Void = { _ in }
     ) {
+        openScreen()
+        startMovie(path: path, prepare: prepare, activate: activate)
+    }
+
+    /// Opens the screen without its movie yet, as while the book's pictures load.
+    func openScreen() {
         isOpen = true
         menuMode.inputConsumer = screenWorld?.menuInputConsumer
         menuMode.present(identifier)
+        publish()
+    }
+
+    /// Starts the open screen's movie; `adaptScene` changes the movie before it runs.
+    func startMovie(
+        path: String,
+        adaptScene: @escaping (SWFMovieScene) -> SWFMovieScene = { $0 },
+        prepare: ((SWFMovieRuntime) -> Void)? = nil,
+        activate: @escaping (SWFMovieRuntime) throws -> Void = { _ in }
+    ) {
         movie.start(MenuMovie(
-            path: path, prepare: prepare, activate: activate,
+            path: path, adaptScene: adaptScene, prepare: prepare, activate: activate,
             didLoad: { [weak self] in self?.publish() }
         ), while: { [weak self] in self?.isOpen == true })
         publish()

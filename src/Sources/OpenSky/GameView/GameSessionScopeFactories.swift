@@ -78,6 +78,18 @@ extension GameSessionScopeFactories {
         )
     }
 
+    func makeBookMenu() -> BookMenuCoordinator {
+        BookMenuCoordinator(
+            menuMode: scope.menuMode, movies: scope.swfMovies, hud: scope.hud,
+            world: scope.menuScreensWorld,
+            bookModel: BookModelPresenter(
+                renderer: { [unowned scope] in scope.renderer },
+                files: { [unowned scope] in scope.worldData?.scriptFileSystem }
+            ),
+            pictures: BookPictures(files: { [unowned scope] in scope.worldData?.scriptFileSystem })
+        )
+    }
+
     func makeMenuScreenCoordinators() -> MenuScreenCoordinators {
         let (mode, movies, hud, world) = (
             scope.menuMode, scope.swfMovies, scope.hud, scope.menuScreensWorld
@@ -96,7 +108,7 @@ extension GameSessionScopeFactories {
                 hud: hud,
                 world: world
             ),
-            book: BookMenuCoordinator(menuMode: mode, movies: movies, hud: hud, world: world),
+            book: makeBookMenu(),
             tutorial: TutorialMenuCoordinator(
                 menuMode: mode,
                 movies: movies,

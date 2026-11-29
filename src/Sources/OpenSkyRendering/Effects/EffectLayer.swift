@@ -87,6 +87,8 @@ public final class EffectLayer {
 
     /// The unlit scene a menu draws in place of the world, such as the perk sky.
     public let menuScene: MenuSceneResources
+    /// The book menu's 3D book (`BookModelLayer.swift`).
+    public let bookModel: BookModelLayer
     let staticPipeline: any MTLRenderPipelineState
     let skinnedPipeline: any MTLRenderPipelineState
     let morphedPipeline: any MTLRenderPipelineState
@@ -130,6 +132,7 @@ public final class EffectLayer {
         menuScene = try MenuSceneResources(
             device: device, library: library, view: view, compiler: compiler
         )
+        bookModel = try BookModelLayer(library: library, view: view, compiler: compiler)
         let depth = MTLDepthStencilDescriptor()
         depth.label = "MembraneDepth"
         depth.depthCompareFunction = .lessEqual
@@ -165,7 +168,7 @@ public final class EffectLayer {
 
     /// The buffers that stay resident for the renderer's life.
     var residentBuffers: [any MTLAllocation] {
-        [uniformBuffer, screenBlood.vertexBuffer, movie.vertexBuffer]
+        [uniformBuffer, screenBlood.vertexBuffer, movie.vertexBuffer, bookModel.uniformBuffer]
     }
 
     /// Blends over the surface by the decal's alpha.

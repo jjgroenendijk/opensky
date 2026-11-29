@@ -48,6 +48,7 @@ extension AgentWorldAdapter {
     private func menuDebug(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON {
         switch command {
         case let .raceMenu(limited): try menuReadout.openRaceMenu(limited: limited)
+        case let .book(item): try menuReadout.openBook(items.itemFormID(item), editorID: item)
         case let .skillsMenu(sky, levels): try menuReadout.openSkillsMenu(sky: sky, levels: levels)
         case let .gamepad(count, press): try screens.driveGamepad(count: count, press: press)
         case let .fastTravel(marker): try screens.fastTravel(to: marker)
@@ -132,7 +133,7 @@ extension AgentWorldAdapter {
             case .overlay, .channel, .shadows, .fade, .cartMode, .playBink, .skipBink, .titles,
                  .loadScreen, .sound, .settings:
                 return try owner.done(owner.render.renderDebug(command))
-            case .raceMenu, .skillsMenu, .gamepad, .fastTravel, .newGame:
+            case .raceMenu, .book, .skillsMenu, .gamepad, .fastTravel, .newGame:
                 return try owner.done(owner.menuDebug(command))
             case let .benchmark(request):
                 return try owner.view.benchmark(request)

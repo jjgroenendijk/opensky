@@ -1,0 +1,122 @@
+// The book menu with a 3D book: the model opens with the menu, a page flip holds every key,
+// and the menu closes once the book has glided away.
+
+import OpenSkyFormatsESM
+@testable import OpenSkyMenus
+import OpenSkyMenusInterface
+import Testing
+
+@MainActor
+struct BookModelMenuTests {
+    private final class FakeBookModel: BookModelPresenting {
+        var opened: [String] = []
+        var isFlipping = false
+        var isOpening = false
+        var turns: [Bool] = []
+        var closes = 0
+        var isPresent = false
+        var ticks: [Double] = []
+        var readout: BookModelReadout?
+
+        func open(modelPath: String) {
+            opened.append(modelPath)
+            isPresent = true
+        }
+
+        func turned(forward: Bool) {
+            turns.append(forward)
+        }
+
+        func close() {
+            closes += 1
+        }
+
+        func tick(now: Double) {
+            ticks.append(now)
+        }
+    }
+
+    /// The menu holds its world weakly, so the test keeps it.
+    private let world = FakeMenuScreenWorld()
+
+    private func menu(model: String?) -> (BookMenuCoordinator, FakeBookModel) {
+        world.books[FormID(0x10)] = BookContent(
+            title: "Notes", text: "Hello", isNote: false, modelPath: model
+        )
+        let book = FakeBookModel()
+        let menu = BookMenuCoordinator(
+            menuMode: MenuModeController(),
+            world: world,
+            bookModel: book
+        )
+        return (menu, book)
+    }
+
+    @Test func aBookWithAModelOpensIt() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        #expect(menu.open(item: FormID(0x10)))
+        #expect(book.opened == ["Clutter\\Books\\Book01.nif"])
+        menu.tick(now: 2)
+        #expect(book.ticks == [2])
+    }
+
+    @Test func aBookWithoutAModelLeavesItShut() {
+        let (menu, book) = menu(model: nil)
+        #expect(menu.open(item: FormID(0x10)))
+        #expect(book.opened.isEmpty)
+    }
+
+    @Test func aPageFlipHoldsCancelUntilItEnds() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        #expect(menu.open(item: FormID(0x10)))
+        book.isFlipping = true
+        menu.route(.button(.cancel))
+        #expect(menu.isOpen)
+        book.isFlipping = false
+        menu.route(.button(.cancel))
+        #expect(book.closes == 1)
+    }
+
+    /// Cancel starts the close glide; the menu holds every key and closes when it ends.
+    @Test func theMenuClosesOnceTheBookHasGlidedAway() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        #expect(menu.open(item: FormID(0x10)))
+        menu.route(.button(.cancel))
+        #expect(menu.isOpen)
+        #expect(book.closes == 1)
+        menu.route(.move(.right))
+        #expect(book.turns.isEmpty)
+        menu.tick(now: 3)
+        #expect(menu.isOpen)
+        book.isPresent = false
+        menu.tick(now: 4)
+        #expect(!menu.isOpen)
+        #expect(book.ticks == [3, 4])
+    }
+
+    @Test func aBookThatIsNotShownClosesAtOnce() {
+        let (menu, book) = menu(model: nil)
+        #expect(menu.open(item: FormID(0x10)))
+        menu.route(.button(.cancel))
+        #expect(!menu.isOpen)
+        #expect(book.closes > 0)
+    }
+
+    @Test func cancelWaitsForTheOpeningGlide() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        #expect(menu.open(item: FormID(0x10)))
+        book.isOpening = true
+        menu.route(.button(.cancel))
+        #expect(book.closes == 0)
+        book.isOpening = false
+        menu.route(.button(.cancel))
+        #expect(book.closes == 1)
+    }
+
+    @Test func aTurnWithoutTheMovieMovesTheTextPanelOnly() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif")
+        #expect(menu.open(item: FormID(0x10)))
+        menu.route(.move(.right))
+        #expect(book.turns.isEmpty)
+    }
+}

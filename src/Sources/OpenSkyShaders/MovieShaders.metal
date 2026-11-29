@@ -45,3 +45,28 @@ fragment float4 movieFragment(
     // The movie stores gamma-encoded colour, and the sRGB target encodes on write.
     return float4(pow(saturate(rgb), 2.2), 1.0);
 }
+
+// The blank paper under a book page (docs/engine/books.md#the-pages): one triangle that
+// covers the page target, with uv 0 to 1 across it.
+typedef struct
+{
+    float4 position [[position]];
+    float2 uv;
+} BookPaperVertexOut;
+
+vertex BookPaperVertexOut bookPaperVertex(uint vertexID [[vertex_id]])
+{
+    float2 uv = float2((vertexID << 1) & 2, vertexID & 2);
+    BookPaperVertexOut out;
+    out.position = float4(uv * float2(2.0, -2.0) + float2(-1.0, 1.0), 0.0, 1.0);
+    out.uv = uv;
+    return out;
+}
+
+fragment float4 bookPaperFragment(
+    BookPaperVertexOut in [[stage_in]],
+    texture2d<float> paper [[texture(TextureIndexDiffuse)]],
+    sampler linearSampler [[sampler(SamplerIndexTrilinear)]])
+{
+    return float4(paper.sample(linearSampler, in.uv).rgb, 1.0);
+}

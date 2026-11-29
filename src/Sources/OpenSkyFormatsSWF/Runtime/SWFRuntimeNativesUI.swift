@@ -19,6 +19,7 @@ nonisolated extension SWFMovieRuntime {
             .string(node(context)?.targetPath ?? "[object TextField]")
         }
         installTextFieldLines(runtime, prototype: prototype)
+        installTextFieldEditing(runtime, prototype: prototype)
         installTextFormat(runtime, fieldPrototype: prototype)
         AS2Runtime.method(runtime, on: prototype, name: "addListener") { context in
             guard let field = context.thisObject else { return .boolean(false) }

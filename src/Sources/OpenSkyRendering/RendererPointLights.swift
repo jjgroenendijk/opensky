@@ -14,8 +14,8 @@ nonisolated struct PointLightRange: Equatable, Sendable {
 }
 
 extension Renderer {
-    /// Selects and writes the nearest supported point lights for one draw. A cover is
-    /// lit by its own lights only.
+    /// Selects and writes the nearest supported point lights for one draw. A cover and
+    /// the 3D book are each lit by their own lights only.
     func writePointLights(
         near position: SIMD3<Float>,
         slot: Int,
@@ -28,9 +28,12 @@ extension Renderer {
         let lights = activePointLights
         let stride = MemoryLayout<PointLightUniform>.stride
         let first = (slot * drawUniformSlotCapacity + draw) * limit
+        let book = effects.bookModel
         let transient = cover == nil
-            ? transientPointLights.prefix(limit).map { (light: $0, index: Int?.none) } : []
-        let scenePicks = (0 ..< min(pick.count, limit - transient.count)).map {
+            ? (book.isDrawing ? book.lights : transientPointLights).prefix(limit)
+            .map { (light: $0, index: Int?.none) } : []
+        let sceneCount = book.isDrawing ? 0 : min(pick.count, limit - transient.count)
+        let scenePicks = (0 ..< sceneCount).map {
             let index = Int(pick.indices[$0])
             return (light: lights[index], index: Int?.some(index))
         }

@@ -164,6 +164,8 @@ nonisolated public final class ItemDefinitionStore {
     public let ingredients: [UInt32: Ingredient]
     /// BOOK decodes, keyed by raw FormID, for the spell tome DATA union.
     public let books: [UInt32: Book]
+    /// The model of each book's `INAM` static, keyed by the book's raw FormID.
+    public let bookModels: [UInt32: String]
     /// ARMO decodes, keyed by raw FormID, for the BOD2 armor type the armor skills
     /// level on.
     public let armor: [UInt32: Armor]
@@ -267,9 +269,7 @@ nonisolated public final class ItemDefinitionStore {
         ingredients = Self.decodeAll("INGR", in: loadOrder, skipped: &repeated) {
             try Ingredient(record: $0, localized: $1)
         }
-        books = Self.decodeAll("BOOK", in: loadOrder, skipped: &repeated) {
-            try Book(record: $0, localized: $1)
-        }
+        (books, bookModels) = Self.decodeBooks(in: loadOrder, skipped: &repeated)
         soulGems = Self.decodeAll("SLGM", in: loadOrder, skipped: &repeated) {
             try SoulGem(record: $0, localized: $1)
         }
@@ -378,6 +378,16 @@ nonisolated public final class ItemDefinitionStore {
             let resolvedID = definition.enchantment?.resolvedID
         else { return nil }
         return resolver.store.enchantment(resolvedID)
+    }
+
+    /// The books and the model path each one's inventory art names.
+    private static func decodeBooks(
+        in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
+    ) -> (books: [UInt32: Book], models: [UInt32: String]) {
+        let books = decodeAll("BOOK", in: loadOrder, skipped: &skipped) {
+            try Book(record: $0, localized: $1)
+        }
+        return (books, bookModelPaths(books, in: loadOrder))
     }
 
     private static func decodeAll<Value>(

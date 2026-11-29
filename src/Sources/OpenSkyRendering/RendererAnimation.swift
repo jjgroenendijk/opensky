@@ -23,6 +23,7 @@ extension Renderer {
         lastAnimationUpdatedBoneCount = sceneBones
             + (frameInput.rigs.body?.publishAnimation(enabled: actorAnimationsEnabled) ?? 0)
             + (frameInput.rigs.arms?.publishAnimation(enabled: actorAnimationsEnabled) ?? 0)
+            + (effects.bookModel.rig?.publishAnimation(enabled: actorAnimationsEnabled) ?? 0)
         lastAnimationUpdateMS =
             Double(DispatchTime.now().uptimeNanoseconds - started) / 1_000_000
     }

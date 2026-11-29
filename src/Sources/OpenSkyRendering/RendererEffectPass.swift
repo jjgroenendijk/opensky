@@ -46,6 +46,7 @@ extension Renderer {
     var rigDrawCount: Int {
         (frameInput.rigs.body?.render.drawCount ?? 0)
             + (frameInput.rigs.arms?.render.drawCount ?? 0)
+            + (effects.bookModel.rig?.render.drawCount ?? 0)
             + (effects.loadingCover?.drawCount ?? 0) + effects.particles.count
             + (effects.loadingCover?.particles.count ?? 0)
     }
@@ -53,6 +54,7 @@ extension Renderer {
     var rigInstanceCount: Int {
         (frameInput.rigs.body?.render.instanceCount ?? 0)
             + (frameInput.rigs.arms?.render.instanceCount ?? 0)
+            + (effects.bookModel.rig?.render.instanceCount ?? 0)
             + (effects.loadingCover?.instanceCount ?? 0)
     }
 

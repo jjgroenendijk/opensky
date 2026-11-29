@@ -221,9 +221,7 @@ extension Renderer {
         let allocator = commandAllocators[slot]
         allocator.reset()
         commandBuffer.beginCommandBuffer(allocator: allocator)
-        refreshFrameDrawGroups()
-        encodeTextureStreaming(target: descriptor)
-        encodeRayTracedShadows()
+        encodeFrameSetup(target: descriptor, slot: slot)
         let encodeStart = DispatchTime.now().uptimeNanoseconds
         let shadowEncoded = encodeShadowPass(slot: slot, projection: projection)
         if shadowEncoded {

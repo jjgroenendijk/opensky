@@ -15,7 +15,7 @@ extension Renderer {
     public struct ScenePassState {
         public let encoder: any MTL4RenderCommandEncoder
         public let slot: Int
-        let frustum: Frustum
+        var frustum: Frustum
         /// The fill mode this frame's geometry draws under — `.lines` in the
         /// wireframe debug view. Encoded once at the top of the pass; the
         /// billboard layer forces `.fill` and restores this value, because a
@@ -550,6 +550,7 @@ extension Renderer {
         )
         encodeMenuScene(descriptor: descriptor, state: &state)
         encodeFirstPersonArms(descriptor: descriptor, state: &state)
+        encodeBookModel(descriptor: descriptor, state: &state)
         state.encoder.setTriangleFillMode(.fill)
         return true
     }
