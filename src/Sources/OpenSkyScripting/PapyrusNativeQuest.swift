@@ -20,12 +20,14 @@ extension PapyrusNativeFunctions.QuestNatives {
         installQuestStages(into: &registry)
         installQuestObjectives(into: &registry)
         installQuestObjectiveReads(into: &registry)
-        // `bool UpdateCurrentInstanceGlobal(GlobalVariable)` copies a global into the
-        // quest's text replacement. OpenSky builds no replaced text yet, so it is a stub
-        // that answers true, the success value.
-        registry.register(PapyrusNativeFunction(
-            scriptName: "Quest", functionName: "UpdateCurrentInstanceGlobal"
-        ) { _, _ in .deviated(.boolean(true), .stubbed) })
+        // `bool UpdateCurrentInstanceGlobal(GlobalVariable)` refreshes the quest's own
+        // copy of a text global (docs/engine/journal.md#text-replacement).
+        registerMutation(&registry, ["UpdateCurrentInstanceGlobal"]) { call, world, key in
+            guard let global = objectArgument(call, at: 0).flatMap(world.referenceKey(for:))
+            else { return failure(call, "UpdateCurrentInstanceGlobal needs a global") }
+            let hadCopy = try world.roles.quests.updateInstanceGlobal(global, for: key)
+            return .returned(.boolean(hadCopy))
+        }
     }
 
     /// `bool IsRunning()`, `bool IsCompleted()`, `int GetCurrentStageID()` and

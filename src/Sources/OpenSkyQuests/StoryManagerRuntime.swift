@@ -79,6 +79,21 @@ public struct StoryManagerRuntime {
         attempt { try quests.state(of: quest).isRunning } ?? false
     }
 
+    /// A "do all before repeating" node whose quests all started, and none of which
+    /// waits to reset, forgets those starts. True when it forgot any.
+    func forgetsRound(
+        _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
+        record: StoryManagerNode
+    ) -> Bool {
+        guard record.flags.contains(.doAllBeforeRepeating) else { return false }
+        let begun = entries.filter { state(of: $0.quest) != nil }
+        guard !begun.isEmpty, begun.allSatisfy({ $0.entry.resetHours <= 0 }) else { return false }
+        for key in begun.compactMap({ quests.quests.key(for: $0.quest) }) {
+            store.reset(.storyManager, for: key)
+        }
+        return true
+    }
+
     /// Starts one quest and records the start for hours until reset.
     func start(_ quest: FormID, event: StoryEventData) throws {
         if let starter {

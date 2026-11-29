@@ -110,6 +110,9 @@ extension QuestRuntime {
         for creation in result.creations {
             if let created = referenceCreator(creation.base, creation.anchor) {
                 state = state.filling(creation.aliasID, with: created)
+                if creation.startsDisabled {
+                    store.set(ReferenceEnableState.disabled, for: created)
+                }
             }
         }
         return QuestAliasFillResult(
@@ -254,7 +257,19 @@ extension QuestRuntime {
             search.isDeleted = { key in
                 store.component(ReferenceDeletionState.self, for: key)?.isDeleted ?? false
             }
-            if let persistent = search.persistent {
+            if let lists = owner.locations?.listedEnableStates, search.persistent != nil {
+                let loaded = search.references
+                let isDisabled = search.isDisabled
+                search.isDisabledOutside = { key in
+                    lists.isDisabled(
+                        key,
+                        loadedParentIsDisabled: { loaded[$0] == nil ? nil : isDisabled($0) },
+                        savedIsEnabled: {
+                            store.component(ReferenceEnableState.self, for: $0)?.isEnabled
+                        }
+                    )
+                }
+            } else if let persistent = search.persistent {
                 search.isDisabledOutside = { key in
                     let enable = EnableParentResolver(
                         delta: { store.delta(for: $0) }, parent: { persistent.entry(for: $0) }

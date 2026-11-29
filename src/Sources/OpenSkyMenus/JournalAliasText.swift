@@ -32,7 +32,7 @@ nonisolated extension QuestAliasNaming {
         }
         let result = switch (parts.first ?? "").lowercased() {
         case Self.aliasKeyword: aliasText(name: name, subtag: subtag, in: quest)
-        case "global": globalText(name: String(name), subtag: subtag)
+        case "global": globalText(name: String(name), subtag: subtag, in: quest)
         default: TagResult.unread
         }
         guard capitalised, case let .text(text) = result else { return result }
@@ -54,10 +54,10 @@ nonisolated extension QuestAliasNaming {
         return .text(pronouns[female ? pronoun.female : pronoun.male])
     }
 
-    private func globalText(name: String, subtag: String) -> TagResult {
-        guard let value = global(name), value.isFinite else { return .missing }
+    private func globalText(name: String, subtag: String, in quest: Quest) -> TagResult {
+        guard let value = global(quest.formID, name), value.isFinite else { return .missing }
         if subtag.isEmpty {
-            return .text(Self.number(value))
+            return .text(Self.number(value, isFloat: globalIsFloat(name)))
         }
         if subtag == "time" {
             return .text(timerText(hours: value))
@@ -67,10 +67,9 @@ nonisolated extension QuestAliasNaming {
         return calendarText(clock: clock, subtag: subtag).map(TagResult.text) ?? .unread
     }
 
-    /// A whole value prints as an integer; a fraction to two places, as the wiki gives
-    /// for a float global.
-    static func number(_ value: Float) -> String {
-        value == value.rounded() ? String(Int(value)) : fixed(value, places: 2)
+    /// A float global prints two decimals, and any other global none.
+    static func number(_ value: Float, isFloat: Bool) -> String {
+        isFloat ? fixed(value, places: 2) : String(Int(value.rounded()))
     }
 
     /// `value` with exactly `places` decimals, without the C formatting functions.

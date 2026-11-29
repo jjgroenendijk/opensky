@@ -83,7 +83,8 @@ struct JournalAliasTextTests {
     func replacesAGlobalTagWithItsValue() throws {
         let quest = try quest()
         var naming = naming
-        naming.global = { ["FFR04NirnCount": 3, "Price": 2.5, "Timer": 0.5][$0] }
+        naming.global = { _, name in ["FFR04NirnCount": 3, "Price": 2.5, "Timer": 0.5][name] }
+        naming.globalIsFloat = { $0 == "Price" }
         #expect(
             naming.substituting("(<Global=FFR04NirnCount>/20) <Global=Price>", in: quest)
                 == "(3/20) 2.50"
@@ -98,7 +99,7 @@ struct JournalAliasTextTests {
         let quest = try quest()
         var naming = naming
         // Days past the 17th of Last Seed 4E 201, at 15:00.
-        naming.global = { $0 == "Due" ? 1.625 : nil }
+        naming.global = { _, name in name == "Due" ? 1.625 : nil }
         #expect(naming.substituting("<Global.Day=Due>", in: quest) == "18")
         #expect(naming.substituting("<Global.MonthWord=Due>", in: quest) == "Last Seed")
         #expect(naming.substituting("<Global.WeekDay=Due>", in: quest) == "Morndas")

@@ -153,7 +153,7 @@ nonisolated enum OpenSkySaveQuestDecoder: Sendable {
             start.stages = try decodeStartList(&reader)
             start.objectives = try decodeStartList(&reader)
         }
-        return SaveQuestEntry(
+        return try SaveQuestEntry(
             key: key,
             state: QuestRuntimeState(
                 isRunning: flags & OpenSkySaveFormat.QuestFlag.running != 0,
@@ -161,8 +161,27 @@ nonisolated enum OpenSkySaveQuestDecoder: Sendable {
                 stagesReached: stages,
                 objectives: objectives,
                 isFailed: flags & OpenSkySaveFormat.QuestFlag.failed != 0
-            ).restoringStart(start)
+            ).restoringStart(start).copyingGlobals(decodeInstanceGlobals(&reader))
         )
+    }
+
+    /// The quest's own copies of its text globals: a FormID and a float each.
+    private static func decodeInstanceGlobals(
+        _ reader: inout SaveReader
+    ) throws -> [FormID: Float] {
+        let count = try reader.uint32("QSTS global copy count")
+        try SaveCountCheck.validate(
+            count: count,
+            minimumElementSize: OpenSkySaveFormat.questGlobalCopySize,
+            remaining: reader.bytesRemaining,
+            chunk: OpenSkySaveFormat.ChunkTag.questStates
+        )
+        var copies: [FormID: Float] = [:]
+        for _ in 0 ..< count {
+            let global = try FormID(reader.uint32("QSTS global copy"))
+            copies[global] = try reader.float32("QSTS global copy value")
+        }
+        return copies
     }
 
     private static func decodeStartList(_ reader: inout SaveReader) throws -> [UInt16] {

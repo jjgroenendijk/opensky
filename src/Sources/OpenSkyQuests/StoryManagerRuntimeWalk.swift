@@ -67,13 +67,32 @@ extension StoryManagerRuntime {
             }
             let limit = record.flags.contains(.numberOfQuestsToRun)
                 ? Int(record.questsToRun ?? 1) : 1
+            var startedHere = startRound(entries, record: record, limit: limit)
+            if startedHere == 0, runtime.forgetsRound(entries, record: record) {
+                startedHere = startRound(entries, record: record, limit: limit)
+            }
+            guard startedHere > 0, !record.flags.contains(.sharesEvent) else { return false }
+            note(.consumed)
+            return true
+        }
+
+        /// One pass over the node's quests. Returns how many started.
+        private mutating func startRound(
+            _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
+            record: StoryManagerNode,
+            limit: Int
+        ) -> Int {
             var startedHere = 0
-            for candidate in candidates(entries, record: record) {
+            for candidate in ordered(entries, random: record) {
                 guard startedHere < limit else {
                     note(.questRejected(candidate.quest, .limitReached))
                     continue
                 }
-                if let rejection = tryStart(candidate.quest, entry: candidate.entry) {
+                let rejection = tryStart(
+                    candidate.quest, entry: candidate.entry,
+                    once: record.flags.contains(.doAllBeforeRepeating)
+                )
+                if let rejection {
                     note(.questRejected(candidate.quest, rejection))
                 } else {
                     startedHere += 1
@@ -81,25 +100,27 @@ extension StoryManagerRuntime {
                     note(.questStarted(candidate.quest))
                 }
             }
-            guard startedHere > 0, !record.flags.contains(.sharesEvent) else { return false }
-            note(.consumed)
-            return true
+            return startedHere
         }
 
-        /// Nil when the quest started.
+        /// Nil when the quest started. `once` refuses a quest the story manager
+        /// started before, as "do all before repeating" does.
         private mutating func tryStart(
             _ quest: FormID,
-            entry: StoryManagerNode.QuestEntry
+            entry: StoryManagerNode.QuestEntry,
+            once: Bool
         ) -> StoryQuestRejection? {
             guard let record = runtime.quests.quests.quest(quest) else { return .unknownQuest }
             if runtime.isRunning(quest) {
                 return .alreadyRunning
             }
-            if
-                let state = runtime.state(of: quest),
-                !state.hasReset(after: entry.hoursUntilReset ?? 0, now: runtime.now)
-            {
-                return .resetPending
+            if let state = runtime.state(of: quest) {
+                if once || record.runsOnce {
+                    return .startedBefore
+                }
+                if !state.hasReset(after: entry.resetHours, now: runtime.now) {
+                    return .resetPending
+                }
             }
             evaluator.context.aliasQuest = quest
             evaluator.context.formIDTranslation = runtime.quests.quests.translation(of: quest)
@@ -114,28 +135,16 @@ extension StoryManagerRuntime {
             }
         }
 
-        /// List order, rotated for a random node, then quests started least often
-        /// first when the node does all before repeating.
-        private mutating func candidates(
-            _ entries: [(entry: StoryManagerNode.QuestEntry, quest: FormID)],
-            record: StoryManagerNode
-        ) -> [(entry: StoryManagerNode.QuestEntry, quest: FormID)] {
-            var list = ordered(entries, random: record)
-            if record.flags.contains(.doAllBeforeRepeating) {
-                let counts = list.map { runtime.state(of: $0.quest)?.startCount ?? 0 }
-                list = zip(list, counts).enumerated()
-                    .sorted { ($0.element.1, $0.offset) < ($1.element.1, $1.offset) }
-                    .map(\.element.0)
-            }
-            return list
-        }
-
-        /// A random node takes its list from a start drawn from the condition random
-        /// stream, so a seeded session repeats.
+        /// A random node draws each next item with equal chance from those left. The
+        /// draws come from the condition random stream, so a seeded session repeats.
         private mutating func ordered<T>(_ items: [T], random record: StoryManagerNode) -> [T] {
             guard record.flags.contains(.random), items.count > 1 else { return items }
-            let start = evaluator.context.random.percent() % items.count
-            return Array(items[start...] + items[..<start])
+            var left = items
+            var drawn: [T] = []
+            while !left.isEmpty {
+                drawn.append(left.remove(at: evaluator.context.random.percent() % left.count))
+            }
+            return drawn
         }
 
         private mutating func note(_ outcome: StoryNodeOutcome) {

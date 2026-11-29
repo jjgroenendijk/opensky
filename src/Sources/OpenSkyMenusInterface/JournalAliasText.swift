@@ -28,8 +28,11 @@ nonisolated public struct QuestAliasNaming: Sendable {
     /// `<Alias=Player>` works in a quest with no `Player` alias.
     public var player: AliasFill?
     public var pronouns = GameSettingTexts<PronounText>.vanilla
-    /// The current value of a global, by editor ID, for the `<Global=...>` tags.
-    public var global: @Sendable (String) -> Float? = { _ in nil }
+    /// What a quest's `<Global=...>` tag shows for the global with this editor ID. Nil
+    /// for a global the quest does not list (docs/engine/journal.md#text-replacement).
+    public var global: @Sendable (FormID, String) -> Float? = { _, _ in nil }
+    /// Whether the global with this editor ID is a float, which prints two decimals.
+    public var globalIsFloat: @Sendable (String) -> Bool = { _ in false }
     public var replacementTexts = GameSettingTexts<TextReplacementText>.vanilla
     /// A tag whose alias or global has no value shows `sInvalidTagString`. Off, it stays
     /// as written, for a listing with no session behind it.

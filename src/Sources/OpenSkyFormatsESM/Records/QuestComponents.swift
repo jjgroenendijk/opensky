@@ -44,8 +44,9 @@ nonisolated extension Quest {
         public var conditions = ConditionList()
         /// CNAM, the journal paragraph. Localized plugins hold a string ID.
         public var text: LString?
-        /// NAM0, a QUST this entry hands off to.
-        var nextQuest: FormID?
+        /// NAM0, a QUST this entry starts when it completes its own quest
+        /// (docs/engine/quest-flags.md#next-quest).
+        public var nextQuest: FormID?
         /// SCHR, SCTX, and QNAM left by older Creation Kit versions; xEdit
         /// marks them unused. Raw bytes, in file order.
         var legacyFields: [Data] = []
@@ -293,6 +294,8 @@ nonisolated extension Quest {
         public static let allowDestroyed = AliasFlags(rawValue: 1 << 12)
         /// Ref. Find Matching Reference prefers the match closest to the player.
         public static let matchClosest = AliasFlags(rawValue: 1 << 13)
+        /// Ref. A reference the alias creates is disabled as soon as it exists.
+        public static let createdDisabled = AliasFlags(rawValue: 1 << 15)
     }
 
     /// Which subrecord opened the group. Location aliases resolve to an

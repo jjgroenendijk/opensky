@@ -80,6 +80,11 @@ nonisolated public final class FakeQuestRuntimePort: QuestRuntimePort {
     public var finishStartCalls: [FormID] = []
     public var finishStartError: (any Error)?
     public var finishStartResult: QuestRuntimeState?
+    public var textGlobalValueCalls: [(global: FormID, id: FormID)] = []
+    public var textGlobalValueResult: Float?
+    public var updateInstanceGlobalCalls: [(global: FormID, id: FormID)] = []
+    public var updateInstanceGlobalError: (any Error)?
+    public var updateInstanceGlobalResult = false
 
     public init() {}
 }
@@ -492,5 +497,18 @@ nonisolated extension FakeQuestRuntimePort {
             preconditionFailure("FakeQuestRuntimePort.finishStart has no result")
         }
         return finishStartResult
+    }
+
+    public func textGlobalValue(_ global: FormID, on id: FormID) -> Float? {
+        textGlobalValueCalls.append((global: global, id: id))
+        return textGlobalValueResult
+    }
+
+    public func updateInstanceGlobal(_ global: FormID, on id: FormID) throws -> Bool {
+        updateInstanceGlobalCalls.append((global: global, id: id))
+        if let updateInstanceGlobalError {
+            throw updateInstanceGlobalError
+        }
+        return updateInstanceGlobalResult
     }
 }

@@ -38,10 +38,13 @@ nonisolated public struct QuestAliasCreation: Equatable, Sendable {
     /// The base object, in the quest store's FormID space.
     public let base: FormID
     public let anchor: ReferenceKey
+    /// The new reference is disabled as soon as it exists.
+    public let startsDisabled: Bool
 
-    public init(aliasID: UInt32, base: FormID, anchor: ReferenceKey) {
+    public init(aliasID: UInt32, base: FormID, anchor: ReferenceKey, startsDisabled: Bool = false) {
         self.aliasID = aliasID
         self.base = base
         self.anchor = anchor
+        self.startsDisabled = startsDisabled
     }
 }

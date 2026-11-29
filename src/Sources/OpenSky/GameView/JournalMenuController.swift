@@ -268,8 +268,24 @@ struct JournalAliasNamer {
         )
         naming.pronouns = game.mapWorld.settingTexts(PronounText.self)
         naming.replacementTexts = game.mapWorld.settingTexts(TextReplacementText.self)
-        naming.global = { [globals] in globals.floatValue(editorID: $0) }
+        addGlobals(to: &naming)
         return naming
+    }
+
+    /// A `<Global=...>` tag reads the quest's own copy of a text global.
+    private func addGlobals(to naming: inout QuestAliasNaming) {
+        naming.global = { [weak game, globals] quest, name in
+            MainActor.assumeIsolated {
+                guard
+                    let runtime = game?.scripts.bridge?.questRuntime,
+                    let global = globals.formID(editorID: name)
+                else { return nil }
+                return runtime.textGlobalValue(global, on: quest)
+            }
+        }
+        naming.globalIsFloat = { [globals] name in
+            globals.formID(editorID: name).flatMap { globals.value(for: $0)?.type } == .float
+        }
     }
 
     /// The actor base that fills one alias; the player's own base for the player.

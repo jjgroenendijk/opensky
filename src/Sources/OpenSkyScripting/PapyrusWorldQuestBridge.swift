@@ -35,6 +35,9 @@ public protocol PapyrusWorldQuestBridge: Sendable {
     /// Flags the quest completed, leaving it running.
     func completeQuest(for key: ReferenceKey) throws
 
+    /// Refreshes the quest's own copy of a text global. True when it had a copy.
+    func updateInstanceGlobal(_ global: ReferenceKey, for key: ReferenceKey) throws -> Bool
+
     /// Sets one stage and runs that stage's fragments.
     ///
     /// - Returns: true when the stage was set, which is
