@@ -1,5 +1,5 @@
-// A towed cart on its tow line: it lags a horse that starts, rolls on after one that stops,
-// stays within the hitch's play, and rolls back on a slope. See docs/engine/vehicles.md.
+// A towed cart on its tow line: it lags a horse that starts, stays within the hitch's play,
+// and its wheels hold it after a stop and on a slope. See docs/engine/vehicles.md.
 
 @testable import OpenSkyActorPresentation
 import OpenSkyFormatsESM
@@ -58,6 +58,9 @@ struct VehicleTowDynamicsTests {
         let play = VehicleTowSpring.vanilla.play
         #expect(run.gaps.contains { $0 > 200.5 }, "the cart falls behind at the start")
         #expect(run.gaps.allSatisfy { $0 <= 200 + play + 0.01 && $0 >= 200 - play - 0.01 })
+        #expect(abs((run.gaps.last ?? 0) - 200 - play) < 0.01, "a moving cart hangs on the line")
+        let moved = (run.cartY.last ?? 0) - run.cartY[run.cartY.count - 2]
+        #expect(abs(moved - 150 * Self.frame) < 0.01, "and moves at its horse's speed")
     }
 
     /// A paused game still draws frames, with no time; they must not undo the lag.
@@ -76,14 +79,29 @@ struct VehicleTowDynamicsTests {
         #expect(abs(run.end + 500 - (moved[Self.cart]?.position.y ?? 0) - 200) < 0.01)
     }
 
-    @Test func theCartRollsOnAfterTheHorseStopsThenSettles() {
+    /// The horse of the opening ride stops over about 0.4 s, and its cart stops with it.
+    @Test func theCartStopsWithAHorseThatSlowsDown() {
+        var core = Self.towed()
+        _ = Self.drive(&core, from: 0, speed: 0, seconds: 0.1)
+        var run = Self.drive(&core, from: 0, speed: 125, seconds: 2)
+        for step in 1 ... 24 {
+            let speed = 125 * (1 - Float(step) / 24)
+            run = Self.drive(&core, from: run.end, speed: speed, seconds: Self.frame * 1.5)
+        }
+        let stopped = Self.drive(&core, from: run.end, speed: 0, seconds: 3)
+        let play = VehicleTowSpring.vanilla.play
+        #expect(abs((stopped.gaps.first ?? 0) - 200 - play) < 1, "the line stays stretched")
+        #expect(stopped.cartY.last == stopped.cartY.first, "and the wheels hold the cart")
+    }
+
+    @Test func theCartRollsUpToAHorseThatStopsAtOnce() {
         var core = Self.towed()
         _ = Self.drive(&core, from: 0, speed: 0, seconds: 0.1)
         let run = Self.drive(&core, from: 0, speed: 150, seconds: 2)
         let stopped = Self.drive(&core, from: run.end, speed: 0, seconds: 3)
-        let atStop = run.cartY.last ?? 0
-        #expect((stopped.cartY.max() ?? 0) > atStop + 0.5, "the cart rolls on after the stop")
-        #expect(abs((stopped.gaps.last ?? 0) - 200) < 1, "the line settles to its length")
+        let play = VehicleTowSpring.vanilla.play
+        #expect((stopped.cartY.max() ?? 0) > (run.cartY.last ?? 0) + 0.5)
+        #expect(stopped.gaps.allSatisfy { $0 >= 200 - play - 0.01 }, "the shafts stop it")
     }
 
     @Test func aStandingCartMakesNoGroundSearchAndMovesAgainWithItsHorse() {
@@ -102,7 +120,6 @@ struct VehicleTowDynamicsTests {
         #expect((moving.cartY.last ?? 0) > -190, "the cart starts 200 behind the horse")
     }
 
-    /// The tow line chatters at the end of its play on a slope, and the cart still rests.
     @Test func aCartStandingOnASlopeRestsToo() {
         let slope: (SIMD3<Float>) -> Float? = { $0.y * 0.2 }
         var core = Self.towed(ground: slope)
@@ -116,11 +133,15 @@ struct VehicleTowDynamicsTests {
         #expect(searches == 0)
     }
 
-    @Test func aCartBelowItsHorseOnASlopeRollsBackALittle() {
+    @Test func theWheelsHoldACartOnASlopeAndASteepSlopeRollsItBack() {
         let slope: (SIMD3<Float>) -> Float? = { $0.y * 0.2 }
         var core = Self.towed(ground: slope)
         let rest = Self.drive(&core, from: 0, speed: 0, seconds: 3, ground: slope)
-        let gap = rest.gaps.last ?? 0
+        #expect(abs((rest.gaps.last ?? 0) - 200) < 0.01)
+        let steep: (SIMD3<Float>) -> Float? = { $0.y }
+        var steepCore = Self.towed(ground: steep)
+        let rolled = Self.drive(&steepCore, from: 0, speed: 0, seconds: 3, ground: steep)
+        let gap = rolled.gaps.last ?? 0
         #expect(gap > 200.5 && gap <= 200 + VehicleTowSpring.vanilla.play + 0.01)
     }
 

@@ -1,22 +1,19 @@
 // A towed cart's motion along its tow line: the hitch holds the shaft tip with some play,
-// so the cart lags a horse that starts, rolls on after one that stops, and rolls back on a
-// slope. Its front axle swings toward the horse rather than snapping. See
+// so the cart lags a horse that starts, and its wheels hold it when the horse stops. Its
+// front axle swings toward the horse rather than snapping. See
 // docs/engine/vehicles.md#towing and docs/engine/cart-tow-rig.md.
 
 import OpenSkyFormatsMesh
 import OpenSkyWorldInterface
 import simd
 
-/// The tow line's spring and the wheels' drag. The game builds this from Havok bodies and
-/// joints; these values give its observed lag and roll (docs/engine/unverified-values.md).
+/// The tow line's play and the wheels' friction. The game builds this from Havok bodies and
+/// joints; these values give the lag seen in the game (docs/engine/unverified-values.md).
 nonisolated public struct VehicleTowSpring: Equatable, Sendable {
-    /// How fast the line springs back to its length, in radians per second.
-    public var frequency: Float = 6
-    public var damping: Float = 0.35
     /// How far the shaft tip may move along the line from its rest place.
-    public var play: Float = 24
-    /// The share of its speed the cart loses each second by wheel friction.
-    public var rolling: Float = 0.4
+    public var play: Float = 8
+    /// The speed the wheels take off a free cart each second, as a share of gravity.
+    public var friction: Float = 0.5
     /// The front axle's swing toward the horse.
     public var swingFrequency: Float = 7
     public var swingDamping: Float = 0.5
@@ -51,16 +48,16 @@ nonisolated extension VehicleCore {
         guard dt > 0, dt.isFinite else { return (input.stretch, input.target) }
         let steps = max(1, Int((dt / spring.step).rounded(.up)))
         let tick = dt / Float(steps)
-        let stiffness = spring.frequency * spring.frequency
-        let damping = 2 * spring.damping * spring.frequency
+        let brake = spring.friction * spring.gravity * tick
         let swingStiffness = spring.swingFrequency * spring.swingFrequency
         let swingDamping = 2 * spring.swingDamping * spring.swingFrequency
         let slope = -spring.gravity * input.grade / (1 + input.grade * input.grade).squareRoot()
         var stretch = input.stretch
         var heading = input.heading
         for _ in 0 ..< steps {
-            let pull = stiffness * stretch + damping * (input.hitchSpeed - motion.speed)
-            motion.speed += (pull + slope - spring.rolling * motion.speed) * tick
+            // Inside the play the line is slack: only the slope and the wheels act.
+            let free = motion.speed + slope * tick
+            motion.speed = abs(free) <= brake ? 0 : free - (free > 0 ? brake : -brake)
             stretch += (input.hitchSpeed - motion.speed) * tick
             if abs(stretch) > spring.play {
                 stretch = stretch > 0 ? spring.play : -spring.play
@@ -108,7 +105,9 @@ nonisolated extension VehicleCore {
             to: ground(SIMD3(hitch.x, hitch.y, top)), tow.length
         )
         let input = VehicleTowInput(
-            stretch: simd_length(flat) - tow.length, heading: tow.heading, target: target,
+            // The hitch has already moved this frame, and the step adds that move itself.
+            stretch: simd_length(flat) - tow.length - hitchSpeed * dt,
+            heading: tow.heading, target: target,
             hitchSpeed: hitchSpeed, grade: tan(rise)
         )
         let step = towStep(&tow.motion, input, dt: dt)
