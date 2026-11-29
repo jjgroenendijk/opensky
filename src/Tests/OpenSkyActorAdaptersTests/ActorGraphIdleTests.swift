@@ -96,6 +96,19 @@ struct ActorGraphIdleTests {
         #expect(idles.idleAnimationTime == nil)
     }
 
+    /// The trigger that leaves a seated actor's graph ends its furniture use.
+    @Test func theFurnitureExitTriggerGetsASeatedActorUp() {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        idles.idleAnimationEvent("IdleFurnitureExit", on: Self.actor)
+        #expect(host.fakeFurniture.standCalls.isEmpty, "an actor on no seat stays")
+        let seat = FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+        host.fakeFurniture.occupancies[Self.actor] = FurnitureOccupancy(
+            seat: PackageSeat(furniture: Self.actor, index: 0, seat: seat), entry: 0
+        )
+        idles.idleAnimationEvent("idlefurnitureexit", on: Self.actor)
+        #expect(host.fakeFurniture.standCalls == [Self.actor])
+    }
+
     @Test func aTurnGoesThroughTheStreamer() {
         let idles = IdleWorldAdapter(game: host, stage: nil)
         host.fakeStreamer.actors.turnActorResult = 0.5

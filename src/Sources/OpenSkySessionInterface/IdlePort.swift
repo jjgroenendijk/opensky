@@ -31,6 +31,7 @@ public protocol IdlePort: AnyObject {
     var pairs: [PairedAnimationPlay] { get }
     func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func rootMotion(of actor: ReferenceKey) -> (motion: AnimationRootMotion, elapsed: Float)?
+    func playsSeatIdle(_ actor: ReferenceKey) -> Bool
     func startKillMove(
         _ action: String,
         attacker: ReferenceKey,

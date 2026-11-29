@@ -115,6 +115,9 @@ nonisolated public enum IdleCore {
     public static let killEvent = "KillActor"
     /// Cuts the head of the actor that plays the clip. It does not kill.
     public static let decapitateEvent = "Decapitate"
+    /// The trigger that takes a seated actor's graph back to its top state, which ends the
+    /// furniture use (docs/engine/furniture.md).
+    public static let furnitureExitEvent = "IdleFurnitureExit"
 
     /// Sandbox and the use-idle-marker procedure send an actor to markers.
     static func usesMarkers(_ procedure: PackageProcedureKind?) -> Bool {

@@ -46,6 +46,8 @@ public final class FurnitureCoordinator {
     public private(set) var exits: [ReferenceKey: FurnitureOccupancy] = [:]
     /// Seated actors that an entry clip still moves.
     private var entering: Set<ReferenceKey> = []
+    /// Where a seated actor's root is after an idle played over the seat moved it.
+    public private(set) var displaced: [ReferenceKey: FurniturePose] = [:]
     /// The furniture each sandboxing actor used last, which its next choice skips.
     var lastSandboxFurniture: [ReferenceKey: ReferenceKey] = [:]
     /// The launcher switch. Off, no actor sits down; an actor already seated may still stand.
@@ -104,6 +106,7 @@ public final class FurnitureCoordinator {
         let approach = world?.furnitureActorPosition(actor) ?? seat.seat.position
         let occupancy = FurnitureOccupancy(seat: seat, entry: seat.seat.entry(from: approach))
         occupancies[actor] = occupancy
+        displaced[actor] = nil
         exits[actor] = nil
         world?.placeSeated(actor, in: occupancy)
         if actor == .player {
@@ -116,9 +119,15 @@ public final class FurnitureCoordinator {
     /// it out of the seat.
     @discardableResult
     public func stand(_ actor: ReferenceKey) -> Bool {
+        let moved = displaced[actor]
         guard let occupancy = vacate(actor) else { return false }
-        exits[actor] = occupancy
         world?.placeStanding(actor, from: occupancy)
+        // Getting up places nothing: the actor stays where the idle's root motion left it.
+        if let moved {
+            world?.finishStanding(actor, at: moved)
+            return true
+        }
+        exits[actor] = occupancy
         advance()
         return true
     }
@@ -148,6 +157,10 @@ public final class FurnitureCoordinator {
         for (actor, occupancy) in occupancies {
             let seat = occupancy.seat.seat
             let sample = world.furnitureMotion(of: actor)
+            if let pose = displacedPose(of: actor, on: seat, sample: sample) {
+                world.moveFurnitureActor(actor, to: pose)
+                continue
+            }
             // The last entry frame goes back on the seat itself.
             guard sample != nil || entering.contains(actor) || actor == .player else { continue }
             world.moveFurnitureActor(actor, to: sample.map(seat.enteringPose) ?? seat.seatedPose)
@@ -157,6 +170,19 @@ public final class FurnitureCoordinator {
                 entering.insert(actor)
             }
         }
+    }
+
+    /// An idle played over the seat moves the root in the seat's heading frame, height
+    /// included, with no ground test; the actor keeps that place until it gets up.
+    private func displacedPose(
+        of actor: ReferenceKey, on seat: FurnitureSeat, sample: FurnitureMotionSample?
+    ) -> FurniturePose? {
+        if let sample, !sample.isSeatClip {
+            let pose = seat.seatedPose.moved(by: sample.offset, turning: sample.yaw)
+            displaced[actor] = pose
+            return pose
+        }
+        return displaced[actor]
     }
 
     /// The player greets `actor`. A seat whose furniture is Must Exit To Talk lets it up
@@ -181,6 +207,7 @@ public final class FurnitureCoordinator {
         ledger.releaseAll(heldBy: actor)
         exits[actor] = nil
         entering.remove(actor)
+        displaced[actor] = nil
         if actor == .player {
             sittingRotation = 0
         }

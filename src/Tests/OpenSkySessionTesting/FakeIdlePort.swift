@@ -42,6 +42,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var removeDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
     public var rootMotionCalls: [ReferenceKey] = []
     public var rootMotionResult: (motion: AnimationRootMotion, elapsed: Float)?
+    public var playsSeatIdleCalls: [ReferenceKey] = []
+    public var playsSeatIdleResult = false
     public var startKillMoveCalls: [StartKillMoveCall] = []
     public var startKillMoveResult = false
     public var store: IdleStore?
@@ -211,6 +213,11 @@ nonisolated extension FakeIdlePort {
     {
         rootMotionCalls.append(actor)
         return rootMotionResult
+    }
+
+    public func playsSeatIdle(_ actor: ReferenceKey) -> Bool {
+        playsSeatIdleCalls.append(actor)
+        return playsSeatIdleResult
     }
 
     public func startKillMove(

@@ -41,6 +41,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     let fakeEffectGraphs = FakeEffectGraphPort()
     let fakeEffects = FakeEffectsPort()
+    let fakeFurniture = FakeFurniturePort()
     let fakeHeadTracking = FakeHeadTrackingPort()
     let fakeHud = FakeHUDPort()
     let fakeIdleWorld = FakeIdleWorldPort()
@@ -145,6 +146,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var hud: any HUDPort {
         fakeHud
+    }
+
+    var furniture: any FurniturePort {
+        fakeFurniture
     }
 
     var idleWorld: any IdleWorldPort {

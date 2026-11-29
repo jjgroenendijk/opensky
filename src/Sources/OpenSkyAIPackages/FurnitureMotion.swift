@@ -42,6 +42,8 @@ nonisolated public struct FurnitureMotionSample: Equatable, Sendable {
     public let endOffset: SIMD3<Float>
     public let endYaw: Float
     public let isFinished: Bool
+    /// False for an idle a script played over the seat, such as the Helgen reaction.
+    public var isSeatClip = true
 
     public init(
         offset: SIMD3<Float>, yaw: Float, endOffset: SIMD3<Float>, endYaw: Float, isFinished: Bool

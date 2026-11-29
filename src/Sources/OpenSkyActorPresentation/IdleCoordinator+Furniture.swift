@@ -114,6 +114,12 @@ extension IdleCoordinator {
         return (motion, now - playing.start)
     }
 
+    /// Whether the idle `actor` plays now is a seat's own entry, loop, or exit clip, not
+    /// one a script or a package played over the seat.
+    public func playsSeatIdle(_ actor: ReferenceKey) -> Bool {
+        sessions[actor]?.playing?.source.hasPrefix("furniture") ?? false
+    }
+
     /// The actor's last idle play: what it chose and why nothing played, if nothing did.
     public func lastReport(of actor: ReferenceKey) -> IdleReport? {
         reports[actor]
