@@ -89,7 +89,7 @@ extension PapyrusNativeFunctions.SkillNatives {
         }
         guard
             let name = string(call, at: 0),
-            let index = ActorValueIdentity.index(recordName: name),
+            let index = ActorValueIdentity.index(scriptName: name),
             ActorValueIdentity.isSkill(index: index)
         else {
             return failure(call, "\(call.functionName) needs a skill name")
