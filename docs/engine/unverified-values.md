@@ -89,9 +89,10 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | A kept seat with no next package | The actor gets up on the next package pass | [furniture](furniture.md#sitting-down-and-standing-up) |
 | Weapon change while drawn | Sheathe the old hand, then draw the new one | [combat graph names](combat-graph-names.md) |
 | Vehicle trailer and gait clips | An approximation of the game | [vehicles](vehicles.md) |
-| Cart tow line | Spring 6 rad/s at damping 0.35, play 24 units, wheel drag 0.4 per second, front axle swing 7 rad/s at damping 0.5 | [vehicles](vehicles.md#towing) |
+| Cart tow line | Wheel friction of half of gravity on a free cart; front axle swing 7 rad/s at damping 0.5. The play of 8 units is the lag seen in the game | [vehicles](vehicles.md#towing) |
 | When a towed cart counts as standing | Speed under 1 unit/s and front axle swing under 0.01 rad/s for 0.5 s, behind a hitch that has not moved | [vehicles](vehicles.md#where-opensky-differs) |
 | Dragon animation | A guess; its graph does not run | [actor animation](actor-animation.md) |
+| Dragon flight steering | The dragon steers at the curve point 0.25 s of flight ahead; an orbit curve takes 6 points 45 degrees apart; after the fly stop it moves straight to the landing point, at no less than 300 units per second | [dragon flight](dragon-flight.md#where-opensky-differs) |
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat-assist.md#in-opensky) |
 | Dismount without race data | 50 units left of the saddle, 65 up | [riding](riding.md#mounting-and-dismounting) |
 | Driven actor stands still | Below 0.5 units per second | [riding](riding.md) |

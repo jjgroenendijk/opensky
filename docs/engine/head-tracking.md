@@ -14,32 +14,89 @@ have its own skinning palette ([actor animation](actor-animation.md)).
 
 ## What an actor looks at
 
-The first rule that applies wins:
+An actor has six look slots, numbered 0 to 5. The highest slot that holds a target wins.
 
-1. A given target. The dialogue menu makes the speaker look at the player for the whole
-   conversation. A scene line makes its speaker look at the action's `HTID` alias for the
-   length of the line ([scene records](../formats/scenes.md)). Both count as dialogue.
-2. The default target, below.
-3. Nothing: the head returns to the body's forward axis.
+| Slot | Holds |
+| --- | --- |
+| 5 | Not known. It is cleared when a special animation ends |
+| 4 | The dialogue target |
+| 3 | Not known |
+| 2 | The script target: `Actor.SetLookAt` without pathing, a console look command, and one package or scene step |
+| 1 | An actor, set by several systems |
+| 0 | The default target, below |
 
-A dead actor does not look at anything.
+```mermaid
+flowchart TD
+    A[Head tracking update of one actor] --> B{Script turned head tracking off?}
+    B -- yes --> Z[No update]
+    B -- no --> C{bDisableHeadTracking, a target that is the actor itself or a door, or no target?}
+    C -- no --> D{Highest slot is the script target?}
+    D -- no --> E[Look at the highest slot's target]
+    D -- yes --> F{Script timer at or above 0?}
+    F -- yes --> G[Look at the script target]
+    F -- no --> H[Look at the default target, if any]
+    C -- yes --> I{Race has DATA flag 0x8000 and the actor has a path?}
+    I -- yes --> J[Look at the path point]
+    I -- no --> K[Graph head tracking is cleared: look ahead]
+```
+
+`Actor.ClearLookAt` and the end of a dialogue clear their slot. The old target then becomes the
+default target and is held for `fAIHoldDefaultHeadTrackTimer` (5 s), and the check timer below
+is set to 1 s. A target actor that is no longer loaded leaves every slot. A dead actor does not
+look at anything. `Actor.SetLookAt` with pathing does not use slot 2: it stores a separate
+look-at reference. `Actor.SetHeadTracking(false)` stops the actor's whole head-tracking update.
+
+A scene line makes its speaker look at the action's `HTID` alias for the length of the line
+([scene records](../formats/scenes.md)). The dialogue menu makes the speaker look at the player
+for the whole conversation. Both are dialogue targets.
+
+### The script target
+
+An actor does not stare at a script target without end. A timer starts at
+`fAIStayonScriptHeadtrack` (20) and counts down with the frame time. While it is 0 or more, the
+actor looks at the script target. Below 0 it looks at its default target, if it has one. When
+the timer falls below `fAIRevertToScriptTracking` (-3) it starts again at 20. So the cycle is
+20 s on the script target and 3 s away.
+
+```mermaid
+gantt
+    title One script target cycle
+    dateFormat s
+    axisFormat %S s
+    section Looks at
+    Script target :a, 0, 20s
+    Default target :b, after a, 3s
+    Script target again :c, after b, 20s
+```
+
+The cycle runs only while slot 2 is the highest slot in use. The game also checks two actor
+flags, one actor timer, and one actor state before it runs the cycle; which ones is not known.
 
 ### The default target
 
-Each actor checks its default head-tracking target every 1.0 to 1.5 s. At most 10 actors check
-in one frame, and only actors within 2000 units of the player check at all. A large creature
-checks within 12000 units of the player. An actor picks a
-new target only when no stronger look target is active, such as one from a script, dialogue,
-or combat, and its hold time is over. The hold time is 5 s from each pick, so an actor looks at
-a target for at least 5 s. It may pick the same target again.
+Each actor has a check timer. It is drawn evenly from `fUpdateDelaySecondsMin` to
+`fUpdateDelaySecondsMax` (1.0 to 1.5 s) when the actor is made, and again each time it runs
+out. At most `iUpdateActorsPerFrame` (10) actors check in one frame, and only actors within
+`fAIMaxHeadTrackDistanceFromPC` (2000 units) of the player check at all. A large creature
+checks within `fAIMaxLargeCreatureHeadTrackDistance` (12000 units).
 
-The player is tested first and always wins when valid. Otherwise the first valid actor in the
-list of nearby actors with full AI wins. There is no nearest-first order. A valid target:
+A check picks a new default target only when slots 1, 3, 4, and 5 are empty and the hold timer
+is below 0. A script target in slot 2 does not stop the pick. When a target is found, it goes
+into slot 0 and the hold timer becomes `fAIHoldDefaultHeadTrackTimer` (5 s), so an actor keeps a
+target for at least 5 s. It may pick the same target again. When no target is found, the old
+default target stays.
+
+After each try a second timer is drawn evenly from `fUpdateDelayNewTargetSecondsMin` to
+`fUpdateDelayNewTargetSecondsMax` (3.0 to 8.0 s) and counts down. No rule in the actor's own
+update reads it, so it is neither the hold time nor a wait before the look.
+
+Candidates are compared by a score, and a later candidate wins only with a higher score. How the
+score is worked out is not known. A valid target:
 
 - is a loaded, enabled actor other than the looker;
-- is within 400 units, or 12000 units for a large creature looker. A large creature is an
-  actor whose race has the size Extra Large (`RACE DATA` size 3), such as a dragon, a giant, or
-  a mammoth. A race of size Large does not count;
+- is within `fAIMaxHeadTrackDistance` (400 units), or 12000 units for a large creature looker.
+  A large creature is an actor whose race has the size Extra Large (`RACE DATA` size 3), such as
+  a dragon, a giant, or a mammoth. A race of size Large does not count;
 - is within 120 degrees either side of the looker's heading, when it is a new target;
 - is not a non-player actor closer than 100 units;
 - is detected by the looker;
@@ -48,10 +105,50 @@ list of nearby actors with full AI wins. There is no nearest-first order. A vali
 A non-player actor that walks along a path and picks a new NPC as its default target may greet
 it in passing ([random conversations](random-conversations.md#hellos-in-passing-ahel)).
 
-In OpenSky the head tracking of an actor takes only the player as default target, within 384
-units and for `fAIHoldDefaultHeadTrackTimer` seconds after the player leaves that distance. The
-social pass adds the rules above for NPC targets
-([random conversations](random-conversations.md#where-opensky-differs)).
+### The path point
+
+A walking actor with nothing to look at looks along its path. This applies to every actor in the
+update, the player included, but only to a race with `DATA` flag `0x8000`
+([RACE DATA](../formats/race-data.md)). The path point is used when the actor has no valid
+target, when the target is the actor itself or a door, when `bDisableHeadTracking` is on, or
+when the actor is not alive and well. An actor with no path gets no point.
+
+```text
+distance = clamp(speed * fPathLookAtPointTime,
+                 fMinPathLookAtPointDist + offset, fMaxPathLookAtPointDist)
+```
+
+`fPathLookAtPointTime` is 2 s, and the two distances are 128 and 512 units. `offset` comes from
+the actor's movement state; what it holds is not known. A path shorter than the distance gives
+its end, but only when at least the smallest distance of path is left. Otherwise there is no
+point. The point is raised to the actor's eye height and worked out again on every update, with
+no hold time. Example: an actor that walks at 100 units per second looks at the point 200 units
+along its path, and one that runs at 400 looks 512 units ahead.
+
+### `bDisableHeadTracking`
+
+`bDisableHeadTracking` is an INI setting in the section `[HeadTracking]`, 0 by default. It does
+not stop head tracking. It makes every actor ignore its look targets: a walking actor still
+looks at its path point, and any other actor's graph head tracking is cleared.
+
+### In OpenSky
+
+OpenSky keeps three of the slots: dialogue, script, and default. The other three have no known
+source. Its differences:
+
+- The default target of the head is the player, within 384 units and for
+  `fAIHoldDefaultHeadTrackTimer` seconds after the player leaves that distance. The social pass
+  adds the rules above for NPC targets
+  ([random conversations](random-conversations.md#where-opensky-differs)), with the first valid
+  candidate in place of the score, and the player tested first.
+- The script cycle always runs while the script target is the strongest one, because the game's
+  extra conditions are not known.
+- `Actor.SetLookAt` with pathing is treated as one without.
+- The path point uses an `offset` of 0 and the speed of the actor's gait. Only actors that walk
+  a navigation path have a point, so the player has none.
+- The check timer after a dialogue ends is not set to 1 s.
+- The INI settings of the section `[HeadTracking]` are read as game settings of the same name, so
+  an INI file does not change them.
 
 ## How the head turns
 
@@ -107,15 +204,16 @@ More head-tracking settings and their vanilla values:
 | Setting | Vanilla |
 | --- | --- |
 | `iUpdateActorsPerFrame:HeadTracking` | 10 actors per frame |
+| `fAIMaxHeadTrackDistance` | 400 units |
 | `fAIMaxLargeCreatureHeadTrackDistance` | 12000 units |
 | `fAIMaxHeadTrackDistanceFromPC` | 2000 units |
-| `fUpdateDelaySeconds` | 1 to 1.5 seconds |
-| `fUpdateDelayNewTargetSeconds` | 3 to 8 seconds |
+| `fUpdateDelaySecondsMin`, `fUpdateDelaySecondsMax` | 1 to 1.5 seconds |
+| `fUpdateDelayNewTargetSecondsMin`, `fUpdateDelayNewTargetSecondsMax` | 3 to 8 seconds |
 | `fAIRevertToScriptTracking` | -3 |
 | `fAIStayonScriptHeadtrack` | 20 |
 | `fMinPathLookAtPointDist`, `fMaxPathLookAtPointDist` | 128 and 512 units |
 | `fPathLookAtPointTime` | 2 seconds |
-| `bDisableHeadTracking` | a switch that turns head tracking off |
+| `bDisableHeadTracking` | 0: actors use their look targets |
 
 The look-down limits of a rider are `fMountedMaxLookingDown` (40 degrees) and
 `fFlyingMountedMaxLookingDown` (70); a horse pitches up at most `fHorseMaxUpwardPitch` (25) and a

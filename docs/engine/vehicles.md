@@ -31,7 +31,7 @@ In the game, a towed cart is a set of physics bodies pulled by the horse
 is dragged, so a cart stops because its horse stops. Its bodies collide like any other physics
 body, so in a line of carts nothing but the horses' own stopping places keeps a cart from running
 into the one in front. OpenSky does not build those six bodies. It moves
-the cart as a trailer on a tow line that has mass, play, and drag:
+the cart as a trailer on a tow line that has play, and wheels that have friction:
 
 - `TetherToHorse` first moves a standing horse 200 units ahead of the cart's origin, on the cart's
   +Y axis, facing the cart's way, as the game does. A horse that walks at that moment stays where
@@ -40,11 +40,13 @@ the cart as a trailer on a tow line that has mass, play, and drag:
 - Each frame the cart moves along the line from where it was toward the horse. So the cart trails
   the horse's path and cuts corners, and a horse that turns on the spot does not swing the cart
   sideways.
-- The cart has its own speed along that line. A spring pulls it back to the link's distance, as
-  the hitch holds the shaft tip, and the tip may move at most 24 units either way. So a cart lags
-  a horse that starts, and rolls on a little after a horse that stops, then settles back. On a
-  slope gravity pulls the cart along the line, so it rolls back a little when the horse stops
-  uphill. Wheel friction takes 0.4 of its own speed each second.
+- The cart has its own speed along that line. The shaft tip may move at most 8 units either way
+  from the link's distance. Inside that play the line is slack, and at its end the horse drags or
+  stops the cart. So a cart stays where it is until a starting horse has gone 8 units, and then
+  follows 8 units further back. Wheel friction slows a free cart by half of gravity, and holds a
+  standing cart on a slope of up to about 27 degrees. A horse that slows down as a horse does
+  keeps the line stretched, so the cart stops with it and does not roll on
+  ([what the game shows](cart-tow-rig.md#the-lag-in-the-game)).
 - The front axle swings toward the horse on a damped spring. It does not snap to face the horse,
   so in and after a curve the cart sways a little.
 - The front axle, where the cart's origin is, turns to face the horse. The body trails it: the rear
@@ -75,9 +77,8 @@ the cart as a trailer on a tow line that has mass, play, and drag:
   The carts and horses in a link are not ground. Without ground the cart keeps its height
   relative to the horse.
 
-[WARNING] The tow line approximates the game's physics. Its spring, play, and drag values have no
-source; they are chosen to give a small lag and roll. The wheels never slip sideways, and the cart
-cannot tip.
+[WARNING] The tow line approximates the game's physics. The play gives the lag seen in the game;
+the wheel friction has no source. The wheels never slip sideways, and the cart cannot tip.
 
 ## Wheels
 

@@ -89,7 +89,7 @@ The tree also holds `FlyStopCrashHastyVertical`, `FlyStopInjuredSafe`, and
 `FlyStopDefaultSafe`. Each child also tests `IsFurnitureAnimType` == 0. Where the tree gives no
 event, OpenSky raises the event of the landing kind directly.
 
-A landing request (hasty or crash) starts the approach at once, without the long glide.
+A landing request (hasty or crash) runs the fly stop at once, without a landing path.
 `GetIsHastyLandRequest` and `GetIsCrashLandRequest` are 1 for that dragon until it touches down.
 [INFO] The game does not show what sets a request. OpenSky's reading: death in the air is a
 crash (UESP "Skyrim:Dragon" describes dying dragons crashing down), and Dragonrend is hasty.
@@ -102,14 +102,16 @@ crash (UESP "Skyrim:Dragon" describes dying dragons crashing down), and Dragonre
 | Turn rate in flight | π/2 rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
 | Turn rate in a hover | π/4 rad/s | `Dragon_Hovering_MT` rotate in place |
 | Take-off time | 5 s | Length of the clip `mttakeoff45.hkx` |
-| Approach time | 3.33 s | Length of the clip `mtland45approach.hkx` |
+| Arrival radius | 50 | `fAIMarkerDestinationRadius`; 25 without the setting |
+| Orbit distance | 4,000 | `fCombatOrbitDistance`; 6,000 without the setting |
 | Perch search distance | 6,000 | `fCombatLandingSearchDistance` |
 | Perch angle | 75° | `fCombatPerchMaxTargetAngle` |
 | Breath inhale | 1 s | Length of the clip `shout_flightinhale.hkx` |
 | Flight height | 1,500 above the ground | OpenSky |
 | Hover height | 700 above the ground | OpenSky |
-| Climb rate | 500 units/s | OpenSky |
-| Slowest landing speed | 300 units/s | OpenSky |
+| Climb rate in a take-off or hover | 500 units/s | OpenSky |
+| Slowest speed after the fly stop | 300 units/s | OpenSky |
+| Steering look-ahead | 0.25 s of flight | OpenSky |
 
 The dragon movement types have a 40-byte `SPED`, 10 floats
 ([records](../formats/records.md)). `Dragon_Flying_MT` runs at 7,400; OpenSky flies at the walk
@@ -184,21 +186,100 @@ So any frame-to-frame noise in `TurnDelta`, `PitchDelta`, `TargetSpeed`, or the 
 travel shows at once as jitter in the bank, the wing beats, and the twist. The graph's `Speed`,
 times the actor's scale, is the speed the dragon moves at when the graph sets `bSpeedSynced`.
 
-The flight path is a smooth curve from the dragon through the path's points, with a lead point
-ahead along its forward direction. Each frame the dragon moves along it by its speed times the
-frame time. The curve's direction gives the wanted heading and pitch, with roll 0. The
-orientation turns toward that along the shortest arc by the fraction
+## The flight path
+
+A flying dragon follows a curve. The curve only steers it: it gives the wanted heading and pitch,
+and the body moves by its own speed along its own facing.
+
+The curve is one Bezier curve over all of its control points, at most 8:
+
+1. the dragon's position;
+2. a lead point, `2 × radius` ahead along its forward direction, so the curve leaves along the
+   heading. The radius is the race's flight radius times the actor's scale
+   ([race data](../formats/race-data.md));
+3. the next points of the path, up to the path's last point.
+
+The curve is measured at 256 even steps, and a distance along it is looked up in that table. Each
+frame the distance grows by speed times frame time. The chord of the curve at that distance gives
+the wanted heading, `atan2(x, y)`, and the wanted pitch, `-atan2(z, flat length)`, with roll 0.
+A new curve is built only when the dragon has flown the whole length of the old one, from where it
+is then, with the next points.
+
+The orientation turns toward the wanted one along the shortest arc by the fraction
 `min(speed / top speed, 1) × 9 × frame time`, at most 1. So it closes in at 9 per second at
 full speed. The turn rate is capped by the movement type's turn-in-place speed; only an actor
 without one uses `fFlyingActorDefaultTurningSpeed` in flight. In phases 1 to 4 the character
 controller flies; in phases 0 and 5 it walks, so a perched dragon stands on the perch's collision.
 
-A package that sends a dragon to perch furniture lands it when the race can fly. Within
-`fAIMarkerDestinationRadius` (25 units) the dragon goes straight to phase 5. Otherwise, when it
-can fly and its graph's `Injured` is false, it cruises (phase 2) on a landing path that ends at the
-perch with the perch's own heading. A dragon that cannot fly walks there. The graph slows down
-from `DistToGoal` and `TweenSpeed`: it goes to the feather stop when the tween speed is below 5,
-the goal is within 2,048 units, and the speed is above 500.
+A path's goal is raised to at least the highest ground or obstacle at the goal plus the radius.
+An orbit path puts its points on a circle round the centre.
+
+```mermaid
+flowchart TD
+    A[Sit package with perch furniture] --> B{Within fAIMarkerDestinationRadius?}
+    B -- yes --> P[Phase 5 at once]
+    B -- no --> C[Phase 2: pick the landing clip from ActionFlyStop]
+    C --> D[Approach point = perch - clip travel, turned to the perch heading]
+    D --> E[Fly the curve to the approach point]
+    E --> F[Path flown: phase 4, run ActionFlyStop, set the tween target]
+    F --> G[Clip and tweener carry the dragon onto the perch]
+    G --> P2[FlightPerching: phase 5]
+```
+
+### Landing
+
+The landing path does not end at the landing point. The path builder looks at the idles
+`ActionFlyStop` would pick and measures each clip's root travel: its offset, its turn, its
+length, and its flat speed (flat distance divided by length). The landing heading is the perch's
+heading, or without a perch the flat direction from the start to the goal. The approach point is
+the landing point minus the clip's travel, turned into the landing heading. The first clip whose
+way from the approach point is clear is kept. The path is built to the approach point.
+
+For a perch, the goal is the furniture reference's own position and its rotation about the
+vertical axis. A ground landing with a search radius first looks for a clear spot.
+
+When the path is flown, the engine sets phase 4, runs `ActionFlyStop`, and sets the tween target:
+
+| Variable | Value |
+| --- | --- |
+| `TweenPosition` | The landing point: the perch position |
+| `TweenRotation` | The landing heading |
+| `TweenEntryDirection` | The landing heading minus the dragon's heading, wrapped to 0 to 2π, divided by 2π |
+| `TweenSpeed` | The flat speed of the chosen clip, written when the landing path is built |
+
+The clip's root motion and the graph's tweener then carry the dragon to the tween target. On
+`FlightCrashLandStart` during a landing the engine puts the dragon on the landing point with the
+landing heading at once.
+
+`fAIMarkerDestinationRadius` is 25 in the program and 50 in `Skyrim.esm`, so 50 applies. Within
+it of its perch, a dragon that can fly goes straight to phase 5. A dragon that cannot fly walks.
+The graph slows down from `DistToGoal` and `TweenSpeed`: it goes to the feather stop when the
+tween speed is below 5, the goal is within 2,048 units, and the speed is above 500.
+
+### Take-off
+
+A take-off path has no length: it starts and ends where the dragon is. Its builder picks the
+clip from the `ActionFlyStart` idles, or the `ActionHoverStop` idles for a hovering dragon, with
+the same clearance test along the clip's travel. Then the engine runs the action and sets the
+tween target to the dragon's own position and heading. The clip's root motion moves the dragon,
+and the first curve starts when the next path does. A take-off from a perch works the same way.
+
+### Alduin's landing at Helgen, as observed
+
+The reference game, sampled every frame while `MQ101` brings Alduin (`00032DB7`) to the tower
+perch at (16643, -81299, 9143), heading 4.72 radians:
+
+| Stretch | What was seen |
+| --- | --- |
+| Start | Enabled in the air, 3,800 units above the ground. `TargetSpeed` 7,400; the speed grows from 900 to 2,000 in about 2 s on a fixed heading |
+| Path | `TargetSpeed` 2,000. The heading turns at up to about 0.8 radians per second, then holds. The dragon flies one straight slanted line, `MoveDirZ` -0.4, at 1,730 to 2,000 units per second. `DistToGoal` counts down from 7,060 |
+| End of path | 2,050 units above the perch and 60 units to its side, with `DistToGoal` 2.6 |
+| After the fly stop | Straight down onto the perch at the same 1,730 units per second, 1.3 s. The heading turns evenly from 4.78 to 4.72, about 0.007 radians a frame. `Pitch` rises from 71 to 89 |
+| On the perch | The position holds. `Speed` reads 0 after 1.3 s more. `IsOnGround` stays false |
+| Later | A second landing path writes `TweenSpeed` 1,534; the first wrote 0, as its clip has no flat travel |
+
+So the perch landing clip travels about 2,050 units down and 60 units flat, and the path ends that
+far from the perch. `HasTweenSpeed` read false through the whole flight.
 
 The clips set the phase with these events:
 
@@ -209,7 +290,12 @@ The clips set the phase with these events:
 | `FlightHovering` | 3 |
 | `FlightLanding` | 4 |
 | `FlightPerching` | 5 |
-| `FlightLand` | 0 |
+| `FlightLanded`, `FlightLandEnd` | 0 |
+
+The names come from the [actor response file](../formats/actor-responses.md), which has no line
+for `FlightLand`. `FlightAction` sets 6, the state of a grab. The engine also sets the phase
+itself: 2 when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when
+`ActionHoverStart` is refused, and 5 or 2 in the sit procedure above.
 
 Entering phase 1 sets the roll to 0 and keeps the heading.
 
@@ -284,5 +370,13 @@ with the rider's orders and the breath step.
   timing are OpenSky's numbers. The lock range and what ends a lock are the game's
   ([combat assist](combat-assist.md#flying-mount-lock)).
 - [INFO] The rider's spell rule is OpenSky's, built from the UESP list.
-- OpenSky writes `MoveDirZ` itself, not `MovementDirection`, and steers with its own circle and
-  climb numbers, not the game's smoothed curve.
+- OpenSky writes `MoveDirZ` itself, not `MovementDirection`, and writes no `HasTweenSpeed`.
+- OpenSky steers at the curve point 0.25 s of flight ahead, not along the chord under the
+  dragon, so a body that drifts off the curve comes back to it. It also ends a landing path
+  within the arrival radius of the approach point.
+- After the fly stop OpenSky moves the dragon straight to the landing point at the speed it has
+  and turns it evenly to the landing heading. The game leaves this to the clip and the tweener;
+  the observed motion at Helgen is the same.
+- OpenSky's take-off is a timed climb, not the take-off clip's root motion, and it runs no
+  clearance test for a take-off or landing clip.
+- An orbit curve takes 6 points, 45 degrees apart, counter-clockwise.
