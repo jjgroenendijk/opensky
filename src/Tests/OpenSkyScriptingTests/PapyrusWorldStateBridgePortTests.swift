@@ -9,6 +9,7 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
+import OpenSkyMagicInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 import OpenSkyScriptingInterface
@@ -43,6 +44,8 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(!bridge.resurrectActor(key))
         #expect(!bridge.addSpell(key, to: key))
         #expect(!bridge.removeSpell(key, from: key))
+        #expect(!bridge.equipSpell(key, source: .left, on: key))
+        #expect(!bridge.unequipSpell(key, source: .left, on: key))
         #expect(!bridge.castSpell(key, from: key, at: nil, blame: nil))
         _ = bridge.actorFlags(of: key, record: nil)
         #expect(bridge.silentDeath == nil)

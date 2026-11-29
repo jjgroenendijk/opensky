@@ -116,6 +116,11 @@ struct ProgressionAdapterTests {
         #expect(host.fakeActorWorld.actorValueHolderCalls == [.player])
     }
 
+    @Test func anItemThatIsNoArmourCountsNoParts() {
+        let items = ItemDefinitionStore(loadOrder: LoadOrderPlugins([]))
+        #expect(ProgressionWorldAdapter.armouredParts(of: FormID(0x500), in: items) == 0)
+    }
+
     @Test func withoutRuntimesTheAdapterAnswersNothing() {
         #expect(adapter.actorValue(at: 0, on: Self.holder) == nil)
         #expect(adapter.wornArmor(of: .player) == .none)

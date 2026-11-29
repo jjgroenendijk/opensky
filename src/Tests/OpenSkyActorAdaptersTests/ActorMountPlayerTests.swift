@@ -37,6 +37,7 @@ struct ActorMountPlayerTests {
         #expect(flight.holdForFlight(Self.actor) == nil)
         #expect(flight.flightGroundHeight(at: .zero) == nil)
         #expect(!flight.isFlying(Self.actor))
+        #expect(flight.landingClip(for: Self.actor, perch: nil) == nil)
     }
 
     @Test func onlyAnAllowedFlierFliesPackages() {

@@ -123,6 +123,8 @@ struct ActorAdapterPartsTests {
         #expect(player.playerAppearanceOverride == nil)
         #expect(player.playerBehaviorProject == nil)
         #expect(player.playerLeftHand == nil)
+        #expect(player.scriptLook(of: Self.actor) == .none)
+        #expect(player.pathAhead(of: Self.actor) == nil)
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<ActorResourcePath>.vanilla
         #expect(player.firstPersonSkeletonPath.lowercased().hasSuffix("skeleton.nif"))
     }
