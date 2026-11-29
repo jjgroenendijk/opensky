@@ -44,6 +44,9 @@ Where the two sources disagree, xEdit was right. See "The parent cell rule".
 
 Header flags: bit 26 "AutoGen" and bit 31 "Navmesh Gen Cell". OpenSky reads neither.
 
+The game reads only `VMAD`, `EDID`, `OBND`, and `NVNM` of a `NAVM`. It skips `ONAM`, `PNAM`,
+and `NNAM`, which serve the editor. It reads no field of a `NAVM` whose header says deleted.
+
 In `Skyrim.esm`, `NVNM` is often larger than 64 KB. So it comes through the `XXXX` size
 field (see [ESM container](esm.md)). A `NAVM` without `NVNM` is an error, because a
 navmesh with no surface cannot be used.
@@ -55,7 +58,7 @@ Every count is a uint32 directly before its array. Arrays have no padding.
 | Offset | Type | Meaning |
 | --- | --- | --- |
 | 0x00 | uint32 | Version. 12 in all vanilla records |
-| 0x04 | uint32 | CRC32 of the text `"PathingCell"`. Always the same |
+| 0x04 | uint32 | Type key: the CRC32 of the text `"PathingCell"`. When it is 0, the parent fields do not follow |
 | 0x08 | FormID | Parent worldspace. Null for an interior |
 | 0x0C | 4 bytes | Parent cell, or int16 grid Y and int16 grid X. See below |
 | then | uint32 + array | Vertices: float32 x, y, z |
@@ -78,17 +81,33 @@ Triangle, 16 bytes:
 | 0x0C | uint16 | Flags |
 | 0x0E | uint16 | Cover flags. Kept raw |
 
-Triangle flags (xEdit `wbNavmeshTriangleFlags`): 0 edge 0-1 link, 1 edge 1-2 link, 2 edge
-2-0 link, 3 deleted, 4 no large creatures, 5 overlapping, 6 preferred, 9 water, 10 door, 11
-found.
+Triangle flags (names from xEdit `wbNavmeshTriangleFlags`):
 
-The three edge link bits change what the neighbor value means. With the bit set, it is an
-index into this navmesh's edge links. Without it, it is an index into the triangles.
-OpenSky checks the range against the right array. xEdit says the published names of the
-cover flag bits are wrong, so OpenSky keeps cover flags as a raw number.
+| Bit | Name | What the game does |
+| --- | --- | --- |
+| `0x1`, `0x2`, `0x4` | Edge 0-1, 1-2, 2-0 link | The neighbour value is an index into this navmesh's edge links, not into its triangles |
+| `0x8` | Deleted | No reader is known. Vanilla never sets it |
+| `0x10` | No large creatures | Closed to an actor with a path radius above `fPathingLargeActorRadius` (80). Vanilla never sets it |
+| `0x20` | Overlapping | An edge link is never paired with such a triangle. Vanilla never sets it |
+| `0x40` | Preferred | A step into it costs 0.01 times ([search](../engine/navigation.md#search)) |
+| `0x200` | Water | A swim cost, or closed, by what the actor can do |
+| `0x400` | Door | No reader is known |
+| `0x800` | Found | No reader is known. Nearly every vanilla triangle has it |
+| `0x1000` | Obstacle | Never in a file. The game sets it while an obstacle, such as a closed door, stands on the triangle |
+
+A neighbour value of -1 means no neighbour, with or without the link bit. With the bit, the
+value must be below the edge link count, and a link whose navmesh FormID is 0 gives no
+neighbour. OpenSky checks the range against the right array.
+
+The game reads the cover flags as two groups of 6 bits: bits 0 to 5 and bits 6 to 11. Each
+holds a 4-bit value and two more bits. A triangle has cover when any of bits 1 to 5 or 7 to 11
+is set. Bit 14 marks a triangle for a pass that merges cover with its neighbours. xEdit says the
+published names of the cover flag bits are wrong, so OpenSky keeps cover flags as a raw number.
 
 Edge link, 10 bytes: uint32 type, FormID of the other `NAVM`, int16 triangle. Types: 0
 portal, 1 ledge up, 2 ledge down, 3 enable/disable portal. OpenSky keeps unknown types.
+The path search crosses a portal and a ledge down only. A ledge is stored twice, once as a
+ledge down and once, from the other side, as a ledge up. Vanilla has no link of type 3.
 
 The triangle index of an edge link belongs to the navmesh the link names, not to this one.
 No source says this clearly. UESP says "the triangle that connects to the external navmesh",
@@ -99,8 +118,9 @@ indirectly: it gives the door link triangle a `wbTriangleLinksTo` check, and thi
 So OpenSky does not range-check this value when decoding. Path finding checks it against
 the named navmesh.
 
-Door link, 10 bytes: int16 triangle, uint32 CRC32 of `"PathingDoor"`, FormID of the door
-`REFR`.
+Door link, 10 bytes: int16 triangle, a uint32 type key (the CRC32 of `"PathingDoor"`), and the
+FormID of the door `REFR`. When the key is 0, the FormID does not follow and the entry is 6
+bytes.
 
 Navmesh grid: uint32 divisor, float32 grid size X and Y, 3 x float32 minimum, 3 x float32
 maximum, then `divisor * divisor` lists, each a uint32 count and that many int16 triangle
@@ -131,23 +151,25 @@ The grid pair is Y first, like exterior cell group labels.
 | `EDID` | zstring | Editor ID |
 | `NVER` | uint32 | Version, `0x0C` |
 | `NVMI` | struct | One entry per navmesh. Repeats |
-| `NVPP` | struct | Precomputed preferred paths. Counted, not used |
+| `NVPP` | struct | Precomputed preferred paths. OpenSky counts them and does not use them |
 | `NVSI` | FormID list | Deleted navmeshes. No count; the FormIDs fill the field |
 
 `NVPP` is a uint32 path count, then per path a uint32 count and that many `NAVM` FormIDs.
-Then a uint32 road marker count, then per marker a navmesh FormID and a uint32 index.
+Then a uint32 road marker count, then per marker a navmesh FormID and a uint32 index. The
+game loads the pairs into a lookup table. An `NVER` below 5 marks an old layout. A later
+`NVMI` for a navmesh replaces an earlier one.
 
 ## NVMI entry
 
 | Offset | Type | Meaning |
 | --- | --- | --- |
 | 0x00 | FormID | The `NAVM` |
-| 0x04 | uint32 | Flags: bit 5 is island, bit 6 not edited |
+| 0x04 | uint32 | Flags. The game keeps the low 8 bits. Bit 5: island data follows |
 | 0x08 | 3 x float32 | Rough center, game units |
 | 0x14 | float32 | Preferred path percentage |
-| then | uint32 + FormID list | Navmeshes that share an edge |
-| then | uint32 + FormID list | The preferred ones among them |
-| then | uint32 + array | Door links: uint32 CRC marker, `REFR` FormID |
+| then | uint32 + FormID list | Neighbours reached only through triangles that are not preferred |
+| then | uint32 + FormID list | Neighbours reached through at least one preferred triangle |
+| then | uint32 + array | Door links: uint32 type key, `REFR` FormID. No FormID after a key of 0 |
 | then | uint8 | Has island data |
 | then | struct | Island data, only when the byte is not 0 |
 | then | struct | The same parent cell field that `NVNM` has |
@@ -156,13 +178,42 @@ Island data: 3 x float32 minimum, 3 x float32 maximum, a counted list of triangl
 uint16 vertex indices), and a counted list of vertices (3 x float32). It is a rough summary
 mesh.
 
+The preferred path percentage is the share of the navmesh's triangles that are preferred, from
+0 to 1. The game uses flag bit 3 and bit 6 for its own state while it runs; xEdit names bit 6
+"not edited".
+
+### How the game uses an entry
+
+The entries let the game plan a route through navmeshes that are not loaded. It searches over
+navmeshes first, and the triangle search then enters only the navmeshes on that route.
+
+- A step to a neighbour costs the distance between the two centres, times
+  max(1 - preferred percentage of the current navmesh, 0.1), times 3 for a neighbour of the
+  first list or 1 for a neighbour of the second list.
+- The first and the last navmesh use the real start and goal points, not their centres.
+- A door of the door list leads to the door its `XTEL` names. It costs 3 times the distance
+  from the current centre to the door plus from the far door to the next centre or the goal.
+- A door whose base `DOOR` has the Minimal Use flag (`0x08`) costs
+  `fMinimalUsePathingCost` (409,600) more. A door the actor may not use is skipped, or gets the
+  same penalty, by the kind of path asked for. A disabled door is skipped.
+- The estimate to the goal is the distance times 0.1.
+
+A `NAVM` without an entry gets one built from its geometry: the centre is the average of its
+vertices, the percentage is counted from its triangles, the two lists come from its edge
+links, and the doors come from its door links. Such an entry has no island data.
+
+Example: a navmesh with half its triangles preferred has a percentage of 0.5. A neighbour of
+its second list, 1,000 units away, costs 1,000 x 0.5 x 1 = 500. The same neighbour in the first
+list costs 1,500.
+
 ## What OpenSky skips
 
 | Skipped | Why |
 | --- | --- |
-| The two CRC markers | Constant values. Nothing depends on them |
+| The two type keys | Every vanilla record holds the same value, so the fields after them always follow |
 | `NVMI` island data | Read only to reach the parent cell after it |
 | `NAVI NVPP` | A route preference, not a connection. Counted only |
+| The `NVMI` lists, doors, and percentage | OpenSky paths only through loaded navmeshes |
 
 ## Safety
 

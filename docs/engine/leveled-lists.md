@@ -124,6 +124,17 @@ again.
 Papyrus `GetLeveledActorBase` answers the `NPC_` the last leveled hop of the actor's chain
 chose (<https://ck.uesp.net/wiki/GetLeveledActorBase_-_Actor>).
 
+### Encounter level for scripts
+
+Papyrus `ObjectReference.CalculateEncounterLevel(difficulty)` answers the level a leveled actor
+at the reference would roll at. It takes the encounter level of where the reference stands,
+multiplies it by the `fLeveledActorMult` of the difficulty, drops the fraction, and answers at
+least 1. The difficulty uses the `XLCM` numbers: 0 easy, 1 medium, 2 hard, 3 very hard. Any other
+number, such as the default 4, means no difficulty and a multiplier of 1.
+
+Example: the player is level 20 in a zone with no limits. Difficulty 0 gives 20 x 0.33 = 6.6,
+so the answer is 6. Difficulty 3 gives 25.
+
 ## Where OpenSky differs
 
 - A frozen roll keeps the player level, not the picked entries. A record change between two

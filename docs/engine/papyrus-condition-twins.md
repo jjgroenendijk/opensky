@@ -30,6 +30,7 @@ the native and the function.
 | Native | Condition function (stored index) | Parameters |
 | --- | --- | --- |
 | `Actor.IsFlying` | `GetIsFlying` (594) | none |
+| `Actor.GetEquippedItemType` | `GetEquippedItemType` (597) | hand: 0 left, 1 right. Any other hand answers 0 |
 | `Actor.IsOnMount` | `IsRidingMount` (327) | none |
 | `Actor.GetFlyingState` | `GetFlyingState` (633) | none. OpenSky has no flight, so the answer is 0, not flying |
 | `Actor.CanFlyHere` | `CanFlyHere` (731) | none. False for the same reason |

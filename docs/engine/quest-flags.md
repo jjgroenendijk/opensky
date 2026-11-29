@@ -1,0 +1,150 @@
+---
+type: Engine
+title: Quest flags
+description: What each quest, stage, log entry, and alias flag of a QUST record does in the
+  game, how a log entry starts its next quest, and which of them OpenSky acts on.
+---
+
+# Quest flags
+
+A `QUST` record holds four sets of flags: on the quest (`DNAM`), on each stage (`INDX`), on each
+log entry (`QSDT`), and on each alias (`FNAM`). The byte layout is in
+[quest records](../formats/quest-records.md). This page says what the game does with each bit.
+[Quest state](quest-state.md) describes the start and the alias fill that use them.
+
+## Quest flags
+
+`DNAM` starts with a uint16 of flags. The game keeps the whole word and uses it for its own
+state too, so several bits mean one thing in the file and another while the game runs.
+
+| Bit | In the file | While the game runs |
+| --- | --- | --- |
+| `0x0001` | Start game enabled | The quest runs. `Stop()` clears it |
+| `0x0002` | | Completed. `CompleteQuest` or a complete log entry sets it |
+| `0x0008` | Allow repeated stages | The same |
+| `0x0010` | Replaced at load | A copy of the file's `0x0001`: "start game enabled in the data" |
+| `0x0020` | | The quest-started notice was shown |
+| `0x0040` | | Failed |
+| `0x0080` | | Start-up or shut-down stages are running |
+| `0x0100` | Run once | The same |
+| `0x0800` | | Active: the player tracks the quest |
+| `0x1000` | Replaced at load | Two or more condition-filled aliases share one condition list |
+| `0x2000` | | Keep the instance data at the next stop |
+
+The use of `0x0004`, `0x0200`, `0x0400`, `0x4000`, and `0x8000` is not known.
+
+- A quest with a story manager event (`ENAM`) loses `0x0001` at load. So it never starts with
+  the game, whatever its record says.
+- The new-game pass starts the quests with `0x0010`. After a load, it starts those that the
+  save does not know.
+- Completing a quest shows the "completed" notice, unless its type is 6 (miscellaneous), and
+  clears the active bit. Failing does the same, and a failed quest also counts as completed.
+- The first time an objective is displayed, the quest-started notice shows, unless the quest
+  is miscellaneous, and the quest becomes active.
+- A reset marks every stage not done, sets the current stage to 0, resets the objectives, and
+  clears completed, failed, and the started notice. So the notice can show again.
+- `IsStarting` is true while the quest runs and `0x0080` is set, or its persistent references
+  still load. `IsStopping` is true while the quest does not run and `0x0080` is set.
+  `IsStopped` is true when neither `0x0001` nor `0x0080` is set.
+
+## Stage flags
+
+| Bit | Meaning |
+| --- | --- |
+| `0x01` | Done. The game sets it; the file value is not used |
+| `0x02` | Start-up stage |
+| `0x04` | Shut-down stage |
+| `0x08` | Keep instance data from here on |
+
+Every start-up stage runs when the quest starts, in stage order, and the current stage becomes
+the highest of them ([starting a quest](quest-state.md#starting-a-quest)). The scenes flagged
+"begin on quest start" start only after the start-up fragments have finished.
+
+The shut-down stages run when a running quest is found stopped: after `Stop()`, or after a start
+that failed or was stopped while it started. They do not run when the quest completes. When
+their fragments have finished, the quest's scenes stop, its aliases empty, and their
+reservations end.
+
+The instance data is the text a quest keeps for one run: the copies of its text globals
+([text replacement](journal.md#text-replacement)) and the objects its aliases stored for
+`<Alias=...>` tags. The last stop deletes it. A stage with `0x08` keeps it for that stop, and
+so does an objective of this run that is still in the player's objective list. Each start makes
+a new run with new instance data.
+
+## Log entry flags and the next quest
+
+A log entry that runs does three things, in this order:
+
+1. `QSDT` `0x01` completes the quest. `0x02` fails it, which also completes it.
+2. Its `CNAM` text goes into the journal.
+3. Its fragment is queued. It runs later, not inside the call that set the stage.
+
+### Next quest
+
+`NAM0` names a quest that the entry starts. The start is asked for in step 2, so it needs all of
+these:
+
+- The entry has `CNAM` text. An entry without text never starts its next quest.
+- The text is new in the journal. An entry that is already there is skipped, unless the quest
+  allows repeated stages.
+- The entry completes the quest (`QSDT` `0x01`).
+- The next quest does not run.
+
+The start goes through the queue like a script's `Start()`, so "Run Once" still applies. It is
+asked for before the entry's fragment is queued, and both happen later.
+
+Example: the last stage of a quest has one entry with text, the complete flag, and a next
+quest. Setting the stage completes the quest and writes the text. On a later frame the next
+quest fills its aliases and runs its start-up stages.
+
+## Alias flags
+
+`FNAM` inside an alias is a uint32. A field of another size is cut to 16 bits. The old fields
+`BNAM`, `ONAM`, and `QNAM` add `0x1`, `0x2`, and `0x4`.
+
+| Bit | Name | What the game does |
+| --- | --- | --- |
+| `0x1` | Reserves | No alias of another quest takes the reference or location. It ends at the stop |
+| `0x2` | Optional | A failed fill does not fail the start |
+| `0x4` | Quest object | A reference is a quest object if any alias that holds it has the bit |
+| `0x8` | Allow reuse in quest | Without it, a reference in another alias of the quest is not taken |
+| `0x10` | Allow dead | |
+| `0x20` | In loaded area | The search stays in the loaded area |
+| `0x40` | Essential | Applies if any alias that holds the reference has the bit |
+| `0x80` | Allow disabled | |
+| `0x100` | Stores text | The alias's object is stored in the instance data |
+| `0x200` | Allow reserved | |
+| `0x400` | Protected | |
+| `0x800` | Replaced at load | Another alias forces its fill into this one (`ALFI`) |
+| `0x1000` | Allow destroyed | |
+| `0x2000` | Closest | The match nearest the player, not a random one |
+| `0x4000` | Uses stored text | The reference's shown name comes from the instance data |
+| `0x8000` | Initially disabled | A reference the alias creates is disabled at once |
+| `0x10000` | Allow cleared | Passed to the location alias match |
+| `0x20000` | Clear name when removed | The alias's display name leaves the reference with it |
+
+- **Stores text.** When the run is made, and each time the alias fills, the alias's object is
+  stored: the base object of a reference, with a leveled actor resolved to its real base, or
+  the location. An `<Alias=...>` tag reads this stored object, so the text does not depend on
+  which cells are loaded ([alias text](journal.md#alias-text)).
+- **Forced by another alias.** The fill pass skips an alias with `0x800`, because the other
+  alias fills it. A required one must still end up filled.
+- **Uses stored text.** When a reference enters the alias, its name is bound to this run's
+  text, as an `ALDN` display name is. A reference that already has a name from this run keeps it.
+- **Initially disabled.** It applies to a "create reference to object" alias only. The game
+  does not enable the reference again by itself; a script does.
+- **Clear name when removed.** When the reference leaves the alias and the alias has an `ALDN`
+  display name, the name is removed from the reference. For an item in a container, it is also
+  removed from the inventory entry.
+
+## Where OpenSky differs
+
+- OpenSky keeps its own quest state and does not use the runtime bits of the quest flags word.
+- A quest's own stop finishes at once, and setting a shut-down stage stops the quest
+  ([starting a quest](quest-state.md#starting-a-quest)).
+- A stop keeps the copies of the text globals until the next start, whatever stage flag `0x08`
+  says. So the flag changes nothing.
+- An alias does not store its object. An `<Alias=...>` tag names the fill through the loaded
+  cells, so alias flags `0x100`, `0x4000`, and `0x20000` change nothing, and `ALDN` display
+  names are not applied.
+- Alias flag `0x10000` is not read.

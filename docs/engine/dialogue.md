@@ -35,21 +35,25 @@ the rules below are not checked. Most of them name the speaker's voice type or f
    for. Scene, combat, detection, and the others are spoken by the systems that own them.
    `Skyrim.esm` has 6,535 player topics and 7,426 scene topics.
 3. File order is selection order. Inside a topic, the `INFO` records are checked in the order
-   the type 7 child group lists them, and the first whose conditions pass wins. That is why the
-   dialogue store keeps group order and does not sort. A passing response flagged Random starts a
-   stack instead: "If the next Info is also Random, it's put on the stack. The stack keeps building
-   until an Info that is not marked Random is found, or an info marked Random End is found. The
-   final Info is then added to the stack, and one of the Infos is selected randomly"
-   (<https://ck.uesp.net/wiki/Topic_Info>). Responses that fail their conditions do not join or
-   close the stack.
-4. Say-once is checked before the conditions, per speaker: "this Info can only be said once by any
-   given Actor ... However, a different actor that qualifies may say it" (Topic Info). The said
-   state records each speaker of a Say Once line. A count with no speakers, such as one
-   imported from a Skyrim save, counts for every speaker.
-5. The reset time is checked next. "Hours Until Reset: After this line is spoken, the speaker
-   will not say it again until the specified time has elapsed."
-   (<https://ck.uesp.net/wiki/Topic_Info>.) The wait belongs to the speaker, so another actor may
-   say the line at once. A session with no clock does not hold a line back.
+   the type 7 child group lists them. That is why the dialogue store keeps group order and does
+   not sort. What a passing response does depends on its Random flag (0x2):
+   - A passing response that is not Random wins at once, when no Random response passed
+     before it.
+   - A passing Random response is collected, and the walk goes on.
+   - A passing response that is not Random, after one or more collected ones, ends the walk.
+     It is not a candidate itself.
+   - A passing response with Random End (0x20) ends the walk. It is collected when it is
+     also Random.
+   One of the collected responses is then picked, each with the same chance. Responses that
+   fail their conditions do not join or end the run. The Creation Kit wiki says the response
+   that ends the run is added to it (<https://ck.uesp.net/wiki/Topic_Info>); the game does
+   not add it.
+4. Say Once (0x4) is checked before the conditions. The game keeps one "said" mark per `INFO`,
+   for all actors. So a Say Once line that one actor said is rejected for every other actor
+   too.
+5. The reset time is checked next. A response is skipped while it is inside its reset
+   window. The game keeps the time in one store on the player, keyed by the `INFO` alone, so
+   the wait holds for every speaker. A session with no clock does not hold a line back.
 6. A forced speaker is checked with the conditions. `INFO` `ANAM` names the `NPC_` allowed to say
    the line. 223 of the 31,465 responses in `Skyrim.esm` have one. If the reference index has no
    record for the speaker, the check passes. It must not silence an actor for a reason that has
@@ -132,11 +136,30 @@ Said-state is a world state component, keyed by the `INFO` record's session-stab
 `ReferenceKey`, the same way quest state is keyed by the `QUST`. It holds a said count and the
 `GameDaysPassed` day each speaker last said the response.
 
-Say-once is counted per speaker, as selection rule 4 says. The Dialogue Views page above says a
-say-once line is "never said again". The Topic Info page says instead that another actor may
-still say it. OpenSky follows the Topic Info page, because it names the flag's scope directly. A
-Skyrim save stores one said flag per `INFO` change form, not one per actor. So a response said
-in an imported save has a count and no speakers, and it counts as said for every speaker.
+Say Once and the reset time count for every speaker, as selection rules 4 and 5 say. A Skyrim
+save stores one said flag per `INFO` change form, which fits. OpenSky still stores the day per
+speaker, and reads the latest one.
+
+### Do all before repeating
+
+A topic with the "do all before repeating" flag (`DIAL` `DATA` byte 0) plays its Random
+responses in rounds. Each collected response that was already said in this round is set aside,
+and the pick is made among the rest. When every collected response was said, the marks are
+cleared and all of them are candidates again. The flag does not change responses that are not
+Random. On the install 33 topics set it: 28 scene topics and 5 custom topics, such as
+`CWSoldierCheerTopic`.
+
+```mermaid
+flowchart TD
+    A[Collected Random responses] --> B{Any not said<br/>in this round?}
+    B -- yes --> C[Pick among those]
+    B -- no --> D[Clear the round marks] --> E[Pick among all]
+    C --> F[Mark the picked response when it is said]
+    E --> F
+```
+
+OpenSky does not save the round marks, so a load starts a new round. Whether the game saves
+them is not known.
 
 Where the conversation is inside a branch is not stored. `Skyrim.esm` has zero `INFO` records with a
 `PNAM` previous-info link, and 4,294 with `TCLT` topic links. So the next lines depend only on
@@ -262,7 +285,7 @@ describes the first three; how the others apply is OpenSky's reading of their na
 
 | Setting | Install | Use |
 | --- | --- | --- |
-| `fGameplayVoiceFilePadding` | 0.5 s | "seconds of silence that Skyrim inserts between consecutive voice lines": added to every line's length. The wiki lists 0.25, the engine default; `Skyrim.esm` sets 0.5 |
+| `fGameplayVoiceFilePadding` | 0.5 s | "seconds of silence that Skyrim inserts between consecutive voice lines": added to every line's length, with or without a voice file. The wiki lists 0.25, the engine default; `Skyrim.esm` sets 0.5 |
 | `fAIForceGreetingTimer` | 3 s | "Time until an NPC can initialize a force greeting again": a package's force greet waits this long per speaker |
 | `fAIGreetingTimer` | 5 s | "Time until an NPC can greet again": one speaker's next hello (`HELO`) |
 | `fAIExclusiveGreetingTimer` | 2.5 s | After any hello, no other NPC greets for this long |

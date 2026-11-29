@@ -83,13 +83,18 @@ The voice stops at once, with no fade, only when:
   unloads, or it is disabled or deleted;
 - the game interrupts the speaker's current speech on purpose.
 
-These do not cut the audio: the end of a `Say` timer, the end of a scene dialogue action, or a new
-action that starts while the speaker still talks. That action asks the speaker to finish and
-waits for the audio to end.
+The end of a `Say` timer and the end of a scene dialogue action do not cut the audio.
 
-A line is never started when the speaker is farther than the voice output model's maximum
-distance from the listener on any one axis, a box rather than a sphere. Then the line has no
-audio and no length. The player and the player's dialogue partner skip this test.
+A scene dialogue action that starts while its speaker still talks does cut it: the voice stops
+at once, the speaker's current response is cleared, and the new line starts on a later update.
+The old line can come from a hello, idle chatter, a script's `Say`, or another scene. The lines
+of one scene do not cut each other, because an action ends only after its audio and the
+padding have ended ([scene actions](scenes.md#actions)).
+
+A line is never started when the speaker is farther than the voice output model's maximum distance
+from the listener on any one axis, a box rather than a sphere. Then the line has no audio and no
+length. A speaker in a scene that is not interruptible skips this test. The player and the
+player's dialogue partner skip this test.
 
 Voices close to the listener are made easier to hear. A dialogue voice within 250 units of the
 listener counts as highlighted. While one plays, every other dialogue voice is turned down by 12

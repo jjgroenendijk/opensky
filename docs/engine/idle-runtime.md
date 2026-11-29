@@ -158,6 +158,12 @@ The state the idle's event leads to can also send events: its enter notify event
 idle starts, and its exit notify events when it ends. The cart exit states send `ExitCartEnd`
 this way; no clip annotation carries it.
 
+An idle that holds can start while the actor's graph is not running yet, for example in the
+frames after its cell loads. OpenSky then plays the clip statically. Once the graph runs, the
+held idle's event goes to the graph and the static clip ends, so the graph is in the idle's
+state when the next event arrives. Without this, the prisoner on the cart would never reach its
+seat state, and the later `IdleExecutionerChop` would find no transition.
+
 The player can play an idle too, such as the cart seat and the cart exit in `MQ101`. OpenSky
 raises the idle's event on the player's own behavior graph, which poses the body. It also loads the
 clip, against the character skeleton, to time the idle's events.

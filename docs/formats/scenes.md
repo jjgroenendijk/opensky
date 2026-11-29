@@ -24,7 +24,7 @@ install with a field census.
 | --- | --- | --- |
 | `EDID` | zstring | Editor ID |
 | `VMAD` | script data | Scripts and fragments, see [VMAD](vmad.md) |
-| `FNAM` | uint32 | Flags |
+| `FNAM` | uint32 | Flags ([scene flags](../engine/scenes.md#scene-flags)) |
 | `PNAM` | FormID | Owner `QUST` |
 | `INAM` | uint32 | Last action index |
 | `VNAM` | 16 bytes | Actor behavior: death, combat, dialogue, observe combat (4 uint32) |
@@ -49,6 +49,19 @@ flags, `SNAM` start phase, `ENAM` end phase. The type picks the rest:
 
 The first `SNAM` in an action is always the start phase. A run still open at the end of the
 record is tallied as a mismatch.
+
+## What the game keeps
+
+The game does not read the scene's `INAM` or `VNAM`. It reads an action's `NAM0` name and
+throws it away, and it keeps neither a phase's `NAM0` name nor its `WNAM` width. So these
+fields change nothing in play ([record data the game does not use](unused-record-data.md)).
+
+An actor with no `DNAM` gets the behaviour flags 0x1A
+([actor behaviour flags](../engine/scenes.md#actor-behaviour-flags)).
+
+A field the game does not expect inside an action makes that action fail to load, and the
+game then drops the scene's later actions too. An action `LNAM` is such a field. No action
+in `Skyrim.esm` has one.
 
 ## Legacy fields
 

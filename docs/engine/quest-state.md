@@ -131,7 +131,10 @@ The calls answer as the table below says. These parts differ from the game:
 
 - The whole fill happens in one step. There is no time budget, so no fill goes on in a later
   frame.
-- A stop finishes at once, so there is no stopping phase.
+- A stop finishes at once, so there is no stopping phase. The quest's scripts stay until the
+  running script call has ended, because a fragment may stop its own quest and then read its own
+  properties. Example: the last stage of `MG02` calls `Stop()` and then sets a stage of the
+  quest in its `MG03` property.
 - A quest that the story manager, the journal, or the session start begins still starts at once.
 - The save keeps the queue and the phase of each start. It does not keep which script waits, so
   a script that waited when the save was made gets no answer after a load.
@@ -142,7 +145,7 @@ What a call answers:
 | --- | --- |
 | `Start()` on a running quest, or one in start-up | `true` at once; nothing is queued |
 | `Start()` on a quest that is filling or preparing | Waits for the same start as the first caller |
-| `Start()` on a "Run Once" quest that has run | `false` at once; nothing is queued. A start marks the quest as run only when it succeeds |
+| `Start()` on a "Run Once" quest that has run | `false` at once; nothing is queued. A quest counts as run once its aliases have filled and it runs |
 | `Start()` on a quest with a story manager event (`QUST` `ENAM`) | `false` at once, with the log error "attempting to start event scoped quest outside of story manager". `SetStage()` on such a stopped quest does the same |
 | `Start()` otherwise | Waits; `true` when the quest runs, `false` when a required alias does not fill. The quest's story manager conditions are not checked |
 | `SetStage()` on a stopped quest | Queues the start; the log adds " (quest will be started first)". The stage is set when the quest runs, in the same frame, after the start-up stages. The call returns once that stage's fragments have finished, or `false` when the start fails |
@@ -169,7 +172,8 @@ be run for all entries where the conditions pass" (Quest Stages Tab). When a sta
 - Every passing item's fragment runs ([Papyrus quests](papyrus-quests.md)).
 - The passing items with text become the journal's log entry. "Only the most recent log entry is
   displayed", so a later stage replaces it.
-- A Complete Quest item completes the quest.
+- A Complete Quest item completes the quest, and can start a
+  [next quest](quest-flags.md#next-quest).
 - A Fail Quest item fails the quest and every shown objective, completed ones too, as
   [FailAllObjectives](https://ck.uesp.net/wiki/FailAllObjectives_-_Quest) does. The HUD shows
   "<quest> failed".
@@ -248,6 +252,7 @@ started any other way has no event, so the alias is counted and left empty.
 Unique Actor (`ALUA`) names an `NPC_` base. The reference comes from the `LCUN` lists of the
 `LCTN` records, which pair each unique base with its placed actor. Those lists cover 2,741 of the
 2,900 Unique Actor aliases in `Skyrim.esm`. They miss some actors, such as `Ralof` and `Hadvar`.
+The game fills a Unique Actor alias only from these lists; the fallback is OpenSky's own.
 For a base the lists miss, OpenSky takes the one placed actor of that base in the persistent
 cell children of the load order. `Ralof` and `Hadvar` each have exactly one, in the `Tamriel`
 persistent cell. A base placed more than once takes its one actor that starts enabled. A base
@@ -332,9 +337,8 @@ memory. The game checks it from saved data before the conditions, without loadin
 - **Dead:** the candidate counts as dead when the dead count of its base actor is above 0, the
   number `GetDeadCount` reports. So once one actor of that base has died, every stored reference
   of that base counts as dead.
-- **Disabled:** a reference with an enable parent follows the parent's state, inverted when it is
-  set opposite to the parent. Otherwise its own saved enable state counts, and without one the
-  plugin's "Initially Disabled" flag.
+- **Disabled:** the answer comes from the location records, not from the reference's own
+  record ([locations](../formats/locations.md#enable-state-of-a-reference-that-is-not-loaded)).
 
 Its conditions then run on a blank stand-in actor with the candidate's base, form ID, and cell,
 and nothing else. `GetDead` and `GetDisabled` answer false on it, `GetIsID` answers correctly,
@@ -356,7 +360,7 @@ OpenSky runs steps 1 and 2. For step 2 it reads every persistent `REFR` and `ACH
 order once, at load, because an alias can only hold a persistent reference. A step 1 match wins;
 step 2 tries only the references step 1 did not see. The references of step 3 are persistent too,
 so step 2 already holds them. A candidate outside the loaded area answers from the saved state:
-it is disabled by its enable parent, its saved enable state, or its "Initially Disabled" flag,
+it is disabled as the location lists say, or by its saved enable state,
 and dead when the save marks it dead. One with a location ref type also counts as dead once an
 actor of its base has died. Its conditions run on the persistent record, not on a blank
 stand-in. A miss fails a required alias once every step that applies has run.

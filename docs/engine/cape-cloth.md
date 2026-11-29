@@ -26,7 +26,9 @@ the race, and equips `DLC1ClothesVampireLordArmor` (Dawnguard.esm:011A84), whose
 `player.equipitem` with the cape armour adds a long red cape over the back.
 
 When that armour's model is attached to an actor's third-person body, the cloth starts on
-the object named `VampLordCapeMesh`. The name is matched without case. If the object is a
+the object the string setting `sVerletCape` names. Dawnguard.esm sets it to
+`vamplordcapemesh`, and the model spells the object `VampLordCapeMesh`: the name is matched
+without case. If the object is a
 node, the first triangle shape below it is used. In
 `meshes\actors\vampirelord\character assets\vampirecape.nif` it is a `BSTriShape` with 70
 vertices and 108 triangles.
@@ -120,3 +122,19 @@ The solved positions reach the GPU as per-vertex offsets that are added before s
 the same buffer face morphs use. The body capsule takes the radius of OpenSky's character
 controller, 18 units, which every actor shares. The bounds fallback would take the Vampire
 Lord's wings and push the cape far out from the back.
+
+## Settings
+
+The game finds the cape by name: the game setting `sVerletCape` names the node of the actor's
+model that becomes cloth. Its default is "vamplordcapemesh", and `Skyrim.esm` does not change
+it. The `[Verlet]` section of the INI holds the rest:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `uCapeClothNumPin:Verlet` | 12 | The number of pinned points |
+| `fGravity:Verlet` | -1500 | Gravity along Z |
+| `uiNumIter:Verlet` | 50 | Iterations, unless the cloth has its own count |
+| `bUseConstantStepDelta:Verlet` | 1 | The step is always 0.033 s. With 0, the step is the frame time |
+| `fVerticalCapsuleOffset:Verlet` | 50 | Added to the top of the body capsule |
+
+The cloth takes one step per frame, and none in a frame with no time.

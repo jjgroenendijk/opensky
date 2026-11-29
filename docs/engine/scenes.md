@@ -28,7 +28,7 @@ An actor plays in one scene at a time. A scene holds its actors from the moment 
 phase until it ends. A second scene that needs a held actor waits before its first phase:
 
 - If the scene that holds the actor has flag 0x10 (interruptible), it is stopped, and the new
-  scene takes the actor. A [conversation scene](#conversation-scenes) always counts as
+  scene takes the actor. A [conversation scene](conversation-scenes.md) always counts as
   interruptible.
 - Otherwise the new scene waits. It tries again on every tick.
 - An optional actor (actor `LNAM` flag 0x02) never makes a scene wait. Its actions are done at
@@ -43,33 +43,64 @@ rule above.
 
 ## Actor behaviour flags
 
-Each scene actor has a behaviour `DNAM`. The bits, from xEdit's `wbDefinitionsTES5.pas`:
+Each scene actor has a behaviour `DNAM`. The bits come in four pairs, one pair per kind of
+event. In each pair the low bit pauses the scene and the high bit ends it. The names are from
+xEdit's `wbDefinitionsTES5.pas`.
 
-| Bit | Meaning |
-| --- | --- |
-| 0x02 | Death ends the scene |
-| 0x04 | Combat pauses the scene |
-| 0x08 | Combat ends the scene |
-| 0x10 | Dialogue with the player pauses the scene |
-| 0x20 | Dialogue with the player ends the scene |
-| 0x40 | Observing combat pauses the scene |
-| 0x80 | Observing combat ends the scene |
+| Event | Pause bit | End bit |
+| --- | --- | --- |
+| The actor dies | 0x01 | 0x02 |
+| The actor fights | 0x04 | 0x08 |
+| The player talks to the actor | 0x10 | 0x20 |
+| The actor watches a fight | 0x40 | 0x80 |
 
-Bit 0x01 (death pauses) is unused in the game. The record's `VNAM` holds only the editor's
-"set all" choice, so OpenSky reads the actor `DNAM` alone.
+- An actor with no `DNAM` has 0x1A: death ends, combat ends, dialogue pauses. This is also the
+  most common value in `Skyrim.esm`.
+- When both bits of a pair are set, the pause bit wins.
+- No actor in `Skyrim.esm` sets 0x01, but the game handles it like the other pause bits.
+- The scene's `VNAM` holds only the editor's "set all" choice. The game does not read it.
 
-On every tick, each actor of a playing scene is checked. An end flag that matches ends the
-scene. A pause flag that matches pauses it: no phase moves and no action finishes. When no
-pause flag matches any more, the scene resumes, and every running action's start time moves
-forward by the length of the pause. So a timer or a line keeps the time it had left.
+The game tests the flags when something happens to the actor, not on every update:
+
+| Event | Tested when | Pause lifted when |
+| --- | --- | --- |
+| Death | An actor of a scene is killed | Never by itself |
+| Combat | The actor enters combat, or joins a scene while it fights | The actor leaves combat |
+| Dialogue | A conversation between the player and the actor begins | The conversation ends, or a scene update finds no player conversation |
+| Watching a fight | The actor gets the engine's watch-a-fight package, or joins a scene while it runs one | That package ends |
+
+An actor watches a fight when it runs the package the engine builds for a spectator
+([watching a fight](random-conversations.md#watching-a-fight)).
+
+```mermaid
+stateDiagram-v2
+    [*] --> Playing
+    Playing --> Paused: a pause bit matches
+    Paused --> Playing: no pause reason is left
+    Playing --> Ended: an end bit matches
+    Paused --> Ended: an end bit matches
+    Ended --> [*]
+```
+
+An end bit that matches while the quest runs queues the end of the scene, so the scene stops
+a moment later. With the quest stopped, the scene stops at once.
+
+A paused scene does nothing: no phase starts or ends and no action is updated. So a timer does
+not count, a looping line does not count down, and a package action is not checked. A line
+that is being said is not cut.
+
+The scene remembers three pause reasons: combat, dialogue, and watching a fight. A death pause
+has no reason of its own, so any later resume also lifts it. The scene goes on when no reason
+is left. Then each running action that is not a dialogue action starts again: a timer keeps
+the time it had left, and a package action gives its package to the actor again.
 
 A dead actor's dialogue or package action is done at once. The game also lets a scene go on
 past a dead actor.
 
-An actor of a scene observes combat when it detects a fight that it could watch, as described in
-[watching a fight](random-conversations.md#watching-a-fight). It keeps its scene package,
-and bits 0x40 and 0x80 then match. OpenSky does not build watching a fight yet, so these bits
-never match.
+OpenSky checks each actor of a playing scene on every tick instead. The result is the same,
+except that a death pause stays for as long as the actor is dead. It moves each running
+action's start time forward by the length of the pause, so a timer or a line keeps the time it
+had left.
 
 ## Phases
 
@@ -149,9 +180,25 @@ The game ends an action at its start in these cases:
 Whether the actor is loaded is not part of these tests. An action whose actor the player talks
 to in the dialogue menu is skipped for that frame and does not hold its phase.
 
-Before a speaker with a loaded body says its line, it must face the actor it looks at: within
-20 degrees, or within 80 degrees while it moves. The line also waits while the speaker still
-says something else, or while its body loads.
+A dialogue action has three flags of its own:
+
+| Flag | Name | What it does |
+| --- | --- | --- |
+| `0x8000` | Face target | The line waits until the speaker faces its listener: within `fAIMinAngleRangeToStartSceneDialogue` (20 degrees), or within `fAIMaxAngleRangeMovingToStartSceneDialogue` (80 degrees) while the speaker moves at 5 units a second or faster |
+| `0x10000` | Looping | The line is said again after a pause, as described below |
+| `0x20000` | Head-track player | The speaker looks at the player and talks to the player |
+
+Without `0x20000`, the speaker looks at the reference of the action's `HTID` alias, and an
+empty `HTID` clears its head tracking. Without `0x8000`, the line starts at once, whatever way
+the speaker faces.
+
+A speaker that still says another line is cut off. The voice stops at once, and the new line
+starts on a later update. This happens when the old line comes from another source: a hello,
+idle chatter, a script's `Say`, or another scene. Two lines of one scene never cut each other,
+because an action ends only when its line and the padding after it have ended. A line that was
+not started when its phase ends is lost.
+
+The line also waits while the speaker's body loads.
 
 A dialogue action with flag 0x10000 loops. The Creation Kit says "the actor will loop the dialogue in
 this action (within a random time between the specified Min and Max seconds)"
@@ -182,28 +229,74 @@ for two more.
 
 ### Line length
 
-A line lasts as long as its voice file, as in the game. The game's rules for when a line ends and
-what cuts it are on the [lip sync](lip-sync.md#how-long-a-line-lasts) page. The file is
+A voiced line lasts as long as its voice file plus `fGameplayVoiceFilePadding`. The engine
+default is 0.25 seconds, and `Skyrim.esm` sets 0.5. The file is
 `sound\voice\<plugin>\<voice type>\<name>.fuz` ([voice files](../formats/fuz.md)). Its length
 is the playing time in the xWMA packet table. The voice type is the speaker's `VTCK`. The
-file is read off the main actor, and the line's clock starts when the length is known. So the
-next line starts in the tick this one ends: no gap and no overlap.
+file is read off the main actor, and the line's clock starts when the length is known.
 
-A response with no voice file lasts the time of its text: `fAIDefaultSpeechMult` (0.15) seconds
-per character, kept between `fDialogSpeechDelaySeconds` (2 s) and `fSubtitleSpeechDelay` (8 s). For
-example, 30 characters last 4.5 seconds. The window is OpenSky's reading of the two names
-([speech timers](dialogue.md#speech-timers)). A line with no text lasts 3 seconds. A save
-loaded while a line waits for its voice file ends that line at once.
+A response with no voice file lasts the time of its text: the number of characters times
+`fAIDefaultSpeechMult`, plus the same padding. The engine default is 0.05 seconds per
+character, and `Skyrim.esm` sets 0.15. There is no lower and no upper limit. A line with no
+response text counts as 20 characters.
+
+Example, with the `Skyrim.esm` values: 30 characters last 30 x 0.15 + 0.5 = 5 seconds, and a
+line with no text lasts 20 x 0.15 + 0.5 = 3.5 seconds.
+
+`fDialogSpeechDelaySeconds` is not used by the game. `fSubtitleSpeechDelay` is the length of a
+line that a reference other than an actor says without a voice file
+([lip sync](lip-sync.md#how-long-a-line-lasts)).
+
+A line is not started for a speaker that is farther from the listener than the voice output
+model reaches. A scene without flag 0x10 (interruptible) skips this distance test, so its lines
+are tried at any distance. A line that never starts leaves the speaker silent, and its action
+ends on a following update.
+
+A save loaded while a line waits for its voice file ends that line at once.
+
+### Emotion
+
+A dialogue action has an emotion type (`DEMO`, 0 to 7) and value (`DEVA`, 0 to 100). The
+types are those of a response: 0 neutral, 1 anger, 2 disgust, 3 fear, 4 sad, 5 happy,
+6 surprise, 7 puzzled.
+
+When a line starts, the emotion of its response (`TRDT`) goes on the speaker. On each update
+the face uses that emotion when it is not neutral. When it is neutral, the face uses the
+emotion of the speaker's running scene action; with several, the last one in the scene's list
+wins. So the scene emotion shows only while the response has none, and between lines. It lasts
+as long as the action runs. The strength is the value divided by 100.
+
+OpenSky shows the scene emotion for the length of the line, not between lines.
 
 ## Time
 
-Scene time is game seconds divided by the time scale, so it runs at real speed while the game
-clock runs. It stops when the game clock stops, for example in a menu.
+The game counts scene time in frame time: real seconds times the global time multiplier, at
+most 1/6 second per frame. Phases, timers, and the pauses of a looping line all use it. The
+game's time scale has no part in it. Scenes do not update while a menu pauses the game.
+
+OpenSky's scene time is game seconds divided by the time scale. It runs at the same speed
+while the game clock runs, and it stops when the game clock stops, for example in a menu. It
+differs when the game clock jumps: a wait, or a script that sets the hour, also moves scene
+time.
+
+## Scene flags
+
+| Flag | Name | What the game does |
+| --- | --- | --- |
+| `0x01` | Begin on quest start | The scene starts when its quest starts |
+| `0x02` | Stop quest on end | When the scene has ended, its quest stops |
+| `0x04` | | Nothing reads it. The editor names it "show all text" |
+| `0x08` | Repeat while true | After the last phase, the scene starts again from phase 1 at once while its conditions pass. When they fail, it ends |
+| `0x10` | Interruptible | Another scene that needs one of its actors stops it |
+
+When a quest stops, every one of its scenes stops, with or without `0x01`.
 
 ## Ending
 
-Each way runs the end fragment. A scene with flag 0x02 (stop quest on end) stops its quest, but only
-when it finished on its own.
+Each way runs the end fragment. A scene with flag 0x02 (stop quest on end) stops its quest. The
+game tests the flag when the scene has ended. OpenSky stops the quest only when the scene
+finished on its own, so a scene that a script or its stopping quest ends does not stop the
+quest a second time.
 
 ## Idles
 
@@ -261,119 +354,12 @@ the bridge's `processLevel` readout: from Riverwood, `WindhelmIntroScene` ran it
 then all five lines in about 0.5 s, twice. Both speakers were at process level 3, the lowest.
 OpenSky gives such a line no length, so it ends on the next tick.
 
-A far-away [conversation scene](#conversation-scenes) does not play. It waits before its first
+A far-away [conversation scene](conversation-scenes.md) does not play. It waits before its first
 phase until both partners have a loaded body. `WindhelmOengulHermirScene3`,
 `RiftenGrandPlazaScene30`, `RiftenBeggarSnilfScene`, and `CWDialogueSoldiers02Scene` stayed in
 phase 0 for 45 s in the reference game, with enabled actors at process level 3 and no actor in
 another scene. Each of their quests has the event `ADIA`. The quests of `WindhelmIntroScene`,
 `IvarsteadSSScene`, and `MorthalInitialScene`, which did play, have no event.
-
-## Conversation scenes
-
-A conversation scene is a scene whose quest starts from the actor dialogue event: the `QUST
-ENAM` is `ADIA`. `Skyrim.esm` and the DLC have 900 such quests. They hold the short talks
-between two townspeople. These scenes follow extra rules:
-
-```mermaid
-stateDiagram-v2
-    [*] --> Waiting: scene starts
-    Waiting --> Waiting: a partner is in a scene,\nor another conversation plays,\nor the gap has not passed
-    Waiting --> [*]: a partner is dead,\nor the pair may no longer talk
-    Waiting --> Meeting: both partners free
-    Meeting --> Playing: the partners are near\nand face each other
-    Playing --> [*]: scene ends, gap starts
-```
-
-- The partners are the first two actor aliases of the scene that hold an actor.
-- One conversation scene plays at a time in the whole game. When one begins, the game draws a
-  gap between `fRandomSceneAgainMinTime` and `fRandomSceneAgainMaxTime` (10 to 30 s in
-  `Skyrim.esm`). The gap counts down only while no conversation scene plays, and the next one
-  waits until it is over.
-- One partner walks to the other before the first phase, and the scene stays paused until
-  they are near and face each other
-  ([walking together](random-conversations.md#walking-together)). The walk and the
-  phases have no time limit.
-- After its last phase, a conversation scene waits 2 seconds before it ends, and holds its
-  actors for that time.
-
-While a conversation scene waits for its first phase, the game checks the pair on every update:
-
-1. While the gap is above 0, nothing is checked.
-2. A partner that is in a scene sets the gap to 1 second, so the check runs again a second
-   later.
-3. Else the pair must still be allowed to talk. The speaker has a loaded body, is not the
-   player, is not in dialogue, and is within 3000 units of the player. Both packages allow
-   conversation (flag 0x02). The partner is not in combat, and is not part way into or out of a
-   seat or a bed. Only the speaker needs a loaded body. The partner needs AI process data,
-   which an unloaded persistent actor also has.
-4. When the check fails, the scene stops. A conversation scene stops its quest when it ends
-   (`FNAM` flag 0x02), so the quest stops too, and the gap is set to 0.
-5. When it passes, one partner starts the walk to the other: the speaker when its AI allows
-   it, else the partner. The walk is asked for whatever the partner's loaded state is. The
-   scene then marks itself as meeting and pauses for `fAIWalkAwayTimerForConversation`,
-   2 seconds.
-6. The first phase starts only after the signal that the two have met. With a partner that has
-   no loaded body the scene neither begins at once nor ends. Whether that walk can finish was
-   not found.
-
-So a scene whose speaker has no loaded body, or is too far from the player, ends at once. A
-scene only waits without end when a partner is held by a scene that cannot be interrupted, and
-that partner's alias is not optional.
-
-- The scene counts as interruptible, with or without flag 0x10.
-
-The quest starts when two actors fire the event
-([random conversations](random-conversations.md)), and the
-[story manager](story-manager.md) picks it. For the Riften market:
-
-```mermaid
-flowchart TD
-    A[Two actors pass the social check] --> B[ADIA event]
-    B --> C{"RiftHoldScenes:<br/>editor location RiftHoldLocation?"}
-    C -- yes --> D{"RiftenCityScenes:<br/>in RiftenLocation?"}
-    D -- yes --> E{"GrandPlazaConversations:<br/>RiftenWorld and not interior?"}
-    E -- yes --> F[Pick one of 43 quests at random]
-    F --> G{"GetIsID: both actors fit<br/>Actor1 and Actor2?"}
-    G -- yes --> H[Quest starts, scene begins]
-    H --> I[One line per phase<br/>next phase when the line ends]
-    I --> J[Scene ends, quest stops]
-    G -- no --> K[Try the next quest]
-```
-
-A quest such as `DialogueRiftenGrandPlazaScene11` (priority 30) fills Actor1 and Actor2 from
-the event's two actors, each checked with `GetIsID` against its two named people, here Bolli
-and Grelka. Its scene has `FNAM` 0x7: it begins when the quest starts, stops the quest when it
-ends, and shows all text. Each line sits in its own phase, and the next phase starts when the
-line ends. A voiced line gets 0.25 s more. No limit on the number of scenes at once was found
-beyond the one-at-a-time rule above.
-
-In OpenSky, a conversation scene whose partners are free, and whose speaker has a loaded body,
-asks the [social pass](random-conversations.md#walking-together) to bring them together.
-The first partner walks to the second, by the same distances as after an `ADIA` event. After it
-asked for the walk, the scene pauses for 2 seconds, and it begins when the two stand together.
-Before each line of any scene, the speaker turns to its listener: the action's look target, or
-the other partner of a conversation scene. The line starts within 20 degrees, or 80 degrees
-while the speaker walks. The trace of `openskycli game state scenes` shows "waiting for its
-partners to meet" and "speaker turns to the listener".
-
-A partner with no loaded body does not stop the walk. When a loaded cell holds the partner's
-place, the speaker walks there once. The two never count as met, so the scene neither begins
-nor ends, as in the game.
-
-OpenSky differs in these points:
-
-- It tests and turns the body, where the game tests the head.
-- A pair that stands together when the scene asks begins at once, without the 2 second pause.
-- A partner whose place no loaded cell holds gets no walk.
-- One pair walks together at a time. A pair that has not met after 30 seconds gives its turn to
-  another scene and tries again 60 seconds later. A line waits at most 3 seconds for its speaker
-  to turn. These times are OpenSky's choices ([unverified values](unverified-values.md)).
-- It starts the gap when the conversation ends.
-
-For example, `RiftenGrandPlazaScene30` starts with its quest at the start of the game. From
-Riverwood both speakers are unloaded, so it waits. When the player walks into the Riften
-market and both speakers load, the scene begins, if no other conversation plays and the gap
-after the last one is over.
 
 ## Observed on the install
 
@@ -389,10 +375,8 @@ its two speakers and ends.
 
 ## Not done yet
 
-- Observing combat is not known, so the observe-combat behaviour flags never act.
 - A conversation partner does not walk to the other partner before the scene begins. The game's
   walk is in [walking together](random-conversations.md#walking-together).
-- A speaker does not wait to face its look target before its line.
 - The check on a waiting conversation pair follows the game's list. An actor with no running
   package is not held back by the package flag, and a sandbox that allows conversation counts
   as the flag. A partner with no loaded body makes the scene wait and starts no walk.

@@ -20,7 +20,8 @@ doors are removed at once. This is the same rule physics uses.
 A triangle is named by the pair (`NAVM` FormID, triangle index). Neighbors inside a navmesh come
 from the triangle. An edge-link flag sends the neighbor through the navmesh's edge link table
 instead. Such a link counts only while the other navmesh is loaded too, so a cell border never
-leaves a path pointing at nothing. Deleted triangles and triangles with zero area are never used.
+leaves a path pointing at nothing. A neighbour value of -1 is no neighbour, with or without the
+flag. Deleted triangles and triangles with zero area are never used.
 
 Door links are indexed by door reference. A pair of doors joined by `XTEL` becomes a teleport link,
 but only while both door scenes are loaded.
@@ -39,22 +40,51 @@ character controller's gravity brings it down while it walks. Example: a creatur
 above the navmesh lands in under a second and walks to its target. A point with no navmesh below
 it still misses.
 
-A-star search runs over triangles:
+A-star search runs over triangles, with the game's cost for a step:
 
-- Crossing a shared edge costs the distance from the source center to the edge middle, plus from
-  the edge middle to the target center.
-- The estimate is the straight-line distance between centers. If the graph has a teleport door,
-  the estimate is 0, because a door can be a shortcut through space and the estimate must never be
-  too high.
-- A door costs the two legs to and from the door, not the jump between them.
-- A ledge edge link (type 1, ledge up, or type 2, ledge down) costs the walk to the edge middle,
-  the jump to the nearest point of the target triangle, the walk on, and 128 more units. So a
-  path walks around a ledge when the way round is short. The 128 is OpenSky's own number.
-- A leg inside a water triangle (triangle flag bit 9) costs 4 times its length, and a step from a
-  land triangle into a water triangle costs 5 times. So a path swims only where walking round is
-  far longer.
+- A step costs the flat distance (X and Y only) between the centres of the two triangles, times
+  the factors below.
+- Width: the factor is (1 + clamp(1 - L / 512, 0, 1)) x 0.5, where L is the flat length of the
+  edge crossed (`fMaxEdgeLength`). An edge of no length gives 1, and an edge of 512 units or
+  more gives 0.5. So a path likes wide passages.
+- Preferred: a step into a preferred triangle (flag `0x40`) costs 0.01 times
+  (`fPreferredTriangleMultiplier`). Roads are preferred, so an NPC walks far along a road
+  before it cuts across open ground.
+- Water: a step inside water (flag `0x200`) costs 4 times (`fWaterTriangleCostMultiplier`), and
+  a step between land and water, either way, costs 5 times
+  (`fWaterTriangleCrossingCostMultiplier`). So a path swims only where walking round is far
+  longer.
+- A ledge down (edge link type 2) costs as a plain step, and the path is split there for the
+  jump. A ledge up (type 1) and any other link type are never crossed.
+- A large actor, with a path radius above 80, cannot enter a "no large creatures" triangle.
+- The estimate to the goal is the straight distance times 0.01.
 - Ties are broken by total estimate, then remaining estimate, then triangle ID. So the result is
   the same every time.
+
+Example: two triangles with centres 100 units apart share an edge 256 units long. The width
+factor is (1 + 0.5) x 0.5 = 0.75, so the step costs 75. Into a preferred triangle it costs 0.75.
+
+The game has more factors that OpenSky does not use:
+
+- An actor that cannot swim never enters water, and one that cannot walk uses only water.
+- An edge on the request's list of bad edges costs 100 times (`fBadTriangleMultiplier`).
+- An avoid zone of radius r multiplies the cost by 1 + (1 - d²/r²) x the zone's cost, summed
+  over the zones, where d is the distance to the zone's centre.
+- A request can ask to avoid preferred triangles: 3 times inside one, and 10 times across
+  the border of one.
+- A request can limit the search to a radius round the start.
+- When the goal is not reached, the game keeps a path to the triangle nearest to it.
+- A triangle with a closed door on it is an obstacle: the path may pass it when the request
+  allows obstacles, and the door adds its own cost.
+
+Doors differ too. The game's triangle search never crosses a load door. A search over whole
+navmeshes plans the doors first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)).
+OpenSky has every loaded navmesh in one graph, so its triangle search crosses a teleport door
+itself. A door costs 3 times the two legs to and from the door, as in the game, and not the
+jump between them. With a teleport door in the graph the estimate is 0, because a door can be
+a shortcut through space. Without preferred triangles in the graph, the estimate is the
+distance times 0.5, the lowest factor a step can then have. Both keep the same best path and
+search fewer triangles.
 
 The search reuses its heap and tables between queries.
 
@@ -264,10 +294,10 @@ offscreen. It draws at most 65,536 primitives per frame, and counts what it drew
 ## What the game does the same way
 
 The game also jumps only at ledge links: it has no jump over a gap or an obstacle the navmesh
-does not link. A swim also follows the navmesh, which covers water surfaces with water triangles,
-so an NPC crosses open water only where that navmesh exists. The game splits a path at each
-ledge and at each land and water crossing, as OpenSky does. The water costs above come from the
-same read (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+does not link. Its jump uses `fLedgeJumpHeightBuffer` (16). A swim also follows the navmesh,
+which covers water surfaces with water triangles, so an NPC crosses open water only where that
+navmesh exists. The game splits a path at each ledge down and at each land and water crossing,
+as OpenSky does.
 
 ## Swimming after the player
 

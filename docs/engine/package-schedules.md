@@ -78,7 +78,8 @@ picking. A missing template or a loop in the chain is an error.
 
 The game does not pick every frame. A loaded actor near the player picks again:
 
-- 15 real seconds after its last pick, which is 5 game minutes at the default timescale of 20;
+- 15 real seconds after its last pick (`fEvaluatePackageTimer`), which is 5 game minutes at the
+  default timescale of 20;
 - when the whole game hour changes, either way, or when a wait jumps the game time;
 - on its next AI update after a script `EvaluatePackage`, or after its alias is cleared or filled.
   This pick restarts the 15 s count;
@@ -97,12 +98,15 @@ picked package changes.
 Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Flags>.
 
 - Must Complete: the package stays picked until its procedure tree ends, whatever the
-  schedule and conditions say. A scene package still takes over. A tree that never ends, such
-  as a sandbox, keeps the package for good, as the wiki describes.
-- Once Per Day: the package is not picked again within 24 game hours of the time it was first
-  picked. When its tree ends, the actor picks again at once and skips it. The wiki notes that
-  testing suggests the flag works only for a package with no start time and no duration.
-  OpenSky applies it to every package; a schedule window has passed by the next day anyway.
+  schedule and conditions say. A package with a duration is also let go when its duration ends.
+  A scene package still takes over. A tree that never ends, such as a sandbox, keeps a package
+  without a duration for good.
+- Once Per Day: the game records the game day on which the package ran, and does not pick it
+  again on that day. A package without a duration has run when its procedure completes. A
+  package with a duration has run when its time is over. The day changes at midnight, so a
+  package that ran at 23:00 can be picked again one hour later.
+- Continue if the player is near (`0x200`): a pick keeps the current package while the player
+  is in the actor's cell. [WARNING] OpenSky does not read this flag.
 
 ## Procedure machines
 
@@ -322,22 +326,6 @@ markers it skipped on the way round. A plain one drops them.
 
 The `MQ101` cart horse patrols are not repeatable, so the carts stop at the end of each leg. Their
 routes, and the gate triggers that move them on, are in [opening cart ride](opening-cart-ride.md).
-
-## Package fragments
-
-A package can carry Papyrus fragments in its `VMAD` (flag 0x01 begin, 0x02 end, 0x04 change). A
-package runs its begin fragment when its tree starts and its end fragment when the
-machine completes. A failed machine runs no end fragment. The change fragment runs when the actor
-leaves the package, whether it completed or not: another package replaced it, or its scene or
-alias let the actor go, or a fight, a conversation, or death paused its tree. Each fragment
-gets the actor as `akActor`. Layout: [VMAD](../formats/vmad.md).
-
-The same three moments queue `OnPackageStart(akNewPackage)`, `OnPackageEnd(akOldPackage)`, and
-`OnPackageChange(akOldPackage)` on the actor's own scripts. Source: the Creation Kit wiki pages for
-the three events. An actor that unloads leaves its package with no change event.
-
-`GetOwningQuest()` in a package fragment answers the package's owner quest, `PACK` `QNAM`. The
-end fragments of the `MQ101` cart patrols set the stages that unload the carts this way.
 
 ## When a walk ends
 

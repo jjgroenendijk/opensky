@@ -65,13 +65,13 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Head tracking | 384 units; angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
 | Race morph weight | The race's own TRI target at weight 1 on an assembled head | [head part assembly](head-part-assembly.md#shape-colour-and-expressions) |
-| Navigation | 128-unit ledge rule; 512-unit gait rule | [navigation](navigation.md) |
+| Navigation | 512-unit gait rule | [navigation](navigation.md) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](package-schedules.md) |
 | Package steps in one call | 16 deep per actor; a deeper result waits for the next tick | [package schedules](package-schedules.md#procedure-tree) |
 | Scene package wait | A scene does not wait forever on its package | [scenes](scenes.md) |
-| Conversation scene gap | Starts when the conversation ends | [scenes](scenes.md#conversation-scenes) |
-| Conversation scene meeting | Begins when both partners have a loaded body, at any distance | [scenes](scenes.md#conversation-scenes) |
+| Conversation scene gap | Starts when the conversation ends | [scenes](conversation-scenes.md) |
+| Conversation scene meeting | Begins when both partners have a loaded body, at any distance | [scenes](conversation-scenes.md) |
 | Random conversation answer wait | 2 s for the scene of a started quest to take the speaker | [random conversations](random-conversations.md#where-opensky-differs) |
 | Social look and reaction timing | A look lasts 10 s; a walker moves 5 units a second; watchers and finders are searched once a second | [random conversations](random-conversations.md#where-opensky-differs) |
 | Body finder walk limit | A finder gives up its walk after 30 s | [random conversations](random-conversations.md#where-opensky-differs) |
@@ -319,8 +319,8 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Favourite tie | Two forms used as often: the one used last wins; the game leaves the order open | [general stats](statistics.md#how-opensky-counts) |
 | Favourite weapon uses | Each melee swing and bow or crossbow shot; staves and scrolls do not count | [general stats](statistics.md#how-opensky-counts) |
 | Shouts Learned | A taught word counts for a shout the player could not use before; the game's "adds a shout" check is read that way | [general stats](statistics.md#how-opensky-counts) |
-| Conversation scene meeting | A pair may walk together for 30 s; after that its scene waits 60 s before it tries again; a meeting no scene asks for in 2 s ends | [scenes](scenes.md#conversation-scenes) |
-| Scene line facing wait | A line waits at most 3 s for its speaker to turn to the listener | [scenes](scenes.md#conversation-scenes) |
+| Conversation scene meeting | A pair may walk together for 30 s; after that its scene waits 60 s before it tries again; a meeting no scene asks for in 2 s ends | [scenes](conversation-scenes.md) |
+| Scene line facing wait | A line waits at most 3 s for its speaker to turn to the listener | [scenes](conversation-scenes.md) |
 | Dodge limit | A fighter dodges at any threat score above 0; the game's limit is not known | [danger avoidance](danger-avoidance.md#in-opensky) |
 | Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](danger-avoidance.md#in-opensky) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](danger-avoidance.md#in-opensky) |

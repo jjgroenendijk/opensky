@@ -19,6 +19,8 @@ reason, so the script gets the default value and the tally names the cause.
 | --- | --- |
 | `ObjectReference.GetEditorLocation` | The location of the cell the reference was placed in, from the place snapshot that conditions read. None when that cell has no location |
 | `Location.HasCommonParent(akOther, akFilter)` | True when the two `PNAM` parent chains share a location above both. With a filter keyword, the shared parent, or one of its own parents, must carry it |
+| `Cell.IsAttached` | True while a loaded reference sits in the cell, so for the cells the game has in memory |
+| `ObjectReference.CalculateEncounterLevel(aiDifficulty)` | The level a leveled actor at the reference would roll at ([leveled lists](leveled-lists.md#encounter-level-for-scripts)) |
 | `Cell.IsInterior` | True when the cell has no worldspace. It fails when no loaded reference sits in the cell |
 
 `HasCommonParent` does not count a location as its own parent. A town and its hold share no
@@ -118,4 +120,50 @@ log, so the name is a prefix instead.
 
 `Debug.ToggleMenus()` shows or hides the HUD layer, as the `tm` console command does.
 
-`Game.UsingGamepad()` answers false, because OpenSky reads only the keyboard and mouse.
+`Game.UsingGamepad()` is true in the game when a gamepad is forced on, or when a gamepad is
+connected and active. OpenSky answers false.
+
+## Say
+
+`ObjectReference.Say(akTopicToSay, akActorToSpeakAs, abSpeakInPlayersHead)` returns nothing.
+
+- A None topic writes "cannot speak a None topic info" to the script log and does nothing.
+- An actor picks the line for itself, and `akActorToSpeakAs` is ignored. A dead actor, or one
+  with no AI processing, says nothing.
+- A reference that is not an actor picks the line for `akActorToSpeakAs` when it is given,
+  else for itself, and the reference speaks it. Its line lasts the audio plus the padding, and
+  2 seconds when that gives 0 or less.
+- With `abSpeakInPlayersHead`, the actor's current speech stops and the line plays at once,
+  without a place in the world.
+
+OpenSky says the first line of the topic that passes, from the speaker's place. It does not
+play a line in the player's head.
+
+## Natives that OpenSky does not run
+
+The game's rules, for the natives that OpenSky answers with an empty value:
+
+| Native | What the game does |
+| --- | --- |
+| `ObjectReference.InterruptCast()` | On an actor it interrupts all four of its casters. On another reference it stops and resets the reference's own caster |
+| `ObjectReference.SetActorCause(akActor)` | Stores the actor as the one to blame for what the reference does. None clears it. The game has no `GetActorCause` |
+| `ObjectReference.PlayGamebryoAnimation(asAnimation, abStartOver, afEaseInTime)` | Plays the named sequence of the reference's model with weight 1 and the given ease-in time, and stops every other sequence but "Idle". False when the reference has no model, no sequences, or no sequence of that name |
+| `Game.ShakeController(afSmallMotorStrength, afBigMotorStreangth, afDuration)` | Each strength is kept from 0 to 1 and drives one motor for the duration |
+| `Game.AddAchievement(aiAchievementID)` | Writes a line to the script log and gives the achievement on the platform. OpenSky writes the line only |
+
+## Camera shake from a script
+
+`Game.ShakeCamera(akSource, afStrength, afDuration)` keeps the strength from 0 to 1; 0 does
+nothing. A None source is the player. With d the distance from the camera to the source:
+
+- near = max(`fCameraShakeDistFadeStart` (2,000) x strength, `fCameraShakeDistMin` (300)).
+- Inside near, the shake has the full strength.
+- From near to near + `fCameraShakeDistFadeDelta` (2,500) x strength, it falls in a line to 0:
+  strength x (1 - (d - near) / (2,500 x strength)), kept from `fCameraShakeMultMin` (0) to 1.
+- Farther away there is no shake.
+
+The duration is the given value, or `fCameraShakeTime` (1.25 s) when it is 0 or less. The
+game has one shake: a new call replaces the old one.
+
+Example: strength 0.5 gives near = 1,000 and a fade over 1,250 more units. At 1,625 units the
+shake is 0.5 x (1 - 625 / 1,250) = 0.25.

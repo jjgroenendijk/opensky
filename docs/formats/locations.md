@@ -31,6 +31,11 @@ References: UESP [LCTN](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LCTN
 | `NAM0` | `REFR` FormID | Horse marker |
 | `CNAM` | 4 x uint8 RGBA | Creation Kit color |
 
+The game resolves `MNAM` and `NAM0` to references at load. When `NAM0` does not resolve, the
+game clears the world marker instead, and `NAM0` keeps its raw FormID. Where the game uses the
+world marker, its radius, and the horse marker while it runs is not known, so OpenSky reads
+them and does nothing with them.
+
 `LCRT` has the same shape as `KYWD`: an optional `EDID` and an editor-only `CNAM`. See
 [keywords](keywords.md).
 
@@ -53,6 +58,52 @@ the count.
 
 OpenSky reads whole elements only and ignores a partial tail. On the vanilla load order no
 field has a partial tail.
+
+An `L` list is the list of the plugin that defines the location. An `A` list adds entries and
+an `R` list removes them, and both build up over every plugin that overrides the location.
+
+### Persistent references
+
+`LCPR`, minus `RCPR`, plus every `ACPR`, lists the persistent references of a location with the
+cell each sits in. The game uses the list in two places:
+
+- The first time any cell of a location loads, every listed reference of that location is
+  queued to load into memory. The loaded cells are counted per location and up the parent
+  chain.
+- At a quest start, the list gives the cell of each persistent reference the quest's aliases
+  need, so the game can load them.
+
+OpenSky reads every persistent reference of the load order once, at load
+([Find Matching Reference](../engine/quest-state.md#find-matching-reference)). It finds a
+reference's cell there, so it does not use these lists.
+
+### Enable state of a reference that is not loaded
+
+`LCID` and `ACID` of all locations form one set of references that start disabled. `LCEP` and
+`ACEP` form one table from a reference to its enable parent. An entry whose parent does not
+resolve to a reference is dropped. Any flags byte other than 0 means "opposite to the parent".
+
+The lists change no reference. The game asks them whether a reference that is not in memory is
+disabled:
+
+```mermaid
+flowchart TD
+    A[Reference not in memory] --> B{Has an enable parent entry?}
+    B -- yes --> C{Parent in memory?}
+    C -- no --> D[Not disabled]
+    C -- yes --> E[The parent's disabled state,<br/>inverted when the flags byte is not 0]
+    B -- no --> F{Saved enable state?}
+    F -- yes --> G[The saved state]
+    F -- no --> H[Disabled when it is in the<br/>initially disabled set]
+```
+
+The reference's own record is not read here. The answer is used by quest alias fills, which
+skip a disabled reference unless the alias allows it, by Unique Actor fills, by the alive and
+dead counts per ref type, and by the cleared check.
+
+Example: a bandit chief is listed in `LCID`, has no enable parent, and no save has changed it.
+A quest that starts while its cell is not loaded sees it as disabled, and an alias without
+"Allow Disabled" does not take it.
 
 ## Parents and keywords
 

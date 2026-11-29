@@ -28,16 +28,16 @@ every field after it belongs to that group until the next marker.
 | `EDID` | zstring | editor ID |
 | `VMAD` | struct | scripts, with the quest fragment table |
 | `FULL` | lstring | name |
-| `DNAM` | 12 bytes | uint16 flags, uint8 priority, uint8 form version, 4 unused, uint32 type |
+| `DNAM` | 12 bytes | uint16 [flags](../engine/quest-flags.md#quest-flags), uint8 priority, uint8 form version, a uint32 the game keeps, uint32 type |
 | `ENAM` | char[4] | story manager event |
 | `QTGL` | FormID | global for text display; repeated |
 | `FLTR` | zstring | Creation Kit folder |
 | `CTDA` | 32 bytes | dialogue conditions before `NEXT`, story manager conditions after |
 | `NEXT` | empty | separates the two condition runs |
-| `INDX` | 4 bytes | opens a stage: uint16 index, uint8 flags, 1 unused |
+| `INDX` | 4 bytes | opens a stage: uint16 index, uint8 [flags](../engine/quest-flags.md#stage-flags), 1 unused |
 | `QSDT` | uint8 | opens a log entry in the stage; flags `0x01` complete, `0x02` fail |
 | `CNAM` | lstring | the log entry's journal text |
-| `NAM0` | FormID | the log entry's next quest |
+| `NAM0` | FormID | the log entry's [next quest](../engine/quest-flags.md#next-quest) |
 | `QOBJ` | uint16 | opens an objective and ends the stages |
 | `FNAM` | uint32 | the objective's flags (`0x01` ORed with previous) |
 | `NNAM` | lstring | the objective's display text |
@@ -49,7 +49,10 @@ every field after it belongs to that group until the next marker.
 A quest with `DNAM` type 0 does not appear in the journal. Vanilla runs many type-0
 controller quests.
 
-Inside an alias, some names mean something else: `FNAM` is alias flags, `CTDA` is the
+The game reads only the low byte of the `DNAM` type.
+
+Inside an alias, some names mean something else: `FNAM` is
+[alias flags](../engine/quest-flags.md#alias-flags), `CTDA` is the
 alias's match conditions, and `KSIZ`/`KWDA` and `COCT`/`CNTO` are keywords and items given to
 the alias target while the quest runs. So a field goes to the open alias first.
 

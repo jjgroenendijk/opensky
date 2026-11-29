@@ -29,12 +29,12 @@ All three types share one layout.
 | `SNAM` | FormID | Previous sibling, null for the first child |
 | `CITC`, `CTDA` | conditions | When the node may run |
 | `DNAM` | uint32 | Flags: 0x01 random, 0x02 warn if no child quest started; quest nodes add 0x10000, 0x20000, 0x40000 |
-| `XNAM` | uint32 | Maximum concurrent quests |
+| `XNAM` | uint32 | Maximum concurrent quests; 0 is no limit |
 | `MNAM` | uint32 | Number of quests to run |
 | `QNAM` | uint32 | Declared quest count |
 | `NNAM` | FormID | A `QUST`, repeated |
-| `FNAM` | uint32 | After an `NNAM`: the reset timer runs a full day |
-| `RNAM` | float | After an `NNAM`: hours until reset |
+| `FNAM` | uint32 | After an `NNAM`: bit 0x1 gives a reset wait of 24 hours |
+| `RNAM` | float | After an `NNAM`: hours until reset, which replaces the 24 hours |
 | `ENAM` | 4 chars | Event type of an `SMEN`, such as `KILL` |
 
 Sibling order comes from the `SNAM` chain, not from file order. A `QNAM` that differs from
