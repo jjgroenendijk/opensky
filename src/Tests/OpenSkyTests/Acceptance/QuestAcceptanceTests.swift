@@ -241,6 +241,7 @@ struct QuestAcceptanceTests {
         chain.pressUseKey()
 
         try chain.session.bridge.stopQuest(for: Chain.questKey)
+        PapyrusWorldFixture.drain(chain.session.world)
         let state = try chain.state
         #expect(!state.isRunning)
         #expect(state.stagesReached == [Chain.leverStage])

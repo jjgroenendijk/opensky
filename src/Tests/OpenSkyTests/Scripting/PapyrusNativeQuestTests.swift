@@ -193,6 +193,7 @@ extension PapyrusNativeQuestTests {
         #expect(call(
             "IsRunning", fixture, receiver: fixture.handle, returnType: .boolean
         ) == .returned(.boolean(false)))
+        PapyrusWorldFixture.drain(fixture.session.world)
         #expect(fixture.session.world.questInstanceKeys.isEmpty)
         #expect(try PapyrusQuestFixture.state(fixture.session).stagesReached
             == [PapyrusQuestFixture.startUpStage, 20].sorted())
