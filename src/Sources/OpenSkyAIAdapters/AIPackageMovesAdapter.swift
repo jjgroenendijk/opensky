@@ -123,6 +123,11 @@ extension AIPackageMovesAdapter {
         return true
     }
 
+    /// The idle of a package event, with the idle's own conditions.
+    func playEventIdle(_ idle: ResolvedFormID, on actor: ReferenceKey) {
+        game.idleWorld.idles.fireIdle(idle, on: actor, ignoringConditions: false)
+    }
+
     public func packageProcedure(_ event: PackageScriptEvent) {
         game.scripts.bridge?.runPackageFragment(
             of: event.package, slot: event.fragmentSlot, actor: event.actor

@@ -92,15 +92,15 @@ struct PackageScheduleTreeTests {
         #expect(world.scriptEvents == [.begin, .change, .begin, .change, .begin])
     }
 
-    @Test func aMustCompletePackageOutlastsItsSchedule() throws {
+    @Test func aMustCompletePackageWithADurationIsLetGoWhenItsTimeIsOver() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x611)
         coordinator.advance()
-        world.packageClock = GameClock(hour: 13)
-        coordinator.advance(by: 0.1)
+        world.packageClock = GameClock(hour: 11)
+        coordinator.evaluate(Self.guardKey)
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "MustWork")
 
-        coordinator.movementSettled(actor: Self.guardKey, reason: .arrival)
-        coordinator.advance(by: 0.1)
+        world.packageClock = GameClock(hour: 13)
+        coordinator.evaluate(Self.guardKey)
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "Linger")
     }
 
@@ -116,8 +116,9 @@ struct PackageScheduleTreeTests {
         coordinator.evaluate(Self.guardKey)
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "Linger")
 
+        // The day changes at midnight, not 24 hours after the run.
         world.packageClock = GameClock(
-            totalGameSeconds: GameClock(hour: 10).totalGameSeconds + GameClock.secondsPerDay
+            totalGameSeconds: GameClock(hour: 1).totalGameSeconds + GameClock.secondsPerDay
         )
         coordinator.evaluate(Self.guardKey)
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "Daily")

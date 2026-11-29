@@ -26,4 +26,14 @@ struct PackageDoorFlagTests {
         #expect(try !Self.event(.end, flags: [.unlockDoorsAtStart, .unlockDoorsOnChange])
             .unlocksDoors)
     }
+
+    @Test func theWeaponFlagsDrawAndPutAwayAtTheEvents() throws {
+        #expect(try Self.event(.begin, flags: .weaponDrawn).weaponChange == true)
+        #expect(try Self.event(.end, flags: .weaponDrawn).weaponChange == false)
+        #expect(try Self.event(.change, flags: .weaponDrawn).weaponChange == false)
+        #expect(try Self.event(.begin, flags: .weaponsUnequipped).weaponChange == false)
+        #expect(try Self.event(.change, flags: .weaponsUnequipped).weaponChange == nil)
+        #expect(try Self.event(.begin, flags: []).weaponChange == nil)
+        #expect(try Self.event(.begin, flags: []).action == nil)
+    }
 }

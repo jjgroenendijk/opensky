@@ -161,6 +161,10 @@ struct ListSoundPackageDetailTests {
         fields += ESMFixture.field("UNAM", Data([0xFF]))
         fields += ESMFixture.field("POBA", Data())
         fields += ESMFixture.field("INAM", Fixture.uint32(0x60))
+        fields += ESMFixture.field("POEA", Data())
+        fields += ESMFixture.field("PDTO", Fixture.uint32(0) + Fixture.uint32(0x70))
+        fields += ESMFixture.field("POCA", Data())
+        fields += ESMFixture.field("PDTO", Fixture.uint32(1) + Data("HELO".utf8))
         let package = try PackageDecoder.decode(Fixture.record("PACK", fields))
         let details = package.details
         #expect(package.skipped.isEmpty)
@@ -178,5 +182,10 @@ struct ListSoundPackageDetailTests {
         #expect(override.preferredSpeed == 2)
         #expect(details.templateInputs.map(\.index) == [-1])
         #expect(details.onBegin?.idle == FormID(0x60))
+        #expect(package.action(on: .begin)?.idle == FormID(0x60))
+        #expect(package.action(on: .begin)?.topic == nil)
+        #expect(package.action(on: .end)?.topic == FormID(0x70))
+        #expect(package.action(on: .end)?.topicSubtype == nil)
+        #expect(package.action(on: .change)?.topicSubtype == FourCC("HELO"))
     }
 }

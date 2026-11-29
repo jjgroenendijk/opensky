@@ -309,6 +309,9 @@ extension AIWorldAdapter.Worlds {
             if event.unlocksDoors {
                 _ = packageActs.references.unlockOwnedDoors(of: event.actor)
             }
+            if let idle = packageActs.runRecordEvent(event) {
+                packageMoves.playEventIdle(idle, on: event.actor)
+            }
             packageMoves.packageProcedure(event)
         }
     }
