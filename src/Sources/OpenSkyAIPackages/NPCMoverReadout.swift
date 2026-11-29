@@ -34,6 +34,12 @@ extension NPCMover {
     }
 
     /// Moving along its heading at its gait's speed, toward the next waypoint.
+    /// The gait speed, the feet, and every waypoint not yet reached. Nil when not moving.
+    public var pathAhead: (speed: Float, points: [SIMD3<Float>])? {
+        guard state == .moving, path.waypoints.indices.contains(waypointIndex) else { return nil }
+        return (speed(of: gait), [controller.feetPosition] + path.waypoints[waypointIndex...])
+    }
+
     public var motionFacts: ReferenceMotionFacts {
         let transform = transform
         let target = state == .moving && path.waypoints.indices.contains(waypointIndex)

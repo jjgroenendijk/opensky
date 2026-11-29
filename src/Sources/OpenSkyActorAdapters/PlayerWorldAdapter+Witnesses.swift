@@ -76,6 +76,14 @@ extension PlayerWorldAdapter {
         face.headTrackingSubjects
     }
 
+    public func scriptLook(of key: ReferenceKey) -> HeadScriptLook {
+        face.scriptLook(of: key)
+    }
+
+    public func pathAhead(of key: ReferenceKey) -> HeadPathAhead? {
+        face.pathAhead(of: key)
+    }
+
     public func headPosition(of key: ReferenceKey) -> SIMD3<Float>? {
         face.headPosition(of: key)
     }

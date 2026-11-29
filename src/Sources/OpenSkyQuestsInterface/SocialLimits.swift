@@ -54,17 +54,10 @@ nonisolated public enum SocialLimits {
     public static let watchBackOff: Float = 128
     /// Shortest time between two comments of one watcher.
     public static let commentSeconds: Double = 20
-    /// The default look target: how far, how near for an NPC, the half angle for a new
-    /// target, the hold time, and the check interval (docs/engine/head-tracking.md).
-    public static let lookDistance: Float = 400
+    /// The default look target: how near an NPC may be, and the half angle for a new
+    /// target (docs/engine/head-tracking.md). `SocialSettings` holds the rest.
     public static let lookNearDistance: Float = 100
     public static let lookHalfAngle: Float = 120 * .pi / 180
-    public static let lookHoldSeconds: Double = 5
-    public static let lookCheckSeconds: ClosedRange<Double> = 1.0 ... 1.5
-    public static let lookChecksPerPass = 10
-    public static let lookPlayerDistance: Float = 2000
-    /// Both distances for a large creature looker.
-    public static let largeCreatureLookDistance: Float = 12000
     /// The `RACE DATA` size of a large creature: Extra Large.
     public static let largeCreatureRaceSize: UInt32 = 3
     /// Game units a second an actor moves to count as walking, as for a scene line.

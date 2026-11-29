@@ -47,8 +47,20 @@ nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
     public var trackXY: Float = 60
     public var trackMinZ: Float = -60
     public var trackMaxZ: Float = 60
-    /// `bDisableHeadTracking`: no actor tracks a look target.
+    /// `bDisableHeadTracking`: every actor ignores its look targets. A walking actor
+    /// still looks along its path.
     public var isDisabled = false
+    /// `fAIStayonScriptHeadtrack`: seconds an actor looks at its script target before it
+    /// looks away at its default target.
+    public var stayOnScript: Float = 20
+    /// `fAIRevertToScriptTracking`: the look-away ends when the script timer falls below
+    /// this, so its size is the seconds the look-away lasts.
+    public var revertToScript: Float = -3
+    /// `fPathLookAtPointTime`: the look point is where the actor will be after this time.
+    public var pathLookSeconds: Float = 2
+    /// `fMinPathLookAtPointDist` and `fMaxPathLookAtPointDist`, in game units.
+    public var pathLookMinimum: Float = 128
+    public var pathLookMaximum: Float = 512
     /// `fAIHoldDefaultHeadTrackTimer`: seconds an actor keeps looking at the player after
     /// the player leaves its notice distance.
     public var holdDefault: Float = 5
@@ -110,6 +122,11 @@ nonisolated public struct HeadTrackingSettings: Equatable, Sendable {
         store.read("fTrackMaxZ", into: &settings, \.trackMaxZ)
         store.read("fAIHoldDefaultHeadTrackTimer", into: &settings, \.holdDefault)
         settings.isDisabled = store.boolean("bDisableHeadTracking") ?? false
+        store.read("fAIStayonScriptHeadtrack", into: &settings, \.stayOnScript)
+        store.read("fAIRevertToScriptTracking", into: &settings, \.revertToScript)
+        store.read("fPathLookAtPointTime", into: &settings, \.pathLookSeconds)
+        store.read("fMinPathLookAtPointDist", into: &settings, \.pathLookMinimum)
+        store.read("fMaxPathLookAtPointDist", into: &settings, \.pathLookMaximum)
         readGlance("fAIHeadTrack", into: &settings, \.idle, store: store)
         readGlance("fAIHeadTrackDialogue", into: &settings, \.dialogue, store: store)
         return settings

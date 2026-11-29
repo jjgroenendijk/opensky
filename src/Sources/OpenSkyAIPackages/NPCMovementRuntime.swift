@@ -407,6 +407,10 @@ public struct NPCMovementRuntime {
         movers.mapValues(\.motionFacts)
     }
 
+    public func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])? {
+        movers[actor]?.pathAhead
+    }
+
     public func swimmingActors() -> Set<ReferenceKey> {
         Set(movers.filter(\.value.isSwimming).keys)
     }
