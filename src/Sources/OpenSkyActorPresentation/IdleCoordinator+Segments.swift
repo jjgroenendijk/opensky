@@ -40,7 +40,7 @@ extension IdleCoordinator {
             playback: playback.map(ObjectIdentifier.init), events: playing.events + events,
             marks: marks, followUps: followUps, holdsLast: playing.holdsLast,
             animationObjects: playing.animationObjects, shownObject: playing.shownObject,
-            throughGraph: playing.throughGraph
+            throughGraph: playing.throughGraph, graphEvent: playing.graphEvent
         )
     }
 }
