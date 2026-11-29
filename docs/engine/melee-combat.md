@@ -202,8 +202,11 @@ From `IPDS` on, the two are the same code ([footstep](../formats/footstep.md)). 
 "Normal weapon swing impact set. Points to a IPDS" (UESP). `BIDS` is the block and bash set, read
 only by a bash ([item records](../formats/item-records.md)).
 
-A swing only strikes actors, and actors have no Havok material per body part here. So the hit uses
-the `IPDS` default entry, the most frequent `IPCT` in the table. Every link is optional. A missing
+In the game the material is the struck actor's race `NAM4`. A blocked hit uses the blocker's
+weapon or shield block material, else that `NAM4`. A hit with no weapon, or with the built-in
+unarmed weapon `0x1F4`, uses the attacker's race `NAM5` impact set instead of a `WEAP` `INAM`.
+OpenSky gives actors no material yet, so its hit uses the `IPDS` default entry, the most
+frequent `IPCT` in the table. Every link is optional. A missing
 link ends the chain with a silent hit, not an error. The `IPCT` also shows its impact model
 and leaves its decal ([impacts and decals](../rendering/decals.md)).
 
