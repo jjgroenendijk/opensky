@@ -126,18 +126,14 @@ extension SceneRuntime.Playback {
         for (actor, reference) in runtime.filledActors(of: entry) {
             let status = host.sceneActorStatus(reference)
             let flags = actor.behavior
-            let ends = (status.contains(.dead) && flags.contains(.deathEnd))
-                || (status.contains(.inCombat) && flags.contains(.combatEnd))
-                || (status.contains(.inPlayerDialogue) && flags.contains(.dialogueEnd))
-                || (status.contains(.observingCombat) && flags.contains(.observeCombatEnd))
-            if ends {
+            // Per event the pause bit is tested first, so it wins over the end bit.
+            let matched = SceneBehaviorRule.all.filter { status.contains($0.status) }
+            if matched.contains(where: { !flags.contains($0.pause) && flags.contains($0.end) }) {
                 end(.actorBehavior)
                 return false
             }
             pauses = pauses || status.contains(.walkingToPartner)
-                || (status.contains(.inCombat) && flags.contains(.combatPause))
-                || (status.contains(.inPlayerDialogue) && flags.contains(.dialoguePause))
-                || (status.contains(.observingCombat) && flags.contains(.observeCombatPause))
+                || matched.contains { flags.contains($0.pause) }
         }
         if pauses {
             if state.pausedAt == nil {
@@ -161,4 +157,22 @@ extension SceneRuntime.Playback {
         }
         return true
     }
+}
+
+/// One actor event of a scene with the bit that pauses on it and the bit that ends on it.
+private struct SceneBehaviorRule {
+    let status: SceneActorStatus
+    let pause: SceneActor.Behavior
+    let end: SceneActor.Behavior
+
+    static let all = [
+        SceneBehaviorRule(status: .dead, pause: .deathPause, end: .deathEnd),
+        SceneBehaviorRule(status: .inCombat, pause: .combatPause, end: .combatEnd),
+        SceneBehaviorRule(
+            status: .inPlayerDialogue, pause: .dialoguePause, end: .dialogueEnd
+        ),
+        SceneBehaviorRule(
+            status: .observingCombat, pause: .observeCombatPause, end: .observeCombatEnd
+        )
+    ]
 }

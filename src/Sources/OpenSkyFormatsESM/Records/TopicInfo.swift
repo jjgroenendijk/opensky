@@ -72,7 +72,7 @@ nonisolated public struct TopicInfo: Sendable {
         case puzzled
         case unknown(UInt32)
 
-        init(rawValue: UInt32) {
+        public init(rawValue: UInt32) {
             switch rawValue {
             case 0: self = .neutral
             case 1: self = .anger

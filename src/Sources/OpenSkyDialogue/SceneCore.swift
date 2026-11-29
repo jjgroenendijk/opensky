@@ -5,16 +5,18 @@ public import OpenSkyDialogueInterface
 import OpenSkyFormatsESM
 
 public enum SceneCore {
-    /// Seconds the responses take, one text each; nil text counts as the default line.
-    /// A text's reading time stays inside the silent line window of `speech`.
+    /// The characters the game assumes for a line with no response text.
+    static let assumedCharacters = 20
+
+    /// Seconds the responses take, one text each: characters x `fAIDefaultSpeechMult`,
+    /// with no lower or upper limit (docs/engine/scenes.md#line-length).
     public static func lineDuration(
         texts: [String?], speech: SpeechTimerSettings = .vanilla
     ) -> Float {
-        guard !texts.isEmpty else { return SceneRuntime.defaultLineDuration }
+        let assumed = speech.readingSeconds(characters: assumedCharacters)
+        guard !texts.isEmpty else { return assumed }
         return texts.reduce(0) { total, text in
-            guard let text else { return total + SceneRuntime.defaultLineDuration }
-            let reading = speech.readingSeconds(characters: text.count)
-            return total + speech.silentLineSeconds(readingSeconds: reading)
+            total + (text.map { speech.readingSeconds(characters: $0.count) } ?? assumed)
         }
     }
 

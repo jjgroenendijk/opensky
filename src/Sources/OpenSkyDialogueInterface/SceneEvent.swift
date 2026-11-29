@@ -10,6 +10,11 @@ nonisolated public struct SceneLine: Equatable, Sendable {
     public var seconds: Float = Self.defaultSeconds
     /// The actor the speaker looks at, from the action's `HTID` alias.
     public var lookAt: ReferenceKey?
+    /// The action's `DEMO` type and `DEVA` value, shown while the response has no emotion.
+    public var emotionType: UInt32 = 0
+    public var emotionValue: UInt32 = 0
+    /// The speaker turns to its listener before the line (action flag 0x8000).
+    public var facesTarget = false
 
     /// A line with no host to time it.
     public static let defaultSeconds: Float = 3

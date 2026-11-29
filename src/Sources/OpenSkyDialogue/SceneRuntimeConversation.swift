@@ -1,6 +1,6 @@
 // Conversation scenes: a scene of a quest that starts from the actor dialogue event.
 // One plays at a time, and it begins only when its two partners can meet.
-// See docs/engine/scenes.md#conversation-scenes.
+// See docs/engine/conversation-scenes.md.
 
 import Foundation
 import OpenSkyDialogueInterface

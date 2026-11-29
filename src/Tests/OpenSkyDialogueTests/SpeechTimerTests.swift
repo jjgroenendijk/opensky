@@ -8,6 +8,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import Testing
 
+@MainActor
 struct SpeechTimerTests {
     private let guardKey = ReferenceKey.plugin(name: "test.esm", objectID: 0x100)
     private let bandit = ReferenceKey.plugin(name: "test.esm", objectID: 0x200)
@@ -100,12 +101,12 @@ struct SpeechTimerTests {
         #expect(settings.sharedWait(after: .bump, unit: 0) == nil)
     }
 
-    @Test func aSilentLineStaysInsideTheWindow() {
-        let settings = SpeechTimerSettings.vanilla
-        #expect(settings.silentLineSeconds(readingSeconds: 0.5) == 2)
-        #expect(settings.silentLineSeconds(readingSeconds: 5) == 5)
-        #expect(settings.silentLineSeconds(readingSeconds: 30) == 8)
-        #expect(settings.silentLineSeconds(readingSeconds: .nan) == 2)
+    @Test func aSilentLineLastsItsReadingTimeWithNoLimit() {
+        #expect(SceneCore.lineDuration(texts: ["Hi"]) == 2 * 0.15)
+        let long = SceneCore.lineDuration(texts: [String(repeating: "a", count: 200)])
+        #expect(abs(long - 30) < 0.001)
+        #expect(SceneCore.lineDuration(texts: [nil]) == 3)
+        #expect(SceneCore.lineDuration(texts: []) == 3)
     }
 
     @Test func theTauntChanceIsPerSixtiethOfASecond() {
