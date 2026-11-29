@@ -43,6 +43,15 @@ struct AIPackageRecordEventTests {
         #expect(graphs.raiseCalls.allSatisfy { $0.actor == Self.actor })
     }
 
+    @Test func anEventIdleGoesToTheIdleRuntimeWithItsConditions() {
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        let idle = ResolvedFormID(plugin: "base.esm", objectID: 0x900)
+        adapter.packageMoves.playEventIdle(idle, on: Self.actor)
+        #expect(idles.fireIdleCalls.count == 1)
+        #expect(idles.fireIdleCalls.first?.ignoringConditions == false)
+    }
+
     @Test func aWeaponsUnequippedPackageSheathesAtItsStart() throws {
         try run(.begin, flags: .weaponsUnequipped)
         #expect(graphs.raiseCalls.map(\.event) == [AIPackageActsAdapter.sheatheWeaponEvent])
