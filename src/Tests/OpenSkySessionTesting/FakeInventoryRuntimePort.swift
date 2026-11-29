@@ -27,6 +27,7 @@ public final class FakeInventoryRuntimePort: InventoryRuntimePort {
     public var removeResult: ReferenceInventoryState?
     public var rollCalls: [InventoryHolder] = []
     public var rollResult: LeveledRoll?
+    public var pruneEmbeddedWeaponsCalls: [FormID] = []
     public var storeValue: WorldStateStore?
     public var temperLevelCalls: [(item: FormID, holder: InventoryHolder)] = []
     public var temperLevelResult: Int32 = 0
@@ -209,6 +210,10 @@ extension FakeInventoryRuntimePort {
             preconditionFailure("FakeInventoryRuntimePort.roll has no result")
         }
         return rollResult
+    }
+
+    public func pruneEmbeddedWeapons(of base: FormID, hasNode: (String) -> Bool) {
+        pruneEmbeddedWeaponsCalls.append(base)
     }
 
     public var store: WorldStateStore {

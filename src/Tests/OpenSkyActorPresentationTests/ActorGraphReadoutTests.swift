@@ -23,6 +23,8 @@ private final class OneActorGraphWorld: ActorGraphWorld {
 
     func actorGraphFired(_: String, from _: ReferenceKey) {}
 
+    func actorLoadedWithoutGraph(_: ReferenceKey, hasNode _: (String) -> Bool) {}
+
     func animationWaitFinished(token _: UInt64, fired _: Bool) {}
 
     func applyRootMotion(_: ActorRootMotionStep, to _: ReferenceKey) {}

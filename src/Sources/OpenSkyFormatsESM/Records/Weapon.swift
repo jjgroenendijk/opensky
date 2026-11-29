@@ -108,10 +108,17 @@ nonisolated public struct Weapon: Sendable {
     /// The nodes a shooter with no AI process, such as a trap, launches this weapon's
     /// projectile from, in the order it looks for them (docs/formats/item-records.md).
     public var launchNodeNames: [String] {
-        if flags.contains(.embeddedWeapon), let node = details.embeddedWeaponNode, !node.isEmpty {
+        if let node = embeddedNode {
             return [node, "##ProjectileNode"]
         }
         return ["ProjectileNode", "##ProjectileNode"]
+    }
+
+    /// The `NNAM` node of an embedded weapon (flag `0x20`); nil for any other weapon.
+    public var embeddedNode: String? {
+        guard flags.contains(.embeddedWeapon), let node = details.embeddedWeaponNode, !node.isEmpty
+        else { return nil }
+        return node
     }
 
     public let skipped: FieldTally

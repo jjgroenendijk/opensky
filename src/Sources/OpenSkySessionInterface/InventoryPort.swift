@@ -281,4 +281,9 @@ extension InventoryPort {
     public var itemDefinitions: ItemDefinitionStore? {
         runtime?.inventory.baselines.items
     }
+
+    /// The embedded weapon check of a base whose 3D loaded with no behaviour graph.
+    public func pruneEmbeddedWeapons(of base: FormID, hasNode: (String) -> Bool) {
+        runtime?.inventory.pruneEmbeddedWeapons(of: base, hasNode: hasNode)
+    }
 }

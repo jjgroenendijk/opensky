@@ -32,6 +32,7 @@ public protocol ActorGraphWorldHost: AnyObject, SendableMetatype {
     var dragonFlight: any DragonFlightPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var idleWorld: any IdleWorldPort { get }
+    var inventory: any InventoryPort { get }
     var objectAnimationWorld: any ObjectAnimationWorldPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
@@ -122,6 +123,13 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
         game.streamer.moveStandingActor(
             actor, by: step.displacement, turning: step.headingTurn
         )
+    }
+}
+
+extension ActorGraphWorldAdapter {
+    public func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode: (String) -> Bool) {
+        guard let base = game.streamer.referenceEntry(key: actor)?.placedActor?.base else { return }
+        game.inventory.pruneEmbeddedWeapons(of: base, hasNode: hasNode)
     }
 }
 

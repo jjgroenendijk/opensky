@@ -27,6 +27,8 @@ public protocol InventoryRuntimePort: InventoryAccess, Sendable {
         from holder: InventoryHolder
     ) throws -> ReferenceInventoryState
     func roll(of holder: InventoryHolder) -> LeveledRoll
+    /// The embedded weapon check of a base whose 3D loaded with no behaviour graph.
+    func pruneEmbeddedWeapons(of base: FormID, hasNode: (String) -> Bool)
     var store: WorldStateStore { get }
     func temperLevel(of item: FormID, in holder: InventoryHolder) -> Int32
     func transfer(

@@ -26,6 +26,12 @@ private final class StartWorld: ActorGraphWorld {
 
     func actorGraphFired(_: String, from _: ReferenceKey) {}
 
+    private(set) var loadedWithoutGraph: [ReferenceKey] = []
+
+    func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode _: (String) -> Bool) {
+        loadedWithoutGraph.append(actor)
+    }
+
     func animationWaitFinished(token _: UInt64, fired _: Bool) {}
 
     func applyRootMotion(_: ActorRootMotionStep, to _: ReferenceKey) {}
@@ -44,6 +50,9 @@ struct ActorGraphStartTests {
 
         #expect(graphs.pose(of: Self.actor) != nil)
         #expect(started.playback.hasBone(named: "Root"))
+        #expect(started.playback.hasNode(named: "root"))
+        #expect(!started.playback.hasNode(named: "WeaponArrow"))
+        #expect(started.world.loadedWithoutGraph.isEmpty, "the graph loaded")
     }
 
     /// The seat entry waits for the update after `moveStop`, so the graph has left its walk.

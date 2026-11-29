@@ -26,6 +26,9 @@ struct ActorGraphIdleTests {
         #expect(host.fakeActorGraphs.variableResolutionCalls.count == 1)
         #expect(host.fakeObjectAnimationWorld.answerWaitCalls.map(\.token) == [4])
         #expect(graphs.actorGraphViewer == nil)
+        // An actor that is not placed has no base whose embedded weapons could be pruned.
+        graphs.actorLoadedWithoutGraph(Self.actor) { _ in false }
+        #expect(host.fakeInventory.runtime == nil)
     }
 
     @Test func animationEventsReachCameraHeadAndEffectGraphs() {

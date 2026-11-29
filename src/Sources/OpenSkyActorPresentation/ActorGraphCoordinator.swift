@@ -64,6 +64,9 @@ public protocol ActorGraphWorld: AnyObject {
     func animationWaitFinished(token: UInt64, fired: Bool)
     /// Moves a standing actor by its graph's root motion. A walking actor ignores it.
     func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey)
+    /// An actor whose 3D loaded but whose graph project failed: it runs the embedded
+    /// weapon check (docs/formats/item-records.md).
+    func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode: (String) -> Bool)
 }
 
 /// A project decoded off the main actor, with its behaviour folder indexed.
@@ -260,6 +263,9 @@ public final class ActorGraphCoordinator {
                 continue
             }
             guard let playback, let project = project(at: candidate.projectPath) else {
+                if let playback, case .failed = projects[candidate.projectPath] {
+                    world?.actorLoadedWithoutGraph(candidate.key) { playback.hasNode(named: $0) }
+                }
                 continue
             }
             running[candidate.key] = start(project, on: playback, actor: candidate.key)
