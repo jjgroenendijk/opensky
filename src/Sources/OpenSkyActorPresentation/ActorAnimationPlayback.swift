@@ -105,6 +105,8 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
     public let armorAddons: [WornArmorAddon]
     /// True for the cut head of `actor`, which the scene poses from its own table.
     public let posesSeveredHead: Bool
+    /// The race's decapitation armour for the actor's sex; nil when it cannot be cut.
+    public let decapitationArmour: FormID?
     /// The skeleton's lag bones, which trail the actor as it moves.
     public let lagBones: ActorLagBoneRig?
 
@@ -122,9 +124,11 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         sheathNodes: [String: String] = [:],
         armorAddons: [WornArmorAddon] = [],
         posesSeveredHead: Bool = false,
-        lagBones: ActorLagBoneRig? = nil
+        lagBones: ActorLagBoneRig? = nil,
+        decapitationArmour: FormID? = nil
     ) {
         self.actor = actor
+        self.decapitationArmour = decapitationArmour
         self.lagBones = lagBones
         self.posesSeveredHead = posesSeveredHead
         self.sheathNodes = sheathNodes

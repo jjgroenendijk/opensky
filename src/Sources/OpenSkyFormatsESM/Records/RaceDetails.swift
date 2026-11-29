@@ -136,8 +136,8 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     public var headData = GenderPair(male: RaceHeadData(), female: RaceHeadData())
     /// NAM8, a RACE.
     public var morphRace: FormID?
-    /// RNAM, a RACE.
-    var armorRace: FormID?
+    /// RNAM, a RACE: the race armour addons are matched against.
+    public var armorRace: FormID?
 
     /// The speeds this race uses instead of a movement type's own, from its MTYP and SPED pair.
     public func movementOverride(forType type: FormID) -> MovementType.Speeds? {

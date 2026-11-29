@@ -167,13 +167,17 @@ nonisolated public struct ActorVisualResolver: Sendable {
         roll: LeveledRoll? = nil,
         carried: CarriedItems = .none
     ) throws -> ResolvedActorVisual {
-        try VisualResolve(owner: self).resolve(
+        var visual = try VisualResolve(owner: self).resolve(
             appearance: appearance,
             equipped: equipped,
             leftHand: leftHand,
             roll: roll,
             carried: carried
         )
+        visual.decapitationArmour = decapitationArmour(
+            race: appearance.race.value, female: appearance.isFemale.value
+        )?.formID
+        return visual
     }
 
     /// Every worn piece's race-compatible armatures, in ARMA DNAM draw order.
