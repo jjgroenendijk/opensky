@@ -167,6 +167,16 @@ extension GameSession.DialogueCameraSteps {
         }
         guard let focus = session.rigs.dialogueCameraState.focus else { return }
         session.rigs.dialogueCameraState.restorePose = playerPose
+        if let fixed = focus.fixedPose {
+            let look = fixed.lookAt - fixed.eye
+            let horizontal = simd_length(SIMD2<Float>(look.x, look.y))
+            session.freeFlyCamera.position = fixed.eye
+            if horizontal > Float.ulpOfOne {
+                session.freeFlyCamera.yaw = atan2f(look.y, look.x)
+            }
+            session.freeFlyCamera.pitch = FreeFlyCamera.clampPitch(atan2f(look.z, horizontal))
+            return
+        }
         let pose = session.rigs.dialogueCameraState.camera.resolve(
             subject: DialogueCameraSubject(
                 headPosition: focus.headPosition,

@@ -1,9 +1,10 @@
-// The dialogue camera and its control controls. A conversation turns the first-person
-// view to the speaker's head, and the race menu frames the player's face. The speaker focus that
-// holds the
-// speaker still is a `DialogueCoordinator` call. See docs/engine/dialogue-camera.md.
+// The dialogue camera and its controls. A conversation turns the first-person view to the
+// speaker's head, and the race menu glides to its own framing of the player. The speaker
+// focus that holds the speaker still is a `DialogueCoordinator` call.
+// See docs/engine/dialogue-camera.md and docs/engine/race-menu.md#the-camera.
 
 import Foundation
+import OpenSkyCamera
 import OpenSkyDialogue
 import OpenSkyFormatsESM
 import OpenSkyMenus
@@ -36,12 +37,8 @@ final class DialogueCameraController {
     /// Frames the selected actor with no conversation open.
     private(set) var isForced = false
     private(set) var target: DialogueCameraTarget = .crosshair
-    /// The player's facing when the race menu opened. Read once, because the
-    /// framed pose turns the view and would move the shot every frame.
-    private var portraitYaw: Float?
-    /// 1 frames the face, 0 the whole body; eased towards the movie's `ZoomPC`.
-    private var portraitZoom: Float = 1
-    private var lastPortraitTime: Double?
+    /// The race menu shot while it opens, shows, or glides back after closing.
+    private var raceShot: RaceMenuShot?
 
     init(game: any DialogueCameraHost) {
         self.game = game
@@ -51,18 +48,9 @@ final class DialogueCameraController {
     /// nobody is.
     func refreshFocus() {
         guard let gameSession = game.gameSession else { return }
-        if game.raceMenu.isOpen {
-            let yaw = portraitYaw ?? Self.playerYaw(of: gameSession)
-            portraitYaw = yaw
-            easePortraitZoom(towards: game.raceMenu.isZoomedIn ? 1 : 0)
-            gameSession.setDialogueCameraFocus(
-                Self.portrait(of: gameSession, yaw: yaw, zoom: portraitZoom)
-            )
+        if refreshRaceMenuCamera(gameSession) {
             return
         }
-        portraitYaw = nil
-        portraitZoom = 1
-        lastPortraitTime = nil
         gameSession.setDialogueCameraFocus(nil)
         guard
             let speaker = speaker(),
@@ -82,44 +70,70 @@ final class DialogueCameraController {
         ))
     }
 
-    /// The race menu shows the player's face from the front, at the player's eye height.
-    /// [WARNING] The game's race menu camera is not documented; this reuses the framing.
-    /// Zoomed out, the shot aims at the middle of the body from far enough to fit it.
-    static func portrait(
-        of gameSession: any GameSessionPort,
-        yaw: Float,
-        zoom: Float
-    ) -> DialogueCameraFocus {
-        let eye = gameSession.playerEyePosition
-        let capsule = gameSession.walkController.capsule
-        let forward = SIMD3<Float>(cosf(yaw), sinf(yaw), 0)
-        let body = eye - SIMD3<Float>(0, 0, capsule.eyeHeight / 2)
-        let target = simd_mix(body, eye, SIMD3(repeating: zoom))
-        let near = DialogueCamera.framingDistance(capsule: capsule)
-        let far = near * capsule.height / DialogueCamera.framedHeight(capsule: capsule)
-        let distance = near + (far - near) * (1 - zoom)
-        // The resolve stands off `distance` when the viewpoint is that far minus clearance.
-        let reach = max(1, distance - DialogueCamera.clearanceBehindPlayer)
-        return DialogueCameraFocus(
-            headPosition: target, viewpoint: target + forward * reach, framesPlayer: true
+    /// Opening stores the player's view and glides to the face framing, or the body
+    /// framing for the limited menu; `ZoomPC` glides between them; closing glides back to
+    /// the player's view before the camera lets go. False when no shot runs.
+    private func refreshRaceMenuCamera(_ gameSession: any GameSessionPort) -> Bool {
+        let now = Date().timeIntervalSinceReferenceDate
+        let player = Self.playerPose(of: gameSession)
+        let target: RaceMenuCamera.Pose
+        if game.raceMenu.isOpen {
+            let framing: RaceMenuCamera.Framing = game.raceMenu.isZoomedIn ? .face : .body
+            if var shot = raceShot, !shot.isClosing {
+                if shot.framing != framing {
+                    shot.framing = framing
+                    shot.glide = RaceMenuCameraGlide(from: shot.lastPose, startTime: now)
+                }
+                raceShot = shot
+            } else {
+                let start = raceShot?.lastPose ?? player
+                raceShot = RaceMenuShot(
+                    framing: framing, glide: RaceMenuCameraGlide(from: start, startTime: now),
+                    facingYaw: raceShot?.facingYaw ?? player.yaw, lastPose: start
+                )
+            }
+            target = RaceMenuCamera.pose(
+                framing, subject: subject(of: gameSession, facingYaw: raceShot?.facingYaw ?? 0)
+            )
+        } else {
+            guard var shot = raceShot else { return false }
+            if !shot.isClosing {
+                shot.isClosing = true
+                shot.glide = RaceMenuCameraGlide(from: shot.lastPose, startTime: now)
+            }
+            guard !shot.glide.isDone(at: now) else {
+                raceShot = nil
+                return false
+            }
+            raceShot = shot
+            target = player
+        }
+        guard var shot = raceShot else { return false }
+        shot.lastPose = shot.glide.pose(to: target, at: now)
+        raceShot = shot
+        gameSession
+            .setDialogueCameraFocus(DialogueCameraFocus(playerFrom: shot.lastPose.cinematicPose))
+        return true
+    }
+
+    private func subject(
+        of gameSession: any GameSessionPort, facingYaw: Float
+    ) -> RaceMenuCamera.Subject {
+        RaceMenuCamera.Subject(
+            base: RaceMenuCamera.base(
+                feet: gameSession.walkController.feetPosition,
+                bodyHeight: gameSession.walkController.capsule.height
+            ),
+            facingYaw: facingYaw,
+            aspectRatio: gameSession.renderer.drawableAspectRatio,
+            fieldOfViewY: gameSession.viewFOVYRadians
         )
     }
 
-    /// About a third of a second from one framing to the other.
-    private func easePortraitZoom(towards goal: Float) {
-        let now = Date().timeIntervalSinceReferenceDate
-        defer { lastPortraitTime = now }
-        guard let last = lastPortraitTime else {
-            portraitZoom = goal
-            return
-        }
-        let step = Float(min(0.1, max(0, now - last)))
-        portraitZoom += (goal - portraitZoom) * min(1, step * 3)
-    }
-
-    /// The player's own view yaw, not the framed pose that stands in for it.
-    static func playerYaw(of gameSession: any GameSessionPort) -> Float {
-        gameSession.dialogueRestorePose?.yaw ?? gameSession.freeFlyCamera.yaw
+    /// The player's own view, not the framed pose that stands in for it.
+    static func playerPose(of gameSession: any GameSessionPort) -> RaceMenuCamera.Pose {
+        let view = gameSession.dialogueRestorePose ?? gameSession.freeFlyCamera
+        return RaceMenuCamera.Pose(eye: view.position, yaw: view.yaw, pitch: view.pitch)
     }
 
     /// The conversation outranks the force toggle, so forcing the camera and
@@ -141,4 +155,15 @@ final class DialogueCameraController {
     }
 
     // MARK: - Snapshot
+}
+
+/// The race menu camera between frames.
+private struct RaceMenuShot {
+    var framing: RaceMenuCamera.Framing
+    var glide: RaceMenuCameraGlide
+    /// The player's facing when the menu opened. Read once, because the framed pose
+    /// turns the view and would move the shot every frame.
+    let facingYaw: Float
+    var lastPose: RaceMenuCamera.Pose
+    var isClosing = false
 }
