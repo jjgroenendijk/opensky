@@ -263,7 +263,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Distant LOD level limit | `2 x level1`, capped | [distant LOD](distant-lod.md) |
 | First-person shadow rule | OpenSky's rule | [first person](first-person.md) |
 | Main menu smoke and start | Placement checked by eye | [main menu](main-menu.md) |
-| Race menu camera | OpenSky's framing | [race menu](race-menu.md) |
+| Race menu camera turn axis and light frame | 10 degree turn about the vertical; lights in the player's frame | [race menu](race-menu.md#lights) |
 | `RFCT` rotate-to-face flag | Not used | [visual effects](../rendering/visual-effects.md) |
 
 ## Scripts and saves

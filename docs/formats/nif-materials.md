@@ -301,12 +301,15 @@ particle path instead (see [NIF particle systems](nif-particles.md)).
 
 A mesh shape with an effect shader, such as a smoke disc, a fire card, or waterfall foam,
 draws with the effect's source texture, UV transform, double-sided flag, base color,
-falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup follows the
-open-source NifSkope effect shader (`sk_effectshader.frag`):
+falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup, described from
+a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-29:
 
-- Palette color: the color at (texture green, vertex green x falloff x base red).
-- Palette alpha: the alpha at (texture alpha, vertex alpha x falloff x base alpha squared).
-- Falloff: `smoothstep(stop, start, |N . V|)` mixes the stop opacity into the start opacity.
+- Palette color: the color at (texture green, vertex red x base red), times the emissive
+  multiple. The base color's green and blue are not used. Falloff is not part of it.
+- Palette alpha: the alpha at (texture alpha, vertex alpha x base alpha x falloff x soft fade),
+  used as it is. No alpha is squared.
+- Falloff: worked out per vertex, `smoothstep(stop, start, |N . V|)` mixes the stop opacity
+  into the start opacity. A shape without normals uses 1.
 
 A source texture that is a volume samples transparent black; see
 [volume textures](dds.md#volume-textures).

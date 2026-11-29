@@ -280,8 +280,72 @@ not, the movie closes and the engine rows stay in charge.
 
 ## The camera
 
-While the race menu is open, the view looks at the player's face from in front, at eye height,
-and the player's body is drawn even in first person. It uses the
-[dialogue camera](dialogue-camera.md) framing, taken from the side the player faces.
-[WARNING] The game's race menu camera is not documented, and `Skyrim.esm` has no setting for it,
-so this framing is OpenSky's choice.
+The race menu has its own camera. It does not use the [dialogue camera](dialogue-camera.md).
+Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-29,
+checked against the `Interface` settings in the install.
+
+### Two framings
+
+The camera stands in front of the player, along the player's facing, and looks back at a base
+point:
+
+- In third person the base point is the player's eye, the point the camera looks at.
+- In first person it is the player's position plus 128 x race height x 0.955 up.
+
+There are two framings. Each puts the base point at a point on the screen, given as a share of
+the width and height, and stands at a distance that scales with the screen's shape.
+
+| Framing | Screen point | Distance | Aim lowered by |
+| --- | --- | --- | --- |
+| Face | (0.5, 0.4) | 100 x height / width | 4 units |
+| Body | (0.5, 0.5) | 175 x height / width | 20 units |
+
+At 16:9 the face framing stands about 56 units away and the body framing about 98. Both framings
+turn a further 10 degrees. The field of view does not change.
+
+```mermaid
+flowchart LR
+  open["Menu opens: store the camera pose"] --> glideIn["Glide 1 s to the framing"]
+  glideIn --> tabs["Tab change: ZoomPC glides 1 s"]
+  tabs --> confirm["Confirm: glide 1 s back to the stored pose"]
+  confirm --> closed["Menu closes"]
+```
+
+### Glides
+
+- Opening stores the camera's pose. `ShowRaceMenu` glides to the face framing.
+  `ShowLimitedRaceMenu` glides to the body framing.
+- A glide takes 1 s. With t the share of the time gone, the eased share is
+  s = (1 - cos(pi t)) / 2. The position moves in a straight line by s, and the rotation turns the
+  short way by s.
+- The movie calls `ZoomPC` on a tab change. The Race and Head tabs and the tabs after them pass
+  true (face); the Body tab passes false (body). This is the only zoom: there is no free zoom.
+- After a race or sex change reloads the model, the camera works out both framings again and
+  snaps to the current one with no glide.
+- On confirm the camera glides from where it is back to the stored pose. Only when that glide
+  ends does the menu close and the normal camera take over.
+
+### The player while the menu is open
+
+- The player's behaviour graph gets the event `OffsetBoundStandingPlayerInstant`, a standing
+  pose with no blend.
+- The graph variable `LookAtOnGain` is set to 0.06. Closing puts the old value back.
+- The third-person body is drawn, even in first person. Closing hides it again if it was hidden.
+- The player cannot turn the character. The mouse and the stick move the head's look target
+  instead, a point 50 units from the eye:
+  - Mouse: only while a button is held and the cursor is right of 0.45 of the screen width.
+    Each step adds -dx/600 and -dy/300 to two values, each kept in -1..1.
+  - Stick: the stick values are used directly. A push near the edge (length squared above 0.99)
+    holds the target until the stick returns to the centre.
+  - The two values give a turn of up to 120 degrees left or right and up to 30 degrees up or
+    down around the player's facing.
+- The framing uses the player's position and heading wherever the player is, so a seated
+  player is framed where they sit.
+
+### Lights
+
+The menu adds two lights near the player, at (0.5, -600, 60.5) and (0.5, -150, 60.5), with colour
+(0.98, 0.95, 0.83) and radius 1400. Their dimmers are 0.65 and 1.75.
+
+[WARNING] The axis of the 10 degree turn and the frame of the two light positions are not known;
+see [unverified values](unverified-values.md).
