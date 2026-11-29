@@ -7,6 +7,7 @@ public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+public import OpenSkyMagicInterface
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldState
 
@@ -59,6 +60,22 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
     public func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool {
         addSpellCalls.append((spell: spell, actor: actor))
         return addSpellResult
+    }
+
+    @discardableResult
+    public func equipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool {
+        equipSpellCalls.append(EquipSpellCall(spell: spell, source: source, actor: actor))
+        return equipSpellResult
+    }
+
+    @discardableResult
+    public func unequipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool {
+        unequipSpellCalls.append(UnequipSpellCall(spell: spell, source: source, actor: actor))
+        return unequipSpellResult
     }
 
     @discardableResult

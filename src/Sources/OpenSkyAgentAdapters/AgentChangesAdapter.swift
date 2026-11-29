@@ -9,6 +9,7 @@ import OpenSkyCombatInterface
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyInventoryInterface
+import OpenSkyMagicInterface
 import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
@@ -42,6 +43,8 @@ extension AgentChangesAdapter {
         case let .imageSpaceModifier(request): try applyModifier(request)
         case let .cast(spell, caster, target): try cast(spell, from: caster, at: target)
         case let .spell(spell, reference, known): try setSpell(spell, on: reference, known: known)
+        case let .equipSpell(spell, reference, hands, equipped):
+            try equipSpell(spell, on: reference, hands: hands, equipped: equipped)
         case let .enable(reference, enabled): try setEnabled(reference, enabled: enabled)
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
@@ -148,6 +151,26 @@ extension AgentChangesAdapter {
             ? try bridge.addSpell(spellKey, to: actorKey)
             : try bridge.removeSpell(spellKey, from: actorKey)
         return try ["ref": formJSON(actorKey), "changed": .bool(changed), "known": .bool(known)]
+    }
+
+    private func equipSpell(
+        _ spell: String, on actor: String, hands: [String], equipped: Bool
+    ) throws(AgentFailure) -> AgentJSON {
+        let spellKey = try form(spell)
+        let actorKey = try reference(actor)
+        let bridge = try bridge
+        var changed: [String: AgentJSON] = [:]
+        for hand in hands {
+            let source = hand == "left" ? CastingSource.left : .right
+            changed[hand] = .bool(
+                equipped
+                    ? bridge.equipSpell(spellKey, source: source, on: actorKey)
+                    : bridge.unequipSpell(spellKey, source: source, on: actorKey)
+            )
+        }
+        return try [
+            "ref": formJSON(actorKey), "equipped": .bool(equipped), "changed": .object(changed)
+        ]
     }
 
     private func setEnabled(_ text: String, enabled: Bool) throws(AgentFailure) -> AgentJSON {

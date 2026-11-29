@@ -7,6 +7,7 @@ public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+public import OpenSkyMagicInterface
 public import OpenSkyQuestsInterface
 public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
@@ -22,6 +23,10 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var actorFlagsResult: ActorBase.Flags?
     public var addSpellCalls: [(spell: ReferenceKey, actor: ReferenceKey)] = []
     public var addSpellResult = false
+    public var equipSpellCalls: [EquipSpellCall] = []
+    public var equipSpellResult = false
+    public var unequipSpellCalls: [UnequipSpellCall] = []
+    public var unequipSpellResult = false
     public var attachRunningQuestScriptsCallCount = 0
     public var attachRunningQuestScriptsResult = 0
     public var attachScriptsCalls: [FormID] = []
@@ -133,6 +138,34 @@ extension FakePapyrusWorldStateBridgePort {
                 "target: " + String(describing: target),
                 "activator: " + String(describing: activator),
                 "togglesOpen: " + String(describing: togglesOpen)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct EquipSpellCall: CustomStringConvertible {
+        public let spell: ReferenceKey
+        public let source: CastingSource
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "spell: " + String(describing: spell),
+                "source: " + String(describing: source),
+                "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct UnequipSpellCall: CustomStringConvertible {
+        public let spell: ReferenceKey
+        public let source: CastingSource
+        public let actor: ReferenceKey
+
+        public var description: String {
+            [
+                "spell: " + String(describing: spell),
+                "source: " + String(describing: source),
+                "actor: " + String(describing: actor)
             ].joined(separator: ", ")
         }
     }

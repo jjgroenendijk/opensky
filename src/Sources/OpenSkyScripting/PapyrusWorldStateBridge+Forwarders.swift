@@ -8,7 +8,7 @@ public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
-import OpenSkyMagicInterface
+public import OpenSkyMagicInterface
 public import OpenSkyPhysics
 import OpenSkyQuestsInterface
 public import OpenSkyScriptingInterface
@@ -57,6 +57,20 @@ extension PapyrusWorldStateBridge {
     @discardableResult
     public func addSpell(_ spell: ReferenceKey, to actor: ReferenceKey) -> Bool {
         spellEffects.addSpell(spell, to: actor)
+    }
+
+    @discardableResult
+    public func equipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool {
+        spellEffects.equipSpell(spell, source: source, on: actor)
+    }
+
+    @discardableResult
+    public func unequipSpell(
+        _ spell: ReferenceKey, source: CastingSource, on actor: ReferenceKey
+    ) -> Bool {
+        spellEffects.unequipSpell(spell, source: source, on: actor)
     }
 
     @discardableResult
