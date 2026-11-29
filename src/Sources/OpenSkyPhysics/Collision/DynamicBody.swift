@@ -341,6 +341,8 @@ nonisolated public struct DynamicBody: Sendable {
     public var touches: [DynamicBodyTouch] = []
     /// The impulses of the last substep's contacts, to start the next one from.
     var warmImpulses: [DynamicWarmImpulse] = []
+    /// Where a ragdoll bone stood when its quiet window began.
+    var restAnchor: BodyPose?
 
     public init(
         key: ReferenceKey,
@@ -454,6 +456,7 @@ nonisolated public struct DynamicBody: Sendable {
     public mutating func wake() {
         isSleeping = false
         restingSteps = 0
+        restAnchor = nil
     }
 
     /// Contact samples of every volume, paired with the skin each carries.

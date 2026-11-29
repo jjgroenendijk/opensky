@@ -43,9 +43,9 @@ nonisolated public struct RagdollInstance: Sendable {
     public private(set) var motorTargets: [RagdollPose] = []
     public private(set) var blendElapsed: Float = 0
     public private(set) var lastStats = DynamicStepStats()
-    /// Where the root bone was when the current settle window opened, and how
+    /// Where each bone was when the current settle window opened, and how
     /// long that window has been running.
-    private var settleReference: SIMD3<Float>?
+    private var settleReference: [SIMD3<Float>]?
     private var contactScratch = DynamicContactScratch()
     private var settleElapsed: Float = 0
     /// Whether the one final joint projection has already been made for this
@@ -122,9 +122,10 @@ nonisolated public struct RagdollInstance: Sendable {
 
     // MARK: - Stepping
 
-    /// How long the whole-ragdoll settling test watches, in seconds, and how far the
-    /// root may travel in that time and still count as at rest. It checks
-    /// displacement, so one marginal bone on uneven ground cannot delay rest.
+    /// How long the whole-ragdoll settling test watches, in seconds, and how far each
+    /// bone may travel in that time and still count as at rest. It checks displacement,
+    /// as Havok deactivates an island, so bones that jitter in place still rest. The
+    /// joints a floor holds stretched close in the projection at rest.
     static let settleWindow: Float = 1
     static let settleDistance: Float = 3
     static let settleJointSeparation: Float = 2
@@ -186,19 +187,19 @@ nonisolated public struct RagdollInstance: Sendable {
     private mutating func updateSettling(dt: Float) {
         guard !hasProjectedAtRest else { return }
         guard !isSettled else { return projectAtRest() }
-        guard let root = bodies.first?.position else { return }
-        guard let reference = settleReference else {
-            settleReference = root
+        let positions = bodies.map(\.position)
+        guard let reference = settleReference, reference.count == positions.count else {
+            settleReference = positions
             settleElapsed = 0
             return
         }
         settleElapsed += dt
         guard settleElapsed >= Self.settleWindow else { return }
         settleElapsed = 0
-        settleReference = root
-        guard
-            simd_distance(root, reference) < Self.settleDistance,
-            constraintsAreSettled else { return }
+        settleReference = positions
+        guard zip(positions, reference).allSatisfy({
+            simd_distance($0, $1) < Self.settleDistance
+        }) else { return }
         projectAtRest()
     }
 
@@ -218,12 +219,6 @@ nonisolated public struct RagdollInstance: Sendable {
             guard !constraintsAreWithin(Self.restProjectionMargin) else { break }
         }
         hasProjectedAtRest = true
-    }
-
-    /// Prevents the coordinated fallback from freezing a visibly unfinished
-    /// joint merely because the root has stopped travelling.
-    private var constraintsAreSettled: Bool {
-        constraintsAreWithin(1)
     }
 
     /// Whether every joint is inside `fraction` of the settling thresholds.
