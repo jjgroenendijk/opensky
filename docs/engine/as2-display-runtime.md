@@ -158,11 +158,19 @@ It does not count for `bottomScroll` or `maxscroll`.
 picture takes its width in the line. Reading `htmlText` back gives the HTML as it was assigned,
 or the field's authored HTML, so a script that adds to it keeps its styles and pictures.
 
+Each carriage return (CR) and each line feed (LF) in `htmlText` ends a line and counts as one
+character. GFx never joins them, so a CR LF pair gives two breaks with an empty line between
+them. A line break inside `<p align>` starts a line with that alignment.
+
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:
 
-- `getLineOffset(line)` gives the index of the line's first character, or -1 past the last line.
-- `getCharBoundaries(index)` gives a `flash.geom.Rectangle` around the character: its line's top,
-  the line height, its left edge, and its advance. Lines above `scroll` do not count.
+- `getLineOffset(line)` gives the index of the line's first character, or -1 for a negative line
+  or one past the last line.
+- `getCharBoundaries(index)` gives a `flash.geom.Rectangle` around the character. `x` is its left
+  edge plus 2 pixels, `y` its line's top plus 2 pixels, counted from line 0 whatever `scroll`
+  is. The width is its advance and the height the line height without leading. It gives `null`
+  for a line break, so also for the first index of an empty line, and for an index at or past
+  the end. With no argument it gives `undefined`.
 - `getLineMetrics(line)` gives `x`, `width`, `height`, `ascent`, `descent`, and `leading`.
 
 The journal uses the first two to start its objective list below the last line of a quest
@@ -174,6 +182,23 @@ keeps its definition under a character id counted down from 65535. As in the gam
 for `Times New Roman` at 12 points in black, which draws only when a font library maps that name
 ([finding a font](../formats/swf-text.md#finding-a-font-in-the-game)). The one vanilla use, the
 journal's `LevelText`, is hidden.
+
+Two more methods and a property let a movie cut text:
+
+- `getLineIndexAtPoint(x, y)` gives the line under `y`, counting the lines above `scroll`, or -1
+  above line 0 or below the last line. `x` plays no part, and no gutter is taken off. A line
+  spans its height and its leading, and a `y` on the edge between two lines gives the lower one.
+  With fewer than 2 arguments it gives `undefined`.
+- `replaceText(begin, end, text)` puts `text` in place of the characters from `begin` up to
+  `end`. A negative `begin` or `end`, or `begin` past `end`, changes nothing. An `end` past the
+  text stops at its end. A `begin` past the end adds `text` at the end, so an empty `text`
+  changes nothing. Styles, paragraph alignments, and `<img>` pictures after the cut move with
+  their text.
+- `length` gives the number of characters, in UTF-16 units. Each line break counts as 1.
+
+The book movie cuts each page out of the whole text this way. Example: for a page from line 10
+to line 20, it removes the text before the first character of line 10, then the text from the
+first character of line 20 on ([books](books.md#the-pages)).
 
 `setTextFormat(format)` and `setNewTextFormat(format)` set the `font`, `size`, and `color` a
 `TextFormat` gives, and keep what it leaves out. A field draws in one format, so both apply to the

@@ -55,10 +55,12 @@ Bit 4 says the model holds add-on nodes. The condition function `CanHaveFlames` 
 ## Inventory marker
 
 `BSInvMarker` sets how the inventory menu turns and zooms a model. `nif.xml` stores the
-three angles as uint16 values. OpenSky reads them as thousandths of a radian: vanilla values
-are at most 6283, which is 2 pi in thousandths. This reading is not confirmed in the game. NIF matrices
-act on row vectors, so OpenSky turns a column-vector model by the negated angles: Z, then
-Y, then X. The zoom multiplies the size the menu fits the model to.
+three angles as uint16 values, in thousandths of a radian: vanilla values are at most 6283,
+which is 2 pi in thousandths. The game turns each axis the opposite way from a plain rotation
+and combines them as X times Y times Z, so a model's point turns about Z first, then Y, then X.
+The result replaces the model's own turn. The inventory preview and the
+[3D book](../engine/books.md#placement-and-lights) use the same turn; the book adds its lean.
+The zoom multiplies the size the menu fits the model to.
 
 OpenSky's inventory preview turns the model by the marker before it measures the model's
 bounds, then fits and centres it, scales by the zoom, and spins it by the menu's yaw.
