@@ -153,7 +153,7 @@ struct DragonFlightRulesTests {
             return
         }
         #expect(stop.phase == .landing && stop.isApproaching)
-        #expect(simd_distance(stop.feet, SIMD3(8000, -100, 2800)) < 400)
+        #expect(simd_distance(stop.feet, SIMD3(8000, -100, 2800)) <= Self.settings.arrivalRadius + 1)
         // The yaw 0 dragon still has a quarter turn left, clockwise in game headings.
         #expect(abs(stop.tweenEntryDirection - 0.75) < 0.1)
     }

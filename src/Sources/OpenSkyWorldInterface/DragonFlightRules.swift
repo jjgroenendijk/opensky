@@ -412,10 +412,29 @@ nonisolated private struct Flight {
         if state.path?.end != target {
             state.path = curve(through: [target])
         }
-        follow()
-        let isClose = simd_distance(state.feet, target) <= settings.arrivalRadius
-        if state.path?.isUsedUp != false || isClose {
+        if state.path?.isUsedUp == false {
+            follow()
+        } else {
+            close(on: target)
+        }
+        if simd_distance(state.feet, target) <= settings.arrivalRadius {
             flyStop()
+        }
+    }
+
+    /// The body lags the curve it steers along, so the curve can end before the body
+    /// reaches the approach point. It then flies the rest in a straight line.
+    private mutating func close(on target: SIMD3<Float>) {
+        let offset = target - state.feet
+        let left = simd_length(offset)
+        guard left > 0.001 else { return }
+        let air = max(state.airSpeed, settings.landingSpeed)
+        let velocity = offset / left * min(air, left / max(deltaTime, 0.0001))
+        state.feet += velocity * deltaTime
+        state.speed = simd_length(SIMD2(velocity.x, velocity.y))
+        state.verticalSpeed = velocity.z
+        if state.speed > 1 {
+            state.yaw = atan2(velocity.y, velocity.x)
         }
     }
 
