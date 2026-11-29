@@ -166,8 +166,12 @@ nonisolated public enum DynamicBodySolver: Sendable {
                 resolve(contacts: contacts, bodies: &bodies)
             }
         }
-        for index in bodies.indices {
-            updateSleep(&bodies[index])
+        if isRagdoll {
+            updateIslandSleep(&bodies, dt: dt)
+        } else {
+            for index in bodies.indices {
+                updateSleep(&bodies[index])
+            }
         }
         stats.sleepingBodyCount = bodies.count(where: \.isSleeping)
         stats.activeBodyCount = bodies.count - stats.sleepingBodyCount
@@ -272,9 +276,7 @@ nonisolated public enum DynamicBodySolver: Sendable {
     /// and unsaved.
     private static func updateSleep(_ body: inout DynamicBody) {
         guard !body.isSleeping else { return }
-        let atRest = simd_length(body.linearVelocity) <= sleepLinearSpeed
-            && simd_length(body.angularVelocity) <= sleepAngularSpeed(of: body)
-        guard atRest else {
+        guard isQuiet(body) else {
             body.restingSteps = max(0, body.restingSteps - 1)
             return
         }
@@ -283,6 +285,63 @@ nonisolated public enum DynamicBodySolver: Sendable {
         body.isSleeping = true
         body.linearVelocity = .zero
         body.angularVelocity = .zero
+    }
+
+    private static func isQuiet(_ body: DynamicBody) -> Bool {
+        simd_length(body.linearVelocity) <= sleepLinearSpeed
+            && simd_length(body.angularVelocity) <= sleepAngularSpeed(of: body)
+    }
+
+    /// The bones of one ragdoll sleep and wake together, as one island of joined bodies: a
+    /// lone sleeping bone is a fixed anchor its neighbours pull against. All bones share one
+    /// quiet window, because joints and floor keep each bone's speed high while the pose
+    /// stays put, and per-bone windows that restart at different steps never end together.
+    private static func updateIslandSleep(_ bodies: inout [DynamicBody], dt: Float) {
+        if bodies.contains(where: { !$0.isSleeping }) {
+            for index in bodies.indices where bodies[index].isSleeping {
+                bodies[index].wake()
+            }
+        }
+        guard bodies.contains(where: { !$0.isSleeping }) else { return }
+        let window = dt * Float(sleepStepCount)
+        let quiet = bodies.allSatisfy { body in
+            body.restAnchor.map { $0.isNear(body, within: window) } ?? false
+        }
+        for index in bodies.indices {
+            if quiet {
+                bodies[index].restingSteps += 1
+            } else {
+                bodies[index].restAnchor = BodyPose(bodies[index])
+                bodies[index].restingSteps = 0
+            }
+        }
+        guard bodies.allSatisfy({ $0.restingSteps >= sleepStepCount }) else { return }
+        for index in bodies.indices {
+            bodies[index].isSleeping = true
+            bodies[index].linearVelocity = .zero
+            bodies[index].angularVelocity = .zero
+        }
+    }
+}
+
+/// A body's pose at one moment.
+nonisolated struct BodyPose: Equatable {
+    let position: SIMD3<Float>
+    let orientation: simd_quatf
+
+    init(_ body: DynamicBody) {
+        position = body.position
+        orientation = body.orientation
+    }
+
+    /// Whether `body` moved and turned less since this pose than the sleep speeds allow
+    /// over `seconds`.
+    func isNear(_ body: DynamicBody, within seconds: Float) -> Bool {
+        let distance = simd_length(body.position - position)
+        let turn = (body.orientation * orientation.inverse).normalized
+        let angle = 2 * acos(min(1, abs(turn.real)))
+        return distance <= DynamicBodySolver.sleepLinearSpeed * seconds
+            && angle <= DynamicBodySolver.sleepAngularSpeed(of: body) * seconds
     }
 }
 
