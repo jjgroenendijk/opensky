@@ -34,6 +34,9 @@ extension PapyrusWorldStateBridge.QuestScripts {
         let resolved = try resolveQuest(key)
         let wasRunning = try resolved.runtime.state(of: resolved.quest.formID).isRunning
         let state = try resolved.runtime.startQuest(resolved.quest.formID)
+        if !wasRunning {
+            bridge.world?.questRuns.retireStoppedNow(key)
+        }
         attachQuestScripts(resolved.quest, key: key)
         guard !wasRunning else { return state.isRunning }
         if let startUp = resolved.quest.stages.first(where: { $0.flags.contains(.startUpStage) }) {
@@ -43,8 +46,9 @@ extension PapyrusWorldStateBridge.QuestScripts {
         return try resolved.runtime.state(of: resolved.quest.formID).isRunning
     }
 
-    /// Stops the quest and retires its scripts. Reached stages and the completed flag
-    /// stay; instances go, so a later `Start` runs `OnInit` again.
+    /// Stops the quest. Its scripts retire after the running call, so a fragment that
+    /// stops its own quest still reads its properties. Reached stages and the completed
+    /// flag stay; a later `Start` runs `OnInit` on new instances.
     public func stopQuest(for key: ReferenceKey) throws {
         let resolved = try resolveQuest(key)
         let before = try resolved.runtime.state(of: resolved.quest.formID)
@@ -56,7 +60,7 @@ extension PapyrusWorldStateBridge.QuestScripts {
             }
         }
         try resolved.runtime.stopQuest(resolved.quest.formID)
-        bridge.world?.questRuns.detachQuest(key: key)
+        bridge.world?.questRuns.retireAfterStop(key)
         // The table went with the stop, so the binding seam must not keep
         // handing the old fills to the next attach.
         bridge.world?.aliasResolution = resolved.runtime.aliasResolution()
@@ -69,6 +73,14 @@ extension PapyrusWorldStateBridge.QuestScripts {
 
     public func queryStat(_ name: String) -> Int32 {
         bridge.worldState.miscStats.value(name)
+    }
+
+    public func updateInstanceGlobal(
+        _ global: ReferenceKey, for key: ReferenceKey
+    ) throws -> Bool {
+        let resolved = try resolveQuest(key)
+        guard let word = bridge.conditionTwins.loadOrderWord(of: global) else { return false }
+        return try resolved.runtime.updateInstanceGlobal(FormID(word), on: resolved.quest.formID)
     }
 
     public func completeQuest(for key: ReferenceKey) throws {

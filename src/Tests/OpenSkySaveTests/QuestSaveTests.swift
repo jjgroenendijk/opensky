@@ -28,7 +28,7 @@ struct QuestSaveTests {
             ],
             isFailed: true,
             journalLog: QuestJournalLog(stage: 20, items: [0, 2])
-        )
+        ).copyingGlobals([FormID(0x0001_2345): 3.5, FormID(0x0200_0801): -1])
     }
 
     /// A snapshot with three shapes: a quest whose only delta is its state, a
@@ -250,6 +250,7 @@ struct QuestSaveTests {
         payload.writeUInt32(1)
         payload.writeUInt16(7)
         payload.writeUInt8(0xFF)
+        payload.writeUInt32(0)
         let entries = try OpenSkySaveQuestDecoder.decodeQuestStates(payload.data)
         let state = try #require(entries.first?.state)
         #expect(state.isRunning)

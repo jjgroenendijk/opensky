@@ -142,7 +142,8 @@ nonisolated public enum QuestAliasFiller: Sendable {
             creations.append(QuestAliasCreation(
                 aliasID: alias.id,
                 base: translated,
-                anchor: anchor
+                anchor: anchor,
+                startsDisabled: alias.flags.contains(.createdDisabled)
             ))
         }
 

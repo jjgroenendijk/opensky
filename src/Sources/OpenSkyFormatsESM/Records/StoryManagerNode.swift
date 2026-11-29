@@ -30,10 +30,18 @@ nonisolated public struct StoryManagerNode: Equatable, Sendable {
     /// One SMQN quest entry: NNAM, then optional FNAM and RNAM.
     public struct QuestEntry: Equatable, Sendable {
         public let quest: FormID
-        /// FNAM: the reset timer runs for a full day.
+        /// FNAM bit 0x1: the quest waits a full day before this node starts it again.
         var resetsAfterFullDay: Bool?
-        /// RNAM, in game hours.
+        /// RNAM, in game hours. It replaces the full day.
         public var hoursUntilReset: Float?
+
+        static let fullDayHours: Float = 24
+
+        /// Game hours before the node may start the quest again; 0 is no wait
+        /// (docs/engine/story-manager.md#the-walk).
+        public var resetHours: Float {
+            hoursUntilReset ?? (resetsAfterFullDay == true ? Self.fullDayHours : 0)
+        }
     }
 
     public static let recordTypes: Set<FourCC> = ["SMBN", "SMQN", "SMEN"]
@@ -92,7 +100,7 @@ nonisolated public struct StoryManagerNode: Equatable, Sendable {
                 }
             case "FNAM" where !entries.isEmpty:
                 entries[entries.count - 1].resetsAfterFullDay =
-                    fields.read(at: index) { try $0.readUInt32() != 0 }
+                    fields.read(at: index) { try $0.readUInt32() & 1 != 0 }
             case "RNAM" where !entries.isEmpty:
                 entries[entries.count - 1].hoursUntilReset =
                     fields.read(at: index) { try $0.readFloat32() }

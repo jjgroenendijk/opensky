@@ -76,6 +76,9 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     public private(set) var objectives: [QuestObjectiveState]
     /// Where a start a script asked for stands. See `QuestStartState.swift`.
     public internal(set) var start = QuestStartState()
+    /// The quest's own copy of each text global (`QTGL`), taken when it starts
+    /// (docs/engine/journal.md#text-replacement).
+    public private(set) var instanceGlobals: [FormID: Float] = [:]
 
     /// A quest nothing has started: the baseline of every quest whose DNAM does
     /// not say start-game-enabled.
@@ -154,6 +157,20 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     public func starting() -> Self {
         var result = self
         result.isRunning = true
+        return result
+    }
+
+    /// This state with `values` as the quest's own copies of its text globals.
+    public func copyingGlobals(_ values: [FormID: Float]) -> Self {
+        var result = self
+        result.instanceGlobals = values
+        return result
+    }
+
+    /// This state with one copy set to `value`.
+    public func settingInstanceGlobal(_ global: FormID, to value: Float) -> Self {
+        var result = self
+        result.instanceGlobals[global] = value
         return result
     }
 

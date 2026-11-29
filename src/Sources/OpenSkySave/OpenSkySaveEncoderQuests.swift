@@ -71,6 +71,12 @@ nonisolated enum OpenSkySaveQuestsWriter {
         if state.start.hasRequest {
             writeStartRequest(state.start, into: &writer)
         }
+        let copies = state.instanceGlobals.sorted { $0.key.rawValue < $1.key.rawValue }
+        writer.writeUInt32(UInt32(clamping: copies.count))
+        for (global, value) in copies {
+            writer.writeUInt32(global.rawValue)
+            writer.writeFloat32(value)
+        }
     }
 
     private static func writeStartRequest(

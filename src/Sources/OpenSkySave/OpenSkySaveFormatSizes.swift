@@ -59,14 +59,16 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumCallFrameSize = 20
     /// Smallest number of bytes a single `QSTS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4), the running/completed flag byte (1), a
-    /// zero stage count (4) and a zero objective count (4).
-    static let minimumQuestEntrySize = 16
+    /// zero stage count (4), a zero objective count (4), and a zero global copy count (4).
+    static let minimumQuestEntrySize = 20
     /// Bytes one `QSTS` reached stage occupies: a single `UInt16` index. Fixed
     /// width, so this is the exact size rather than a lower bound.
     static let questStageSize = 2
     /// Bytes one `QSTS` objective occupies: a `UInt16` index plus its flag
     /// byte. Fixed width, like the stage entry.
     static let questObjectiveSize = 3
+    /// Bytes one `QSTS` global copy occupies: a FormID and a float.
+    static let questGlobalCopySize = 8
     /// Smallest number of bytes a single `QALS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4) naming the quest, and a zero fill count
     /// (4).

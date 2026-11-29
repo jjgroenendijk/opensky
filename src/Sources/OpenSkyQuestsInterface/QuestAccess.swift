@@ -147,6 +147,10 @@ public protocol QuestAccess {
     /// Ends the start: scripts see a running quest from here.
     @discardableResult
     func finishStart(_ id: FormID) throws -> QuestRuntimeState
+
+    /// Refreshes the quest's own copy of a text global. True when it had a copy.
+    func textGlobalValue(_ global: FormID, on id: FormID) -> Float?
+    func updateInstanceGlobal(_ global: FormID, on id: FormID) throws -> Bool
 }
 
 /// One quest whose start a script asked for and that does not run for scripts yet.

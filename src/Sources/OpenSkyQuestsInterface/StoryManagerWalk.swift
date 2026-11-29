@@ -35,6 +35,9 @@ nonisolated public enum StoryQuestRejection: Equatable, Sendable {
     case alreadyRunning
     /// Hours until reset have not passed since this quest node last started it.
     case resetPending
+    /// A Run Once quest, or a quest of a "do all before repeating" node, that the
+    /// story manager started before.
+    case startedBefore
     /// The quest's own story-manager conditions failed.
     case conditionsFailed
     /// The start was refused, for example a required alias stayed empty.

@@ -203,7 +203,7 @@ nonisolated public final class QuestStore: Sendable {
     }
 
     /// Quests that start from the actor dialogue event (`ENAM` "ADIA"). Their scenes are
-    /// conversation scenes: docs/engine/scenes.md#conversation-scenes.
+    /// conversation scenes: docs/engine/conversation-scenes.md.
     public var conversationQuests: Set<FormID> {
         Set(questsByFormID.lazy.filter { $0.value.event == "ADIA" }.map { FormID($0.key) })
     }

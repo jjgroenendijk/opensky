@@ -51,7 +51,10 @@ extension QuestRuntime {
 
     @discardableResult
     public func beginStartUp(_ id: FormID) throws -> QuestRuntimeState {
-        try change(id) { $0.startingUp() }
+        let quest = quests.quest(id)
+        return try change(id) { state in
+            quest.map { takingGlobalCopies(state.startingUp(), $0) } ?? state.startingUp()
+        }
     }
 
     @discardableResult

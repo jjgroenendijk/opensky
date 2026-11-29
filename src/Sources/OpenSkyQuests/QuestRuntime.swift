@@ -6,6 +6,7 @@
 
 import Foundation
 public import OpenSkyConditions
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyQuestsInterface
@@ -27,6 +28,8 @@ public struct QuestRuntime: QuestAccess {
     /// Gives and takes the factions, spells, and items of the aliases a reference
     /// enters and leaves. Nil gives nothing.
     public var aliasDataChanged: (@MainActor ([QuestAliasDataChange]) -> Void)?
+    /// The current value of a global. Nil gives a starting quest no copies.
+    public var globalValue: (@MainActor (FormID) -> Float?)?
 
     public init(store: WorldStateStore, quests: QuestStore, locations: LocationStore? = nil) {
         self.store = store
@@ -125,7 +128,8 @@ public struct QuestRuntime: QuestAccess {
     public func startQuest(_ id: FormID, event: StoryEventData?) throws -> QuestRuntimeState {
         let resolved = try resolve(id)
         try fillAliases(of: resolved.quest, key: resolved.key, event: event)
-        return try apply(to: id) { $0.starting() }
+        let quest = resolved.quest
+        return try apply(to: id) { $0.isRunning ? $0 : takingGlobalCopies($0.starting(), quest) }
     }
 
     /// Starts the quest and sets its start-up stage, as the game does on a real
@@ -187,16 +191,20 @@ public struct QuestRuntime: QuestAccess {
         var state = before
         if !state.isRunning {
             try fillAliases(of: resolved.quest, key: resolved.key)
-            state = state.starting()
+            state = takingGlobalCopies(state.starting(), resolved.quest)
         }
         state = state.reachingStage(index)
-        if !before.isStageDone(index) || resolved.quest.allowsRepeatedStages {
+        let applies = !before.isStageDone(index) || resolved.quest.allowsRepeatedStages
+        if applies {
             state = state.applying(items ?? stage.defaultItems, of: stage)
         }
         if flags.contains(.shutDownStage) {
             state = state.stopping()
         }
         store.set(state, for: resolved.key)
+        if applies {
+            queueNextQuests(of: stage, items: items ?? stage.defaultItems, in: resolved.quest)
+        }
         if state.isCompleted, !before.isCompleted {
             countCompletion(of: resolved.quest)
         }
@@ -283,6 +291,21 @@ public struct QuestRuntime: QuestAccess {
     }
 
     // MARK: - Private
+
+    /// `UpdateCurrentInstanceGlobal`: refreshes the quest's copy and returns true. A
+    /// global on the text list with no copy yet gets one, and the result is false. A
+    /// global that is not on the list changes nothing.
+    public func updateInstanceGlobal(_ global: FormID, on id: FormID) throws -> Bool {
+        let resolved = try resolve(id)
+        let current = state(of: resolved)
+        guard
+            textGlobals(of: resolved.quest).contains(global),
+            let value = globalValue?(global)
+        else { return false }
+        let hadCopy = current.instanceGlobals[global] != nil
+        store.set(current.settingInstanceGlobal(global, to: value), for: resolved.key)
+        return hadCopy
+    }
 
     /// One quest resolved to everything a mutation needs: the record it
     /// validates against and the key its state is filed under.

@@ -154,6 +154,10 @@ nonisolated public struct GlobalResolution: Sendable {
         return value(for: id)
     }
 
+    public func formID(editorID: String) -> FormID? {
+        defaults.formID(editorID: editorID)
+    }
+
     /// The value as a `Float`, whatever the declared type.
     public func floatValue(for id: FormID) -> Float? {
         value(for: id)?.value
