@@ -20,13 +20,16 @@ FormIDs, the position, a name (base `FULL`, then `EDID`, then the FormID), and a
 | Base | Action |
 | --- | --- |
 | `DOOR` | Open |
-| `CONT` | Search |
+| `CONT` | Search. The use key opens the container menu on it |
 | `ACTI` | Activate. `RNAM` replaces the word |
 | `TREE` | Harvest |
 | `FLOR` | Harvest. `RNAM` replaces the word |
 | `TACT` | Talk |
 | `FURN` | Activate. A bench with `WBDT` also opens a [crafting](crafting.md) session |
 | `MISC`, `WEAP`, `AMMO`, `ALCH`, `INGR`, `BOOK`, `KEYM`, `SLGM`, `APPA` | Take |
+
+An actor is picked by its capsule, not from this table: a living one is Talk, a dead one Search,
+which opens the container menu on its inventory ([ragdoll](ragdoll.md#looting-a-corpse)).
 
 `FULL` and `RNAM` are lstrings, so a localized plugin reads them from its string table. The
 action words are English for now. Localized words from game settings come later.

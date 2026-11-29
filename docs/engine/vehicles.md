@@ -306,8 +306,9 @@ C exit state also sends `ZeroOutCameraPitch`, which levels the camera.
 The exit clips themselves keep the root still: only the body moves. The travel in the table above
 is in the project's motion table ([animation data](../formats/animation-data.md)). So from
 `ExitCartBegin` OpenSky holds the rider at the seat pose it had then, and moves its root by the
-motion table's offset and turn at the clip's current time, in that pose's frame, on the ground
-under it. The cart is stopped by then, so the start pose does not move. Worked example: seat A
+motion table's offset and turn at the clip's current time, in that pose's frame, with its
+height. No ground test runs during the clip. The cart is stopped by then, so the start pose does
+not move. Worked example: seat A
 starts at the cart's root facing the cart's way, and ends 380 units behind it and 16 to its left,
 turned about 170 degrees, at the back of the cart.
 
@@ -318,10 +319,11 @@ behaviour files. The idle ends at the first such trigger, and `ExitCartEnd` goes
 seat B that is 9.0 s into the 11.0 s clip.
 
 `ExitCartEnd` clears the link and the sitting state and does not place the rider anywhere: it
-stays where the travel left it. An exit idle with no motion-table travel is OpenSky's fallback
-case. Then the rider stands where the clip left its `NPC COM [COM ]` bone, read on the last frame
-before the event, at the ground height there, and turns the way that bone faces, compared with
-the bind pose, where the body faces +Y.
+stays where the travel left it, and from then on normal movement lets it fall onto the ground
+below. OpenSky puts it on the floor under that point at once. An exit idle with no motion-table
+travel is OpenSky's fallback case. Then the rider stands where the clip left its `NPC COM [COM ]`
+bone, read on the last frame before the event, at the ground height there, and turns the way that
+bone faces, compared with the bind pose, where the body faces +Y.
 
 The player stands at that point too. Its body bone comes from the exit idle's clip, because the
 player's body has no clip playback of its own. The player's view keeps its heading.
@@ -336,5 +338,6 @@ before it got on no longer counts as where it is.
 ## Where OpenSky differs
 
 - The cart is not a set of joined physics bodies: it follows the horse on the tow line above.
+  A frame with no time runs no tow dynamics, so a paused game keeps the cart where it stands.
 - A cart searches the ground under its wheels only while it moves. Once the cart and its hitch
   stand still for half a second, it keeps its pose and searches nothing until the hitch moves.
