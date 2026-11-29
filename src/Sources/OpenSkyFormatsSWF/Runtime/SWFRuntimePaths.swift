@@ -196,15 +196,11 @@ extension SWFMovieRuntime {
                 return node.parent.map { .object($0.object) }
             case "text", "htmlText":
                 return owner.textMember(of: node, html: name == "htmlText")
-            case "scroll", "maxscroll", "bottomScroll", "numLines":
+            case "scroll", "maxscroll", "bottomScroll", "numLines", "length":
                 return owner.scrollMember(name, of: node)
-            case "selectable":
+            case "selectable", "border":
                 if case let .editText(id) = node.content, let field = owner.editText(id) {
-                    return .boolean(!field.flags.noSelect)
-                }
-            case "border":
-                if case let .editText(id) = node.content, let field = owner.editText(id) {
-                    return .boolean(field.flags.border)
+                    return .boolean(name == "border" ? field.flags.border : !field.flags.noSelect)
                 }
             default:
                 break

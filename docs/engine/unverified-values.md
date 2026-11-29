@@ -125,6 +125,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
+| 3D book lights | Falloff exponent 1, and no ambient or sun light in the book scene beside the two book lights | [books](books.md#placement-and-lights) |
 | Equip icon of a two-handed weapon | `ES_RIGHT_EQUIPPED`, the right-hand icon | [inventory menu](inventory-menu.md#list-data) |
 | Quest items in jail | They stay on the player in every stay; a real jail hides them from the inventory menu | [jail](jail.md#the-two-parameters-in-the-game) |
 | Lockpick widening per broken pick | Counts the picks broken on the open lock only | [locks](locks.md) |
@@ -196,6 +197,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
+| Text line spacing | Ascent plus descent plus the field's `Leading`; the font's `FontLeading` is left out | [AS2 display runtime](as2-display-runtime.md#text) |
 | A one-entry ARMA skin swap list | Swaps nothing; the `NAM0`/`NAM1` set stays | [armour](../formats/armor.md#skin-texture) |
 | Far particle systems | Stepped in the update bands, waiting at most 1/15 s | [update bands](update-bands.md#systems-that-use-the-bands) |
 | Grass near lists | The draw distance plus 1,024 units, built again after the camera moves 512 to 1,024 units | [update bands](update-bands.md#grass) |

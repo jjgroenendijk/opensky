@@ -191,6 +191,7 @@ extension Renderer {
         live.insertIdentifiers(of: effects.particleAllocations)
         live.insertIdentifiers(of: effects.loadingCover?.residencyAllocations ?? [])
         live.formUnion(effects.menuScene.resident.keys)
+        live.insertIdentifiers(of: effects.bookModel.allocations)
         live.insert(ObjectIdentifier(frameUniformBuffer))
         live.insert(ObjectIdentifier(drawUniformBuffer))
         live.insert(ObjectIdentifier(pointLightBuffer))

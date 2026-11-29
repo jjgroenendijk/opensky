@@ -359,6 +359,10 @@ nonisolated extension AgentCommandCatalog {
             options: [flag("limited", "Open it as Game.ShowLimitedRaceMenu.")]
         ),
         command(
+            "debug.book", "Open the book menu on a book or note, as reading it does.",
+            positionals: [required("id", "The book's editor ID.")]
+        ),
+        command(
             "debug.skillsmenu", "Open the skills menu as the Quick Stats key does.",
             options: [
                 toggle("sky", "Turn the perk sky on or off."),

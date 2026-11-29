@@ -71,6 +71,16 @@ extension AgentMenuReadoutAdapter {
         return ["open": true, "limited": .bool(game.raceMenu.snapshot.isLimited)]
     }
 
+    func openBook(_ item: FormID, editorID: String) throws(AgentFailure) -> AgentJSON {
+        guard game.menuScreens.book.isBook(item) else {
+            throw AgentFailure(.notFound, "no book '\(editorID)'")
+        }
+        guard game.menuScreens.book.open(item: item) else {
+            throw AgentFailure(.notReady, "the book menu is already open")
+        }
+        return ["open": true, "item": .string(editorID)]
+    }
+
     func openSkillsMenu(sky: Bool?, levels: Int) throws(AgentFailure) -> AgentJSON {
         let menu = game.skillsMenu
         if let sky {
@@ -260,6 +270,16 @@ struct AgentMenuState {
                 "movieLoaded": .bool(crafting.movieState.isLoaded),
                 "movieError": .init(crafting.movieState.error),
                 "skill": .init(crafting.skillBar)
+            ]
+        }
+        if let book = game.menuScreens.book.bookModelReadout {
+            result["bookModel"] = [
+                "model": .string(book.modelPath), "phase": .string(book.phase.rawValue),
+                "note": .bool(book.isNote), "flipping": .bool(book.isFlipping),
+                "lastPageDrawn": book.lastPageDrawn.map { .init($0) } ?? .null,
+                "posedBones": .init(book.posedBones),
+                "graphState": .init(book.graphState),
+                "failure": .init(book.failure)
             ]
         }
         if game.menuMode.topMenu == .dialogueMenu {

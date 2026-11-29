@@ -129,20 +129,21 @@ extension Renderer {
         if !swf.hudHidden, let hud = swf.hud?.movie {
             encodeSWFMovie((hud, swf.opacity), viewport: viewport, state: &state, stats: &stats)
         }
-        for movie in [swf.movie, swf.overlay?.movie].compactMap(\.self) {
+        let menu = drawsMenuMovieToBookPages ? nil : swf.movie
+        for movie in [menu, swf.overlay?.movie].compactMap(\.self) {
             encodeSWFMovie((movie, 1), viewport: viewport, state: &state, stats: &stats)
         }
     }
 
-    private func encodeSWFMovie(
+    func encodeSWFMovie(
         _ layer: (movie: SWFMovieResources, opacity: Float), viewport: SIMD2<Float>,
-        state: inout ScenePassState, stats: inout SWFDrawStats
+        contentScale: Float? = nil, state: inout ScenePassState, stats: inout SWFDrawStats
     ) {
         let movie = layer.movie
         var frame = SWFFrameBuilder(
             movie: movie,
             viewport: viewport,
-            contentScale: swf.scale,
+            contentScale: contentScale ?? swf.scale,
             glyphAtlas: uiResources.glyphAtlas
         )
         frame.opacity = layer.opacity

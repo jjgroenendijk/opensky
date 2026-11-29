@@ -10,6 +10,7 @@ extension Renderer: MTKViewDelegate {
     public func mtkView(_: MTKView, drawableSizeWillChange size: CGSize) {
         guard size.height > 0 else { return }
         drawableAspectRatio = Float(size.width) / Float(size.height)
+        effects.bookModel.screenHeight = Int(size.height)
         rebuildProjection()
     }
 
@@ -56,9 +57,7 @@ extension Renderer: MTKViewDelegate {
             slot: slot, frame: frameIndex, completedFrame: Int(endFrameEvent.signaledValue),
             commandBuffer: commandBuffer
         )
-        refreshFrameDrawGroups()
-        encodeTextureStreaming(target: passDescriptor)
-        encodeRayTracedShadows()
+        encodeFrameSetup(target: passDescriptor, slot: slot)
         passTimer?.mark(.setup, commandBuffer: commandBuffer)
         let interpolated = interpolatedDrawable(layer: metalLayer, matching: passDescriptor)
 
@@ -125,5 +124,15 @@ extension Renderer: MTKViewDelegate {
         }
         commandQueue.signalEvent(endFrameEvent, value: UInt64(frameIndex))
         frameIndex += 1
+    }
+}
+
+extension Renderer {
+    /// The work every frame encodes before the shadow and scene passes, live and offscreen.
+    func encodeFrameSetup(target: MTL4RenderPassDescriptor, slot: Int) {
+        refreshFrameDrawGroups()
+        encodeTextureStreaming(target: target)
+        encodeRayTracedShadows()
+        encodeBookPage(slot: slot)
     }
 }

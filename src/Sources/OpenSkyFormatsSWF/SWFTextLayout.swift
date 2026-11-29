@@ -186,16 +186,10 @@ nonisolated public enum SWFTextLayout: Sendable {
         _ content: String, text: SWFEditText, shaper: inout LineShaper
     ) -> [ShapedLine] {
         let availableWidth = text.availableWidth
-        let paragraphs = content
-            .replacingOccurrences(of: "\r\n", with: "\n")
-            .replacingOccurrences(of: "\r", with: "\n")
-            .split(separator: "\n", omittingEmptySubsequences: false)
         var lines: [ShapedLine] = []
-        var paragraphStart = 0
-        for (index, paragraph) in paragraphs.enumerated() {
-            var shaped = shaper.shape(String(paragraph), start: paragraphStart)
+        for (index, paragraph) in paragraphs(in: content).enumerated() {
+            var shaped = shaper.shape(paragraph.text, start: paragraph.start)
             shaped.paragraph = index
-            paragraphStart += paragraph.utf16.count + 1
             if text.flags.wordWrap, availableWidth > 0 {
                 lines.append(contentsOf: shaper.wrap(shaped, width: availableWidth))
             } else {
@@ -205,8 +199,29 @@ nonisolated public enum SWFTextLayout: Sendable {
         return lines
     }
 
+    /// Each paragraph with its start in UTF-16 units. Every CR and every LF ends one, so a
+    /// CR LF pair leaves an empty line between, as GFx lays out HTML text.
+    static func paragraphs(in content: String) -> [(text: String, start: Int)] {
+        let units = Array(content.utf16)
+        var result: [(text: String, start: Int)] = []
+        var start = 0
+        var index = 0
+        while index < units.count {
+            let unit = units[index]
+            guard unit == 0x0A || unit == 0x0D else {
+                index += 1
+                continue
+            }
+            result.append((String(decoding: units[start ..< index], as: UTF16.self), start))
+            index += 1
+            start = index
+        }
+        result.append((String(decoding: units[start...], as: UTF16.self), start))
+        return result
+    }
+
     private static func lineAdvance(_ text: SWFEditText, _ metrics: FontScaledMetrics) -> Float {
-        metrics.ascent + metrics.descent + metrics.leading + Float(text.layout?.leading ?? 0)
+        metrics.ascent + metrics.descent + Float(text.layout?.leading ?? 0)
     }
 
     /// Whole lines whose descent stays inside the bounds, at least one. The scroll
@@ -251,7 +266,7 @@ nonisolated public enum SWFTextLayout: Sendable {
 
     /// Positions shaped lines inside the field bounds: first baseline sits one
     /// ascent below the top, subsequent lines advance by
-    /// ascent + descent + font leading + field leading. Glyphs group by their style span,
+    /// ascent + descent + field leading. Glyphs group by their style span,
     /// in the order each span first draws.
     private static func place(
         lines: [ShapedLine],
@@ -303,7 +318,6 @@ nonisolated private struct FontScaledMetrics {
     let scale: Float
     let ascent: Float
     let descent: Float
-    let leading: Float
 
     init(font: SWFFontDefinition, emTwips: Float) {
         self.font = font
@@ -312,11 +326,9 @@ nonisolated private struct FontScaledMetrics {
         if let layout = font.layout {
             ascent = Float(layout.ascent) * scale
             descent = Float(layout.descent) * scale
-            leading = Float(layout.leading) * scale
         } else {
             ascent = emTwips * Self.fallbackAscentRatio
             descent = emTwips * Self.fallbackDescentRatio
-            leading = 0
         }
     }
 

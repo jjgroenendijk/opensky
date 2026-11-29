@@ -57,6 +57,9 @@ nonisolated extension SWFMovieRuntime {
 
     func scrollMember(_ name: String, of node: SWFDisplayObject) -> AS2Value? {
         guard textField(of: node) != nil else { return nil }
+        if name == "length" {
+            return textLength(of: node).map { .integer($0) }
+        }
         let scroll = textScroll(of: node)
         switch name {
         case "scroll":

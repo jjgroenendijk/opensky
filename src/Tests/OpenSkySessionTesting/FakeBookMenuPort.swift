@@ -10,6 +10,7 @@ nonisolated public final class FakeBookMenuPort: BookMenuPort {
     public var isBookResult = false
     public var openCalls: [(item: FormID, takeOffer: BookTakeOffer?)] = []
     public var openResult = false
+    public var bookModelReadout: BookModelReadout?
 
     public init() {}
 }

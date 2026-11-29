@@ -26,8 +26,16 @@ struct SWFHTMLStylesTests {
         let content = SWFHTMLText
             .parseStyled("<p align='center'>A<br>B</p><P ALIGN=\"right\">C</P>")
         #expect(content.text == "A\rB\rC")
-        #expect(content.styles.alignments == [0: 2, 2: 1])
+        #expect(content.styles.alignments == [0: 2, 1: 2, 2: 1])
         #expect(SWFHTMLText.parseStyled("<p>A</p><br>").text == "A\r\r")
+    }
+
+    /// A line end inside one `<p align>` starts a paragraph with that alignment. CR and LF
+    /// are each one break, also as a pair.
+    @Test func aLiteralLineEndStartsAParagraphWithTheOpenAlignment() {
+        let content = SWFHTMLText.parseStyled("<p align='center'>\nA\r\nB</p>\nC")
+        #expect(content.text == "\nA\r\nB\r\nC")
+        #expect(content.styles.alignments == [0: 2, 1: 2, 2: 2, 3: 2])
     }
 
     @Test func entitiesDecodeAndAnUnknownOneStays() {

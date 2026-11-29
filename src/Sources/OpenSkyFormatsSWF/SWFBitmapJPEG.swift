@@ -48,6 +48,18 @@ nonisolated extension SWFBitmapDecoder {
         )
     }
 
+    /// A whole PNG, JPEG, or GIF file, such as a picture the engine hands a movie by an
+    /// `img://` URL.
+    public static func decodeImageFile(_ data: Data, characterId: UInt16 = 0) throws -> SWFBitmap {
+        let format = detectImageFormat(data)
+        let decoded = try renderRGBA(data)
+        return SWFBitmap(
+            characterId: characterId, width: decoded.width, height: decoded.height,
+            pixels: Data(decoded.pixels), premultipliedAlpha: format != .jpeg,
+            sourceFormat: format, jpegDeblockParam: nil
+        )
+    }
+
     /// Concatenates the JPEGTables stream and a DefineBits scan into one
     /// decodable JPEG: tables lose their trailing EOI, the scan loses its
     /// leading SOI. Empty or absent tables leave the scan untouched.

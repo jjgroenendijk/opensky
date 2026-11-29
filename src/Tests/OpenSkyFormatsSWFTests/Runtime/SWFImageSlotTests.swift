@@ -1,7 +1,10 @@
 // Engine pictures in a movie: an image slot adds a bitmap and a shape that draws
-// it, and `MovieClipLoader.loadClip("img://...")` shows that shape.
+// it, `MovieClipLoader.loadClip("img://...")` shows that shape, and a picture file
+// exported under its `img://` name draws in an `<img>` tag.
 
+import CoreGraphics
 import Foundation
+import ImageIO
 @testable import OpenSkyFormatsSWF
 import OpenSkyFormatsTesting
 import OpenSkyTagsTesting
@@ -29,6 +32,45 @@ struct SWFImageSlotTests {
         #expect(SWFShapeTessellator.tessellate(shape).runs.count == 1)
         let again = scene.addingImageSlot("Shot", width: 8, height: 8)
         #expect(again.movie.imageSlots["Shot"] == slot)
+    }
+
+    /// A 3 by 2 opaque red PNG, written with ImageIO.
+    private static func png() throws -> Data {
+        var pixels = [UInt8](repeating: 0, count: 3 * 2 * 4)
+        for index in stride(from: 0, to: pixels.count, by: 4) {
+            pixels[index] = 255
+            pixels[index + 3] = 255
+        }
+        let provider = try #require(CGDataProvider(data: Data(pixels) as CFData))
+        let made = unsafe CGImage(
+            width: 3, height: 2, bitsPerComponent: 8, bitsPerPixel: 32, bytesPerRow: 12,
+            space: CGColorSpaceCreateDeviceRGB(),
+            bitmapInfo: CGBitmapInfo(rawValue: CGImageAlphaInfo.premultipliedLast.rawValue),
+            provider: provider, decode: nil, shouldInterpolate: false, intent: .defaultIntent
+        )
+        let image = try #require(made)
+        let data = NSMutableData()
+        let destination = try #require(
+            CGImageDestinationCreateWithData(data, "public.png" as CFString, 1, nil)
+        )
+        CGImageDestinationAddImage(destination, image, nil)
+        #expect(CGImageDestinationFinalize(destination))
+        return data as Data
+    }
+
+    @Test func aPictureFileIsExportedUnderItsName() throws {
+        let bitmap = try SWFBitmapDecoder.decodeImageFile(Self.png())
+        #expect(bitmap.width == 3 && bitmap.height == 2)
+        #expect(bitmap.pixels.prefix(4) == Data([255, 0, 0, 255]))
+        let scene = try Self.scene().addingPicture("img://a.png", bitmap: bitmap)
+        let id = try #require(scene.movie.exportedNames["img://a.png"])
+        guard case let .bitmap(added)? = scene.movie.characters[id] else {
+            Issue.record("the picture is missing")
+            return
+        }
+        #expect(added.characterId == id && added.width == 3)
+        let again = scene.addingPicture("img://a.png", bitmap: bitmap)
+        #expect(again.movie.characters.count == scene.movie.characters.count)
     }
 
     @Test func loadClipShowsThePictureAndReportsInit() throws {

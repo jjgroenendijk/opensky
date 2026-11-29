@@ -162,6 +162,12 @@ Each carriage return (CR) and each line feed (LF) in `htmlText` ends a line and 
 character. GFx never joins them, so a CR LF pair gives two breaks with an empty line between
 them. A line break inside `<p align>` starts a line with that alignment.
 
+In OpenSky, one line's top is the font's ascent plus its descent plus the field's `Leading`
+below the line above it. The font's own `FontLeading` is left out. No source gives this rule
+([unverified values](unverified-values.md#rendering)). Example: with the font's leading added,
+the title page of a vanilla book is taller than the book's 475-pixel page and runs onto a
+second, empty page.
+
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:
 
 - `getLineOffset(line)` gives the index of the line's first character, or -1 for a negative line
@@ -176,12 +182,6 @@ Three GFx text methods read the field's layout, in pixels from the field's top-l
 The journal uses the first two to start its objective list below the last line of a quest
 description, and the third to place each bottom bar button after its label. `numLines` counts
 every laid-out line of any field. A `Rectangle` reads `left`, `top`, `right`, and `bottom`.
-
-`createTextField` makes a field with the given name, depth, position, and size, and the runtime
-keeps its definition under a character id counted down from 65535. As in the game, the field asks
-for `Times New Roman` at 12 points in black, which draws only when a font library maps that name
-([finding a font](../formats/swf-text.md#finding-a-font-in-the-game)). The one vanilla use, the
-journal's `LevelText`, is hidden.
 
 Two more methods and a property let a movie cut text:
 
@@ -199,6 +199,12 @@ Two more methods and a property let a movie cut text:
 The book movie cuts each page out of the whole text this way. Example: for a page from line 10
 to line 20, it removes the text before the first character of line 10, then the text from the
 first character of line 20 on ([books](books.md#the-pages)).
+
+`createTextField` makes a field with the given name, depth, position, and size, and the runtime
+keeps its definition under a character id counted down from 65535. As in the game, the field asks
+for `Times New Roman` at 12 points in black, which draws only when a font library maps that name
+([finding a font](../formats/swf-text.md#finding-a-font-in-the-game)). The one vanilla use, the
+journal's `LevelText`, is hidden.
 
 `setTextFormat(format)` and `setNewTextFormat(format)` set the `font`, `size`, and `color` a
 `TextFormat` gives, and keep what it leaves out. A field draws in one format, so both apply to the

@@ -24,6 +24,8 @@ extension SWFMovieRuntime {
     /// Installs the line methods of a text field and measures its layout.
     nonisolated struct TextLineNatives {
         let owner: SWFMovieRuntime
+        /// The 2-pixel inset GFx adds around a field's text.
+        static let gutter = 2.0
 
         static func installTextFieldLines(_ runtime: AS2Runtime, prototype: AS2Object) {
             AS2Runtime.method(runtime, on: prototype, name: "getLineOffset") { context in
@@ -42,17 +44,17 @@ extension SWFMovieRuntime {
                 guard
                     let owner = SWFMovieRuntime.movieRuntime(context),
                     let node = SWFMovieRuntime.node(context),
-                    let layout = owner.measuredLayout(of: node, characters: true)
-                else { return .undefined }
+                    let layout = owner.measuredLayout(of: node, characters: true),
+                    !context.arguments.isEmpty else { return .undefined }
                 let character = try context.number(0)
+                // A line break has no box, so the first index of an empty line is null too.
                 guard
                     character.isFinite,
                     let box = layout.characterBoxes.first(where: { $0.character == Int(character) })
-                else { return .undefined }
-                let firstLine = owner.windowsLines(node) ? owner.textScroll(of: node) - 1 : 0
-                let top = Float(box.line - firstLine) * layout.lineAdvance
+                else { return .null }
+                let top = Float(box.line) * layout.lineAdvance
                 let frame = RectangleBox(
-                    x: Double(box.x / 20), y: Double(top / 20),
+                    x: Double(box.x / 20) + Self.gutter, y: Double(top / 20) + Self.gutter,
                     width: Double(box.width / 20), height: Double(layout.lineHeight / 20)
                 )
                 return SWFMovieRuntime.makeRectangle(context.runtime, frame)

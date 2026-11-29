@@ -223,6 +223,8 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     /// Opens the race menu, as the console's `ShowRaceMenu` does; `limited` is
     /// `Game.ShowLimitedRaceMenu`.
     case raceMenu(limited: Bool)
+    /// Opens the book menu on a book or note by editor ID.
+    case book(item: String)
     /// Opens the skills menu as the Quick Stats key does. `sky` turns the perk sky on
     /// or off; `levels` first earns that many character levels.
     case skillsMenu(sky: Bool?, levels: Int)
@@ -288,8 +290,7 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
         case "quest":
             try .setQuestStage(quest: args.string("id"), stage: args.int("stage"))
         case "kill", "decapitate", "resurrect": try parseActorLife(name, args)
-        case "racemenu": try .raceMenu(limited: args.bool("limited", default: false))
-        case "skillsmenu": try parseSkillsMenu(args)
+        case "racemenu", "book", "skillsmenu": try parseMenu(name, args)
         default: try parseFurniture(name, args)
         }
     }
@@ -302,6 +303,17 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
         case "kill": return .kill(reference)
         case "decapitate": return .decapitate(reference)
         default: return .resurrect(reference)
+        }
+    }
+
+    private static func parseMenu(
+        _ name: String,
+        _ args: AgentArguments
+    ) throws(AgentFailure) -> Self {
+        switch name {
+        case "racemenu": try .raceMenu(limited: args.bool("limited", default: false))
+        case "book": try .book(item: args.string("id"))
+        default: try parseSkillsMenu(args)
         }
     }
 
