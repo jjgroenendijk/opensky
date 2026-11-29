@@ -141,6 +141,8 @@ public final class IdleCoordinator {
         var throughGraph = false
         /// How the clip moves the actor's root; only a first segment carries one.
         var rootMotion: AnimationRootMotion?
+        /// The event that starts the idle in the actor's graph.
+        var graphEvent: String?
     }
 
     /// One loaded clip of an idle's chain and the triggers its generator raises.
@@ -267,6 +269,7 @@ public final class IdleCoordinator {
             let due = playing.events.prefix { $0.time <= now }
             playing.events.removeFirst(due.count)
             due.forEach { applyAnimationObject($0.name, to: &playing, on: actor.key) }
+            handToGraph(&playing, on: actor.key)
             session.playing = playing
             if !playing.throughGraph {
                 due.forEach { world?.idleAnimationEvent($0.name, on: actor.key) }
@@ -455,7 +458,9 @@ extension IdleCoordinator {
         let clip = segment.clip
         leaveState(of: actor, now: now)
         let playback = actorPlayback(actor)
+        // A rebuilt body has a new playback that the graph joins on its next update.
         let toGraph = playback == nil || playback?.isGraphDriven == true
+            || world?.runsOwnGraph(actor) == true
         let raised = toGraph && plan.event.map {
             world?.raiseIdleEvent($0, state: plan.state, on: actor) ?? false
         } ?? false
@@ -490,8 +495,20 @@ extension IdleCoordinator {
             playback: playback.map(ObjectIdentifier.init), events: events, marks: marks,
             followUps: followUps, holdsLast: chain.holdsLast,
             animationObjects: plan.animationObjects, throughGraph: graphPlays,
-            rootMotion: plan.rootMotion
+            rootMotion: plan.rootMotion, graphEvent: plan.event
         )
+    }
+
+    /// A held idle that started before the actor's graph ran goes to the graph once it
+    /// runs, so the graph enters the idle's state and takes later events there.
+    func handToGraph(_ playing: inout Playing, on actor: ReferenceKey) {
+        guard
+            !playing.throughGraph, !playing.end.isFinite || playing.holdsLast, actor != .player,
+            let event = playing.graphEvent, world?.runsOwnGraph(actor) == true,
+            world?.raiseIdleEvent(event, state: nil, on: actor) == true
+        else { return }
+        actorPlayback(actor)?.endOverride()
+        playing.throughGraph = true
     }
 
     /// An idle replaced before its end leaves its state, which sends the exit events.

@@ -15,6 +15,7 @@ import Testing
 @MainActor
 final class PairedIdleWorld: IdleWorld {
     var takesEvent: Set<ReferenceKey> = []
+    var ownGraphs: Set<ReferenceKey> = []
     var raised: [(event: String, actor: ReferenceKey)] = []
     var poses: [ReferenceKey: PairedActorPose] = [:]
     var marks: [ReferenceKey: BehaviorSynchronizedMark] = [:]
@@ -35,8 +36,8 @@ final class PairedIdleWorld: IdleWorld {
         0
     }
 
-    func runsOwnGraph(_: ReferenceKey) -> Bool {
-        false
+    func runsOwnGraph(_ actor: ReferenceKey) -> Bool {
+        ownGraphs.contains(actor)
     }
 
     var idleAnimationTime: Float? {
