@@ -88,6 +88,18 @@ instead, so the same sound plays each time that clip runs. In the reference game
 mudcrab spawned in `QASmoke` made no sound at all for 95 seconds (2026-11-15, recorded with
 `openskycli reference listen`).
 
+## Loot sounds
+
+When the player activates a dead actor and the container menu opens, the race of the dead actor's
+`NPC_` base plays its `ONAM` open loot sound at the corpse. When the menu closes, its `LNAM`
+close sound plays at the player. Neither plays when an NPC loots, when the player pickpockets, or
+when the menu opens on a living actor, such as a follower's trade. A missing link plays nothing,
+and the menu still opens. Humanoids use `0x03DE35` and `0x03DE39`, animals `0x0A5013` and
+`0x0A5014`, and `DremoraRace` `0x03DE39` for both.
+
+The player's voice type never comes from the race `VTCK`: the game sets it from the "Player
+Voice (Male)" or "Player Voice (Female)" default object whenever it is read.
+
 ## Loops
 
 In the install, 58 `NPC_` records carry sound types. All 58 have a conscious loop, 4 a

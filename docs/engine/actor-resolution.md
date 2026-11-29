@@ -83,7 +83,8 @@ draugr, and creature ones, where traits and stats give different races.
 - Skin: NPC_ `WNAM`, else race `WNAM`, then the ARMO, then its ARMAs that fit the race.
 - Outfit: NPC_ `DOFT`, then the OTFT entries. An ARMO is used directly. An LVLI rolls for the
   actor's base, the same roll its inventory makes, so the drawn outfit is the carried one.
-- An ARMA fits a race when its primary race matches or its extra-race list contains it.
+- An ARMA fits a race when its primary race matches or its extra-race list contains it. A race
+  with an armour race (`RACE` `RNAM`) is tested as that race instead of itself.
 - Model: `MOD2` for male and `MOD3` for female. If one is missing, use the other. Vanilla
   has male-only ARMAs that both genders wear (`StormCloakBootsAA`).
 - First-person model: `MOD4` or `MOD5`, with the same gender fallback. A part without one is

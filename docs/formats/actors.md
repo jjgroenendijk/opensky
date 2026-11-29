@@ -205,14 +205,25 @@ the fields in order and tracks the current section and sex:
 | Opener | Section | Fields in it |
 | --- | --- | --- |
 | start | skeleton | `ANAM` + `MODT` per sex, `ATKD`/`ATKE` attacks |
-| `NAM1` | body | `INDX` + `MODL`/`MODT` per body part, per sex |
+| `NAM1` | body | `INDX` + `MODL`/`MODT` per body part, per sex; the game keeps one model per sex |
 | `NAM3` | behavior | `MODL`/`MODT` behavior graph per sex, then `NAME` biped names, `MTYP`/`SPED` movement types, `VTCK`, `DNAM`, `HCLF`, `TINL`, `PNAM`, `UNAM`, `ATKR`, `NAM4`, `NAM5`, `NAM7`, `ONAM`, `LNAM`, `NAME`, `QNAM`, `UNES`, `WKMV`, `RNMV`, `SWMV`, `FLMV`, `SNMV`, `SPMV` |
 | `NAM0` | head | `HEAD` parts, `MPAI`/`MPAV` morph groups, `RPRM`/`RPRF` presets, `AHCM`/`AHCF` hair colors, `FTSM`/`FTSF` face textures, `DFTM`/`DFTF`, `TINI` tint masks with `TINT`, `TINP`, `TIND`, `TINC`/`TINV`/`TIRS` presets |
 
 `DNAM` in the behaviour section holds two FormIDs: the male, then the female decapitation
 armour. Neither stands in for the other. The armour's armatures are matched against the race's
 armour race, `RNAM`, or the race itself without one
-([idle runtime](../engine/idle-runtime.md#playback)).
+([idle runtime](../engine/idle-runtime.md#playback)). With an `RNAM`, the race itself is not
+tried: an `ARMA` fits when its primary race or one of its extra races is the armour race. The
+vanilla races with an armour race:
+
+| Race | Armour race |
+| --- | --- |
+| `DA13AfflictedRace` | `BretonRace` |
+| `DLC1NordRace`, `DLC2MiraakRace` | `NordRace` |
+| `DLC1_BF_ChaurusRace` | `ChaurusRace` |
+| `DLC2DremoraRace` | `DremoraRace` |
+| `DLC2WerebearBeastRace` | `WerewolfBeastRace` |
+| `DLC2ExpSpiderPackmuleRace`, `DLC2ThirskRieklingRace` | another `Dragonborn.esm` race |
 
 `MNAM` and `FNAM` switch the sex inside a section. An `MTYP` counts only with a `SPED` after it,
 and that `SPED` replaces the `MOVT`'s speeds for the race
@@ -221,7 +232,43 @@ and that `SPED` replaces the `MOVT`'s speeds for the race
 `TINL` is named "Total Number of Tints in List", and xEdit marks it "Needs Count Updated".
 On the install it equals the mask count plus the preset count on only 9 of 66 races; on
 the rest it is larger, for example 1139 on `NordRace` against 67 masks and 1065 presets.
-OpenSky keeps it as a number and does not check it.
+OpenSky keeps it as a number and does not check it. The game skips `TINL` when it loads, so
+the count has no effect. `NordRace` stores it before `NAM1`, not in the behaviour section.
+
+### Other RACE fields in the game
+
+- `VNAM` equipment types: with no `VNAM`, every type but crossbow (`0xFFFFEFFF`). On a record
+  of form version below 42 the crossbow bit is cleared, then set again only for a playable race
+  (`DATA` `0x1`) that can dual wield (`0x40000000`). The game never refuses an equip because of
+  `VNAM`, and shows no message. It reads `VNAM` in four places: the race prepares animation sets
+  only for its allowed types and pairs of them; a race that allows any melee type (bits 1 to 6)
+  rates its unarmed attack at `fDamageUnarmedPenalty` (0.2) times its normal rating and gets a
+  second unarmed entry in the left hand; and a disarmed actor tries to pick up a weapon only
+  when its race allows bits 1 to 9 and has `DATA` `0x10000000` (`fCombatAcquireWeaponDisarmedTime`
+  2, `fCombatAcquireWeaponMinimumTargetDistance` 384).
+- `QNAM` and `UNES`: read only by the combat AI's list of usable items. A slot with no parents
+  passes when it is in `QNAM`; one with parents passes through them, all of them with its "use
+  all parents" flag, else any one. So `EitherHand` passes for a race with `RightHand` or
+  `LeftHand`. The test covers spells, scrolls, torches, weapons, and staffs. The unarmed weapon
+  takes the race's `UNES` slot, which must pass `QNAM`; none leaves the actor no unarmed option.
+  A race that can dual wield treats a right-hand staff, and with the combat style's dual-wield
+  flag a right-hand unarmed slot, as either hand. Humanoids have `UNES` `BothHands` and `QNAM`
+  `RightHand`, `LeftHand`, `Voice`, `Potion`; animals `RightHand`; giants and draugr `UNES`
+  `EitherHand`.
+- `PNAM` and `UNAM` (5 and 3 on every vanilla race), the body models, and the race `BOD2`
+  (`0x8000025C` on playable races) have no reader. The skin armour and its addons decide the body.
+- `HCLF`: an NPC without its own `HCLF` takes the race's for its sex, else colour 0, black
+  ([head parts](head-parts.md)).
+- `VTCK`: an NPC without a voice type, after its template, takes the race's for its sex. A zero
+  entry, or a 4-byte `VTCK`, becomes voice type `0x2D` for male and `0x2E` for female. The
+  player's voice always comes from the "Player Voice" default objects.
+- `NAM5`: the impact data set of the race's unarmed hits
+  ([melee combat](../engine/melee-combat.md)).
+- `ONAM` and `LNAM`: the loot sounds ([actor sounds](../engine/actor-sounds.md#loot-sounds)).
+- An NPC's tint layers are read only with `ACBS` flag `0x4`, or with
+  `bUseFaceGenPreprocessedHeads:General` 0; otherwise its baked head is used. A layer matches the
+  race mask with the same `TINI`, not the mask at the same place in the list.
+- The race's default `HEAD` parts are added only for the head part types the NPC lacks.
 
 ### NPC_ details
 

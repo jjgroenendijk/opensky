@@ -55,8 +55,9 @@ How the game reads `DATA` and `FULL`:
   33 scars, 24 hair, 6 eyebrows, and 5 misc, such as Argonian hair and brows.
 - A skin tint (type 5) shape takes the skin tone.
 - A hair tint (type 6) shape takes the part's `CNAM` colour, else the NPC's `HCLF`, else the
-  race's `HCLF` for the sex. The tint is 2 × (R, G, B) / 255, so `CLFM` (128, 64, 32) gives
-  (1.004, 0.502, 0.251).
+  race's `HCLF` for the sex, else colour 0, black. The race menu's hair colour slider starts at
+  the race's `HCLF` in its `AHCM` or `AHCF` list. The tint is 2 × (R, G, B) / 255, so `CLFM`
+  (128, 64, 32) gives (1.004, 0.502, 0.251).
 - The skin tone is `NPC_` `QNAM`, each float × 255 truncated to a byte, read as byte / 255.
   When tints are recomputed, for the player or in the race menu, `QNAM` comes from the tint
   layer whose `TINP` mask is 6: each channel is clamp(255 × (c / 255 × a + (1 − max(a, 0)) ×

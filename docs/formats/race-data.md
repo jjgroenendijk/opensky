@@ -96,6 +96,10 @@ What the flags do in detail:
 - `0x20000000`: without the flag, a new membrane shader effect matches an earlier unfinished
   shader effect of the same kind on the same target. What a match does is not known.
 - `0x20`: its only reader is a shadow check that nothing calls.
+- `0x40000000` also restores the crossbow bit of an old `VNAM`, and in combat turns a right-hand
+  staff or unarmed slot into either hand ([actor records](actors.md#other-race-fields-in-the-game)).
+- `0x10000000`: besides picking up items, a disarmed actor may pick up a weapon in combat.
+- `0x2000` with `0x4000`: a hit on the actor leaves no decal.
 
 The ground tilt of `0x8` and `0x10` takes the ground normal under the actor in the actor's
 own frame. The roll target is `-normal.x` and the pitch target is `normal.y`, each used

@@ -22,7 +22,9 @@ IPCT -> sound, MODL impact model, DNAM TXST + DODT decal
 ```
 
 The material lookup follows the `MATT` `PNAM` parent chain ([material types](../formats/material-type.md)).
-An actor's body material is its race's `RACE` `NAM4` impact material.
+An actor's body material is its race's `RACE` `NAM4` impact material. On a struck actor the
+impact set is the attacker's weapon `INAM`, else the attacker's race `NAM5`. A race with both
+`DATA` `0x2000` and `0x4000` (no blood spray, no blood decal) gets no decal.
 
 The impact model plays as a short effect at the contact point. It lives 2 s, like other
 instant effect art ([visual effects](visual-effects.md)), and its NIF particle

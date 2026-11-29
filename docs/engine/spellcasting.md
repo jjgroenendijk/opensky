@@ -88,6 +88,10 @@ nothing, because a script or a shout applies them. Most powers resolve to no han
 the shout button, and the voice slot is not modeled yet, so a greater power cannot be readied
 anywhere yet.
 
+The race's `VNAM` never stops a spell or weapon type being readied, and no message shows. The
+combat AI only considers spells, scrolls, and staffs whose `ETYP` passes the race's `QNAM` slots
+([actor records](../formats/actors.md#other-race-fields-in-the-game)).
+
 ## The cast
 
 The charge time comes from the effects, not from `SPIT`. Without the manual-cost flag it is the

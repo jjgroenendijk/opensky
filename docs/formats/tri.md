@@ -97,3 +97,6 @@ Vanilla examples:
 | `FemaleMouthHumanoidDefault` | `MouthHumanF.tri` | 141 |
 
 See [face morph runtime](../engine/face-morphs.md) for how the offsets reach the GPU.
+
+The race's `PNAM` and `UNAM` FaceGen clamps, 5 and 3 on every vanilla race, have no reader. No
+clamp applies to morph weights or to the race menu sliders.
