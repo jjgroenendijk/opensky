@@ -76,7 +76,7 @@ nonisolated extension VehicleCore {
 
 nonisolated extension VehicleCore {
     /// The follower's distance behind the hitch this frame, after the tow line's spring;
-    /// sets `tow.heading`. Without `dt`, the link's length and the heading toward the hitch.
+    /// sets `tow.heading`. On the first frame, the link's length and the heading toward the hitch.
     /// The follower moves along the line from where it was toward the hitch.
     static func towDistance(
         _ tow: inout VehicleTow, hitch: SIMD4<Float>, ground: (SIMD3<Float>) -> Float?,
@@ -86,9 +86,18 @@ nonisolated extension VehicleCore {
         let target = simd_length(flat) > 0.001 ? atan2(flat.x, flat.y) : tow.heading
         let here = SIMD3(hitch.x, hitch.y, hitch.z)
         defer { tow.motion.hitch = here }
-        guard dt > 0, dt.isFinite, let last = tow.motion.hitch else {
+        guard let last = tow.motion.hitch else {
             tow.heading = target
             return tow.length
+        }
+        guard dt > 0, dt.isFinite else {
+            // A frame with no time, such as a paused one, leaves a cart whose hitch
+            // stood still where it is; a hitch that jumped takes it to the link's length.
+            guard simd_distance_squared(last, here) < 1e-8 else {
+                tow.heading = target
+                return tow.length
+            }
+            return simd_length(flat)
         }
         let line = SIMD2(sin(target), cos(target))
         let moved = here - last

@@ -145,7 +145,8 @@ public final class VehicleCoordinator {
         Set(core.links.flatMap { [$0.key, $0.value.carrier] })
     }
 
-    /// `dt` moves a towed cart on its tow line; zero places it at the link's distance.
+    /// `dt` moves a towed cart on its tow line. With zero, a cart whose horse moved goes to the
+    /// link's distance, and one whose horse stood still stays.
     public func advance(dt: Float = 0) -> [VehicleCommand] {
         guard let world else { return [] }
         guard !core.links.isEmpty else {
