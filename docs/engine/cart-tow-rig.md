@@ -74,9 +74,32 @@ hanging from the shafts. This changes only the picture.
 Each frame the game turns `FrontHorseCarriage01`, the shafts, from its own place toward a point 20
 units below `HorseSpine2`. This also changes only the picture.
 
+## The lag in the game
+
+The second cart of the opening ride, `MQ101Cart2Ref`, and its horse were sampled in the game on
+every frame, from the first move to the stop in Helgen. The distance is from the cart's position
+to the horse's position.
+
+| Moment | Distance |
+| --- | --- |
+| Standing, after `TetherToHorse` and before the first move | 209.9 units |
+| 0.6 s after the horse starts (the horse reaches 165 units per second in that time) | 216 to 218 |
+| Moving at 120 to 190 units per second, mean of the ride | 217, with a spread of 7.5 either way |
+| Smallest and largest on rough ground | 185 and 254 |
+| Standing, after the stop in Helgen | 218.2 |
+
+So the cart falls about 8 units behind a horse that starts, and keeps that lag at every speed:
+the lag does not grow with the speed. The horse stops from 125 units per second in about 0.4 s.
+The cart's speed follows the horse's within about 0.1 s, the distance changes by less than
+2 units during the stop, and the cart then stands with the line still stretched. It does not roll
+on toward the horse, and it does not settle back to 209.9. The rough-ground spread comes and goes
+within a second.
+
 ## What OpenSky follows
 
 OpenSky does not build these bodies and joints. It moves the cart as a trailer on a tow line with
-mass, play, and drag instead ([vehicles](vehicles.md#towing)). From this rig it takes the
-horse's placement at the start of the tether, the front axle's 40 degree limit, and the result of
-the hitch: the cart lags, rolls on after a stop, and sways, but the shaft tip stays near the horse.
+play, and wheels with friction, instead ([vehicles](vehicles.md#towing)). From this rig it takes
+the horse's placement at the start of the tether, the front axle's 40 degree limit, and the
+result of the hitch: the cart lags by 8 units, stops with its horse, and sways, and the shaft tip
+stays near the horse. OpenSky tethers the horse 200 units ahead, not 209.9, and its cart does not
+bounce on rough ground.

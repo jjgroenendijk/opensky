@@ -177,7 +177,8 @@ straight to the exit point. Nothing sends a seat idle again while the actor stay
 an idle a script played ends, the behaviour graph goes back to the seat loop.
 The behaviour graph events `idleChairGetUp`, `idleBedGetUp`, and `idleSleepGetUp` free the
 furniture. The data files `meshes\responses\actorresponse.txt` and
-`playercharacterresponse.txt` map them to the engine, matched without case. The player's file
+`playercharacterresponse.txt` map them to the engine, matched without case
+([actor response files](../formats/actor-responses.md)). The player's file
 falls back to the actor's file for every other event. An NPC's chair exit acts only in sit states
 1 to 4; the player's exit sets sit state 0 without a check. `idleChairSitting` enters sit state 3.
 
@@ -199,14 +200,36 @@ Sitting changes collision. It happens on sit state 1 or sleep state 5, or on a d
 0 to 3 or 7, and also when the controller is built while the actor already sits:
 
 - the body ragdoll becomes keyframed;
-- the body moves to collision layer 33 `BIPED_NO_CC`, in the furniture's collision group;
-- the character controller collides with nothing, or only with a small set of layers when a
-  group applies.
+- the body moves to collision layer 33 `BIPED_NO_CC`, in the seat's collision group;
+- the character controller, when it is on layer 30 `CHARCONTROLLER`, gets a filter flag. What
+  the flag lets through is not known.
 
-Getting up undoes each: the controller collides again, and the body goes back to layer 8
+The seat is the furniture the actor uses. Without one it is the reference `SetVehicle` gave the
+actor, and without that the actor's mount. `SetVehicle` with a reference that is not an actor
+also sets sit state 3 directly, so a cart rider goes from state 0 to 3 and gets the seated
+collision. `SetVehicle` with an actor only stores the reference; that mounting a horse goes
+through the same change is not confirmed. The collision group:
+
+| The seat | The group |
+| --- | --- |
+| An actor, such as a horse | That actor's group |
+| An object whose 3D has a fitting collision object, when one more condition on the sitting actor holds | The seat object's own group |
+| Anything else | The sitting actor's own group |
+
+Which condition on the sitting actor that is, is not known.
+
+Getting up undoes each: the controller loses the flag, and the body goes back to layer 8
 `BIPED`, or 33 for a race with `DATA` flag `0x40000`. The furniture marker's reservation is
 released and the actor's furniture data is cleared. A high-process actor goes through the full
 state change; a low-process actor goes through its movement controller.
+
+OpenSky reads both response files and acts on their furniture lines. An entry whose graph sends
+no sit event reads sit state 3 when its entry clip is over. OpenSky has no ragdoll body on a
+living actor, so the seated collision is a state: while an actor sits or rides, the player's
+controller pushes no loose object and is carried by none, and `state furniture` reports the
+layer, the group, and the two switches. OpenSky reads the controller's flag as "collides with
+nothing", and gives a seated actor the group of its furniture, else of its vehicle. OpenSky starts an entry at sit state 2, so every change
+away from state 0 turns the seated collision on.
 
 The execution at Helgen needs this. `MQ101Scene4` gives the prisoner
 `MQ101PrisonerToChoppingBlock` from two actions in a row (phases 37 to 38, then 39 to 41), and

@@ -55,7 +55,7 @@ More `DATA` flags:
 | `0x10` | The movement controller tilts the body left and right to the ground | Mudcrab, spiders, mammoth |
 | `0x20` | No live reader | Ice wraith, magic anomaly |
 | `0x200` | The actor cannot move, and its AI does not move it. Setting its heading adds the X turn into Z | `dunMiddenEmptyRace` |
-| `0x800` | In combat, a swimming race (`0x40`) with this bit swims only when its combat state allows it | |
+| `0x800` | In combat, a swimming race (`0x40`) with this bit swims only while its combat state says so (below) | |
 | `0x8000` | Head tracking through the behaviour graph ([head tracking](../engine/head-tracking.md)) | |
 | `0x10000` | Spell aim follows the magic node's orientation | |
 | `0x40000` | The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED` | |
@@ -75,7 +75,19 @@ What the flags do in detail:
 - `0x100000`: the AI door check refuses every door at once. Without the flag, the actor may open
   a door; a locked one needs the key, or enough Lockpicking for the lock level. Its path
   requests then also allow doors.
-- `0x80000000`: the actor's path requests carry an "avoid roads" flag.
+- `0x80000000`: the actor's path requests carry an "avoid roads" flag. A road is a navmesh
+  triangle with the preferred flag `0x40`. Without the request flag, a step inside preferred
+  triangles costs `fPreferredTriangleMultiplier` (0.01) times its length, and a step that crosses
+  into one costs 1 times. With it, a step inside costs `fAvoidPreferredTriangleMultiplier` (3)
+  times and a crossing `fAvoidPreferredTriangleCrossingMultiplier` (10) times. So roads become
+  costly, not closed. Water triangles use 4 and 5 in the same way. Example: 100 units along a
+  road cost 1 for a wolf and 300 for a mammoth.
+- `0x800` and swimming. An actor can swim when a certain actor flag is set, or its race has
+  `0x40` (swims) without `0x100` (walks) and without `0x80` (flies). Any other swimming race,
+  out of combat, follows the swim flag of its current package. In combat with a combat
+  controller, a race with `0x40` and without `0x800` swims; a race with both swims only while
+  one switch in its combat state is on. Which switch is not known. In combat without a combat
+  controller, `0x40` alone decides.
 - `0x800000`: a sneaking player facing a living actor that is not a teammate gets the prompt
   "Pickpocket", and activation opens the pickpocket menu. Without the flag a sneaking player gets
   no prompt. A player who does not sneak, or a teammate, gets "Talk" when the actor can talk
@@ -111,3 +123,13 @@ the tilt is worked out again. Example: a normal with `x = -0.2` gives a roll of 
 the INI setting `bUseVelocityObstacles:Pathfinding` is on. `0x2` changes how the actor reacts to
 a hit from the player, and `0x8` and `0x10` are fallbacks of an actor ability check, which the
 mount checks use; their exact effects are not known.
+
+## What OpenSky does with them
+
+- Flight radius: a flying actor's path curve starts with a lead point two radii ahead, and its
+  goal stays one radius above the ground ([dragon flight](../engine/dragon-flight.md#the-flight-path)).
+- Shield and body biped objects: the armour skill roll leaves out the armour in the race's
+  shield slot and counts the armour in its body slot twice. A race with -1 has no such slot.
+- `0x40000`: `openskycli game state furniture <ref>` reports layer 33 for a standing actor of
+  such a race ([furniture](../engine/furniture.md#sitting-down-and-standing-up)).
+

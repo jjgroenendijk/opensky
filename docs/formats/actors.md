@@ -261,7 +261,8 @@ the count has no effect. `NordRace` stores it before `NAM1`, not in the behaviou
   ([head parts](head-parts.md)).
 - `VTCK`: an NPC without a voice type, after its template, takes the race's for its sex. A zero
   entry, or a 4-byte `VTCK`, becomes voice type `0x2D` for male and `0x2E` for female. The
-  player's voice always comes from the "Player Voice" default objects.
+  player's voice always comes from the "Player Voice" default objects: `DOBJ` tag `PVMA` for a
+  male player and `PVFA` for a female one.
 - `NAM5`: the impact data set of the race's unarmed hits
   ([melee combat](../engine/melee-combat.md)).
 - `ONAM` and `LNAM`: the loot sounds ([actor sounds](../engine/actor-sounds.md#loot-sounds)).
