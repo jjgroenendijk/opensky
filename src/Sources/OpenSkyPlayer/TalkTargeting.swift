@@ -60,6 +60,8 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
     public let actionLabel: String?
     /// A sneaking player's use opens the pockets instead of a talk.
     public var opensPockets = false
+    /// A dead actor, which the crosshair offers to search instead.
+    public var isDead = false
 
     public init(
         key: ReferenceKey,

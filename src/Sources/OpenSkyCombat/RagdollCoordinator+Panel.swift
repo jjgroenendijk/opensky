@@ -53,8 +53,8 @@ extension RagdollCoordinator {
         world.playLootSound(of: key, closing: closing)
     }
 
-    /// Opens the container menu over the nearest corpse. Nearest, not the
-    /// crosshair target, because an ACHR carries no `PlacedInteraction`.
+    /// Opens the container menu over the nearest corpse, for a menu opened with nothing
+    /// under the crosshair.
     /// - Returns: true when a corpse was nominated.
     @discardableResult
     public func searchNearestCorpse() -> Bool {

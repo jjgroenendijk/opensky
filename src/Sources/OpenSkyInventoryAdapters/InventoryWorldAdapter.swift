@@ -29,6 +29,7 @@ public import OpenSkyWorldState
 @MainActor
 public protocol InventoryWorldHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
+    var containerMenu: any ContainerMenuPort { get }
     var crime: any CrimePort { get }
     var furniture: any FurniturePort { get }
     var hud: any HUDPort { get }
@@ -36,6 +37,7 @@ public protocol InventoryWorldHost: AnyObject, SendableMetatype {
     var menuScreens: any MenuScreensPort { get }
     var mapWorld: any MapWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
+    var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
 }
 
