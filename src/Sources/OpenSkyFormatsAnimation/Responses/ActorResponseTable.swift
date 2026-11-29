@@ -26,8 +26,8 @@ nonisolated public struct ActorResponseTable: Equatable, Sendable {
     }
 
     public init(data: Data) throws(ActorResponseError) {
-        // The files are plain ASCII; a lossy decode cannot fail.
-        try self.init(text: String(decoding: data, as: UTF8.self))
+        // The files are plain ASCII, which Latin-1 always decodes.
+        try self.init(text: String(bytes: data, encoding: .isoLatin1) ?? "")
     }
 
     public init(text: String) throws(ActorResponseError) {

@@ -1,7 +1,9 @@
 import Foundation
 import OpenSkyFormatsAnimation
+import OpenSkyTagsTesting
 import Testing
 
+@Suite(.tags(.parser))
 struct ActorResponseTableTests {
     @Test func readsEventActionLinesWithoutCase() throws {
         let text = "weaponSwing : SwingAction\r\nidleChairGetUp : ChairExitAction\r\n\r\n"

@@ -234,6 +234,16 @@ struct FurnitureCoordinatorTests {
         #expect(world.moved[farmer] == FurniturePose(root: .zero, heading: 0))
     }
 
+    /// A script idle that moves the root off the seat and has not ended.
+    private static var reaction: FurnitureMotionSample {
+        var reaction = FurnitureMotionSample(
+            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
+            isFinished: false
+        )
+        reaction.isSeatClip = false
+        return reaction
+    }
+
     /// A script idle over the seat, as the Helgen reaction on the block: its root motion
     /// moves the actor from the seat, it keeps that place, and getting up places nothing.
     @Test func anIdleOverTheSeatMovesTheActorAndItStandsThere() throws {
@@ -241,12 +251,7 @@ struct FurnitureCoordinatorTests {
         let furniture = FurnitureCoordinator(world: world)
         let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
         furniture.sit(farmer, in: seat)
-        var reaction = FurnitureMotionSample(
-            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
-            isFinished: false
-        )
-        reaction.isSeatClip = false
-        world.motions[farmer] = reaction
+        world.motions[farmer] = Self.reaction
         furniture.advance()
         let moved = FurniturePose(root: [13, -187, 0], heading: 0)
         #expect(world.moved[farmer] == moved)
@@ -266,12 +271,7 @@ struct FurnitureCoordinatorTests {
         let furniture = FurnitureCoordinator(world: world)
         let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
         furniture.sit(farmer, in: seat)
-        var reaction = FurnitureMotionSample(
-            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
-            isFinished: false
-        )
-        reaction.isSeatClip = false
-        world.motions[farmer] = reaction
+        world.motions[farmer] = Self.reaction
         furniture.advance()
 
         #expect(furniture.freeByGraph(farmer))
