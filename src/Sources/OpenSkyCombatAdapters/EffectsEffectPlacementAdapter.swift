@@ -74,6 +74,14 @@ extension EffectsEffectPlacementAdapter {
     /// The pose in model space, placed where the actor's reference stands, as a script's
     /// node lookup places it.
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {
+        if actor == .player {
+            // The player's body is not a placed actor: its own rig holds the pose.
+            guard
+                let session = game.gameSession, let body = session.playerBody,
+                let bones = session.playerAnimation?.animatedBonesByName
+            else { return [:] }
+            return bones.mapValues { body.transform * $0 }
+        }
         guard
             let renderer = game.renderer, let playback = game.actorPlayback(for: actor),
             let pose = playback.skeletonPose(at: renderer.animationTime),
