@@ -218,6 +218,16 @@ public final class PapyrusRuntime {
         return chain.contains { Self.matches($0.name, typeName) }
     }
 
+    /// True when `typeName` or a parent declares a variable, as a script written for one
+    /// form does and an engine type such as `Actor` does not. Loads the script on first use.
+    func holdsVariables(_ typeName: String) -> Bool {
+        if index(named: typeName) == nil {
+            _ = loadScript?(typeName)
+        }
+        guard let chain = attempt({ try scriptChain(from: typeName) }) else { return false }
+        return chain.contains { !$0.variables.isEmpty }
+    }
+
     public func accepts(_ value: PapyrusValue, as type: PapyrusType) -> Bool {
         switch (value, type) {
         case (.none, .none), (.none, .object), (.none, .array):

@@ -58,6 +58,24 @@ extension PapyrusWorldRuntime.QuestScriptRuns {
         world.shutDownQuests.insert(quest)
     }
 
+    /// `Stop` drops the quest's queued events at once. Its instances stay until the
+    /// call that stopped it has ended.
+    public func retireAfterStop(_ quest: ReferenceKey) {
+        if let cursor = world.drainCursor {
+            world.drainCursor = cursor - world.eventQueue.prefix(cursor)
+                .count { $0.target.reference == quest }
+        }
+        world.eventQueue.removeAll { $0.target.reference == quest }
+        world.shutDownQuests.insert(quest)
+    }
+
+    /// A quest that starts again gets new instances, not the ones its stop left.
+    func retireStoppedNow(_ quest: ReferenceKey) {
+        if world.shutDownQuests.remove(quest) != nil {
+            detachQuest(key: quest)
+        }
+    }
+
     func retireShutDownQuests() {
         for quest in world.shutDownQuests.sorted() {
             let pending = world.eventQueue.contains { $0.target.reference == quest }

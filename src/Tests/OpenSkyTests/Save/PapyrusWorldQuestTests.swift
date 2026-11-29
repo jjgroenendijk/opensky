@@ -229,14 +229,16 @@ struct PapyrusWorldQuestTests {
         ))
     }
 
-    /// `Stop` retires the quest's instances, their queued events and their
-    /// `OnInit`-fired marks, so a later `Start` runs `OnInit` on fresh ones.
+    /// `Stop` retires the quest's instances after the step, with their queued events and
+    /// their `OnInit`-fired marks, so a later `Start` runs `OnInit` on fresh ones.
     @Test func stopRetiresTheInstancesAndStartBringsThemBack() throws {
         let session = try PapyrusQuestFixture.session(quest: PapyrusQuestFixture.quest())
         PapyrusWorldFixture.drain(session.world)
         #expect(session.dispatch.notes.filter { $0 == "quest.oninit" }.count == 1)
 
         try session.bridge.stopQuest(for: PapyrusQuestFixture.questKey)
+        #expect(session.world.questInstanceKeys.count == 2)
+        PapyrusWorldFixture.drain(session.world)
         #expect(session.world.questInstanceKeys.isEmpty)
         #expect(session.world.instancesByKey.isEmpty)
         #expect(session.world.persistentKeys.isEmpty)
