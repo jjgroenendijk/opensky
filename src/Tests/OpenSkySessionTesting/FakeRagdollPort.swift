@@ -35,6 +35,7 @@ nonisolated public final class FakeRagdollPort: RagdollPort {
     public var searchCorpseResult = false
     public var searchNearestCorpseCallCount = 0
     public var searchNearestCorpseResult = false
+    public var containerMenuCalls: [(key: ReferenceKey, closing: Bool)] = []
     public var severedHeads: [ReferenceKey: SeveredHead] = [:]
 
     public init() {}
@@ -159,5 +160,9 @@ nonisolated extension FakeRagdollPort {
     public func searchNearestCorpse() -> Bool {
         searchNearestCorpseCallCount += 1
         return searchNearestCorpseResult
+    }
+
+    public func containerMenu(on key: ReferenceKey, closing: Bool) {
+        containerMenuCalls.append((key: key, closing: closing))
     }
 }

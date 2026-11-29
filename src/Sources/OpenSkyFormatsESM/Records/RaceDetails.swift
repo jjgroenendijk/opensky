@@ -90,7 +90,7 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     /// MTNM, four-letter movement type names.
     var movementTypeNames: [String] = []
     /// VTCK, VTYP records.
-    var voices: GenderPair<FormID?>?
+    public var voices: GenderPair<FormID?>?
     /// DNAM, ARMO records.
     public var decapitateArmors: GenderPair<FormID?>?
     /// HCLF, CLFM records.
@@ -116,8 +116,8 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     public var materialType: FormID?
     var impactDataSet: FormID?
     public var decapitationEffect: FormID?
-    var openLootSound: FormID?
-    var closeLootSound: FormID?
+    public var openLootSound: FormID?
+    public var closeLootSound: FormID?
     /// NAME, the 32 biped object names.
     var bipedObjectNames: [String] = []
     var movementTypes: [RaceMovementType] = []

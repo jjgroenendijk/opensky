@@ -26,6 +26,7 @@ import simd
 public protocol RagdollDeathsHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var containerMenu: any ContainerMenuPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var inventory: any InventoryPort { get }
     var magic: any MagicPort { get }
@@ -144,5 +145,26 @@ extension RagdollDeathsAdapter {
             name: "Corpse \(key.description)"
         )
         return true
+    }
+
+    /// The race's open loot sound plays at the corpse, its close one at the player
+    /// (docs/engine/actor-sounds.md#loot-sounds).
+    public func playLootSound(of key: ReferenceKey, closing: Bool) {
+        guard
+            let sound = Self.lootSound(of: game.effectsWorld.race(of: key), closing: closing),
+            let position = closing ? playerFeetPosition : corpsePosition(of: key)
+        else { return }
+        game.gameSession?.soundDirector?.playSound(
+            formID: sound, source: closing ? .player : key, at: position
+        )
+    }
+
+    static func lootSound(of race: Race?, closing: Bool) -> FormID? {
+        closing ? race?.details.closeLootSound : race?.details.openLootSound
+    }
+
+    func corpsePosition(of key: ReferenceKey) -> SIMD3<Float>? {
+        game.streamer.npcTransform(for: key)?.position
+            ?? game.streamer.referenceEntry(key: key)?.placedActor?.placement.position
     }
 }

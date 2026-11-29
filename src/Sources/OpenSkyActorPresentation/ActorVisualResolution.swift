@@ -358,6 +358,7 @@ extension ActorVisualResolver {
             skips: inout [AppearanceSkip]
         ) -> [PrioritizedPart] {
             let armorAddons = owner.armorAddons
+            let fitting = owner.armourRace(of: selection.race)
             var parts: [PrioritizedPart] = []
             var anyCompatible = false
             for armatureID in armor.armatures {
@@ -366,8 +367,7 @@ extension ActorVisualResolver {
                     continue
                 }
                 guard
-                    armature.primaryRace == selection.race
-                    || armature.additionalRaces.contains(selection.race)
+                    armature.primaryRace == fitting || armature.additionalRaces.contains(fitting)
                 else { continue }
                 anyCompatible = true
                 // ARMA slots decide masking; fall back to the owning ARMO's
@@ -496,7 +496,7 @@ extension ActorVisualResolver {
             parts = owner.skinTextures(weight: appearance.weight).withSkinTextures(
                 parts,
                 skin: skin,
-                race: raceID,
+                race: owner.armourRace(of: raceID),
                 female: female
             )
 

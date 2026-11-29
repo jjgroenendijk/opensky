@@ -74,6 +74,12 @@ nonisolated extension ResolvedActorVisual {
 }
 
 nonisolated extension ActorVisualResolver {
+    /// The race armour addons are matched against: its `RNAM` armour race, which replaces
+    /// the race itself, or the race (docs/engine/actor-resolution.md).
+    public func armourRace(of race: FormID) -> FormID {
+        races[race.rawValue]?.details.armorRace ?? race
+    }
+
     /// The race's decapitation armour (`RACE DNAM`) for one sex, when the game would cut
     /// with it: no fallback to the other sex, and one armature must fit the race's armour
     /// race and have a model for the sex (docs/engine/idle-runtime.md#playback).
@@ -84,7 +90,7 @@ nonisolated extension ActorVisualResolver {
             let armorID = female ? pair.female : pair.male,
             let armor = armors[armorID.rawValue]
         else { return nil }
-        let fitting = race.details.armorRace ?? raceID
+        let fitting = armourRace(of: raceID)
         let fits = armor.armatures.contains { id in
             guard
                 let armature = armorAddons[id.rawValue],

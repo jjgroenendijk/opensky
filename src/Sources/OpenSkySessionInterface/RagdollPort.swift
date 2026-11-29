@@ -29,5 +29,7 @@ public protocol RagdollPort: AnyObject {
     var runtime: RagdollRuntime? { get }
     @discardableResult func searchCorpse(_ key: ReferenceKey) -> Bool
     @discardableResult func searchNearestCorpse() -> Bool
+    /// The container menu opened or closed on `key`, for a corpse's loot sounds.
+    func containerMenu(on key: ReferenceKey, closing: Bool)
     var severedHeads: [ReferenceKey: SeveredHead] { get }
 }

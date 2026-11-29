@@ -2,9 +2,11 @@
 // through the same `RagdollRuntime.trigger(_:)` a death reaches, so a forced
 // verifies that route rather than adding a second one.
 
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyPhysics
+import OpenSkyWorldState
 import simd
 
 extension RagdollCoordinator {
@@ -42,6 +44,13 @@ extension RagdollCoordinator {
         guard world.searchCorpse(key) else { return false }
         runtime?.noteLooted(key)
         return true
+    }
+
+    /// The container menu opened or closed on `key`: a dead actor plays its race's loot
+    /// sound. A living actor, such as a follower's trade, plays none.
+    public func containerMenu(on key: ReferenceKey, closing: Bool) {
+        guard store.component(ActorDeathState.self, for: key)?.isDead == true else { return }
+        world.playLootSound(of: key, closing: closing)
     }
 
     /// Opens the container menu over the nearest corpse. Nearest, not the

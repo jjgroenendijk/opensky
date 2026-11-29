@@ -1,9 +1,11 @@
 // The ragdoll world runs the coordinator's commands and reads bodies, health, and deaths.
 
+import Foundation
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyScriptingInterface
@@ -135,6 +137,30 @@ struct RagdollWorldTests {
         #expect(adapter.selectedRagdollActor == nil)
         #expect(adapter.playerFeetPosition == nil)
         #expect(!adapter.searchCorpse(Self.actor))
+    }
+
+    /// The race's `ONAM` opens and `LNAM` closes; with no corpse or player position
+    /// placed, nothing plays.
+    @Test func aCorpseLootSoundComesFromItsRace() throws {
+        let data = Data(count: 128)
+        let fields = ESMFixture.field("DATA", data)
+            + ESMFixture.field("ONAM", ESMFixture.u32(0x03DE35))
+            + ESMFixture.field("LNAM", ESMFixture.u32(0x03DE39))
+        let race = try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE",
+                formID: 0x13746,
+                data: fields
+            )),
+            localized: false
+        )
+        #expect(RagdollDeathsAdapter.lootSound(of: race, closing: false) == FormID(0x03DE35))
+        #expect(RagdollDeathsAdapter.lootSound(of: race, closing: true) == FormID(0x03DE39))
+        #expect(RagdollDeathsAdapter.lootSound(of: nil, closing: true) == nil)
+        host.fakeEffectsWorld.raceResult = race
+        adapter.playLootSound(of: Self.actor, closing: false)
+        adapter.playLootSound(of: Self.actor, closing: true)
+        #expect(adapter.deaths.corpsePosition(of: Self.actor) == nil)
     }
 
     @Test func aKillByThePlayerCountsTheVictimsActorTypes() {

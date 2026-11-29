@@ -141,9 +141,11 @@ nonisolated public struct HeadPartResolver: Sendable {
         hairColors: [FormID?]
     ) -> ResolvedHeadPart {
         let textures = part.textureSet.flatMap { textureSets[$0.rawValue] }
-        let tint = ([part.color] + hairColors).lazy.compactMap(\.self)
+        let color = ([part.color] + hairColors).lazy.compactMap(\.self)
             .compactMap { colors[$0.rawValue]?.color }.first
-            .map { 2 * SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) / 255 }
+        // With no colour at all, a hair tint shape is black (docs/formats/head-parts.md).
+        let tint: SIMD3<Float> = color
+            .map { 2 * SIMD3<Float>(Float($0.x), Float($0.y), Float($0.z)) / 255 } ?? .zero
         var resolved = ResolvedHeadPart(
             formID: part.formID,
             editorID: part.editorID,

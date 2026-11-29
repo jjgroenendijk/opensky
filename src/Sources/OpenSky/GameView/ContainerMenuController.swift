@@ -113,6 +113,19 @@ final class ContainerMenuController {
         if movieEnabled {
             startMovie()
         }
+        if let looted = lootedActor {
+            game.ragdoll.containerMenu(on: looted, closing: false)
+        }
+    }
+
+    /// The actor whose own items the container menu shows to loot: not a pickpocket, a
+    /// follower's items, or a trade. The ragdoll decides whether it is dead.
+    var lootedActor: ReferenceKey? {
+        guard
+            mode == .container, pickpocketTarget == nil, teammateTarget == nil,
+            let container, case .actor = container.owner
+        else { return nil }
+        return container.key
     }
 
     func close() {
@@ -125,6 +138,9 @@ final class ContainerMenuController {
         movie.stop()
         if let containerInteraction {
             game.inventory.containerTrade.menuClosed(on: containerInteraction)
+        }
+        if let looted = lootedActor {
+            game.ragdoll.containerMenu(on: looted, closing: true)
         }
     }
 

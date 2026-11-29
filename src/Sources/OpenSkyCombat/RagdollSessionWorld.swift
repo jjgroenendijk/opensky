@@ -88,6 +88,8 @@ public protocol RagdollSessionWorld: AnyObject {
     var playerFeetPosition: SIMD3<Float>? { get }
     /// Points the container menu at a corpse. False when no inventory runs.
     func searchCorpse(_ key: ReferenceKey) -> Bool
+    /// Plays the corpse's race loot sound: `ONAM` at the corpse, or `LNAM` at the player.
+    func playLootSound(of key: ReferenceKey, closing: Bool)
     /// The plugin cell of an actor that no loaded cell holds, or nil.
     func unloadedActorHome(of key: ReferenceKey) -> CellSceneLocation?
     /// Moves the dead actor's weapon from its hand to the ground. The inventory change

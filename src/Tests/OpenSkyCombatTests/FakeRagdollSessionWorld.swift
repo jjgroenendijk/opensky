@@ -36,6 +36,12 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     var playerFeetPosition: SIMD3<Float>? = .zero
     var acceptsCorpseSearch = true
     private(set) var searchedCorpses: [ReferenceKey] = []
+    struct LootSound: Equatable {
+        let key: ReferenceKey
+        let closing: Bool
+    }
+
+    private(set) var lootSounds: [LootSound] = []
     var ragdollStepWorld = DynamicStepWorld()
     /// Whether a death's weapon drop finds a weapon in the hand.
     var dropsWeapon = false
@@ -106,6 +112,10 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     func searchCorpse(_ key: ReferenceKey) -> Bool {
         searchedCorpses.append(key)
         return acceptsCorpseSearch
+    }
+
+    func playLootSound(of key: ReferenceKey, closing: Bool) {
+        lootSounds.append(LootSound(key: key, closing: closing))
     }
 
     func dropWeapon(of _: ReferenceKey) -> Bool {
