@@ -104,8 +104,8 @@ std::string Sample(RE::TESObjectREFR *reference)
         }
         const auto place = other->GetPosition();
         line += std::format(
-            "{}\"{:08X}\":[{},{},{},{}]", first ? "" : ",", id, Number(place.x),
-            Number(place.y), Number(place.z), Number(other->GetAngleZ()));
+            "{}\"{:08X}\":[{},{},{},{}]", first ? "" : ",", id, Number(place.x), Number(place.y),
+            Number(place.z), Number(other->GetAngleZ()));
         first = false;
     }
     return line + "}}\n";
