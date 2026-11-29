@@ -76,3 +76,25 @@ struct RagdollPlacedDeathTests {
         #expect(!runtime.world.isRagdolling(Self.corpse))
     }
 }
+
+/// The container menu on a dead actor plays its race's loot sounds; on a living one none.
+@MainActor
+struct RagdollLootSoundTests {
+    @Test func onlyACorpsePlaysTheLootSounds() {
+        let corpse = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x101)
+        let living = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x102)
+        let world = FakeRagdollSessionWorld()
+        let store = WorldStateStore()
+        store.set(ActorDeathState(isDead: true), for: corpse, in: FakeRagdollSessionWorld.cell)
+        let coordinator = RagdollCoordinator(
+            store: store, world: world,
+            data: RagdollSessionData(loadDefinition: nil)
+        )
+        coordinator.containerMenu(on: corpse, closing: false)
+        coordinator.containerMenu(on: living, closing: false)
+        coordinator.containerMenu(on: corpse, closing: true)
+        #expect(world.lootSounds == [
+            .init(key: corpse, closing: false), .init(key: corpse, closing: true)
+        ])
+    }
+}

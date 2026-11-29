@@ -134,4 +134,8 @@ extension RagdollWorldAdapter {
     public func searchCorpse(_ key: ReferenceKey) -> Bool {
         deaths.searchCorpse(key)
     }
+
+    public func playLootSound(of key: ReferenceKey, closing: Bool) {
+        deaths.playLootSound(of: key, closing: closing)
+    }
 }

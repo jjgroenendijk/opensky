@@ -23,7 +23,7 @@ nonisolated public struct ResolvedHeadPart: Equatable, Sendable {
     public let diffuseTexture: String?
     public let normalTexture: String?
     /// The colour of the part's hair-tint shapes: its CNAM, else the NPC's HCLF, else
-    /// the race's, as 2 × RGB / 255.
+    /// the race's, else black, as 2 × RGB / 255.
     public let tint: SIMD3<Float>?
     /// A part that is not a face and has the solid tint flag: its FaceGen shapes take
     /// the skin tone.

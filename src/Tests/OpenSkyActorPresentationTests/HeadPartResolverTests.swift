@@ -153,6 +153,11 @@ struct HeadPartResolverTests {
         let eyeSet = try TextureSet(record: ESMFixture.record("TXST", formID: 0x61, fields: []))
         let withEyes = HeadPartSet(parts: parts, misses: []).withEyeTextures(eyeSet)
         #expect(withEyes.parts[2].usesSolidTint)
+        let uncoloured = resolver.resolve(
+            raceDefaults: [], npcParts: [FormID(0x11)],
+            look: .init(race: Self.nord, isFemale: false, hairColors: [nil, nil])
+        ).parts
+        #expect(uncoloured.map(\.tint) == [.zero], "no colour anywhere is black")
     }
 
     @Test func anEyeTextureRetexturesOnlyTheEyesInBothHeads() throws {

@@ -148,6 +148,28 @@ struct DecapitationArmourRuleTests {
         #expect(resolver.decapitationArmour(race: FormID(0x102), female: false) != nil)
     }
 
+    /// With an `RNAM`, armour addons are matched against the armour race only.
+    @Test func anArmourRaceWearsAddonsMadeForThatRace() throws {
+        let resolver = try resolver(races: [
+            race(Self.elf, male: 0x700, female: 0x700),
+            race(0x102, male: 0x700, female: 0x700, armorRace: Self.nord)
+        ])
+        #expect(resolver.armourRace(of: FormID(0x102)) == FormID(Self.nord))
+        #expect(resolver.armourRace(of: FormID(Self.elf)) == FormID(Self.elf))
+        let armour = try #require(resolver.armors[0x700])
+        func models(race: UInt32) -> [String] {
+            var seen: Set<UInt32> = []
+            var skips: [AppearanceSkip] = []
+            let selection = ActorVisualResolver.PartSelection(
+                origin: .outfit(FormID(0x900)), race: FormID(race), female: false, mask: nil
+            )
+            return resolver.bodyParts(of: armour, selection: selection, seen: &seen, skips: &skips)
+                .map(\.part.modelPath)
+        }
+        #expect(models(race: 0x102) == ["neck.nif"])
+        #expect(models(race: Self.elf).isEmpty)
+    }
+
     @Test func theGoreFollowsTheSameRule() throws {
         let resolver = try resolver(races: [race(Self.nord, male: 0x700, female: 0)])
         func look(female: Bool) -> ResolvedActorVisual {

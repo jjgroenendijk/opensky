@@ -27,9 +27,26 @@ nonisolated public struct ActorIdentityRecords: Sendable {
         attempt { try templates.rolling(roll).resolve(base: base) }?.isFemale.value
     }
 
-    /// `VTCK` after `useTraits` inheritance.
+    /// `VTCK` after `useTraits` inheritance. Without one, the race's `VTCK` for the sex; a
+    /// missing or zero entry there is `MaleEvenToned` or `FemaleEvenToned`
+    /// (docs/formats/actors.md#other-race-fields-in-the-game).
     public func voiceType(ofBase base: FormID, roll: LeveledRoll? = nil) -> FormID? {
-        attempt { try templates.rolling(roll).resolve(base: base) }?.voiceType.value
+        guard let resolved = attempt({ try templates.rolling(roll).resolve(base: base) })
+        else { return nil }
+        if let own = resolved.voiceType.value {
+            return own
+        }
+        guard
+            let raceID = resolved.race.value,
+            let race = races[raceID.rawValue] else { return nil }
+        let female = resolved.isFemale.value
+        let voices = race.details.voices
+        return (female ? voices?.female : voices?.male) ?? Self.defaultVoice(female: female)
+    }
+
+    /// `MaleEvenToned` (`0x2D`) and `FemaleEvenToned` (`0x2E`) in `Skyrim.esm`.
+    static func defaultVoice(female: Bool) -> FormID {
+        FormID(female ? 0x2E : 0x2D)
     }
 
     /// The `FULL` of an actor base, after `useBaseData`, or of a race.
