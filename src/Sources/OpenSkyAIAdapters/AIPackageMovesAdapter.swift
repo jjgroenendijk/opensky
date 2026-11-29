@@ -40,6 +40,7 @@ public protocol AIPackageMovesHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
+    var worldState: any WorldStateStorePort { get }
 }
 
 /// Part of `AIWorldAdapter`, over its own narrow host.
@@ -53,6 +54,10 @@ extension AIPackageMovesAdapter {
         let streamer = game.streamer
         if let live = streamer.npcTransform(for: actor) {
             return live.position
+        }
+        // A rider set down off its cart has no mover yet; its pose is in the world state.
+        if let rest = game.worldState.component(ReferenceTransformOverride.self, for: actor) {
+            return rest.position
         }
         return streamer.referenceEntry(key: actor).flatMap(Self.Places.placedPosition)
     }
