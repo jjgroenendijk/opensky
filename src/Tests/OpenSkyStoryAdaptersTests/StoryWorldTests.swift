@@ -32,6 +32,11 @@ struct StoryWorldTests {
         host.fakeRuntimeState.conditionContextResult = ConditionContext()
     }
 
+    @Test func aTopicIsNotSaidWithoutDialogueData() {
+        #expect(!adapter.say(topic: FormID(0x70), speaker: Self.actor, speakAs: nil))
+        #expect(!adapter.say(topic: FormID(0x70), speaker: Self.actor, speakAs: Self.killer))
+    }
+
     @Test func withoutQuestsTheOpeningQuestCannotStart() {
         #expect(!adapter.startOpeningQuest())
         #expect(host.fakeHud.showNotificationCalls.count == 1)

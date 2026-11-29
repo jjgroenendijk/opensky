@@ -22,6 +22,15 @@ struct GlobalStoreTests {
         #expect(store.global(editorID: "NoSuchGlobal") == nil)
     }
 
+    @Test func aResolutionFindsAFormIDByEditorID() throws {
+        let globals = try GlobalResolution(
+            defaults: GlobalFixture.store(Self.records),
+            overrides: [:]
+        )
+        #expect(globals.formID(editorID: "gamehour") == FormID(0x0100_0801))
+        #expect(globals.formID(editorID: "NoSuchGlobal") == nil)
+    }
+
     @Test func resolvesSessionStableKeys() throws {
         let store = try GlobalFixture.store(Self.records)
         #expect(store.key(for: FormID(0x0100_0800)) == GlobalFixture.key(0x0800))

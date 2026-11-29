@@ -170,6 +170,14 @@ struct PapyrusNativeQuestTests {
 extension PapyrusNativeQuestTests {
     /// `Start` and `Stop` move the running flag and the script instances with
     /// it. Stopping keeps the stages the quest reached.
+    @Test func aGlobalOffTheLoadOrderRefreshesNoCopy() throws {
+        let fixture = try fixture(startGameEnabled: true)
+        let stranger = ReferenceKey.plugin(name: "NoSuchPlugin.esp", objectID: 0x800)
+        #expect(try !fixture.session.bridge.questScripts.updateInstanceGlobal(
+            stranger, for: PapyrusQuestFixture.questKey
+        ))
+    }
+
     @Test func startAndStopMoveTheRunningFlag() throws {
         let fixture = try fixture(startGameEnabled: false)
         #expect(call(
