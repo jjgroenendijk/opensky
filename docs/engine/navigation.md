@@ -64,14 +64,18 @@ A-star search runs over triangles, with the game's cost for a step:
 Example: two triangles with centres 100 units apart share an edge 256 units long. The width
 factor is (1 + 0.5) x 0.5 = 0.75, so the step costs 75. Into a preferred triangle it costs 0.75.
 
+A request can ask to avoid preferred triangles. A step inside them then costs 3 times
+(`fAvoidPreferredTriangleMultiplier`), and a step into one from outside 10 times
+(`fAvoidPreferredTriangleCrossingMultiplier`), in place of 0.01. A race with `DATA` flag
+`0x80000000`, such as the mammoth and the giant, asks for this
+([RACE DATA](../formats/race-data.md)).
+
 The game has more factors that OpenSky does not use:
 
 - An actor that cannot swim never enters water, and one that cannot walk uses only water.
 - An edge on the request's list of bad edges costs 100 times (`fBadTriangleMultiplier`).
 - An avoid zone of radius r multiplies the cost by 1 + (1 - d²/r²) x the zone's cost, summed
   over the zones, where d is the distance to the zone's centre.
-- A request can ask to avoid preferred triangles: 3 times inside one, and 10 times across
-  the border of one.
 - A request can limit the search to a radius round the start.
 - When the goal is not reached, the game keeps a path to the triangle nearest to it.
 - A triangle with a closed door on it is an obstacle: the path may pass it when the request

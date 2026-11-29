@@ -67,7 +67,17 @@ struct NavigationCostTests {
         #expect(try ringCorridor(preferred: [3, 4, 5]) == 5)
     }
 
-    private func ringCorridor(preferred: Set<Int>) throws -> Int {
+    /// The short way is a road. A mammoth's request avoids roads, so it goes the long way.
+    @Test func aPathThatAvoidsRoadsGoesRoundThem() throws {
+        #expect(try ringCorridor(preferred: [1]) == 3)
+        #expect(try ringCorridor(preferred: [1], avoidsPreferred: true) == 5)
+        #expect(NavigationCost.preferredFactor(from: false, to: true, avoids: false) == 0.01)
+        #expect(NavigationCost.preferredFactor(from: false, to: true, avoids: true) == 10)
+        #expect(NavigationCost.preferredFactor(from: true, to: true, avoids: true) == 3)
+        #expect(NavigationCost.preferredFactor(from: true, to: false, avoids: true) == 1)
+    }
+
+    private func ringCorridor(preferred: Set<Int>, avoidsPreferred: Bool = false) throws -> Int {
         let ring: [SIMD3<Float>] = (0 ..< 6).map {
             let angle = Float($0) * .pi / 3
             return SIMD3(100 * cos(angle), 100 * sin(angle), 0)
@@ -87,10 +97,12 @@ struct NavigationCostTests {
         graph.setCell(.interior(FormID(1)), scene: NavigationRuntimeFixture.scene(
             location: .interior(FormID(1)), navmeshes: [mesh]
         ))
-        let path = try #require(graph.findPath(NavigationPathQuery(
+        var query = NavigationPathQuery(
             start: (ring[0] + ring[1]) / 3, target: (ring[2] + ring[3]) / 3,
             capsuleRadius: 0, projectionRadius: 2
-        )).found)
+        )
+        query.avoidsPreferred = avoidsPreferred
+        let path = try #require(graph.findPath(query).found)
         return path.stats.corridorTriangleCount
     }
 }

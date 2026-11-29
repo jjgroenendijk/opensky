@@ -147,7 +147,9 @@ nonisolated extension RuntimeNavigationGraph {
             for transition in scratch.transitions
                 where !scratch.closed.contains(transition.target)
             {
-                let newCost = baseCost + transitionCost(transition, from: node, in: graph)
+                let newCost = baseCost + transitionCost(
+                    transition, from: node, in: graph, avoidsPreferred: goal.query.avoidsPreferred
+                )
                 if let oldCost = scratch.costs[transition.target], newCost >= oldCost {
                     continue
                 }
@@ -169,7 +171,8 @@ nonisolated extension RuntimeNavigationGraph {
         private static func transitionCost(
             _ transition: NavigationTransition,
             from source: NavigationTriangleID,
-            in graph: RuntimeNavigationGraph
+            in graph: RuntimeNavigationGraph,
+            avoidsPreferred: Bool = false
         ) -> Float {
             guard
                 let sourceTriangle = graph.triangle(source),
@@ -192,7 +195,10 @@ nonisolated extension RuntimeNavigationGraph {
                     from: sourceTriangle.flags.contains(.water),
                     to: targetTriangle.flags.contains(.water)
                 )
-                * (targetTriangle.flags.contains(.preferred) ? NavigationCost.preferredFactor : 1)
+                * NavigationCost.preferredFactor(
+                    from: sourceTriangle.flags.contains(.preferred),
+                    to: targetTriangle.flags.contains(.preferred), avoids: avoidsPreferred
+                )
         }
 
         /// The straight distance, scaled so that it never passes the real cost: a preferred
@@ -403,6 +409,19 @@ nonisolated extension RuntimeNavigationGraph {
 nonisolated enum NavigationCost {
     /// `fPreferredTriangleMultiplier`: a step into a preferred triangle.
     static let preferredFactor: Float = 0.01
+    /// `fAvoidPreferredTriangleMultiplier`: a step inside preferred triangles, for a
+    /// request that avoids them.
+    static let avoidPreferredFactor: Float = 3
+    /// `fAvoidPreferredTriangleCrossingMultiplier`: a step into one from outside.
+    static let avoidPreferredCrossingFactor: Float = 10
+
+    /// The factor of a step into a triangle that is preferred or not.
+    static func preferredFactor(from source: Bool, to target: Bool, avoids: Bool) -> Float {
+        guard target else { return 1 }
+        guard avoids else { return preferredFactor }
+        return source ? avoidPreferredFactor : avoidPreferredCrossingFactor
+    }
+
     /// `fWaterTriangleCostMultiplier`: a step inside water.
     static let waterFactor: Float = 4
     /// `fWaterTriangleCrossingCostMultiplier`: a step between land and water, either way.

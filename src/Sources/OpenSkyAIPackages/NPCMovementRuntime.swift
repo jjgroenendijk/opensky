@@ -104,6 +104,8 @@ public struct NPCMoveStart {
     public var ignoresStatics = false
     /// False for a race that never opens doors: a repath takes no door either.
     public var opensDoors = true
+    /// True for a race that avoids roads: a repath avoids them too.
+    public var avoidsRoads = false
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.

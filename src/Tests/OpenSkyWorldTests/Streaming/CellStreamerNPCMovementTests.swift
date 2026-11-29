@@ -81,6 +81,8 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.actors.npcIsImmobile?(Self.actor) == true)
         streamer.actors.npcNeverOpensDoors = { _ in true }
         #expect(streamer.actors.npcNeverOpensDoors?(Self.actor) == true)
+        streamer.actors.npcAvoidsRoads = { _ in true }
+        #expect(streamer.actors.npcAvoidsRoads?(Self.actor) == true)
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .immobile)
     }
 

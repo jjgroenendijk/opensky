@@ -45,6 +45,7 @@ extension CellNPCMovers {
             start: standing.position, target: point, capsuleRadius: PlayerCapsule.standard.radius
         )
         query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
+        query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
         let result = direct ? .path(.straight(to: point)) : streamer.navigation.findPath(query)
         let swim = streamer.npcMovementState.swimBreadcrumbs.trail(
             from: standing.position,
@@ -75,6 +76,7 @@ extension CellNPCMovers {
             gait: gait
         )
         start.opensDoors = query.opensDoors
+        start.avoidsRoads = query.avoidsPreferred
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }

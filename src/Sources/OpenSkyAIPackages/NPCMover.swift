@@ -42,6 +42,7 @@ public struct NPCMover {
     var cellCheckedAt: SIMD3<Float>?
     public let ignoresStatics: Bool
     let opensDoors: Bool
+    let avoidsRoads: Bool
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -69,6 +70,7 @@ public struct NPCMover {
         path = start.path
         ignoresStatics = start.ignoresStatics
         opensDoors = start.opensDoors
+        avoidsRoads = start.avoidsRoads
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
@@ -206,7 +208,7 @@ public struct NPCMover {
         guard
             let replacement = world.newPath(
                 from: controller.feetPosition, to: path.target, radius: capsule.radius,
-                opensDoors: opensDoors
+                options: (opensDoors, avoidsRoads)
             )
         else {
             finish(.gaveUp, reason: .giveUp, emissions: &emissions)
@@ -270,10 +272,12 @@ extension NPCMoverEmissions {
 extension NPCMovementWorld {
     /// A new path to `target`, or nil when none is found.
     func newPath(
-        from start: SIMD3<Float>, to target: SIMD3<Float>, radius: Float, opensDoors: Bool
+        from start: SIMD3<Float>, to target: SIMD3<Float>, radius: Float,
+        options: (opensDoors: Bool, avoidsRoads: Bool)
     ) -> NavigationPath? {
         var query = NavigationPathQuery(start: start, target: target, capsuleRadius: radius)
-        query.opensDoors = opensDoors
+        query.opensDoors = options.opensDoors
+        query.avoidsPreferred = options.avoidsRoads
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement
