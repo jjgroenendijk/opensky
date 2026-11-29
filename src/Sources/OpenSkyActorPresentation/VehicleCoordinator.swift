@@ -117,19 +117,19 @@ public final class VehicleCoordinator {
         return [.carrierHitched(horse, at: hitched)]
     }
 
-    /// `standing` rests a passenger where its exit clip's travel ended, as the game does.
-    /// An exit with no travel rests where the clip left the body, not on the seat.
+    /// `standing` rests a passenger where its exit clip's travel ended, on the floor under
+    /// it, as the game does. An exit with no travel rests where the clip left the body.
     public func detach(_ follower: ReferenceKey, standing: Bool = false) -> [VehicleCommand] {
         guard core.links[follower] != nil else { return [] }
         let linked = linkedReferences
         let rest = lastPoses[follower].map { seat in
-            guard
-                standing, !travelled.contains(follower), let body = riderBodies[follower],
-                let world
-            else { return seat }
-            return VehicleCore.standingPose(seat: seat, body: body) {
-                world.vehicleGround(at: $0, excluding: linked)
+            guard standing, let world else { return seat }
+            let ground = { world.vehicleGround(at: $0, excluding: linked) }
+            if travelled.contains(follower) {
+                return VehicleCore.landed(seat, ground: ground)
             }
+            guard let body = riderBodies[follower] else { return seat }
+            return VehicleCore.standingPose(seat: seat, body: body, ground: ground)
         }
         core.detach(follower)
         lastPoses[follower] = nil
@@ -163,7 +163,7 @@ public final class VehicleCoordinator {
             ground: { world.vehicleGround(at: $0, excluding: linked) },
             dt: dt
         )
-        applyExitTravel(world: world, linked: linked)
+        applyExitTravel(world: world)
         var commands: [VehicleCommand] = []
         var placements: [UInt32: float4x4] = [:]
         for (key, pose) in lastPoses {
@@ -216,8 +216,8 @@ public final class VehicleCoordinator {
     }
 
     /// A passenger getting off leaves its seat where the exit began and follows its
-    /// clip's travel from there, on the ground under it.
-    private func applyExitTravel(world: any VehicleWorld, linked: Set<ReferenceKey>) {
+    /// clip's travel from there, with no ground test: nothing holds it up or pulls it down.
+    private func applyExitTravel(world: any VehicleWorld) {
         for (key, start) in exits {
             guard let seat = lastPoses[key] else { continue }
             let from = start ?? seat
@@ -227,9 +227,7 @@ public final class VehicleCoordinator {
                 continue
             }
             travelled.insert(key)
-            lastPoses[key] = VehicleCore.travelled(from, by: travel) {
-                world.vehicleGround(at: $0, excluding: linked)
-            }
+            lastPoses[key] = VehicleCore.travelled(from, by: travel)
         }
     }
 
