@@ -37,7 +37,7 @@ nonisolated public struct PlayerControlLocks: Equatable, Sendable {
     public var savingDisabled = false
     /// `sNoWaitDefault` and `sNoSleepDefault`; the rest rule reads it.
     public var waitingDisabled = false
-    /// `abShowControlsDisabledMessage`: a locked control shows `sCharGenControlsDisabled`.
+    /// `abShowControlsDisabledMessage`: a locked Activate shows `sCharGenControlsDisabled`.
     public var showsChargenMessage = false
 
     public static let none = Self()
@@ -64,7 +64,8 @@ nonisolated public struct PlayerControlLocks: Equatable, Sendable {
             return group == .menu ? .menusDisabled : .silent
         }
         guard locked else { return nil }
-        if showsChargenMessage {
+        // Only Activate shows the chargen text; every other locked group stays silent.
+        if showsChargenMessage, group == .activate {
             return .chargenControls
         }
         return group == .menu ? .menusDisabled : .silent

@@ -196,10 +196,22 @@ public struct GameInputDispatcher {
         return .menu(event)
     }
 
-    private func applyToWorld(_ action: GameInputAction, pressed: Bool) {
-        if pressed, let refusal = refusal(of: action) {
+    /// A held key's repeat. Only a locked Activate reacts: each repeat tries its message.
+    public func applyRepeat(_ action: GameInputAction) {
+        guard action == .activate, menuMode?.isMenuMode != true else { return }
+        if let refusal = refusal(of: action) {
             onRefused?(refusal)
-            return
+        }
+    }
+
+    private func applyToWorld(_ action: GameInputAction, pressed: Bool) {
+        // The press of a locked control is dropped. Activate's release tries its message
+        // too, and still lets go, so a hold that began before the lock does not stick.
+        if pressed || action == .activate, let refusal = refusal(of: action) {
+            onRefused?(refusal)
+            if pressed {
+                return
+            }
         }
         if action.isHeld {
             applyHeld(action, pressed: pressed)

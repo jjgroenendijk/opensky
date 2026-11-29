@@ -11,6 +11,7 @@ extension HUDCoordinator {
     /// Steps the movie by real time at its own frame rate, also while a menu pauses the
     /// game, so a fade takes as long as in the game whatever the display rate.
     public func tick(now: Double) {
+        clock = now
         guard isLoaded else { return }
         let due = framePacer.ticks(
             at: now,

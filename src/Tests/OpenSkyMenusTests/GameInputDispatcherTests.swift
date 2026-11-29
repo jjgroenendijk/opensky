@@ -96,8 +96,8 @@ struct GameInputDispatcherTests {
         #expect(input.makeInput(dt: 0.1).jump)
     }
 
-    /// `DisablePlayerControls` locks its groups; a lock only shows the menu text unless
-    /// `SetInChargen` asked for the bound-hands message.
+    /// `DisablePlayerControls` locks its groups; a lock only shows the menu text. With
+    /// `SetInChargen`'s message flag, Activate alone shows the bound-hands text.
     @Test func scriptLocksRefuseTheirGroups() {
         var refused: [PlayerControlRefusal] = []
         var locks = PlayerControlLocks(disabled: [.movement, .menu])
@@ -113,7 +113,23 @@ struct GameInputDispatcherTests {
         #expect(input.makeInput(dt: 0.1).moveForward == 0)
         locks.showsChargenMessage = true
         dispatcher.apply(.map, .press)
-        #expect(refused.last == .chargenControls)
+        dispatcher.apply(.forward, .press)
+        #expect(Array(refused.suffix(2)) == [.menusDisabled, .silent])
+    }
+
+    /// The press, each held repeat, and the release of a locked Activate try the message.
+    @Test func aLockedActivateTriesTheBoundHandsTextOnEachInput() {
+        var refused: [PlayerControlRefusal] = []
+        let locks = PlayerControlLocks(disabled: [.activate], showsChargenMessage: true)
+        let dispatcher = GameInputDispatcher(
+            input: input, menuMode: menuMode, locks: locks, onRefused: { refused.append($0) }
+        )
+        dispatcher.apply(.activate, .press)
+        dispatcher.applyRepeat(.activate)
+        dispatcher.applyRepeat(.forward)
+        dispatcher.apply(.activate, .release)
+        #expect(refused == [.chargenControls, .chargenControls, .chargenControls])
+        #expect(!input.consumeActivation())
     }
 
     @Test func aMenuTurnsMovementIntoMenuEventsAndSwallowsTheRest() {
