@@ -216,7 +216,7 @@ nonisolated public enum DragonFlightRules {
     /// How far apart, in radians round the circle, the points of a circle path are.
     static let circleStep: Float = .pi / 4
     /// How many points of a circle one curve takes.
-    static let circlePoints = 6
+    static let circlePoints = 2
 
     /// The next points of a circle flown counter-clockwise, from where the dragon is.
     static func circleWaypoints(
