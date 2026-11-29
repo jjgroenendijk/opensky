@@ -219,7 +219,10 @@ nonisolated extension WalkController {
         if magnitude > 1 {
             direction /= magnitude
         }
-        let speed = input.isRunning ? configuration.runSpeed.value : configuration.walkSpeed.value
+        let gait: LocomotionGait = input.isRunning ? .run : .walk
+        let local = SIMD2(input.moveRight, input.moveForward)
+        let speed = (input.isRunning ? configuration.runSpeed.value : configuration.walkSpeed.value)
+            * configuration.directionShare(of: gait, along: local)
         var plan = LocomotionStepPlan()
         plan.horizontalDisplacement = direction * speed * dt
         plan.motionSource = direction == SIMD2<Float>() ? .idle : .configuredSpeed

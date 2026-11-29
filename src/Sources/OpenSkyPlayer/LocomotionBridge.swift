@@ -324,7 +324,10 @@ nonisolated public final class LocomotionBridge {
             return (forward * local.y + right * local.x, .rootMotion)
         }
         guard direction != SIMD2<Float>() else { return (SIMD2<Float>(), .idle) }
-        return (direction * speed(of: gait) * state.dt, .configuredSpeed)
+        return (
+            direction * speed(of: gait, along: direction, yaw: state.yaw) * state.dt,
+            .configuredSpeed
+        )
     }
 
     // MARK: - Graph
@@ -337,7 +340,10 @@ nonisolated public final class LocomotionBridge {
     ) {
         let turn = previousYaw.map { Self.shortestAngle(from: $0, to: state.yaw) } ?? 0
         let turnDelta = Self.turnRate(radians: turn, seconds: state.dt)
-        write(.real(moving ? speed(of: gait) : 0), to: LocomotionGraphNames.speed)
+        write(
+            .real(moving ? speed(of: gait, along: direction, yaw: state.yaw) : 0),
+            to: LocomotionGraphNames.speed
+        )
         write(
             .real(Self.graphDirection(of: direction, yaw: state.yaw)),
             to: LocomotionGraphNames.direction

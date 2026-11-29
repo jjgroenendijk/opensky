@@ -22,6 +22,10 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     public let jumpTakeoffSpeed: MovementSetting
     /// The walk a fast travel trip is timed at, `NPC_Default_MT` forward walk.
     public let travelSpeed: MovementSetting
+    /// `NPC_Default_MT` and `NPC_Sneaking_MT`, whose directional speeds slow a move to the
+    /// side or back; nil moves at the forward speed in every direction.
+    public var walkingTypeSpeeds: MovementType.Speeds?
+    public var sneakingTypeSpeeds: MovementType.Speeds?
 
     /// Sneak, sprint and swim default to ratios of walk and run, so a synthetic scene or
     /// benchmark still builds a full configuration. `resolve` sets every field.
@@ -56,11 +60,25 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// An NPC walks at `NPC_Default_MT`'s forward walk, the player's travel walk, and keeps
     /// the other gaits (docs/engine/navigation.md).
     public var forActors: PlayerMovementConfiguration {
-        PlayerMovementConfiguration(
+        var actors = PlayerMovementConfiguration(
             walkSpeed: travelSpeed, runSpeed: runSpeed, stepHeight: stepHeight,
             sprintSpeed: sprintSpeed, sneakSpeed: sneakSpeed, swimSpeed: swimSpeed,
             jumpTakeoffSpeed: jumpTakeoffSpeed, travelSpeed: travelSpeed
         )
+        actors.walkingTypeSpeeds = walkingTypeSpeeds
+        actors.sneakingTypeSpeeds = sneakingTypeSpeeds
+        return actors
+    }
+
+    /// The share of `gait`'s forward speed a move along `local` keeps, x to the right and
+    /// y forward. Sprint and swim have one speed in every direction.
+    public func directionShare(of gait: LocomotionGait, along local: SIMD2<Float>) -> Float {
+        switch gait {
+        case .walk: walkingTypeSpeeds?.directionShare(along: local, running: false) ?? 1
+        case .run: walkingTypeSpeeds?.directionShare(along: local, running: true) ?? 1
+        case .sneak: sneakingTypeSpeeds?.directionShare(along: local, running: false) ?? 1
+        case .sprint, .swim: 1
+        }
     }
 
     /// The fast travel walk speed, in units per second, when no movement type gives one.
@@ -86,7 +104,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
             store: store,
             fallback: (370, "engine default")
         )
-        return PlayerMovementConfiguration(
+        var configuration = PlayerMovementConfiguration(
             walkSpeed: float(
                 editorID: "fMoveCharWalkBase",
                 store: store,
@@ -126,6 +144,11 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
                 fallback: (80, "OpenSky fallback (no NPC_Default_MT)")
             )
         )
+        configuration.walkingTypeSpeeds = movementTypes
+            .type(editorID: MovementTypeStore.PlayerGait.walking)?.speeds
+        configuration.sneakingTypeSpeeds = movementTypes
+            .type(editorID: MovementTypeStore.PlayerGait.sneaking)?.speeds
+        return configuration
     }
 
     /// Takeoff speed for the data's jump height. `fJumpHeightMin` is a height (76 in
