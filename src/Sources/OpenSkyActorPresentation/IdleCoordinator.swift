@@ -143,6 +143,8 @@ public final class IdleCoordinator {
         var rootMotion: AnimationRootMotion?
         /// The event that starts the idle in the actor's graph.
         var graphEvent: String?
+        /// Who played the idle, such as "furniture" for a seat's own clip.
+        var source = ""
     }
 
     /// One loaded clip of an idle's chain and the triggers its generator raises.
@@ -391,6 +393,7 @@ extension IdleCoordinator {
                 ))
                 : chain.first.duration
             start(chain, plan: plan, on: actor, at: (now, seconds))
+            sessions[actor]?.playing?.source = source
             positions[actor] = plan.position
             if !chain.followUps.isEmpty {
                 seconds = holds ? .infinity : chain.followUps.reduce(seconds) { $0 + $1.duration }

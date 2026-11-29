@@ -111,12 +111,14 @@ extension AISeatingAdapter {
         public func furnitureMotion(of actor: ReferenceKey) -> FurnitureMotionSample? {
             guard let playing = game.idleWorld.idles.rootMotion(of: actor) else { return nil }
             let (motion, elapsed) = playing
-            return FurnitureMotionSample(
+            var sample = FurnitureMotionSample(
                 offset: motion.offset(at: elapsed), yaw: motion.yaw(at: elapsed),
                 endOffset: motion.offset(at: motion.duration),
                 endYaw: motion.yaw(at: motion.duration),
                 isFinished: elapsed >= motion.duration
             )
+            sample.isSeatClip = game.idleWorld.idles.playsSeatIdle(actor)
+            return sample
         }
 
         /// The player walks on from `pose`, facing its way; an NPC's package walks it on.

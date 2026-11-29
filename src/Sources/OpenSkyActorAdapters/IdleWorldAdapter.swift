@@ -27,6 +27,7 @@ import simd
 public protocol IdleWorldHost: AnyObject, SendableMetatype {
     var aiWorld: any AIWorldPort { get }
     var audioFileSystem: (any GameFileSource)? { get }
+    var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
     var idles: any IdlePort { get }
     var runtimeStateWorld: any RuntimeStateWorldPort { get }
@@ -71,6 +72,12 @@ public final class IdleWorldAdapter {
 extension IdleWorldAdapter: IdleWorld {
     public func idleAnimationEvent(_ name: String, on actor: ReferenceKey) {
         game.vehicleWorld.handleIdleAnimationEvent(name, from: actor)
+        if
+            name.lowercased() == IdleCore.furnitureExitEvent.lowercased(),
+            game.furniture.occupancies[actor] != nil
+        {
+            game.furniture.stand(actor)
+        }
     }
 
     public func idleConditionContext() -> ConditionContext {

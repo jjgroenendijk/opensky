@@ -69,4 +69,15 @@ struct IdleGraphHandoverTests {
         #expect(!ending.throughGraph && !players.throughGraph)
         #expect(world.raised.isEmpty)
     }
+
+    @Test func onlyAFurnitureSourcePlaysTheSeatIdle() throws {
+        let idles = IdleCoordinator(world: nil, data: nil)
+        #expect(!idles.playsSeatIdle(Self.actor))
+        var playing = try Self.playing()
+        playing.source = "IdleExecutionerAlduinReactionDeath"
+        idles.sessions[Self.actor] = IdleCoordinator.Session(playing: playing)
+        #expect(!idles.playsSeatIdle(Self.actor))
+        idles.sessions[Self.actor]?.playing?.source = "furniture entry"
+        #expect(idles.playsSeatIdle(Self.actor))
+    }
 }

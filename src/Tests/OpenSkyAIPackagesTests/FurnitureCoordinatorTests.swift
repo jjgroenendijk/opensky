@@ -231,6 +231,31 @@ struct FurnitureCoordinatorTests {
         #expect(world.moved[farmer] == FurniturePose(root: .zero, heading: 0))
     }
 
+    /// A script idle over the seat, as the Helgen reaction on the block: its root motion
+    /// moves the actor from the seat, it keeps that place, and getting up places nothing.
+    @Test func anIdleOverTheSeatMovesTheActorAndItStandsThere() throws {
+        let world = world()
+        let furniture = FurnitureCoordinator(world: world)
+        let seat = try #require(furniture.reserve(in: bench, for: farmer, animation: 1))
+        furniture.sit(farmer, in: seat)
+        var reaction = FurnitureMotionSample(
+            offset: [13, -187, 0], yaw: 0, endOffset: [13, -187, 0], endYaw: 0,
+            isFinished: false
+        )
+        reaction.isSeatClip = false
+        world.motions[farmer] = reaction
+        furniture.advance()
+        let moved = FurniturePose(root: [13, -187, 0], heading: 0)
+        #expect(world.moved[farmer] == moved)
+        world.motions[farmer] = nil
+        furniture.advance()
+        #expect(world.moved[farmer] == moved, "the clip's end holds the actor where it left it")
+        furniture.stand(farmer)
+        #expect(world.stoodAt[farmer] == moved.root)
+        #expect(!furniture.isLeavingSeat(farmer))
+        #expect(furniture.displaced[farmer] == nil)
+    }
+
     @Test func childrenUseOnlyChildFurnitureAndOnlyDragonsUsePerches() {
         let world = world()
         let furniture = FurnitureCoordinator(world: world)
