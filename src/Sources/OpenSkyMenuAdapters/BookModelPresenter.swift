@@ -7,7 +7,7 @@ import OpenSkyFormatsCore
 public import OpenSkyGameData
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
-import OpenSkyPlayer
+public import OpenSkyPlayer
 import OpenSkyRenderCore
 public import OpenSkyRendering
 import OpenSkyRenderResources
@@ -32,6 +32,7 @@ public final class BookModelPresenter: BookModelPresenting {
 
     private let renderer: () -> (any RendererPort)?
     private let files: () -> (any GameFileSource)?
+    private let load: @Sendable (any GameFileSource, String) throws -> LoadedBookModel
     private var loader: AssetLoader<String, LoadedBookModel>?
     private var textures: TextureLibrary?
     private var phase: Phase?
@@ -40,10 +41,14 @@ public final class BookModelPresenter: BookModelPresenting {
 
     public init(
         renderer: @escaping () -> (any RendererPort)?,
-        files: @escaping () -> (any GameFileSource)?
+        files: @escaping () -> (any GameFileSource)?,
+        load: @escaping @Sendable (any GameFileSource, String) throws -> LoadedBookModel = {
+            try LoadedBookModel.load(files: $0, meshPath: $1)
+        }
     ) {
         self.renderer = renderer
         self.files = files
+        self.load = load
     }
 
     public func open(modelPath: String) {
@@ -52,7 +57,8 @@ public final class BookModelPresenter: BookModelPresenting {
             return
         }
         if loader == nil {
-            loader = AssetLoader { try LoadedBookModel.load(files: files, meshPath: $0) }
+            let load = load
+            loader = AssetLoader { try load(files, $0) }
         }
         loader?.prefetch(path)
         phase = .loading(path: path)

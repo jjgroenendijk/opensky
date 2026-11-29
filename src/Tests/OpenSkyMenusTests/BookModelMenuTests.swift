@@ -58,6 +58,12 @@ struct BookModelMenuTests {
         #expect(book.opened == ["Clutter\\Books\\Book01.nif"])
         menu.tick(now: 2)
         #expect(book.ticks == [2])
+        #expect(menu.bookModelReadout == nil)
+        book.readout = BookModelReadout(
+            modelPath: "book01.nif", phase: .open, isNote: false, isFlipping: false
+        )
+        #expect(menu.bookModelReadout?.phase == .open)
+        #expect(menu.bookModelReadout?.posedBones == 0)
     }
 
     @Test func aBookWithoutAModelLeavesItShut() {

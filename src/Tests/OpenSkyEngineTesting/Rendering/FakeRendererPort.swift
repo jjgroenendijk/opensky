@@ -176,10 +176,20 @@ public final class FakeRendererPort: RendererPort {
         bookPagesAsked.last
     }
 
+    /// Four 4 by 4 targets, so a book can show without drawing.
     public func makeBookPageTargets(
-        paper _: (any MTLTexture)?, textRect _: SIMD4<Float>
+        paper: (any MTLTexture)?, textRect: SIMD4<Float>
     ) throws -> BookPageTargets {
-        throw FakeError.noOffscreenFrames
+        let descriptor = MTLTextureDescriptor.texture2DDescriptor(
+            pixelFormat: .rgba8Unorm, width: 4, height: 4, mipmapped: false
+        )
+        let pages = (0 ..< BookPageTargets.count).compactMap { _ in
+            device.makeTexture(descriptor: descriptor)
+        }
+        guard pages.count == BookPageTargets.count, let depth = pages.first else {
+            throw FakeError.noOffscreenFrames
+        }
+        return BookPageTargets(pages: pages, depthStencil: depth, paper: paper, textRect: textRect)
     }
 
     public func setBookModel(_ rig: (any RenderRig)?, pages _: BookPageTargets?) throws {
