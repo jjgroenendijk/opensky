@@ -55,7 +55,7 @@ extension StorySceneLinesAdapter {
     }
 
     /// How far from the player a conversation speaker may stand
-    /// (docs/engine/scenes.md#conversation-scenes).
+    /// (docs/engine/conversation-scenes.md).
     static let conversationPlayerDistance: Float = 3000
 
     public func isFarFromPlayer(_ actor: ReferenceKey) -> Bool {
@@ -149,6 +149,8 @@ extension StorySceneLinesAdapter {
     /// heard nor subtitled. The scene still times the line.
     public func run(_ commands: [SceneCommand]) {
         for case let .speak(line) in commands {
+            state.sceneEmotions[line.speaker] = line.emotionType == 0
+                ? nil : (line.emotionType, line.emotionValue)
             speak(
                 info: line.info,
                 speaker: line.speaker,
@@ -205,8 +207,12 @@ extension StorySceneLinesAdapter {
             let response = info?.responses.first,
             let face = game.streamer.referenceEntry(key: speaker)?.placedActor?.formID
         {
+            // The scene action's emotion shows only while the response has none.
+            let scene = state.sceneEmotions.removeValue(forKey: speaker)
+            let shown = response.emotion == .neutral
+                ? scene.map { (TopicInfo.ResponseEmotion(rawValue: $0.type), $0.value) } : nil
             game.faceMorphs.showEmotion(
-                response.emotion, value: response.emotionValue, on: face,
+                shown?.0 ?? response.emotion, value: shown?.1 ?? response.emotionValue, on: face,
                 now: game.renderer?.animationTime ?? 0, seconds: seconds
             )
         }

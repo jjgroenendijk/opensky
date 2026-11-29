@@ -45,7 +45,7 @@ enum SceneFixture {
                 "HNAM",
                 Data()
             ),
-            ("ALID", ESMFixture.i32(0)),
+            ("ALID", ESMFixture.i32(0)), ("DNAM", ESMFixture.u32(0)),
             ("ANAM", ESMFixture.u16(0)), ("ALID", ESMFixture.i32(0)), ("INAM", ESMFixture.u32(1)),
             ("SNAM", ESMFixture.u32(0)), ("ENAM", ESMFixture.u32(0)),
             ("DATA", ESMFixture.u32(DialogueRuntimeFixture.ordinaryTopic)), ("ANAM", Data()),

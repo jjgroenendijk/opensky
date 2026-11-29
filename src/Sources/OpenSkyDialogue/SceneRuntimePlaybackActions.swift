@@ -22,7 +22,7 @@ extension SceneRuntime.Playback {
         case let .dialogue(dialogue):
             guard let speaker = availableActor(index, action) else { return }
             let topic = entry.translation?(dialogue.topic) ?? dialogue.topic
-            say(index, topic: topic, speaker: speaker, lookAt: lookTarget(of: dialogue))
+            say(index, topic: topic, speaker: speaker, dialogue: dialogue)
         case .package:
             guard let actor = availableActor(index, action) else { return }
             note(.packageStarted(index, actor: actor))
@@ -54,7 +54,11 @@ extension SceneRuntime.Playback {
         ScenePackageOwner(scene: entry.formID, action: index)
     }
 
-    private func lookTarget(of dialogue: SceneDialogue) -> ReferenceKey? {
+    /// The player with action flag 0x20000, else the reference of the `HTID` alias.
+    private func lookTarget(of dialogue: SceneDialogue, flags: UInt32) -> ReferenceKey? {
+        if flags & SceneAction.headtrackPlayerFlag != 0 {
+            return .player
+        }
         guard let alias = dialogue.headtrackAliasID, alias >= 0, let quest = entry.quest else {
             return nil
         }
@@ -62,8 +66,9 @@ extension SceneRuntime.Playback {
     }
 
     private mutating func say(
-        _ index: UInt32, topic id: FormID?, speaker: ReferenceKey, lookAt: ReferenceKey?
+        _ index: UInt32, topic id: FormID?, speaker: ReferenceKey, dialogue action: SceneDialogue
     ) {
+        let flags = scene.actions[Int(index)].flags ?? 0
         let dialogue = runtime.dialogue
         guard
             let topic = id.flatMap({ dialogue.dialogue.topic($0) }),
@@ -75,7 +80,10 @@ extension SceneRuntime.Playback {
             return
         }
         var line = SceneLine(speaker: speaker, topic: topic.formID, info: offer.info)
-        line.lookAt = lookAt
+        line.lookAt = lookTarget(of: action, flags: flags)
+        line.emotionType = action.emotionType ?? 0
+        line.emotionValue = action.emotionValue ?? 0
+        line.facesTarget = flags & SceneAction.faceTargetFlag != 0
         run(index, duration: nil)
         runtime.pendingLines.lines[owner(index)] = line
         startLineClock(index)
@@ -90,6 +98,7 @@ extension SceneRuntime.Playback {
         let lines = runtime.pendingLines
         let listener = line.lookAt ?? conversationPartner(of: line.speaker)
         guard
+            line.facesTarget,
             let listener, listener != line.speaker,
             runtime.host?.sceneSpeakerFaces(line.speaker, listener) == false
         else {
@@ -230,7 +239,7 @@ extension SceneRuntime.Playback {
             let speaker = actor(of: action), isAvailable(speaker, alias: action.aliasID)
         else { return }
         let topic = entry.translation?(dialogue.topic) ?? dialogue.topic
-        say(index, topic: topic, speaker: speaker, lookAt: lookTarget(of: dialogue))
+        say(index, topic: topic, speaker: speaker, dialogue: dialogue)
     }
 
     /// An action with no clock waits on its package or on its voice file.

@@ -14,6 +14,8 @@ public final class StoryPartState {
     public var voiceLocator: VoiceLineLocator?
     /// Lines waiting out `fSpeechDelay`, and the ambient speech pass's frame count.
     public var delayedLines: [DelayedLine] = []
+    /// The emotion of each speaker's scene action, until its line starts.
+    public var sceneEmotions: [ReferenceKey: (type: UInt32, value: UInt32)] = [:]
     public var framesSinceAmbientSpeech = 0
     /// The dead actors of the last pass. Nil before the first pass, so bodies that lie
     /// there at a load have no witnesses.

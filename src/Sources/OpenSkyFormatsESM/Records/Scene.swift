@@ -29,9 +29,10 @@ nonisolated public struct SceneDialogue: Equatable, Sendable {
     public var headtrackAliasID: Int32?
     public var loopingMax: Float?
     public var loopingMin: Float?
-    /// DEMO, the emotion type index.
-    var emotionType: UInt32?
-    var emotionValue: UInt32?
+    /// DEMO and DEVA: the emotion the speaker's face shows while its line has none
+    /// (docs/engine/scenes.md#emotion).
+    public var emotionType: UInt32?
+    public var emotionValue: UInt32?
 }
 
 nonisolated public enum SceneActionPayload: Equatable, Sendable {
@@ -60,6 +61,10 @@ nonisolated public struct SceneAction: Equatable, Sendable {
 
     /// FNAM bit of a dialogue action that repeats its line.
     public static let loopingFlag: UInt32 = 0x10000
+    /// FNAM bit of a dialogue action whose speaker turns to its listener first.
+    public static let faceTargetFlag: UInt32 = 0x8000
+    /// FNAM bit of a dialogue action whose speaker looks at the player.
+    public static let headtrackPlayerFlag: UInt32 = 0x20000
 }
 
 /// VNAM: per-event behavior for all actors. Each value is 0 normal, 1 pause, 2 end, 3 don't set.
@@ -120,7 +125,7 @@ nonisolated public struct Scene: Equatable, Sendable {
 
 nonisolated extension SceneActor {
     /// DNAM bits: what the scene does when the actor dies, fights, talks to the player,
-    /// or watches a fight. Bit 0 (death pause) is unused.
+    /// or watches a fight.
     public struct Behavior: OptionSet, Equatable, Sendable {
         public let rawValue: UInt32
 
@@ -128,7 +133,10 @@ nonisolated extension SceneActor {
             self.rawValue = rawValue
         }
 
+        public static let deathPause = Behavior(rawValue: 0x01)
         public static let deathEnd = Behavior(rawValue: 0x02)
+        /// What an actor with no `DNAM` gets: death ends, combat ends, dialogue pauses.
+        public static let standard: Behavior = [.deathEnd, .combatEnd, .dialoguePause]
         public static let combatPause = Behavior(rawValue: 0x04)
         public static let combatEnd = Behavior(rawValue: 0x08)
         public static let dialoguePause = Behavior(rawValue: 0x10)
@@ -138,7 +146,7 @@ nonisolated extension SceneActor {
     }
 
     public var behavior: Behavior {
-        Behavior(rawValue: behaviorFlags ?? 0)
+        behaviorFlags.map(Behavior.init(rawValue:)) ?? .standard
     }
 
     /// LNAM 0x02: the scene does not wait for this actor to leave another scene.

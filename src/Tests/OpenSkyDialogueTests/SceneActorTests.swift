@@ -113,6 +113,20 @@ struct SceneActorTests {
         #expect(steps(events, of: scene) == [.began, .ended(.actorBehavior)])
     }
 
+    /// With both bits of one event set, the scene pauses and does not end.
+    @Test func thePauseBitWinsOverTheEndBit() throws {
+        for (status, bits) in [(SceneActorStatus.inCombat, UInt32(0x0C)), (.dead, 0x03)] {
+            let store = WorldStateStore()
+            let host = FakeSceneHost()
+            let scene = try timerScene(0x4100, behavior: bits)
+            try SceneFixture.runtime(store: store, scene: scene, host: host).start(scene.formID)
+            host.statuses[speaker] = status
+            let events = try SceneFixture.runtime(store: store, scene: scene, now: 1, host: host)
+                .tick()
+            #expect(steps(events, of: scene) == [.paused])
+        }
+    }
+
     /// Combat pauses the timer; after the fight it keeps the seconds it had left.
     @Test func combatPausesAndTheTimerResumes() throws {
         let store = WorldStateStore()

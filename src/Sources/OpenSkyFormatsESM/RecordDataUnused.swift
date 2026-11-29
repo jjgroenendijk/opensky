@@ -48,6 +48,13 @@ nonisolated public enum RecordDataUnused: Sendable {
         ],
         "ActorBase.TemplateFlags": [0x40: .droppedAtLoad],
         "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
+        "Package.GeneralFlags": [
+            0x1: .noEffect, 0x10: .noEffect, 0x20: .noEffect, 0x100: .noEffect,
+            0x1000: .noEffect, 0x2000_0000: .noEffect
+        ],
+        "Quest.AliasFlags": [0x800: .droppedAtLoad],
+        "Quest.Flags": [0x10: .droppedAtLoad, 0x1000: .droppedAtLoad],
+        "Scene.Flags": [0x4: .noEffect],
         "TopicInfo.Flags": [0x1000: .droppedAtLoad, 0x4000: .noEffect]
     ]
 
@@ -156,7 +163,13 @@ nonisolated public enum RecordDataUnused: Sendable {
             "PlacedReferenceDetails.isMultiBoundPrimitive",
             "PlacedReferenceDetails.occlusionPlane",
             "Region.mapColor",
+            "Scene.actorBehavior",
             "Scene.lastActionIndex",
+            "SceneAction.name",
+            "SceneActorBehavior.combat",
+            "SceneActorBehavior.death",
+            "SceneActorBehavior.dialogue",
+            "SceneActorBehavior.observeCombat",
             "SoundOutputModel.editorID",
             "TextureSet.bounds",
             "TextureSet.editorID",

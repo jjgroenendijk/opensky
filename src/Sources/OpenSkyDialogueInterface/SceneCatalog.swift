@@ -67,7 +67,7 @@ nonisolated public struct CatalogScene: Equatable, Sendable {
     /// From the scene's own plugin to the catalog's space. Nil when they are the same.
     public let translation: FormIDTranslation?
     /// The scene's quest starts from the actor dialogue event (`QUST ENAM` "ADIA"): two
-    /// actors that meet and talk. See docs/engine/scenes.md#conversation-scenes.
+    /// actors that meet and talk. See docs/engine/conversation-scenes.md.
     public let isConversation: Bool
 
     /// A scene from a plugin whose FormIDs are the catalog's own.

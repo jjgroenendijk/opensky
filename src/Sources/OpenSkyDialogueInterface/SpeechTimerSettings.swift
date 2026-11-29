@@ -77,10 +77,6 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     public var bumpLineSeconds: Float = 3
     /// `fSpeechDelay`: the pause before a line said outside a conversation starts.
     public var speechDelay: Float = 0.1
-    /// `fDialogSpeechDelaySeconds` and `fSubtitleSpeechDelay`: the shortest and longest
-    /// time a line with no voice file stays up.
-    public var silentLineMinSeconds: Float = 2
-    public var silentLineMaxSeconds: Float = 8
     /// `fAIDefaultSpeechMult`: seconds per character of a line with no voice file.
     public var speechMult: Float = 0.15
     /// `fRandomSceneAgainMinTime` and `...MaxTime`: the gap between two conversation scenes.
@@ -121,14 +117,6 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     /// A 40-character line reads for 6 seconds.
     public func readingSeconds(characters: Int) -> Float {
         Float(max(0, characters)) * finite(speechMult)
-    }
-
-    /// How long a line with no voice file stays up: its reading time, kept inside the
-    /// silent line window.
-    public func silentLineSeconds(readingSeconds: Float) -> Float {
-        let low = finite(min(silentLineMinSeconds, silentLineMaxSeconds))
-        let high = finite(max(silentLineMinSeconds, silentLineMaxSeconds))
-        return min(max(finite(readingSeconds), low), high)
     }
 
     /// The gap between two conversation scenes, ordered and never negative.

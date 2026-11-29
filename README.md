@@ -30,7 +30,7 @@ each area counts.
 
 <!-- gaps:begin -->
 
-Measured on 2026-11-27 by `make rank-gaps`.
+Measured on 2026-11-29 by `make rank-gaps`.
 
 | Area | Done | Left | Total | Done % |
 | --- | --: | --: | --: | --: |
@@ -38,12 +38,12 @@ Measured on 2026-11-27 by `make rank-gaps`.
 | Papyrus events | 68 | 0 | 68 | 100% |
 | Condition functions | 258 | 0 | 258 | 100% |
 | Record types | 120 | 0 | 120 | 100% |
-| Record fields | 1758 | 254 | 2012 | 87% |
-| Record flag bits | 238 | 117 | 355 | 67% |
-| Record enum values | 120 | 23 | 143 | 83% |
-| Game settings | 1642 | 6 | 1648 | 99% |
-| Shallow Papyrus natives | 263 | 11 | 274 | 95% |
-| Shallow condition functions | 183 | 0 | 183 | 100% |
+| Record fields | 1819 | 197 | 2016 | 90% |
+| Record flag bits | 276 | 86 | 362 | 76% |
+| Record enum values | 128 | 15 | 143 | 89% |
+| Game settings | 1641 | 7 | 1648 | 99% |
+| Shallow Papyrus natives | 267 | 5 | 272 | 98% |
+| Shallow condition functions | 185 | 0 | 185 | 100% |
 | Shallow perk functions | 5 | 0 | 5 | 100% |
 | Magic effect archetypes | 37 | 0 | 37 | 100% |
 | Perk entry points | 68 | 0 | 68 | 100% |

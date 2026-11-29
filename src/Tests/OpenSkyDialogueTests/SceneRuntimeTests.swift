@@ -146,14 +146,6 @@ struct SceneRuntimeTests {
         #expect(store.nextJournalSequence == sequence)
     }
 
-    @Test func lineDurationGrowsWithText() {
-        #expect(SceneCore.lineDuration(texts: []) == SceneRuntime.defaultLineDuration)
-        #expect(SceneCore.lineDuration(texts: ["Hi"]) == 2)
-        #expect(SceneCore.lineDuration(texts: [String(repeating: "a", count: 300)]) == 8)
-        #expect(abs(SceneCore.lineDuration(texts: [String(repeating: "a", count: 30), nil]) - 7.5) <
-            0.0001)
-    }
-
     // MARK: - Package actions and line timing
 
     private let walk = FormID(SceneFixture.packageSceneID)
