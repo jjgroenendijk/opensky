@@ -210,6 +210,46 @@ struct GameConsoleTests {
         #expect(fields["shown"] == false)
     }
 
+    @Test func toggleShowsAndHidesTheWindow() {
+        var shown: [Bool] = []
+        console.onShownChange = { shown.append($0) }
+        console.toggle()
+        console.toggle()
+        #expect(shown == [true, false])
+    }
+
+    @Test func aNoteAddsALineAndClearRemovesIt() {
+        console.note("3 matches")
+        #expect(texts() == ["3 matches"])
+        console.clear()
+        #expect(console.entries.isEmpty)
+    }
+
+    @Test func helpListsTheKindsOfLineAndAGameCommandsOptions() {
+        console.submit("help", now: 0)
+        #expect(texts().contains("Three kinds of line run here:"))
+        console.clear()
+        console.submit("help state player", now: 0)
+        #expect(texts().count > 2)
+        console.clear()
+        console.submit("help record", now: 0)
+        #expect(texts().last == "type: openskycli help record")
+    }
+
+    @Test func theCoordinatorRunsTypedLinesWhileTheSocketIsOff() {
+        let coordinator = AgentControlCoordinator(
+            socketPath: "/tmp/opensky-agent-unused.sock", world: { [world] in world }
+        )
+        let cli = FakeCLI()
+        coordinator.console.cli = cli
+        coordinator.submitConsoleLine("record WEAP")
+        #expect(cli.started == [["record", "WEAP"]])
+        cli.job.steps = [ConsoleCLIStep(lines: ["IronSword"], exitCode: 0)]
+        coordinator.pollConsole()
+        #expect(!coordinator.console.isBusy)
+        #expect(coordinator.console.entries.map(\.text).contains("IronSword"))
+    }
+
     @Test func aConsoleLineCannotRunAConsoleLine() throws {
         let id = console.submit("console run status", now: 0)
         #expect(try #require(console.result(of: id)).ok == false)
