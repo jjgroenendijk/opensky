@@ -34,6 +34,7 @@ public final class ImageSpacePassResources {
     var previousCamera: SIMD3<Float>?
     let occlusion: PostHistoryPass
     let indirectLight: PostHistoryPass
+    let imageFlare: ImageFlarePass
 
     static let uniformStride = (MemoryLayout<ImageSpaceUniforms>.size + 0xFF) & -0x100
     static let postUniformStride = (MemoryLayout<PostEffectUniforms>.size + 0xFF) & -0x100
@@ -54,6 +55,7 @@ public final class ImageSpacePassResources {
         )
         occlusion = try PostHistoryPass(.occlusion, library: library, compiler: compiler)
         indirectLight = try PostHistoryPass(.indirectLight, library: library, compiler: compiler)
+        imageFlare = try ImageFlarePass(library: library, compiler: compiler)
         guard
             let buffer = device.makeBuffer(
                 length: Self.uniformStride * GPUFactory.maxFramesInFlight,
@@ -358,6 +360,7 @@ extension Renderer {
             encodeHistoryPasses(
                 blit, post: &post, inputs: (depth: destination, scene: copy), slot: state.slot
             )
+            encodeImageFlare(blit, post: &post, scene: copy, slot: state.slot)
         }
         blit.barrier(
             afterStages: [.blit, .dispatch], beforeQueueStages: .fragment,

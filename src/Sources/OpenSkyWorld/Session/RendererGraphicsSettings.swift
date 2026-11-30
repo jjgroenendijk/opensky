@@ -27,6 +27,7 @@ extension PostEffectSettings {
         volumetricLight = store.bool(.volumetricLight)
         depthOfField = store.bool(.depthOfField)
         lensFlare = store.bool(.lensFlare)
+        imageFlare = store.bool(.imageFlare)
         fxaa = store.bool(.fxaa)
         indirectLight = store.bool(.indirectLight)
         let quality = store.value(.volumetricQuality)

@@ -8,8 +8,8 @@ tags: [rendering, reference, clean-room]
 
 # Game screen effects
 
-This page describes how the game draws three effects that OpenSky does not draw yet, or draws
-differently. It is a reference for building them.
+This page describes how the game draws three effects. It is the reference OpenSky builds
+them from.
 
 Source: a clean-room read of `SkyrimSE.exe` 1.7.104.0 and the compiled shaders in
 `Skyrim - Shaders.bsa`, 2026-11-06. The page holds behaviour only: no code, no names from the
@@ -21,8 +21,8 @@ binary, and no setting names. Each fact is marked:
 
 ## Image-based lens flare
 
-Bright parts of the frame bleed into soft streaks along the screen axes. OpenSky shows and
-saves the setting, but draws nothing for it.
+Bright parts of the frame bleed into soft streaks along the screen axes.
+[Post effects](post-effects.md#image-based-lens-flare) says how OpenSky draws it.
 
 ### Targets
 

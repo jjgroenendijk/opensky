@@ -395,6 +395,7 @@ struct PostTracedMaps
 {
     texture2d<float> occlusion;
     texture2d<float> indirect;
+    texture2d<float> flare;
 };
 
 static inline float3 postApply(
@@ -422,6 +423,10 @@ static inline float3 postApply(
     }
     if ((post.effects & PostEffectFlagVolumetricLight) != 0) {
         color = postVolumetricLight(color, pixel, sky, frame, post, shadowMap, compare);
+    }
+    if ((post.effects & PostEffectFlagImageFlare) != 0) {
+        // The flare is in the game's stored colour values, which are gamma values here.
+        color = toLinear(toGamma(max(color, 0.0)) + traced.flare.sample(postLinear, pixel.uv).rgb);
     }
     if ((post.effects & PostEffectFlagLensFlare) != 0) {
         color += postLensFlare(pixel, frame, post, depth);

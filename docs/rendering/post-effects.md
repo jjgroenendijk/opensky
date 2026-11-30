@@ -254,7 +254,14 @@ screen centre.
 
 `[Display] bIBLFEnable`. Bright parts of the frame bleed into soft streaks along the screen
 axes. [Game screen effects](game-screen-effects.md#image-based-lens-flare) has the game's
-steps and values. OpenSky does not draw it yet.
+steps and values. OpenSky runs the same steps in compute passes on the scene copy, and the
+composite adds the result after the volumetric light.
+
+The game works on its stored colour values. OpenSky's scene colour is linear, so the first
+step turns it into gamma values, and the composite adds the flare in gamma values too. Only
+a colour above 1 passes the threshold, so the effect needs the high dynamic range target:
+without it no pixel is above 1 and no flare shows. `state frame` reports the switch as
+`imageFlare`.
 
 ## Where OpenSky differs
 

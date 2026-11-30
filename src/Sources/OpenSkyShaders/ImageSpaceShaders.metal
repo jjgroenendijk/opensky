@@ -177,6 +177,7 @@ fragment float4 imageSpaceFragment(
     depth2d<float> sceneDepth [[texture(TextureIndexSceneDepth)]],
     texture2d<float> occlusionMap [[texture(TextureIndexPostOcclusion)]],
     texture2d<float> indirectMap [[texture(TextureIndexPostIndirectLight)]],
+    texture2d<float> flareMap [[texture(TextureIndexPostImageFlare)]],
     depth2d_array<float> shadowMap [[texture(TextureIndexShadowMap)]],
     sampler shadowCompare [[sampler(SamplerIndexShadowCompare)]])
 {
@@ -201,8 +202,8 @@ fragment float4 imageSpaceFragment(
         float depth = sceneDepth.sample(postNearest, uv);
         PostPixel pixel = {uv, texel, in.position.xy, depth, postWorldPosition(uv, depth, post)};
         color = postApply(
-            color, pixel, frame, post, scene, sceneDepth, {occlusionMap, indirectMap}, shadowMap,
-            shadowCompare);
+            color, pixel, frame, post, scene, sceneDepth, {occlusionMap, indirectMap, flareMap},
+            shadowMap, shadowCompare);
     }
     // The game measures the frame after the volumetric light, so the adapted luminance,
     // which is also the contrast pivot, includes it.

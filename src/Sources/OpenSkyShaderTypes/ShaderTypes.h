@@ -129,6 +129,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexPostOcclusion = 30,
     /// The screen-space indirect light, rgb, the post-effect compute pass wrote.
     TextureIndexPostIndirectLight = 31,
+    /// The image-based lens flare, rgb, its compute passes wrote.
+    TextureIndexPostImageFlare = 32,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,
