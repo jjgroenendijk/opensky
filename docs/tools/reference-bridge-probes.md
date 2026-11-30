@@ -25,6 +25,7 @@ interface from inside instead. A field list is split by `|`, because menu names 
 | `menuhit <menu>\|<x>\|<y>` | Only tests the point: is a shape under it, and is a mouse target under it |
 | `menuvar <menu>\|<path>` | Reads one ActionScript value of the menu's movie, such as `_x` of a clip |
 | `playbink <file>[\|<flags>]` | Calls the script function `Game.PlayBink`; four optional `0` or `1` fields set its flags |
+| `setcleared <FormID>\|<0 or 1>` | Calls the script function `Location.SetCleared` on that location, to compare a script clear with the game's own check |
 | `menuopen <menu>`, `menuclose <menu>` | Shows or hides a menu, such as `TweenMenu` or `Journal Menu`, as the game's own key for it does |
 | `menucall <menu>\|<path>\|<argument>...` | Calls one ActionScript function of the menu's movie. A number, `true`, or `false` passes as that type, anything else as text |
 | `automove on`, `automove off` | Holds or ends Auto-Move, so the player walks forward with no key pressed |
