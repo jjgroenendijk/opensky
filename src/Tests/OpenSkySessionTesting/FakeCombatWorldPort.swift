@@ -18,6 +18,8 @@ nonisolated public final class FakeCombatWorldPort: CombatWorldPort {
     public var impactDataSetEditorIDMaterialResult: ResolvedMeleeImpact?
     public var impactMaterialCalls: [ReferenceKey] = []
     public var impactMaterialResult: FormID?
+    public var unarmedImpactDataSetCalls: [ReferenceKey] = []
+    public var unarmedImpactDataSetResult: FormID?
     public var playImpactImpactAtCalls: [(impact: ResolvedMeleeImpact, position: SIMD3<Float>)] = []
     public var playImpactImpactAtGainCalls: [PlayImpactImpactAtGainCall] = []
     public var runCalls: [[CombatCommand]] = []
@@ -70,6 +72,11 @@ nonisolated extension FakeCombatWorldPort {
     public func impactMaterial(of actor: ReferenceKey) -> FormID? {
         impactMaterialCalls.append(actor)
         return impactMaterialResult
+    }
+
+    public func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
+        unarmedImpactDataSetCalls.append(actor)
+        return unarmedImpactDataSetResult
     }
 
     public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {

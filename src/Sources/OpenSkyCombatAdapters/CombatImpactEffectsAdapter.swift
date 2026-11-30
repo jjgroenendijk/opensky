@@ -62,12 +62,16 @@ extension CombatImpactEffectsAdapter {
     }
 
     public func impactMaterial(of actor: ReferenceKey) -> FormID? {
+        raceDetails(of: actor)?.materialType
+    }
+
+    func raceDetails(of actor: ReferenceKey) -> RaceDetails? {
         guard
             let race = game.menuWorld.race(of: actor),
             let races = game.combatRecords?.actorValueBaselines?
                 .resolver?.races
         else { return nil }
-        return races[race.rawValue]?.details.materialType
+        return races[race.rawValue]?.details
     }
 
     /// The actor's RACE `DATA` flags, or nil without a resolved race.

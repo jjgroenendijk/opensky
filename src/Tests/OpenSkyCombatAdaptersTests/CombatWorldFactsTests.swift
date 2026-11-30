@@ -37,6 +37,10 @@ struct CombatWorldFactsTests {
         #expect(runtime.restoreKindByOnCalls.isEmpty)
     }
 
+    @Test func withoutARaceBareHandsUseTheDefaultImpacts() {
+        #expect(adapter.unarmedImpactDataSet(of: Self.foe) == nil)
+    }
+
     @Test func residentActorsComeFromTheActorWorld() {
         host.fakeActorWorld.combatActorsResult = [Self.foeSeen]
         host.fakeActorWorld.combatActorResult = Self.foeSeen
