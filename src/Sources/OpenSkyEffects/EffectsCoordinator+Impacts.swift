@@ -18,6 +18,9 @@ public import simd
 struct EffectParticles {
     let playbacks: [ParticlePlayback]
     var placement: float4x4
+    /// False while the model was not loaded when the playbacks were built, so the next
+    /// frame builds them again.
+    var settled: Bool
 }
 
 extension EffectsCoordinator {

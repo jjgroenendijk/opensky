@@ -134,6 +134,15 @@ struct MeshLibraryTests {
         #expect(playbacks.count == 1)
     }
 
+    @Test(.enabled(if: Self.hasDevice)) func particlesAreKnownOnceTheModelLoads() throws {
+        let device = try #require(Self.device)
+        try writeLooseFile("meshes/fx/torch.nif", fireNIF())
+        let library = try library(device: device)
+        #expect(!library.knowsParticles(path: "fx\\torch.nif"))
+        _ = try library.model(path: "meshes\\fx\\torch.nif")
+        #expect(library.knowsParticles(path: "fx\\torch.nif"))
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func anAnimatedObjectKeepsItsParticles() throws {
         let device = try #require(Self.device)
         try writeLooseFile("meshes/fx/mill.nif", fireNIF())
