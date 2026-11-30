@@ -7,6 +7,7 @@ import OpenSkyConditions
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyInventoryInterface
 @testable import OpenSkyMagic
 import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
@@ -47,7 +48,7 @@ struct PapyrusNativeSpellTests {
         let holder: ActorValueHolder
     }
 
-    static func fixture() throws -> Fixture {
+    static func fixture(equipment: (any EquipmentAccess)? = nil) throws -> Fixture {
         let entry = try PapyrusWorldFixture.actorEntry(
             objectID: actorID, base: baseID, scripts: []
         )
@@ -62,7 +63,8 @@ struct PapyrusNativeSpellTests {
         let spellbook = SpellbookRuntime(
             store: session.worldState,
             spells: SpellStore(index: index, effects: effectStore),
-            equipSlots: EquipSlotStore(index: index)
+            equipSlots: EquipSlotStore(index: index),
+            equipment: equipment
         )
         let casterWorld = FakeCasterWorld()
         let caster = CasterRuntime(spellbook: spellbook, values: values, world: casterWorld)
@@ -208,6 +210,24 @@ struct PapyrusNativeSpellTests {
             "Actor", "GetEquippedSpell", fixture, receiver: fixture.receiver,
             arguments: [.integer(0)], returnType: .object("Spell")
         ) == .returned(.none))
+    }
+
+    @Test func equipSpellTakesTheHandFromTheWeaponHeldThere() throws {
+        let equipment = FakeHandEquipment()
+        equipment.worn = [FakeHandEquipment.oneHandedSword]
+        let fixture = try Self.fixture(equipment: equipment)
+        fixture.session.bridge.natives.magic.inventoryHolder = { key in
+            InventoryHolder(key: key, owner: .actor(base: FormID(Self.baseID)))
+        }
+        let spell = spellHandle(SpellbookFixture.Spell.fastHealing, fixture)
+        call(
+            "Actor",
+            "EquipSpell",
+            fixture,
+            receiver: fixture.receiver,
+            arguments: [spell, .integer(1)]
+        )
+        #expect(equipment.worn.isEmpty)
     }
 
     @Test func unequipSpellOnlyClearsTheHandHoldingIt() throws {

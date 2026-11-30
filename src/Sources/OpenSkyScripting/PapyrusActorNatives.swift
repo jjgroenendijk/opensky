@@ -7,6 +7,7 @@ public import OpenSkyCombatInterface
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
 
 /// The `Actor` native collaborators. See `PapyrusWorldStateBridgeActors.swift`.
@@ -28,6 +29,8 @@ public struct PapyrusActorNatives {
 public struct PapyrusMagicNatives {
     /// The spellbook and cast loop.
     public var casterRuntime: (() -> (any SpellCasting)?)?
+    /// The inventory a readied spell takes its hand from, so the weapon there goes.
+    public var inventoryHolder: ((ReferenceKey) -> InventoryHolder?)?
     /// Whether a summon or a raised corpse serves a caster now.
     public var isCommandedActor: ((ReferenceKey) -> Bool)?
     /// One dispel over the session's `ActiveEffectRuntime` value, with the write-back;

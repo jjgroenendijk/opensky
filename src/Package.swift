@@ -1425,8 +1425,9 @@ targets += composition(
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyAgentControl", "OpenSkyCells",
         "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyEffects", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
-        "OpenSkyMagicInterface", "OpenSkyMenusInterface", "OpenSkyNavigation",
-        "OpenSkyObjectAnimation", "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyPlayer",
+        "OpenSkyInventoryInterface", "OpenSkyMagicInterface", "OpenSkyMenusInterface",
+        "OpenSkyNavigation", "OpenSkyObjectAnimation", "OpenSkyPerceptionInterface",
+        "OpenSkyPhysics", "OpenSkyPlayer",
         "OpenSkyQuestsInterface", "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyRendering",
         "OpenSkyRuntimeState", "OpenSkyScripting", "OpenSkyScriptingInterface",
         "OpenSkySessionInterface", "OpenSkyWeather", "OpenSkyWorld", "OpenSkyWorldInterface",
@@ -1434,8 +1435,9 @@ targets += composition(
     ],
     tests: [
         "OpenSkyConditions", "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
-        "OpenSkyGameData", "OpenSkyMagicInterface", "OpenSkyPerceptionInterface",
-        "OpenSkyPhysics", "OpenSkyRendering", "OpenSkyRuntimeState", "OpenSkyScripting",
+        "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagicInterface",
+        "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyRendering",
+        "OpenSkyRuntimeState", "OpenSkyScripting",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"
     ]

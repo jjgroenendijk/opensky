@@ -9,6 +9,7 @@ import OpenSkyEffects
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 import OpenSkyPerceptionInterface
@@ -30,6 +31,9 @@ extension ScriptPerkBindingsAdapter {
     /// Fills these natives as the bridge is built.
     public func fillSpellNatives(bridge: PapyrusWorldStateBridge, provider: any WorldRecordsPort) {
         bridge.natives.magic.casterRuntime = { [weak game = self.game] in game?.magic.caster }
+        bridge.natives.magic.inventoryHolder = { [weak game = self.game] key in
+            key == .player ? .player : game?.streamer.inventoryHolder(of: key)
+        }
         bridge.natives.magic.isCommandedActor = { [weak game = self.game] key in
             game?.magic.commanded.contains { $0.actor == key } ?? false
         }

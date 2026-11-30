@@ -36,6 +36,7 @@ public protocol ScriptPerkBindingsHost: AnyObject, SendableMetatype {
     var magicWorld: any MagicWorldPort { get }
     var perks: any PerkPort { get }
     var progression: any ProgressionPort { get }
+    var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 

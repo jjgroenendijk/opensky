@@ -11,6 +11,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyMagic
+import OpenSkyMagicFixtures
 @testable import OpenSkyMagicInterface
 import OpenSkyProgressionInterface
 import OpenSkyQuestsInterface
