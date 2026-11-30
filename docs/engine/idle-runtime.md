@@ -57,6 +57,10 @@ The marker's `IDLA` list is the list of candidates.
 Every candidate gets a verdict in the trace: chosen, passed, failed (with the name of the first
 failing condition function), not reached, already played, or no animation.
 
+A flying dragon's landing and take-off path builders read the tree another way. They collect
+every passing idle with an event, depth first, and predict each one's clips with the graph's
+blend weights instead of the first clip generator ([dragon landing](dragon-landing.md#candidates)).
+
 The next pick happens after the longer of the clip time and the marker timer (`IDLT`),
 and at least one second later, plus `fAIIdleWaitTime` (0.1 seconds).
 
