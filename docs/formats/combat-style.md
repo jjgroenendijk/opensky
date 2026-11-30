@@ -228,9 +228,11 @@ cover attack time `O - Df`. A three-point lerp at `x` is `mid + (max - mid) * x`
 `min + (mid - min) * (x + 1)`. Example: `Df` 0.5 and `O` 0.5 give an outer radius of 256.
 
 The equipment multipliers scale the score of each choice: a weapon by melee, ranged (bow and
-crossbow), or unarmed; a staff item by melee; a spell by magic, a shout by shout, and a staff's
-magic by staff. Every score doubles (`fCombatInventoryRangedScoreMult`, 2) when the target is
-further than `fCombatRangedDistance` (1024).
+crossbow), or unarmed; a spell by magic, a shout by shout, and a staff by staff only. A staff is
+never scored as a melee weapon. The score of a weapon, spell, shout, or staff doubles
+(`fCombatInventoryRangedScoreMult`, 2) when the target is further than `fCombatRangedDistance`
+(1024); a shield or torch does not. The other terms, the hold times, and the slots are in
+[combat equipment choice](../engine/combat-equipment.md).
 
 Avoid threat chance is the dodge chance: `lerp(v, fCombatDodgeChanceMin 0, fCombatDodgeChanceMax
 1)`. The actor rolls it when it sees a threat, only on the navmesh and not in flight.
@@ -264,8 +266,7 @@ with their chances, angles, distances, and waits. These parts are not built yet:
 - An actor without a combat style rolls its block chance once per gap between attacks and never
   bashes. A styled actor runs the block loop and bashes
   ([combat blocking](../engine/combat-blocking.md#in-opensky)).
-- The dual-wield flag. It only changes the NPC's equipment choice, which OpenSky does not have
-  yet. The flanking flag runs the [flanking loop](../engine/combat-movement.md#in-opensky).
+- The flanking flag runs the [flanking loop](../engine/combat-movement.md#in-opensky).
 
 `openskycli game state assist` lists each styled fighter's move under `closeMoves`, and its guard
 and bashes under `guards`.

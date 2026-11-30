@@ -27,8 +27,16 @@ actor's scale.
   With a ranged weapon type, `fAIUseWeaponToleranceDegrees` replaces it.
 - Aim angle tolerance, in degrees: the combat aim tolerance is the larger of this and
   `fCombatAngleTolerance` (1), turned into radians. An actor turning to aim at its combat target
-  uses it with the angular acceleration above. When the aim asks for it, the behaviour graph
-  float `AimHeadingMax`, in degrees, can raise the tolerance; it never lowers it.
+  uses it with the angular acceleration above: its turn speed is 2.25, and its angular factor is
+  `fCombatPathingRotationAccelerationMult` (2) divided by the race's angular acceleration. When
+  the aim asks for it, the behaviour graph float `AimHeadingMax`, in degrees, can raise the
+  tolerance; it never lowers it. With no aim target, the aim request ends.
+- The firing waits for the aim. A ranged attack is held until the target is inside
+  `fCombatRangedProjectileFiringArc` (30 degrees); the check runs every 0.25 seconds, and the
+  attack is given up after `fCombatRangedAttackMaximumHoldTime` (10 seconds). A spell uses
+  `fCombatMagicProjectileFiringArc` (30 degrees). A melee attack is picked only while the target
+  is inside the attack's strike angle times `fCombatAttackStrikeAngleMult` (0.67). So an actor
+  turns in place and waits; it never fires early.
 - Flight radius: while the actor flies, its path requests use this radius times the actor's
   scale (reference scale times `NAM6` height). When it does not fly, or while it lands, the
   character controller's radius is used.
@@ -86,7 +94,7 @@ What the flags do in detail:
   `0x40` (swims) without `0x100` (walks) and without `0x80` (flies). Any other swimming race,
   out of combat, follows the swim flag of its current package. In combat with a combat
   controller, a race with `0x40` and without `0x800` swims; a race with both swims only while
-  one switch in its combat state is on. Which switch is not known. In combat without a combat
+  its combat state flees. The combat flee behaviour turns that on. In combat without a combat
   controller, `0x40` alone decides.
 - `0x800000`: a sneaking player facing a living actor that is not a teammate gets the prompt
   "Pickpocket", and activation opens the pickpocket menu. Without the flag a sneaking player gets
@@ -102,11 +110,28 @@ What the flags do in detail:
   `max(fCombatMagicProjectileFiringArc, headTrackAngle * fCombatShoutHeadTrackingAngleMult)`, 30
   and 0.9, or 0.5 while moving, capped at `fCombatShoutMaxHeadTrackingAngle` (180).
 - `0x40000`: the body layer applies when the character controller is built and when the actor
-  gets up. A ragdolled or dead actor uses layer 32 `DEADBIP` either way.
+  gets up. A ragdolled or dead actor uses layer 32 `DEADBIP` either way. The activation cast does
+  not meet `BIPED_NO_CC`, so only the controller body of such an actor can be picked
+  ([interaction](../engine/interaction.md#actors)). Other characters' controllers do collide with
+  it, while they pass through `BIPED`.
 - `0x1000000`: the proxy controller is the kind the player gets, instead of the rigid-body
-  controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind.
-- `0x20000000`: without the flag, a new membrane shader effect matches an earlier unfinished
-  shader effect of the same kind on the same target. What a match does is not known.
+  controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind. The
+  rigid-body kind pushes a character it touches sideways; the proxy kind does not
+  ([walk mode](../engine/walk-mode.md#touching-other-characters)). Whether a proxy is pushed, and
+  any other difference, is not confirmed.
+- `0x20000000`: when a shader effect starts on an actor, each running shader effect that
+  matches it ends first, so the new one replaces it. A match has the same effect shader `EFSH`,
+  the same target, and is not already finishing, and the target's race lacks `0x20000000`. With
+  the flag, both effects run. Example: two fire spells with the same membrane hit a bandit one after
+  the other; the second membrane replaces the first instead of drawing over it.
+- `0x4000000` and `0x8000000`, on a race change. Switching back to the stored original race
+  restores it and clears the switched state. A new race with neither flag keeps the actor's own
+  head parts and rebuilds them for the new race. A new race with either flag starts the head part
+  list from the new race's default head parts for the actor's sex. With `0x4000000` (overlay),
+  the actor's own head parts are then added on top; with only `0x8000000` (override), only the
+  race's parts are used. The original race is kept for the switch back. Example: a werewolf
+  change to `WerewolfBeastRace` (`0x8000000`) shows only the werewolf head, and the change back
+  restores the player's own face.
 - `0x20`: its only reader is a shadow check that nothing calls.
 - `0x40000000` also restores the crossbow bit of an old `VNAM`, and in combat turns a right-hand
   staff or unarmed slot into either hand ([actor records](actors.md#other-race-fields-in-the-game)).

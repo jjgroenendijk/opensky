@@ -102,6 +102,11 @@ The cast runs this way:
    in the wrong step, or with no spell, stops the cast.
 5. A shout that has not fired after `fShoutTimeout` (8 s) is cancelled.
 
+Outside a Shout package, the combat AI lists a shout as one of its usable items. Only shouts in
+the base `NPC_` spell list count, at the highest word the actor knows, and only when the race's
+`QNAM` has `Voice`. A chosen shout holds the voice for at least 3 s
+([combat equipment choice](combat-equipment.md)).
+
 ## Rumble
 
 A shout rumbles every controller with haptics, when the Gameplay page's Vibration switch is on.

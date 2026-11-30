@@ -147,7 +147,7 @@ only when the dragon is less than one approach time from its landing point. The 
 set earlier, so `GetFlyingState` is 4 for the whole descent. From that point the landing cannot be
 called off: `TakeOff` in `ST_Land` does not stop the touchdown.
 
-Each step writes `TargetSpeed`, `PitchDelta`, `MoveDirZ`, `DistToGoal`, `TweenPosition`,
+OpenSky's step writes `TargetSpeed`, `PitchDelta`, `MoveDirZ`, `DistToGoal`, `TweenPosition`,
 `TweenRotation`, and `IsOnGround`. `IsOnGround` is 1 on the ground and on a perch. The graph step
 writes `Speed` and `TurnDelta` itself. The rider's `0_master.hkx` reads `PitchOffset`; OpenSky
 writes the mount's climb angle there. [INFO] That reading is OpenSky's.
@@ -155,7 +155,8 @@ writes the mount's climb angle there. [INFO] That reading is OpenSky's.
 ## What the game gives the graph
 
 In the game the dragon's graph does the smoothing, the speed changes, and the banking. The engine
-only writes targets and rates into the graph, every frame, for every actor:
+only writes targets and rates into the graph, every frame, for every actor. None of them is
+smoothed before it is written:
 
 | Variable | Value |
 | --- | --- |
@@ -163,14 +164,16 @@ only writes targets and rates into the graph, every frame, for every actor:
 | `TargetSpeed` | The speed the AI wants, in units/s, not smoothed |
 | `Pitch`, `Roll` | The body's pitch and roll, in degrees |
 | `PitchDelta` | The pitch rate, in degrees/s |
-| `TurnDelta` | Minus the heading rate, in degrees/s, so positive turns left; crossing 1 sends a notice |
+| `TurnDelta` | Minus the heading rate, in degrees/s, so positive turns left; crossing 1 sends a turn-left, turn-right, or turn-stop notice |
 | `Direction` | The heading of travel against the facing, 0 to 1 |
 | `TimeDelta` | The frame time |
 
-In flight (phases 1 to 4) the engine also writes `MovementDirection`, the unit vector of travel.
-The graph works out `MoveDirZ` from it, and `FlightPitchBlendTarget` is the size of `MoveDirZ`.
-On a landing, hover, or grab path it writes `DistToGoal`, the units left on the path, with
-`HasTweenSpeed` true and `TweenSpeed` the path's speed; on any other path `HasTweenSpeed` is false.
+In every flight state except 0 (not flying) and 5, the engine also writes `MovementDirection`, the
+unit vector of the current velocity. The program never writes `MoveDirZ`. The graph works it out
+from `MovementDirection`, and `FlightPitchBlendTarget` is the size of `MoveDirZ`.
+While its movement controller follows a landing, hover, or grab path, it writes `DistToGoal`, the
+units left on the path, with `HasTweenSpeed` true and `TweenSpeed` the path's speed. In every
+other case `HasTweenSpeed` is false.
 
 The graph then sets, from those values:
 
@@ -226,60 +229,8 @@ flowchart TD
     G --> P2[FlightPerching: phase 5]
 ```
 
-### Landing
-
-The landing path does not end at the landing point. The path builder looks at the idles
-`ActionFlyStop` would pick and measures each clip's root travel: its offset, its turn, its
-length, and its flat speed (flat distance divided by length). The landing heading is the perch's
-heading, or without a perch the flat direction from the start to the goal. The approach point is
-the landing point minus the clip's travel, turned into the landing heading. The first clip whose
-way from the approach point is clear is kept. The path is built to the approach point.
-
-For a perch, the goal is the furniture reference's own position and its rotation about the
-vertical axis. A ground landing with a search radius first looks for a clear spot.
-
-When the path is flown, the engine sets phase 4, runs `ActionFlyStop`, and sets the tween target:
-
-| Variable | Value |
-| --- | --- |
-| `TweenPosition` | The landing point: the perch position |
-| `TweenRotation` | The landing heading |
-| `TweenEntryDirection` | The landing heading minus the dragon's heading, wrapped to 0 to 2π, divided by 2π |
-| `TweenSpeed` | The flat speed of the chosen clip, written when the landing path is built |
-
-The clip's root motion and the graph's tweener then carry the dragon to the tween target. On
-`FlightCrashLandStart` during a landing the engine puts the dragon on the landing point with the
-landing heading at once.
-
-`fAIMarkerDestinationRadius` is 25 in the program and 50 in `Skyrim.esm`, so 50 applies. Within
-it of its perch, a dragon that can fly goes straight to phase 5. A dragon that cannot fly walks.
-The graph slows down from `DistToGoal` and `TweenSpeed`: it goes to the feather stop when the
-tween speed is below 5, the goal is within 2,048 units, and the speed is above 500.
-
-### Take-off
-
-A take-off path has no length: it starts and ends where the dragon is. Its builder picks the
-clip from the `ActionFlyStart` idles, or the `ActionHoverStop` idles for a hovering dragon, with
-the same clearance test along the clip's travel. Then the engine runs the action and sets the
-tween target to the dragon's own position and heading. The clip's root motion moves the dragon,
-and the first curve starts when the next path does. A take-off from a perch works the same way.
-
-### Alduin's landing at Helgen, as observed
-
-The reference game, sampled every frame while `MQ101` brings Alduin (`00032DB7`) to the tower
-perch at (16643, -81299, 9143), heading 4.72 radians:
-
-| Stretch | What was seen |
-| --- | --- |
-| Start | Enabled in the air, 3,800 units above the ground. `TargetSpeed` 7,400; the speed grows from 900 to 2,000 in about 2 s on a fixed heading |
-| Path | `TargetSpeed` 2,000. The heading turns at up to about 0.8 radians per second, then holds. The dragon flies one straight slanted line, `MoveDirZ` -0.4, at 1,730 to 2,000 units per second. `DistToGoal` counts down from 7,060 |
-| End of path | 2,050 units above the perch and 60 units to its side, with `DistToGoal` 2.6 |
-| After the fly stop | Straight down onto the perch at the same 1,730 units per second, 1.3 s. The heading turns evenly from 4.78 to 4.72, about 0.007 radians a frame. `Pitch` rises from 71 to 89 |
-| On the perch | The position holds. `Speed` reads 0 after 1.3 s more. `IsOnGround` stays false |
-| Later | A second landing path writes `TweenSpeed` 1,534; the first wrote 0, as its clip has no flat travel |
-
-So the perch landing clip travels about 2,050 units down and 60 units flat, and the path ends that
-far from the perch. `HasTweenSpeed` read false through the whole flight.
+The landing path, the approach clips, the tween, and the take-off are in
+[dragon landing and take-off](dragon-landing.md).
 
 The clips set the phase with these events:
 

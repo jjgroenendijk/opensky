@@ -241,20 +241,22 @@ the count has no effect. `NordRace` stores it before `NAM1`, not in the behaviou
   of form version below 42 the crossbow bit is cleared, then set again only for a playable race
   (`DATA` `0x1`) that can dual wield (`0x40000000`). The game never refuses an equip because of
   `VNAM`, and shows no message. It reads `VNAM` in four places: the race prepares animation sets
-  only for its allowed types and pairs of them; a race that allows any melee type (bits 1 to 6)
-  rates its unarmed attack at `fDamageUnarmedPenalty` (0.2) times its normal rating and gets a
-  second unarmed entry in the left hand; and a disarmed actor tries to pick up a weapon only
-  when its race allows bits 1 to 9 and has `DATA` `0x10000000` (`fCombatAcquireWeaponDisarmedTime`
-  2, `fCombatAcquireWeaponMinimumTargetDistance` 384).
+  only for its allowed types and pairs of them; the combat AI lists a weapon (melee, bow, crossbow,
+  or staff) only when its type bit is set; a race that allows any melee type (bits 1 to 6) rates
+  its unarmed attack at `fDamageUnarmedPenalty` (0.2) times its normal rating and gets a left-hand
+  block entry (block with no shield, score 1.0); and a disarmed actor tries to pick up a weapon
+  only when its race allows bits 1 to 9 and has `DATA` `0x10000000`
+  (`fCombatAcquireWeaponDisarmedTime` 2, `fCombatAcquireWeaponMinimumTargetDistance` 384). See
+  [combat equipment choice](../engine/combat-equipment.md).
 - `QNAM` and `UNES`: read only by the combat AI's list of usable items. A slot with no parents
   passes when it is in `QNAM`; one with parents passes through them, all of them with its "use
   all parents" flag, else any one. So `EitherHand` passes for a race with `RightHand` or
   `LeftHand`. The test covers spells, scrolls, torches, weapons, and staffs. The unarmed weapon
   takes the race's `UNES` slot, which must pass `QNAM`; none leaves the actor no unarmed option.
   A race that can dual wield treats a right-hand staff, and with the combat style's dual-wield
-  flag a right-hand unarmed slot, as either hand. Humanoids have `UNES` `BothHands` and `QNAM`
-  `RightHand`, `LeftHand`, `Voice`, `Potion`; animals `RightHand`; giants and draugr `UNES`
-  `EitherHand`.
+  flag every right-hand melee weapon, unarmed included, as either hand. Humanoids have `UNES`
+  `BothHands` and `QNAM` `RightHand`, `LeftHand`, `Voice`, `Potion`; animals `RightHand`; giants
+  and draugr `UNES` `EitherHand`.
 - `PNAM` and `UNAM` (5 and 3 on every vanilla race), the body models, and the race `BOD2`
   (`0x8000025C` on playable races) have no reader. The skin armour and its addons decide the body.
 - `HCLF`: an NPC without its own `HCLF` takes the race's for its sex, else colour 0, black
@@ -263,8 +265,10 @@ the count has no effect. `NordRace` stores it before `NAM1`, not in the behaviou
   entry, or a 4-byte `VTCK`, becomes voice type `0x2D` for male and `0x2E` for female. The
   player's voice always comes from the "Player Voice" default objects: `DOBJ` tag `PVMA` for a
   male player and `PVFA` for a female one.
-- `NAM5`: the impact data set of the race's unarmed hits
-  ([melee combat](../engine/melee-combat.md)).
+- `NAM4` and `NAM5`: `NAM4` is the material of every hit on an actor of this race, unless a block
+  or a bash picks another. `NAM5` is the impact data set of a hit by this race with no weapon or
+  the default unarmed weapon, so its claws, bites, and fists
+  ([melee combat](../engine/melee-combat.md#impact-sound)).
 - `ONAM` and `LNAM`: the loot sounds ([actor sounds](../engine/actor-sounds.md#loot-sounds)).
 - An NPC's tint layers are read only with `ACBS` flag `0x4`, or with
   `bUseFaceGenPreprocessedHeads:General` 0; otherwise its baked head is used. A layer matches the

@@ -202,11 +202,22 @@ From `IPDS` on, the two are the same code ([footstep](../formats/footstep.md)). 
 "Normal weapon swing impact set. Points to a IPDS" (UESP). `BIDS` is the block and bash set, read
 only by a bash ([item records](../formats/item-records.md)).
 
-In the game the material is the struck actor's race `NAM4`. A blocked hit uses the blocker's
-weapon or shield block material, else that `NAM4`. A hit with no weapon, or with the built-in
-unarmed weapon `0x1F4`, uses the attacker's race `NAM5` impact set instead of a `WEAP` `INAM`.
-OpenSky gives actors no material yet, so its hit uses the `IPDS` default entry, the most
-frequent `IPCT` in the table. Every link is optional. A missing
+In the game the impact is a pair of an impact set and a material:
+
+| Hit | Impact set | Material |
+| --- | --- | --- |
+| Normal | The weapon's `INAM`; with no weapon or the default unarmed weapon `0x1F4`, the attacker's race `NAM5` | The struck actor's race `NAM4` |
+| Blocked by a shield | The weapon's `INAM`, even the unarmed one; with no weapon, the attacker's `NAM5` | The shield's `ARMO` `BAMT`, else `NAM4` |
+| Blocked by a weapon | As above | The blocking weapon's `WEAP` `BAMT` |
+| Bash | The attacker's shield `ARMO` `BIDS`, else its weapon `WEAP` `BIDS` | `NAM4`, or the target weapon's `BAMT` for a bash on a held weapon |
+
+Worn armour, body part data, and ragdoll materials play no part. With no entry for the material
+in the set, the hit has no impact. For a player hit, an impact with a second sound plays that one.
+The blood spray is the impact's model and the blood decal its texture set; race flag `0x2000`
+drops the spray and `0x4000` the decal ([race data](../formats/race-data.md)).
+OpenSky follows the normal and blocked rows, with the struck race's `NAM4` as the material for
+both: it reads no `BAMT`, and a bash uses its own set. With no material, the hit uses the `IPDS`
+default entry, the most frequent `IPCT` in the table. Every link is optional. A missing
 link ends the chain with a silent hit, not an error. The `IPCT` also shows its impact model
 and leaves its decal ([impacts and decals](../rendering/decals.md)).
 

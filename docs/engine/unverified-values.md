@@ -60,7 +60,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Detection constants | Twelve values, such as a 90-degree half view cone | [detection constants](detection-constants.md#openskys-own-constants) |
 | Crouch visual factor and light level scale | 0.5; one luminance unit is level 100 | [detection](detection.md) |
 | `GetLightLevel` scale | Light level times 100 | [actor natives](papyrus-actor-natives.md) |
-| Horse turn ramp | Starts at 0, adds `iHorseTurnDegreesRampUpPerSecond` each second up to `iHorseTurnDegreesPerSecond`; resets when the turn ends | [riding](riding.md#steering) |
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](riding.md#sprint-and-stamina) |
 | Head tracking | 384 units; angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
@@ -95,6 +94,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Dragon flight steering | The dragon steers at the curve point 0.25 s of flight ahead; an orbit curve takes 6 points 45 degrees apart; after the fly stop it moves straight to the landing point, at no less than 300 units per second | [dragon flight](dragon-flight.md#where-opensky-differs) |
 | Dragon rider target lock | The candidates are taken nearest first; a lock that moves ends the attack order; the notification text is "No target in range."; Switch Target looks 60 degrees | [combat assist](combat-assist.md#in-opensky) |
 | Dismount without race data | 50 units left of the saddle, 65 up | [riding](riding.md#mounting-and-dismounting) |
+| Mount or dismount without its end event | Ends after 8 s, or 45 s for an NPC mounting a flying mount; the game has no limit | [riding](riding.md#mounting-and-dismounting) |
 | Driven actor stands still | Below 0.5 units per second | [riding](riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](package-schedules.md) |
@@ -115,8 +115,8 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Animation and skeleton split | A guess from the objects | [HKX behaviour](../formats/hkx-behavior.md) |
 | Paired idle and kill-move test | An `IDLE` event starting `pa_`, `pa_KillMove` | [paired animations](paired-animations.md) |
 | Fall at an idle start | The player's graph hears no fall or landing on the step that raises an idle, because the idle may move the player | [paired animations](paired-animations.md#where-opensky-differs) |
-| `NPC` and `2_` event prefixes | Come off a paired half's events | [paired animations](paired-animations.md) |
-| Paired animation time limit | 30 s without an end event | [paired animations](paired-animations.md) |
+| A graph that takes `PairEnd` | One that declares the event | [paired animations](paired-animations.md#ending-a-pair) |
+| Paired animation time limit | 30 s while no synchronized clip stops; the game has no limit | [paired animations](paired-animations.md#ending-a-pair) |
 | NaN in a clip track | Read as the part's identity | [animation](../formats/hka-animation.md) |
 | State machine random seed | Seed `0x5EED` for every instance | [state machines](behavior-state-machines.md#transitions) |
 | Pose matching frame heading | Removed about up before matching | [behaviour runtime](behavior-runtime.md#pose-matching) |

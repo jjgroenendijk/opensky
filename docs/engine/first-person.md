@@ -105,11 +105,34 @@ arms. Vanilla's is a comfort setting, not a lens on the hands.
 The arms are built by the same actor assembly as the body, from the same resolved appearance, placed
 on the first-person rig. So a runtime equipment change reaches them with no second resolution.
 
-Each piece is swapped to its `MOD4` or `MOD5` model ([actor records](../formats/actors.md)). A piece
-with neither is dropped with the reason `noFirstPersonModel`. That is why vanilla iron gauntlets show
-nothing on the arms while the cuirass and hands do.
+In the game, only the player's first-person body uses `MOD4` and `MOD5`
+([actor records](../formats/actors.md)); other actors never do. Each armour addon picks its model:
 
-Dropping is a choice. The third-person mesh is skinned to the third-person skeleton, and the 99-bone
-first-person rig does not have all of its bones. So a fallback would bind a mesh to bones that do
-not exist. Nothing in the install says whether vanilla hides the piece, replaces it, or never meets
-the case.
+| Body | Order |
+| --- | --- |
+| Male | `MOD4`, else the third-person `MOD2` |
+| Female | `MOD5`, else `MOD4`, else `MOD3`, else `MOD2` |
+
+So the iron gauntlets (`IronGlovesAA`, no `MOD4`) are drawn with `Gauntlets_1.nif` on the
+first-person skeleton; they are not dropped. The bare hands come from the race skin: `SkinNaked`
+uses `NakedHands`, whose `MOD4` is `1stpersonMaleHands_1.nif`. A glove in slot 33 replaces them.
+
+An addon is placed on the first-person body only in the slots of the race's `BOD2` slot list. The
+armour still counts as worn in its other slots. `NordRace` `BOD2` is `0x8000025C`: body (32), hands
+(33), forearms (34), ring (36), shield (39), and FX01 (61). So a helmet, hair, head, circlet,
+amulet, feet, or calves addon is not placed. Whether head parts are ever built in first person is
+not confirmed.
+
+```mermaid
+flowchart TD
+    A[Worn armour addon] --> S{Slot in the race's BOD2?}
+    S -- no --> X[Not placed]
+    S -- yes --> M{Male?}
+    M -- yes --> M4{MOD4?}
+    M4 -- yes --> U4[Use MOD4]
+    M4 -- no --> U2[Use MOD2]
+    M -- no --> F5{MOD5, MOD4, MOD3, MOD2: first one present}
+```
+
+OpenSky follows both rules. A part outside the race's `BOD2` slots is left out with the reason
+`notInFirstPersonSlots`.
