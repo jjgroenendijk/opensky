@@ -149,8 +149,11 @@ root.
 
 A horse rider's root sits on the horse's `SaddleBone`, a node of
 `meshes\actors\horse\character assets\skeleton.nif` (read on the install). The bone comes from the
-horse's live pose every frame, so the rider moves with the horse's gait. Until the horse's skeleton
-loads, the rider sits on the horse's root.
+horse's live pose every frame, so the rider moves with the horse's gait. In the game the rider
+hangs under the saddle node with no offset and no turn of its own: it takes the bone's whole
+world position and rotation, in first and third person. The saddle node is the `saddle` entry of
+the mount's body part data, or `SaddleBone` without one ([riding](riding.md#mounting-and-dismounting)).
+Until the horse's skeleton loads, the rider sits on the horse's root.
 
 The horse walks the rider's package, so it is the horse that enters triggers. At Helgen this
 matters: the gate triggers fire only for the riders' horses, never for the cart horses

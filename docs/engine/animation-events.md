@@ -170,10 +170,18 @@ where the body faces, until `HeadTrackingOn`.
 
 ## Paired clips
 
-While an actor plays a half of a paired clip, such as a kill move, its events lose their
-`2_` or `NPC` prefix and act at that actor. So `2_SoundPlay` and `NPCSoundPlay` play the
-sound once, at the actor whose half sent it
+While an actor plays a half of a paired clip, such as a kill move, each event of the clip
+that has its half's `2_` or `NPC` prefix is raised again in the same graph without it, when the
+graph declares the rest. Clip events without the prefix are dropped. The listeners (sounds,
+scripts, effects) hear only the name without its prefix, and nothing when the graph does not
+declare it. So `2_SoundPlay` and `NPCSoundPlay` play the sound once, at the actor whose half sent
+it. The match is case-sensitive, and the prefix comes off once
 ([paired animations](paired-animations.md#whose-event-is-it)).
+
+Outside a paired clip, a listener hears only events the graph declares. A `SoundPlay.X`
+annotation plays only when the graph declares that whole text.
+
+- [WARNING] OpenSky also passes an annotation the graph does not declare to the listeners.
 
 ## Not handled yet
 

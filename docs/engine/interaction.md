@@ -28,8 +28,9 @@ FormIDs, the position, a name (base `FULL`, then `EDID`, then the FormID), and a
 | `FURN` | Activate. A bench with `WBDT` also opens a [crafting](crafting.md) session |
 | `MISC`, `WEAP`, `AMMO`, `ALCH`, `INGR`, `BOOK`, `KEYM`, `SLGM`, `APPA` | Take |
 
-An actor is picked by its capsule, not from this table: a living one is Talk, a dead one Search,
-which opens the container menu on its inventory ([ragdoll](ragdoll.md#looting-a-corpse)).
+An actor is not in this table: a living one is Talk, a dead one Search, which opens the container
+menu on its inventory ([ragdoll](ragdoll.md#looting-a-corpse)). How the cast finds an actor is under
+[actors](#actors).
 
 `FULL` and `RNAM` are lstrings, so a localized plugin reads them from its string table. The
 action words are English for now. Localized words from game settings come later.
@@ -103,6 +104,22 @@ Refused targets: an object with an empty display name, any static or static coll
 light that cannot be carried. A moveable static is not refused here. Disabled and deleted
 references have no collision, so the cast cannot reach them. Dead actors are valid targets.
 
+#### Actors
+
+- The sphere cast meets an actor in two ways: its character controller body (layer
+  `L_CHARCONTROLLER`), or one of its ragdoll hit bodies (layer `L_BIPED`).
+- The exact test for an actor is a ray against its drawn model, not against a collision shape. The
+  pick walks the node tree and skips hidden nodes. Whether a skinned body is tested per triangle or
+  only by its bounds is not confirmed.
+- An actor hit that fails the exact test can still win the fuzzy test: one of its collision bodies
+  lies within 16 units of the centre line, and the line of sight is clear.
+- So a horse can be picked anywhere on its body: head, rump, or legs. `HorseRace` lacks race flag
+  `0x40000`, so its hit bodies are on `L_BIPED`, which the cast meets.
+- A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC`, which the cast does not meet.
+  Only its controller body can be picked. These are the dragons, the wisps, the ice wraiths, the
+  swarms, and the magic anomaly ([race data](../formats/race-data.md)).
+- The reach is the same as for any object: 180 units, or 500 for an "extra large" target race.
+
 The target is picked again in each player update, every frame, not only after the view moves.
 While some menus are open the update is skipped and the old target stays. The HUD hears only
 when the target or the telekinesis target changes.
@@ -118,6 +135,11 @@ front of the player was out of reach. Grabbing a loose object aims along the sam
 
 - [WARNING] OpenSky casts a thin ray, not a 16-unit sphere, its reach is 192 units, not 180, and
   it has no fuzzy test, no follower or telekinesis reach, and no "extra large" race limit.
+- [WARNING] OpenSky picks an actor by its capsules, not by its hit bodies and drawn model. A long
+  body, such as a horse's, adds the capsule along its length and the two end balls from its
+  skeleton's `BBX` bound ([character shapes](character-shapes.md)). So a horse can be picked along
+  its flank, also from the third-person ray beside the player. Its raised head and its legs lie
+  outside these shapes and cannot be picked.
 
 The broad phase searches the loaded static collision trees with the ray's bounds. The exact test
 checks triangle meshes, convex faces, boxes, spheres, and capsules, after moving the ray into each

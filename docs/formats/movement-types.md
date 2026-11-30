@@ -114,8 +114,37 @@ units.
 | 1 | 370 units/s² | 1 s | 0.5 s |
 | 4 | 92.5 units/s² | 4 s | 2 s |
 
-The game's per-frame step is not known in detail. The rule above implies
-`speed += min(acceleration * dt, target - speed)`, and the same for the turn rate.
+Each frame the actor's velocity moves toward the wanted velocity:
+
+- The velocities it can reach this frame have a speed between `speed - deceleration * dt` (at
+  least 0) and `speed + acceleration * dt`, and a direction within the turn rate times `dt` of
+  the current direction of travel.
+- The new velocity is the current one moved in a straight line, in velocity space, toward the
+  wanted one, as far as the line stays inside that set.
+- With a fixed direction this is `speed = clamp(target, speed - deceleration * dt, speed +
+  acceleration * dt)`.
+- To reverse, the line passes through zero, so the actor slows at the deceleration until it
+  stops, then speeds up the other way.
+- At speed 0, a new direction more than one frame's turn away from the old direction of travel
+  holds the actor still for that frame.
+
+The heading turns with a time-optimal angle controller:
+
+- Below 1 degree of heading error and 1 degree per second of turn rate, the turn rate is 0.
+- Otherwise the rate speeds up at the angular acceleration, and brakes on the curve
+  `rate = sign(error) * sqrt(2 * angular acceleration * |error|)`, so it stops on the target
+  heading.
+- In one frame the rate changes by at most `angular acceleration * dt`, and it never passes the
+  maximum turn rate.
+
+Example: `HorseRace` has `D` = 1 and `G` = 0.25. A horse at its run speed `R` brakes at `R / 1`
+units/s², so it stops in 1 s and travels `R / 2` units on the way. Its turn rate builds up to the
+full rate in a quarter of a second.
+
+The player on foot is different. Its velocity moves straight toward the wanted velocity at the
+top speed divided by 0.18 per second, so a start or stop takes 0.18 s. Its speed can also drop
+by at most 500 units in one frame. A ridden horse uses the same rule with 1.0 s instead of
+0.18 s ([riding](../engine/riding.md#steering)).
 
 ## Graph variables
 

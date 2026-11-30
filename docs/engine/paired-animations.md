@@ -109,7 +109,8 @@ move always shows the [kill cam](kill-cam.md).
   request while one waits is ignored.
 - On `KillMoveEnd`, when a killer is recorded, the game asks for the death again, and the kill
   move state clears. `KillMoveStart` does nothing.
-- The kill move end event clears the state and ends the pair.
+- `KillMoveEnd` only does this kill-move bookkeeping. It does not end the pair
+  ([ending a pair](#ending-a-pair)).
 - When the player is the victim and the camera is in first person, the game switches to the
   third-person camera.
 
@@ -139,8 +140,9 @@ sequenceDiagram
     P->>C: first person? switch to third person
     N->>P: the clip's hit, damage × 10
     Note over P: player dies
-    N->>P: kill move end event
-    Note over N,P: state cleared, pair ends
+    N->>P: KillMoveEnd
+    Note over N,P: kill move state cleared
+    Note over N,P: first synchronized clip stops, pair ends
 ```
 
 Whether an NPC may pick the player is decided by the idle data in `Skyrim.esm`. The kill-move
@@ -176,13 +178,21 @@ Example: a bandit with a sword swings at the player, on level ground. The swing 
 
 Every track is relative to `PairedRoot`, so two actors on the same root line up. The mark is the
 lead's feet and heading. Once the partner's graph runs its `BSSynchronizedClipGenerator`, the
-partner moves from where it stood to the mark over the generator's `m_fGetToMarkTime`. With
-`m_bReorientSupportChar` set it also turns from its own heading to the lead's, along the shorter
-way. Without it, it keeps its heading and stands on the mark at once. A get-to-mark time of 0, or
-a partner whose graph shows no synchronized clip after one update, stands on the mark at once.
+partner moves from where it stood to the mark over the generator's `m_fGetToMarkTime`. Its
+progress grows by the frame time divided by that time, up to 1, so the move is linear, with no
+easing. A get-to-mark time of 0 puts it there at once. With `m_bReorientSupportChar` set it also
+turns from its own heading to the lead's, along the shorter way, and it is in place when its
+position and turn match. Without it, it keeps its heading, and it is in place when its root lies
+within `m_fMarkErrorThreshold` of the mark on each axis.
 
-The rules come from a clean-room read of the game that returned behaviour only: the move is
-linear in time, with no easing. OpenSky keeps the lead still.
+The lead is the first actor whose generator has `m_bLeadCharacter` set, or else the first actor.
+Every actor's clip stays frozen until every actor is in place; then each graph plays its own
+clip.
+
+- [WARNING] OpenSky keeps the lead still, and a partner without `m_bReorientSupportChar` stands
+  on the mark at once. A partner whose graph shows no synchronized clip after one update also
+  stands on the mark at once.
+- [WARNING] OpenSky does not freeze the clips while the partner moves to the mark.
 
 The game waits until every actor has joined the pair. Then it picks the lead. Each other actor's
 target is the lead's whole world transform, height included, combined with the clip's start
@@ -229,15 +239,43 @@ the events, and each half has its own prefix. In `pa_KillMoveC` the lead's half 
 `NPCSoundPlay.NPCKillMelee`, `NPCHitFrame`, `NPCKillMoveEnd`, and `NPCpairedStop`. The
 victim's half sends `2_DeathEmote`, `2_KillActor`, `2_KillMoveEnd`, and `2_PairEnd`.
 
-While an actor plays a half, OpenSky takes `2_` or `NPC` off its graph's events and acts on
-the rest at that actor. So `2_KillActor` kills the victim, and `NPCSoundPlay.NPCKillMelee`
-plays the sound at the killer, once. Outside a pair the prefix stays, because creature
-graphs send their own names that start with `NPC`. [WARNING] Taking the prefix off is
-OpenSky's reading of the names.
+A synchronized clip generator stores its half's prefix: `2_` for the second actor, and none
+for the lead, which means `NPC`. While it plays, an event from its clip that starts with that
+prefix is raised again in the same graph without the prefix, when the graph declares the rest.
+`PairEnd` passes unchanged, when the graph declares it. Every other clip event is dropped. So
+`NPCpairedStop` reaches the lead's graph as `pairedStop`, `2_KillActor` reaches the victim's as
+`KillActor`, and `NPCSoundPlay.NPCKillMelee` plays the sound at the killer, once, because
+`0_master.hkx` declares `SoundPlay.NPCKillMelee`.
+
+- Every match is case-sensitive: `npcpairedStop` and `2_pairend` are dropped.
+- The prefix comes off once. `NPCNPCfoo` becomes `NPCfoo`, if the graph declares it.
+- `2_PairEnd` becomes `PairEnd`. It is an ordinary graph event; it does not end the pair.
+- The filter covers the events made while the generator updates its child: its clip, and the
+  clips and modifiers below it. It does not cover state entry and exit events, transition
+  events, events from nodes outside the generator, or events the game sends, such as `PairEnd`.
+- The filter takes the oldest events in the queue. If events already waited when the generator
+  updated, those are filtered, and the same number of new ones pass as they are.
+- Outside a synchronized clip nothing takes a prefix off, because creature graphs send their
+  own names that start with `NPC`. No event passes from one actor of the pair to the other.
+
+The animation event listeners (sounds, scripts, effects) hear only what the graph raised. So
+they hear the name without its prefix, and nothing when the graph does not declare that name
+([animation events](animation-events.md#paired-clips)).
+
+`2_` is the only stored prefix on the install. The human, horse, dragon, werewolf, troll,
+draugr, falmer, giant, hagraven, frostbite spider, spriggan, and centurion graphs hold it, and
+so do the quadruped graph of the bear and the sabre cat and several Dawnguard and Dragonborn
+creatures. The vampire lord graph stores none, so it only plays the lead's half. No pair has
+more than two actors.
 
 The creature clips do hold annotations, on the human's `NPC Root [Root]` track: the vampire
-lord feed has `NPCSoundPlay.NPCVampireLordFeed`, the mount `SoundPlay.NPCHorseMount`. Each
-actor hears only the annotations of the tracks it plays.
+lord feed has `NPCSoundPlay.NPCVampireLordFeed`. The mount clip holds one annotation,
+`SoundPlay.NPCHorseMount` at 0.0 on the `NPC Root [Root]` track. It has no prefix, so it is
+dropped under both halves. The rider's `MountSynced` state sends `NPCSoundPlay.NPCHorseMount`
+when it is entered. A state event is not filtered, so it goes out with its prefix.
+
+- [WARNING] OpenSky lets each actor hear only the annotations of the tracks it plays. The game
+  does not limit the annotations this way.
 
 `PlayAnim01` is on the human's root track of `Paired_WW_PairedMaulingWithHuman.hkx`, five
 times between 1.667 s and 3.333 s. No graph on the install has a transition on it, so it
@@ -246,12 +284,26 @@ graphs that listen on the actor. [WARNING] What else the game does with it is no
 
 ## Ending a pair
 
-When the game ends a pair, each actor's graph gets `PairEnd`. An actor whose graph does not take
-`PairEnd`, while no actor of the pair is dead, gets `PairedStop`.
+No event ends a pair. The pair ends the first time a synchronized clip generator of any of its
+actors stops: its graph leaves the state that runs it. An event such as `pairedStop`,
+`HorseExitOut`, or `KillMoveEnd` counts only because it moves a graph out of that state.
+Leaving early, such as a hit, a death, or a stagger, ends the pair the same way, for both actors
+at once. Later stops send nothing more.
 
-The pair ends when either half sends `PairEnd` or `pairedStop` (any case), after its prefix
-comes off. A pair whose end event never comes ends after `PairedAnimationCore.maximumSeconds`
-(30 s). [WARNING] The time limit is OpenSky's choice.
+When the pair ends, the game goes through its actors in the order the pair lists them:
+
+1. Each actor gets `PairEnd`, the dead victim of a kill move too.
+2. An actor whose graph does not take `PairEnd`, while no actor of the pair is dead, then gets
+   `PairedStop`.
+3. The synced marks of each actor clear ([synced movement](#synced-movement)).
+
+If a generator stops before 20% of its clip has played and the player is in the pair, the game
+also resets the camera.
+
+- [WARNING] OpenSky counts a graph as taking `PairEnd` when it declares the event.
+- [WARNING] A pair whose synchronized clips never stop ends after
+  `PairedAnimationCore.maximumSeconds` (30 s). The game has no time limit.
+- [WARNING] OpenSky does not reset the camera on an early stop.
 
 While a pair plays, `GetPairedAnimation` is 1 for both actors
 ([condition functions](condition-functions.md)). `IsInKillMove` is true when the

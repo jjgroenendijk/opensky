@@ -13,11 +13,35 @@ names it with `BSBehaviorGraphExtraData` ([NIF extra data](../formats/nif-extra-
 mesh does ([object animation](object-animation.md)). On the install, about 1,250 meshes
 carry it, many under `meshes\magic` and `meshes\effects`.
 
-Such a graph waits for the animation events of the actor the effect is on. A hand effect waits for
-`MLh_SpellFire_Event` or `MRh_SpellFire_Event`, and a shout effect for `Voice_SpellFire_Event`.
-These events come from the actor's own clips and graph. The Creation Kit lists them on its
-[Animation Events](https://ck.uesp.net/wiki/Animation_Events) page. So the game passes every event
-of an actor on to the graphs of the effects on that actor.
+Such a graph waits for the animation events of the actor the effect is on. A shout effect waits
+for `Voice_SpellFire_Event`. The casting hand art waits for the start, ready, release, and equipped
+events of its hand, not for `MLh_SpellFire_Event` or `MRh_SpellFire_Event`
+([hand art](#hand-art-of-a-readied-spell)). These events come from the actor's own clips and graph.
+The Creation Kit lists them on its [Animation Events](https://ck.uesp.net/wiki/Animation_Events)
+page.
+
+When the art model loads, the game attaches its graph as a sub-graph of the actor's graph. Events
+reach it two ways:
+
+- An event sent into the actor's graph from outside, such as an idle or action event, goes to
+  the actor's graphs first and then to every sub-graph, recursively. `PlaySubGraphAnimation` uses
+  the same path.
+- An event the actor's own graph raises also goes to every sub-graph, but not back into the
+  actor's graph.
+
+A graph that does not declare the event ignores it. Only the event name passes. At the attach the
+game sets these variables once on the sub-graph:
+
+| Variable | Value |
+| --- | --- |
+| `bRightHand` | True for the right hand |
+| `bLeftHand` | True for the left hand |
+| `iHandType` | The actor's `iRightHandType` or `iLeftHandType` |
+| `fCastStrength` | Bound to a value of the actor, which looks like ward strength |
+
+No other variable was seen being copied. The caster also hears the events the art graph raises:
+a sound event plays a sound at the actor, and `Imod` and `Rimod` seem to add and remove an
+image-space modifier.
 
 The game calls these graphs the actor's sub-graphs. The Creation Kit wiki says that art objects
 and armour addons can have behaviour graphs, and that both run as sub-graphs of the actor
@@ -66,17 +90,73 @@ two natives, and SKSE adds no native for them.
 ### Sequence text keys
 
 The hand effect behaviour `castingwintrofxbehavior01.hkx` shows that sequence text keys reach
-the graph. Each hand art mesh, such as `fireball01handeffects.nif`, has the sequences `mIntro`,
-`mIdle`, `mReady`, `mCharge`, `mCast`, and `mIdleStaff`. Each sequence has a `start` key at its
-first frame and an `end` key at its last. Three sequences are clamped: `mIntro` (0.033 s),
-`mCast` (0.667 s), and `mCharge` (6.667 s). The graph declares `end` as an event. Four of its
+the graph. `fireball01handeffects.nif` itself names `Magic\CastingBasic.hkx`, whose behaviour is
+`castingfxbehavior01.hkx`. Each hand art mesh, such as `fireball01handeffects.nif`, has the
+sequences `mIntro`, `mIdle`, `mReady`, `mCharge`, `mCast`, and `mIdleStaff`.
+Each sequence has a `start` key at its first frame and an `end` key at its last. Three
+sequences are clamped: `mIntro` (0.033 s), `mCast` (0.667 s), and `mCharge` (6.667 s). The
+graph declares `end` as an event. Four of its
 transitions take it, to `mIdleState` twice, `mReadyState`, and `mReadySelfCast`. These targets
-fit the ends of the clamped sequences: the intro and the cast end in idle, and a charge ends
-ready.
+fit the ends of the clamped sequences: the intro ends in idle, the cast ends in the intro and
+then idle, and a charge ends ready.
 
 The hand art appears in its intro state when the draw ends, after the hand's
 `MRh_Equipped_Event` or `MLh_Equipped_Event` has passed. Its intro's `end` key then takes it to
 idle.
+
+### Hand art of a readied spell
+
+The casting-basic art graph declares only these events, with `?` standing for `R` or `L`:
+
+- the starts `M?h_SpellAimedStart`, `M?h_SpellSelfStart`, `M?h_SpellAimedConcentrationStart`,
+  `M?h_SpellSelfConcentrationStart`, and the four `DualMagic_` starts;
+- `M?h_SpellReady_Event`, `M?h_SpellRelease_Event`, and `M?h_Equipped_Event`;
+- `end`, from the sequence text keys.
+
+It has no `SpellFire` event and no `CastStop`. The actor's graph raises the others from its idles:
+`MRh_SpellReady_Event` is the event of IDLE `ReadyRight` (`042BEB`, under `ReadyRightRoot`),
+`MLh_SpellReady_Event` of `ReadyLeft` (`013464`), `MRh_SpellRelease_Event` of `MagicRightRelease`,
+and `MRh_Equipped_Event` of `InterruptRight`. The left-hand ones match.
+
+```mermaid
+stateDiagram-v2
+    [*] --> mIntroState: draw ends, art created
+    mIntroState --> mIdleState: end
+    mIdleState --> mChargeState: start event
+    mChargeState --> mReadyState: SpellReady, or end
+    mChargeState --> mCastState: SpellRelease
+    mChargeState --> mIdleState: Equipped
+    mReadyState --> mCastState: SpellRelease
+    mReadyState --> mIdleState: Equipped
+    mCastState --> mIntroState: end
+    mCastState --> mChargeState: start event
+    mIdleState --> mCastConcentration: concentration start
+    mCastConcentration --> mIdleState: Equipped
+    mIdleState --> DualRightHandIdle: DualMagic_ start
+```
+
+- `mIdleState` plays `mIdle`, or `mIdleStaff` as `iHandType` picks.
+- `mCastConcentration` plays `mReady`. It leaves only on the hand's `Equipped` event. Whether
+  the actor's graph raises that event when a concentration cast stops is not confirmed.
+- On a dual cast, one hand's art goes to `DualRightHandIdle`, which plays `mIdleStaff` with every
+  emitter off. The other hand's art charges or concentrates.
+- At the sheathe the art is removed. It hears no event.
+
+Each sequence turns the emitters of `fireball01handeffects.nif` on or off and sets their birth
+rate, in particles per second from the start key to the end key:
+
+| Sequence | `pFireballCore04` | `pFireEmberCloud01` | `pChargeFire` |
+| --- | --- | --- | --- |
+| `mIntro` | off | off | off |
+| `mIdle` | on, 10.8 | on, 7.2 | off |
+| `mReady` | on, 18 | on, 24 | off |
+| `mCharge` | on, 10.8 | on, 7.2 | on, 30 falling to 2.22 |
+| `mCast` | on, 10.8 | on, 7.2 | on, 1.29 falling to 0.15 |
+| `mIdleStaff` | off | off | off |
+
+An emitter that no sequence drives stays off. Each emitter controller is driven by the sequence
+manager, and its blend interpolators start empty: the bool holds the "invalid" value 2, and the
+float the −3.4e38 marker. So nothing spawns before the first sequence plays.
 
 ## Armour addon poses
 
@@ -105,8 +185,8 @@ only the sub-graphs on that actor.
 - The graph's pose moves the effect model through its own posed copy
   ([posed effect models](../rendering/visual-effects.md#posed-effect-models)). The model's rig
   is matched to the NIF's nodes by name; a rig bone the NIF does not name moves nothing.
-- A sub-graph copies the actor's variables one way, at each step. No source says whether the
-  game shares one variable store between the graphs. A value a sub-graph writes does not reach
-  the actor's graph.
+- A sub-graph copies every variable it shares with the actor's graph, one way, at each step. The
+  game sets only `bRightHand`, `bLeftHand`, `iHandType`, and `fCastStrength`, once, at the
+  attach. A value a sub-graph writes does not reach the actor's graph.
 - An armour addon's pose reaches the actor one frame late, because sub-graphs step after the
   actor graphs.

@@ -305,7 +305,21 @@ first-person arms, with the same names. The casting light is the effect's castin
 is made only once the art has attached, and it hangs under the same node. Turning the art off
 removes both.
 
-A dual cast shows no other art: with the same spell in both hands, each hand shows its own copy.
+Example: Flames (`FireDamageConcAimed`) names the art `Fireball01HandEffects` and the light
+`MagicLightFireInHand` (`000140EC`): radius 36, colour (0.976, 0.847, 0.600), fade 3.0, and
+falloff 1.0. The light has the slow-flicker flag `0x40`, but both flicker amplitudes are 0, so it
+holds steady.
+
+The art's own graph follows the cast through the hand's events, and its sequences turn the
+emitters on and off ([effect graphs](effect-graphs.md#hand-art-of-a-readied-spell)). In
+`fireball01handeffects.nif`, `mIdle` loops for 0.667 s: the fire core and the ember cloud emit, the
+charge fire is off, and `BrightGlowMesh` has alpha 0, so the glow is hidden. In `mReady` the glow's
+alpha is 0.7. In `mCharge` it rises to 0.65 by 0.5 s and to 0.7 by 2 s. `HeatRefraction` keeps
+scale 1.0 and refraction strength 0.1, and scrolls its V offset from 0 to −1.
+
+A dual cast loads no other art: with the same spell in both hands, each hand has its own copy.
+During the dual cast one hand's copy goes to `DualRightHandIdle`, with every emitter off, and the
+other charges or concentrates.
 The game sets no limit on casting lights. The three light-offset game settings in `Skyrim.esm`, with
 the values 13, −28, and −60, are never read.
 

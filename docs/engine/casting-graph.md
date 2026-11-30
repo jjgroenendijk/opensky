@@ -51,7 +51,9 @@ The right hand of an aimed spell, in order:
 
 1. `bWantCastRight` turns true, and the right attack action raises `MRh_SpellAimedStart`.
 2. The graph plays the charge clips and loops until the charge is full.
-3. When the charge is full, the right ready action raises `MRh_SpellReady_Event`.
+3. When the charge is full, the right ready action raises `MRh_SpellReady_Event`. The program
+   never names this event: it is the event of IDLE `ReadyRight` (`042BEB`). The program names only
+   the `SpellFire` events and `InterruptCast`.
 4. When the button is let go, the right release action raises `MRh_SpellRelease_Event`.
 5. The release clip raises `MRh_SpellFire_Event` 0.17 seconds in. The spell leaves on this event.
    A self spell's release fires at 0.37 seconds, and a staff's at 0.34 seconds.
