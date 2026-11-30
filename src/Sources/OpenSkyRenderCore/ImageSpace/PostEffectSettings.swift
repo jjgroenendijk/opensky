@@ -14,6 +14,8 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var depthOfField = false
     /// `[ImageSpace] bLensFlare`.
     public var lensFlare = false
+    /// `[Display] bIBLFEnable`: the image-based lens flare.
+    public var imageFlare = false
     /// `[Display] bFXAAEnabled`.
     public var fxaa = false
     /// The game's screen-space indirect light, off by default as in the game.
@@ -24,6 +26,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
         ambientOcclusion || volumetricLight || depthOfField || lensFlare || fxaa || indirectLight
+            || imageFlare
     }
 
     /// Cascade taps along each pixel's ray, by quality; unverified.

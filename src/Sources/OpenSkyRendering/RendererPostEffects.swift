@@ -61,6 +61,9 @@ extension Renderer {
                 parameters.depthOfFieldUsesTarget ? 1 : 0, depthOfFieldFocus.centreWeight
             )
         }
+        if postEffects.imageFlare {
+            uniforms.effects |= UInt32(PostEffectFlag.imageFlare.rawValue)
+        }
         if postEffects.fxaa {
             uniforms.effects |= UInt32(PostEffectFlag.antiAliasing.rawValue)
         }
@@ -138,6 +141,37 @@ extension Renderer {
             if let result = entry.pass.result {
                 argumentTable.setTexture(result.gpuResourceID, index: entry.index.rawValue)
             }
+        }
+    }
+
+    /// Runs the image-based lens flare on the scene copy, for the composite to add.
+    func encodeImageFlare(
+        _ encoder: any MTL4ComputeCommandEncoder,
+        post: inout PostEffectUniforms?,
+        scene: any MTLTexture,
+        slot: Int
+    ) {
+        let flag = UInt32(PostEffectFlag.imageFlare.rawValue)
+        guard var uniforms = post, uniforms.effects & flag != 0 else { return }
+        let pass = imageSpacePass.imageFlare
+        guard pass.prepare(matching: scene, residency: targetResidency) else {
+            uniforms.effects &= ~flag
+            post = uniforms
+            return
+        }
+        uniforms.imageFlare.x = pass.historyHolds(frame: frameIndex) ? 1 : 0
+        post = uniforms
+        encoder.barrier(
+            afterEncoderStages: [.blit, .dispatch], beforeEncoderStages: .dispatch,
+            visibilityOptions: .device
+        )
+        let address = imageSpacePass.postUniformBuffer.gpuAddress
+            + UInt64(ImageSpacePassResources.postUniformStride * slot)
+        pass.encode(encoder, uniforms: address, scene: scene, frame: frameIndex)
+        if let result = pass.result {
+            argumentTable.setTexture(
+                result.gpuResourceID, index: TextureIndex.postImageFlare.rawValue
+            )
         }
     }
 

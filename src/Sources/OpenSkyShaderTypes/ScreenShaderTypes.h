@@ -143,6 +143,7 @@ typedef NS_ENUM(EnumBackingType, PostEffectFlag)
     PostEffectFlagLensFlare = 1 << 3,
     PostEffectFlagAntiAliasing = 1 << 4,
     PostEffectFlagIndirectLight = 1 << 5,
+    PostEffectFlagImageFlare = 1 << 6,
 };
 
 /// The textures of the post-effect compute passes, in their own argument table.
@@ -193,6 +194,8 @@ typedef struct
     vector_float4 ambientOcclusionCurve;
     /// Indirect light: x radius, y strength, z bias, w 1 when its history holds last frame.
     vector_float4 indirectLight;
+    /// Image-based lens flare: x 1 when its history holds last frame; yzw unused.
+    vector_float4 imageFlare;
     /// PostEffectFlag bits.
     unsigned int effects;
 } PostEffectUniforms;
