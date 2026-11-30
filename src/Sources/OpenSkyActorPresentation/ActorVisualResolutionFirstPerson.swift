@@ -1,22 +1,31 @@
 // Projects a resolved actor visual onto the first-person rig, so one resolve serves both
-// views. The skeleton becomes `PlayerBehaviorGraph.firstPersonRigPath`, each part uses
-// MOD4/MOD5, and the FaceGen head goes. A part without MOD4 is dropped, not given MOD2:
-// in Skyrim.esm no head, hair or feet armature has one, so absence means "not visible
-// from the eye". Iron gauntlets lose their glove as a result; the readout reports it.
+// views. The skeleton becomes `PlayerBehaviorGraph.firstPersonRigPath`, each part uses its
+// first-person model, and the FaceGen head goes. Only parts in the race's `BOD2` slots are
+// placed (docs/engine/first-person.md#equipment).
 
 import Foundation
+public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
 
 nonisolated extension ResolvedActorVisual {
     /// This visual as the first-person rig wears it.
     ///
-    /// - Parameter skeletonPath: the first-person NIF skeleton the arm meshes
-    ///   skin against, passed in rather than hardcoded here so a test can
-    ///   project onto a synthetic rig.
-    public func firstPersonProjection(skeletonPath: String) -> ResolvedActorVisual {
+    /// - Parameters:
+    ///   - skeletonPath: the first-person NIF skeleton the arm meshes skin against, passed
+    ///     in so a test can project onto a synthetic rig.
+    ///   - raceSlots: the race's `BOD2` slots; nil places every part.
+    public func firstPersonProjection(
+        skeletonPath: String, raceSlots: BodySlots? = nil
+    ) -> ResolvedActorVisual {
         var skips = skips
         var parts: [ResolvedBodyPart] = []
         for part in self.parts {
+            if let raceSlots, part.slots.isDisjoint(with: raceSlots) {
+                skips.append(AppearanceSkip(
+                    subject: part.armature, reason: .notInFirstPersonSlots
+                ))
+                continue
+            }
             guard let path = part.firstPersonModelPath else {
                 skips.append(AppearanceSkip(
                     subject: part.armature, reason: .noFirstPersonModel

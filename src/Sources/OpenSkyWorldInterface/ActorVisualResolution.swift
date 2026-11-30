@@ -91,6 +91,9 @@ nonisolated public struct AppearanceSkip: Equatable, Sendable {
         /// The armature declares no MOD4/MOD5, so it adds nothing to the first-person
         /// rig. Only the first-person projection produces this.
         case noFirstPersonModel
+        /// The armature covers none of the race's `BOD2` slots, so the first-person body
+        /// does not place it: a helmet, hair, or boots.
+        case notInFirstPersonSlots
     }
 
     /// The record the skip is about (ARMA, ARMO, or RACE FormID).
