@@ -141,7 +141,7 @@ ran after the disables.
 
 ## Where OpenSky differs
 
-- OpenSky runs the forced checks after a death and after a resurrect, as the game does. It does
-  not run the stamped check of a quest's location fill, so it does not age a death.
+- OpenSky runs the forced checks after a boss's death and after a resurrect, as the game does.
+  It does not run the stamped check of a quest's location fill, so it does not age a death.
 - A resurrect counts; a reset of an actor does not run the check.
 - OpenSky's maps do not add the word "Cleared".
