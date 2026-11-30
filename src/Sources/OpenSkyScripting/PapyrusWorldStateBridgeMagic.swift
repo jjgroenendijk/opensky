@@ -101,7 +101,10 @@ extension PapyrusWorldStateBridge.SpellEffects {
         // them." (<https://ck.uesp.net/wiki/EquipSpell_-_Actor>) The learn is
         // therefore part of the equip rather than a caller's responsibility.
         caster.spellbookAccess.learn(spell, on: holder)
-        return attempt { try caster.spellbookAccess.equip(spell, in: hand, on: holder) } != nil
+        let inventory = bridge.natives.magic.inventoryHolder?(actor)
+        return attempt {
+            try caster.spellbookAccess.equip(spell, in: hand, on: holder, inventory: inventory)
+        } != nil
     }
 
     @discardableResult

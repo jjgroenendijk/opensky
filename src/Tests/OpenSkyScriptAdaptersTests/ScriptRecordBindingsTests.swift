@@ -4,6 +4,7 @@
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 @testable import OpenSkyScriptAdapters
 import OpenSkyScripting
@@ -31,6 +32,9 @@ struct ScriptRecordBindingsTests {
         adapter.perkBindings.fillSpellNatives(bridge: bridge, provider: records)
         let natives = bridge.natives.magic
         #expect(natives.casterRuntime?() == nil)
+        host.fakeStreamer.residents.inventoryHolderResult = nil
+        #expect(natives.inventoryHolder?(.player)?.key == .player)
+        #expect(natives.inventoryHolder?(Self.actor) == nil)
         #expect(natives.isCommandedActor?(Self.actor) == false)
         #expect(natives.dispelEffects?(.player) { _ in true } == 2)
         #expect(natives.trapSoul?(Self.actor, .player) == false)
