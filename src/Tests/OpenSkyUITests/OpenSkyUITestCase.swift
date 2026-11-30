@@ -4,6 +4,10 @@
 import XCTest
 
 class OpenSkyUITestCase: XCTestCase {
+    /// Launch arguments land in the argument domain, which overrides the user's saved
+    /// defaults for this run only and writes nothing back.
+    private static let fixedPreferences = ["-OpenSkyLaunchStart", "normal"]
+
     /// Launches the app against a synthetic data root; returns the running
     /// app with its window on screen. The game window unless the case asks
     /// for the launcher.
@@ -27,6 +31,7 @@ class OpenSkyUITestCase: XCTestCase {
         app.launchEnvironment["OPENSKY_SKIP_LAUNCHER"] = skipsLauncher ? "1" : "0"
         // Keeps the socket of a game the user has open free.
         app.launchEnvironment["OPENSKY_AGENT_CONTROL"] = "0"
+        app.launchArguments += Self.fixedPreferences
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
         return app
@@ -41,6 +46,7 @@ class OpenSkyUITestCase: XCTestCase {
         app.launchEnvironment["OPENSKY_SKIP_LAUNCHER"] = skipsLauncher ? "1" : "0"
         // Keeps the socket of a game the user has open free.
         app.launchEnvironment["OPENSKY_AGENT_CONTROL"] = "0"
+        app.launchArguments += Self.fixedPreferences
         app.launch()
         XCTAssertTrue(app.windows.firstMatch.waitForExistence(timeout: 10))
         return app
