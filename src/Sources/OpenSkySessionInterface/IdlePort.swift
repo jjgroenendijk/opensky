@@ -14,7 +14,8 @@ public protocol IdlePort: AnyObject {
     ) -> IdleReport?
     func actionEvent(_ action: String, for actor: ReferenceKey, target: ReferenceKey?) -> String?
     func actionClips(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
+        variables: [String: Float]
     ) -> [(event: String, travel: IdleClipTravel?)]
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)

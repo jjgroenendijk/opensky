@@ -1243,7 +1243,7 @@ targets += composition(
     ],
     tests: [
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface",
-        "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyEngineTesting",
+        "OpenSkyBehavior", "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyEngineTesting",
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyPhysics",
