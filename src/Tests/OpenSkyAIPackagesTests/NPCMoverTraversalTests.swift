@@ -29,16 +29,22 @@ struct NPCMoverTraversalTests {
         return NPCMover(start: start)
     }
 
+    /// The first step's plan; planning moves the mover's speed ramp, so it needs a copy.
+    private static func plan(_ mover: NPCMover) -> NPCMoverStepPlan {
+        var mover = mover
+        return mover.stepPlan(frameTime: 0.05)
+    }
+
     @Test func aPreferredGaitWinsOverTheLegLength() {
         let short = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
         )
-        #expect(Self.mover(path: short).stepPlan(frameTime: 0.05).gait == .walk)
-        #expect(Self.mover(path: short, gait: .run).stepPlan(frameTime: 0.05).gait == .run)
+        #expect(Self.plan(Self.mover(path: short)).gait == .walk)
+        #expect(Self.plan(Self.mover(path: short, gait: .run)).gait == .run)
         let long = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(2000, 0, 0)], target: SIMD3(2000, 0, 0)
         )
-        #expect(Self.mover(path: long, gait: .walk).stepPlan(frameTime: 0.05).gait == .walk)
+        #expect(Self.plan(Self.mover(path: long, gait: .walk)).gait == .walk)
     }
 
     /// `PathToReference(target, 0.25)` moves a quarter of the way from walk to run speed.
@@ -48,10 +54,10 @@ struct NPCMoverTraversalTests {
         )
         let walk = PlayerMovementConfiguration.synthetic.walkSpeed.value
         let run = PlayerMovementConfiguration.synthetic.runSpeed.value
-        let plan = Self.mover(path: path, gait: .walk, walkRunBlend: 0.25).stepPlan(frameTime: 0.05)
+        let plan = Self.plan(Self.mover(path: path, gait: .walk, walkRunBlend: 0.25))
         #expect(abs(plan.speed - (walk + (run - walk) * 0.25)) < 1e-4)
         #expect(plan.gait == .walk)
-        let full = Self.mover(path: path, gait: .run, walkRunBlend: 1).stepPlan(frameTime: 0.05)
+        let full = Self.plan(Self.mover(path: path, gait: .run, walkRunBlend: 1))
         #expect(abs(full.speed - run) < 1e-4)
     }
 

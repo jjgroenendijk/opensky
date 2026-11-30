@@ -22,7 +22,8 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
     nonisolated public struct MountOffsets: Equatable, Sendable {
         let mount: SIMD3<Float>
         public let dismount: SIMD3<Float>
-        let camera: SIMD3<Float>
+        /// The rider's third-person camera offset: x right, y forward, z up.
+        public let camera: SIMD3<Float>
 
         /// Where a rider steps off a race without mount data: left of the saddle, above it.
         public static let fallbackDismount = SIMD3<Float>(-50, 0, 65)

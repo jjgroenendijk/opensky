@@ -109,9 +109,16 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         to anchor: EffectAnchor,
         cause: VisualEffectCause,
         duration: Float?,
-        facing: ReferenceKey? = nil
+        facing: ReferenceKey? = nil,
+        replacesMembrane: Bool = false
     ) -> Int? {
         guard spec.isVisible else { return nil }
+        if replacesMembrane, let membrane = spec.membrane {
+            // A matching membrane that is still running ends, so the new one replaces it.
+            instances.removeAll {
+                $0.anchor == anchor && $0.spec.membrane == membrane && !$0.isExpired
+            }
+        }
         if
             duration == nil,
             let existing = instances.first(where: {

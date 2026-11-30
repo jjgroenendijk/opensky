@@ -104,6 +104,8 @@ nonisolated public struct Race: Sendable {
         public static let immobile = Flags(rawValue: 0x0000_0200)
         /// A hit does not knock the actor back.
         public static let notPushable = Flags(rawValue: 0x0000_0400)
+        /// With `swims`, the race swims in a fight only while it flees.
+        public static let swimsOnlyWhenFleeing = Flags(rawValue: 0x0000_0800)
         /// The body tilts front and back, or left and right, to the ground under it.
         public static let tiltsFrontBack = Flags(rawValue: 0x0000_0008)
         public static let tiltsLeftRight = Flags(rawValue: 0x0000_0010)
@@ -128,6 +130,12 @@ nonisolated public struct Race: Sendable {
         /// Health regenerates at the full rate in combat: trolls and the werewolf.
         public static let regeneratesHealthInCombat = Flags(rawValue: 0x0008_0000)
         public static let noWeaponBlood = Flags(rawValue: 0x0200_0000)
+        /// A spell leaves along the magic node's own heading and pitch.
+        public static let aimsFromMagicNode = Flags(rawValue: 0x0001_0000)
+        /// A new shader effect runs beside a matching one instead of replacing it.
+        public static let stacksMembranes = Flags(rawValue: 0x2000_0000)
+        /// A weapon may go in either hand: dual wield.
+        public static let canDualWield = Flags(rawValue: 0x4000_0000)
         /// Clear on the werewolf and vampire lord races: the player cannot take items.
         public static let canPickUpItems = Flags(rawValue: 0x1000_0000)
         /// A race change to this race rebuilds the head and adds its default head parts.

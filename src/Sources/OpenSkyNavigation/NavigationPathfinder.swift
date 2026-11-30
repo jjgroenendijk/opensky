@@ -144,9 +144,16 @@ nonisolated extension RuntimeNavigationGraph {
                 from: node, largeActor: goal.query.largeActor, opensDoors: goal.query.opensDoors,
                 into: &scratch.transitions
             )
+            let leavesDry = graph.triangle(node)?.flags.contains(.water) != true
             for transition in scratch.transitions
                 where !scratch.closed.contains(transition.target)
             {
+                if
+                    !goal.query.entersWater, leavesDry,
+                    graph.triangle(transition.target)?.flags.contains(.water) == true
+                {
+                    continue
+                }
                 let newCost = baseCost + transitionCost(
                     transition, from: node, in: graph, avoidsPreferred: goal.query.avoidsPreferred
                 )

@@ -117,6 +117,8 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var opensDoors = true
     /// True for a race with `DATA` flag `0x80000000`: preferred triangles cost more.
     public var avoidsPreferred = false
+    /// False keeps the path out of water triangles, unless it starts in water.
+    public var entersWater = true
 
     public init(
         start: SIMD3<Float>,

@@ -114,7 +114,7 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     public var behaviorGraphs = GenderPair<ModelData?>(male: nil, female: nil)
     /// NAM4 MATT, NAM5 IPDS, NAM7 ARTO, ONAM and LNAM SNDR.
     public var materialType: FormID?
-    var impactDataSet: FormID?
+    public internal(set) var impactDataSet: FormID?
     public var decapitationEffect: FormID?
     public var openLootSound: FormID?
     public var closeLootSound: FormID?
@@ -122,11 +122,11 @@ nonisolated public struct RaceDetails: Equatable, Sendable {
     var bipedObjectNames: [String] = []
     var movementTypes: [RaceMovementType] = []
     /// VNAM: bit n allows equipment type n (0 hand-to-hand to 12 crossbow).
-    var equipmentFlags: UInt32?
+    public internal(set) var equipmentFlags: UInt32?
     /// QNAM, EQUP records.
-    var equipSlots: [FormID] = []
+    public internal(set) var equipSlots: [FormID] = []
     /// UNES, an EQUP.
-    var unarmedEquipSlot: FormID?
+    public internal(set) var unarmedEquipSlot: FormID?
     /// PHTN.
     var phonemeTargetNames: [String] = []
     /// PHWT, one entry per phoneme, 8 or 16 floats each.

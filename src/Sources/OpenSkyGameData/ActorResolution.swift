@@ -442,8 +442,10 @@ nonisolated public struct ActorTemplateResolver: Sendable {
 nonisolated public struct PlayerAppearanceOverride: Equatable, Sendable {
     public var race: FormID
     public var isFemale: Bool
-    /// Empty keeps the record's head parts.
+    /// Empty keeps the record's head parts, unless `replacesHeadParts` is set.
     public var headParts: [FormID]
+    /// The list stands even when empty: a race change that drops the actor's own face.
+    public var replacesHeadParts = false
     public var hairColor: FormID?
     /// NAM9 slider values and NAMA part choices; see docs/engine/race-menu.md.
     public var faceMorphs: [Float] = []
@@ -486,7 +488,7 @@ nonisolated extension ResolvedActorAppearance {
             isFemale: ActorSourcedField(value: override.isFemale, source: base),
             race: ActorSourcedField(value: override.race, source: base),
             voiceType: voiceType, wornArmor: wornArmor,
-            headParts: override.headParts.isEmpty
+            headParts: override.headParts.isEmpty && !override.replacesHeadParts
                 ? headParts : ActorSourcedField(value: override.headParts, source: base),
             hairColor: override.hairColor.map { ActorSourcedField(value: $0, source: base) }
                 ?? hairColor,

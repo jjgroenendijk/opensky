@@ -36,6 +36,10 @@ struct EffectsBlastsTests {
         adapter.startExplosionImageSpace(Self.light, strength: 1)
     }
 
+    @Test func withoutARaceANewMembraneReplacesTheOld() {
+        #expect(!adapter.stacksMembranes(on: Self.actor))
+    }
+
     @Test func anExplosionEnchantmentGoesToMagic() {
         host.fakeMagicWorld.castEnchantmentResult = [Self.actor]
         let reached = adapter.castExplosionEnchantment(Self.light, from: .player, on: [Self.actor])

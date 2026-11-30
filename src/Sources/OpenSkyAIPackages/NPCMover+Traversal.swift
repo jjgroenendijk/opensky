@@ -85,7 +85,7 @@ extension NPCMover {
         return rate > 0 && rate.isFinite ? rate : turnRate
     }
 
-    func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
+    mutating func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
         let waypoint = path.waypoints[waypointIndex]
         let delta = SIMD2(
             waypoint.x - controller.feetPosition.x,
@@ -111,16 +111,50 @@ extension NPCMover {
             )
         }
         let targetYaw = distance > 0 ? atan2f(delta.y, delta.x) : yaw
-        let turnedYaw = NPCYawMath.turn(
-            from: yaw,
-            to: targetYaw,
-            maximum: movingTurnRate(gait: nextGait) * max(frameTime, 0)
+        guard let ramp = movementSpeeds.ramp, !isSwimming else {
+            rampedSpeed = speed
+            let turnedYaw = NPCYawMath.turn(
+                from: yaw,
+                to: targetYaw,
+                maximum: movingTurnRate(gait: nextGait) * max(frameTime, 0)
+            )
+            return NPCMoverStepPlan(speed: speed, gait: nextGait, yaw: turnedYaw)
+        }
+        let step = rampedStep(
+            target: (speed, targetYaw), ramp: ramp, gait: nextGait, frameTime: frameTime
         )
-        return NPCMoverStepPlan(
-            speed: speed,
-            gait: nextGait,
-            yaw: turnedYaw
+        return NPCMoverStepPlan(speed: step.speed, gait: nextGait, yaw: step.yaw)
+    }
+
+    /// The race's ramps: the heading turns with the angle controller, and the speed
+    /// follows the velocity step toward the target velocity.
+    mutating func rampedStep(
+        target: (speed: Float, yaw: Float), ramp: MovementRamp, gait: LocomotionGait,
+        frameTime: Float
+    ) -> (speed: Float, yaw: Float) {
+        let deltaTime = max(frameTime, 0)
+        let maximumRate = movingTurnRate(gait: gait)
+        let turn = turnController.step(
+            error: remainder(target.yaw - yaw, 2 * Float.pi), maximumRate: maximumRate,
+            acceleration: AngleController.acceleration(
+                rate: turnController.rate, turnRate: maximumRate,
+                time: ramp.angularAccelerationTime
+            ),
+            deltaTime: deltaTime
         )
+        let heading = remainder(yaw + turn, 2 * Float.pi)
+        let reference = max(speed(of: .run), rampedSpeed)
+        let limits = VelocityRamp.Limits.race(
+            accelerationTime: ramp.accelerationTime, decelerationTime: ramp.decelerationTime,
+            reference: reference, turnRate: maximumRate
+        )
+        let velocity = VelocityRamp.step(
+            velocity: SIMD2(cos(yaw), sin(yaw)) * rampedSpeed,
+            wanted: SIMD2(cos(heading), sin(heading)) * target.speed,
+            limits: limits, deltaTime: deltaTime
+        )
+        rampedSpeed = simd_length(velocity)
+        return (rampedSpeed, heading)
     }
 
     mutating func startHopIfLedge() {

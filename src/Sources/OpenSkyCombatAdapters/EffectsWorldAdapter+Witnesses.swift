@@ -283,6 +283,10 @@ extension EffectsWorldAdapter {
         effectPlacement.membraneTarget(of: actor)
     }
 
+    public func stacksMembranes(on actor: ReferenceKey) -> Bool {
+        race(of: actor)?.flags.contains(.stacksMembranes) == true
+    }
+
     public func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>) {
         effectPlacement.detonateEffectExplosion(explosion, at: position)
     }

@@ -74,6 +74,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var dangerWatches: [ReferenceKey: CombatDangerWatch] = [:]
     /// Each target's feet at the last two steps, for an archer's lead.
     var targetTracks: [ReferenceKey: TargetTrack] = [:]
+    /// Each archer's drawn shot that waits for the target to enter the firing arc.
+    var firingHolds: [ReferenceKey: RangedFiringHold] = [:]
 
     public private(set) var state = CombatLoopState.calm
     /// One machine per actor that is fighting or has fought, keyed by actor.
@@ -369,6 +371,7 @@ public final class CombatLoopRuntime: CombatControlling {
         pickedAttacks.removeValue(forKey: key)
         attackUses.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
+        firingHolds.removeValue(forKey: key)
         recoilers.remove(key)
         following.removeValue(forKey: key)
         forgetMark(of: key)

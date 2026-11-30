@@ -27,6 +27,23 @@ struct AINPCSpeedReads {
         let worn = hosts.streamer.inventoryHolder(of: actor)
             .map { hosts.inventory.armourWeights.wornArmourWeight(of: $0) } ?? 0
         result.runShare = settings.encumbranceFactor(weight: worn, weaponDrawn: fighting)
+        let race = hosts.effectsWorld.race(of: actor)
+        result.tiltsFrontBack = race?.flags.contains(.tiltsFrontBack) == true
+        result.tiltsLeftRight = race?.flags.contains(.tiltsLeftRight) == true
+        if let properties = race?.details.properties {
+            let ramp = MovementRamp(
+                accelerationTime: properties.accelerationRate,
+                decelerationTime: properties.decelerationRate,
+                angularAccelerationTime: properties.angularAccelerationRate
+            )
+            result.ramp = fighting
+                ? ramp.inCombat(
+                    acceleration: settings.combatAccelerationMult,
+                    deceleration: settings.combatDecelerationMult,
+                    rotation: settings.combatRotationMult
+                )
+                : ramp
+        }
         return result
     }
 }
