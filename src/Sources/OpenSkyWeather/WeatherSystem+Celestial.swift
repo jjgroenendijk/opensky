@@ -7,7 +7,8 @@ nonisolated extension WeatherSystem {
     public func celestialSky(
         hour: Float,
         daysPassed: Float,
-        settings: SkySettings
+        settings: SkySettings,
+        moonTracks: MoonTracks? = nil
     ) -> CelestialSky {
         CelestialSky.resolve(
             at: (hour, daysPassed),
@@ -15,7 +16,8 @@ nonisolated extension WeatherSystem {
             weathers: blendedWeathers.compactMap { entry in
                 store.weather(entry.weather).map { ($0, entry.weight) }
             },
-            settings: settings
+            settings: settings,
+            moonTracks: moonTracks
         )
     }
 }

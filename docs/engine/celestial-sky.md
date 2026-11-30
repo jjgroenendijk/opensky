@@ -147,12 +147,15 @@ stateDiagram-v2
   half degree between 19.5 and 20, and between 160 and 160.5, it changes only while the stars
   are hidden, which is by day.
 
-### Where OpenSky differs
+### In OpenSky
 
-- OpenSky derives the angle from the days passed: `speed * 1440 * days + 90`. For Masser both
-  rules agree. Secunda can stand elsewhere than in the game.
-- OpenSky gives a moon in its visible arc the phase of the moment it rose past its fade end. It
-  has no half degree for the mask, and no swap at once after a load or on leaving an interior.
+OpenSky keeps the same running angle and shown phase for each moon, for the whole run of the
+app. A load, a new game, and the way out of an interior show a new phase at once. "Stars
+hidden" means the weather's star colour is black. A render without a running game, such as an
+offscreen frame, places the moons as on the first update of a new sky.
+`openskycli game state time` shows each moon's `pathDegrees` and `phase` under `sky.moons`.
+
+### Fade
 
 A moon fades by its angle along its own tilted path: hidden below the fade end (20 degrees),
 full above the fade start (35 degrees), linear in between, and the same on the way down to

@@ -252,7 +252,8 @@ struct AgentSkyReadout {
             "moons": .array(sky.moons.map { moon in
                 [
                     "moon": .string(moon.moon.rawValue), "phase": .string(moon.phase.textureSuffix),
-                    "direction": .init(moon.direction), "alpha": .init(moon.alpha)
+                    "direction": .init(moon.direction), "alpha": .init(moon.alpha),
+                    "pathDegrees": .init(moon.pathDegrees)
                 ]
             }),
             "auroras": .array(sky.auroras.map { aurora in

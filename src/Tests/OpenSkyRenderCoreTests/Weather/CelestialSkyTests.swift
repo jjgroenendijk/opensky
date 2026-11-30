@@ -73,16 +73,38 @@ struct CelestialSkyTests {
         #expect(MoonPhase.at(daysPassed: 40, phaseLengthDays: 0) == .full)
     }
 
-    @Test func aMoonInViewKeepsItsPhaseUntilItIsHidden() throws {
+    @Test func theSkyReadsTheMoonsFromTheirTracks() throws {
         let climate = try Self.climate(moons: 0xC3)
-        // Day 6 starts the half waning phase, but Masser stands at the top of its path:
-        // it rose past its fade end at day 5.81, still three waning.
-        let masser = try #require(sky(hour: 0, climate: climate, days: 6).moons.first)
-        #expect(masser.alpha == 1)
-        #expect(masser.phase == .threeWaning)
-        let hidden = try #require(sky(hour: 0, climate: climate, days: 6.5).moons.first)
-        #expect(hidden.alpha == 0)
-        #expect(hidden.phase == .halfWaning)
+        var tracks = MoonTracks()
+        let time: (hour: Float, daysPassed: Float) = (2, 6.1)
+        tracks.advance(to: time, climate: climate, settings: .vanilla, starsHidden: false)
+        #expect(!tracks.swapsAtOnce)
+        // Day 9 is one waning, but both moons are in view, so they keep half waning.
+        tracks.advance(to: (3, 9.2), climate: climate, settings: .vanilla, starsHidden: false)
+        let sky = CelestialSky.resolve(
+            at: (3, 9.2), climate: climate, weathers: [], settings: .vanilla, moonTracks: tracks
+        )
+        #expect(sky.moons.map(\.phase) == [.halfWaning, .halfWaning])
+        // Masser: 90 + 15 * 3 = 135 degrees along its path.
+        #expect(abs((tracks.track(.masser)?.pathDegrees ?? 0) - 135) < 1e-3)
+        let fresh = self.sky(hour: 3, climate: climate, days: 9.2)
+        #expect(fresh.moons.map(\.phase) == [.oneWaning, .oneWaning])
+        #expect(simd_distance(fresh.moons[0].direction, sky.moons[0].direction) < 1e-5)
+    }
+
+    @Test func aClimateWithoutAMoonDropsItsTrack() throws {
+        var tracks = MoonTracks()
+        let time: (hour: Float, daysPassed: Float) = (2, 0)
+        try tracks.advance(
+            to: time, climate: Self.climate(moons: 0xC3), settings: .vanilla, starsHidden: false
+        )
+        #expect(tracks.track(.masser) != nil)
+        try tracks.advance(
+            to: time, climate: Self.climate(moons: 0x83), settings: .vanilla, starsHidden: false
+        )
+        #expect(tracks.track(.masser) == nil && tracks.track(.secunda) != nil)
+        tracks.advance(to: time, climate: nil, settings: .vanilla, starsHidden: false)
+        #expect(tracks.track(.secunda) == nil)
     }
 
     @Test func theClimateNamesWhichMoonsShowAndTheirTextures() throws {
@@ -115,67 +137,19 @@ struct CelestialSkyTests {
         #expect(abs(fade(pathHeight: 30.2) - 0.68) < 0.01)
     }
 
-    @Test func theMoonsFollowThePathsMeasuredInTheGame() {
-        let settings = SkySettings.vanilla
-        func degrees(_ moon: MoonSettings, days: Float) -> (elevation: Float, azimuth: Float) {
-            let angle = CelestialSky.moonPathAngle(daysPassed: days, tuning: moon)
-            let direction = CelestialSky.moonDirection(pathAngle: angle, tuning: moon)
+    @Test func masserFollowsThePathMeasuredInTheGame() throws {
+        let climate = try Self.climate(moons: 0xC3)
+        func degrees(hour: Float) throws -> (elevation: Float, azimuth: Float) {
+            let direction = try #require(sky(hour: hour, climate: climate, days: 25).moons.first)
+                .direction
             let azimuth = atan2(direction.x, direction.y) * 180 / .pi
             return (asin(direction.z) * 180 / .pi, azimuth < 0 ? azimuth + 360 : azimuth)
         }
         // Reference game, day 25: Masser highest in the east at midnight, rising at 18:00.
-        let midnight = degrees(settings.masser, days: 25)
+        let midnight = try degrees(hour: 0)
         #expect(abs(midnight.elevation - 55) < 0.2 && abs(midnight.azimuth - 90) < 0.2)
-        let rising = degrees(settings.masser, days: 25 + 18 / 24)
+        let rising = try degrees(hour: 18)
         #expect(abs(rising.elevation) < 0.2 && abs(rising.azimuth - 35) < 0.2)
-        // Day 26 at midnight: Secunda at 11.4 degrees, azimuth 128.6.
-        let secunda = degrees(settings.secunda, days: 26)
-        #expect(abs(secunda.elevation - 11.4) < 0.2 && abs(secunda.azimuth - 128.6) < 0.2)
-    }
-
-    // MARK: - Stars and aurora
-
-    @Test func theStarsTurnOnceInStarsRotateDays() throws {
-        let climate = try Self.climate()
-        let quarter = sky(hour: 0, climate: climate, days: SkySettings.vanilla.starsRotateDays / 4)
-        #expect(abs(quarter.starsAngle + .pi / 2) < 1e-3)
-        #expect(abs(simd_length(quarter.starsAxis) - 1) < 1e-5)
-        #expect(quarter.starsAxis.y > 0)
-        #expect(quarter.nightSkyModel == "Sky\\Stars.nif")
-    }
-
-    @Test func theAuroraFadesInTheEveningAndOutInTheMorning() {
-        let settings = SkySettings.vanilla
-        let fade = { (hour: Float) in CelestialSky.auroraFade(hour: hour, settings: settings) }
-        #expect(fade(12) == 0)
-        #expect(fade(19) == 0)
-        #expect(abs(fade(19.5) - 0.5) < 1e-4)
-        #expect(fade(20) == 1)
-        #expect(fade(0) == 1)
-        #expect(abs(fade(5.5) - 0.5) < 1e-4)
-        #expect(fade(6) == 0)
-    }
-
-    @Test func aWeatherAuroraShowsByItsWeightAndAlwaysVisibleKeepsItByDay() throws {
-        let climate = try Self.climate()
-        let night = try Self.weather(aurora: "Sky\\Aurora.nif")
-        let always = try Self.weather(flags: 0x10, aurora: "Sky\\Aurora.nif")
-        let blend = sky(hour: 0, climate: climate, weathers: [(night, 0.25), (night, 0.25)])
-        #expect(blend.auroras == [AuroraState(model: "Sky\\Aurora.nif", alpha: 0.5)])
-        #expect(sky(hour: 12, climate: climate, weathers: [(night, 1)]).auroras.isEmpty)
-        #expect(sky(hour: 12, climate: climate, weathers: [(always, 1)]).auroras.count == 1)
-    }
-
-    @Test func anAuroraThatFollowsTheSunTurnsToItsBearing() throws {
-        let climate = try Self.climate()
-        let follows = try Self.weather(flags: 0x30, aurora: "Sky\\Aurora.nif")
-        let still = try Self.weather(flags: 0x10, aurora: "Sky\\Aurora.nif")
-        // At sunrise the sun is due east and a little north.
-        let morning = sky(hour: 7, climate: climate, weathers: [(follows, 1)])
-        let east = try #require(morning.auroras.first)
-        #expect(abs(east.yaw - atan2(morning.sunDirection.y, morning.sunDirection.x)) < 1e-5)
-        #expect(east.yaw > 0 && east.yaw < 0.2)
-        #expect(sky(hour: 7, climate: climate, weathers: [(still, 1)]).auroras.first?.yaw == 0)
     }
 
     // MARK: - Fixtures

@@ -18,6 +18,8 @@ public final class SessionSky {
     public internal(set) var currentResolvedWeather: ResolvedWeather?
     /// This frame's sun, moons, stars, and aurora; nil whenever the weather is.
     public internal(set) var celestialSky: CelestialSky?
+    /// Where the moons stand and which phase they show; kept for the whole run, not saved.
+    public var moonTracks = MoonTracks()
     /// The GMSTs the celestial sky reads; vanilla values until weather is attached.
     public var skySettings = SkySettings.vanilla
     /// The weather's rain or snow particles; nil until the weather links are wired.
