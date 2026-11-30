@@ -54,11 +54,12 @@ drawing. Going back to clear weather sets the birth rate to zero, and existing p
 The game's `[Display] bUsePrecipitationOcclusion` turns roof occlusion on
 ([graphics options](../engine/graphics-options.md)). While rain or snow falls, the shadow pass draws
 one more depth view: it looks along the direction the rain falls on a 4,096-unit square around
-the camera, from 6,000 units above the camera to 4,000 below, at 512 texels a side, so 8 units a
+the camera, from 8,192 units above the camera to 8,192 below, at 512 texels a side, so 8 units a
 texel. Its centre moves in steps of 32 units. It keeps the highest caster over each texel, so
-slanted rain still stops at a roof edge. The square, the texel count, the step, and the slanted
-view are the game's (clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-06). The game draws the
-view from `2 * 4096` units back along the fall; OpenSky keeps its own depth range.
+slanted rain still stops at a roof edge. The square, the depth range, the step, and the slanted
+view are the game's ([game world effects](game-world-effects.md#rain-and-snow)). The game puts
+the square half a box ahead of the camera, because its rain box sits there. OpenSky's rain
+volume surrounds the camera, so its square does too.
 
 OpenSky takes the fall direction from the stronger of rain and snow: the drop's speed down and
 the wind's push over half the drop's life. The view slants at most one unit across for each unit

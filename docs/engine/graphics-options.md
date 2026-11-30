@@ -51,7 +51,7 @@ player's own `SkyrimPrefs.ini` shows through as the default.
 | `bToggleSparkles` | The glint of sparkle-snow shapes (shader type 14) ([surface shading](../rendering/surface-shading.md)). Both it and the "Snow and ice sparkle" switch must be on |
 | `fLODFadeOutMultActors`, `fLODFadeOutMultItems`, `fLODFadeOutMultObjects` | Scale how far a placed reference is drawn ([reference fade](#reference-fade)). Actors use the actor value, references a rigid body moves the item value, other statics the object value. A faded reference casts no shadow. 0 never fades |
 | `fGrassStartFadeDistance` | Grass starts to thin out at this distance, and is gone at the distance / 0.7, inside 512 to 16384 units. 0 keeps OpenSky's 8192-unit grass reach |
-| `fMeshLODLevel1FadeDist`, `fMeshLODLevel2FadeDist` | Past each distance from the camera, a `BSLODTriShape` instance draws its next coarser level ([NIF](../formats/nif.md#nitrishape)). Such meshes stay on the CPU cull path, which writes the instances grouped by level. A level change cross-fades over 1 second, as in the game (clean-room read of `SkyrimSE.exe` 1.7.104.0, recorded on the issue for reference fades and mesh detail levels): a coarser level draws the first part of the finer level's index list, so the instance draws the coarser level whole and the finer level's extra triangles dissolve out, or in, by the screen-door fade. A change that turns back runs the rest of the way in reverse. A shape not drawn for more than 20 frames takes its new level at once, as in the game. The game also has its own detail distances for trees, and scales the distances by the bound radius for some shapes; OpenSky has neither yet. Shadows keep full detail. A distance under the sun-shadow distance is raised to it, as in the game. 0 never switches |
+| `fMeshLODLevel1FadeDist`, `fMeshLODLevel2FadeDist` | Past the first distance from the camera a `BSLODTriShape` instance draws its coarsest level, inside the second its finest, and between them the middle one ([NIF](../formats/nif.md#nitrishape), [game world effects](../rendering/game-world-effects.md#mesh-detail-levels)). Trees use the game's own 2844 and 2048 in place of the two options. No distance is below the sun shadow distance. 0 never switches. Such meshes stay on the CPU cull path, which writes the instances grouped by level. A level change cross-fades over 1 second: a coarser level draws the first part of the finer level's index list, so the instance draws the coarser level whole and the finer level's extra triangles dissolve out, or in, by the screen-door fade. A change that turns back runs the rest of the way in reverse. A shape not drawn for more than 20 frames takes its new level at once, as in the game. Shadows keep full detail. The game fades the whole shape down and up again instead, and scales the distances by the bound radius for shapes with a flag OpenSky cannot name yet |
 | `bIBLFEnable` | The image-based lens flare: bright pixels blurred along each screen axis and added to the frame ([post effects](../rendering/post-effects.md#image-based-lens-flare)). Shown and saved, but not drawn yet |
 | `bScreenSpaceReflectionEnabled` | Water reflects the scene drawn before it, by a ray march through the depth copy ([water](../rendering/water.md#screen-space-reflections)) |
 | `bSAOEnable` | Screen-space ambient occlusion in the image-space composite ([post effects](../rendering/post-effects.md#ambient-occlusion)) |
@@ -69,16 +69,15 @@ change, and an option that starts to work only needs its reason removed.
 ## Reference fade
 
 [Game world effects](../rendering/game-world-effects.md#reference-fades) has the game's rule:
-the distances, the timed fade in and out, and the snap. OpenSky runs it on both culling paths,
-and draws nothing once a fade out ends.
+the distances, the timed fade in and out, and the jump to the end state. OpenSky runs it on
+both culling paths, and draws nothing once a fade out ends.
 
 Where OpenSky differs:
 
-- A reference seen for the first time takes its side of the band at once, at the middle of
-  the band. The game's snap rule uses the two thresholds, and applies again after 20 frames
-  without an update.
-- OpenSky reads `uGridsToLoad` as 5 here, and leaves out the camera factor, the field of view
-  / 80.
+- The camera factor is the vertical field of view over OpenSky's default of 65 degrees. The
+  game divides its own field-of-view number by 80. Both are 1 at the default view.
+- On the GPU culling path every reference steps each frame, also one outside the view. So
+  there a fade never jumps to its end state after a reference was out of view.
 - A reference that stays loaded in the distance uses the same distances as any other.
 
 ## Actor fade near the camera

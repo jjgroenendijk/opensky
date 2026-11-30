@@ -28,19 +28,50 @@ struct ReferenceFadeTests {
     @Test
     func hugeReferenceStopsAtTheLoadedGrid() throws {
         let band = try #require(fades.band(.object, radius: 4096))
-        let end = ReferenceFadeDistances.gridReach - 4096
+        let end = fades.gridReach - 4096
         let start = 0.6 * end
         #expect(abs(band.upperBound - 15 * (start + 0.7 * (end - start))) < 0.1)
     }
 
-    private func step(
-        _ state: ReferenceFadeState?, at distance: Float, seconds: Float
-    ) -> ReferenceFadeState? {
-        fades.step(
-            .actor,
-            bounds: ReferenceFadeBounds(lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0)),
-            state: state, seconds: seconds
+    @Test
+    func theLoadedGridSetsTheReach() {
+        #expect(fades.gridReach == 2048 * 4)
+        let wide = ReferenceFadeDistances(actors: 10, items: 5, objects: 15, gridsToLoad: 7)
+        #expect(wide.gridReach == 2048 * 6)
+        let unset = ReferenceFadeDistances(actors: 10, items: 5, objects: 15, gridsToLoad: .nan)
+        #expect(unset.gridReach == fades.gridReach)
+    }
+
+    /// A wider view fades nearer: the distance is multiplied by the camera factor.
+    @Test
+    func theFieldOfViewScalesTheDistance() {
+        let normal = FirstPersonCamera.defaultFOVYRadians
+        #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal) == 1)
+        #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: normal / 2) == 0.5)
+        #expect(ReferenceFadeDistances.cameraFactor(fovYRadians: .nan) == 1)
+        let bounds = ReferenceFadeBounds(
+            lower: lower, upper: upper, viewer: SIMD3(1000, 0, 0), cameraFactor: 0.5
         )
+        #expect(bounds.distance == 500)
+    }
+
+    /// Steps the fade in frames of 1/20 s, each stepped on the frame before.
+    private func step(
+        _ state: ReferenceFadeState?, at distance: Float, seconds: Float, framesSince: Int = 1
+    ) -> ReferenceFadeState? {
+        let bounds = ReferenceFadeBounds(
+            lower: lower, upper: upper, viewer: SIMD3(distance, 0, 0)
+        )
+        var state = state
+        let frames = max(Int((seconds * 20).rounded()), 1)
+        for frame in 0 ..< frames {
+            state = fades.step(
+                .actor, bounds: bounds,
+                state: state.map { ($0, frame == 0 ? framesSince : 1) },
+                seconds: seconds / Float(frames)
+            )
+        }
+        return state
     }
 
     private var actorBand: ClosedRange<Float> {
@@ -49,11 +80,38 @@ struct ReferenceFadeTests {
         }
     }
 
+    /// A reference without a state shows only inside the near end of its band.
     @Test
     func aFirstSightTakesItsSideAtOnce() throws {
         let band = try actorBand
+        let middle = (band.lowerBound + band.upperBound) / 2
         #expect(step(nil, at: 0, seconds: 0)?.dissolve == 0)
+        #expect(step(nil, at: middle, seconds: 0)?.isGone == true)
         #expect(step(nil, at: band.upperBound + 1, seconds: 0)?.isGone == true)
+    }
+
+    /// A reference not stepped on the frame before jumps to the end of its fade.
+    @Test
+    func aGapJumpsToTheEndState() throws {
+        let band = try actorBand
+        let middle = (band.lowerBound + band.upperBound) / 2
+        let shown = step(nil, at: 0, seconds: 0)
+        #expect(step(shown, at: band.upperBound + 1, seconds: 0.05, framesSince: 2)?
+            .isGone == true)
+        #expect(step(shown, at: middle, seconds: 0.05, framesSince: 30)?.dissolve == 0)
+        let hidden = step(nil, at: band.upperBound + 1, seconds: 0)
+        #expect(step(hidden, at: 0, seconds: 0.05, framesSince: 2)?.dissolve == 0)
+    }
+
+    @Test
+    func oneFrameMovesTheFadeByAtMostATenth() throws {
+        let band = try actorBand
+        let shown = step(nil, at: 0, seconds: 0)
+        let bounds = ReferenceFadeBounds(
+            lower: lower, upper: upper, viewer: SIMD3(band.upperBound + 1, 0, 0)
+        )
+        let slow = fades.step(.actor, bounds: bounds, state: shown.map { ($0, 1) }, seconds: 1)
+        #expect(abs((slow?.dissolve ?? 0) - 0.1) < 1e-6)
     }
 
     @Test
@@ -61,8 +119,8 @@ struct ReferenceFadeTests {
         let band = try actorBand
         var state = step(nil, at: 0, seconds: 0)
         state = step(state, at: band.upperBound + 1, seconds: 1)
-        #expect(state?.dissolve == 0.5)
-        state = step(state, at: band.upperBound + 1, seconds: 1)
+        #expect(abs((state?.dissolve ?? 0) - 0.5) < 1e-4)
+        state = step(state, at: band.upperBound + 1, seconds: 1.05)
         #expect(state?.isGone == true)
     }
 
@@ -76,7 +134,7 @@ struct ReferenceFadeTests {
         state = step(state, at: band.lowerBound - 1, seconds: 0.6)
         #expect(abs((state?.dissolve ?? 0) - 0.5) < 0.001)
         state = step(state, at: middle, seconds: 0.6)
-        #expect(state?.dissolve == 0)
+        #expect((state?.dissolve ?? 1) < 1e-4)
     }
 
     @Test

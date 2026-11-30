@@ -36,7 +36,9 @@ extension Renderer {
             let position = SIMD3(origin.x, origin.y, origin.z)
             let fade = meshLODFade(
                 formID: placed.referenceFormID, position: position,
-                target: meshLODDistances.level(distance: simd_distance(position, viewer))
+                target: meshLODDistances.level(
+                    distance: simd_distance(position, viewer), isTree: placed.treeMotion != nil
+                )
             )
             levels[fade.drawnLevel].append(transform)
             if let change = fade.fading {

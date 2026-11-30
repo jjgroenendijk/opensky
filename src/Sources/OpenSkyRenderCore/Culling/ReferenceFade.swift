@@ -1,6 +1,6 @@
 // Distance fades of placed references, from the game's `[LOD] fLODFadeOutMultActors`,
 // `fLODFadeOutMultItems`, and `fLODFadeOutMultObjects`. A larger object stays
-// visible farther away. docs/engine/graphics-options.md has the rule.
+// visible farther away. docs/rendering/game-world-effects.md#reference-fades has the rule.
 
 import simd
 
@@ -14,9 +14,8 @@ nonisolated public enum ReferenceFadeCategory: UInt32, Sendable {
 }
 
 nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
-    /// `2048 * (uGridsToLoad - 1)` at the default 5 grids: the farthest a reference's
-    /// own end distance reaches before the multiplier.
-    public static let gridReach: Float = 2048 * 4
+    /// The game's default `uGridsToLoad`.
+    public static let defaultGridsToLoad: Float = 5
     /// `fLODBoundRadiusMult`: the end distance is at most this many bound radii.
     public static let boundRadiusMultiplier: Float = 10
     /// `fLODFadeOutPercent`: the start distance as a share of the end distance.
@@ -27,20 +26,37 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     /// and back in below `fadeInShare`.
     public static let fadeOutShare: Float = 0.7
     public static let fadeInShare: Float = 0.3
+    /// The game divides the camera's field of view by this to scale every distance.
+    /// OpenSky's default view stands for it, so the default view fades as the game's.
+    public static let cameraFactorFieldOfView = FirstPersonCamera.defaultFOVYRadians
     public static let off = Self(actors: 0, items: 0, objects: 0)
 
     /// The game's multipliers; 0 never fades that category.
     public let actors: Float
     public let items: Float
     public let objects: Float
+    /// The distance from the middle of a cell to the edge of the loaded grid: the
+    /// farthest a reference's own end distance reaches before the multiplier.
+    public let gridReach: Float
 
-    public init(actors: Double, items: Double, objects: Double) {
+    public init(
+        actors: Double, items: Double, objects: Double,
+        gridsToLoad: Float = ReferenceFadeDistances.defaultGridsToLoad
+    ) {
         func multiplier(_ value: Double) -> Float {
             value.isFinite && value > 0 ? Float(min(value, 1000)) : 0
         }
         self.actors = multiplier(actors)
         self.items = multiplier(items)
         self.objects = multiplier(objects)
+        let grids = gridsToLoad.isFinite ? min(max(gridsToLoad, 1), 99) : Self.defaultGridsToLoad
+        gridReach = 2048 * (grids - 1)
+    }
+
+    /// What the distance to the camera is multiplied by: a wider view fades nearer.
+    public static func cameraFactor(fovYRadians: Float) -> Float {
+        guard fovYRadians.isFinite, fovYRadians > 0 else { return 1 }
+        return fovYRadians / cameraFactorFieldOfView
     }
 
     public var isOn: Bool {
@@ -62,7 +78,7 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     public func band(_ category: ReferenceFadeCategory, radius: Float) -> ClosedRange<Float>? {
         let multiplier = multiplier(category)
         guard multiplier > 0 else { return nil }
-        var end = Self.gridReach - radius
+        var end = gridReach - radius
         if radius > 0.0001 {
             end = min(end, Self.boundRadiusMultiplier * radius)
         }
@@ -77,23 +93,29 @@ nonisolated public struct ReferenceFadeDistances: Equatable, Sendable {
     }
 
     /// Steps `state` by `seconds`; nil when the reference never fades. A reference seen
-    /// for the first time takes its side of the band at once.
+    /// for the first time, or not stepped on the frame before, takes its end state at
+    /// once.
     public func step(
         _ category: ReferenceFadeCategory,
         bounds: ReferenceFadeBounds,
-        state: ReferenceFadeState?,
+        state: (last: ReferenceFadeState, framesSince: Int)?,
         seconds: Float
     ) -> ReferenceFadeState? {
         guard let band = band(category, radius: bounds.radius) else { return nil }
         let distance = bounds.distance
-        var next = state ?? ReferenceFadeState(distance: distance, band: band)
+        guard var next = state?.last else {
+            return ReferenceFadeState(distance: distance, band: band)
+        }
         next.advance(distance: distance, band: band, seconds: seconds)
+        if let state, state.framesSince > 1 {
+            next.finish()
+        }
         return next
     }
 
     /// x actors, y items, z objects: the multipliers; w the grid reach.
     public var shaderScales: SIMD4<Float> {
-        SIMD4(actors, items, objects, Self.gridReach)
+        SIMD4(actors, items, objects, gridReach)
     }
 }
 
@@ -107,8 +129,17 @@ nonisolated public struct ReferenceFadeState: Equatable, Sendable {
     public private(set) var amount: Float
     public private(set) var fadingOut: Bool
 
+    /// The most one frame moves the fade.
+    public static let largestStep: Float = 0.1
+
+    /// A reference without a fade state shows only inside the band's near end.
     public init(distance: Float, band: ClosedRange<Float>) {
-        fadingOut = distance >= (band.lowerBound + band.upperBound) * 0.5
+        fadingOut = distance >= band.lowerBound
+        amount = fadingOut ? 1 : 0
+    }
+
+    /// Jumps to the end of the running fade.
+    mutating func finish() {
         amount = fadingOut ? 1 : 0
     }
 
@@ -130,8 +161,8 @@ nonisolated public struct ReferenceFadeState: Equatable, Sendable {
         }
         let step = seconds.isFinite ? max(0, seconds) : 0
         amount = fadingOut
-            ? min(1, amount + step / Self.fadeOutSeconds)
-            : max(0, amount - step / Self.fadeInSeconds)
+            ? min(1, amount + min(step / Self.fadeOutSeconds, Self.largestStep))
+            : max(0, amount - min(step / Self.fadeInSeconds, Self.largestStep))
     }
 }
 
@@ -140,8 +171,11 @@ nonisolated public struct ReferenceFadeBounds: Equatable, Sendable {
     public let radius: Float
     public let distance: Float
 
-    public init(lower: SIMD3<Float>, upper: SIMD3<Float>, viewer: SIMD3<Float>) {
+    /// `cameraFactor` scales the distance (`ReferenceFadeDistances.cameraFactor`).
+    public init(
+        lower: SIMD3<Float>, upper: SIMD3<Float>, viewer: SIMD3<Float>, cameraFactor: Float = 1
+    ) {
         radius = simd_length(upper - lower) * 0.5
-        distance = simd_distance((lower + upper) * 0.5, viewer)
+        distance = simd_distance((lower + upper) * 0.5, viewer) * cameraFactor
     }
 }

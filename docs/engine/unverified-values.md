@@ -228,6 +228,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Water refraction | Normal x, y times the refraction magnitude in screen units, scaled by depth to the fog far plane | [water](../rendering/water.md#refraction) |
 | Water rings | Closed-form crests; 8 rings of 3 s; wading ring every 48 units at strength 0.4, under 150 units deep; floors 8, 4, 0.2 | [water](../rendering/water.md#displacement-and-rain) |
 | Rain rings | 48-unit grid, 0.8 s drops, 24-unit rings | [water](../rendering/water.md#displacement-and-rain) |
+| Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |
 | Water flow speed | Flow noise scrolls 0.001 tiles a second per rate step | [water](../rendering/water.md#flow-maps) |
 | Flow map plugin folder | The newest plugin folder with the cell's file | [water](../rendering/water.md#flow-maps) |
 | Water noise falloff | Normals fade in a straight line to flat at the falloff distance | [water](../rendering/water.md#where-opensky-differs) |

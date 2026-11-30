@@ -76,7 +76,7 @@ extension Renderer {
         particleSortingEnabled = store.bool(.particleSorting)
         referenceFades = ReferenceFadeDistances(
             actors: store.value(.fadeActors), items: store.value(.fadeItems),
-            objects: store.value(.fadeObjects)
+            objects: store.value(.fadeObjects), gridsToLoad: Float(store.value(.gridsToLoad))
         )
         precipitationOcclusionEnabled = store.bool(.precipitationOcclusion)
         postEffects = PostEffectSettings(store: store)

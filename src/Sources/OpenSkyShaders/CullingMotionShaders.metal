@@ -35,15 +35,16 @@ static float cullFade(
     }
     float fadeIn = multiplier * (start + 0.3 * (end - start));
     float fadeOut = multiplier * (start + 0.7 * (end - start));
-    float distance = length((lower + upper) * 0.5 - parameters.fadeViewer.xyz);
+    float distance =
+        length((lower + upper) * 0.5 - parameters.fadeViewer.xyz) * parameters.fadeViewer.w;
     float2 current = state;
     if (parameters.advancesFades == 0) {
         if (current.x < 0.0) {
-            return distance >= fadeOut ? 2.0 : 0.0;
+            return distance >= fadeIn ? 2.0 : 0.0;
         }
     } else {
         if (current.x < 0.0) {
-            float side = distance >= 0.5 * (fadeIn + fadeOut) ? 1.0 : 0.0;
+            float side = distance >= fadeIn ? 1.0 : 0.0;
             current = float2(side, side);
         }
         if (distance >= fadeOut) {
@@ -52,8 +53,8 @@ static float cullFade(
             current.y = 0.0;
         }
         float step = max(parameters.fadeSeconds, 0.0);
-        current.x =
-            current.y > 0.5 ? min(1.0, current.x + step / 2.0) : max(0.0, current.x - step / 1.2);
+        current.x = current.y > 0.5 ? min(1.0, current.x + min(step / 2.0, 0.1))
+                                    : max(0.0, current.x - min(step / 1.2, 0.1));
         state = current;
     }
     return current.y > 0.5 && current.x >= 1.0 ? 2.0 : current.x;
