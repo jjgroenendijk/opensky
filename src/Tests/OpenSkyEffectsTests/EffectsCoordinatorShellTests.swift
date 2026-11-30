@@ -136,6 +136,10 @@ struct EffectsCoordinatorShellTests {
         #expect(EffectsCoordinator.membraneTarget(of: .point(.zero), world: world) == nil)
     }
 
+    @Test func aWorldByDefaultReplacesMembranes() {
+        #expect(!PointWorld().stacksMembranes(on: Self.target))
+    }
+
     @Test func goreOffStartsNoGoryHitEffect() {
         let effects = EffectsCoordinator(world: PointWorld())
         effects.goreEnabled = false

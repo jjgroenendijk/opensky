@@ -19,6 +19,7 @@ import simd
 public protocol MagicSpellDeliveryHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var combat: any CombatPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var factions: any FactionPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var streamer: any CellStreamerPort { get }
@@ -91,7 +92,9 @@ extension MagicSpellDeliveryAdapter {
     func aimedWithNoise(
         _ shooter: ProjectileShooter, casting payload: SpellPayload
     ) -> ProjectileShooter {
-        guard shooter.key != .player, let projectiles = game.combat.archery?.projectiles
+        guard
+            shooter.key != .player, let projectiles = game.combat.archery?.projectiles,
+            game.effectsWorld.race(of: shooter.key)?.flags.contains(.aimsFromMagicNode) != true
         else { return shooter }
         let blast = game.combat.explosions.spec(itemLink: launchProfile(of: payload)?.explosion)
         let atFeet = game.combat.archery?.settings.aimsAtFeet(
@@ -107,14 +110,25 @@ extension MagicSpellDeliveryAdapter {
         )
     }
 
-    /// An NPC casts at whom it fights: the player, an ally, or a foe of its commander.
+    /// An NPC casts at whom it fights: the player, an ally, or a foe of its commander. The
+    /// shot leaves the cast node; a race with `0x10000` also aims along it.
     private func spellShooter(for caster: ReferenceKey) -> ProjectileShooter? {
         guard caster != .player else { return game.combat.projectileShooter }
-        guard let origin = actorCastOrigin(of: caster) else { return nil }
+        guard let eye = actorCastOrigin(of: caster) else { return nil }
+        let scale = game.streamer.referenceEntry(key: caster)?.placedActor?.scale ?? 1
+        let launch = MagicCastNode.launch(
+            bones: game.effectsWorld.effectBones(of: caster),
+            aimsFromNode: game.effectsWorld.race(of: caster)?.flags
+                .contains(.aimsFromMagicNode) == true,
+            feet: eye - SIMD3(0, 0, PlayerCapsule.standard.eyeHeight * scale),
+            height: PlayerCapsule.standard.height * scale
+        )
+        let origin = launch.origin
         return ProjectileShooter(
             key: caster,
             origin: origin,
-            aim: ProjectileFlight.normalized(castTarget(of: caster) - origin),
+            aim: launch.direction
+                ?? ProjectileFlight.normalized(castTarget(of: caster) - origin),
             isFirstPerson: false,
             location: game.streamer.cellLocation(of: caster)
         )

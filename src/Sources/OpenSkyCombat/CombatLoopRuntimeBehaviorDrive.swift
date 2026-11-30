@@ -69,24 +69,67 @@ extension CombatLoopRuntime.BehaviorDrive {
             return
         }
         resolveCast(step, actor: actor.key, world: world)
-        if step.reachedContact, !influence.isEthereal {
-            if shoots {
-                world.fireCombatArrow(CombatArrowShot(
-                    shooter: actor, target: target,
-                    targetVelocity: owner.targetTracks[target.key]?.velocity ?? .zero,
-                    bow: right
-                ))
-            } else {
-                for swung in swing.weapons {
-                    resolveContact(actor: actor, weapon: swung, target: target, world: world)
-                }
-            }
+        if influence.isEthereal {
+            owner.firingHolds[actor.key] = nil
+        } else {
+            land(
+                (swing: swing, bow: shoots ? right : nil), of: (actor, target),
+                contact: step.reachedContact, world: world
+            )
         }
         if step.endedPursuit {
             world.resumeCombatPackage(for: actor.key)
         }
         if let command = step.command {
             route(command, pace: step.pace, actor: actor.key, world: world)
+        }
+    }
+
+    /// At contact a melee swing strikes, and an archer's drawn shot is held until it may fire.
+    private func land(
+        _ blow: (swing: NPCSwing, bow: MeleeWeaponProfile?),
+        of pair: (actor: CombatActorObservation, target: MeleeTarget),
+        contact: Bool, world: any CombatLoopWorld
+    ) {
+        let (actor, target) = pair
+        guard let bow = blow.bow else {
+            owner.firingHolds[actor.key] = nil
+            guard contact else { return }
+            for swung in blow.swing.weapons {
+                resolveContact(actor: actor, weapon: swung, target: target, world: world)
+            }
+            return
+        }
+        if contact {
+            owner.firingHolds[actor.key] = RangedFiringHold()
+        }
+        holdFire(of: actor, at: target, bow: bow, world: world)
+    }
+
+    /// Fires a held shot once the archer faces the target; it turns toward it until then.
+    func holdFire(
+        of actor: CombatActorObservation, at target: MeleeTarget,
+        bow: MeleeWeaponProfile, world: any CombatLoopWorld
+    ) {
+        guard var hold = owner.firingHolds[actor.key] else { return }
+        let offset = target.feet - actor.feet
+        let decision = hold.step(
+            yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x),
+            deltaTime: CombatLoopRuntime.fixedStepSeconds
+        )
+        switch decision {
+        case .hold:
+            owner.firingHolds[actor.key] = hold
+            world.turnCombatActor(actor.key, toward: target.feet)
+        case .giveUp:
+            owner.firingHolds[actor.key] = nil
+        case .fire:
+            owner.firingHolds[actor.key] = nil
+            world.fireCombatArrow(CombatArrowShot(
+                shooter: actor, target: target,
+                targetVelocity: owner.targetTracks[target.key]?.velocity ?? .zero,
+                bow: bow
+            ))
         }
     }
 

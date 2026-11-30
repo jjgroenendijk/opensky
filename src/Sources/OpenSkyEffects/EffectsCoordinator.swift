@@ -24,6 +24,9 @@ public protocol EffectsWorld: AnyObject {
     var effectCamera: VisualEffectRuntime.CameraPose? { get }
     /// The meshes a membrane on `actor` covers; nil when none are drawn.
     func membraneTarget(of actor: ReferenceKey) -> MembraneTarget?
+    /// The actor's race has `DATA` flag `0x20000000`: a new membrane runs beside a
+    /// matching one instead of replacing it.
+    func stacksMembranes(on actor: ReferenceKey) -> Bool
     func detonateEffectExplosion(_ explosion: ReferenceKey, at position: SIMD3<Float>)
     /// Sets `explosion` off on `actor`, raised by its vertical offset, for `caster`.
     func detonateEffectExplosion(
@@ -34,6 +37,10 @@ public protocol EffectsWorld: AnyObject {
 extension EffectsWorld {
     public func effectBones(of _: ReferenceKey) -> [String: float4x4] {
         [:]
+    }
+
+    public func stacksMembranes(on _: ReferenceKey) -> Bool {
+        false
     }
 
     /// Without actor heights the blast goes off at the actor's feet.
@@ -268,7 +275,8 @@ public final class EffectsCoordinator {
                     spec,
                     to: .actor(target),
                     cause: .spellHit,
-                    duration: duration
+                    duration: duration,
+                    replacesMembrane: world?.stacksMembranes(on: target) != true
                 )
                 != nil
             {

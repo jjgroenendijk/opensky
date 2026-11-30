@@ -16,6 +16,11 @@ nonisolated public struct MovementSpeedSettings: Equatable, Sendable {
     public var jogBlend: Float = 0.65
     /// `fActorDefaultTurningSpeed`: radians a second for a walking actor.
     public var defaultTurnRate: Float = 6.2832
+    /// `fCombatPathingAccelerationMult`, `fCombatPathingDecelerationMult`, and
+    /// `fCombatPathingRotationAccelerationMult`: the ramp rates in combat pathing.
+    public var combatAccelerationMult: Float = 2
+    public var combatDecelerationMult: Float = 2
+    public var combatRotationMult: Float = 2
 
     public static let vanilla = Self()
 
@@ -30,6 +35,11 @@ nonisolated public struct MovementSpeedSettings: Equatable, Sendable {
         store.read("fFastWalkInterpolationBetweenWalkAndRun", into: &settings, \.fastWalkBlend)
         store.read("fJogInterpolationBetweenWalkAndRun", into: &settings, \.jogBlend)
         store.read("fActorDefaultTurningSpeed", into: &settings, \.defaultTurnRate)
+        store.read("fCombatPathingAccelerationMult", into: &settings, \.combatAccelerationMult)
+        store.read("fCombatPathingDecelerationMult", into: &settings, \.combatDecelerationMult)
+        store.read(
+            "fCombatPathingRotationAccelerationMult", into: &settings, \.combatRotationMult
+        )
         return settings
     }
 

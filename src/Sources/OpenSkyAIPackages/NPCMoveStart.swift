@@ -20,6 +20,8 @@ public struct NPCMoveStart {
     public var opensDoors = true
     /// True for a race that avoids roads: a repath avoids them too.
     public var avoidsRoads = false
+    /// False keeps a repath out of water (`CombatSwimRule`).
+    public var entersWater = true
     /// The gait a package asks for. Nil picks it by the length of each leg.
     public var gait: LocomotionGait?
     /// A follower's walk slows as it arrives, by these settings; nil keeps full speed.

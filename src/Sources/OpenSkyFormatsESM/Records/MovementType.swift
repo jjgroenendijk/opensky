@@ -22,9 +22,9 @@ nonisolated public struct MovementType: Equatable, Sendable {
         let backWalk: Float
         let backRun: Float
         public let rotateInPlaceWalk: Float
-        let rotateInPlaceRun: Float
+        public let rotateInPlaceRun: Float
         /// Nil in the 10-float form the dragon flight types use.
-        let rotateWhileMovingRun: Float?
+        public let rotateWhileMovingRun: Float?
 
         /// The floats in file order, for round-trip tests and reporting.
         var values: [Float] {

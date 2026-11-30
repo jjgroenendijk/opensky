@@ -27,6 +27,21 @@ struct VisualEffectRuntimeTests {
         #expect(runtime.instances.isEmpty)
     }
 
+    @Test func aMatchingMembraneIsReplacedUnlessTheRaceStacksThem() {
+        var runtime = VisualEffectRuntime()
+        let anchor = EffectAnchor.actor(Self.actor)
+        runtime.attach(Self.glow, to: anchor, cause: .spellHit, duration: 4)
+        runtime.attach(Self.glow, to: anchor, cause: .spellHit, duration: 4, replacesMembrane: true)
+        #expect(runtime.instances.count == 1)
+        runtime.attach(Self.glow, to: anchor, cause: .spellHit, duration: 4)
+        #expect(runtime.instances.count == 2)
+        let other = VisualEffectSpec(
+            name: "Frost", artModel: nil, membrane: MembraneLook(fillColor: SIMD3(0, 0, 1))
+        )
+        runtime.attach(other, to: anchor, cause: .spellHit, duration: 4, replacesMembrane: true)
+        #expect(runtime.instances.count == 3)
+    }
+
     @Test func aCameraEffectRidesTheEyeAndTurnsOnlyWhenItInheritsRotation() {
         let camera = VisualEffectRuntime.CameraPose(eye: SIMD3(1, 2, 3), target: SIMD3(11, 2, 3))
         for turning in [true, false] {

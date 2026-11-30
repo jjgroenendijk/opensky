@@ -22,7 +22,8 @@ extension NPCMover {
         ReferenceTransformOverride(
             position: feet,
             rotation: SIMD3(
-                authoredPlacement.rotation.x, authoredPlacement.rotation.y,
+                authoredPlacement.rotation.x + tilt.pitch,
+                authoredPlacement.rotation.y + tilt.roll,
                 NPCYawMath.heading(fromYaw: yaw)
             ),
             scale: scale

@@ -13,6 +13,11 @@ nonisolated public struct ActorMovementSpeeds: Equatable, Sendable {
     public var runShare: Float = 1
     /// False turns a run into a walk.
     public var canRun = true
+    /// The race's speed and turn ramps; nil changes speed and turns at once.
+    public var ramp: MovementRamp?
+    /// The race's tilt flags `0x8` (front and back) and `0x10` (left and right).
+    public var tiltsFrontBack = false
+    public var tiltsLeftRight = false
 
     public init(
         speeds: MovementType.Speeds? = nil,

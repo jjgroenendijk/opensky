@@ -29,6 +29,14 @@ public struct NPCMover {
     /// How fast the actor may turn, in radians per second. The movement runtime sets it
     /// from `fActorDefaultTurningSpeed`; this start value is that setting's vanilla value.
     public var turnRate: Float = .pi * 2
+    /// The flat speed the race's ramp has reached, in units a second.
+    public internal(set) var rampedSpeed: Float = 0
+    /// The heading controller the race's angular acceleration drives.
+    public internal(set) var turnController = AngleController()
+    /// The body's lean to the ground, for a race with a tilt flag.
+    public internal(set) var tilt = GroundTilt()
+    /// False until the first tilt, which applies at once.
+    var hasTilted = false
     public var gait: LocomotionGait = .walk
     public var state: NPCMovementState = .moving
     public var repathCount = 0
@@ -43,6 +51,7 @@ public struct NPCMover {
     public let ignoresStatics: Bool
     let opensDoors: Bool
     let avoidsRoads: Bool
+    let entersWater: Bool
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -71,6 +80,7 @@ public struct NPCMover {
         ignoresStatics = start.ignoresStatics
         opensDoors = start.opensDoors
         avoidsRoads = start.avoidsRoads
+        entersWater = start.entersWater
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
@@ -121,6 +131,7 @@ public struct NPCMover {
         } else {
             glide(toward: waypoint, distance: step.speed * max(frameTime, 0))
         }
+        updateTilt()
         emissions.landing = controller.takeLanding()
         emissions.drive = NPCLocomotionDriveUpdate(
             actor: actor,
@@ -151,6 +162,26 @@ public struct NPCMover {
         lastStep = WalkStep(owner: self, waypoint: waypoint).walk(
             controller: &controller, pace: pace, water: water, world: world
         )
+    }
+
+    /// Leans a tilting race toward the ground under it: at once when placed, then part of
+    /// the way each step.
+    mutating func updateTilt() {
+        let speeds = movementSpeeds
+        guard
+            speeds.tiltsFrontBack || speeds.tiltsLeftRight,
+            let normal = controller.groundNormal
+        else { return }
+        let target = GroundTilt.target(
+            normal: normal, yaw: yaw, frontBack: speeds.tiltsFrontBack,
+            leftRight: speeds.tiltsLeftRight
+        )
+        if hasTilted {
+            tilt.approach(target)
+        } else {
+            tilt = target
+            hasTilted = true
+        }
     }
 
     private mutating func advancePastReachedWaypoints() {
@@ -208,7 +239,9 @@ public struct NPCMover {
         guard
             let replacement = world.newPath(
                 from: controller.feetPosition, to: path.target, radius: capsule.radius,
-                options: (opensDoors, avoidsRoads)
+                options: NPCPathOptions(
+                    opensDoors: opensDoors, avoidsRoads: avoidsRoads, entersWater: entersWater
+                )
             )
         else {
             finish(.gaveUp, reason: .giveUp, emissions: &emissions)
@@ -269,15 +302,22 @@ extension NPCMoverEmissions {
     }
 }
 
+/// What a mover's path request allows.
+nonisolated struct NPCPathOptions: Equatable, Sendable {
+    var opensDoors: Bool
+    var avoidsRoads: Bool
+    var entersWater: Bool
+}
+
 extension NPCMovementWorld {
     /// A new path to `target`, or nil when none is found.
     func newPath(
-        from start: SIMD3<Float>, to target: SIMD3<Float>, radius: Float,
-        options: (opensDoors: Bool, avoidsRoads: Bool)
+        from start: SIMD3<Float>, to target: SIMD3<Float>, radius: Float, options: NPCPathOptions
     ) -> NavigationPath? {
         var query = NavigationPathQuery(start: start, target: target, capsuleRadius: radius)
         query.opensDoors = options.opensDoors
         query.avoidsPreferred = options.avoidsRoads
+        query.entersWater = options.entersWater
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement

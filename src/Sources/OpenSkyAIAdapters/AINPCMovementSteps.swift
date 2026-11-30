@@ -4,6 +4,7 @@
 import OpenSkyActorPresentation
 import OpenSkyAIPackages
 import OpenSkyCells
+import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -28,6 +29,7 @@ protocol NPCMovementHooks {
     var npcIsImmobile: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcNeverOpensDoors: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcAvoidsRoads: ((ReferenceKey) -> Bool)? { get nonmutating set }
+    var npcEntersWater: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcAngularTolerance: ((ReferenceKey) -> Float?)? { get nonmutating set }
     associatedtype Rebuilds: NPCCellRebuilds
     /// Held weakly by the cell handoff, so the hooks do not keep the streamer alive.
@@ -105,6 +107,14 @@ struct AINPCMovementSteps {
         }
         streamer.npcNeverOpensDoors = { [weak hosts] actor in
             hosts?.effectsWorld.race(of: actor)?.flags.contains(.neverOpensDoors) ?? false
+        }
+        streamer.npcEntersWater = { [weak hosts] actor in
+            guard let hosts, let race = hosts.effectsWorld.race(of: actor) else { return true }
+            let phase = hosts.combat.loop?.phase(of: actor)
+            return CombatSwimRule.entersWater(
+                race: race.flags, isFighting: phase?.isEngaged == true,
+                isFleeing: phase == .fleeing
+            ) ?? true
         }
         streamer.npcAvoidsRoads = { [weak hosts] actor in
             hosts?.effectsWorld.race(of: actor)?.flags.contains(.avoidsRoads) ?? false

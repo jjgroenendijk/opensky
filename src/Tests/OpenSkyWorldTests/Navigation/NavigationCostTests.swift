@@ -77,7 +77,17 @@ struct NavigationCostTests {
         #expect(NavigationCost.preferredFactor(from: true, to: false, avoids: true) == 1)
     }
 
-    private func ringCorridor(preferred: Set<Int>, avoidsPreferred: Bool = false) throws -> Int {
+    /// Both ways cross water. An actor that may not swim finds no path.
+    @Test func aPathThatMayNotSwimStaysOutOfWater() throws {
+        #expect(try ringCorridor(preferred: [], water: [1, 4]) != nil)
+        #expect(try ringCorridor(preferred: [], water: [1, 4], entersWater: false) == nil)
+        #expect(try ringCorridor(preferred: [], water: [1], entersWater: false) == 5)
+    }
+
+    private func ringCorridor(
+        preferred: Set<Int>, avoidsPreferred: Bool = false, water: Set<Int> = [],
+        entersWater: Bool = true
+    ) throws -> Int? {
         let ring: [SIMD3<Float>] = (0 ..< 6).map {
             let angle = Float($0) * .pi / 3
             return SIMD3(100 * cos(angle), 100 * sin(angle), 0)
@@ -86,8 +96,9 @@ struct NavigationCostTests {
             NavmeshFixture.Triangle(
                 vertices: SIMD3(0, UInt16(index + 1), UInt16((index + 1) % 6 + 1)),
                 neighbors: SIMD3(Int16((index + 5) % 6), -1, Int16((index + 1) % 6)),
-                flags: preferred.contains(index)
-                    ? NavmeshGeometry.TriangleFlags.preferred.rawValue : 0
+                flags: (preferred.contains(index)
+                    ? NavmeshGeometry.TriangleFlags.preferred.rawValue : 0)
+                    | (water.contains(index) ? NavmeshGeometry.TriangleFlags.water.rawValue : 0)
             )
         }
         let mesh = try NavigationRuntimeFixture.navmesh(
@@ -102,8 +113,8 @@ struct NavigationCostTests {
             capsuleRadius: 0, projectionRadius: 2
         )
         query.avoidsPreferred = avoidsPreferred
-        let path = try #require(graph.findPath(query).found)
-        return path.stats.corridorTriangleCount
+        query.entersWater = entersWater
+        return graph.findPath(query).found?.stats.corridorTriangleCount
     }
 }
 

@@ -139,6 +139,16 @@ struct PlayerIdentityReads {
                 race: identity.race, isFemale: identity.isFemale,
                 headParts: identity.face.headParts, hairColor: identity.face.hairColor
             )
+            if
+                let race = game.actorRecords?.actorValueBaselines?.resolver?
+                    .races[identity.race.rawValue],
+                let parts = RaceChangeHeadParts.parts(
+                    own: identity.face.headParts, race: race, isFemale: identity.isFemale
+                )
+            {
+                appearance.headParts = parts
+                appearance.replacesHeadParts = true
+            }
             appearance.faceMorphs = identity.face.morphs
             appearance.faceParts = identity.face.parts
             appearance.weight = identity.face.weight
