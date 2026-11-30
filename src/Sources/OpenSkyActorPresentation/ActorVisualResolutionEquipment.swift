@@ -67,6 +67,7 @@ nonisolated struct ActorOutfitResolver: Sendable {
     let equipment: EquipmentCatalog
     let leveling: LeveledListRoller
     let combatStyles: [UInt32: CombatStyle]
+    let races: [UInt32: Race]
 
     /// DOFT -> OTFT -> INAM entries, each an ARMO or an LVLI rolled by `roll` (else for
     /// the base), as `InventoryBaselineResolver.outfitStacks` rolls it. Any unusable

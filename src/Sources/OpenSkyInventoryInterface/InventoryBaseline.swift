@@ -36,6 +36,8 @@ nonisolated public struct InventoryBaselineResolver {
     public var equipment = EquipmentCatalog(items: [:])
     /// CSTY records, whose Equipment Score Mults pick a carried weapon.
     public var combatStyles: [UInt32: CombatStyle] = [:]
+    /// RACE records, whose `VNAM`, `QNAM`, and dual-wield flag limit the carried weapons.
+    public var races: [UInt32: Race] = [:]
     /// LVLI, OTFT, and CSTY records that failed to decode.
     public private(set) var skippedRecords = SkippedRecords()
 
@@ -73,6 +75,9 @@ nonisolated public struct InventoryBaselineResolver {
         )
         resolver.combatStyles = loadOrder.indexRecords(of: "CSTY", skipped: &skipped) {
             try CombatStyle(record: $0)
+        }
+        resolver.races = loadOrder.indexRecords(of: "RACE", skipped: &skipped) {
+            try Race(record: $0, localized: $1)
         }
         resolver.skippedRecords = skipped
         resolver.equipment = EquipmentCatalog.build(from: loadOrder)
@@ -191,11 +196,14 @@ nonisolated public struct InventoryBaselineResolver {
         }
         let outfit = worn.map(\.item)
         let style = attempt { try templates.resolveCombatStyle(base: base) }?.value
+            .flatMap { combatStyles[$0.rawValue] }
+        let rule = resolved.race.value.flatMap { races[$0.rawValue] }.map {
+            RaceWeaponRule(race: $0, style: style, slots: equipment.equipSlots)
+        } ?? .any
         let picks = equipment.weaponPicks(
             worn: outfit,
             held: carriedStacks.filter { $0.count >= 1 }.map(\.item),
-            preference: style.flatMap { combatStyles[$0.rawValue] }
-                .map(WeaponPreference.init(style:))
+            preference: style.map(WeaponPreference.init(style:)), rule: rule
         )
         return ReferenceInventoryState(
             stacks: worn + sleepwear + carriedStacks, equipped: outfit + picks

@@ -41,11 +41,13 @@ nonisolated extension ActorOutfitResolver {
         for entry in carried.entries where entry.count >= 1 {
             appendCarried((entry.item, entry.count), roll: actorRoll, depth: 0, into: &items)
         }
-        let preference = carried.combatStyle
-            .flatMap { combatStyles[$0.rawValue] }
-            .map(WeaponPreference.init(style:))
+        let style = carried.combatStyle.flatMap { combatStyles[$0.rawValue] }
+        let rule = appearance.race.value.flatMap { races[$0.rawValue] }.map {
+            RaceWeaponRule(race: $0, style: style, slots: equipment.equipSlots)
+        } ?? .any
         let picks = equipment.weaponPicks(
-            worn: outfit.map(\.formID), held: items, preference: preference
+            worn: outfit.map(\.formID), held: items,
+            preference: style.map(WeaponPreference.init(style:)), rule: rule
         )
         let extra = wornEquipment(picks, skips: &skips)
         return WornEquipment(armors: outfit + extra.armors, attachments: extra.attachments)

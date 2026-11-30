@@ -44,8 +44,8 @@ struct ActorConditionReads {
     let inventoryFacts: RuntimeStateInventoryFactsAdapter
 
     /// The player's graph tracks its draw state; an NPC's follows its fight, through
-    /// the combat loop. OpenSky draws no torch, and a shield comes out only with a drawn weapon,
-    /// so a sheathed or peaceful actor holds nothing out.
+    /// the combat loop. A shield comes out only with a drawn weapon, so a sheathed or
+    /// peaceful actor holds nothing out. OpenSky draws no torch.
     func actorConditionState(
         holder: ActorValueHolder,
         values: any ActorValueRuntimePort,
@@ -67,9 +67,9 @@ struct ActorConditionReads {
             generalBaseline: baseline.basesByIndex,
             level: baseline.level,
             isChild: baseline.isChild,
-            leftHandOut: handIsEmpty ? .nothing : nil,
             race: baseline.race
         )
+        let equipment = game.inventory.itemConditions.conditionEquipment(of: holder.key)
         state.isFemale = baseline.isFemale
         state.isFlying = game.dragonFlightWorld.isFlying(holder.key)
         state.isInPairedAnimation = game.idleWorld.idles.pairedAnimation(of: holder.key) != nil
@@ -84,11 +84,21 @@ struct ActorConditionReads {
         // OpenSky weighs only the player's load; an NPC carries any weight.
         state.isOverEncumbered = holder.key == .player ? inventoryFacts
             .playerIsOverEncumbered() : false
-        state.holdsWeapon = game.inventory.itemConditions.conditionEquipment(of: holder.key)
-            .map { facts in
-                facts.rightWeapon != nil || facts.leftWeapon != nil
-            }
+        state.holdsWeapon = equipment.map { facts in
+            facts.rightWeapon != nil || facts.leftWeapon != nil
+        }
+        state.leftHandOut = Self.leftHandOut(handIsEmpty: handIsEmpty, equipment: equipment)
         return state
+    }
+
+    /// The worn armour in the shield slot is out while a weapon is in hand.
+    nonisolated static func leftHandOut(handIsEmpty: Bool, equipment: ActorEquipmentFacts?)
+        -> ActorLeftHandOut?
+    {
+        if handIsEmpty {
+            return .nothing
+        }
+        return equipment.map { $0.hasShield ? .shield : .nothing }
     }
 
     /// The player's from its melee and bow state; an NPC's from its combat behaviour, and

@@ -53,17 +53,30 @@ nonisolated extension EquipmentCatalog {
     /// that fits the free hands, then armour and a shield in the slots and hands
     /// still free. Within a kind the highest rating wins; a tie keeps carry order.
     public func carriedPicks(
-        worn: [FormID], carried: [FormID], preference: WeaponPreference? = nil
+        worn: [FormID], carried: [FormID], preference: WeaponPreference? = nil,
+        rule: RaceWeaponRule = .any
     ) -> [FormID] {
         var taken = worn.reduce(into: EquipmentOccupancy.none) {
             $0 = $0.union(occupancy(of: $1))
         }
         let candidates = rankedCandidates(carried, excluding: Set(worn))
+            .filter { rule.allows($0.item) }
         var picks: [FormID] = []
         let fitting = candidates.filter { !$0.item.occupancy.conflicts(with: taken) }
         if let weapon = Self.preferredWeapon(fitting, preference: preference) {
             picks.append(weapon.id)
+            let leftFree = !taken.hands.contains(.leftHand)
             taken = taken.union(weapon.item.occupancy)
+            if
+                rule.dualWields, leftFree, Self.isOneHandedMelee(weapon.item),
+                let second = Self.preferredWeapon(
+                    fitting.filter { $0.id != weapon.id && Self.isOneHandedMelee($0.item) },
+                    preference: preference
+                )
+            {
+                picks.append(second.id)
+                taken = taken.union(EquipmentOccupancy(hands: .leftHand))
+            }
             if let ammunition = Self.ammunition(for: weapon.item, in: candidates) {
                 picks.append(ammunition.id)
                 taken = taken.union(ammunition.item.occupancy)
@@ -145,6 +158,12 @@ nonisolated extension EquipmentCatalog {
         return candidates.first {
             $0.item.occupancy.ammunition && $0.item.animationType == weapon.animationType
         }
+    }
+
+    /// A one-handed sword, dagger, axe, or mace: what a dual-wield race may hold left.
+    private static func isOneHandedMelee(_ item: EquippableItem) -> Bool {
+        guard let type = item.animationType else { return false }
+        return (1 ... 4).contains(type.rawValue)
     }
 
     private static func isRanged(_ type: Weapon.AnimationType?) -> Bool {

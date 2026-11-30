@@ -34,10 +34,11 @@ nonisolated extension EquipmentCatalog {
 
     /// The weapon and its ammunition an NPC holds from `held`, beside `worn` armour.
     public func weaponPicks(
-        worn: [FormID], held: [FormID], preference: WeaponPreference? = nil
+        worn: [FormID], held: [FormID], preference: WeaponPreference? = nil,
+        rule: RaceWeaponRule = .any
     ) -> [FormID] {
         let weapons = held
             .filter { item($0).map { $0.isWeapon || $0.occupancy.ammunition } ?? false }
-        return carriedPicks(worn: worn, carried: weapons, preference: preference)
+        return carriedPicks(worn: worn, carried: weapons, preference: preference, rule: rule)
     }
 }
