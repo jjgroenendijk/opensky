@@ -81,35 +81,78 @@ the sun gaze of `OnPlayerBowShot` read the same sun direction.
 
 ## Moons
 
-Each moon shows when the climate's flag is set. The phase steps every phase-length days, in the
-order full, three waning, half waning, one waning, new, one waxing, half waxing, three waxing. The
-texture is `textures\sky\<moon>_<phase>.dds`, for example `masser_three_wan.dds`. Day 0 of the
-game clock is a full moon. The reference game agreed with this on days 25, 30, and 33 (full,
-half waning, one waning, with a phase length of 3). The game changes a moon's texture only while that
-moon is hidden, so a phase never changes in view. OpenSky gives a moon in its visible arc the
-phase of the moment it rose past its fade end. The game also allows the change in the last
-half degree above the fade end by night, and at once during a cell load; OpenSky leaves both
-out (clean-room read of `SkyrimSE.exe`, 2026-11-06).
+Each moon shows when the climate's flag is set. The texture is
+`textures\sky\<moon>_<phase>.dds`, for example `masser_three_wan.dds`.
+
+### Path
 
 A moon moves on a circle tilted east by its z offset. With `z` the offset and `a` the angle along
 the path, its direction is `(sin z, cos z cos a, cos z sin a)`, with +X east, +Y north, and +Z
 up. So Masser rises at azimuth 35 (north of east), is highest due east at 55 degrees, and sets at
-azimuth 145. Secunda's path is lower: 40 degrees at most. The path angle does not follow the sun:
+azimuth 145. Secunda's path is lower: 40 degrees at most.
 
-```text
-a = speed * 60 degrees * game hours since day 0 + 90 degrees
+The game keeps the angle as a running value. It is not in the save.
+
+- A moon is made when the sky takes a climate that shows it and no such moon exists yet. It is
+  removed when the climate does not show it. The sky itself lasts for the whole program run, so
+  a save load or a cell change does not make a new moon.
+- A new moon starts at 90 degrees with a last hour of 0.
+- Each sky update: `delta = hour of day - last hour`, plus 24 when negative. Then
+  `a += speed * 60 degrees * delta`, wrapped into 0 to 360.
+- Only the hour of day counts. A jump of whole days adds nothing, and a jump back in time counts
+  as a jump forward.
+- The moons do not update while the player is in an interior. On the way out the hour
+  difference is applied in one step.
+
+So after the first update a moon stands at `speed * 60 * hour + 90` degrees. Masser (speed
+0.25) moves 15 degrees an hour, a full turn a day, so it is highest at every midnight whatever
+happens. Secunda (0.3) moves 18 degrees an hour, 432 degrees a day, so it comes up 4 hours
+earlier each day. A skipped day costs Secunda 72 degrees.
+
+Example: the game starts and loads a save at 20:00. Secunda stands at
+`0.3 * 60 * 20 + 90 = 450`, so 90 degrees: at its top. The player waits 24 hours. The hour of
+day is 20:00 again, so the delta is 0 and Secunda is still at its top. A player who watched the
+whole day pass sees it 72 degrees further.
+
+The reference game showed the steady motion through the bridge's `sky` state on 2026-11-05:
+over four game days in 2-hour steps, the angle grew by exactly 30 and 36 degrees per step, and
+the east part of each direction stayed at 0.574 and 0.766.
+
+### Phase
+
+The phase index is `(whole days passed mod (8 * phase length)) / phase length`, with integer
+division, in the order full, three waning, half waning, one waning, new, one waxing, half
+waxing, three waxing. Day 0 of the game clock is a full moon. A phase length of 0 never
+changes. The reference game agreed on days 25, 30, and 33 (full, half waning, one waning, with
+a phase length of 3).
+
+The game checks the index when the whole-day count passes the day of the last check, and on
+every sky update while a save loads. A new index does not show at once:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Shown
+    Shown --> Pending: day check finds a new index
+    Pending --> Shown: moon alpha is 0 and its mask alpha is 0
+    Shown --> Shown: new index during a save load, or the sky<br/>turns from interior to exterior (swap at once)
+    Pending --> Shown: save load, or interior to exterior (swap at once)
 ```
 
-Masser (speed 0.25) moves 15 degrees an hour, so it is highest at every midnight. Secunda
-(0.3) moves 18 degrees an hour, so it comes up 4 hours earlier each day. All of this was
-measured in the reference game through the bridge's `sky` state on 2026-11-05: over four game
-days in 2-hour steps, the angle grew by exactly 30 and 36 degrees per step, and the east part
-of each direction stayed at 0.574 and 0.766 (`.logs/issue-1678/forward.jsonl`, local only).
+- The moon alpha is the fade below. It is 0 at a path angle of at most the fade end (20
+  degrees), at 180 minus the fade end or more, and below the horizon.
+- The mask is the shadow card that hides the stars behind the moon. Its alpha follows the
+  same ramp shifted half a degree lower, from 19.5 to 20 degrees, and is at most the star
+  alpha [likely].
+- So the texture changes at a path angle of at most 19.5 or at least 160.5 degrees. In the
+  half degree between 19.5 and 20, and between 160 and 160.5, it changes only while the stars
+  are hidden, which is by day.
 
-The game does not keep this angle in the save. It starts it at `speed * 60 * hour + 90`
-degrees on its first sky update and then adds the hours that pass (clean-room read of
-`SkyrimSE.exe`, 2026-11-06). For Masser both rules give the same angle. Secunda's angle in
-the game depends on the hour the game was loaded, so it can stand elsewhere than in OpenSky.
+### Where OpenSky differs
+
+- OpenSky derives the angle from the days passed: `speed * 1440 * days + 90`. For Masser both
+  rules agree. Secunda can stand elsewhere than in the game.
+- OpenSky gives a moon in its visible arc the phase of the moment it rose past its fade end. It
+  has no half degree for the mask, and no swap at once after a load or on leaving an interior.
 
 A moon fades by its angle along its own tilted path: hidden below the fade end (20 degrees),
 full above the fade start (35 degrees), linear in between, and the same on the way down to

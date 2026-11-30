@@ -68,31 +68,18 @@ change, and an option that starts to work only needs its reason removed.
 
 ## Reference fade
 
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06 (only the
-behaviour was reported, no code). With `r` the reference's bound radius and `M` its category's
-multiplier:
-
-```text
-end   = min(2048 * (uGridsToLoad - 1) - r, fLODBoundRadiusMult * r)    fLODBoundRadiusMult = 10
-start = fLODFadeOutPercent * end                                        fLODFadeOutPercent = 0.6
-if start < 500: start = 500, end = max(1000, end)
-value = 1 - (distance - M * start) / (M * end - M * start)
-```
-
-The game starts a timed fade out once the value drops below 0.3, which takes 2 seconds, and a
-fade in once it rises above 0.7, which takes 1.2 seconds. Between the two a fade keeps its
-direction, so a reference on the edge does not flicker. OpenSky does the same on both culling
-paths, and draws nothing once a fade out ends.
+[Game world effects](../rendering/game-world-effects.md#reference-fades) has the game's rule:
+the distances, the timed fade in and out, and the snap. OpenSky runs it on both culling paths,
+and draws nothing once a fade out ends.
 
 Where OpenSky differs:
 
-- A reference seen for the first time, after a load or when a cell's scene is built again,
-  takes its side of the band at once, without a fade. The game skips fades for a short time
-  after a load; how long is not known.
-- OpenSky reads `uGridsToLoad` as 5 here, and leaves out the game's camera factor (1 at the
-  default field of view). The game also has object, item, and actor multipliers for cities,
-  complex cells, and interiors. A second clean-room read (2026-11-06) found that all nine
-  default to 1, so OpenSky's missing multipliers match the defaults.
+- A reference seen for the first time takes its side of the band at once, at the middle of
+  the band. The game's snap rule uses the two thresholds, and applies again after 20 frames
+  without an update.
+- OpenSky reads `uGridsToLoad` as 5 here, and leaves out the camera factor, the field of view
+  / 80.
+- A reference that stays loaded in the distance uses the same distances as any other.
 
 ## Actor fade near the camera
 

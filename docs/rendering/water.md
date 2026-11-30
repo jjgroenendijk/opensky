@@ -43,31 +43,27 @@ water mesh in a cell without a water plane gets the same fallback.
 A river or creek moves its surface along a flow map. In the install, `Update.esm` gives 627
 exterior cells one of four water types with `FNAM` bit 3 set, such as `RiverWaterFlow`. Each
 of these types names `textures\water\riverflow.dds` in `NAM5`, the flow noise, and sets the
-flow-map scale at the end of `DNAM` to 1 ([water records](../formats/water.md)).
+flow-map scale at the end of `DNAM` to 1 ([water records](../formats/water.md)). Each cell has
+its own flow map, `textures\water\<plugin>\flow.<x>.<y>.dds`, a 64 by 64 BGRA texture. The
+install has 641 of them under `skyrim.esm`.
 
-- **Files.** Each cell has its own flow map, `textures\water\<plugin>\flow.<x>.<y>.dds`, a
-  64 by 64 BGRA texture. The install has 641 of them under `skyrim.esm`. Red and green give the
-  flow direction (`2c - 1`), alpha gives the speed, and blue gives how much the flow normal
-  replaces the wind noise normal. OpenSky takes the newest plugin folder that has the file.
-- **Taps.** The water reads four flow-map texels: at the pixel, and half a texel to the
-  east, to the north, and to both. Tent weights blend them, `t = 1 - |2 frac(64 u) - 1|` on each
-  axis, so no texel edge shows.
-- **Noise.** Each tap turns the world position by its flow direction (a complex product).
-  The position is scaled by `64 * sqrt(1.01 - k)` per two cells, where `k` is the flow-map
-  scale, so the noise repeats every 1280 units at `k = 1`. Each tap then scrolls along its
-  own direction at its own rate, 8, 8.48, 10.64, and 9.92, times its speed, with a fixed offset
-  of 0, 0.62, 0.27, and 0. It samples the red and green of the flow noise.
-- **Blend.** The weighted sum, minus 0.5, is divided by
-  `sqrt((tx² + (1 - tx)²)(ty² + (1 - ty)²))`, which keeps the contrast steady between taps.
-  The result, scaled by the noise distance fade but never below 0.4, is the normal's x and
-  y. The final normal is
-  `normalize(N + B * (N_flow - N))`, with `B` the blended blue channel.
+[Game screen effects](game-screen-effects.md#water-flow-maps) has the game's rule: the four
+taps, the noise position and scroll, the two variants, and how the flow normal joins the wind
+noise.
 
-Behaviour described from a clean-room read of the game's water shader, 2026-11-06. The read
-did not settle the time unit: OpenSky scrolls at `0.001` noise tiles per second per rate step,
-which moves a full-speed river about 11 units per second, near the `NAM0` velocity of the
-rivers. `FNAM` bit 4 ("blend normals") is read but changes nothing, because the blue channel
-already blends.
+Where OpenSky differs:
+
+- OpenSky scrolls the noise by real seconds x 0.001. The game uses the game hour of the day in
+  seconds x 0.001, which is 20 times faster at the default time scale.
+- OpenSky always reads blue as the mix weight and takes the noise scale from the record. The
+  game does this only with `FNAM` bit 4; without it, blue is the noise scale of each tap.
+- OpenSky scales the noise position per two cells, so the noise repeats every 1280 units at a
+  scale of 1. In the game it repeats every 640 units there.
+- OpenSky leaves out the distance blend to the raw first noise layer, and the depth normals
+  value.
+- A tap past the cell's edge reads the edge texel again, not the next cell's map.
+- OpenSky takes the newest plugin folder that has the file. The game takes the plugin that
+  first defines the cell.
 
 ## Depth
 

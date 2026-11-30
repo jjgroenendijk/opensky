@@ -62,8 +62,17 @@ It is built once [confirmed]:
   `(t - begin) / (1 - begin) x density` once `t` passes `begin`. The old weather's density is
   `(1 - t / (end + 0.001)) x density`. `begin` and `end` are the weather's fade-in and fade-out
   bytes / 255 [confirmed].
-- Roofs hide the rain through an occlusion view of 512 x 512 texels. It looks along the fall
-  direction, the normalised velocity, so slanted rain stops at a roof edge [confirmed].
+- Roofs hide the rain through an occlusion view. It looks along the fall direction, the
+  normalised velocity, so slanted rain stops at a roof edge. With no velocity it looks straight
+  down [confirmed].
+- The view is orthographic. Its width and height are the box size `S`, its near plane is at 1
+  and its far plane at `4 S` [confirmed].
+- Its eye is at the camera position, plus `S / 2` along the camera's forward, minus `2 S` along
+  the fall direction. The eye is then rounded down to steps of `S / 128` on each of the view's
+  own three axes, so roof edges do not shimmer [confirmed]. Its texel count was [not found];
+  the step is 4 texels if the map is 512 wide.
+- It is drawn every frame while the setting is on and the current or the last weather has rain
+  or snow [confirmed]. The Low preset turns it off [confirmed].
 
 ## Region emittance
 
@@ -82,41 +91,74 @@ A placed reference fades out past its fade distance and back in when it comes cl
 
 ### Distances
 
-- A sky-cell reference ends at 150,000 units [confirmed].
-- Any other reference, with `r` its bound radius (half the bounding box size if the radius is
-  below 0.001) and `g` the loaded grid size in cells [confirmed]:
-  - `end = 4096 x g x 0.5 - (4096 x 0.5 + r)`: the distance to the edge of the loaded grid,
-    less the radius. A reference that [likely] always loads in the distance uses 10 in place
-    of `g`.
-  - Without that flag, the end is capped at `10 x r`.
-  - `start = 0.6 x end`.
-  - If `start < 500`, then `start = 500` and `end = max(1000, end)`.
+With `r` the bound radius (half the bounding box size if the radius is below 0.001) and `g`
+the number of loaded grid cells along one side, 5 by default [confirmed]:
+
+- `end = 4096 x g x 0.5 - (2048 + r)`: the distance to the edge of the loaded grid, less the
+  radius. It is capped at `10 x r`.
+- A reference with the flag that keeps it loaded in the distance uses a game setting of 10 in
+  place of `g`, and has no cap.
+- `start = 0.6 x end`. If `start < 500`, then `start = 500` and `end = max(1000, end)`.
+- A sky-cell reference ends at 150,000 units.
 
 ### Each frame
 
-- `d = distance to the camera x camera factor / type multiplier`. The camera factor is
-  [likely] 1 for the game camera; its source was [not found].
-- Type multipliers: objects 5, items 3, actors 6, sky cell 1. One fade type uses 0 and never
-  fades [confirmed].
-- A second set of multipliers per cell kind exists: complex scenes first, then cities, then
-  interiors, else 1. All of them are 1 by default [confirmed]. Where they apply was
-  [not found].
-- Target alpha: 1 inside `start`, hidden past `end`, `1 - (d - start) / (end - start)` between
+- `d = distance from the camera to the bound centre x camera factor / type multiplier`
   [confirmed].
-- A hidden reference starts to fade in once the target reaches 0.7. A visible one starts to
-  fade out below 0.3. Fade-in takes 1.2 s, fade-out 2 s [confirmed].
-- During a load and for 20 rendered frames after it, every reference snaps to alpha 1
-  [confirmed]. The screen fades in from black over 1 s, after at least 1.5 s of black
-  [likely].
+- The camera factor is the camera's field of view in degrees / 80. The 80 is fixed; it is not
+  the player's field-of-view setting. So a wider view fades nearer, and a zoom fades farther
+  [confirmed].
+- Type multipliers: objects 5, items 3, actors 6, sky cell 1. A multiplier of 0 or less never
+  fades. The presets set objects / actors / items to 5 / 5 / 1.5 (Low), 7 / 7 / 3 (Medium),
+  9 / 9 / 6 (High), and 30 / 15 / 10 (Ultra) [confirmed].
+- A second set of multipliers per cell kind (complex scenes, cities, interiors) is chosen each
+  frame, but nothing reads it. It does not reach the fade [confirmed].
+- Target: 1 when `d <= start`, else `1 - (d - start) / (end - start)` [confirmed].
+
+```mermaid
+stateDiagram-v2
+    [*] --> Hidden
+    Hidden --> FadingIn: target above 0.7
+    FadingIn --> Visible: after 1.2 s
+    Visible --> FadingOut: target below 0.3
+    FadingOut --> Hidden: after 2 s
+    FadingIn --> FadingOut: target below 0.3
+    FadingOut --> FadingIn: target above 0.7
+```
+
+- One frame moves the alpha by at most 0.1 [confirmed].
+- A timed step runs only for a reference that was also updated on the frame before.
+  Otherwise the fade jumps to its end state [confirmed].
+- The snap rule: a reference with a bound radius below 600 whose last update is more than 20
+  frames old takes its state at once. It is visible when the target is above 0.7, or when it
+  was visible and the target is above 0.3. Otherwise it is hidden. So a reference past its end
+  distance does not show after a load [confirmed]. The frame count runs once per unpaused
+  main-loop pass.
+
+Example: a barrel with a radius of 50 has `end = min(8192 - 50, 500) = 500`, so `start = 500`
+and `end = 1000`. As an item with multiplier 3 and a field of view of 80, it starts to fade
+out at `3 x (500 + 0.7 x 500) = 2550` units, and back in at `3 x 650 = 1950` units.
 
 ## Mesh detail levels
 
 - Only shapes with mesh detail levels switch [confirmed].
-- `scale = 1.2 ^ log2(radius / 256)`. The level 1 and level 2 switch distances are their base
-  distances x `scale`, each with a lower clamp [confirmed].
-- The base distances are off by default for most shapes. Trees use 2844 for level 1 and 2048
-  for level 2 [confirmed].
-- A level change cross-fades over 1 s [confirmed].
+- There are three levels. Past the far distance the shape draws its far level. At or inside
+  the near distance it draws its near level. Between the two it draws the middle level
+  [confirmed].
+- Trees use a far distance of 2844 and a near distance of 2048. Every other shape uses the
+  two mesh detail settings: by default 9,999,999 each, so they never switch. The presets set
+  far / near to 4000 / 1600 (Low), 6000 / 3000 (Medium), and 999,999 / 999,999 (High and Ultra)
+  [confirmed].
+- A distance above 0 is never below the shadow distance: 8000 outdoors and 3000 indoors by
+  default, and by preset 3000 (Low and Medium), 8000 (High), and 10,000 (Ultra) [confirmed].
+  With the default shadow distance both tree distances become 8000, so a tree has no middle
+  band [likely].
+- `scale = 1.2 ^ log2(radius / 256)` multiplies both distances for shapes with one flag set.
+  Other shapes use 1 [confirmed]. Which shapes get the flag was [not found].
+- A level change cross-fades over 1 s: the shape first fades down to 0, changes its level, and
+  fades back up to 1. A change over two levels goes one level at a time. The level is chosen
+  again only when no cross-fade runs [confirmed].
+- A shape not updated for 20 frames takes its new level at once [confirmed].
 
 ## Particle spin and inherited velocity
 
@@ -147,10 +189,4 @@ These are the NIF particle modifiers ([particles](particles.md)).
 
 ## Location cleared
 
-- A location keeps two flags: cleared, and was ever cleared. Setting cleared also sets was
-  ever cleared, and clearing it later does not reset that one [confirmed].
-- The Papyrus `SetCleared` call sets the cleared flag directly [confirmed].
-- The cleared dungeon music and the clearable location keyword are default objects
-  [confirmed].
-- Whether a disabled or deleted boss counts as dead, and whether the keyword is checked before
-  the cleared music plays, were [not found].
+[Cleared locations](../engine/cleared-locations.md) has the rules.

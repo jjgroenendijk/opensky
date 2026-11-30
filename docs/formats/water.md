@@ -102,6 +102,10 @@ These offsets follow the field order of the UESP WATR page and xEdit dev-4.1.6
 | 156, 164, 168 | float32 | Specular power, radius, brightness | |
 | 208, 212, 216, 220 | float32 | Depth properties: reflections, refraction, normals, specular lighting | 0 to 1 |
 
+The depth normals value at 216 scales the flow normal by depth
+([flow maps](../rendering/game-screen-effects.md#water-flow-maps)). It is 0.25 in the vanilla
+river flow types and 0.1 in the default flow types.
+
 The bytes at 52 to 68, which the UESP page leaves unnamed, are the texture blend byte and the
 rain simulator. xEdit marks the rain simulator unused, and every vanilla record keeps its
 defaults, so the rain rings use OpenSky's own sizes. The
