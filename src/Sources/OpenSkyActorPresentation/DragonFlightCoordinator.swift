@@ -190,7 +190,10 @@ public final class DragonFlightCoordinator {
         settings.flightRadius = candidate.flightRadius
         let step = DragonFlightRules.step(
             (state, goal), settings: settings, deltaTime: deltaTime,
-            ground: { [weak world] in world?.flightGroundHeight(at: $0) }
+            heights: DragonFlightHeights(
+                ground: { [weak world] in world?.flightGroundHeight(at: $0) },
+                maxHeight: { [weak world] in world?.flightMaxHeight(at: $0) }
+            )
         )
         // Stored first, so the landing tree's request conditions read this step.
         flights[key] = step.state

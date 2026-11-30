@@ -282,3 +282,25 @@ struct DragonFlightRulesTests {
             == away)
     }
 }
+
+/// A landing path keeps one radius above the stored maximum heights around it.
+extension DragonFlightRulesTests {
+    private static func highestFeet(maxHeight: DragonGroundHeight?) -> Float {
+        var state = Self.cruising(at: SIMD3(0, 0, 1500))
+        var highest = state.feet.z
+        let heights = DragonFlightHeights(ground: { _ in 0 }, maxHeight: maxHeight)
+        for _ in 0 ..< Int(12 / Self.step) {
+            state = DragonFlightRules.step(
+                (state, .ground(SIMD3(6000, 0, 0))), settings: Self.settings,
+                deltaTime: Self.step, heights: heights
+            ).state
+            highest = max(highest, state.feet.z)
+        }
+        return highest
+    }
+
+    @Test func aLandingPathClimbsOverAStoredRoof() {
+        let roof: DragonGroundHeight = { point in (1500 ... 4500).contains(point.x) ? 4000 : nil }
+        #expect(Self.highestFeet(maxHeight: roof) > Self.highestFeet(maxHeight: nil) + 500)
+    }
+}

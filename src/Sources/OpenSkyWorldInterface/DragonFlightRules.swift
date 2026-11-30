@@ -199,9 +199,6 @@ nonisolated public struct DragonFlightStep: Equatable, Sendable {
     public var events: [DragonFlightEvent]
 }
 
-/// The ground height under a point, or nil where no ground is known.
-public typealias DragonGroundHeight = (SIMD2<Float>) -> Float?
-
 nonisolated public enum DragonFlightRules {
     /// A dragon this close to its landing point, in units, has arrived.
     public static let arrivalDistance: Float = 8
@@ -214,12 +211,26 @@ nonisolated public enum DragonFlightRules {
         settings: DragonFlightSettings,
         deltaTime: Float, ground: @escaping DragonGroundHeight
     ) -> DragonFlightStep {
+        step(
+            now,
+            settings: settings,
+            deltaTime: deltaTime,
+            heights: DragonFlightHeights(ground: ground)
+        )
+    }
+
+    public static func step(
+        _ now: (state: DragonFlightState, goal: DragonFlightGoal),
+        settings: DragonFlightSettings,
+        deltaTime: Float, heights: DragonFlightHeights
+    ) -> DragonFlightStep {
         let (state, goal) = now
         guard deltaTime.isFinite, deltaTime > 0 else {
             return DragonFlightStep(state: state, events: [])
         }
         var flight = Flight(
-            state: state, settings: settings, deltaTime: deltaTime, ground: ground
+            state: state, settings: settings, deltaTime: deltaTime, ground: heights.ground,
+            maxHeight: heights.maxHeight
         )
         flight.state.phaseSeconds += deltaTime
         let pitch = state.pitch
@@ -262,7 +273,18 @@ nonisolated private struct Flight {
     let settings: DragonFlightSettings
     let deltaTime: Float
     let ground: DragonGroundHeight
+    let maxHeight: DragonGroundHeight?
     var events: [DragonFlightEvent] = []
+
+    /// A landing path stays one radius above the stored maximum heights around it
+    /// (docs/engine/dragon-landing.md#path-to-the-approach-point).
+    func raisedAboveMaxHeights(_ point: SIMD3<Float>) -> SIMD3<Float> {
+        guard let maxHeight, state.landingPoint != nil else { return point }
+        let clearance = DragonLandingClearance(radius: settings.flightRadius, maxHeight: maxHeight)
+        var raised = point
+        raised.z = max(point.z, clearance.highest(around: point) + clearance.radius)
+        return raised
+    }
 
     mutating func groundHeight(at point: SIMD2<Float>) -> Float {
         if let height = ground(point) {
@@ -449,7 +471,7 @@ nonisolated private struct Flight {
         air = min(max(settings.cruiseSpeed, air - change), air + change)
         path.travelled += air * deltaTime
         let lead = max(2 * settings.flightRadius, air * DragonFlightRules.lookAheadSeconds)
-        let aim = path.point(at: path.travelled + lead) - state.feet
+        let aim = raisedAboveMaxHeights(path.point(at: path.travelled + lead)) - state.feet
         let wanted = simd_length(aim) > 1
             ? simd_normalize(aim) : path.direction(at: path.travelled) ?? forward
         let share = min(air / max(settings.cruiseSpeed, 1), 1)
