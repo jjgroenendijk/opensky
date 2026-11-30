@@ -16,6 +16,7 @@ import Testing
 @MainActor
 struct LocationClearCheckTests {
     private typealias Store = LocationStoreFixture
+    private let bandit = Store.key(0x702)
 
     @MainActor
     private struct Setup {
@@ -34,7 +35,9 @@ struct LocationClearCheckTests {
     ) throws -> Setup {
         let bridge = try PapyrusNativeReferenceFixture.make().session.bridge
         let store = try Store.store(keywords: clearable ? [Store.clearable] : [])
-        var places = Dictionary(uniqueKeysWithValues: Store.bosses.map { ($0, Store.barrow) })
+        var places = Dictionary(
+            uniqueKeysWithValues: (Store.bosses + [bandit]).map { ($0, Store.barrow) }
+        )
         if !playerElsewhere {
             places[.player] = Store.barrow
         }
@@ -61,6 +64,14 @@ struct LocationClearCheckTests {
         setup.bridge.checkLocation(afterDeathOf: Store.bosses[1])
         #expect(setup.location.flag(ScriptedStateName.cleared) == true)
         #expect(setup.bridge.worldState.miscStats.value("Dungeons Cleared") == 0)
+    }
+
+    /// In the reference game, a bandit's death left Embershard Mine not cleared while
+    /// every counted boss was dead; a boss's death cleared it.
+    @Test func anotherActorsDeathRunsNoCheck() throws {
+        let setup = try setUp(dead: Store.bosses)
+        setup.bridge.checkLocation(afterDeathOf: bandit)
+        #expect(setup.location.flag(ScriptedStateName.cleared) != true)
     }
 
     @Test func noCheckRunsWhileThePlayerIsElsewhere() throws {

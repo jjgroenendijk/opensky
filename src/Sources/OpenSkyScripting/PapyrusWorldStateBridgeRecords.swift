@@ -20,13 +20,15 @@ extension PapyrusWorldStateBridge.RecordReads {
         }
     }
 
-    /// After `victim` died, the boss check runs on its location when the player is in that
-    /// location and it is not cleared (docs/engine/cleared-locations.md#checking-a-location).
+    /// After a boss died, the boss check runs on its location when the player is in that
+    /// location and it is not cleared. Another actor's death runs no check
+    /// (docs/engine/cleared-locations.md#checking-a-location).
     public func checkLocation(afterDeathOf victim: ReferenceKey) {
         guard
             let data = bridge.natives.session.conditionData?(),
             let location = data.currentLocation(of: victim),
             location == data.currentLocation(of: .player),
+            data.locations?.locations(withBoss: victim).contains(location) == true,
             !isCleared(location)
         else { return }
         checkLocation(location, store: data.locations, dead: victim)
