@@ -94,9 +94,10 @@ the region below the logo read 0 out of 255, where the reference game reads 18. 
 target the steps add up. Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0
 on 2026-11-29.
 
-OpenSky mixes alpha-blended particles and ribbons in gamma space too, from tile memory. With the
-half-float target the mix is exact. The default 8-bit target adds up to half a level of noise
-to each mix before the store, so a step smaller than one level still counts on average.
+OpenSky mixes alpha-blended particles and ribbons in gamma space too, from tile memory. Its
+window draws into a half-float target, so the mix is exact. An offscreen frame in an 8-bit
+target adds up to half a level of noise to each mix before the store, so a step smaller than
+one level still counts on average.
 
 ## Combining modifiers
 
@@ -162,8 +163,9 @@ the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial stren
 
 ## Bloom and light scales
 
-- **Bloom.** It needs colour above 1, so it runs only with the HDR target on
-  (`bUse64bitsHDRRenderTarget`). Three rings of 8 taps reach out to the `IMGS` bloom radius.
+- **Bloom.** It needs colour above 1, so it runs only in a float target. The game window
+  always has one; an 8-bit offscreen frame has no bloom. Three rings of 8 taps reach out to
+  the `IMGS` bloom radius.
   One radius step is 4 pixels at a 1080-pixel-high frame; the CK wiki gives the range 1 to 7.
   Each tap adds what it holds above the bloom threshold. The sum is scaled by the bloom scale
   and added before tone mapping.
@@ -218,10 +220,10 @@ The launcher's "Low-health pulse" switch stands for the game's `bLowHealthIModEn
 
 ## Where OpenSky differs
 
-- The scene renders into an 8-bit target, so tone mapping works on display-range color. With
-  the game's `bUse64bitsHDRRenderTarget` on, the target is half-float in linear sRGB instead,
-  and colour above 1 reaches the tone mapping. Only then does bloom draw. The game always
-  renders to a float target: 11/11/10 float by default, 16-bit float with the HDR option.
+- The game renders to a float target: 11/11/10 float by default, 16-bit float with the
+  `bUse64bitsHDRRenderTarget` option. A window cannot draw in the 11/11/10 format, so the
+  OpenSky window always draws into a half-float target in linear sRGB, and the option does
+  nothing. Offscreen frames, such as tests and previews, stay 8-bit unless they ask for more.
 - The bloom tap pattern, the radius step, and the receive-bloom threshold are not documented.
   OpenSky reads the receive threshold but does not use it.
 - The radial blur takes 8 taps with a linear ramp, not the game's taps and curve above, and

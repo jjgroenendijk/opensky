@@ -87,7 +87,10 @@ nonisolated public enum GraphicsOptions {
         option(
             .lighting, "Screen-space reflections", "Display", "bScreenSpaceReflectionEnabled"
         ),
-        option(.lighting, "High dynamic range target", "Display", "bUse64bitsHDRRenderTarget"),
+        option(
+            .lighting, "High dynamic range target", "Display", "bUse64bitsHDRRenderTarget",
+            "OpenSky always draws into a 16-bit float target"
+        ),
         option(.antiAliasing, "Temporal anti-aliasing", "Display", "bUseTAA"),
         option(.antiAliasing, "FXAA", "Display", "bFXAAEnabled"),
         option(.effects, "Depth of field", "ImageSpace", "bDoDepthOfField"),

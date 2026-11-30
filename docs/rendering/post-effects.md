@@ -259,9 +259,9 @@ composite adds the result after the volumetric light.
 
 The game works on its stored colour values. OpenSky's scene colour is linear, so the first
 step turns it into gamma values, and the composite adds the flare in gamma values too. Only
-a colour above 1 passes the threshold, so the effect needs the high dynamic range target:
-without it no pixel is above 1 and no flare shows. `state frame` reports the switch as
-`imageFlare`.
+a colour above 1 passes the threshold. Lit surfaces are clamped to 1
+([output clamp](surface-shading.md#output-clamp)), so the streaks come from effects such as
+flames and from the sky. `state frame` reports the switch as `imageFlare`.
 
 ## Where OpenSky differs
 
