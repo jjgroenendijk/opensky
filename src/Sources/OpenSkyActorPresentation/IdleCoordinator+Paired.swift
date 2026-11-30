@@ -42,26 +42,40 @@ extension IdleCoordinator {
         pairs.first { $0.involves(actor) }
     }
 
-    /// What a graph event means: while the actor plays a half of a pair, its half's
-    /// prefix comes off. The pair ends when either half sends the clip's end event.
-    public func ownGraphEvent(_ name: String, from actor: ReferenceKey) -> String {
-        guard pairedAnimation(of: actor) != nil else { return name }
-        let own = PairedAnimationCore.ownEvent(name) ?? name
-        if PairedAnimationCore.ends(onEvent: own) {
-            endPairs(involving: actor)
-        }
-        return own
-    }
-
     /// Moves each partner toward its mark. A partner whose graph shows no synchronized
     /// clip one update after the start stands on the mark at once.
     func approachMarks(now: Float) {
         PairedApproach(host: self).approachMarks(now: now)
     }
 
-    func expirePairs(now: Float) {
-        for play in pairs where PairedAnimationCore.hasExpired(play, now: now) {
-            endPairs(involving: play.lead)
+    /// Ends each pair whose first synchronized clip stopped, or that ran too long.
+    func endFinishedPairs(now: Float, actors: [ReferenceKey: IdleActorPresence] = [:]) {
+        var finished: [PairedAnimationPlay] = []
+        for index in pairs.indices {
+            let stopped = PairedAnimationCore.clipStopped(in: &pairs[index]) {
+                world?.synchronizedMark(of: $0) != nil
+            }
+            if stopped || PairedAnimationCore.hasExpired(pairs[index], now: now) {
+                finished.append(pairs[index])
+            }
+        }
+        for play in finished {
+            finishPair(play, actors: actors)
+        }
+    }
+
+    /// Each actor gets `PairEnd`; one whose graph lacks it gets `PairedStop` while nobody
+    /// of the pair is dead. See docs/engine/paired-animations.md#ending-a-pair.
+    func finishPair(_ play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]) {
+        endPairs(involving: play.lead)
+        let anyDead = [play.lead, play.partner].contains { actors[$0]?.isDead == true }
+        for actor in [play.lead, play.partner] {
+            let took = world?.raiseIdleEvent(
+                PairedAnimationCore.pairEnd, state: nil, on: actor
+            ) == true
+            if !took, !anyDead {
+                _ = world?.raiseIdleEvent(PairedAnimationCore.pairedStop, state: nil, on: actor)
+            }
         }
     }
 

@@ -1,6 +1,6 @@
 // A paired idle starts two graphs: the lead's on the idle's event and the partner's on the
-// event with `pa_` toggled, the partner moving to the lead. Each half's prefixed events
-// lose their prefix, and the pair ends on the clip's end event or a timeout.
+// event with `pa_` toggled, the partner moving to the lead. The pair ends when the first
+// synchronized clip stops, or on a timeout.
 
 @testable import OpenSkyActorPresentation
 import OpenSkyBehavior
@@ -146,24 +146,47 @@ struct PairedAnimationTests {
         #expect(idles.pairs.isEmpty)
     }
 
-    @Test func eachHalfsEventsLoseTheirPrefixAndTheEndEventEndsThePair() {
+    @Test func theFirstStoppedClipEndsThePairAndEachActorHearsPairEnd() {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer, Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
         idles.firePaired(Self.play(), trace: [])
-        #expect(idles.ownGraphEvent("NPCSoundPlay.NPCKillMelee", from: Self.killer)
-            == "SoundPlay.NPCKillMelee")
-        #expect(idles.ownGraphEvent("2_KillActor", from: Self.victim) == "KillActor")
-        #expect(idles.ownGraphEvent("NPCSoundPlay.X", from: Self.player) == "NPCSoundPlay.X")
-        #expect(idles.pairs.count == 1)
-        #expect(idles.ownGraphEvent("2_PairEnd", from: Self.victim) == "PairEnd")
+        let mark = BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: mark, Self.victim: mark]
+        idles.endFinishedPairs(now: 1)
+        #expect(idles.pairs.first?.synchronizedActors == [Self.killer, Self.victim])
+        world.raised = []
+        world.marks[Self.victim] = nil
+        idles.endFinishedPairs(now: 2)
         #expect(idles.pairs.isEmpty)
-        #expect(idles.ownGraphEvent("2_KillActor", from: Self.victim) == "2_KillActor")
+        #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd"])
+        #expect(world.raised.map(\.actor) == [Self.killer, Self.victim])
+    }
 
+    @Test func aGraphWithoutPairEndGetsPairedStopUnlessSomebodyIsDead() {
+        let world = PairedIdleWorld()
+        world.takesEvent = [Self.killer]
+        let idles = IdleCoordinator(world: world, data: nil)
         idles.firePaired(Self.play(), trace: [])
-        idles.expirePairs(now: PairedAnimationCore.maximumSeconds - 1)
+        world.raised = []
+        idles.finishPair(Self.play(), actors: [:])
+        #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd", "PairedStop"])
+        world.raised = []
+        let dead = IdleActorPresence(
+            key: Self.victim, feet: .zero, procedure: nil, isDead: true
+        )
+        idles.finishPair(Self.play(), actors: [Self.victim: dead])
+        #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd"])
+    }
+
+    @Test func aPairWithoutAStoppedClipEndsOnTheTimeout() {
+        let world = PairedIdleWorld()
+        world.takesEvent = [Self.killer, Self.victim]
+        let idles = IdleCoordinator(world: world, data: nil)
+        idles.firePaired(Self.play(), trace: [])
+        idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds - 1)
         #expect(idles.pairs.count == 1)
-        idles.expirePairs(now: PairedAnimationCore.maximumSeconds)
+        idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds)
         #expect(idles.pairs.isEmpty)
     }
 
@@ -171,9 +194,6 @@ struct PairedAnimationTests {
         #expect(PairedAnimationCore.partnerEvent(of: "pa_VampireFeedStanding_Front")
             == "VampireFeedStanding_Front")
         #expect(PairedAnimationCore.partnerEvent(of: "HorseEnter") == "pa_HorseEnter")
-        #expect(PairedAnimationCore.ownEvent("NPCpairedStop") == "pairedStop")
-        #expect(PairedAnimationCore.ownEvent("NPC") == nil)
-        #expect(PairedAnimationCore.ownEvent("SoundPlay.NPCKillMelee") == nil)
     }
 
     @Test func onlyPaEventsArePairedAndOnlyKillMovesAreKillMoves() {
@@ -181,7 +201,5 @@ struct PairedAnimationTests {
         #expect(!PairedAnimationCore.isPaired(event: "IdleCannibalFeedStanding"))
         #expect(!Self.play("pa_VampireFeedStanding_Front").isKillMove)
         #expect(Self.play("PA_KILLMOVE2HMSLASH").isKillMove)
-        #expect(PairedAnimationCore.ends(onEvent: "pairedStop"))
-        #expect(!PairedAnimationCore.ends(onEvent: "KillMoveEnd"))
     }
 }

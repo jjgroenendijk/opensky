@@ -288,11 +288,27 @@ nonisolated extension BehaviorGraphInstance.Clips {
             else {
                 continue
             }
-            graph.events.raise(
-                id: trigger.event.id,
-                payload: graph.payload(at: trigger.event.payload)
-            )
+            let payload = graph.payload(at: trigger.event.payload)
+            guard let prefix = graph.nodeMemory.syncTrackPrefix else {
+                graph.events.raise(id: trigger.event.id, payload: payload)
+                continue
+            }
+            if let name = graph.events.name(at: trigger.event.id) {
+                raiseSynchronized(name, prefix: prefix, payload: payload)
+            }
         }
+    }
+
+    /// Inside a synchronized clip only this actor's half reaches the graph: an event with
+    /// the half's prefix is raised without it, `PairEnd` passes, and any other is dropped.
+    /// See docs/engine/paired-animations.md#whose-event-is-it.
+    private func raiseSynchronized(_ name: String, prefix: String, payload: String?) {
+        guard
+            let own = SynchronizedClipEvents.ownEvent(
+                name, prefix: prefix, declares: { graph.events.declaresExactly($0) }
+            )
+        else { return }
+        graph.events.raise(named: own, payload: payload)
     }
 
     /// Raises each clip annotation the update stepped over, by name, measured from the
@@ -316,7 +332,9 @@ nonisolated extension BehaviorGraphInstance.Clips {
             else {
                 continue
             }
-            if !graph.events.raise(named: annotation.text) {
+            if let prefix = graph.nodeMemory.syncTrackPrefix {
+                raiseSynchronized(annotation.text, prefix: prefix, payload: nil)
+            } else if !graph.events.raise(named: annotation.text) {
                 graph.unboundEvents.append(annotation.text)
             }
         }

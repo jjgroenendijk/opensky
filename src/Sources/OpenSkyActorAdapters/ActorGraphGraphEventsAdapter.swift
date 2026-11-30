@@ -42,8 +42,7 @@ public struct ActorGraphGraphEventsAdapter {
 }
 
 extension ActorGraphGraphEventsAdapter {
-    public func actorGraphFired(_ fired: String, from actor: ReferenceKey) {
-        let name = game.idleWorld.idles.ownGraphEvent(fired, from: actor)
+    public func actorGraphFired(_ name: String, from actor: ReferenceKey) {
         game.gameSession?.animationEvents?.handle(name, from: actor)
         game.dragonFlight.handle(name, from: actor)
         game.vehicleWorld.handleBodyEvent(name, from: actor)

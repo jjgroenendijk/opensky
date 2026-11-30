@@ -21,6 +21,8 @@ nonisolated public struct PairedAnimationPlay: Equatable, Sendable {
     public package(set) var isAtMark = false
     /// True once an update ran without the partner's graph showing a synchronized clip.
     package var waitedForMark = false
+    /// The actors whose graphs have run their synchronized clip in this pair.
+    package var synchronizedActors: Set<ReferenceKey> = []
 
     public init(
         lead: ReferenceKey, partner: ReferenceKey, idle: String, event: String, start: Float

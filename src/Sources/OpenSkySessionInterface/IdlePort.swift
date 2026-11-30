@@ -32,7 +32,6 @@ public protocol IdlePort: AnyObject {
         _ name: String, from actor: ReferenceKey
     ) -> FurnitureResponse?
     func leaveMarker(_ actor: ReferenceKey)
-    func ownGraphEvent(_ name: String, from actor: ReferenceKey) -> String
     func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay?
     var lastKillMoveMiss: KillMoveMiss? { get }
     var pairs: [PairedAnimationPlay] { get }
