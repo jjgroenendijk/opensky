@@ -81,6 +81,9 @@ nonisolated public struct WaterDrawItem: Sendable {
     public let bounds: ModelBounds?
     /// The cell's flow map, when the water type is flow-mapped and the file exists.
     public var flowMap: String?
+    /// The flow maps of the cells east, south, and south-east; nil where none exists. A
+    /// tap past this cell's edge reads them.
+    public var flowNeighbours: [String?] = []
 
     public init(mesh: RenderMesh, modelMatrix: float4x4, look: WaterLook, bounds: ModelBounds?) {
         self.mesh = mesh

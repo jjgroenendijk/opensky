@@ -34,11 +34,16 @@ nonisolated public struct WaterShading: Equatable, Sendable {
     /// Distance from the camera where the noise normals fade to flat. Nil: no fade.
     public var noiseFalloff: Float?
     /// `FNAM` bit 3: the cell's flow map steers the `NAM5` flow noise
-    /// (docs/rendering/water.md#flow-maps).
+    /// (docs/rendering/game-screen-effects.md#water-flow-maps).
     public var flowMapped = false
     /// `NAM5`, as the record spells it; empty without one.
     public var flowNoiseTexture = ""
     public var flowMapScale: Float = 0
+    /// `FNAM` bit 4: the flow map's blue channel mixes the flow normal with the wind
+    /// layers; without it, blue scales each tap's noise.
+    public var flowBlendsNormals = false
+    /// `DNAM` depth normals: how much the flow normal weakens with the opacity.
+    public var flowDepthNormals: Float = 0
     /// Under-water fog: near plane, far plane, amount.
     public var underwaterFog = SIMD3<Float>(0, 1000, 0)
 

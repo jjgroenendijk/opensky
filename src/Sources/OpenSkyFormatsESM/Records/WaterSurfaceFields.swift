@@ -30,6 +30,8 @@ nonisolated public struct WaterSurfaceFields: Equatable, Sendable {
     public internal(set) var underwaterFogNear: Float = 0
     public internal(set) var underwaterFogFar: Float = 0
     var aboveWaterFogAmount: Float = 0
+    /// "Depth properties: normals": how much the flow normal weakens over shallow water.
+    public internal(set) var depthNormals: Float = 0
     /// How finely a river's flow noise repeats; 0 in the 228-byte size.
     public internal(set) var flowMapScale: Float = 0
 
@@ -74,6 +76,7 @@ nonisolated public struct WaterSurfaceFields: Equatable, Sendable {
         sunSparkleMagnitude = try float(at: 200)
         refractionMagnitude = try float(at: 152)
         noiseFalloff = try float(at: 96)
+        depthNormals = try float(at: 216)
         displacement = try WaterDisplacementFields(
             startingSize: float(at: 72), force: float(at: 76), velocity: float(at: 80),
             falloff: float(at: 84), dampener: float(at: 88)

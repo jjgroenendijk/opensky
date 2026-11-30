@@ -73,7 +73,7 @@ extension Renderer {
         at cursor: (slot: Int, draw: Int),
         item: WaterDrawItem,
         depthBound: Bool,
-        bound: (noise: Bool, flow: Bool)
+        bound: (noise: Bool, flow: SIMD3<Float>?)
     ) -> Int {
         let (slot, draw) = cursor
         let offset = Self.alignedDrawUniformsSize * (slot * drawUniformSlotCapacity + draw)
@@ -108,7 +108,11 @@ extension Renderer {
                 shading.displacementFalloff, frameRainOnWater, Float(rings.count),
                 depthBound && waterDepth.copiesColour ? 1 : 0
             ),
-            flow: SIMD4(bound.flow ? 1 : 0, shading.flowMapScale, 0, 0),
+            flow: SIMD4(
+                bound.flow == nil ? 0 : 1, shading.flowMapScale,
+                shading.flowBlendsNormals ? 1 : 0, shading.flowDepthNormals
+            ),
+            flowNeighbours: SIMD4(bound.flow ?? .zero, 0),
             ripples: (.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero)
         )
         WaterRippleField.write(rings, into: &uniforms.ripples)
@@ -191,18 +195,28 @@ extension Renderer {
         )
     }
 
-    /// Binds the cell's flow map and the flow noise; false while either is missing.
-    private func bindFlowMaps(_ item: WaterDrawItem) -> Bool {
+    /// Binds the cell's flow map and the flow noise; nil while either is missing. The
+    /// result marks which of the east, south, and south-east flow maps are bound too.
+    private func bindFlowMaps(_ item: WaterDrawItem) -> SIMD3<Float>? {
         guard
             let path = item.flowMap,
             let flowMap = recordTextures?.texture(path),
             let flowNoise = recordTextures?.texture(item.look.shading.flowNoiseTexture)
-        else { return false }
+        else { return nil }
         argumentTable.setTexture(flowMap.gpuResourceID, index: TextureIndex.waterFlowMap.rawValue)
         argumentTable.setTexture(
             flowNoise.gpuResourceID, index: TextureIndex.waterFlowNoise.rawValue
         )
-        return true
+        let slots: [TextureIndex] = [.waterFlowEast, .waterFlowSouth, .waterFlowSouthEast]
+        var bound = SIMD3<Float>.zero
+        for (index, slot) in slots.enumerated() {
+            // An unbound slot keeps this cell's map, so the shader always has a texture.
+            let neighbour = index < item.flowNeighbours.count
+                ? item.flowNeighbours[index].flatMap { recordTextures?.texture($0) } : nil
+            bound[index] = neighbour == nil ? 0 : 1
+            argumentTable.setTexture((neighbour ?? flowMap).gpuResourceID, index: slot.rawValue)
+        }
+        return bound
     }
 
     /// Ends the scene encoder, copies its depth, and opens a second encoder on the same

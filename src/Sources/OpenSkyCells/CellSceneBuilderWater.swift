@@ -86,15 +86,18 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         )
         if look.shading.flowMapped {
             item.flowMap = flowMapPath(x: grid.x, y: grid.y)
+            item.flowNeighbours = [(1, 0), (0, -1), (1, -1)].map { step in
+                flowMapPath(x: grid.x + step.0, y: grid.y + step.1)
+            }
         }
         return WaterBuild(item: item, height: height, waterType: waterType)
     }
 
-    /// The per-cell flow map sits under the folder of the plugin that made it; the
-    /// latest plugin with a file wins.
+    /// The per-cell flow map sits under the folder of the plugin that first defines the
+    /// cell, so the first plugin with a file wins.
     nonisolated func flowMapPath(x: Int32, y: Int32) -> String? {
         guard let fileSystem = owner.fileSystem else { return nil }
-        for name in owner.loadOrderPlugins.reversed().map(\.name) {
+        for name in owner.loadOrderPlugins.map(\.name) {
             let path = "textures\\water\\\(name.lowercased())\\flow.\(x).\(y).dds"
             if fileSystem.exists(path) {
                 return path
@@ -269,6 +272,8 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         shading.flowNoiseTexture = details.noiseTextures.count > 3 ? details
             .noiseTextures[3] ?? "" : ""
         shading.flowMapScale = surface.flowMapScale
+        shading.flowBlendsNormals = details.flags & 0x10 != 0
+        shading.flowDepthNormals = surface.depthNormals
         shading.sunSparkleMagnitude = surface.sunSparkleMagnitude
         shading.sunSparklePower = surface.sunSparklePower
         shading.refractionMagnitude = surface.refractionMagnitude
