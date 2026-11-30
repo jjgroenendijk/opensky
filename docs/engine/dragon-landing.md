@@ -40,12 +40,27 @@ gates its children. This differs from an ambient idle, where the first passing c
 it heads for.
 
 For each candidate the builder predicts which clips the graph plays when the idle's event is
-raised from the current state. It follows blenders with their current weights, so
-`TweenEntryDirection` picks the approach clip. The candidate's travel is the weighted sum of
-those clips' root travel from the motion data in `animationdatasinglefile.txt` (a mirrored clip
-has its right part negated), times the actor's scale. Its length is the longest clip divided by
-its playback speed, and its flat speed is the flat travel divided by the length, or 0 for a
-length of 0.
+raised from the current state. A machine entered on the way is predicted in the state it starts
+in; a machine already active keeps its state. Blenders are followed with their weights, and a
+child with weight 0 is dropped. The candidate's travel is the sum of those clips' root travel
+from the motion data in `animationdatasinglefile.txt`, each times its weight (a mirrored clip
+has its right part negated), times the actor's scale. Its length is the longest clip duration
+divided by that clip generator's own playback speed; no parent speed counts. Its flat speed is
+the flat travel divided by the length, or 0 for a length of 0.
+
+The approach blenders are parametric and cyclic, over 0 to 1, with their blend parameter bound
+to `TweenEntryDirection`. The builder writes no variable first, so the graph's current value
+counts: the last landing's, hover's, or grab's, or the file's own. A value at or past either end
+of the range counts as 0, so an untouched blender (authored 1.0) plays the straight clip. Each
+child sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value `p`:
+
+- between two children, the upper child gets `(p - lower) / (upper - lower)` and the lower the
+  rest;
+- past the last child, the blend wraps to the first: the first child gets
+  `(p - last) / ((first - 0) + (1 - last))` and the last the rest;
+- on a child's position, that child gets all of it.
+
+Example: `p` = 0.9 gives the straight clip 0.6 and Left90 0.4.
 
 The landing heading is the perch's heading, or without a perch the flat direction from the
 start to the goal. The approach point is the landing point minus the travel, with its right and
@@ -72,9 +87,13 @@ For each candidate but the last:
 
 A point passes when its height is at least the highest stored maximum height in a square around
 it, plus `r`. The square's half size is `r` rounded up to a multiple of 128, sampled every 128
-units. In a loaded cell the height comes from the cell's `MHDT` grid
-([world records](../formats/world-records.md#how-the-game-uses-the-cell-extras)); elsewhere it
-comes from the worldspace's coarse grid. In an interior every point passes.
+units. Each sample asks the cell under it: a cell the worldspace holds in memory with its own
+`MHDT` answers from that grid
+([world records](../formats/world-records.md#how-the-game-uses-the-cell-extras)). Any other
+point, a held cell without `MHDT` included, reads the worldspace's coarse grid
+([world records](../formats/world-records.md#how-the-game-uses-the-worldspace-extras)). `LAND`
+heights are never read. A point outside the coarse grid's bounds repeats the previous sample's
+height. In an interior every point passes.
 
 When no candidate passes, the last one is kept without a test. The landing is refused only when
 no idle passes its conditions, or when a ground search finds no spot.
@@ -141,10 +160,28 @@ tween speed is below 5, the goal is within 2,048 units, and the speed is above 5
 
 ## Take-off
 
-A take-off path has no length: it starts and ends where the dragon is. Its builder picks the
-clip from the `ActionFlyStart` idles, or the `ActionHoverStop` idles for a hovering dragon, with
-the same clearance test along the clip's travel. Then the engine runs the action and sets the
-tween target to the dragon's own position and heading. The clip's root motion moves the dragon,
+A take-off path has no length: it starts and ends where the dragon is. Its builder collects the
+`ActionHoverStop` idles for a hovering dragon (`GetFlyingState` 3), else the `ActionFlyStart`
+idles, the same way as a landing, and predicts their clips the same way. Then it tests them
+with these differences:
+
+| | Landing | Take-off |
+| --- | --- | --- |
+| Condition Target | The perch it heads for | None, so a condition on the Target fails |
+| Heading | The landing heading | The dragon's own heading |
+| Radius | Flight radius while flying, else the bounds | Always the flight radius times the scale |
+| Tested way | Approach point to landing point minus the cut-back | Start plus the cut-back to start plus the whole travel |
+| Cut-back | `r`, or `2r / abs(d.z)` | The same for `ActionFlyStart`; always `r` for `ActionHoverStop` |
+| Kept | The idle and its flat speed | The idle only |
+
+As for a landing, the end point is tested first, then a point every `r` units from the start
+of the tested way, and the last candidate is kept untested. The `ActionFlyStart` children, in order,
+are `FlyStartPerch` and `FlyStartPerchVertical` (`GetFlyingState` == 5), `FlyStartHover` (3),
+`FlyStartCruise` (2), then `FlyStartTakeOff` and `FlyStartTakeOffVertical` (`GetFlyingState`
+!= 5). Each pair gives `TakeOff` before `TakeOff_Vertical`, so a dragon under a roof leaves
+straight up. The `ActionHoverStop` children are `HoverStop`, then
+`HoverStopVertical`. Then the engine runs the action and sets the tween target to the dragon's
+own position and heading. The clip's root motion moves the dragon,
 and the first curve starts when the next path does. A take-off from a perch works the same way.
 
 ## Alduin's landing at Helgen, as observed
