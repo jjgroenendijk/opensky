@@ -24,6 +24,15 @@ public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
+/// What a mount candidate reads: the perk that allows a mount, the knockdown, and the
+/// records.
+@MainActor
+public protocol MountCandidateHost: AnyObject, SendableMetatype {
+    var perks: any PerkPort { get }
+    var ragdoll: any RagdollPort { get }
+    var actorRecords: (any ActorRecordsPort)? { get }
+}
+
 /// What `MountWorldAdapter` reads from the session. `GameViewController` conforms.
 @MainActor
 public protocol MountWorldHost: AnyObject, SendableMetatype {
@@ -35,10 +44,8 @@ public protocol MountWorldHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var magicWorld: any MagicWorldPort { get }
     var messages: any MessageCoordinatorPort { get }
-    var perks: any PerkPort { get }
     var streamer: any CellStreamerPort { get }
     var vehicleWorld: any VehicleWorldPort { get }
-    var actorRecords: (any ActorRecordsPort)? { get }
 }
 
 public final class MountWorldAdapter {
@@ -48,14 +55,16 @@ public final class MountWorldAdapter {
     }
 
     public let dragonRidingHost: any MountDragonRidingHost
+    let candidateHost: any MountCandidateHost
     let doorGate: MountDoorGate
 
     public var dragonRiding: MountDragonRidingAdapter {
         MountDragonRidingAdapter(game: dragonRidingHost)
     }
 
-    public init(game: some MountWorldHost & MountDragonRidingHost) {
+    public init(game: some MountWorldHost & MountDragonRidingHost & MountCandidateHost) {
         dragonRidingHost = game
+        candidateHost = game
         self.game = game
         doorGate = MountDoorGate(game: game)
     }
@@ -97,11 +106,19 @@ public final class MountWorldAdapter {
         mounts.isActive ? mounts.lastMount : nil
     }
 
-    /// `sRide` on an actor the player can mount, else nil.
+    /// `sRide`, or `sSteal` for a theft, on an actor the player can mount, else nil.
     public func promptLabel(for key: ReferenceKey) -> String? {
-        guard case .mount = MountRules.decide(mountCandidate(key), isRiding: mounts.isActive)
+        guard
+            case let .mount(_, _, steals) = MountRules.decide(
+                mountCandidate(key), isRiding: mounts.isActive
+            )
         else { return nil }
-        return mounts.settings.ride
+        return steals ? mounts.settings.steal : mounts.settings.ride
+    }
+
+    /// A horse the player cannot mount now shows no prompt at all.
+    public func hidesPrompt(for key: ReferenceKey) -> Bool {
+        candidates.mountCandidate(key)?.hasHorseKeyword == true && promptLabel(for: key) == nil
     }
 
     public func run(_ commands: [MountCommand]) {
@@ -171,7 +188,7 @@ extension MountWorldAdapter: MountWorld {
     }
 
     public func dismountOffset(of key: ReferenceKey) -> SIMD3<Float> {
-        MountDismountReads(game: game).dismountOffset(of: key)
+        MountDismountReads(game: game, candidateHost: candidateHost).dismountOffset(of: key)
     }
 }
 
@@ -190,6 +207,11 @@ extension MountWorldAdapter: PlayerMountDriving {
 
     public var mountKind: MountKind? {
         mounts.drive?.kind
+    }
+
+    public var cameraOffset: SIMD3<Float>? {
+        guard mounts.isActive, mounts.drive?.kind == .horse else { return nil }
+        return mounts.drive?.cameraOffset
     }
 
     public func advanceMount(
@@ -213,6 +235,7 @@ extension MountWorldAdapter: MountWorldPort {}
 /// The mount candidate, take, dismount, and flight reads of `MountWorldAdapter`.
 struct MountCandidateReads {
     let game: any MountWorldHost
+    let candidateHost: any MountCandidateHost
 
     var flyingMounts: Set<ReferenceKey> {
         guard let drive = game.mounts.drive, drive.flight?.phase.isFlying == true else { return [] }
@@ -224,7 +247,7 @@ struct MountCandidateReads {
     }
 
     private func allowMountActor(on key: ReferenceKey) -> Float {
-        game.perks.modified(
+        candidateHost.perks.modified(
             0,
             at: .allowMountActor,
             on: .player,
@@ -239,14 +262,21 @@ struct MountCandidateReads {
         }
         var candidate = MountCandidate()
         candidate.isDead = actor.isDead
-        candidate.saddleBone = saddleBone(of: key)
-        guard candidate.saddleBone != nil else { return candidate }
-        candidate.isDragon = game.magicWorld.actorValueHolder(for: key).map {
-            game.magicWorld.actorHasKeyword(ActorTypeKeyword.dragon, on: $0)
-        } ?? false
-        if candidate.isDragon {
-            candidate.allowMountActor = allowMountActor(on: key)
+        let holder = game.magicWorld.actorValueHolder(for: key)
+        let hasKeyword = { (keyword: String) in
+            holder.map { game.magicWorld.actorHasKeyword(keyword, on: $0) } ?? false
         }
+        candidate.hasHorseKeyword = hasKeyword(ActorTypeKeyword.horse)
+        candidate.isDragon = hasKeyword(ActorTypeKeyword.dragon)
+        candidate.isKnockedDown = candidateHost.ragdoll.knockdowns.isKnockedDown(key)
+        if let rider = game.gameSession?.freeFlyCamera.position {
+            candidate.distance = simd_distance(rider, actor.feet)
+        }
+        if !candidate.hasHorseKeyword {
+            candidate.allowMountActor = allowMountActor(on: key)
+            guard candidate.allowMountActor != 0 else { return candidate }
+        }
+        candidate.saddleBone = saddleBone(of: key)
         let carried = game.vehicleWorld.vehicles.core.links
         candidate.isRidden = carried.contains { $0.key != .player && $0.value.carrier == key }
         if game.crime.ownershipVerdict(on: key).isTheft {
@@ -260,28 +290,39 @@ struct MountCandidateReads {
     {
         guard let hold = game.streamer.actors.takeRiddenActor(key) else { return nil }
         let loan = game.actorGraphWorld.graphs.lend(key)
-        return PlayerMountDriveStart(
+        var start = PlayerMountDriveStart(
             mount: key, kind: kind, saddleBone: saddleBone, feet: hold.feetPosition,
             yaw: hold.yaw, graph: loan?.instance, pose: loan?.pose ?? SkinnedPoseBuffer(),
-            configuration: game.actorRecords?.mountMovementConfiguration ?? .synthetic
+            configuration: candidateHost.actorRecords?.mountMovementConfiguration ?? .synthetic
         )
+        if
+            let properties = MountDismountReads(game: game, candidateHost: candidateHost)
+                .race(of: key)?.details.properties
+        {
+            start.angularAccelerationTime = properties.angularAccelerationRate
+            if let offsets = properties.mountOffsets {
+                start.cameraOffset = offsets.camera
+            }
+        }
+        return start
     }
 }
 
 extension MountWorldAdapter {
     var candidates: MountCandidateReads {
-        MountCandidateReads(game: game)
+        MountCandidateReads(game: game, candidateHost: candidateHost)
     }
 }
 
 /// Where a rider steps off each mount, from its race, for `MountWorldAdapter`.
 struct MountDismountReads {
     let game: any MountWorldHost
+    let candidateHost: any MountCandidateHost
 
-    private func race(of key: ReferenceKey) -> Race? {
+    func race(of key: ReferenceKey) -> Race? {
         guard
             let base = game.streamer.residentActorEntry(key: key)?.placedActor?.base,
-            let resolver = game.actorRecords?.actorValueBaselines?.resolver
+            let resolver = candidateHost.actorRecords?.actorValueBaselines?.resolver
         else { return nil }
         let identity = ActorIdentityRecords(resolver: resolver)
         return identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] }

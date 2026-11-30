@@ -2,11 +2,9 @@ import Foundation
 public import OpenSkyGameData
 
 nonisolated public struct MountSettings: Equatable, Sendable {
-    /// `iHorseTurnDegreesPerSecond`: the fastest a ridden horse turns.
+    /// The fastest a ridden mount without a movement type turns. OpenSky's value: the
+    /// game reads the turn rate from the movement type.
     public var turnDegreesPerSecond: Float = 45
-    /// `iHorseTurnDegreesRampUpPerSecond`: how much faster, in degrees a second, the turn
-    /// grows each second it is held.
-    public var turnRampUpDegreesPerSecond: Float = 80
     /// `fMountedMaxLookingDown`: how far, in degrees, a horse rider may look down.
     public var maximumLookDownDegrees: Float = 40
     /// `fFlyingMountedMaxLookingDown`: how far, in degrees, a dragon rider may look down.
@@ -22,6 +20,8 @@ nonisolated public struct MountSettings: Equatable, Sendable {
     public var doorRefusal = "Dismount Horse before going through door."
     /// `sRide`: the use-key prompt on a mount.
     public var ride = "Ride"
+    /// `sSteal`: the prompt on a mount whose ride is a theft.
+    public var steal = "Steal"
     /// `sYes` and `sNo`: the buttons of the steal question.
     public var yes = "Yes"
     public var no = "No"
@@ -43,10 +43,6 @@ nonisolated public struct MountSettings: Equatable, Sendable {
         turnDegreesPerSecond * .pi / 180
     }
 
-    public var turnRampUp: Float {
-        turnRampUpDegreesPerSecond * .pi / 180
-    }
-
     /// The pitch a rider's view may take on `kind`, in radians; negative looks down.
     public func lookPitchRange(on kind: MountKind) -> ClosedRange<Float> {
         let (down, up) = switch kind {
@@ -66,12 +62,6 @@ nonisolated public struct MountSettings: Equatable, Sendable {
 
     public static func resolve(store: GameSettingStore, text: GameTextResolver) -> Self {
         var settings = vanilla
-        if let turn = store.integer("iHorseTurnDegreesPerSecond"), turn > 0 {
-            settings.turnDegreesPerSecond = Float(turn)
-        }
-        if let ramp = store.integer("iHorseTurnDegreesRampUpPerSecond"), ramp > 0 {
-            settings.turnRampUpDegreesPerSecond = Float(ramp)
-        }
         let limits: [(String, WritableKeyPath<Self, Float>)] = [
             ("fMountedMaxLookingDown", \.maximumLookDownDegrees),
             ("fFlyingMountedMaxLookingDown", \.flyingMaximumLookDownDegrees),
@@ -88,6 +78,7 @@ nonisolated public struct MountSettings: Equatable, Sendable {
             "sNotAllowedToUseAutoDoorsWhileonHorse", into: &settings, \.doorRefusal, text: text
         )
         store.read("sRide", into: &settings, \.ride, text: text)
+        store.read("sSteal", into: &settings, \.steal, text: text)
         store.read("sYes", into: &settings, \.yes, text: text)
         store.read("sNo", into: &settings, \.no, text: text)
         store.read(

@@ -18,7 +18,7 @@ nonisolated extension PlayerMovementConfiguration {
             editorID: MountMovementTypes.walking, slot: .run, store: movementTypes,
             fallback: (450, "OpenSky fallback (no Horse_Default_MT)")
         )
-        return PlayerMovementConfiguration(
+        var configuration = PlayerMovementConfiguration(
             walkSpeed: walk,
             runSpeed: run,
             stepHeight: rider.stepHeight,
@@ -31,6 +31,9 @@ nonisolated extension PlayerMovementConfiguration {
             jumpTakeoffSpeed: rider.jumpTakeoffSpeed,
             travelSpeed: walk
         )
+        configuration.walkingTypeSpeeds = movementTypes
+            .type(editorID: MountMovementTypes.walking)?.speeds
+        return configuration
     }
 }
 

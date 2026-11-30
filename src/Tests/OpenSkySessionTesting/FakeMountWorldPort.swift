@@ -14,6 +14,8 @@ nonisolated public final class FakeMountWorldPort: MountWorldPort {
     public var mountOnActivationResult = false
     public var promptLabelCalls: [ReferenceKey] = []
     public var promptLabelResult: String?
+    public var hidesPromptCalls: [ReferenceKey] = []
+    public var hidesPromptResult = false
     public var runCalls: [[MountCommand]] = []
 
     public init() {}
@@ -33,6 +35,11 @@ nonisolated extension FakeMountWorldPort {
     public func promptLabel(for key: ReferenceKey) -> String? {
         promptLabelCalls.append(key)
         return promptLabelResult
+    }
+
+    public func hidesPrompt(for key: ReferenceKey) -> Bool {
+        hidesPromptCalls.append(key)
+        return hidesPromptResult
     }
 
     public func run(_ commands: [MountCommand]) {

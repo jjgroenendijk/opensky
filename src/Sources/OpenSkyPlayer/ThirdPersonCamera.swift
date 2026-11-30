@@ -80,6 +80,21 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         return camera.right * shoulderOffset - camera.forward * orbitDistance
     }
 
+    /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
+    public static let lookDownPullBack: Float = 100
+
+    /// A rider's eye offset: the race's mount camera offset in place of the shoulder
+    /// offset, so `HorseRace` (0, -300, 0) sits 300 units further back and centred.
+    /// Looking below level pulls it back by up to `lookDownPullBack`.
+    public static func mountedOffset(yaw: Float, pitch: Float, mount: SIMD3<Float>)
+        -> SIMD3<Float>
+    {
+        let camera = FreeFlyCamera(position: .zero, yaw: yaw, pitch: pitch)
+        let down = min(max(-pitch, 0) / (.pi / 2), 1)
+        let back = orbitDistance - mount.y + lookDownPullBack * down
+        return camera.right * mount.x - camera.forward * back + SIMD3(0, 0, mount.z)
+    }
+
     /// The swept probe this camera pulls in with. Shared with the dialogue camera, so the
     /// two agree about what a wall does to an eye.
     public static let collisionProbe = CameraCollisionProbe(
@@ -94,12 +109,15 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         feetPosition: SIMD3<Float>,
         yaw: Float,
         pitch: Float,
+        mountOffset: SIMD3<Float>? = nil,
         collisionQuery: WalkController.CollisionQuery
     ) -> SIMD3<Float> {
         let pivot = Self.pivot(feetPosition: feetPosition)
+        let offset = mountOffset.map { Self.mountedOffset(yaw: yaw, pitch: pitch, mount: $0) }
+            ?? Self.idealOffset(yaw: yaw, pitch: pitch)
         let result = Self.collisionProbe.resolve(
             pivot: pivot,
-            offset: Self.idealOffset(yaw: yaw, pitch: pitch),
+            offset: offset,
             collisionQuery: collisionQuery
         )
         resolvedDistance = result.distance

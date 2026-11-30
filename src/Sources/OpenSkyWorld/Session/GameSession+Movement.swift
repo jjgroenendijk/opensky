@@ -53,6 +53,7 @@ extension GameSession.MovementSteps {
                 feetPosition: feet,
                 yaw: session.freeFlyCamera.yaw,
                 pitch: session.freeFlyCamera.pitch,
+                mountOffset: session.motion.playerMount?.cameraOffset,
                 collisionQuery: session.motion.collisionQuery ?? { _ in [] }
             )
             : eye
@@ -234,6 +235,11 @@ extension GameSession.MovementSteps {
             input: frameInput, cameraYaw: session.freeFlyCamera.yaw,
             weaponDrawn: session.locomotion.actorState.weaponDrawn, world: world
         )
+        if let step, session.motion.playerMount?.mountKind == .horse {
+            session.freeFlyCamera.yaw = MountRules.dragCamera(
+                yaw: session.freeFlyCamera.yaw, heading: step.yaw, mountSpeed: step.motion.speed
+            )
+        }
         session.locomotion.advanceRiding(
             deltaTime: session.lastCameraDelta, feet: session.walkController.feetPosition,
             yaw: step?.yaw ?? session.freeFlyCamera.yaw, mount: step?.motion ?? .still

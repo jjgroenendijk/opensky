@@ -22,6 +22,10 @@ public struct PlayerMountDriveStart {
     public let graph: BehaviorGraphInstance?
     public let pose: SkinnedPoseBuffer
     public let configuration: PlayerMovementConfiguration
+    /// The race's angular acceleration time, in seconds (`HorseRace` 0.25).
+    public var angularAccelerationTime: Float = 1
+    /// The race's mount camera offset (`HorseRace` (0, -300, 0)).
+    public var cameraOffset = SIMD3<Float>(0, -300, 0)
 
     public init(
         mount: ReferenceKey, kind: MountKind, saddleBone: String, feet: SIMD3<Float>,
@@ -48,8 +52,11 @@ public final class PlayerMountDrive {
     /// Walk yaw, counter-clockwise from +X.
     public private(set) var heading: Float
     public private(set) var motion = MountMotion.still
-    /// The turn rate a held turn has built up.
-    public private(set) var turnRamp = MountTurnRamp()
+    /// The heading controller; its rate is the turn the mount has built up.
+    public private(set) var turn = AngleController()
+    /// The speed asked of the mount's graph, as a share of its gait, ramped over
+    /// `MountRules.speedRampTime`.
+    public private(set) var throttle: Float = 0
     /// False during the mount and dismount clips, and for a dragon, which the rider
     /// does not steer: it flies (`fly(toward:deltaTime:world:)`).
     public var isSteerable = false
@@ -59,8 +66,12 @@ public final class PlayerMountDrive {
     public var flightSettings = DragonFlightSettings.standard
     let events: LocomotionGraphEventQueue.Consumer
     let configuration: PlayerMovementConfiguration
+    let angularAccelerationTime: Float
+    public let cameraOffset: SIMD3<Float>
 
     public init(_ start: PlayerMountDriveStart) {
+        cameraOffset = start.cameraOffset
+        angularAccelerationTime = start.angularAccelerationTime
         mount = start.mount
         kind = start.kind
         saddleBone = start.saddleBone
@@ -88,31 +99,31 @@ public final class PlayerMountDrive {
     ) -> [String] {
         let deltaTime = min(max(input.dt, 0), WalkController.maximumFrameTime)
         let steerable = isSteerable && kind == .horse
-        let wanted = steerable
-            ? MountRules.wantedTurn(
-                heading: heading, forward: input.moveForward, right: input.moveRight,
-                cameraYaw: cameraYaw
-            )
-            : nil
-        let turnRate = turnRamp.advance(
-            wantedTurn: wanted, deltaTime: deltaTime, settings: settings
+        var mountTurn = MountRules.MountTurn(
+            controller: turn,
+            limits: MountRules.TurnLimits(
+                maximumRate: turnRate, accelerationTime: angularAccelerationTime
+            ),
+            deltaTime: deltaTime
         )
         let steer = steerable
             ? MountRules.steer(
                 heading: heading, push: (input.moveForward, input.moveRight),
-                cameraYaw: cameraYaw, deltaTime: deltaTime, turnRate: turnRate
+                cameraYaw: cameraYaw, turn: &mountTurn
             )
             : MountSteer(heading: heading, throttle: 0)
+        turn = mountTurn.controller
+        throttle = MountRules.rampThrottle(throttle, toward: steer.throttle, deltaTime: deltaTime)
         let start = walk.feetPosition
         let previousHeading = heading
         heading = steer.heading
         var mountInput = CameraInput(dt: input.dt)
-        mountInput.moveForward = steer.throttle
+        mountInput.moveForward = throttle
         mountInput.boost = input.boost
         mountInput.alwaysRun = input.alwaysRun
         mountInput.sprint = steerable && input.sprint
         if steerable, input.jump {
-            let moving = steer.throttle > 0
+            let moving = throttle > 0
             mountInput.jump = moving
             bridge.raise(moving ? MountGraphNames.forwardJumpStart : MountGraphNames.standingRearUp)
         }
@@ -127,9 +138,16 @@ public final class PlayerMountDrive {
         motion = MountMotion(
             speed: deltaTime > 0 ? simd_length(SIMD2(travel.x, travel.y)) / deltaTime : 0,
             turnDelta: remainder(heading - previousHeading, 2 * Float.pi),
-            isSprinting: bridge.status.gait == .sprint && steer.throttle > 0
+            isSprinting: bridge.status.gait == .sprint && throttle > 0
         )
         return bridge.graphEvents.drain(events)
+    }
+
+    /// The movement type's turn rate while moving: rotate while moving run, else rotate
+    /// in place run, else the old fixed rate.
+    private var turnRate: Float {
+        guard let speeds = configuration.walkingTypeSpeeds else { return settings.turnRate }
+        return speeds.rotateWhileMovingRun ?? speeds.rotateInPlaceRun
     }
 
     /// The mount's draw transform: feet and heading. A dragon in the air is where its
@@ -211,6 +229,8 @@ public protocol PlayerMountDriving: AnyObject {
     var sittingMaximumLookDown: Float { get }
     /// What the player rides, or nil on foot.
     var mountKind: MountKind? { get }
+    /// The race's mount camera offset while a mount is under the player, else nil.
+    var cameraOffset: SIMD3<Float>? { get }
     /// Steps the mount by one input frame. Nil when no mount is under the player.
     func advanceMount(
         input: CameraInput, cameraYaw: Float, weaponDrawn: Bool, world: MountStepWorld
