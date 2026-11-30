@@ -150,6 +150,10 @@ public final class EffectsCoordinator {
         return attach(key, to: anchor, cause: .casting, duration: nil) != nil
     }
 
+    public func particles(ofEffect id: Int) -> (origin: SIMD3<Float>, live: [(String, Int)])? {
+        drawing.particles(ofEffect: id)
+    }
+
     func removeAll(cause: VisualEffectCause? = nil) {
         visualEffects.removeAll(cause: cause)
     }

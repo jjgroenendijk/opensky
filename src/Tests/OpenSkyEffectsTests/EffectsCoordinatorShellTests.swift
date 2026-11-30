@@ -201,6 +201,10 @@ struct EffectsCoordinatorShellTests {
         #expect(effects.posing === poser)
         #expect(effects.drawing.posing === poser)
     }
+
+    @Test func anEffectWithoutDrawnParticlesHasNoParticleRead() {
+        #expect(EffectsCoordinator().particles(ofEffect: 1) == nil)
+    }
 }
 
 /// A poser that moves nothing.

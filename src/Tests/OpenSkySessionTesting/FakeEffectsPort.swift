@@ -38,6 +38,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var stepHealthCuesCalls: [StepHealthCuesCall] = []
     public var stepHealthCuesResult: HeartbeatChange?
     public var visualEffectsValue: VisualEffectRuntime?
+    public var particlesCalls: [Int] = []
+    public var particlesResult: (origin: SIMD3<Float>, live: [(String, Int)])?
     public var detachCalls: [(key: ReferenceKey, anchor: EffectAnchor)] = []
     public var detachResult = 0
     public var showCastingArtCalls: [ShowCastingArtCall] = []
@@ -385,6 +387,11 @@ nonisolated extension FakeEffectsPort {
             return visualEffectsValue
         }
         set { visualEffectsValue = newValue }
+    }
+
+    public func particles(ofEffect id: Int) -> (origin: SIMD3<Float>, live: [(String, Int)])? {
+        particlesCalls.append(id)
+        return particlesResult
     }
 
     @discardableResult

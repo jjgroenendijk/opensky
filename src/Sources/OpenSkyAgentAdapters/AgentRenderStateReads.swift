@@ -209,12 +209,29 @@ struct AgentRenderStateReads {
     /// Each live visual effect, and the count of decals placed in the world.
     func visualEffectsState() -> [String: AgentJSON] {
         [
-            "visuals": .array(game.effects.visualEffects.instances.map(Self.visualFields)),
+            "visuals": .array(game.effects.visualEffects.instances.map { instance in
+                var fields = Self.visualFields(instance)
+                fields["particles"] = Self
+                    .particleFields(game.effects.particles(ofEffect: instance.id))
+                return .object(fields)
+            }),
             "worldDecals": .init(game.effects.decals.decals.count)
         ]
     }
 
-    private static func visualFields(_ instance: VisualEffectInstance) -> AgentJSON {
+    /// Null for an effect whose model carries no particle systems yet.
+    private static func particleFields(
+        _ particles: (origin: SIMD3<Float>, live: [(String, Int)])?
+    ) -> AgentJSON {
+        guard let particles else { return .null }
+        return [
+            "origin": .array([particles.origin.x, particles.origin.y, particles.origin.z]
+                .map(AgentJSON.init)),
+            "live": .array(particles.live.map { ["system": .string($0.0), "count": .init($0.1)] })
+        ]
+    }
+
+    private static func visualFields(_ instance: VisualEffectInstance) -> [String: AgentJSON] {
         let name = { (key: ReferenceKey) in key == .player ? "player" : "\(key)" }
         let anchor = switch instance.anchor {
         case let .actor(key): "actor \(name(key))"

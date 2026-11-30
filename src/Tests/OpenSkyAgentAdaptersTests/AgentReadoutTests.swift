@@ -239,23 +239,6 @@ struct AgentReadoutTests {
         #expect(capes.first?.objectValue?["miss"] == .string("noPlayerPose"))
     }
 
-    @Test func thePlayerStateReadsItsSiblingParts() throws {
-        let session = FakeGameSessionPort()
-        session.freeFlyCameraValue = FreeFlyCamera(position: [1, 2, 3], yaw: 0, pitch: 0)
-        session.movementModeValue = .walk
-        host.gameSession = session
-        host.fakeControllerRumble.soundMotors = .silent
-        host.fakeRagdoll.deathSettings = .vanilla
-        let death = FakePlayerDeathPort()
-        death.phase = .alive
-        host.fakeRagdoll.playerDeath = death
-        host.fakePlayer.firstPersonSnapshot = .unavailable
-        host.fakeEffects.recordsValue = EffectRecordStore(plugins: [])
-        let state = try object(world.query(.player))
-        #expect(state["cell"] != nil)
-        #expect(state["healthCues"] != nil)
-    }
-
     @Test func theSoundsReadListsPlayingAndStartedSounds() throws {
         let loop = try PlayingLoopSession()
         loop.engine.releaseSource(id: loop.id)
@@ -369,5 +352,31 @@ extension AgentReadoutTests {
         #expect(object(rows[3])["bands"] == nil)
         #expect(object(rows[99])["distance"] == .init(Float(100)))
         #expect(AgentLineCodec.encode(reply).count < AgentProtocol.maximumLineBytes)
+    }
+}
+
+extension AgentReadoutTests {
+    @Test func thePlayerStateReadsItsSiblingParts() throws {
+        let session = FakeGameSessionPort()
+        session.freeFlyCameraValue = FreeFlyCamera(position: [1, 2, 3], yaw: 0, pitch: 0)
+        session.movementModeValue = .walk
+        host.gameSession = session
+        host.fakeControllerRumble.soundMotors = .silent
+        host.fakeRagdoll.deathSettings = .vanilla
+        let death = FakePlayerDeathPort()
+        death.phase = .alive
+        host.fakeRagdoll.playerDeath = death
+        host.fakePlayer.firstPersonSnapshot = FirstPersonSnapshot(
+            rendererAvailable: true, active: true, graphAttached: true, rigAttached: true,
+            failureReason: nil, armModelPaths: ["hands.nif"], droppedPieceCount: 0,
+            graphUpdates: 0, missingVariables: [], missingEvents: []
+        )
+        host.fakeEffects.recordsValue = EffectRecordStore(plugins: [])
+        let state = try object(world.query(.player))
+        #expect(state["cell"] != nil)
+        #expect(state["healthCues"] != nil)
+        let firstPerson = try object(#require(state["firstPerson"]))
+        #expect(firstPerson["models"] == .array(["hands.nif"]))
+        #expect(firstPerson["armModels"] == .init(1))
     }
 }
