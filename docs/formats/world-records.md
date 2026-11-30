@@ -227,7 +227,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(CELL, ...)`.
 | `XWEM` | zstring | Water cube map for reflections |
 | `XWCN`, `XWCS` | uint32 | Water velocity count |
 | `XWCU` | 16 bytes each | Water velocity: a vector and one unnamed float |
-| `MHDT` | 1028 bytes | Exterior only. Max height data: a float offset, then 32 x 32 uint8 heights; never read at run time |
+| `MHDT` | 1028 bytes | Exterior only. Max height data: a float offset, then 32 x 32 uint8 heights |
 | `TVDT` | bytes | Exterior only. Visibility bit set over cells; skipped for an interior |
 | `LNAM` | bytes | Leftover flags that now live in `XCLC` |
 
@@ -266,7 +266,10 @@ data, not its own.
 - `XWEM` is the cube map for water reflections, used when `bUseCubeMapReflections:Water` is
   on. Without one, the water uses `Data\Textures\Cubemaps\QuickSky_e.dds`. A worldspace
   `XWEM` works the same way for its exterior water.
-- `CELL` `MHDT` is never read at run time.
+- `CELL` `MHDT` is the highest point of each 128 by 128 unit square of the cell, so a flying
+  dragon can test its landing path against it ([dragon landing](../engine/dragon-landing.md#clearance-test)).
+  Height = the float offset + byte * 128, with the byte unsigned. Example: at the Helgen tower
+  perch the squares hold the tower roof at 9,728, while the ground around is 8,200 to 8,350.
 
 ## How the game uses the worldspace extras
 

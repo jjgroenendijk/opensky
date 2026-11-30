@@ -73,21 +73,28 @@ dragon sits until the goal changes, then raises `TakeOff`.
 ## Landings
 
 The engine lands a dragon with the action `ActionFlyStop`. Its idle tree `FlyStopRootDragon`
-picks the graph event. OpenSky runs that tree through the idle selector, so the order and the
-conditions are the game's own. The main children, in order; the first match wins:
+picks the graph event. The landing path builder does not take the first match: it collects every
+idle whose conditions pass, and keeps the first whose way is clear, or else the last
+([dragon landing](dragon-landing.md#candidates)). The children of `FlyStopRootDragon`, in order:
 
 | Child | Condition | Event |
 | --- | --- | --- |
-| `FlyStopPerchRoot` | `GetIsID` on the perch furniture | `FlyStopPerchTower`, `FlyStopPerchRockL02`, ... |
+| `FlyStopPerchRoot` | `GetIsID` on the Target, joined with OR, for five perch furniture bases | None; its children `FlyStopPerchLakeDive`, `FlyStopPerchRockL02`, `FlyStopPerchAmp`, `FlyStopPerchTower`, `FlyStopPerchTowerAttack` |
 | `FlyStopCrashHasty` | `GetIsHastyLandRequest` == 1 | `FlyStopHasty` |
+| `FlyStopCrashHastyVertical` | `GetIsHastyLandRequest` == 1 | `FlyStopHastyVertical` |
 | `FlyStopCrash` | `GetIsCrashLandRequest` == 1 | `FlyStopCrash` |
-| `FlyStopInjured` | `GetIsInjured` == 1 | `FlyStopInjured` |
-| `FlyStopHastyAlways` | `IsInList` `DragonAlwaysCombatLandsList` | `FlyStopHasty` |
-| `FlyStopDefault` | none | `FlyStopDefault` |
+| `FlyStopInjured` | `GetIsInjured` == 1, and no hasty or crash request | `FlyStopInjured` |
+| `FlyStopInjuredSafe` | As `FlyStopInjured` | `FlyStopInjuredSafe` |
+| `FlyStopHastyAlways` | `IsInList` `DragonAlwaysCombatLandsList` == 1 | None; its children `FlyStopHastyAlwaysDefault` (`FlyStopHasty`), then `FlystopHastyAlwaysVertical` (`FlyStopHastyVertical`) |
+| `FlyStopDefault` | Not in `DragonAlwaysCombatLandsList`, not injured, and no hasty or crash request | `FlyStopDefault` |
+| `FlyStopDefaultSafe` | As `FlyStopDefault` | `FlyStopDefaultSafe` |
 
-The tree also holds `FlyStopCrashHastyVertical`, `FlyStopInjuredSafe`, and
-`FlyStopDefaultSafe`. Each child also tests `IsFurnitureAnimType` == 0. Where the tree gives no
-event, OpenSky raises the event of the landing kind directly.
+Every child but `FlyStopPerchRoot` also tests `IsFurnitureAnimType` 1 == 0.
+Under each perch idle the default child comes before the vertical one, so
+`FlyStopPerchTowerDefault` is tried before `FlyStopPerchTowerVertical`.
+`DragonAlwaysCombatLandsList` holds Alduin's quest dragons, such as `MQ101Alduin`,
+`MQ106Alduin`, `MQ206Alduin`, and `MQ304Alduin`. Where the tree gives no event, OpenSky raises
+the event of the landing kind directly.
 
 A landing request (hasty or crash) runs the fly stop at once, without a landing path.
 `GetIsHastyLandRequest` and `GetIsCrashLandRequest` are 1 for that dragon until it touches down.
