@@ -273,16 +273,27 @@ data, not its own.
 
 ## How the game uses the worldspace extras
 
-`MHDT` is read the first time it is needed, from the last plugin that has it. After the
-four int16 bounds, each cell has 4 bytes, one per 2048-unit quarter of the cell:
+`MHDT` is read the first time it is needed, from the last plugin that has it; a later
+override without `MHDT` does not clear it. For Tamriel, `Skyrim.esm` has none, and the grid
+comes from `Update.esm` and the plugins after it. After the four int16 bounds (min X, min Y,
+max X, max Y), each cell has 4 bytes, one per 2048-unit quarter of the cell:
 
-- cell index = `(x - minX) * (maxY - minY + 1) + (y - minY)`;
-- byte in the cell = quarter X + 2 * quarter Y, counted from the other side for a negative
-  coordinate;
+- cell X = `floor(x / 4096)`, a true floor, so -1000 is in cell -1; the same for Y;
+- cell index = `(cellX - minX) * (maxY - minY + 1) + (cellY - minY)`, X-major, with the cell's
+  bytes at offset `8 + 4 * index`;
+- quarter q = the whole part of `(abs(c) mod 4096) / 2048`, then `1 - q` for a coordinate
+  below 0. So -2048.0 is in the west quarter, and -4096.0, in cell -1, in the east quarter;
+- byte in the cell = quarter X + 2 * quarter Y: 0 south-west, 1 south-east, 2 north-west, 3
+  north-east;
 - height = `byte * 256 - 16384` game units.
 
-A loaded cell uses its real land instead. The world map uses this height. Example: byte
-`0x50` (80) gives `80 * 256 - 16384 = 4096`.
+A point outside the bounds gets no height of its own; a dragon's landing test then repeats the
+previous sample's height. Example in Tamriel, bounds (-57, -43, 62, 51): (-30000, -76000) is
+cell (-8, -19), index 4679, bytes 71, 78, 73, 86. Quarter X is 1 (east), quarter Y is 0 (south),
+so byte 1 = 78, and the height is `78 * 256 - 16384 = 3584`.
+
+The world map uses this height. A flying dragon's landing test uses it for any point whose
+cell is not held in memory with its own `CELL` `MHDT`; `LAND` heights are never read there.
 
 `NAM0` and `NAM9` are joined over all plugins: the minimum of every `NAM0` and the maximum
 of every `NAM9`. Each plugin's own pair is kept too. The midpoint of the union is the centre
