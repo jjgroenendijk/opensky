@@ -35,8 +35,11 @@ typedef struct
     /// copy is bound for refraction.
     vector_float4 rings;
     /// x 1 when the cell's flow map and the flow noise are bound at
-    /// TextureIndexWaterFlowMap and TextureIndexWaterFlowNoise, y the flow map scale.
+    /// TextureIndexWaterFlowMap and TextureIndexWaterFlowNoise, y the flow map scale,
+    /// z 1 for the blend normals variant, w the depth normals value.
     vector_float4 flow;
+    /// x, y, z 1 when the flow map of the cell east, south, and south-east is bound.
+    vector_float4 flowNeighbours;
     /// Each ring: x, y, age in seconds, strength.
     vector_float4 ripples[WaterConstantMaxRipples];
 } WaterDrawUniforms;

@@ -187,6 +187,15 @@ static float3 waterNormal(float2 xy, float time, constant WaterDrawUniforms &dra
     return normalize(float3(-slope, 1.0));
 }
 
+// Where one noise layer samples its map: tiles of its UV scale, scrolled along its wind.
+static float2 waterLayerUV(float2 xy, float time, constant WaterDrawUniforms &draw, int layer)
+{
+    float2 flowing = xy - draw.flowVelocity * time;
+    float tile = max(draw.uvScales[layer], 50.0);
+    float angle = draw.windDirections[layer];
+    return flowing / tile + float2(cos(angle), sin(angle)) * draw.windSpeeds[layer] * time;
+}
+
 // The NAM2-NAM4 noise maps: each layer scrolls along its wind at its speed, in tiles of
 // its UV scale, and its amplitude scales the slope of its tangent-space normal.
 static float2 waterNoiseSlope(
@@ -198,12 +207,9 @@ static float2 waterNoiseSlope(
     texture2d<float> layer2,
     sampler trilinear)
 {
-    float2 flowing = xy - draw.flowVelocity * time;
     float2 slope = 0.0;
     for (int layer = 0; layer < 3; ++layer) {
-        float tile = max(draw.uvScales[layer], 50.0);
-        float angle = draw.windDirections[layer];
-        float2 uv = flowing / tile + float2(cos(angle), sin(angle)) * draw.windSpeeds[layer] * time;
+        float2 uv = waterLayerUV(xy, time, draw, layer);
         float3 texel = layer == 0   ? layer0.sample(trilinear, uv).xyz
                        : layer == 1 ? layer1.sample(trilinear, uv).xyz
                                     : layer2.sample(trilinear, uv).xyz;
@@ -215,24 +221,56 @@ static float2 waterNoiseSlope(
 // One exterior cell, in game units.
 constant float waterCellSize = 4096.0;
 
-// A river's flow normal (docs/rendering/water.md#flow-maps). Four flow-map texels, half a
-// texel apart, each turn and scroll the flow noise; tent weights blend them, so no seam
-// shows. `blend` is how much the result replaces the wind noise.
-static float3 waterFlowNormal(
-    float2 xy,
-    float time,
-    constant WaterDrawUniforms &draw,
-    texture2d<float> flowMap,
-    texture2d<float> flowNoise,
-    sampler trilinear,
-    thread float &blend)
+// A river cell's flow map, the maps of the cells east, south, and south-east of it, and
+// the flow noise.
+struct WaterFlowMaps
+{
+    texture2d<float> here;
+    texture2d<float> east;
+    texture2d<float> south;
+    texture2d<float> southEast;
+    texture2d<float> noise;
+};
+
+// One flow-map texel. A tap past the cell's east or south edge reads the next cell's
+// map; a cell without one reads zero, as the game's shared atlas does.
+static float4 waterFlowTexel(float2 uv, WaterFlowMaps maps, float3 neighbours)
 {
     constexpr sampler texel(filter::nearest, address::clamp_to_edge);
+    bool east = uv.x >= 1.0;
+    bool south = uv.y >= 1.0;
+    float2 local = uv - float2(east ? 1.0 : 0.0, south ? 1.0 : 0.0);
+    if (east && south) {
+        return neighbours.z > 0.5 ? maps.southEast.sample(texel, local, level(0.0)) : float4(0.0);
+    }
+    if (east) {
+        return neighbours.x > 0.5 ? maps.east.sample(texel, local, level(0.0)) : float4(0.0);
+    }
+    if (south) {
+        return neighbours.y > 0.5 ? maps.south.sample(texel, local, level(0.0)) : float4(0.0);
+    }
+    return maps.here.sample(texel, local, level(0.0));
+}
+
+// A river's flow normal (docs/rendering/game-screen-effects.md#water-flow-maps). Four
+// flow-map texels, half a texel apart, each turn and scroll the flow noise; tent weights
+// blend them, so no seam shows. `mixWeight` is the blended blue channel.
+static float3 waterFlowNormal(
+    float2 xy,
+    float gameSeconds,
+    constant WaterDrawUniforms &draw,
+    WaterFlowMaps maps,
+    sampler trilinear,
+    thread float &mixWeight)
+{
     float2 local = (xy - draw.modelMatrix[3].xy) / waterCellSize;
     float2 uv = float2(local.x, 1.0 - local.y);
     float2 tent = 1.0 - abs(2.0 * fract(64.0 * uv) - 1.0);
     float halfStep = 1.0 / 128.0;
-    float2 noiseBase = xy / (2.0 * waterCellSize) * 64.0 * sqrt(max(1.01 - draw.flow.y, 0.0));
+    bool blendsNormals = draw.flow.z > 0.5;
+    float recordScale = sqrt(max(1.01 - draw.flow.y, 0.0));
+    float2 position = float2(xy.x, -xy.y) / waterCellSize * 64.0;
+    float clock = gameSeconds * 0.001;
     const float4 rates = float4(8.0, 8.48, 10.64, 9.92);
     const float4 offsets = float4(0.0, 0.62, 0.27, 0.0);
     const float2 steps[4] = {
@@ -241,21 +279,50 @@ static float3 waterFlowNormal(
         tent.x * tent.y, (1.0 - tent.x) * tent.y, tent.x * (1.0 - tent.y),
         (1.0 - tent.x) * (1.0 - tent.y));
     float2 slope = 0.0;
-    blend = 0.0;
+    mixWeight = 0.0;
     for (int tap = 0; tap < 4; ++tap) {
-        float4 flow = flowMap.sample(texel, uv + steps[tap], level(0.0));
+        float4 flow = waterFlowTexel(uv + steps[tap], maps, draw.flowNeighbours.xyz);
         float2 direction = flow.xy * 2.0 - 1.0;
+        float2 scaled = position * (blendsNormals ? recordScale : sqrt(max(1.01 - flow.z, 0.0)));
         float2 noiseUV = float2(
-            direction.x * noiseBase.x - direction.y * noiseBase.y,
-            direction.x * noiseBase.y + direction.y * noiseBase.x);
-        noiseUV.x -= time * 0.001 * flow.a * rates[tap];
+            direction.x * scaled.x - direction.y * scaled.y,
+            direction.x * scaled.y + direction.y * scaled.x);
+        noiseUV.x -= clock * flow.a * rates[tap];
         noiseUV += offsets[tap];
-        slope += (flowNoise.sample(trilinear, noiseUV).xy - 0.5) * weights[tap];
-        blend += flow.z * weights[tap];
+        slope += maps.noise.sample(trilinear, noiseUV).xy * weights[tap];
+        mixWeight += flow.z * weights[tap];
     }
     float2 spread = tent * tent + (1.0 - tent) * (1.0 - tent);
-    slope /= max(sqrt(spread.x * spread.y), 1.0e-3);
+    slope = (slope - 0.5) / max(sqrt(spread.x * spread.y), 1.0e-3);
     return float3(slope, sqrt(saturate(1.0 - dot(slope, slope))));
+}
+
+// The surface normal of flow-mapped water: the flow normal near the camera, the raw
+// first noise layer past 8192 units. `wind` is the normal of the three wind layers.
+static float3 waterFlowSurfaceNormal(
+    float3 wind,
+    float3 raw,
+    float2 xy,
+    float2 clockAndDistance,
+    constant WaterDrawUniforms &draw,
+    WaterFlowMaps maps,
+    sampler trilinear)
+{
+    float far = clamp(draw.amplitudes.w, 1.0, 8191.0);
+    float distanceBlend = saturate((clockAndDistance.y - 8192.0) / (far - 8192.0));
+    float opacity = draw.surface.x;
+    float depthFade = saturate((1.0 - distanceBlend) * (1.0 - opacity) + opacity);
+    float strength = 1.0 + draw.flow.w * (depthFade - 1.0);
+    float mixWeight;
+    float3 flow = waterFlowNormal(xy, clockAndDistance.x, draw, maps, trilinear, mixWeight);
+    flow.xy *= max(strength, 0.4);
+    flow.z = sqrt(saturate(1.0 - dot(flow.xy, flow.xy)));
+    float3 near = flow;
+    if (draw.flow.z > 0.5) {
+        float3 scaled = normalize(wind * strength + float3(0.0, 0.0, 1.0));
+        near = normalize(scaled + saturate(mixWeight) * (flow - scaled));
+    }
+    return normalize(mix(raw, near, distanceBlend));
 }
 
 // One ring around a point: a wave crest that runs out at the displacement velocity, as
@@ -366,6 +433,9 @@ fragment float4 waterFragment(
     texture2d<float> noise2 [[texture(TextureIndexSurfaceDetail)]],
     texture2d<float> flowMap [[texture(TextureIndexWaterFlowMap)]],
     texture2d<float> flowNoise [[texture(TextureIndexWaterFlowNoise)]],
+    texture2d<float> flowEast [[texture(TextureIndexWaterFlowEast)]],
+    texture2d<float> flowSouth [[texture(TextureIndexWaterFlowSouth)]],
+    texture2d<float> flowSouthEast [[texture(TextureIndexWaterFlowSouthEast)]],
     sampler trilinear [[sampler(SamplerIndexTrilinear)]])
 {
     if (debugViewActive) {
@@ -379,24 +449,22 @@ fragment float4 waterFragment(
     float3 view = normalize(toCamera);
     float time = frame.animationTime;
     float3 normal = waterNormal(in.worldPosition.xy, time, draw);
+    float3 raw = float3(0.0, 0.0, 1.0);
     if (draw.detail.w > 0.5) {
         float2 slope =
             waterNoiseSlope(in.worldPosition.xy, time, draw, noise0, noise1, noise2, trilinear);
         normal = normalize(float3(slope, 1.0));
-    }
-    float fade = 1.0;
-    if (draw.amplitudes.w >= 0.0) {
-        fade = saturate(1.0 - length(toCamera) / max(draw.amplitudes.w, 0.001));
-        normal = normalize(float3(normal.xy / max(normal.z, 0.05) * fade, 1.0));
+        raw = noise0.sample(trilinear, waterLayerUV(in.worldPosition.xy, time, draw, 0)).xyz * 2.0 -
+              1.0;
     }
     if (draw.flow.x > 0.5) {
-        // The flow normal never fades below 0.4, so a far river still moves.
-        float blend;
-        float3 flowNormal =
-            waterFlowNormal(in.worldPosition.xy, time, draw, flowMap, flowNoise, trilinear, blend);
-        flowNormal.xy *= max(fade, 0.4);
-        flowNormal.z = sqrt(saturate(1.0 - dot(flowNormal.xy, flowNormal.xy)));
-        normal = normalize(normal + saturate(blend) * (flowNormal - normal));
+        WaterFlowMaps maps = {flowMap, flowEast, flowSouth, flowSouthEast, flowNoise};
+        float2 clockAndDistance = float2(frame.timeOfDayHours * 3600.0, length(toCamera));
+        normal = waterFlowSurfaceNormal(
+            normal, raw, in.worldPosition.xy, clockAndDistance, draw, maps, trilinear);
+    } else if (draw.amplitudes.w >= 0.0) {
+        float fade = saturate(1.0 - length(toCamera) / max(draw.amplitudes.w, 0.001));
+        normal = normalize(float3(normal.xy / max(normal.z, 0.05) * fade, 1.0));
     }
     float2 ringSlope = waterRainSlope(in.worldPosition.xy, time, draw.rings.y);
     uint ringCount = min(uint(draw.rings.z), uint(WaterConstantMaxRipples));

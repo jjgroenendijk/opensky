@@ -89,7 +89,7 @@ extension Renderer {
         guard let recordTextures, !scene.water.isEmpty else { return }
         let paths = Set(scene.water.flatMap { item in
             item.look.shading.noiseTextures + [item.look.shading.flowNoiseTexture]
-                + (item.flowMap.map { [$0] } ?? [])
+                + (item.flowMap.map { [$0] } ?? []) + item.flowNeighbours.compactMap(\.self)
         }.filter { !$0.isEmpty })
         let added = recordTextures.prepare(paths)
         guard !added.isEmpty else { return }

@@ -142,6 +142,10 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// Water binds a river cell's flow map and the flow noise in two free surface slots.
     TextureIndexWaterFlowMap = 4,
     TextureIndexWaterFlowNoise = 5,
+    /// The flow maps of the cells east, south, and south-east of the river cell.
+    TextureIndexWaterFlowEast = 6,
+    TextureIndexWaterFlowSouth = 7,
+    TextureIndexWaterFlowSouthEast = 8,
     /// Screen blood: the splatter colour and its alpha mask, or the flare alone.
     TextureIndexScreenBloodColor = 0,
     TextureIndexScreenBloodAlpha = 1,

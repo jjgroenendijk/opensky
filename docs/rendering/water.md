@@ -51,19 +51,17 @@ install has 641 of them under `skyrim.esm`.
 taps, the noise position and scroll, the two variants, and how the flow normal joins the wind
 noise.
 
-Where OpenSky differs:
+OpenSky follows that rule, with these choices of its own:
 
-- OpenSky scrolls the noise by real seconds x 0.001. The game uses the game hour of the day in
-  seconds x 0.001, which is 20 times faster at the default time scale.
-- OpenSky always reads blue as the mix weight and takes the noise scale from the record. The
-  game does this only with `FNAM` bit 4; without it, blue is the noise scale of each tap.
-- OpenSky scales the noise position per two cells, so the noise repeats every 1280 units at a
-  scale of 1. In the game it repeats every 640 units there.
-- OpenSky leaves out the distance blend to the raw first noise layer, and the depth normals
-  value.
-- A tap past the cell's edge reads the edge texel again, not the next cell's map.
-- OpenSky takes the newest plugin folder that has the file. The game takes the plugin that
-  first defines the cell.
+- It has no shared atlas. A river cell binds its own flow map and the maps of the cells east,
+  south, and south-east of it, which is where the four taps can reach. A cell without a flow
+  map reads as zero there, as an empty atlas tile does.
+- It takes the first plugin in the load order whose folder has the file. The game takes the
+  plugin that first defines the cell.
+- Until the noise maps load, the raw first layer is a flat normal.
+
+`openskycli game state frame` lists the flow maps of the scene under `waterFlow`, and how many
+loaded.
 
 ## Depth
 
