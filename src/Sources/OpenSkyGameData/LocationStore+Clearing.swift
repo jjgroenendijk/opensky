@@ -1,25 +1,43 @@
-// A boss's death clears a location when every reference it lists as a boss is dead or
-// disabled. See docs/formats/locations.md#cleared-locations.
+// The boss check that turns a location cleared or not cleared
+// (docs/engine/cleared-locations.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
+/// What the boss check reads of one boss reference.
+nonisolated public enum LocationBossState: Equatable, Sendable {
+    /// Left out of the count.
+    case disabled
+    case alive
+    case dead
+}
+
 nonisolated extension LocationStore {
-    /// The locations `victim` was a boss of whose other bosses are all done: dead or
-    /// disabled. A location without bosses never clears this way.
-    public func locationsCleared(
-        byDeathOf victim: ReferenceKey, isDone: (ReferenceKey) -> Bool
-    ) -> [ResolvedFormID] {
-        guard let bossType else { return [] }
-        return (bossLocations[victim.namingPlayer] ?? []).filter { location in
-            let bosses = specialReferences(ofType: bossType, in: location)
-            return !bosses.isEmpty && bosses.allSatisfy { $0 == victim || isDone($0) }
-        }
+    /// The locations that list `reference` as a boss.
+    public func locations(withBoss reference: ReferenceKey) -> [ResolvedFormID] {
+        bossLocations[reference.namingPlayer] ?? []
     }
 
-    /// Whether clearing `location` plays the dungeon-cleared music.
-    public func playsClearedMusic(_ location: ResolvedFormID) -> Bool {
-        clearableKeyword.map { hasKeyword($0, in: location) } ?? false
+    /// Whether `location` is cleared by its bosses; nil keeps the state it has, because
+    /// no boss counts.
+    public func clearedState(
+        of location: ResolvedFormID, boss: (ReferenceKey) -> LocationBossState
+    ) -> Bool? {
+        guard let bossType else { return nil }
+        let counted = specialReferences(ofType: bossType, in: location).map(boss)
+            .filter { $0 != .disabled }
+        return counted.isEmpty ? nil : counted.allSatisfy { $0 == .dead }
+    }
+
+    /// Whether `location` itself carries the clearable keyword. Parent locations do not
+    /// count here.
+    public func isClearable(_ location: ResolvedFormID) -> Bool {
+        guard let clearableKeyword, let resolved = self.location(location) else { return false }
+        return resolved.location.keywords.keywords.contains { raw in
+            resolvedID(raw, fromPlugin: resolved.sourcePlugin).map {
+                sameIdentity($0, clearableKeyword)
+            } ?? false
+        }
     }
 
     static func locations(

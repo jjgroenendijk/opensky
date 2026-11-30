@@ -118,10 +118,9 @@ Through the bridge's `cleared` flag, on 2026-11-06 and 2026-11-14:
 
 ## Where OpenSky differs
 
-- A location cleared by a script plays the cleared music in OpenSky, counts toward "Dungeons
-  Cleared", and shows a HUD notice. In the game it does none of these.
-- A location that turns cleared by its bosses shows a HUD notice and counts toward "Dungeons
-  Cleared" in OpenSky, with or without the clearable keyword. OpenSky also accepts the keyword
-  on a parent location.
-- OpenSky checks a location only when a boss dies. It never turns a cleared location back, has
-  no ever cleared flag, and does not age a death.
+- OpenSky runs the check only when a boss of the location dies. The game also runs it for any
+  other death in the location, for a resurrect, and for a quest's location fill.
+- So OpenSky never turns a cleared location back to not cleared, and does not age a death.
+- When a clearable location turns cleared, OpenSky shows the location's name over the word
+  "Cleared" on the HUD. How the game shows this text is not known.
+- OpenSky's maps do not add the word "Cleared".

@@ -29,16 +29,25 @@ struct PapyrusNativeScriptStateTests {
         fixture.session.worldState.component(ScriptedReferenceState.self, for: fixture.key)
     }
 
-    /// A location counts once on Dungeons Cleared, by script or by its last boss.
-    @Test func aClearedLocationCountsOnce() throws {
+    /// A script clear sets both flags and counts for nothing; a clearable location its
+    /// bosses clear counts once.
+    @Test func onlyAClearableBossClearCountsAsADungeonCleared() throws {
         let fixture = try Fixture.make()
         #expect(call(fixture, "Location", "SetCleared") == .returned(.none))
-        #expect(call(fixture, "Location", "SetCleared") == .returned(.none))
-        fixture.session.bridge.markLocationCleared(fixture.key, playsMusic: false)
-        #expect(fixture.session.worldState.miscStats.value("Dungeons Cleared") == 1)
+        #expect(state(fixture)?.flag(ScriptedStateName.everCleared) == true)
+        fixture.session.bridge.markLocationCleared(fixture.key, isClearable: true)
+        #expect(fixture.session.worldState.miscStats.value("Dungeons Cleared") == 0)
+        #expect(call(fixture, "Location", "SetCleared", [.boolean(false)])
+            == .returned(.none))
+        #expect(state(fixture)?.flag(ScriptedStateName.cleared) != true)
+        #expect(state(fixture)?.flag(ScriptedStateName.everCleared) == true)
+        let quiet = try Fixture.make()
+        quiet.session.bridge.markLocationCleared(quiet.key, isClearable: false)
+        #expect(state(quiet)?.flag(ScriptedStateName.everCleared) == true)
+        #expect(quiet.session.worldState.miscStats.value("Dungeons Cleared") == 0)
         let other = try Fixture.make()
-        other.session.bridge.markLocationCleared(other.key, playsMusic: false)
-        other.session.bridge.markLocationCleared(other.key, playsMusic: false)
+        other.session.bridge.markLocationCleared(other.key, isClearable: true)
+        other.session.bridge.markLocationCleared(other.key, isClearable: true)
         #expect(other.session.worldState.miscStats.value("Dungeons Cleared") == 1)
     }
 

@@ -293,7 +293,7 @@ nonisolated public struct LocationStore: Sendable {
         return nil
     }
 
-    private func sameIdentity(_ left: ResolvedFormID, _ right: ResolvedFormID) -> Bool {
+    func sameIdentity(_ left: ResolvedFormID, _ right: ResolvedFormID) -> Bool {
         left.objectID == right.objectID
             && left.plugin.caseInsensitiveCompare(right.plugin) == .orderedSame
     }

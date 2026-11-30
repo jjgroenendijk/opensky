@@ -211,8 +211,8 @@ extension PapyrusWorldStateBridge {
         recordReads.recordKill(victim: victim, killer: killer)
     }
 
-    public func markLocationCleared(_ location: ReferenceKey, playsMusic: Bool) {
-        recordReads.markLocationCleared(location, playsMusic: playsMusic)
+    public func markLocationCleared(_ location: ReferenceKey, isClearable: Bool) {
+        recordReads.markLocationCleared(location, isClearable: isClearable)
     }
 
     public func recordHit(_ hit: ScriptHitEvent, targetWasHostile: Bool) {

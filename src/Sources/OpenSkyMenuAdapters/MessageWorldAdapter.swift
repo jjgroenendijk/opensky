@@ -80,7 +80,7 @@ extension MessageWorldAdapter: MessageWorld {
     }
 
     public func worldNoticeShown(_ notice: WorldNotice) {
-        if case let .locationCleared(_, playsMusic) = notice, playsMusic {
+        if case .locationCleared = notice {
             game.audio.musicDirector?.playSpecialMusic(.dungeonCleared)
         }
     }

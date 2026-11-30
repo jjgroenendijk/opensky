@@ -54,7 +54,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var localFormIDResult: FormID?
     public var lockStateCalls: [ReferenceKey] = []
     public var lockStateResult: ReferenceLockState?
-    public var markLocationClearedCalls: [(location: ReferenceKey, playsMusic: Bool)] = []
+    public var markLocationClearedCalls: [(location: ReferenceKey, isClearable: Bool)] = []
     public var restoreTranslationsCalls: [[ReferenceKey: SavedTranslation]] = []
     public var translateCalls: [TranslateCall] = []
     public var translateResult = false

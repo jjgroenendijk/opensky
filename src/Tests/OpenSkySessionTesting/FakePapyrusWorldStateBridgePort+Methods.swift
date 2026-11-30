@@ -163,8 +163,8 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return lockStateResult
     }
 
-    public func markLocationCleared(_ location: ReferenceKey, playsMusic: Bool) {
-        markLocationClearedCalls.append((location: location, playsMusic: playsMusic))
+    public func markLocationCleared(_ location: ReferenceKey, isClearable: Bool) {
+        markLocationClearedCalls.append((location: location, isClearable: isClearable))
     }
 
     public func restoreTranslations(_ saved: [ReferenceKey: SavedTranslation]) {
