@@ -74,7 +74,8 @@ dragon sits until the goal changes, then raises `TakeOff`.
 
 The engine lands a dragon with the action `ActionFlyStop`. Its idle tree `FlyStopRootDragon`
 picks the graph event. The landing path builder does not take the first match: it collects every
-idle whose conditions pass, and keeps the first whose way is clear, or else the last
+idle whose conditions pass, and keeps the first whose way stays above the stored maximum
+heights, or else the last
 ([dragon landing](dragon-landing.md#candidates)). The children of `FlyStopRootDragon`, in order:
 
 | Child | Condition | Event |
@@ -335,7 +336,9 @@ with the rider's orders and the breath step.
 - After the fly stop OpenSky moves the dragon straight to the landing point at the speed it has
   and turns it evenly to the landing heading. The game leaves this to the clip and the tweener;
   the observed motion at Helgen is the same.
-- OpenSky's take-off is a timed climb, not the take-off clip's root motion, and it runs no
-  clearance test for a take-off or landing clip.
+- OpenSky's take-off is a timed climb, not the take-off clip's root motion. When the
+  clearance test picks a take-off clip with no flat travel, the climb goes straight up.
+- On a landing path OpenSky raises the point the dragon steers at above the stored maximum
+  heights, not each point of the curve, and adds no point past the approach point.
 - An orbit curve takes 2 points, 45 degrees apart, counter-clockwise. A curve does not pass
   through its middle points, so more points would cut deep inside the orbit.

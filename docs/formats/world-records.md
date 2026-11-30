@@ -227,7 +227,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(CELL, ...)`.
 | `XWEM` | zstring | Water cube map for reflections |
 | `XWCN`, `XWCS` | uint32 | Water velocity count |
 | `XWCU` | 16 bytes each | Water velocity: a vector and one unnamed float |
-| `MHDT` | 1028 bytes | Exterior only. Max height data: a float offset, then 32 x 32 uint8 heights |
+| `MHDT` | 1028 bytes | Exterior only. Max height data: a float offset, then 32 x 32 uint8 heights, x-major (below) |
 | `TVDT` | bytes | Exterior only. Visibility bit set over cells; skipped for an interior |
 | `LNAM` | bytes | Leftover flags that now live in `XCLC` |
 
@@ -268,8 +268,16 @@ data, not its own.
   `XWEM` works the same way for its exterior water.
 - `CELL` `MHDT` is the highest point of each 128 by 128 unit square of the cell, so a flying
   dragon can test its landing path against it ([dragon landing](../engine/dragon-landing.md#clearance-test)).
-  Height = the float offset + byte * 128, with the byte unsigned. Example: at the Helgen tower
-  perch the squares hold the tower roof at 9,728, while the ground around is 8,200 to 8,350.
+  Height = the float offset + byte * 128, with the byte unsigned. The bytes are x-major: the
+  first 32 are the westmost column of squares, south to north. For a point (x, y) in cell
+  (cellX, cellY), xSquare = `floor((trunc(x) - cellX * 4096) / 128)` from the west edge,
+  ySquare the same from the south edge, and the byte is number `xSquare * 32 + ySquare` after
+  the offset. A coordinate outside 0 to 4095 of the cell is not in this grid and falls through
+  to the worldspace's coarse grid. Example: the Helgen tower perch (16643, -81299) is in cell
+  (4, -20), byte `2 * 32 + 4`, which holds 9,344. The tower top holds 9,728 in xSquare 4,
+  ySquares 0 to 2, and xSquare 5, ySquare 0: 253 to 508 units east and 238 to 621 units south
+  of the perch. The keep around holds 9,216 to 9,472 and the nearby ground about 8,320 to
+  8,704.
 
 ## How the game uses the worldspace extras
 
@@ -288,7 +296,8 @@ max X, max Y), each cell has 4 bytes, one per 2048-unit quarter of the cell:
 - height = `byte * 256 - 16384` game units.
 
 A point outside the bounds gets no height of its own; a dragon's landing test then repeats the
-previous sample's height. Example in Tamriel, bounds (-57, -43, 62, 51): (-30000, -76000) is
+last height read in the same test. When a worldspace has no coarse grid at all, such a sample
+adds nothing. Example in Tamriel, bounds (-57, -43, 62, 51): (-30000, -76000) is
 cell (-8, -19), index 4679, bytes 71, 78, 73, 86. Quarter X is 1 (east), quarter Y is 0 (south),
 so byte 1 = 78, and the height is `78 * 256 - 16384 = 3584`.
 
