@@ -135,7 +135,7 @@ stateDiagram-v2
     Shown --> Pending: day check finds a new index
     Pending --> Shown: moon alpha is 0 and its mask alpha is 0
     Shown --> Shown: new index during a save load, or the sky<br/>turns from interior to exterior (swap at once)
-    Pending --> Shown: save load, or interior to exterior (swap at once)
+    Pending --> Pending: a check during a save load or on the way out<br/>of an interior finds the same index
 ```
 
 - The moon alpha is the fade below. It is 0 at a path angle of at most the fade end (20
@@ -146,6 +146,18 @@ stateDiagram-v2
 - So the texture changes at a path angle of at most 19.5 or at least 160.5 degrees. In the
   half degree between 19.5 and 20, and between 160 and 160.5, it changes only while the stars
   are hidden, which is by day.
+- "A new index" means an index other than the one the moon shows or already waits for. So a
+  load or a trip into an interior does not show a waiting phase early.
+
+The reference game showed this through the bridge's `sky` state on 2026-11-30, in Riverwood
+with the phase length of 3:
+
+- A save loaded at 8.33 put Masser at 215.02 and Secunda at 240.02 degrees, as
+  `speed * 60 * hour + 90` gives. A jump of 3 hours and a load of the same save in the same
+  run put Secunda at 312.02: the load kept the running angle and added 21 hours.
+- Day 27 started while Masser stood at 94 degrees. Masser kept its full texture, so the new
+  phase waited. It still waited after a trip into the Sleeping Giant Inn and back, and after a
+  save and a load of that save. Secunda, below its fade end, showed three waning at once.
 
 ### In OpenSky
 
