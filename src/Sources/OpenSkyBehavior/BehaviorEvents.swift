@@ -56,8 +56,18 @@ nonisolated public struct BehaviorEventQueue: Equatable, Sendable {
         indexByName = byName
     }
 
+    /// True when the graph declares an event spelled exactly `name`, case included.
+    public func declaresExactly(_ name: String) -> Bool {
+        index(of: name).flatMap { self.name(at: $0) } == name
+    }
+
     public func index(of name: String) -> Int? {
         indexByName[name.lowercased()]
+    }
+
+    /// The declared name of the event at `id`, or nil.
+    public func name(at id: Int) -> String? {
+        names.indices.contains(id) ? names[id] : nil
     }
 
     /// Drops every queued and active event, so a restarted graph hears none of them.

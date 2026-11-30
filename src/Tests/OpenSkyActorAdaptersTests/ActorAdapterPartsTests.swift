@@ -140,6 +140,15 @@ struct ActorAdapterPartsTests {
         #expect(events.actorSoundSources().isEmpty)
     }
 
+    @Test func aGraphEventReachesEachListenerAsTheGraphRaisedIt() {
+        let actor = ReferenceKey.generated(7)
+        let events = ActorGraphGraphEventsAdapter(game: host, state: ActorGraphPartState())
+        events.actorGraphFired("2_KillActor", from: actor)
+        #expect(host.fakeDragonFlight.handleCalls.map(\.name) == ["2_KillActor"])
+        #expect(host.fakeVehicleWorld.handleBodyEventCalls.map(\.actor) == [actor])
+        #expect(host.fakeIdleWorld.handleFurnitureEventCalls.map(\.name) == ["2_KillActor"])
+    }
+
     @Test func thePlayerSpeedScaleReadsWornWeightAndTheDrawnWeapon() {
         let host = ActorHost()
         let store = GameSettingStore(plugins: [])

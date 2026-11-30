@@ -239,7 +239,7 @@ public final class IdleCoordinator {
         replaySavedPlays(actors: actors)
         releaseDeparted(actors: actors, now: now)
         advanceSitStates(now: now)
-        expirePairs(now: now)
+        endFinishedPairs(now: now, actors: actors)
         approachMarks(now: now)
         claimMarkers(actors: actors)
         updatePackageIdles(actors: actors)

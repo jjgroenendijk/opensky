@@ -11,11 +11,12 @@ nonisolated public enum PairedAnimationCore {
     /// Every vanilla `IDLE` whose event plays a synchronized clip on two actors starts
     /// with this, such as `pa_KillMoveC` and `pa_VampireFeedStanding_Front`.
     public static let pairedEventPrefix = "pa_"
-    /// The clips send these as the pair ends: `PairEnd` on the kill moves, `pairedStop` on
-    /// the mount, `PairedStop` on the werewolf and vampire lord clips.
-    public static let endEvents = ["PairEnd", "pairedStop"]
-    /// A pair whose end event never comes ends after this long. [WARNING] OpenSky's choice:
-    /// the longest vanilla paired clip found is shorter.
+    /// Each actor's graph gets this when the pair ends, the dead victim's too.
+    public static let pairEnd = "PairEnd"
+    /// A living pair's actor whose graph lacks `PairEnd` gets this instead.
+    public static let pairedStop = "PairedStop"
+    /// A pair whose synchronized clips never stop ends after this long. [WARNING] OpenSky's
+    /// choice: the game has no limit, and the longest vanilla paired clip found is shorter.
     static let maximumSeconds: Float = 30
 
     /// True when an `IDLE` with this event plays on two actors.
@@ -31,22 +32,19 @@ nonisolated public enum PairedAnimationCore {
             : pairedEventPrefix + event
     }
 
-    /// The lead's half of a synchronized clip sends its own events as `NPC` and the name,
-    /// such as `NPCSoundPlay.NPCKillMelee`; the partner's half as `2_` and the name, such
-    /// as `2_KillActor`. Read from the install's graphs.
-    public static let eventPrefixes = ["2_", "NPC"]
-
-    /// The event a paired actor's graph means, without its half's prefix, or nil.
-    public static func ownEvent(_ name: String) -> String? {
-        for prefix in eventPrefixes where name.count > prefix.count && name.hasPrefix(prefix) {
-            return String(name.dropFirst(prefix.count))
+    /// Notes whose graphs run their synchronized clip now. True once the clip of an actor
+    /// that ran one stopped: the first such stop ends the pair for both actors.
+    static func clipStopped(
+        in play: inout PairedAnimationPlay, running: (ReferenceKey) -> Bool
+    ) -> Bool {
+        for actor in [play.lead, play.partner] {
+            if running(actor) {
+                play.synchronizedActors.insert(actor)
+            } else if play.synchronizedActors.contains(actor) {
+                return true
+            }
         }
-        return nil
-    }
-
-    /// True when a graph event of either actor ends the pair.
-    public static func ends(onEvent name: String) -> Bool {
-        endEvents.contains { $0.caseInsensitiveCompare(name) == .orderedSame }
+        return false
     }
 
     static func hasExpired(_ play: PairedAnimationPlay, now: Float) -> Bool {

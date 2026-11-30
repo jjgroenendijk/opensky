@@ -161,7 +161,7 @@ extension GapsGatherer {
                 .union(scripts.registeredEvents).union(effectGraphEvents(census.hearing))
             // A paired half's `2_` and `NPC` events act without the prefix.
             let handled = ownHandled.union(ownHandled.flatMap { name in
-                PairedAnimationCore.eventPrefixes.map { $0.lowercased() + name }
+                SynchronizedClipEvents.prefixes.map { $0.lowercased() + name }
             })
             let boundVariables = Set(
                 (CombatGraphNames.variables + CombatGraphNames.loopVariables
@@ -315,7 +315,8 @@ extension GapsGatherer {
                     + ShoutGraphNames.observedEvents + SpellFireGraphNames.observedEvents
                     + RagdollGraphNames.handOffEvents + AnimationEventAction.handledEvents
                     + AnimationObjectEvent.handledEvents + animationObjectUnloadEvents()
-                    + DragonFlightGraphNames.observedEvents + PairedAnimationCore.endEvents
+                    + DragonFlightGraphNames.observedEvents
+                    + [PairedAnimationCore.pairEnd, PairedAnimationCore.pairedStop]
                     + IgnoredAnimationEvents.names)
                     .map { $0.lowercased() }
             )
