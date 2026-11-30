@@ -58,6 +58,8 @@ nonisolated public enum ScriptedStateName: Sendable {
     public static let alerted = "alerted"
     public static let bribed = "bribed"
     public static let cleared = "cleared"
+    /// Stays set once a location was cleared, also after it stops being cleared.
+    public static let everCleared = "everCleared"
     /// On an interior cell: `Cell.SetPublic` made it public.
     public static let publicCell = "public"
     /// On an interior cell: its owner unlocked a door into it, so the player may enter.

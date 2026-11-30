@@ -105,22 +105,18 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
         for flag in scriptedFlags {
             scriptState(flag.script, flag.setter, into: &registry) { call, bridge, key in
                 let isSet = boolean(call, at: 0, default: true)
-                let wasSet = bridge.scriptedState(of: key).flag(flag.name) == true
                 // A flag the record also holds keeps false, so it hides the record's flag.
                 // Head tracking is on until a script turns it off, so its false is kept too.
                 let cleared: Bool? = recordFlagNames.contains(flag.name) ? false : nil
                 bridge.updateScriptedState(of: key) {
                     $0.setFlag(flag.name, isSet ? true : cleared)
                 }
-                let clears = flag.name == ScriptedStateName.cleared && isSet && !wasSet
-                if clears {
-                    bridge.worldState.incrementMiscStat("Dungeons Cleared")
-                }
-                if clears, let name = bridge.itemNoticeLines.formName(of: key) {
-                    bridge.ports.presenter?.postWorldNotice(.locationCleared(
-                        name: name,
-                        playsMusic: true
-                    ))
+                // A script clear plays no music and counts for no statistic
+                // (docs/engine/cleared-locations.md#scripts).
+                if flag.name == ScriptedStateName.cleared, isSet {
+                    bridge.updateScriptedState(of: key) {
+                        $0.setFlag(ScriptedStateName.everCleared, true)
+                    }
                 }
                 return .returned(.none)
             }

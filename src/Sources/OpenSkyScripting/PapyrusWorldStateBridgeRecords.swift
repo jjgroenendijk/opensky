@@ -16,21 +16,20 @@ extension PapyrusWorldStateBridge.RecordReads {
         }
     }
 
-    /// A location the game cleared itself, after its last boss died: the flag
-    /// `IsCleared` reads, the HUD notice, and the music when `playsMusic`.
-    public func markLocationCleared(_ location: ReferenceKey, playsMusic: Bool) {
+    /// A location its bosses cleared: the flags, and for a clearable one the statistic
+    /// and the notice with its music (docs/engine/cleared-locations.md#turning-cleared).
+    public func markLocationCleared(_ location: ReferenceKey, isClearable: Bool) {
         guard
             bridge.scriptedState(of: location)
                 .flag(ScriptedStateName.cleared) != true else { return }
         bridge.updateScriptedState(of: location) {
             $0.setFlag(ScriptedStateName.cleared, true)
+            $0.setFlag(ScriptedStateName.everCleared, true)
         }
+        guard isClearable else { return }
         bridge.worldState.incrementMiscStat("Dungeons Cleared")
         if let name = bridge.itemNoticeLines.formName(of: location) {
-            bridge.ports.presenter?.postWorldNotice(.locationCleared(
-                name: name,
-                playsMusic: playsMusic
-            ))
+            bridge.ports.presenter?.postWorldNotice(.locationCleared(name: name))
         }
     }
 

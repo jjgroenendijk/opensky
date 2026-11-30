@@ -59,8 +59,8 @@ extension RagdollDeathsAdapter {
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
     }
 
-    /// A location whose last living, enabled boss died clears itself
-    /// (docs/formats/locations.md).
+    /// A boss's death runs the boss check of its locations
+    /// (docs/engine/cleared-locations.md).
     private func clearLocations(afterDeathOf victim: ReferenceKey) {
         guard let store = game.combatRecords?.locationStore, let bridge = game.scripts.bridge
         else { return }
@@ -70,18 +70,19 @@ extension RagdollDeathsAdapter {
             delta: { world.delta(for: $0) },
             parent: { streamer.referenceEntry(formID: $0) }
         )
-        let cleared = store.locationsCleared(byDeathOf: victim) { boss in
-            if world.component(ActorDeathState.self, for: boss)?.isDead == true {
-                return true
-            }
-            if let entry = streamer.referenceEntry(key: boss) {
-                return !enable.isEnabled(entry)
-            }
-            return world.component(ReferenceEnableState.self, for: boss)?.isEnabled == false
+        let state = { (boss: ReferenceKey) -> LocationBossState in
+            let enabled = streamer.referenceEntry(key: boss).map { enable.isEnabled($0) }
+                ?? (world.component(ReferenceEnableState.self, for: boss)?.isEnabled != false)
+            guard enabled else { return .disabled }
+            let dead = boss == victim
+                || world.component(ActorDeathState.self, for: boss)?.isDead == true
+            return dead ? .dead : .alive
         }
-        for location in cleared {
+        for location in store.locations(withBoss: victim)
+            where store.clearedState(of: location, boss: state) == true
+        {
             bridge.markLocationCleared(
-                ReferenceKey(resolved: location), playsMusic: store.playsClearedMusic(location)
+                ReferenceKey(resolved: location), isClearable: store.isClearable(location)
             )
         }
     }

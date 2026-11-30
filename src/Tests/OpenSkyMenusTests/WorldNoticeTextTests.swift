@@ -11,7 +11,7 @@ struct WorldNoticeTextTests {
 
     @Test func aLocationShowsItsNameOverTheStatus() {
         #expect(WorldNoticeShape(
-            .locationCleared(name: "Bleak Falls Barrow", playsMusic: true),
+            .locationCleared(name: "Bleak Falls Barrow"),
             texts: texts
         )
             == .big(HUDBigNotice(title: "Bleak Falls Barrow", status: "Cleared")))

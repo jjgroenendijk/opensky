@@ -47,7 +47,7 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     @discardableResult func killActor(_ key: ReferenceKey, killer: ReferenceKey?) -> Bool
     func localFormID(of key: ReferenceKey) -> FormID?
     func lockState(for key: ReferenceKey) -> ReferenceLockState?
-    func markLocationCleared(_ location: ReferenceKey, playsMusic: Bool)
+    func markLocationCleared(_ location: ReferenceKey, isClearable: Bool)
     func restoreTranslations(_ saved: [ReferenceKey: SavedTranslation])
     @discardableResult func translate(
         _ key: ReferenceKey,

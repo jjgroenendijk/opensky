@@ -1,5 +1,5 @@
-// A location clears itself when every boss it lists is dead or disabled
-// (docs/formats/locations.md#cleared-locations), over synthetic LCTN and DOBJ records.
+// The boss check of a location (docs/engine/cleared-locations.md), over synthetic LCTN
+// and DOBJ records.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -39,28 +39,31 @@ struct LocationClearingTests {
         ReferenceKey(resolved: ResolvedFormID(plugin: "Test.esm", objectID: id))
     }
 
-    @Test func theLastBossToDieClearsTheLocation() throws {
+    private static let barrow = ResolvedFormID(plugin: "Test.esm", objectID: 0x500)
+
+    @Test func theLocationIsClearedWhenEveryCountedBossIsDead() throws {
         let store = try Self.store(keywords: [Self.clearable])
-        let barrow = ResolvedFormID(plugin: "Test.esm", objectID: 0x500)
-        #expect(store.locationsCleared(byDeathOf: Self.key(0x700)) { _ in false }.isEmpty)
-        let cleared = store.locationsCleared(byDeathOf: Self.key(0x701)) {
-            $0 == Self.key(0x700)
+        #expect(store.locations(withBoss: Self.key(0x701)) == [Self.barrow])
+        #expect(store.locations(withBoss: Self.key(0x702)).isEmpty)
+        #expect(store.clearedState(of: Self.barrow) { _ in .dead } == true)
+        let oneAlive = store.clearedState(of: Self.barrow) {
+            $0 == Self.key(0x700) ? .dead : .alive
         }
-        #expect(cleared == [barrow])
-        #expect(store.playsClearedMusic(barrow))
-        #expect(store.locationsCleared(byDeathOf: Self.key(0x702)) { _ in true }.isEmpty)
+        #expect(oneAlive == false)
     }
 
-    /// The game counts a disabled boss as done once another boss dies.
-    @Test func aDisabledBossCountsAsDoneWhenTheOtherDies() throws {
+    /// A disabled boss is left out of the count; with no boss counted the state stays.
+    @Test func aDisabledBossIsLeftOut() throws {
         let store = try Self.store(keywords: [Self.clearable])
-        let disabled = Self.key(0x700)
-        let cleared = store.locationsCleared(byDeathOf: Self.key(0x701)) { $0 == disabled }
-        #expect(cleared == [ResolvedFormID(plugin: "Test.esm", objectID: 0x500)])
+        let oneDisabled = store.clearedState(of: Self.barrow) {
+            $0 == Self.key(0x700) ? .disabled : .dead
+        }
+        #expect(oneDisabled == true)
+        #expect(store.clearedState(of: Self.barrow) { _ in .disabled } == nil)
     }
 
-    @Test func aLocationWithoutTheClearableKeywordClearsQuietly() throws {
-        let store = try Self.store(keywords: [])
-        #expect(!store.playsClearedMusic(ResolvedFormID(plugin: "Test.esm", objectID: 0x500)))
+    @Test func theClearableKeywordMustBeOnTheLocationItself() throws {
+        #expect(try Self.store(keywords: [Self.clearable]).isClearable(Self.barrow))
+        #expect(try !Self.store(keywords: []).isClearable(Self.barrow))
     }
 }
