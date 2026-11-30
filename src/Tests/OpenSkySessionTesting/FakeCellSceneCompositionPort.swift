@@ -7,6 +7,15 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeCellSceneCompositionPort: CellSceneCompositionPort {
     public typealias CellScene = FakeCellScenePort
     public var cells: [CellCoordinate: CellScene] = [:]
+    public var maxHeightCalls: [SIMD2<Float>] = []
+    public var maxHeightResult: Float?
 
     public init() {}
+}
+
+nonisolated extension FakeCellSceneCompositionPort {
+    public func maxHeight(at position: SIMD2<Float>) -> Float? {
+        maxHeightCalls.append(position)
+        return maxHeightResult
+    }
 }

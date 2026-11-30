@@ -140,10 +140,14 @@ nonisolated public struct DragonLandingClip: Equatable, Sendable {
     /// Where the clip must start so that it ends at `point` facing `yaw`, a walk yaw
     /// counter-clockwise from +X.
     public func approachPoint(to point: SIMD3<Float>, yaw: Float) -> SIMD3<Float> {
-        let travel = approachTravel
+        point - worldTravel(yaw: yaw, of: approachTravel)
+    }
+
+    /// `travel` (right, forward, up) in the world for a body facing `yaw`.
+    func worldTravel(yaw: Float, of travel: SIMD3<Float>) -> SIMD3<Float> {
         let forward = SIMD2(cos(yaw), sin(yaw))
         let right = SIMD2(sin(yaw), -cos(yaw))
         let flat = forward * travel.y + right * travel.x
-        return point - SIMD3(flat.x, flat.y, travel.z)
+        return SIMD3(flat.x, flat.y, travel.z)
     }
 }

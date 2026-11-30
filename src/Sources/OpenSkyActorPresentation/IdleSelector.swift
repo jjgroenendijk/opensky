@@ -102,6 +102,21 @@ nonisolated public struct IdleSelector {
         return IdleSelection(chosen: nil, trace: traces, chosenEntry: nil)
     }
 
+    /// Every passing idle with an event, depth first: a node, then its children in
+    /// sibling order. A failing node hides everything below it. Flight path builders read
+    /// the tree this way (docs/engine/dragon-landing.md#candidates).
+    public func passing(roots: [ResolvedRecord<IdleAnimation>]) -> [ResolvedRecord<IdleAnimation>] {
+        roots.flatMap(passing(below:))
+    }
+
+    private func passing(below node: ResolvedRecord<IdleAnimation>)
+        -> [ResolvedRecord<IdleAnimation>]
+    {
+        guard check(node.record) == nil else { return [] }
+        let own = node.record.animationEvent?.isEmpty == false ? [node] : []
+        return own + children(node.id).flatMap(passing(below:))
+    }
+
     private struct Walk {
         let chosen: ResolvedRecord<IdleAnimation>?
         let trace: [IdleCandidateTrace]

@@ -67,7 +67,8 @@ struct RecordDetailTests {
             ("DATA", Fixture.u16(1)), ("XCIM", Fixture.u32(0x10)), ("XILL", Fixture.u32(0x11)),
             ("XCCM", Fixture.u32(0x12)), ("XWEM", Fixture.zstring("env.dds")),
             ("XWCN", Fixture.u32(1)), ("XWCU", Fixture.f32(1, 2, 3, 0)),
-            ("TVDT", Data(count: 8)), ("ZZZZ", Data())
+            ("TVDT", Data(count: 8)), ("MHDT", Fixture.f32(100) + Self.maxHeightBytes),
+            ("ZZZZ", Data())
         ]), localized: false)
         #expect(cell.extras.imageSpace == FormID(0x10))
         #expect(cell.extras.lockList == FormID(0x11))
@@ -75,6 +76,16 @@ struct RecordDetailTests {
         #expect(cell.extras.waterVelocities.first?.velocity == SIMD3(1, 2, 3))
         #expect(cell.extras.occlusionData?.count == 8)
         #expect(cell.skipped.counts[.unknownField("ZZZZ")] == 1)
+        #expect(cell.extras.maxHeights?.height(column: 2, row: 1) == Float(100 + 3 * 128))
+        #expect(cell.extras.maxHeights?.height(column: 32, row: 0) == nil)
+        #expect(throws: (any Error).self) { try CellMaxHeights(data: Fixture.f32(100)) }
+    }
+
+    /// Byte 3 in column 2, row 1; zero elsewhere. Columns come first, each south to north.
+    private static var maxHeightBytes: Data {
+        var bytes = Data(count: 1024)
+        bytes[2 * 32 + 1] = 3
+        return bytes
     }
 
     @Test func decodesRaceSectionsBySex() throws {
