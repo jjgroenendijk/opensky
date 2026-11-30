@@ -62,18 +62,33 @@ child sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value 
 
 Example: `p` = 0.9 gives the straight clip 0.6 and Left90 0.4.
 
-The landing heading is the perch's heading, or without a perch the flat direction from the
-start to the goal. The approach point is the landing point minus the travel, with its right and
-forward parts turned into the landing heading; the up part is unchanged.
+The landing heading `h` is the perch reference's rotation about the vertical axis. Without a
+perch it is the flat direction from where the dragon is when the path starts to the landing
+point. After a ground search that faces the goal, it is the direction from the spot found to the
+original goal. The dragon's current heading never counts.
+
+The travel is (right, forward, up) in the clip's frame. Forward is where the dragon faces at the
+landing heading, and right is 90 degrees clockwise from it. In console headings (0 is north,
+clockwise), the travel turns into the world as:
+
+- world x = right · cos `h` + forward · sin `h`;
+- world y = forward · cos `h` − right · sin `h`;
+- world z = up.
+
+The approach point is the landing point minus that world travel.
 
 ### Clearance test
 
 The test casts nothing and ignores collision, actors, and the perch furniture. It compares
 heights against the stored maximum heights of the worldspace.
 
-The radius `r` is the race's flight radius times the actor's scale while the dragon flies
-(`GetFlyingState` 1 to 4). Otherwise it is half the X extent of the actor's bounds times its
-scale, at least 16.
+The radius `r` is fixed when the path request is set up. While the dragon flies
+(`GetFlyingState` 1 to 4), it is the race's flight radius times the actor's scale. The scale is
+the reference scale (`XSCL`) times the race height for the actor's sex (`RACE` `DATA`) times the
+`NPC_` height; the two heights count only for an `NPC_` base. In flying state 0 or 5 it is half
+of the larger of 32 and the X extent of the actor's bounds times its scale, so at least 16. A
+request never set up this way keeps 35. Alduin (`AlduinRace`, flight radius 400, every height
+1.0) has `r` = 400.
 
 For each candidate but the last:
 
@@ -82,24 +97,52 @@ For each candidate but the last:
    vertical clip, about `2.83r` for a 45 degree clip.
 3. The end point is the landing point moved back along `d` by the cut-back distance, so the last
    stretch near the landing point is never tested.
-4. The end point is tested first. Then the points from the approach point toward the end point,
-   every `r` units: `k = 0` to `floor(length / r)`.
+4. The end point is tested first. When it fails, nothing else is tested. Then the points from
+   the approach point toward the end point, every `r` units: `k = 0` to `floor(length / r)`.
+   The test stops at the first point that fails.
 
-A point passes when its height is at least the highest stored maximum height in a square around
-it, plus `r`. The square's half size is `r` rounded up to a multiple of 128, sampled every 128
-units. Each sample asks the cell under it: a cell the worldspace holds in memory with its own
-`MHDT` answers from that grid
-([world records](../formats/world-records.md#how-the-game-uses-the-cell-extras)). Any other
-point, a held cell without `MHDT` included, reads the worldspace's coarse grid
-([world records](../formats/world-records.md#how-the-game-uses-the-worldspace-extras)). `LAND`
-heights are never read. A point outside the coarse grid's bounds repeats the previous sample's
-height. In an interior every point passes.
+A candidate with no travel (length up to 0.000001) has no direction, so the cut-back is `r` and
+the approach point, the end point, and the landing point are one point. That point is tested.
+Points above and below the perch get the same test; nothing compares against the perch's own
+height.
+
+A point passes when its height is at least the highest stored maximum height around it, plus
+`r`. Equal passes. The area is a square in world units:
+
+- Its half size `H` is the whole part of `r`, rounded up to a multiple of 128. For `r` = 400,
+  `H` = 512.
+- The samples run from the point's whole-number x and y minus `H` to plus `H`, both ends
+  included, every 128 units: (2`H` / 128 + 1)² samples, 81 for `H` = 512.
+- Each sample reads the one square it falls in. A cell the worldspace holds in memory with its
+  own `MHDT` answers from that grid
+  ([world records](../formats/world-records.md#how-the-game-uses-the-cell-extras)). Any other
+  point, a held cell without `MHDT` included, reads the worldspace's coarse grid
+  ([world records](../formats/world-records.md#how-the-game-uses-the-worldspace-extras)).
+- A sample outside the coarse grid's bounds repeats the last height read in the same test. When
+  the worldspace has no coarse grid at all, the sample adds nothing.
+
+When no sample gives a height, the highest is minus infinity and the point passes. In an
+interior every point passes. `LAND` heights are never read.
+
+Nothing else is tested when a candidate is chosen: no ray or shape cast, no line from the
+dragon to the approach point, no check of the perch's own square, and no turn limit. The turn
+each candidate needs is worked out but not used.
 
 When no candidate passes, the last one is kept without a test. The landing is refused only when
 no idle passes its conditions, or when a ground search finds no spot.
 
-A dragon in low or middle-low processing builds no such path. It takes a candidate with no
-travel, or else the last one, and keeps the perch itself as the goal.
+A dragon in low or middle-low processing builds no such path. It keeps the first candidate that
+both passes the clearance test and has no travel, or else the last one, and keeps the perch
+itself as the goal.
+
+### Path to the approach point
+
+In high or middle-high processing, once the clip is chosen, the path from the dragon to the
+approach point is rebuilt as a curve. It goes in steps of `2r` and turns at the dragon's turn
+rate, by default π/2 radians per second. Each curve point is raised to at least the highest
+stored maximum height around it plus `r`, with the same square as the clearance test; a point
+is raised, never refused. One more point lies `2r` past the approach point along the last leg,
+raised the same way.
 
 ### Approach clips
 
@@ -200,17 +243,26 @@ perch at (16643, -81299, 9143), heading 4.72 radians:
 
 The vertical drop is the last candidate taken untested. `MQ101Alduin` is in
 `DragonAlwaysCombatLandsList`, so its candidates are `FlyStopPerchTowerDefault`,
-`FlyStopPerchTowerVertical`, `FlyStopHastyAlwaysDefault`, and `FlystopHastyAlwaysVertical`. The
-`MHDT` squares next to the perch hold the tower roof at 9,728, while the ground around is about
-8,200 to 8,350. With Alduin's flight radius of 400:
+`FlyStopPerchTowerVertical` (gated by `GetIsID` `DragonPerchTower` on the target),
+`FlyStopHastyAlwaysDefault`, and `FlystopHastyAlwaysVertical` (gated by `IsInList`
+`DragonAlwaysCombatLandsList`). The `MHDT` square under the perch holds 9,344, 201 above it.
+The tower top holds 9,728 in the squares from 253 to 508 units east and 238 to 621 units south
+of the perch, and in one square of cell (3, −21) south-west of it. The keep around holds 9,216 to
+9,472, and the ground about 8,320 to 8,704. With Alduin's flight radius of 400 (`H` = 512), and
+`TweenEntryDirection` picking the straight clip, each failure is at the end point, so no way
+point is tested:
 
-- `FlyStopPerchTowerDefault`, straight approach: the end point is 800 back and 800 up, at z
-  9,943, below 9,728 + 400. It fails.
-- `FlyStopPerchTowerVertical`: the end point is 800 straight above the perch, at z 9,943. It
-  fails the same way.
-- `FlyStopHastyAlwaysDefault`, straight approach: it fails like the tower default.
-- `FlystopHastyAlwaysVertical` is the last one, kept untested: 2,048 straight above the perch,
-  flat speed 0, 1.333 s.
+| Candidate | Approach point | End point | Highest sample | Needs | Result |
+| --- | --- | --- | --- | --- | --- |
+| `FlyStopPerchTowerDefault`, straight (0, 2,048, −2,048) | (18691, −81315, 11191) | (17443, −81305, 9943) | 9,728 at (16930, −81817) | 10,128 | fails |
+| `FlyStopPerchTowerVertical` (0, 0, −2,048) | (16643, −81299, 11191) | (16643, −81299, 9943) | 9,728 at (16899, −81811) | 10,128 | fails |
+| `FlyStopHastyAlwaysDefault`, straight | as the first | as the first | 9,728 | 10,128 | fails |
+| `FlystopHastyAlwaysVertical` | 2,048 straight above the perch | | | | last, kept untested; flat speed 0, 1.333 s |
+
+Without the `DragonPerchTower` base, only the last two candidates join, with the same result.
+The result depends on the approach direction: a Left90 approach (end point (16649, −80499, 9943),
+highest 9,344) and a 180 approach (end point (15843, −81293, 9943), highest 8,704) would pass on
+every point. A Right90 approach fails on the 9,728 square in cell (3, −21).
 
 The 60 flat units at the end of the path are not in the clip. The second landing's `TweenSpeed`
 of 1,534 matches a 45 degree injured or hasty approach (2,048 over 1.333 s is 1,536).
