@@ -93,6 +93,17 @@ intensity: 0.1 for the near chain and 1 for the far chain. These blurs have no b
 The settings for ghosts, a halo, lens count, dispersal, and colour split exist, but no pass
 reads them [confirmed].
 
+### Seen in the reference game
+
+On 2026-11-30 the reference game ran the High preset, with `bIBLFEnable` on:
+
+- At the Bannered Mare fire pit at 4:45 at night, the flames showed no streak along either
+  screen axis.
+- Facing a low sun on the Whiterun plains at 18:18, no streak showed either.
+- Turning the setting off and on again through the bridge changed the fire pit frame by no
+  more than two frames with the setting unchanged did. The renderer may read the setting
+  only at start-up, so this does not show that the effect is empty.
+
 ## Screen-space reflections
 
 Shiny surfaces and wet ground reflect what is on screen. OpenSky reflects only on water.
@@ -227,3 +238,14 @@ flowchart TD
   draws without flow [likely].
 - The four vanilla flow water types name the same flow noise texture and a flow-map scale
   of 1. Two of them have the flow flag only, and two also have blend normals.
+
+### Seen in the reference game
+
+On 2026-11-30, at the river in Riverwood (cell 4, -12), seen from the west bank and looking
+north-east, frames of the water were compared after the still riverbed was taken out:
+
+- At a time scale of 0 the surface stood still between frames, so the flow follows game time.
+- At time scales of 2 and 4, the surface moved to the right of the screen and slightly up.
+  Scaled to the default time scale of 20, the speed was 76 to 86 pixels per second
+  in a 1280 by 720 frame.
+- At time scales of 20 and 100, two frames 0.3 seconds apart no longer matched.

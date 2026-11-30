@@ -31,8 +31,9 @@ set once the location was cleared.
 
 A check runs in three cases:
 
-- Forced, without a stamp: an actor dies whose own location is not cleared, while the actor is
-  in the player's current location.
+- Forced, without a stamp: a boss of the location dies while the location is not cleared and
+  the boss is in the player's current location. In the reference game the death of another
+  actor of the location ran no check (below).
 - Forced, without a stamp: such an actor is resurrected or reset while its location is
   cleared.
 - With the game hour as its stamp: a quest's location fill asks whether a location is cleared.
@@ -116,14 +117,27 @@ Through the bridge's `cleared` flag, on 2026-11-06 and 2026-11-14:
 - Gallows Rock, where one boss starts disabled: the other killed: cleared.
 - Halldirs Cairn, two bosses, both enabled: one killed: not cleared.
 
-On 2026-11-30, in Embershard Mine (three bosses, clearable), with console `kill` and `disable`
-lines run through the bridge:
+On 2026-11-30, in Embershard Mine (three bosses, clearable), with console `kill`, `disable`,
+and `resurrect` lines and a script `Location.SetCleared` call run through the bridge, reading
+the flag after each step:
 
-- One boss killed and the other two disabled in one batch right after `coc`, then a bandit
-  killed: cleared, and `MUSDungeonCleared` was queued.
-- The same boss resurrected: not cleared, as the turn-back rule says.
-- After the same steps one at a time from a fresh load, the bandit's death did not clear the
-  location. Which event ran the check in the first try is not known yet.
+- With every actor dead in the save, a boss resurrected: not cleared, as the turn-back rule
+  says.
+- One boss killed, the other two disabled, then a bandit killed: not cleared.
+- Both bosses enabled again and killed: cleared when the last one died, and
+  `MUSDungeonCleared` was queued.
+- One boss resurrected and disabled, then a bandit resurrected and killed: not cleared.
+  Another boss then resurrected and killed: cleared, with the music. So the disabled boss was
+  left out, and only the boss's death ran the check.
+- `SetCleared(false)` with every counted boss dead, then a bandit killed: still not cleared.
+- `SetCleared(true)`: cleared, and no music was queued.
+
+The same day, in Hollyfrost Farm (one boss, no clearable keyword), killing the boss cleared
+the location and queued no music.
+
+An earlier try the same day did clear Embershard on a bandit's death. There the boss's kill
+and the two disables ran in one batch right after `coc`, so the boss's own check most likely
+ran after the disables.
 
 ## Where OpenSky differs
 
