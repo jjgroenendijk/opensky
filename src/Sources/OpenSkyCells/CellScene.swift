@@ -99,6 +99,8 @@ nonisolated public struct CellScene: Sendable {
     public var encounterZone: FormID?
     /// CELL `MHDT`, which a flying dragon tests its landing path against.
     public var maxHeights: CellMaxHeights?
+    /// The worldspace's `MHDT`, for a point whose cell has no grid of its own.
+    public var worldMaxHeights: WorldMaxHeights?
     /// CELL `XCIM`, the interior's image space, spelled in `ownerPluginName`.
     public var imageSpace: FormID?
     /// Activators and doors a behaviour graph animates, posed through their buffers.
