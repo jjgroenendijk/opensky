@@ -124,6 +124,15 @@ struct DragonFlightRulesTests {
         #expect(kept.state.phase == .landing)
     }
 
+    /// The tower touchdown has no travel and no approach clip, so the approach is vertical:
+    /// the path ends 2,048 units straight above the perch, as at Helgen.
+    @Test func aTouchdownWithNoTravelApproachesFromStraightAbove() {
+        let tower = DragonLandingClip(event: "FlyStopPerchTower", seconds: 1.333)
+        #expect(tower.approachPoint(to: SIMD3(16643, -81299, 9143), yaw: 1)
+            == SIMD3(16643, -81299, 11191))
+        #expect(tower.flatSpeed == 0)
+    }
+
     /// The path ends where the landing clip starts: the perch minus the clip's travel,
     /// turned to the perch heading. The fly stop runs there, not at the perch.
     @Test func theLandingPathEndsWhereTheLandingClipStarts() {
@@ -205,7 +214,13 @@ struct DragonFlightRulesTests {
         #expect(inputs[DragonFlightGraphNames.targetSpeed] == .real(Self.settings.cruiseSpeed))
         #expect(inputs[DragonFlightGraphNames.isOnGround] == .bool(false))
         #expect(inputs[DragonFlightGraphNames.tweenPosition] == .quad(SIMD4(state.feet, 0)))
-        #expect(inputs[DragonFlightGraphNames.tweenSpeed] == .real(0))
+        #expect(inputs[DragonFlightGraphNames.tweenSpeed] == nil)
+        #expect(inputs[DragonFlightGraphNames.hasTweenSpeed] == .bool(false))
+        // The unit vector of the velocity: speed along the yaw, 200 up.
+        let direction = SIMD3(cos(state.yaw) * state.speed, sin(state.yaw) * state.speed, 200)
+        let unit = direction / simd_length(direction)
+        #expect(inputs[DragonFlightGraphNames.movementDirection] == .quad(SIMD4(unit, 0)))
+        #expect(inputs["MoveDirZ"] == nil)
         var stopped = state
         stopped.isApproaching = true
         stopped.landingPoint = SIMD3(100, 0, 0)
@@ -217,6 +232,7 @@ struct DragonFlightRulesTests {
         )
         #expect(landing[DragonFlightGraphNames.tweenPosition] == .quad(SIMD4(100, 0, 0, 0)))
         #expect(landing[DragonFlightGraphNames.tweenSpeed] == .real(40))
+        #expect(landing[DragonFlightGraphNames.hasTweenSpeed] == .bool(true))
         #expect(landing[DragonFlightGraphNames.tweenEntryDirection] == .real(0.25))
         #expect(inputs[DragonFlightGraphNames.distanceToGoal]
             == .real(DragonFlightGraphNames.noGoalDistance))

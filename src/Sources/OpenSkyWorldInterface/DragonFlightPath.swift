@@ -128,9 +128,19 @@ nonisolated public struct DragonLandingClip: Equatable, Sendable {
         seconds > 0.0001 ? simd_length(SIMD2(travel.x, travel.y)) / seconds : 0
     }
 
+    /// The travel of the vertical approach clips (right, forward, up).
+    public static let verticalApproachTravel = SIMD3<Float>(0, 0, -2048)
+
+    /// The travel the approach starts from. A touchdown clip with no travel, such as the
+    /// tower touchdown, has no approach clip of its own, so the vertical approach applies.
+    public var approachTravel: SIMD3<Float> {
+        simd_length(travel) < 1 ? Self.verticalApproachTravel : travel
+    }
+
     /// Where the clip must start so that it ends at `point` facing `yaw`, a walk yaw
     /// counter-clockwise from +X.
     public func approachPoint(to point: SIMD3<Float>, yaw: Float) -> SIMD3<Float> {
+        let travel = approachTravel
         let forward = SIMD2(cos(yaw), sin(yaw))
         let right = SIMD2(sin(yaw), -cos(yaw))
         let flat = forward * travel.y + right * travel.x

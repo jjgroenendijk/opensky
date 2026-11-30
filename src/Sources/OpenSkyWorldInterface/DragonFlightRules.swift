@@ -160,8 +160,21 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
 
     /// Up or down share of the move direction, -1 to 1.
     public var moveDirectionZ: Float {
-        let length = simd_length(SIMD2(speed, verticalSpeed))
-        return length > 0.001 ? verticalSpeed / length : 0
+        movementDirection.z
+    }
+
+    /// The unit vector of the current velocity: `speed` along the yaw and `verticalSpeed` up.
+    /// Zero at rest.
+    public var movementDirection: SIMD3<Float> {
+        let velocity = SIMD3(cos(yaw) * speed, sin(yaw) * speed, verticalSpeed)
+        let length = simd_length(velocity)
+        return length > 0.001 ? velocity / length : .zero
+    }
+
+    /// While the dragon flies a landing or hover path, which is when the game writes
+    /// `HasTweenSpeed`.
+    public var followsTweenPath: Bool {
+        isApproaching || path != nil && (phase == .landing || phase == .hovering)
     }
 }
 
