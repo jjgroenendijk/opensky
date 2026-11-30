@@ -120,18 +120,13 @@ extension Renderer {
         advanceViewTimers(seconds: deltaTime)
     }
 
-    /// The game scales every fade distance by the camera's field of view.
-    var referenceFadeCameraFactor: Float {
-        ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
-    }
-
     /// 0 whole, up to 1 dissolved; nil when `instance` has faded out.
     func distanceFade(of instance: DrawInstance) -> Float? {
         guard referenceFades.isOn, let bounds = instance.bounds else { return 0 }
         let fades = referenceFades
         let faded = ReferenceFadeBounds(
             lower: bounds.min, upper: bounds.max, viewer: frameInput.view.position,
-            cameraFactor: referenceFadeCameraFactor
+            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
         )
         let center = (bounds.min + bounds.max) * 0.5
         let key = ReferenceFadeTimers.Key(

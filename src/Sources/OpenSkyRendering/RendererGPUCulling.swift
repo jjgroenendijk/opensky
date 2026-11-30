@@ -47,7 +47,7 @@ extension Renderer {
         cullScene.fade = CullFade(
             distances: referenceFades, viewer: frameInput.view.position,
             seconds: fadeTimers.references.takeGPUSeconds(),
-            cameraFactor: referenceFadeCameraFactor
+            cameraFactor: ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
         )
         guard
             cullScene.encode(
