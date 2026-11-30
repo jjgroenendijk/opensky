@@ -19,6 +19,10 @@ void ReadMenuVariable(std::string_view arguments);
 /// function `Game.PlayBink`; each flag is 0 or 1 and defaults as the script does.
 void PlayBink(std::string_view arguments);
 
+/// `setcleared <FormID>|<0 or 1>`: calls the script function `Location.SetCleared` on that
+/// location, so a scripted clear can be compared with a clear by the game's own check.
+void SetLocationCleared(std::string_view arguments);
+
 /// `menuopen <menu>` and `menuclose <menu>` show or hide a menu through the interface's message
 /// queue, as the game's own key for that menu does.
 void OpenMenu(std::string_view menu, bool open);

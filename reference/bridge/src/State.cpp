@@ -305,6 +305,7 @@ void RunLine(const std::string &line)
     constexpr auto cameraVerb = "camera "sv;
     constexpr auto menuVariableVerb = "menuvar "sv;
     constexpr auto binkVerb = "playbink "sv;
+    constexpr auto clearedVerb = "setcleared "sv;
     if (RunMenuLine(line)) {
         return;
     }
@@ -322,6 +323,10 @@ void RunLine(const std::string &line)
     }
     if (line.starts_with(binkVerb)) {
         PlayBink(std::string_view(line).substr(binkVerb.size()));
+        return;
+    }
+    if (line.starts_with(clearedVerb)) {
+        SetLocationCleared(std::string_view(line).substr(clearedVerb.size()));
         return;
     }
     if (line.starts_with(cameraVerb)) {

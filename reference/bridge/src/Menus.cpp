@@ -156,6 +156,27 @@ void PlayBink(std::string_view arguments)
     machine->DispatchStaticCall("Game", "PlayBink", callArguments, result);
 }
 
+void SetLocationCleared(std::string_view arguments)
+{
+    auto *machine = RE::BSScript::Internal::VirtualMachine::GetSingleton();
+    const auto fields = Fields(arguments);
+    RE::FormID id = 0;
+    if (!machine || fields.size() != 2 ||
+        std::from_chars(fields[0].data(), fields[0].data() + fields[0].size(), id, 16).ec !=
+            std::errc{}) {
+        return;
+    }
+    auto *location = RE::TESForm::LookupByID<RE::BGSLocation>(id);
+    auto *policy = machine->GetObjectHandlePolicy();
+    if (!location || !policy) {
+        return;
+    }
+    const auto handle = policy->GetHandleForObject(RE::BGSLocation::FORMTYPE, location);
+    auto *callArguments = RE::MakeFunctionArguments(fields[1] == "1");
+    RE::BSTSmartPointer<RE::BSScript::IStackCallbackFunctor> result;
+    machine->DispatchMethodCall(handle, "Location", "SetCleared", callArguments, result);
+}
+
 void OpenMenu(std::string_view menu, bool open)
 {
     auto *queue = RE::UIMessageQueue::GetSingleton();
