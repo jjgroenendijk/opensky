@@ -76,6 +76,21 @@ struct MoonTrackTests {
         #expect(track.phase == .full)
     }
 
+    /// The reference game kept a waiting phase across a load of the same day and a trip
+    /// into an interior, and swapped it only once the moon was hidden.
+    @Test func aLoadKeepsAPhaseThatAlreadyWaits() {
+        var track = MoonTrack()
+        track.advance(hour: 0, speed: 0.3)
+        update(&track, day: 0)
+        update(&track, day: 3)
+        #expect(track.phase == .full)
+        update(&track, day: 3, atOnce: true)
+        #expect(track.phase == .full)
+        track.advance(hour: 3.95, speed: 0.3)
+        update(&track, day: 3)
+        #expect(track.phase == .threeWaning)
+    }
+
     private func update(
         _ track: inout MoonTrack, day: Int, atOnce: Bool = false, starsHidden: Bool = false
     ) {

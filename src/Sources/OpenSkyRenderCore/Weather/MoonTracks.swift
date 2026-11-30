@@ -31,7 +31,8 @@ nonisolated public struct MoonTrack: Equatable, Sendable {
     }
 
     /// Looks for a new phase once per game day, and shows it when the moon and its mask
-    /// are hidden, or at once.
+    /// are hidden. A load or the way out of an interior shows only a phase it finds new at
+    /// once; a phase already waiting keeps waiting, as in the reference game.
     mutating func updatePhase(
         day: Int, phaseLengthDays: Int, tuning: MoonSettings, sky: (atOnce: Bool, starsHidden: Bool)
     ) {
@@ -39,12 +40,14 @@ nonisolated public struct MoonTrack: Equatable, Sendable {
         if first || sky.atOnce || day > (checkedDay ?? day) {
             checkedDay = day
             let index = MoonPhase.at(daysPassed: Float(day), phaseLengthDays: phaseLengthDays)
-            pendingPhase = index == phase ? nil : index
+            if first || (sky.atOnce && index != (pendingPhase ?? phase)) {
+                phase = index
+                pendingPhase = nil
+            } else if index != (pendingPhase ?? phase) {
+                pendingPhase = index == phase ? nil : index
+            }
         }
-        if
-            let pending = pendingPhase,
-            first || sky.atOnce || isHidden(tuning: tuning, starsHidden: sky.starsHidden)
-        {
+        if let pending = pendingPhase, isHidden(tuning: tuning, starsHidden: sky.starsHidden) {
             phase = pending
             pendingPhase = nil
         }
