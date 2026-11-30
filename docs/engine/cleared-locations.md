@@ -116,6 +116,15 @@ Through the bridge's `cleared` flag, on 2026-11-06 and 2026-11-14:
 - Gallows Rock, where one boss starts disabled: the other killed: cleared.
 - Halldirs Cairn, two bosses, both enabled: one killed: not cleared.
 
+On 2026-11-30, in Embershard Mine (three bosses, clearable), with console `kill` and `disable`
+lines run through the bridge:
+
+- One boss killed and the other two disabled in one batch right after `coc`, then a bandit
+  killed: cleared, and `MUSDungeonCleared` was queued.
+- The same boss resurrected: not cleared, as the turn-back rule says.
+- After the same steps one at a time from a fresh load, the bandit's death did not clear the
+  location. Which event ran the check in the first try is not known yet.
+
 ## Where OpenSky differs
 
 - OpenSky runs the check only when a boss of the location dies. The game also runs it for any
