@@ -13,9 +13,9 @@ public protocol IdlePort: AnyObject {
         ignoringConditions: Bool
     ) -> IdleReport?
     func actionEvent(_ action: String, for actor: ReferenceKey, target: ReferenceKey?) -> String?
-    func actionClip(
+    func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?
-    ) -> (event: String, motion: AnimationRootMotion?)?
+    ) -> [(event: String, travel: IdleClipTravel?)]
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?

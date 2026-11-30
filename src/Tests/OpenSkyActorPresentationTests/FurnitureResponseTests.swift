@@ -25,7 +25,7 @@ struct FurnitureResponseTests {
 
     @Test func withoutIdleRecordsAnActionPicksNoClip() {
         let idles = IdleCoordinator(world: nil, data: nil)
-        #expect(idles.actionClip("ActionFlyStop", for: .player, target: nil) == nil)
+        #expect(idles.actionClips("ActionFlyStop", for: .player, target: nil).isEmpty)
     }
 
     private static func idles(_ actor: ReferenceKey, _ state: FurnitureUse.SitState?)

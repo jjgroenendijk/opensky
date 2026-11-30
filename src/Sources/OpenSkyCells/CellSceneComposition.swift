@@ -269,6 +269,22 @@ nonisolated public struct CellSceneComposition {
         return cells[coordinate]?.terrainHeightField?.sample(at: position)
     }
 
+    /// The stored maximum height under `position` from its resident cell's grid; nil where
+    /// that cell has none (docs/engine/dragon-landing.md#clearance-test).
+    public func maxHeight(at position: SIMD2<Float>) -> Float? {
+        let coordinate = CellGridManager.cellCoordinate(
+            for: SIMD3<Float>(position.x, position.y, 0)
+        )
+        guard let heights = cells[coordinate]?.maxHeights else { return nil }
+        // The game drops the fraction of the coordinate before it finds the square.
+        let local = position.rounded(.towardZero)
+            - SIMD2(Float(coordinate.x), Float(coordinate.y)) * CellCoordinate.cellSize
+        let square = local / CellMaxHeights.squareSize
+        return heights.height(
+            column: Int(square.x.rounded(.down)), row: Int(square.y.rounded(.down))
+        )
+    }
+
     /// The water at a point over every resident cell, since a placed water box can
     /// cross a cell seam. The highest surface wins (docs/engine/water-physics.md).
     public func water(at point: SIMD3<Float>) -> WaterReading? {

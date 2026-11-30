@@ -1,6 +1,5 @@
 // The Idles section's controls over the idle coordinator.
 
-public import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyWorldInterface
@@ -37,22 +36,20 @@ extension IdleCoordinator {
             .record.animationEvent
     }
 
-    /// The event of the idle the tree under `action` picks, with the root travel of the
-    /// clip it starts. The travel is nil while the clip's plan loads, or when the clip
+    /// The event of every passing idle under `action`, depth first, with the root travel of
+    /// the clip each starts. A travel is nil while the clip's plan loads, or when the clip
     /// has none.
-    public func actionClip(
+    public func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?
-    ) -> (event: String, motion: AnimationRootMotion?)? {
-        guard let store else { return nil }
+    ) -> [(event: String, travel: IdleClipTravel?)] {
+        guard let store else { return [] }
         let roots = store.roots(underAction: action)
-        guard
-            !roots.isEmpty,
-            let picked = selector(for: actor, target: target).select(roots: roots).chosen,
-            let event = picked.record.animationEvent
-        else { return nil }
-        let chosen = store.inheritingBehaviorFile(picked)
-        let key = IdlePlanKey(chosen, from: positions[actor], variant: planVariant(for: actor))
-        return (event, plans?.plan(for: key).plan?.rootMotion)
+        return selector(for: actor, target: target).passing(roots: roots).compactMap { picked in
+            guard let event = picked.record.animationEvent else { return nil }
+            let chosen = store.inheritingBehaviorFile(picked)
+            let key = IdlePlanKey(chosen, from: positions[actor], variant: planVariant(for: actor))
+            return (event, plans?.plan(for: key).plan?.rootMotion.map(IdleClipTravel.init))
+        }
     }
 
     /// Plays `idle` on `actor`. With a `target`, the idle tree tests it as the Target, and

@@ -97,6 +97,8 @@ nonisolated public struct CellScene: Sendable {
     /// CELL `XEZN`, else the worldspace's, spelled in `ownerPluginName`. Its "never
     /// resets" flag stops a cell reset.
     public var encounterZone: FormID?
+    /// CELL `MHDT`, which a flying dragon tests its landing path against.
+    public var maxHeights: CellMaxHeights?
     /// CELL `XCIM`, the interior's image space, spelled in `ownerPluginName`.
     public var imageSpace: FormID?
     /// Activators and doors a behaviour graph animates, posed through their buffers.

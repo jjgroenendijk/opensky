@@ -25,8 +25,8 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     var waterVelocityCount: UInt32?
     /// XWCU.
     var waterVelocities: [WaterVelocity] = []
-    /// MHDT: a float offset, then 32x32 uint8 heights. Kept raw.
-    var maxHeightData: Data?
+    /// MHDT, the highest point of each square of the cell.
+    public var maxHeights: CellMaxHeights?
     /// TVDT occlusion data. xEdit leaves it unnamed.
     var occlusionData: Data?
     /// LNAM, leftover flags that now live in XCLC.
@@ -52,7 +52,7 @@ nonisolated public struct CellExtras: Equatable, Sendable {
                     unknown: reader.readFloat32()
                 ))
             }
-        case "MHDT": maxHeightData = field.data
+        case "MHDT": maxHeights = try CellMaxHeights(data: field.data)
         case "TVDT": occlusionData = field.data
         case "LNAM": legacyFlags = field.data
         default: return false

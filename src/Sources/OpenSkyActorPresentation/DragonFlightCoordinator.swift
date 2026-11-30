@@ -59,9 +59,13 @@ public protocol DragonFlightWorld: AnyObject {
     func dragonFlightCandidates() -> [DragonFlightCandidate]
     /// The perches in the loaded cells.
     func dragonPerches() -> [DragonPerch]
-    /// The landing clip the `ActionFlyStop` idle tree picks, testing the perch as the
-    /// Target. Nil when no tree is loaded. Its travel is zero while the clip still loads.
-    func landingClip(for actor: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip?
+    /// The clip of every `ActionFlyStop` idle whose conditions pass, depth first, testing
+    /// the perch as the Target. Empty when no tree is loaded. A travel is zero while its
+    /// clip still loads.
+    func landingClips(for actor: ReferenceKey, perch: ReferenceKey?) -> [DragonLandingClip]
+    /// The stored maximum height of the ground and objects under `point`; nil where none
+    /// is stored.
+    func flightMaxHeight(at point: SIMD2<Float>) -> Float?
     /// Takes the actor from its packages and mover. Nil when it cannot be held.
     func holdForFlight(_ actor: ReferenceKey) -> (feet: SIMD3<Float>, yaw: Float)?
     /// Moves the held actor and writes its graph's flight inputs.
@@ -176,8 +180,9 @@ public final class DragonFlightCoordinator {
         // before the fly stop. The idle tree reads the request of the stored state.
         if state.phase == .cruising || state.phase == .takingOff || state.phase == .hovering {
             state.landingClip = goal.isAirborne && goal.perchReference == nil ? nil
-                : world.landingClip(for: key, perch: goal.perchReference)
-                ?? state.landingClip
+                : landingClip(
+                    for: candidate, perch: goal.perchReference, state: state, world: world
+                ) ?? state.landingClip
         }
         var settings = settings
         settings.flightRadius = candidate.flightRadius
@@ -188,7 +193,7 @@ public final class DragonFlightCoordinator {
         // Stored first, so the landing tree's request conditions read this step.
         flights[key] = step.state
         for event in step.events {
-            if let name = graphEvent(for: event, state: step.state, of: key, world: world) {
+            if let name = graphEvent(for: event, state: step.state, of: candidate, world: world) {
                 world.raiseFlightEvent(name, on: key)
             }
         }
@@ -206,15 +211,30 @@ public final class DragonFlightCoordinator {
 
     /// The approach event comes from the landing idle tree; the rest are fixed.
     private func graphEvent(
-        for event: DragonFlightEvent, state: DragonFlightState, of actor: ReferenceKey,
+        for event: DragonFlightEvent, state: DragonFlightState, of candidate: DragonFlightCandidate,
         world: any DragonFlightWorld
     ) -> String? {
         guard event == .beginApproach else { return DragonFlightGraphNames.event(for: event) }
         // A hasty or crash request is set in this step, so the tree is asked again.
-        let name = world.landingClip(for: actor, perch: state.perch?.reference)?.event
-            ?? DragonFlightGraphNames.landingEvent(for: state.landingRequest)
-        landingEvents[actor] = name
+        let name = landingClip(
+            for: candidate, perch: state.perch?.reference, state: state, world: world
+        )?.event ?? DragonFlightGraphNames.landingEvent(for: state.landingRequest)
+        landingEvents[candidate.key] = name
         return name
+    }
+
+    /// The first landing clip whose way is clear, or else the last. Before the landing
+    /// point is known, the first candidate stands in.
+    private func landingClip(
+        for candidate: DragonFlightCandidate, perch: ReferenceKey?, state: DragonFlightState,
+        world: any DragonFlightWorld
+    ) -> DragonLandingClip? {
+        let clips = world.landingClips(for: candidate.key, perch: perch)
+        guard let point = state.landingPoint, let yaw = state.landingYaw else { return clips.first }
+        let clearance = DragonLandingClearance(radius: candidate.flightRadius) { [weak world] in
+            world?.flightMaxHeight(at: $0)
+        }
+        return clearance.landing(clips, at: point, yaw: yaw)
     }
 
     /// Death, Dragonrend, the forced order, the fight, then the package. Without any the

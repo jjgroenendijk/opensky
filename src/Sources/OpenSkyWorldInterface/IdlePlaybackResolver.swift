@@ -122,6 +122,21 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
     }
 }
 
+/// Where a clip, or a blend of clips, moves the actor's root by the time it ends.
+nonisolated public struct IdleClipTravel: Equatable, Sendable {
+    public let travel: SIMD3<Float>
+    public let seconds: Float
+
+    public init(travel: SIMD3<Float>, seconds: Float) {
+        self.travel = travel
+        self.seconds = seconds
+    }
+
+    public init(_ motion: AnimationRootMotion) {
+        self.init(travel: motion.offset(at: motion.duration), seconds: motion.duration)
+    }
+}
+
 /// One clip that a plan plays after its first.
 nonisolated public struct IdlePlanSegment: Equatable, Sendable {
     public let clipPath: String

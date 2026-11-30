@@ -32,8 +32,21 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
     /// How the landing clip moves the root: z up.
     var clipTravel = SIMD3<Float>.zero
 
-    func landingClip(for _: ReferenceKey, perch: ReferenceKey?) -> DragonLandingClip? {
-        treeEvents[perch].map { DragonLandingClip(event: $0, travel: clipTravel, seconds: 2) }
+    /// Every passing landing idle for a perch, when one clip is not enough.
+    var treeClips: [ReferenceKey?: [DragonLandingClip]] = [:]
+
+    func landingClips(for _: ReferenceKey, perch: ReferenceKey?) -> [DragonLandingClip] {
+        treeClips[perch]
+            ?? treeEvents[perch]
+            .map { [DragonLandingClip(event: $0, travel: clipTravel, seconds: 2)] }
+            ?? []
+    }
+
+    /// The stored maximum height everywhere, or nil for none.
+    var maxHeight: Float?
+
+    func flightMaxHeight(at _: SIMD2<Float>) -> Float? {
+        maxHeight
     }
 
     var reachedPackageTargets: [ReferenceKey] = []
@@ -276,5 +289,45 @@ struct DragonFlightCoordinatorTests {
         }
         tick(flight, seconds: 1)
         #expect(world.held.isEmpty)
+    }
+}
+
+/// Which landing clips clear the stored maximum heights.
+extension DragonFlightCoordinatorTests {
+    /// The tower default, the tower vertical, then the hasty vertical landing.
+    private static let towerClips = [
+        DragonLandingClip(event: "FlyStopPerchTower", travel: SIMD3(0, 2048, -2048), seconds: 1.3),
+        DragonLandingClip(
+            event: "FlyStopPerchTowerVertical",
+            travel: SIMD3(0, 0, -2048),
+            seconds: 1.3
+        ),
+        DragonLandingClip(event: "FlyStopHastyVertical", travel: SIMD3(0, 0, -2048), seconds: 1.3)
+    ]
+
+    private func perchLanding(maxHeight: Float?) -> DragonFlightCoordinator {
+        let (flight, world) = setUp {
+            $0.fight = .air
+            $0.target = SIMD3(0, 0, 0)
+        }
+        world.perches = [Self.tower]
+        world.treeClips = [Self.tower.reference: Self.towerClips]
+        world.maxHeight = maxHeight
+        tick(flight, seconds: 8)
+        world.candidates[0].fight = .perch
+        tick(flight, seconds: 60)
+        #expect(flight.phase(of: Self.dragon) == .perched)
+        return flight
+    }
+
+    @Test func aClearWayKeepsTheFirstLandingClip() {
+        let flight = perchLanding(maxHeight: nil)
+        #expect(flight.landingEvents[Self.dragon] == "FlyStopPerchTower")
+    }
+
+    /// A roof above the perch blocks every tested clip, so the last comes down untested.
+    @Test func aBlockedWayFallsToTheLastLandingClip() {
+        let flight = perchLanding(maxHeight: Self.tower.feet.z + 600)
+        #expect(flight.landingEvents[Self.dragon] == "FlyStopHastyVertical")
     }
 }

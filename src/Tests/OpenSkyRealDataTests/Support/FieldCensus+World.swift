@@ -38,7 +38,7 @@ extension FieldCensus {
             ("waterNoiseTexture", { $0.waterNoiseTexture }),
             ("waterEnvironmentMap", { $0.waterEnvironmentMap }),
             ("waterVelocityCount", { $0.waterVelocityCount }),
-            ("maxHeightData", { $0.maxHeightData }), ("legacyFlags", { $0.legacyFlags })
+            ("maxHeights", { $0.maxHeights }), ("legacyFlags", { $0.legacyFlags })
         ])
         count("CELL water velocity", extras.waterVelocities, [("unknown", { $0.unknown })])
         tally("CELL", cell.skipped)

@@ -102,6 +102,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.forbidsWaiting = found.cell.isNoWait
             || geometry.world?.worldspace?.isNoWait == true
         scene.encounterZone = encounterZone(of: found, in: geometry)
+        scene.maxHeights = found.cell.extras.maxHeights
     }
 
     /// A cell without its own `XEZN` takes the worldspace's encounter zone.

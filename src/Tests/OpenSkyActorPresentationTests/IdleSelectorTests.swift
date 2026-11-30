@@ -107,6 +107,21 @@ struct IdleSelectorTests {
         #expect(selection.trace.map(\.verdict) == [.noAnimation, .rejected("GetIsID"), .chosen])
     }
 
+    /// A flight path builder takes every passing idle with an event, parent before
+    /// children, and skips the subtree of a failing node.
+    @Test func passingListsEveryPassingIdleDepthFirst() throws {
+        let perch = try Self.idle(10, "Perch")
+        let tower = try Self.idle(11, "Tower", event: "FlyStopPerchTower")
+        let vertical = try Self.idle(12, "Vertical", event: "FlyStopPerchTowerVertical")
+        let rock = try Self.idle(13, "Rock", event: "FlyStopPerchRock")
+        let hasty = try Self.idle(20, "Hasty", event: "FlyStopHasty")
+        let crash = try Self.idle(30, "Crash", event: "FlyStopCrash")
+        let passing = Self.selector(
+            failing: ["Rock", "Crash"], children: [10: [tower, vertical, rock], 30: [hasty]]
+        ).passing(roots: [perch, hasty, crash])
+        #expect(passing.map(\.record.editorID) == ["Tower", "Vertical", "Hasty"])
+    }
+
     @Test func aFailedParentLeavesItsChildrenUnreached() throws {
         let group = try Self.idle(10, "Chores", event: "IdleChores")
         let sweep = try Self.idle(11, "Sweep", event: "IdleSweep")

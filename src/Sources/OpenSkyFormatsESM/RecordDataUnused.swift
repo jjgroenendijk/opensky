@@ -151,7 +151,6 @@ nonisolated public enum RecordDataUnused: Sendable {
             "Impact.editorID",
             "LeveledList.bounds",
             "LightingTemplate.editorID",
-            "CellExtras.maxHeightData",
             "Location.editorColor",
             "MaterialObject.editorID",
             "Outfit.editorID",

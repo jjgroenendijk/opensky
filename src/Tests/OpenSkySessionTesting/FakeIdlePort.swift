@@ -13,8 +13,8 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var fireIdleResult: IdleReport?
     public var actionEventCalls: [ActionEventCall] = []
     public var actionEventResult: String?
-    public var actionClipCalls: [ActionClipCall] = []
-    public var actionClipResult: (event: String, motion: AnimationRootMotion?)?
+    public var actionClipsCalls: [ActionClipsCall] = []
+    public var actionClipsResult: [(event: String, travel: IdleClipTravel?)] = []
     public var addDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
     public var allowPreviousMarkerCalls: [ReferenceKey] = []
     public var enterFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse)] = []
@@ -91,7 +91,7 @@ extension FakeIdlePort {
         }
     }
 
-    nonisolated public struct ActionClipCall: CustomStringConvertible {
+    nonisolated public struct ActionClipsCall: CustomStringConvertible {
         public let action: String
         public let actor: ReferenceKey
         public let target: ReferenceKey?
@@ -148,11 +148,11 @@ nonisolated extension FakeIdlePort {
         return actionEventResult
     }
 
-    public func actionClip(
+    public func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?
-    ) -> (event: String, motion: AnimationRootMotion?)? {
-        actionClipCalls.append(ActionClipCall(action: action, actor: actor, target: target))
-        return actionClipResult
+    ) -> [(event: String, travel: IdleClipTravel?)] {
+        actionClipsCalls.append(ActionClipsCall(action: action, actor: actor, target: target))
+        return actionClipsResult
     }
 
     public func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {

@@ -37,7 +37,11 @@ struct ActorMountPlayerTests {
         #expect(flight.holdForFlight(Self.actor) == nil)
         #expect(flight.flightGroundHeight(at: .zero) == nil)
         #expect(!flight.isFlying(Self.actor))
-        #expect(flight.landingClip(for: Self.actor, perch: nil) == nil)
+        #expect(flight.landingClips(for: Self.actor, perch: nil).isEmpty)
+        host.fakeStreamer.composition.maxHeightResult = 9728
+        #expect(flight.flightMaxHeight(at: .zero) == 9728)
+        host.fakeStreamer.isInterior = true
+        #expect(flight.flightMaxHeight(at: .zero) == nil)
     }
 
     @Test func onlyAnAllowedFlierFliesPackages() {
