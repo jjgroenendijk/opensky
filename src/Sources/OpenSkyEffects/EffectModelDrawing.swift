@@ -100,7 +100,7 @@ final class EffectModelDrawing {
                     live[id]?.playbacks.forEach { $0.play(sequence: sequence) }
                 }
             }
-            if var existing = particles[id] {
+            if var existing = particles[id], existing.settled {
                 if let nodes = posed[id]?.nodeDeltas {
                     // A posed model's nodes move each frame, so its emitters follow them.
                     for playback in existing.playbacks {
@@ -114,12 +114,16 @@ final class EffectModelDrawing {
                 live[id] = existing
                 continue
             }
+            let known = meshes.knowsParticles(path: model.path)
             let playbacks = attempt {
                 try meshes.particlePlaybacks(
                     path: model.path, placementTransform: model.transform, formID: UInt32(id)
                 )
             } ?? []
-            live[id] = EffectParticles(playbacks: playbacks, placement: model.transform)
+            live[id] = EffectParticles(
+                playbacks: playbacks, placement: model.transform,
+                settled: known || !playbacks.isEmpty
+            )
             changed = changed || !playbacks.isEmpty
         }
         changed = changed || particles.keys.contains { id in

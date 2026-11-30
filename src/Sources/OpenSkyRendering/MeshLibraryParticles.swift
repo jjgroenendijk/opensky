@@ -9,6 +9,13 @@ import OpenSkyRenderResources
 public import simd
 
 nonisolated extension MeshLibrary {
+    /// Whether the particle systems of the model at `path` are known yet. They are once
+    /// any load of the model has decoded it, so an empty `particlePlaybacks` is then final.
+    nonisolated public func knowsParticles(path: String) -> Bool {
+        guard let pathKey = attempt({ try meshKey(for: path) }) else { return false }
+        return particleDefinitions[cacheKey(path: pathKey, terrainLODClipMask: nil)] != nil
+    }
+
     nonisolated public func particlePlaybacks(
         path: String,
         surface: ModelSurfaceOverride? = nil,
