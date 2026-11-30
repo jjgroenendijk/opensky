@@ -75,6 +75,16 @@ final class EffectModelDrawing {
         }
     }
 
+    /// Where effect `id` stands, and the live particles of each of its particle systems.
+    func particles(ofEffect id: Int) -> (origin: SIMD3<Float>, live: [(String, Int)])? {
+        guard let effect = particles[id] else { return nil }
+        let origin = effect.placement.columns.3
+        return (
+            SIMD3(origin.x, origin.y, origin.z),
+            effect.playbacks.map { ($0.name, $0.liveCount) }
+        )
+    }
+
     /// Starts the particle systems of new effects, moves the emitters of moving ones, and
     /// drops those of effects that ended.
     func syncParticles(

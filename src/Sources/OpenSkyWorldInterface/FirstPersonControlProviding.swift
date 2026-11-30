@@ -12,9 +12,8 @@ nonisolated public struct FirstPersonSnapshot: Equatable, Sendable {
     public let rigAttached: Bool
     /// Why there are no arms, when there are none.
     public let failureReason: String?
-    /// Arm meshes the assembly produced, and pieces dropped for declaring no
-    /// first-person model.
-    public let armModelCount: Int
+    /// The model path of each arm mesh the assembly produced, and the pieces it left out.
+    public let armModelPaths: [String]
     public let droppedPieceCount: Int
     /// Graph updates the first-person instance has run, and the variable and
     /// event names it declares no home for.
@@ -28,7 +27,7 @@ nonisolated public struct FirstPersonSnapshot: Equatable, Sendable {
         graphAttached: false,
         rigAttached: false,
         failureReason: nil,
-        armModelCount: 0,
+        armModelPaths: [],
         droppedPieceCount: 0,
         graphUpdates: 0,
         missingVariables: [],
@@ -41,7 +40,7 @@ nonisolated public struct FirstPersonSnapshot: Equatable, Sendable {
         graphAttached: Bool,
         rigAttached: Bool,
         failureReason: String?,
-        armModelCount: Int,
+        armModelPaths: [String],
         droppedPieceCount: Int,
         graphUpdates: Int,
         missingVariables: [String],
@@ -52,7 +51,7 @@ nonisolated public struct FirstPersonSnapshot: Equatable, Sendable {
         self.graphAttached = graphAttached
         self.rigAttached = rigAttached
         self.failureReason = failureReason
-        self.armModelCount = armModelCount
+        self.armModelPaths = armModelPaths
         self.droppedPieceCount = droppedPieceCount
         self.graphUpdates = graphUpdates
         self.missingVariables = missingVariables

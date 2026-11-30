@@ -51,6 +51,8 @@ public protocol EffectsPort: AnyObject {
         imageSpace: inout ImageSpaceState
     ) -> HeartbeatChange?
     var visualEffects: VisualEffectRuntime { get }
+    /// Where effect `id` stands, and the live particles of each of its particle systems.
+    func particles(ofEffect id: Int) -> (origin: SIMD3<Float>, live: [(String, Int)])?
     @discardableResult func detach(_ key: ReferenceKey, from anchor: EffectAnchor) -> Int
     @discardableResult func showCastingArt(
         _ art: FormID,

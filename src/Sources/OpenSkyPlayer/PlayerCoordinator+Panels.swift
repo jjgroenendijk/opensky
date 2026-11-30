@@ -70,7 +70,7 @@ extension PlayerCoordinator {
             graphAttached: status.firstPersonGraphAvailable,
             rigAttached: rig != nil,
             failureReason: firstPersonFailureReason,
-            armModelCount: rig?.assembly.models.count ?? 0,
+            armModelPaths: rig?.assembly.models.map(\.path) ?? [],
             droppedPieceCount: PlayerCore.droppedPieceCount(of: rig),
             graphUpdates: status.firstPersonGraphUpdates,
             missingVariables: status.firstPersonMissingVariables,
