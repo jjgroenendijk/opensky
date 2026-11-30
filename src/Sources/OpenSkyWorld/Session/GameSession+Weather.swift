@@ -9,6 +9,7 @@ import OpenSkyRendering
 import OpenSkyWeather
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 
 /// Where the session finds effect records (`IMGS`, `SPGD`), and the cell link an
 /// interior names.
@@ -67,6 +68,7 @@ extension GameSession.WeatherSteps {
         guard session.sky.weatherEnabled, let weather = session.weather else {
             session.sky.currentResolvedWeather = nil
             session.sky.celestialSky = nil
+            session.sky.moonTracks.swapsAtOnce = true
             session.renderer.regionEmittance = [:]
             return
         }
@@ -80,12 +82,7 @@ extension GameSession.WeatherSteps {
         )
         session.sky.currentResolvedWeather = weather.resolvedWeather?
             .applyingStormSkyDarkening()
-        session.sky.celestialSky = session.sky.currentResolvedWeather == nil ? nil : weather
-            .celestialSky(
-                hour: session.timeOfDay,
-                daysPassed: session.gameTime.clock.daysPassed,
-                settings: session.sky.skySettings
-            )
+        session.sky.celestialSky = celestialSky(of: weather)
         if let links = session.sky.imageSpaceLinks {
             session.sky
                 .precipitationTuning = PrecipitationTuning(record: weather
@@ -95,6 +92,25 @@ extension GameSession.WeatherSteps {
                     ))
         }
         applyScriptParticles(deltaTime: deltaTime)
+    }
+
+    /// Steps the moons, then places the sky; nil without a resolved weather. The moons
+    /// stand still under a roof, and show a new phase at once on the way out
+    /// (docs/engine/celestial-sky.md#moons).
+    private func celestialSky(of weather: WeatherSystem) -> CelestialSky? {
+        guard let resolved = session.sky.currentResolvedWeather else {
+            session.sky.moonTracks.swapsAtOnce = true
+            return nil
+        }
+        let time = (hour: session.timeOfDay, daysPassed: session.gameTime.clock.daysPassed)
+        session.sky.moonTracks.advance(
+            to: time, climate: weather.climate, settings: session.sky.skySettings,
+            starsHidden: simd_reduce_max(resolved.stars) <= 0.001
+        )
+        return weather.celestialSky(
+            hour: time.hour, daysPassed: time.daysPassed, settings: session.sky.skySettings,
+            moonTracks: session.sky.moonTracks
+        )
     }
 
     public func updateWeatherFromWallClock() {
@@ -121,6 +137,7 @@ extension GameSession.WeatherSteps {
     public func clearScriptScreenEffects() {
         session.imageSpace.screenFade = ScreenFade()
         session.sky.scriptParticles = ScriptParticleGeometry()
+        session.sky.moonTracks.swapsAtOnce = true
     }
 
     /// Ages the running modifiers and resolves the baseline from the interior cell or

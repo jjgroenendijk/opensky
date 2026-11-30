@@ -39,6 +39,8 @@ nonisolated public enum Moon: String, CaseIterable, Sendable {
 nonisolated public struct MoonState: Equatable, Sendable {
     public let moon: Moon
     public let phase: MoonPhase
+    /// Degrees along the moon's path from where it rises.
+    public let pathDegrees: Float
     /// Unit vector from the viewer toward the moon.
     public let direction: SIMD3<Float>
     /// Half the moon's width over its distance: the tangent of its angular radius.
@@ -91,12 +93,18 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
         at time: (hour: Float, daysPassed: Float),
         climate: Climate?,
         weathers: [(weather: Weather, weight: Float)],
-        settings: SkySettings
+        settings: SkySettings,
+        moonTracks: MoonTracks? = nil
     ) -> CelestialSky {
         let daysPassed = time.daysPassed
         let hour = wrapHour(time.hour)
         let path = SunPath(hour: hour, timing: climate?.timing, settings: settings)
         let sun = simd_normalize(path.disc)
+        // Without running tracks the moons stand as on the first update of a new sky.
+        var fresh = MoonTracks()
+        if moonTracks == nil {
+            fresh.advance(to: time, climate: climate, settings: settings, starsHidden: false)
+        }
         let glare = weathers.reduce(Float(0)) { $0 + ($1.weather.data?.sunGlare ?? 0) * $1.weight }
         let rotation = settings.starsRotateDays > 0 ? daysPassed / settings.starsRotateDays : 0
         let axisLength = simd_length(settings.starsRotateAxis)
@@ -109,7 +117,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
             starsAxis: axisLength > 1e-6 ? settings.starsRotateAxis / axisLength : SIMD3(0, 0, 1),
             // Negative turn: a star on the east horizon climbs, as the sun does.
             starsAngle: -2 * .pi * (rotation - rotation.rounded(.down)),
-            moons: moons(climate: climate, days: daysPassed, settings),
+            moons: moons(climate: climate, tracks: moonTracks ?? fresh, settings),
             auroras: auroras(
                 weathers, hour: hour, sunBearing: atan2(sun.y, sun.x), settings: settings
             ),
@@ -132,42 +140,25 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     }
 
     private static func moons(
-        climate: Climate?, days: Float, _ settings: SkySettings
+        climate: Climate?, tracks: MoonTracks, _ settings: SkySettings
     ) -> [MoonState] {
-        guard let timing = climate?.timing else { return [] }
-        let present: [(Moon, MoonSettings)] = [
-            timing.masser ? (.masser, settings.masser) : nil,
-            timing.secunda ? (.secunda, settings.secunda) : nil
-        ].compactMap(\.self)
         let distance = max(abs(settings.sunXExtreme), 1)
-        return present.map { moon, tuning in
-            let angle = moonPathAngle(daysPassed: days, tuning: tuning)
-            let phaseDays = moonPhaseDays(daysPassed: days, pathAngle: angle, tuning: tuning)
+        let tunings: [(Moon, MoonSettings)] = [
+            (.masser, settings.masser),
+            (.secunda, settings.secunda)
+        ]
+        return tunings.compactMap { moon, tuning in
+            guard let track = tracks.track(moon) else { return nil }
+            let angle = track.pathDegrees * .pi / 180
             return MoonState(
                 moon: moon,
-                phase: MoonPhase.at(daysPassed: phaseDays, phaseLengthDays: timing.phaseLengthDays),
+                phase: track.phase,
+                pathDegrees: track.pathDegrees,
                 direction: moonDirection(pathAngle: angle, tuning: tuning),
                 halfSize: tuning.size * 0.5 / distance,
                 alpha: moonFade(pathAngle: angle, tuning: tuning)
             )
         }
-    }
-
-    /// Radians along the moon's path from where it rises: `speed` times 60 degrees per game
-    /// hour, at the top at midnight of day 0 (observed, docs/engine/celestial-sky.md#moons).
-    static func moonPathAngle(daysPassed: Float, tuning: MoonSettings) -> Float {
-        let degrees = Double(tuning.speed) * 1440 * Double(daysPassed) + 90
-        return Float(degrees.truncatingRemainder(dividingBy: 360) * .pi / 180)
-    }
-
-    /// A moon changes phase only while it is hidden, so one in its visible arc keeps the
-    /// phase of the moment it rose past its fade end.
-    static func moonPhaseDays(daysPassed: Float, pathAngle: Float, tuning: MoonSettings) -> Float {
-        let degrees = pathAngle * 180 / .pi
-        guard tuning.speed > 0, degrees > tuning.fadeEnd, degrees < 180 - tuning.fadeEnd else {
-            return daysPassed
-        }
-        return daysPassed - (degrees - tuning.fadeEnd) / (tuning.speed * 1440)
     }
 
     /// A circle tilted east by `zOffset` degrees: it rises north of east, is highest in
