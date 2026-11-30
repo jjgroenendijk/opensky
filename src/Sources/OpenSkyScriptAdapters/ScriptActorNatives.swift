@@ -27,6 +27,22 @@ import OpenSkyWorldState
 import simd
 
 extension ScriptActorBindingsAdapter {
+    /// A boss is enabled when its own state and its enable parents say so; one no cell
+    /// holds reads its saved enable state.
+    private func bossEnabled(bridge: PapyrusWorldStateBridge) -> (ReferenceKey) -> Bool {
+        { [weak game = self.game, weak bridge] boss in
+            guard let streamer = game?.streamer, let world = bridge?.worldState else {
+                return true
+            }
+            let enable = EnableParentResolver(
+                delta: { world.delta(for: $0) },
+                parent: { streamer.referenceEntry(formID: $0) }
+            )
+            return streamer.referenceEntry(key: boss).map { enable.isEnabled($0) }
+                ?? (world.component(ReferenceEnableState.self, for: boss)?.isEnabled != false)
+        }
+    }
+
     /// Fills these natives as the bridge is built.
     public func fillActorNatives(bridge: PapyrusWorldStateBridge) {
         bridge.natives.actor
@@ -39,6 +55,7 @@ extension ScriptActorBindingsAdapter {
             guard let loop = game?.combat.loop else { return nil }
             return loop.drawState(of: key)
         }
+        bridge.natives.actor.isBossEnabled = bossEnabled(bridge: bridge)
         bridge.natives.session.conditionData = { [weak game = self.game] in
             game?.runtimeStateWorld.conditionData() ?? .empty
         }

@@ -273,6 +273,8 @@ extension MessageCoordinator: PapyrusPresenting {
             return true
         case let .line(text):
             return postNotification(text)
+        case .none:
+            return true
         }
     }
 

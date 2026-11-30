@@ -39,14 +39,16 @@ nonisolated public enum WorldNoticeText: String, GameSettingTextKey {
 nonisolated public enum WorldNoticeShape: Equatable, Sendable {
     case big(HUDBigNotice)
     case line(String)
+    /// Nothing shows; the notice only plays its music.
+    case none
 
     /// Which line goes over which is OpenSky's reading.
     public init(_ notice: WorldNotice, texts: GameSettingTexts<WorldNoticeText>) {
         switch notice {
         case let .locationDiscovered(name):
             self = .big(HUDBigNotice(title: name, status: texts[.discovered]))
-        case let .locationCleared(name):
-            self = .big(HUDBigNotice(title: name, status: texts[.cleared]))
+        case .locationCleared:
+            self = .none
         case let .spellLearned(name):
             self = .big(HUDBigNotice(title: name, status: texts[.spellLearned]))
         case let .wordLearned(word):

@@ -161,6 +161,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         }
         _ = bridge.worldState.reset(ActorDeathState.componentKind, for: key)
         _ = values.restoreAll(on: holder)
+        bridge.recordReads.checkLocation(afterRevivalOf: key)
         return true
     }
 
