@@ -3,6 +3,7 @@
 import Foundation
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -84,6 +85,24 @@ struct EffectsBlastsTests {
         #expect(adapter.effectCamera == nil)
         #expect(adapter.membraneTarget(of: .player) == .player)
         #expect(adapter.membraneTarget(of: Self.actor) == .actor(0x20))
+    }
+
+    @Test func inFirstPersonThePlayersNodesAreTheArms() throws {
+        let renderer = try #require(FakeRendererPort())
+        renderer.areFirstPersonArmsVisible = true
+        host.renderer = renderer
+        let session = FakeGameSessionPort()
+        let arms = FakePlayerFirstPersonRigPort()
+        var node = matrix_identity_float4x4
+        node.columns.3 = SIMD4(0, 0, 1, 1)
+        arms.animation.animatedBonesByName = ["NPC R MagicNode [RMag]": node]
+        var placement = matrix_identity_float4x4
+        placement.columns.3 = SIMD4(10, 0, 0, 1)
+        arms.transform = placement
+        session.rigs.playerFirstPersonRig = arms
+        host.gameSession = session
+        let bones = adapter.effectBones(of: .player)
+        #expect(bones["NPC R MagicNode [RMag]"]?.columns.3 == SIMD4(10, 0, 1, 1))
     }
 
     @Test func healthCuesResetTheEffects() {

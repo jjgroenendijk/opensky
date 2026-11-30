@@ -335,10 +335,8 @@ flowchart TD
 
 In OpenSky the player's hands follow these rules. An NPC's hand shows its art while it casts,
 because NPC hands are only readied for a cast. The art and the light sit on the magic node of
-the actor's posed skeleton. An actor with no posed skeleton gets the light in front of its eye.
-
-- [WARNING] In first person, the art sits on the third-person skeleton's magic node, not on the
-  first-person arms, so it can show away from the visible hands.
+the actor's posed skeleton: for the player in first person, the arms' skeleton. An actor with
+no posed skeleton gets the light in front of its eye.
 
 ## Saving
 

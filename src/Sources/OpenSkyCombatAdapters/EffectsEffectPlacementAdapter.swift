@@ -75,6 +75,15 @@ extension EffectsEffectPlacementAdapter {
     /// node lookup places it.
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {
         if actor == .player {
+            // In first person the hand art hangs on the arms' magic nodes, which share the
+            // body's names (docs/engine/spellcasting.md#hand-art-and-casting-light).
+            if
+                game.renderer?.areFirstPersonArmsVisible == true,
+                let arms = game.gameSession?.playerFirstPersonRig,
+                let bones = arms.animation.animatedBonesByName
+            {
+                return bones.mapValues { arms.transform * $0 }
+            }
             // The player's body is not a placed actor: its own rig holds the pose.
             guard
                 let session = game.gameSession, let body = session.playerBody,
