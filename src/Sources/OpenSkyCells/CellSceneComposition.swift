@@ -269,13 +269,15 @@ nonisolated public struct CellSceneComposition {
         return cells[coordinate]?.terrainHeightField?.sample(at: position)
     }
 
-    /// The stored maximum height under `position` from its resident cell's grid; nil where
-    /// that cell has none (docs/engine/dragon-landing.md#clearance-test).
+    /// The stored maximum height under `position`: its resident cell's grid, or else the
+    /// worldspace's coarse grid (docs/engine/dragon-landing.md#clearance-test).
     public func maxHeight(at position: SIMD2<Float>) -> Float? {
         let coordinate = CellGridManager.cellCoordinate(
             for: SIMD3<Float>(position.x, position.y, 0)
         )
-        guard let heights = cells[coordinate]?.maxHeights else { return nil }
+        guard let heights = cells[coordinate]?.maxHeights else {
+            return cells.values.lazy.compactMap(\.worldMaxHeights).first?.height(at: position)
+        }
         // The game drops the fraction of the coordinate before it finds the square.
         let local = position.rounded(.towardZero)
             - SIMD2(Float(coordinate.x), Float(coordinate.y)) * CellCoordinate.cellSize

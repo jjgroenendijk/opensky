@@ -43,4 +43,20 @@ struct CellSceneCompositionMaxHeightTests {
         _ = composition.setCell(Self.scene(nil), at: CellCoordinate(x: 0, y: 0))
         #expect(composition.maxHeight(at: SIMD2(10, 10)) == nil)
     }
+
+    /// Cell (0, 0) only, all four quarters at byte 80 (height 4096).
+    private static func world() throws -> WorldMaxHeights {
+        try WorldMaxHeights(data: ESMFixture.u8(0, 0, 0, 0, 0, 0, 0, 0, 80, 80, 80, 80))
+    }
+
+    /// A held cell without its own grid, or a point outside the held cells, reads the
+    /// worldspace's coarse grid.
+    @Test func otherPointsReadTheWorldspaceGrid() throws {
+        var composition = CellSceneComposition()
+        var scene = Self.scene(nil)
+        scene.worldMaxHeights = try Self.world()
+        _ = composition.setCell(scene, at: CellCoordinate(x: 0, y: 0))
+        #expect(composition.maxHeight(at: SIMD2(10, 10)) == 4096)
+        #expect(composition.maxHeight(at: SIMD2(5000, 10)) == nil)
+    }
 }

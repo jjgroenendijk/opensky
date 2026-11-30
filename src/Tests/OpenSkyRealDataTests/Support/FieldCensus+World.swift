@@ -116,7 +116,7 @@ extension FieldCensus {
 
     static var worldspaceDetails: [Probe<WorldspaceDetails>] {
         [
-            ("maxHeightData", { $0.maxHeightData }), ("fixedCenter", { $0.fixedCenter }),
+            ("maxHeights", { $0.maxHeights }), ("fixedCenter", { $0.fixedCenter }),
             ("interiorLighting", { $0.interiorLighting }), ("location", { $0.location }),
             ("lodWater", { $0.lodWater }), ("lodWaterHeight", { $0.lodWaterHeight }),
             ("mapImage", { $0.mapImage }), ("cloudModel", { $0.cloudModel }),

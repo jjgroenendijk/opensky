@@ -67,8 +67,8 @@ nonisolated public struct WorldspaceLargeReferenceCell: Equatable, Sendable {
 
 nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     public var largeReferences: [WorldspaceLargeReferenceCell] = []
-    /// MHDT: min and max cell, then four uint8 heights per cell. Kept raw.
-    var maxHeightData: Data?
+    /// MHDT, the coarse highest point of each quarter cell.
+    public var maxHeights: WorldMaxHeights?
     /// WCTR.
     var fixedCenter: SIMD2<Int16>?
     /// LTMP, an LGTM.
@@ -108,7 +108,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
         }
         var details = Self()
         details.largeReferences = fields.readAll("RNAM") { try WorldspaceLargeReferenceCell(&$0) }
-        details.maxHeightData = fields.bytes("MHDT")
+        details.maxHeights = try fields.bytes("MHDT").map(WorldMaxHeights.init(data:))
         details.fixedCenter = fields.read("WCTR") { try SIMD2($0.readInt16(), $0.readInt16()) }
         details.interiorLighting = fields.formID("LTMP")
         details.location = fields.formID("XLCN")
