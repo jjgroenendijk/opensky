@@ -95,7 +95,9 @@ nonisolated extension CellSceneBuilder.CellPlayerRigBuilder {
             if firstPerson {
                 visual = visual.firstPersonProjection(
                     skeletonPath: request.firstPersonSkeletonPath
-                        ?? PlayerBehaviorGraph.firstPersonRigPath
+                        ?? PlayerBehaviorGraph.firstPersonRigPath,
+                    raceSlots: visual.appearance.race.value
+                        .flatMap { resolvers.visual.races[$0.rawValue]?.bodyTemplate?.slots }
                 )
             }
             assembly = ActorAssembler(provider: owner.meshes).assemble(

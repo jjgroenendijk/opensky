@@ -54,9 +54,13 @@ nonisolated public struct ArmorAddon: Sendable {
     /// The first-person model for one gender, with the same cross-gender
     /// fallback the third-person selection uses: an armature that declares only
     /// MOD4 shows it on both genders rather than showing nothing.
+    /// The player's first-person model: male `MOD4`, else `MOD2`; female `MOD5`, else `MOD4`,
+    /// else `MOD3`, else `MOD2` (docs/engine/first-person.md#equipment).
     public func firstPersonModelPath(female: Bool) -> String? {
-        let preferred = female ? femaleFirstPersonModelPath : maleFirstPersonModelPath
-        return preferred ?? maleFirstPersonModelPath ?? femaleFirstPersonModelPath
+        female
+            ? femaleFirstPersonModelPath ?? maleFirstPersonModelPath ?? femaleModelPath
+            ?? maleModelPath
+            : maleFirstPersonModelPath ?? maleModelPath
     }
 
     public var maleModelPath: String? {

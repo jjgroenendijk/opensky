@@ -48,7 +48,7 @@ nonisolated enum PlayerCore {
         guard let rig else { return 0 }
         return rig.assembly.skips.count {
             guard case let .appearance(skip) = $0.subject else { return false }
-            return skip.reason == .noFirstPersonModel
+            return skip.reason == .noFirstPersonModel || skip.reason == .notInFirstPersonSlots
         }
     }
 }

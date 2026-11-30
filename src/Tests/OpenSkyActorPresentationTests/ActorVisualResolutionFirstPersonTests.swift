@@ -42,24 +42,23 @@ struct ArmorAddonFirstPersonModelTests {
         #expect(armature.femaleModelPath == "armor\\f.nif")
     }
 
-    /// The same cross-gender fallback the third-person selection uses: an
-    /// armature declaring only MOD4 shows it on both genders rather than
-    /// showing nothing on one of them.
-    @Test func fallsBackAcrossGenders() throws {
+    /// The game's order: male `MOD4`, else `MOD2`; female `MOD5`, else `MOD4`, else `MOD3`,
+    /// else `MOD2`.
+    @Test func fallsBackInTheGamesOrder() throws {
         let maleOnly = try addon(maleFirstPerson: "armor\\1stm.nif", femaleFirstPerson: nil)
         #expect(maleOnly.firstPersonModelPath(female: true) == "armor\\1stm.nif")
         let femaleOnly = try addon(maleFirstPerson: nil, femaleFirstPerson: "armor\\1stf.nif")
-        #expect(femaleOnly.firstPersonModelPath(female: false) == "armor\\1stf.nif")
+        #expect(femaleOnly.firstPersonModelPath(female: false) == "armor\\m.nif")
     }
 
-    /// An armature with neither answers nil, which is the projection's signal
-    /// that the piece is not visible from the eye.
-    @Test func absentFirstPersonModelsReadAsNil() throws {
+    /// An armature with neither first-person model takes its third-person one, so iron
+    /// gauntlets still show on the arms.
+    @Test func absentFirstPersonModelsFallBackToTheThirdPersonModel() throws {
         let bare = try addon(maleFirstPerson: nil, femaleFirstPerson: nil)
         #expect(bare.maleFirstPersonModelPath == nil)
         #expect(bare.femaleFirstPersonModelPath == nil)
-        #expect(bare.firstPersonModelPath(female: false) == nil)
-        #expect(bare.firstPersonModelPath(female: true) == nil)
+        #expect(bare.firstPersonModelPath(female: false) == "armor\\m.nif")
+        #expect(bare.firstPersonModelPath(female: true) == "armor\\f.nif")
     }
 }
 
@@ -69,14 +68,15 @@ struct ActorVisualResolutionFirstPersonTests {
     private func part(
         armature: UInt32,
         model: String,
-        firstPerson: String?
+        firstPerson: String?,
+        slots: BodySlots = [.body]
     ) -> ResolvedBodyPart {
         ResolvedBodyPart(
             origin: .outfit(FormID(0x100)),
             armature: FormID(armature),
             modelPath: model,
             firstPersonModelPath: firstPerson,
-            slots: [.body]
+            slots: slots
         )
     }
 
@@ -122,6 +122,22 @@ struct ActorVisualResolutionFirstPersonTests {
         #expect(projected.parts.map(\.modelPath) == ["armor\\1sttorso.nif"])
         #expect(projected.skips == [
             AppearanceSkip(subject: FormID(2), reason: .noFirstPersonModel)
+        ])
+    }
+
+    /// Only parts in the race's `BOD2` slots are placed: a helmet in slot 30 is not.
+    @Test func placesOnlyPartsInTheRacesSlots() {
+        let projected = visual(parts: [
+            part(armature: 1, model: "armor\\torso.nif", firstPerson: "armor\\1sttorso.nif"),
+            part(
+                armature: 2, model: "armor\\helmet.nif", firstPerson: nil,
+                slots: BodySlots(rawValue: 1 << 1)
+            )
+        ]).firstPersonProjection(skeletonPath: Self.rigPath, raceSlots: [.body])
+
+        #expect(projected.parts.map(\.modelPath) == ["armor\\1sttorso.nif"])
+        #expect(projected.skips == [
+            AppearanceSkip(subject: FormID(2), reason: .notInFirstPersonSlots)
         ])
     }
 
