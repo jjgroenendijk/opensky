@@ -9,12 +9,8 @@ import Testing
 struct WorldNoticeTextTests {
     private let texts = GameSettingTexts<WorldNoticeText>.vanilla
 
-    @Test func aLocationShowsItsNameOverTheStatus() {
-        #expect(WorldNoticeShape(
-            .locationCleared(name: "Bleak Falls Barrow"),
-            texts: texts
-        )
-            == .big(HUDBigNotice(title: "Bleak Falls Barrow", status: "Cleared")))
+    @Test func aClearedLocationShowsNoText() {
+        #expect(WorldNoticeShape(.locationCleared, texts: texts) == .none)
     }
 
     @Test func dragonSoulsCountInTheStatus() {

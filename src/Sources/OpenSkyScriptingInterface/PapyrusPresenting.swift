@@ -44,8 +44,8 @@ nonisolated public struct PapyrusHelpMessageRequest: Equatable, Sendable {
 /// A world change the HUD announces in its big centred notice or as a line.
 nonisolated public enum WorldNotice: Equatable, Sendable {
     case locationDiscovered(name: String)
-    /// A clearable location's bosses are done; the cleared music plays with it.
-    case locationCleared(name: String)
+    /// A clearable location turned cleared: the cleared music plays, and no text shows.
+    case locationCleared
     case spellLearned(name: String)
     case wordLearned(word: String)
     /// `souls` is the player's count after the absorb.

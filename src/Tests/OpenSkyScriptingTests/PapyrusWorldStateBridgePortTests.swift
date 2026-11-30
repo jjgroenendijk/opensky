@@ -67,7 +67,7 @@ struct PapyrusWorldStateBridgePortTests {
         bridge.publishFactionReactions()
         bridge.publishLeveledEdits()
         bridge.recordKill(victim: key, killer: .player)
-        bridge.markLocationCleared(key, isClearable: false)
+        bridge.checkLocation(afterDeathOf: key)
         bridge.recordHit(ScriptHitEvent(target: key, aggressor: .player), targetWasHostile: false)
         #expect(!bridge.isPlayerSunGazing)
         _ = bridge.playerControlLocks

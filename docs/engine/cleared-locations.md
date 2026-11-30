@@ -127,9 +127,7 @@ lines run through the bridge:
 
 ## Where OpenSky differs
 
-- OpenSky runs the check only when a boss of the location dies. The game also runs it for any
-  other death in the location, for a resurrect, and for a quest's location fill.
-- So OpenSky never turns a cleared location back to not cleared, and does not age a death.
-- When a clearable location turns cleared, OpenSky shows the location's name over the word
-  "Cleared" on the HUD. How the game shows this text is not known.
+- OpenSky runs the forced checks after a death and after a resurrect, as the game does. It does
+  not run the stamped check of a quest's location fill, so it does not age a death.
+- A resurrect counts; a reset of an actor does not run the check.
 - OpenSky's maps do not add the word "Cleared".

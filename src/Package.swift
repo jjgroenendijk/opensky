@@ -735,7 +735,7 @@ targets += feature(
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsPEX", "OpenSkyGameData",
         "OpenSkyInventoryInterface",
         "OpenSkyMagicInterface", "OpenSkyPerceptionInterface", "OpenSkyPhysics",
-        "OpenSkyFeaturesTesting", "OpenSkyQuestsInterface",
+        "OpenSkyEngineTesting", "OpenSkyFeaturesTesting", "OpenSkyQuestsInterface",
         "OpenSkyScriptingFixtures",
         "OpenSkyScriptingInterface", "OpenSkyWorldInterface", "OpenSkyWorldState"
     ]

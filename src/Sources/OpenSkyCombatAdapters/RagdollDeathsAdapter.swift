@@ -54,37 +54,9 @@ extension RagdollDeathsAdapter {
         if killer == .player {
             countKill(of: key)
         }
-        clearLocations(afterDeathOf: key)
+        game.scripts.bridge?.checkLocation(afterDeathOf: key)
         grantDeathItem(to: key)
         return game.scripts.runtime?.queueActorDeath(actor: key, killer: killer) ?? 0
-    }
-
-    /// A boss's death runs the boss check of its locations
-    /// (docs/engine/cleared-locations.md).
-    private func clearLocations(afterDeathOf victim: ReferenceKey) {
-        guard let store = game.combatRecords?.locationStore, let bridge = game.scripts.bridge
-        else { return }
-        let world = game.worldState
-        let streamer = game.streamer
-        let enable = EnableParentResolver(
-            delta: { world.delta(for: $0) },
-            parent: { streamer.referenceEntry(formID: $0) }
-        )
-        let state = { (boss: ReferenceKey) -> LocationBossState in
-            let enabled = streamer.referenceEntry(key: boss).map { enable.isEnabled($0) }
-                ?? (world.component(ReferenceEnableState.self, for: boss)?.isEnabled != false)
-            guard enabled else { return .disabled }
-            let dead = boss == victim
-                || world.component(ActorDeathState.self, for: boss)?.isDead == true
-            return dead ? .dead : .alive
-        }
-        for location in store.locations(withBoss: victim)
-            where store.clearedState(of: location, boss: state) == true
-        {
-            bridge.markLocationCleared(
-                ReferenceKey(resolved: location), isClearable: store.isClearable(location)
-            )
-        }
     }
 
     private func countKill(of victim: ReferenceKey) {
