@@ -85,7 +85,7 @@ public final class GPUCullScene {
     /// One fade state per instance, shared by every frame slot: the GPU runs frames in order.
     let fadeStates: any MTLBuffer
     /// The reference fade the next `encode` writes into each view's parameters.
-    var fade = CullFade(distances: .off, viewer: .zero, seconds: 0)
+    var fade = CullFade(distances: .off, viewer: .zero, seconds: 0, cameraFactor: 1)
     let instanceCount: Int
     let groups: [GPUCullGroup]
     /// The GPU group of each `scene.opaque` group, nil for a CPU group.
@@ -292,7 +292,7 @@ public final class GPUCullScene {
                 frustum.top, frustum.near, frustum.far
             ),
             fadeViewer: SIMD4(
-                fade.viewer, fade.distances.isOn ? 1 : 0
+                fade.viewer, fade.distances.isOn ? fade.cameraFactor : 0
             ),
             fadeScales: fade.distances.shaderScales,
             instanceCount: UInt32(instanceCount),

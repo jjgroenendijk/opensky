@@ -9,9 +9,10 @@ nonisolated public enum PrecipitationOcclusionView {
     public static let halfSize: Float = 2048
     /// The centre moves in steps of this many units, so roofs do not shimmer.
     public static let snap: Float = 32
-    /// The view's top above the camera and its bottom below it.
-    public static let reachAbove: Float = 6000
-    public static let reachBelow: Float = 4000
+    /// The view's top above the camera and its bottom below it. The game's view starts
+    /// two box sizes back along the fall and is four deep.
+    public static let reachAbove: Float = 2 * 4096
+    public static let reachBelow: Float = 2 * 4096
 
     /// The steepest slant the view takes: one unit across for each unit down.
     public static let maximumSlant: Float = 1

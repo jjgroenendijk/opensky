@@ -11,6 +11,8 @@ struct CullFade {
     let viewer: SIMD3<Float>
     /// Seconds the camera view advances each fade by.
     let seconds: Float
+    /// What each distance is multiplied by, from the field of view.
+    let cameraFactor: Float
 }
 
 typealias ReferenceFadeTimers = FadeTimers<ReferenceFadeState>
@@ -63,6 +65,23 @@ struct FadeTimers<State> {
         return gpuTick == tick ? 0 : seconds
     }
 
+    /// Steps the entry of `key` once a frame. `step` gets the last state and how many
+    /// frames ago it was stepped, 1 for the frame before.
+    mutating func state(
+        for key: Key,
+        stepWithAge step: ((last: State, framesSince: Int)?, Float) -> State?
+    ) -> State? {
+        let entry = states[key]
+        if let seen = entry, seen.tick == tick {
+            return seen.state
+        }
+        guard let next = step(entry.map { ($0.state, tick - $0.tick) }, seconds) else {
+            return nil
+        }
+        states[key] = (next, tick)
+        return next
+    }
+
     /// An entry unseen for more than `forgetAfter` frames steps as a new one.
     mutating func state(
         for key: Key,
@@ -101,21 +120,25 @@ extension Renderer {
         advanceViewTimers(seconds: deltaTime)
     }
 
+    /// The game scales every fade distance by the camera's field of view.
+    var referenceFadeCameraFactor: Float {
+        ReferenceFadeDistances.cameraFactor(fovYRadians: frameInput.fovYRadians)
+    }
+
     /// 0 whole, up to 1 dissolved; nil when `instance` has faded out.
     func distanceFade(of instance: DrawInstance) -> Float? {
         guard referenceFades.isOn, let bounds = instance.bounds else { return 0 }
         let fades = referenceFades
-        let viewer = frameInput.view.position
+        let faded = ReferenceFadeBounds(
+            lower: bounds.min, upper: bounds.max, viewer: frameInput.view.position,
+            cameraFactor: referenceFadeCameraFactor
+        )
         let center = (bounds.min + bounds.max) * 0.5
         let key = ReferenceFadeTimers.Key(
             formID: instance.referenceFormID, place: SIMD3<Int32>(center.rounded(.down))
         )
         let state = fadeTimers.references.state(for: key) { state, seconds in
-            fades.step(
-                instance.fadeCategory,
-                bounds: ReferenceFadeBounds(lower: bounds.min, upper: bounds.max, viewer: viewer),
-                state: state, seconds: seconds
-            )
+            fades.step(instance.fadeCategory, bounds: faded, state: state, seconds: seconds)
         }
         guard let state else { return 0 }
         return state.dissolve

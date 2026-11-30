@@ -328,7 +328,8 @@ extension Renderer {
         case let .drawn(visible):
             return visible
         case .cpu:
-            if meshLODDistances.isOn, group.mesh.lodIndexCounts.count == 3 {
+            let isTree = group.instances.first?.treeMotion != nil
+            if group.mesh.lodIndexCounts.count == 3, meshLODDistances.isOn(forTree: isTree) {
                 return writeVisibleLevels(of: group, state: &state)
             }
             let run = writeVisibleInstances(of: group, state: &state)
