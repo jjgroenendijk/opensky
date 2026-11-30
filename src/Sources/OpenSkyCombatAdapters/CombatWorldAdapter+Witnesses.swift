@@ -63,6 +63,10 @@ extension CombatWorldAdapter {
         impactEffects.impactMaterial(of: actor)
     }
 
+    public func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
+        impactEffects.raceDetails(of: actor)?.impactDataSet
+    }
+
     public func actorFlies(_ actor: ReferenceKey) -> Bool {
         impactEffects.actorFlies(actor)
     }

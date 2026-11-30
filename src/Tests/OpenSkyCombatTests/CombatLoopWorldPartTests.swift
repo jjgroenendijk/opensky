@@ -173,6 +173,7 @@ struct CombatLoopWorldPartTests {
         #expect(part.combatAttackDisease(of: Self.foe) == nil)
         #expect(part.combatDiseaseResist(of: Self.foe) == nil)
         #expect(!part.contractCombatDisease(Self.ally, on: Self.foe))
+        #expect(part.unarmedImpactDataSet(of: Self.foe) == nil)
     }
 
     @Test func aLoopBlowWithoutAnAttackerLandsOnTheWorld() {
@@ -286,7 +287,9 @@ struct CombatLoopWorldPartTests {
         coordinator.loopWorld.setCombatMusicActive(true)
         #expect(coordinator.takeCommands() == [.resetRagdolls, .setCombatMusic(active: true)])
     }
+}
 
+extension CombatLoopWorldPartTests {
     @Test func theInfluenceOfAnActorIsNoneWithoutEffects() {
         let part = Self.coordinator(FakeCoordinatorWorld()).loopWorld
         #expect(!part.combatInfluence(of: Self.foe).isEthereal)

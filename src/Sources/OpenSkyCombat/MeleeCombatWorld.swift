@@ -223,11 +223,17 @@ nonisolated extension MeleeCombatWorld {
 public protocol ImpactMaterialReading {
     /// The MATT an actor's body counts as when struck: its race's `NAM4`.
     func impactMaterial(of target: ReferenceKey) -> FormID?
+    /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.
+    func unarmedImpactDataSet(of attacker: ReferenceKey) -> FormID?
 }
 
 extension ImpactMaterialReading {
     /// No material: the impact data set's default entry plays.
     public func impactMaterial(of _: ReferenceKey) -> FormID? {
+        nil
+    }
+
+    public func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
         nil
     }
 }

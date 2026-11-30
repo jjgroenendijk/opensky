@@ -194,6 +194,8 @@ public protocol CombatWorld: AnyObject {
     func playReaction(_ clip: CombatActorClip, on key: ReferenceKey) -> Bool
     /// The MATT an actor's body counts as when struck: its race's `NAM4`.
     func impactMaterial(of actor: ReferenceKey) -> FormID?
+    /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.
+    func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID?
 
     func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit?
     /// Where a ray first meets the land, which the static sweep does not hold.
@@ -485,5 +487,12 @@ extension CombatWorld {
     /// A session with no perks owns none.
     public func ownsPerk(editorID _: String, on _: ReferenceKey) -> Bool {
         false
+    }
+}
+
+extension CombatWorld {
+    /// A world with no race records: hits keep their weapon's impact set.
+    public func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
+        nil
     }
 }

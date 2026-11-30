@@ -53,9 +53,14 @@ struct MeleeBlowLanding {
         ))
         let staggered = stagger(hit.target, damage: damage, random: &random)
         // A swing only strikes actors; the race's impact material picks the entry.
-        var impact = impacts?.resolve(
-            weapon: weapon, material: world.impactMaterial(of: hit.target)
+        let dataSet = MeleeImpactChoice.dataSet(
+            weapon: (weapon.weapon, weapon.impactDataSet),
+            raceSet: world.unarmedImpactDataSet(of: world.meleeAttacker.key),
+            blocked: damage.wasBlocked
         )
+        var impact = dataSet.flatMap {
+            impacts?.resolve(dataSet: $0, material: world.impactMaterial(of: hit.target))
+        }
         impact?.target = hit.target
         if let impact {
             world.playMeleeImpact(impact, at: hit.position)
