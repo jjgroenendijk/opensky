@@ -42,7 +42,9 @@ nonisolated public enum DragonFlightGraphNames {
 
     public static let targetSpeed = "TargetSpeed"
     public static let pitchDelta = "PitchDelta"
-    public static let moveDirectionZ = "MoveDirZ"
+    /// The unit vector of the current velocity, written in flight only. The graph works out
+    /// `MoveDirZ` from it; the engine never writes that.
+    public static let movementDirection = "MovementDirection"
     public static let distanceToGoal = "DistToGoal"
     /// Bound to `BSTweenerModifier.targetPosition`, a world position.
     public static let tweenPosition = "TweenPosition"
@@ -52,6 +54,8 @@ nonisolated public enum DragonFlightGraphNames {
     public static let tweenEntryDirection = "TweenEntryDirection"
     /// The flat speed of the landing clip the landing path was built for.
     public static let tweenSpeed = "TweenSpeed"
+    /// True only while the movement controller follows a landing, hover, or grab path.
+    public static let hasTweenSpeed = "HasTweenSpeed"
     public static let isOnGround = "IsOnGround"
 
     /// The rider's graph: how far the mount's climb tilts the rider's aim, radians.
@@ -59,8 +63,8 @@ nonisolated public enum DragonFlightGraphNames {
 
     /// Every variable flight writes, the rider's included.
     public static let variables = [
-        targetSpeed, pitchDelta, moveDirectionZ, distanceToGoal, tweenPosition, tweenRotation,
-        tweenEntryDirection, tweenSpeed, isOnGround, riderPitchOffset
+        targetSpeed, pitchDelta, movementDirection, distanceToGoal, tweenPosition, tweenRotation,
+        tweenEntryDirection, tweenSpeed, hasTweenSpeed, isOnGround, riderPitchOffset
     ]
 
     /// `DistToGoal` with no landing point: farther than any test in the graph.
@@ -105,16 +109,23 @@ nonisolated public enum DragonFlightGraphNames {
         }
         let heading = Float.pi / 2 - goalYaw
         let rotation = ActorGraphCore.worldRotation(placementRotationZ: heading)
-        return [
+        let tweens = state.followsTweenPath
+        var inputs: [(name: String, value: BehaviorVariableValue)] = [
             (targetSpeed, .real(target)),
             (pitchDelta, .real(state.pitchDelta)),
-            (moveDirectionZ, .real(state.moveDirectionZ)),
             (distanceToGoal, .real(distance)),
             (tweenPosition, .quad(SIMD4(goal, 0))),
             (tweenRotation, .quad(rotation.vector)),
             (tweenEntryDirection, .real(state.tweenEntryDirection)),
-            (tweenSpeed, .real(state.landingPoint == nil ? 0 : state.landingClip?.flatSpeed ?? 0)),
+            (hasTweenSpeed, .bool(tweens)),
             (isOnGround, .bool(state.phase == .grounded || state.phase == .perched))
         ]
+        if tweens {
+            inputs.append((tweenSpeed, .real(state.landingClip?.flatSpeed ?? 0)))
+        }
+        if state.phase != .grounded, state.phase != .perched {
+            inputs.append((movementDirection, .quad(SIMD4(state.movementDirection, 0))))
+        }
+        return inputs
     }
 }
