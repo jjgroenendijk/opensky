@@ -62,6 +62,7 @@ struct MountCoordinatorTests {
         let world = FakeMountWorld()
         var candidate = MountCandidate()
         candidate.saddleBone = "SaddleBone"
+        candidate.hasHorseKeyword = true
         candidate.ownership = ownership
         world.candidates[Self.horse] = candidate
         return world
@@ -75,8 +76,9 @@ struct MountCoordinatorTests {
         )
         #expect(mounts.phase == .mounting(elapsed: 0))
         #expect(mounts.drive?.isSteerable == false)
-        #expect(mounts.handleRiderEvents(["pairedStop"])
-            == [.seatPlayer(Self.horse, bone: "SaddleBone")])
+        #expect(mounts.handleRiderEvents(["pairedStop"]) == [
+            .seatPlayer(Self.horse, bone: "SaddleBone"), .raiseOnPlayer("PairEnd")
+        ])
         #expect(mounts.phase == .riding)
         #expect(mounts.drive?.isSteerable == true)
         #expect(mounts.mount(Self.horse) == [.refused(.alreadyRiding)])
@@ -91,9 +93,10 @@ struct MountCoordinatorTests {
             mounts.dismount() == [.boardPlayer(Self.horse), .raiseOnPlayer("HorseExit")]
         )
         let done = mounts.handleRiderEvents(["HorseExitOut"])
-        #expect(done.first == .detachPlayer)
+        #expect(done.first == .raiseOnPlayer("PairEnd"))
+        #expect(done[1] == .detachPlayer)
         #expect(done.last == .releaseMount(Self.horse))
-        guard done.count == 3, case let .placePlayer(feet, _) = done[1] else {
+        guard done.count == 4, case let .placePlayer(feet, _) = done[2] else {
             Issue.record("no place command")
             return
         }
@@ -114,7 +117,7 @@ struct MountCoordinatorTests {
             return
         }
         #expect(key == Self.horse && yaw == 0)
-        for _ in 0 ..< 40 {
+        for _ in 0 ..< Int(MountRules.phaseTimeout / 0.1) {
             _ = mounts.advance(
                 input: CameraInput(dt: 0.1), cameraYaw: 0, weaponDrawn: false, world: Self.flat
             )

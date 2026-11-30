@@ -95,7 +95,7 @@ extension AgentMotionAdapter {
             "phase": .string("\(mounts.phase)"),
             "speed": .init(drive.motion.speed),
             "heading": .init(drive.heading),
-            "turnRateDegrees": .init(MatrixMath.degrees(fromRadians: drive.turnRamp.rate)),
+            "turnRateDegrees": .init(MatrixMath.degrees(fromRadians: drive.turn.rate)),
             "sprintAllowed": .bool(drive.bridge.isSprintAllowed),
             "stamina": mountStamina(drive.mount),
             "flight": drive.flight.map { .object(Self.flightJSON($0)) } ?? .null,

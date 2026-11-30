@@ -11,5 +11,6 @@ public protocol PlayerMountDrivePort: AnyObject {
     var kind: MountKind { get }
     var motion: MountMotion { get }
     var mount: ReferenceKey { get }
-    var turnRamp: MountTurnRamp { get }
+    var turn: AngleController { get }
+    var cameraOffset: SIMD3<Float> { get }
 }

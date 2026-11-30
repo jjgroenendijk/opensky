@@ -2,6 +2,7 @@
 // narrowphase.
 
 @testable import OpenSkyFormatsESM
+import OpenSkyPhysics
 @testable import OpenSkyPlayer
 @testable import OpenSkyWorldInterface
 import simd
@@ -146,5 +147,22 @@ struct TalkTargetingTests {
         #expect(!rule(sneaking: false, talk: false).offersPrompt)
         // A race that cannot talk can still be pickpocketed.
         #expect(rule(sneaking: true, talk: false).offersPrompt)
+    }
+
+    /// A horse stands across the ray, its centre 60 units to the side: the upright
+    /// capsule misses, and its body along its length is picked.
+    @Test
+    func picksALongBodyAlongItsLength() throws {
+        let view = try #require(InteractionRay(
+            origin: SIMD3(0, 0, 90), direction: SIMD3(1, 0, 0), maximumDistance: 192
+        ))
+        var horse = candidate(1, at: SIMD3(100, 60, 0))
+        #expect(TalkTargetPicker.nearest(ray: view, candidates: [horse]) == nil)
+        let shape = try #require(LongBodyShape(halfExtents: SIMD3(25, 100, 60)))
+        horse.bodyParts = TalkBodyPart.parts(of: shape, feet: horse.feet, yaw: .pi / 2)
+        #expect(horse.bodyParts.count == 3)
+        let hit = try #require(TalkTargetPicker.nearest(ray: view, candidates: [horse]))
+        #expect(hit.candidate.reference == FormID(1))
+        #expect(abs(hit.distance - 100) < 1)
     }
 }

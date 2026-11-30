@@ -59,6 +59,8 @@ extension DialogueSpeakersAdapter {
             guard
                 TalkTargetPicker.mayReach(observation.feet, along: ray),
                 observation.isDead || mayTalk(to: observation.key, mountLabel: mountLabel),
+                observation.isDead || mountLabel != nil
+                || !game.mountWorld.hidesPrompt(for: observation.key),
                 let entry = streamer.referenceEntry(key: observation.key),
                 let actor = entry.placedActor
             else {
@@ -73,10 +75,20 @@ extension DialogueSpeakersAdapter {
                 actionLabel: mountLabel
             )
             candidate.isDead = observation.isDead
+            candidate.bodyParts = longBodyParts(of: observation)
             candidate.opensPockets = !observation.isDead
                 && activationRule(observation.key).opensPockets
             return candidate
         }
+    }
+
+    /// A long body, such as a horse's, from its skeleton's bound; empty for an upright one.
+    private func longBodyParts(of observation: CombatActorObservation) -> [TalkBodyPart] {
+        guard
+            let halfExtents = game.streamer.npcBodyHalfExtents?(observation.key),
+            let shape = LongBodyShape(halfExtents: halfExtents, scale: observation.scale)
+        else { return [] }
+        return TalkBodyPart.parts(of: shape, feet: observation.feet, yaw: observation.yaw)
     }
 
     private func mayTalk(to actor: ReferenceKey, mountLabel: String?) -> Bool {

@@ -156,7 +156,11 @@ public final class MountCoordinator {
         phase = .riding
         drive.isSteerable = true
         dragonOrders.home = drive.transform.feet
-        return [.seatPlayer(drive.mount, bone: drive.saddleBone)]
+        drive.bridge.raise(MountGraphNames.pairEnd)
+        return [
+            .seatPlayer(drive.mount, bone: drive.saddleBone),
+            .raiseOnPlayer(MountGraphNames.pairEnd)
+        ]
     }
 
     private func finishDismount() -> [MountCommand] {
@@ -164,10 +168,15 @@ public final class MountCoordinator {
         let pose = drive.transform
         let offset = world?.dismountOffset(of: drive.mount) ?? SIMD3()
         let feet = pose.feet + SIMD3(MountRules.dismountPosition(offset: offset, yaw: pose.yaw), 0)
+        drive.bridge.raise(MountGraphNames.pairEnd)
         self.drive = nil
         phase = .none
+        let place = MountCommand.placePlayer(feet: feet, yaw: pose.yaw)
         return [
-            .detachPlayer, .placePlayer(feet: feet, yaw: pose.yaw), .releaseMount(drive.mount)
+            .raiseOnPlayer(MountGraphNames.pairEnd),
+            .detachPlayer,
+            place,
+            .releaseMount(drive.mount)
         ]
     }
 

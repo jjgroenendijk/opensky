@@ -64,6 +64,7 @@ extension CellStreamer.ResidentSteps {
             actionLabel: hit.candidate.actionLabel ?? action.defaultLabel,
             sounds: nil
         )
+        interaction.hasLabelOverride = hit.candidate.actionLabel != nil
         interaction.talkOpensPockets = hit.candidate.opensPockets
         interaction.isCorpse = hit.candidate.isDead
         return InteractionTarget(

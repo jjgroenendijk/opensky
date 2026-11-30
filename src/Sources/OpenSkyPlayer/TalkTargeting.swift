@@ -62,6 +62,9 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
     public var opensPockets = false
     /// A dead actor, which the crosshair offers to search instead.
     public var isDead = false
+    /// What a long body, such as a horse's, fills beside the upright capsule, so the
+    /// crosshair finds it anywhere along its length.
+    public var bodyParts: [TalkBodyPart] = []
 
     public init(
         key: ReferenceKey,
@@ -86,6 +89,41 @@ nonisolated public struct TalkCandidate: Equatable, Sendable {
     /// agree on where an actor is.
     var segment: (first: SIMD3<Float>, second: SIMD3<Float>) {
         MeleeTarget(key: key, feet: feet, capsule: capsule).segment
+    }
+}
+
+/// One capsule of an actor's body: a segment and a radius. Equal ends make a ball.
+nonisolated public struct TalkBodyPart: Equatable, Sendable {
+    public let first: SIMD3<Float>
+    public let second: SIMD3<Float>
+    public let radius: Float
+
+    public init(first: SIMD3<Float>, second: SIMD3<Float>, radius: Float) {
+        self.first = first
+        self.second = second
+        self.radius = radius
+    }
+
+    /// A long body's capsule along its length and its two end balls, placed at `feet`
+    /// and turned to `yaw`, counter-clockwise from +X. See docs/engine/character-shapes.md.
+    public static func parts(
+        of shape: LongBodyShape, feet: SIMD3<Float>, yaw: Float
+    ) -> [TalkBodyPart] {
+        let balls = shape.bodyBallFeet(at: feet, yaw: yaw)
+        let lift = SIMD3<Float>(0, 0, shape.bodyRadius)
+        var parts: [TalkBodyPart] = []
+        if let head = balls.first, let tail = balls.last {
+            parts.append(TalkBodyPart(
+                first: head + lift, second: tail + lift, radius: shape.bodyRadius
+            ))
+        }
+        let endLift = SIMD3<Float>(0, 0, shape.endRadius)
+        for end in shape.endFeet(at: feet, yaw: yaw, lift: shape.stepHeight) {
+            parts.append(TalkBodyPart(
+                first: end + endLift, second: end + endLift, radius: shape.endRadius
+            ))
+        }
+        return parts
     }
 }
 
@@ -151,11 +189,29 @@ nonisolated public enum TalkTargetPicker: Sendable {
         reach: Float,
         candidate: TalkCandidate
     ) -> TalkHit? {
-        let radius = max(candidate.capsule.radius, 0)
+        let upright = TalkBodyPart(
+            first: candidate.segment.first, second: candidate.segment.second,
+            radius: candidate.capsule.radius
+        )
+        var best: TalkHit?
+        for part in [upright] + candidate.bodyParts {
+            guard let hit = touch(ray: ray, reach: reach, part: part, candidate: candidate)
+            else { continue }
+            if best.map({ hit.distance < $0.distance }) ?? true {
+                best = hit
+            }
+        }
+        return best
+    }
+
+    private static func touch(
+        ray: InteractionRay, reach: Float, part: TalkBodyPart, candidate: TalkCandidate
+    ) -> TalkHit? {
+        let radius = max(part.radius, 0)
         guard radius > 0 else { return nil }
         let closest = MeleeHitDetector.closestApproach(
             first: (ray.origin, ray.origin + ray.direction * reach),
-            second: candidate.segment
+            second: (part.first, part.second)
         )
         guard simd_distance(closest.onFirst, closest.onSecond) <= radius else {
             return nil

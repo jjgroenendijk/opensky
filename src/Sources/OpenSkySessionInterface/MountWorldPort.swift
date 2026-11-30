@@ -9,5 +9,6 @@ public protocol MountWorldPort: AnyObject {
     var riddenMount: ReferenceKey? { get }
     func mountOnActivation(_ key: ReferenceKey) -> Bool
     func promptLabel(for key: ReferenceKey) -> String?
+    func hidesPrompt(for key: ReferenceKey) -> Bool
     func run(_ commands: [MountCommand])
 }

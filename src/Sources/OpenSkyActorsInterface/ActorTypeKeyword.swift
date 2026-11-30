@@ -3,4 +3,5 @@
 /// Keyword editor IDs the engine tests on an actor.
 nonisolated public enum ActorTypeKeyword {
     public static let dragon = "ActorTypeDragon"
+    public static let horse = "ActorTypeHorse"
 }

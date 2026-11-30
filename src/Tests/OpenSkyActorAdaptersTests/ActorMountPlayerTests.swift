@@ -61,6 +61,7 @@ struct ActorMountPlayerTests {
         #expect(mounts.lockCandidates().isEmpty)
         #expect(mounts.switchCandidates().isEmpty)
         #expect(mounts.allowsFlyingMountLandingRequests())
+        #expect(mounts.cameraOffset == nil)
     }
 
     @Test func onlyALivingActorHasFeet() {
@@ -152,6 +153,7 @@ struct ActorMountPlayerTests {
         #expect(mounts.takeMount(Self.actor, kind: .horse, saddleBone: "SaddleBone") == nil)
         #expect(host.fakeStreamer.actors.takeRiddenActorCalls == [Self.actor])
         #expect(mounts.dismountOffset(of: Self.actor) == SIMD3(-50, 0, 65))
+        #expect(!mounts.hidesPrompt(for: Self.actor))
     }
 
     @Test func withoutPlaybackOrIdlesAVehicleReadsNothing() {

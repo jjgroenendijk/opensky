@@ -13,6 +13,7 @@ struct MountRulesTests {
     {
         var candidate = MountCandidate()
         candidate.saddleBone = "SaddleBone"
+        candidate.hasHorseKeyword = true
         change(&candidate)
         return candidate
     }
@@ -39,6 +40,7 @@ struct MountRulesTests {
     @Test func aDragonNeedsAllowMountActor() {
         let dragon = Self.candidate {
             $0.isDragon = true
+            $0.hasHorseKeyword = false
             $0.saddleBone = "NPC Saddlebone"
         }
         #expect(MountRules.decide(dragon, isRiding: false) == .refuse(.needsPerk))
@@ -48,20 +50,68 @@ struct MountRulesTests {
             == .mount(.dragon, saddleBone: "NPC Saddlebone", steals: false))
     }
 
-    @Test func steeringTurnsAtTheTurnRateAndNeverBacksUp() {
+    @Test func steeringTurnsWithTheAngleControllerAndNeverBacksUp() {
+        let limits = MountRules.TurnLimits(maximumRate: 1, accelerationTime: 0.25)
+        var controller = MountRules.MountTurn(limits: limits, deltaTime: 0.1)
         let ahead = MountRules.steer(
-            heading: 0, push: (1, 0), cameraYaw: 0, deltaTime: 0.1, turnRate: 1
+            heading: 0, push: (1, 0), cameraYaw: 0, turn: &controller
         )
         #expect(ahead == MountSteer(heading: 0, throttle: 1))
+        // The angular acceleration is 1 / 0.25 = 4 rad/s², so the first frame turns 0.04.
         let back = MountRules.steer(
-            heading: 0, push: (-1, 0), cameraYaw: 0, deltaTime: 0.1, turnRate: 1
+            heading: 0, push: (-1, 0), cameraYaw: 0, turn: &controller
         )
-        #expect(abs(abs(back.heading) - 0.1) < 0.0001)
+        #expect(abs(abs(back.heading) - 0.04) < 0.0001)
         #expect(back.throttle == 1)
+        var resting = MountRules.MountTurn(limits: limits, deltaTime: 0.1)
         let still = MountRules.steer(
-            heading: 0.5, push: (0, 0), cameraYaw: 2, deltaTime: 0.1, turnRate: 1
+            heading: 0.5, push: (0, 0), cameraYaw: 2, turn: &resting
         )
         #expect(still == MountSteer(heading: 0.5, throttle: 0))
+    }
+
+    @Test func theAskedSpeedRampsOverOneSecond() {
+        #expect(abs(MountRules.rampThrottle(0, toward: 1, deltaTime: 0.25) - 0.25) < 1e-6)
+        #expect(abs(MountRules.rampThrottle(1, toward: 0, deltaTime: 0.5) - 0.5) < 1e-6)
+        #expect(MountRules.rampThrottle(0.9, toward: 1, deltaTime: 0.5) == 1)
+        #expect(MountRules.rampThrottle(0.3, toward: 1, deltaTime: 0) == 0.3)
+    }
+
+    @Test func wantedTurnIsTheAngleToThePushedDirection() throws {
+        let left = try #require(
+            MountRules.wantedTurn(heading: 0, forward: 0, right: -1, cameraYaw: 0)
+        )
+        #expect(abs(left - .pi / 2) < 1e-5)
+        #expect(MountRules.wantedTurn(heading: 0, forward: 0, right: 0, cameraYaw: 0) == nil)
+    }
+
+    @Test func aMovingHorseDragsTheCameraPastNinetyDegrees() {
+        #expect(MountRules.dragCamera(yaw: 1, heading: 0, mountSpeed: 300) == 1)
+        let dragged = MountRules.dragCamera(yaw: 2.5, heading: 0, mountSpeed: 300)
+        #expect(abs(dragged - .pi / 2) < 1e-5)
+        #expect(MountRules.dragCamera(yaw: 2.5, heading: 0, mountSpeed: 0) == 2.5)
+    }
+
+    @Test func aRiderCameraSitsAtTheRaceOffset() {
+        let level = ThirdPersonCamera.mountedOffset(yaw: 0, pitch: 0, mount: SIMD3(0, -300, 0))
+        let forward = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0).forward
+        #expect(abs(simd_dot(level, forward) + ThirdPersonCamera.orbitDistance + 300) < 0.01)
+        let down = ThirdPersonCamera.mountedOffset(
+            yaw: 0, pitch: -.pi / 2, mount: SIMD3(0, -300, 0)
+        )
+        #expect(abs(simd_length(down) - (ThirdPersonCamera.orbitDistance + 400)) < 0.01)
+    }
+
+    @Test func aRefusalCoversKnockdownDistanceAndTheKeyword() {
+        let down = Self.candidate { $0.isKnockedDown = true }
+        let far = Self.candidate { $0.distance = 3001 }
+        let cart = Self.candidate { $0.hasHorseKeyword = false }
+        #expect(MountRules.decide(down, isRiding: false) == .refuse(.knockedDown))
+        #expect(MountRules.decide(far, isRiding: false) == .refuse(.tooFar))
+        #expect(MountRules.decide(cart, isRiding: false) == .refuse(.notMount))
+        let near = Self.candidate { $0.distance = 3000 }
+        #expect(MountRules.decide(near, isRiding: false)
+            == .mount(.horse, saddleBone: "SaddleBone", steals: false))
     }
 
     @Test func aRiderKeepsWeaponsAndBowsOnly() {

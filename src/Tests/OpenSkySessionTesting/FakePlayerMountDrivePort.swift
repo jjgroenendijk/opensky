@@ -14,7 +14,8 @@ nonisolated public final class FakePlayerMountDrivePort: PlayerMountDrivePort {
     public var kindValue: MountKind?
     public var motionValue: MountMotion?
     public var mountValue: ReferenceKey?
-    public var turnRampValue: MountTurnRamp?
+    public var turnValue: AngleController?
+    public var cameraOffset: SIMD3<Float> = .zero
 
     public init() {}
 }
@@ -47,12 +48,12 @@ nonisolated extension FakePlayerMountDrivePort {
         set { mountValue = newValue }
     }
 
-    public var turnRamp: MountTurnRamp {
+    public var turn: AngleController {
         get {
-            guard let turnRampValue
-            else { preconditionFailure("FakePlayerMountDrivePort.turnRamp is unset") }
-            return turnRampValue
+            guard let turnValue
+            else { preconditionFailure("FakePlayerMountDrivePort.turn is unset") }
+            return turnValue
         }
-        set { turnRampValue = newValue }
+        set { turnValue = newValue }
     }
 }

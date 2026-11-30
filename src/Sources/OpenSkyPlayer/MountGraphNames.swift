@@ -8,6 +8,9 @@ import OpenSkyWorldInterface
 nonisolated public enum MountGraphNames: Sendable {
     /// The rider's graph sends this when its half of the paired mount clip ends.
     public static let pairedStop = "pairedStop"
+    /// The game sends this to each actor of a pair when the pair ends. The horse
+    /// leaves its synchronized mount and dismount states only on it.
+    public static let pairEnd = "PairEnd"
     /// The bone a rider's root sits on: `SaddleBone` in the horse skeleton,
     /// `NPC Saddlebone` in the dragon skeleton.
     public static let saddleBones = ["SaddleBone", "NPC Saddlebone"]
