@@ -162,7 +162,7 @@ with the phase length of 3:
 ### In OpenSky
 
 OpenSky keeps the same running angle and shown phase for each moon, for the whole run of the
-app. A load, a new game, and the way out of an interior show a new phase at once. "Stars
+app. A load, a new game, and the way out of an interior show a phase they find new at once. "Stars
 hidden" means the weather's star colour is black. A render without a running game, such as an
 offscreen frame, places the moons as on the first update of a new sky.
 `openskycli game state time` shows each moon's `pathDegrees` and `phase` under `sky.moons`.
