@@ -8,11 +8,12 @@ import OpenSkyRenderCore
 import Synchronization
 
 extension Renderer {
-    /// `bUse64bitsHDRRenderTarget`: a half-float drawable in linear sRGB keeps scene
-    /// colour above 1 until the tone mapping. Call it before the renderer is made.
-    public static func prepareColorTarget(of view: MTKView, highDynamicRange: Bool) {
-        view.colorPixelFormat = highDynamicRange ? .rgba16Float : .bgra8Unorm_srgb
-        view.colorspace = highDynamicRange ? CGColorSpace(name: CGColorSpace.linearSRGB) : nil
+    /// The game always draws into a float target, so the window does too: a half-float
+    /// drawable in linear sRGB keeps scene colour above 1 until the tone mapping. Call it
+    /// before the renderer is made.
+    public static func prepareColorTarget(of view: MTKView) {
+        view.colorPixelFormat = .rgba16Float
+        view.colorspace = CGColorSpace(name: CGColorSpace.linearSRGB)
     }
 
     /// Returns the colour format the view draws in.
