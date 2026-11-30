@@ -15,6 +15,9 @@ nonisolated public enum DragonFlightGraphNames {
     /// The idle action whose tree picks the landing event: a perch by its furniture,
     /// then the hasty, crash, and injured landings (`FlyStopRootDragon`).
     public static let landingAction = "ActionFlyStop"
+    /// The take-off actions: from a hover, and from anything else.
+    public static let hoverStopAction = "ActionHoverStop"
+    public static let takeOffAction = "ActionFlyStart"
     public static let hastyLanding = "FlyStopHasty"
     public static let crashLanding = "FlyStopCrash"
 

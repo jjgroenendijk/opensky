@@ -63,6 +63,8 @@ public protocol DragonFlightWorld: AnyObject {
     /// the perch as the Target. Empty when no tree is loaded. A travel is zero while its
     /// clip still loads.
     func landingClips(for actor: ReferenceKey, perch: ReferenceKey?) -> [DragonLandingClip]
+    /// The clip of every passing idle under a take-off action, with no Target.
+    func takeOffClips(for actor: ReferenceKey, action: String) -> [DragonLandingClip]
     /// The stored maximum height of the ground and objects under `point`; nil where none
     /// is stored.
     func flightMaxHeight(at point: SIMD2<Float>) -> Float?
@@ -214,6 +216,10 @@ public final class DragonFlightCoordinator {
         for event: DragonFlightEvent, state: DragonFlightState, of candidate: DragonFlightCandidate,
         world: any DragonFlightWorld
     ) -> String? {
+        if event == .takeOff || event == .stopHover {
+            return takeOffClip(for: candidate, stopsHover: event == .stopHover, world: world)?
+                .event ?? DragonFlightGraphNames.event(for: event)
+        }
         guard event == .beginApproach else { return DragonFlightGraphNames.event(for: event) }
         // A hasty or crash request is set in this step, so the tree is asked again.
         let name = landingClip(
@@ -221,6 +227,28 @@ public final class DragonFlightCoordinator {
         )?.event ?? DragonFlightGraphNames.landingEvent(for: state.landingRequest)
         landingEvents[candidate.key] = name
         return name
+    }
+
+    /// The first take-off clip whose way is clear, or else the last. A clip with no flat
+    /// travel climbs in place (docs/engine/dragon-landing.md#take-off).
+    private func takeOffClip(
+        for candidate: DragonFlightCandidate, stopsHover: Bool, world: any DragonFlightWorld
+    ) -> DragonLandingClip? {
+        guard let state = flights[candidate.key] else { return nil }
+        let action = stopsHover
+            ? DragonFlightGraphNames.hoverStopAction : DragonFlightGraphNames.takeOffAction
+        let clearance = DragonLandingClearance(radius: candidate.flightRadius) { [weak world] in
+            world?.flightMaxHeight(at: $0)
+        }
+        let clip = clearance.takeOff(
+            world.takeOffClips(for: candidate.key, action: action),
+            from: state.feet, yaw: state.yaw, hoverStop: stopsHover
+        )
+        if let clip, !stopsHover {
+            flights[candidate.key]?.takesOffVertically = clip.flatSpeed == 0
+                && simd_length(clip.travel) > 1
+        }
+        return clip
     }
 
     /// The first landing clip whose way is clear, or else the last. Before the landing

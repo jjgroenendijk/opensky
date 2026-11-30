@@ -42,6 +42,13 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
             ?? []
     }
 
+    /// What each take-off action's idle tree answers.
+    var takeOffTrees: [String: [DragonLandingClip]] = [:]
+
+    func takeOffClips(for _: ReferenceKey, action: String) -> [DragonLandingClip] {
+        takeOffTrees[action] ?? []
+    }
+
     /// The stored maximum height everywhere, or nil for none.
     var maxHeight: Float?
 
@@ -292,7 +299,7 @@ struct DragonFlightCoordinatorTests {
     }
 }
 
-/// Which landing clips clear the stored maximum heights.
+/// Which landing and take-off clips clear the stored maximum heights.
 extension DragonFlightCoordinatorTests {
     /// The tower default, the tower vertical, then the hasty vertical landing.
     private static let towerClips = [
@@ -329,5 +336,39 @@ extension DragonFlightCoordinatorTests {
     @Test func aBlockedWayFallsToTheLastLandingClip() {
         let flight = perchLanding(maxHeight: Self.tower.feet.z + 600)
         #expect(flight.landingEvents[Self.dragon] == "FlyStopHastyVertical")
+    }
+
+    /// Under a roof the forward take-off is blocked, so the dragon climbs in place.
+    @Test func aBlockedTakeOffClimbsStraightUp() {
+        let (flight, world) = setUp {
+            $0.fight = .air
+            $0.target = SIMD3(0, 0, 0)
+        }
+        world.takeOffTrees = [DragonFlightGraphNames.takeOffAction: [
+            DragonLandingClip(event: "TakeOff", travel: SIMD3(0, 2048, 1024), seconds: 2),
+            DragonLandingClip(event: "TakeOff_Vertical", travel: SIMD3(0, 0, 2048), seconds: 2)
+        ]]
+        world.maxHeight = 5000
+        tick(flight, seconds: 2)
+        #expect(world.raised.first == "TakeOff_Vertical")
+        #expect(flight.phase(of: Self.dragon) == .takingOff)
+        let feet = flight.flights[Self.dragon]?.feet ?? .zero
+        #expect(simd_length(SIMD2(feet.x, feet.y)) < 1)
+        #expect(feet.z > 0)
+    }
+
+    /// With nothing in the way the forward take-off is kept.
+    @Test func anOpenTakeOffFliesForward() {
+        let (flight, world) = setUp {
+            $0.fight = .air
+            $0.target = SIMD3(0, 0, 0)
+        }
+        world.takeOffTrees = [DragonFlightGraphNames.takeOffAction: [
+            DragonLandingClip(event: "TakeOff", travel: SIMD3(0, 2048, 1024), seconds: 2),
+            DragonLandingClip(event: "TakeOff_Vertical", travel: SIMD3(0, 0, 2048), seconds: 2)
+        ]]
+        tick(flight, seconds: 2)
+        #expect(world.raised.first == "TakeOff")
+        #expect(flight.flights[Self.dragon]?.takesOffVertically == false)
     }
 }

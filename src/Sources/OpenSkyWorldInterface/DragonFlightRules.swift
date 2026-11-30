@@ -137,6 +137,8 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
     /// a full turn, 0 to 1.
     public var tweenEntryDirection: Float = 0
     public var landingRequest = DragonLandingRequest.none
+    /// The take-off idle tree picked a clip with no flat travel, so it climbs in place.
+    public var takesOffVertically = false
     /// The perch it lands on or sits on.
     public var perch: DragonPerch?
     /// The last ground height known, for where the ground has no height.
@@ -292,6 +294,7 @@ nonisolated private struct Flight {
     mutating func enter(_ phase: DragonFlightPhase, raising event: DragonFlightEvent?) {
         state.phase = phase
         state.phaseSeconds = 0
+        state.takesOffVertically = false
         if let event {
             events.append(event)
         }
@@ -302,7 +305,8 @@ nonisolated private struct Flight {
         let share = min(state.phaseSeconds / max(settings.takeOffSeconds, 0.01), 1)
         // A dragon that starts high in the air does not sink to the cruise height.
         let height = max(groundHeight(at: position) + settings.cruiseHeight, state.feet.z)
-        move(heading: state.yaw, speed: settings.cruiseSpeed * share * share, height: height)
+        let forward = state.takesOffVertically ? 0 : settings.cruiseSpeed * share * share
+        move(heading: state.yaw, speed: forward, height: height)
         guard state.phaseSeconds >= settings.takeOffSeconds else { return }
         if case .hover = goal {
             enter(.hovering, raising: .startHover)
