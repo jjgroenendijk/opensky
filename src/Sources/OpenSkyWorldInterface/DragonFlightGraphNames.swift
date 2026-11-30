@@ -55,6 +55,14 @@ nonisolated public enum DragonFlightGraphNames {
     public static let tweenRotation = "TweenRotation"
     /// The heading still to turn when the fly stop runs, as a share of a full turn.
     public static let tweenEntryDirection = "TweenEntryDirection"
+    /// Landing plans blended at `tweenEntryDirection` are cached per this share of a turn.
+    static let tweenEntryDirectionStep: Float = 1.0 / 64
+
+    /// `value` rounded to a cached step, so a dragon asks for few landing plans.
+    public static func tweenEntryDirectionKey(_ value: Float) -> Float {
+        (value / tweenEntryDirectionStep).rounded() * tweenEntryDirectionStep
+    }
+
     /// The flat speed of the landing clip the landing path was built for.
     public static let tweenSpeed = "TweenSpeed"
     /// True only while the movement controller follows a landing, hover, or grab path.

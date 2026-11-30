@@ -29,7 +29,7 @@ nonisolated public final class IdlePlaybackResolver {
         self.animatedObjects = animatedObjects
     }
 
-    private func index(project: String) -> BehaviorEventClipIndex {
+    func index(project: String) -> BehaviorEventClipIndex {
         if let index = indexes[project] {
             return index
         }
@@ -48,13 +48,19 @@ nonisolated public final class IdlePlaybackResolver {
 
     public func plan(
         for idle: ResolvedRecord<IdleAnimation>, from position: BehaviorStatePosition? = nil,
-        variant: Int = 0
+        variant: Int = 0, variables: [String: Float] = [:]
     ) -> IdlePlaybackPlan {
-        let key = IdlePlanKey(idle, from: position, variant: variant)
+        let key = IdlePlanKey(idle, from: position, variant: variant, variables: variables)
         if let cached = plans[key] {
             return cached
         }
-        let plan = resolve(idle.record, from: position, roll: key.roll)
+        var plan = resolve(idle.record, from: position, roll: key.roll)
+        if !variables.isEmpty, let event = plan.event, let behavior = idle.record.fileName {
+            plan.blendedTravel = blendedTravel(
+                event, behaviorFile: behavior, project: Self.projectFolder(of: behavior),
+                variables: variables
+            )
+        }
         plans[key] = plan
         return plan
     }
@@ -242,6 +248,9 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
     public let position: BehaviorStatePosition?
     /// Which of `variants` rolls picks a random-start machine's state.
     public let variant: Int
+    /// Graph variables by name that weigh the event's blenders, such as a dragon's
+    /// `TweenEntryDirection`; empty for a plan that needs no blended travel.
+    public let variables: [String: Float]
 
     /// Few enough that the plan cache stays small; 12 splits evenly into 2, 3, 4, and 6.
     static let variants = 12
@@ -249,11 +258,13 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
     public init(
         _ idle: ResolvedRecord<IdleAnimation>,
         from position: BehaviorStatePosition? = nil,
-        variant: Int = 0
+        variant: Int = 0,
+        variables: [String: Float] = [:]
     ) {
         self.idle = idle
         self.position = position
         self.variant = variant
+        self.variables = variables
     }
 
     /// The roll in 0..<1 the variant stands for, centred in its slot.
@@ -263,12 +274,14 @@ nonisolated public struct IdlePlanKey: Hashable, Sendable {
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.idle.id == rhs.idle.id && lhs.position == rhs.position && lhs.variant == rhs.variant
+            && lhs.variables == rhs.variables
     }
 
     public func hash(into hasher: inout Hasher) {
         hasher.combine(idle.id)
         hasher.combine(position)
         hasher.combine(variant)
+        hasher.combine(variables)
     }
 }
 
@@ -296,7 +309,12 @@ nonisolated extension IdlePlaybackResolver {
         )
         return { key in
             box.resolver
-                .withLock { $0.plan(for: key.idle, from: key.position, variant: key.variant) }
+                .withLock {
+                    $0.plan(
+                        for: key.idle, from: key.position, variant: key.variant,
+                        variables: key.variables
+                    )
+                }
         }
     }
 }

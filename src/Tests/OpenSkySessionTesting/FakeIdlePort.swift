@@ -95,12 +95,14 @@ extension FakeIdlePort {
         public let action: String
         public let actor: ReferenceKey
         public let target: ReferenceKey?
+        public let variables: [String: Float]
 
         public var description: String {
             [
                 "action: " + String(describing: action),
                 "actor: " + String(describing: actor),
-                "target: " + String(describing: target)
+                "target: " + String(describing: target),
+                "variables: " + String(describing: variables)
             ].joined(separator: ", ")
         }
     }
@@ -149,9 +151,15 @@ nonisolated extension FakeIdlePort {
     }
 
     public func actionClips(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
+        variables: [String: Float]
     ) -> [(event: String, travel: IdleClipTravel?)] {
-        actionClipsCalls.append(ActionClipsCall(action: action, actor: actor, target: target))
+        actionClipsCalls.append(ActionClipsCall(
+            action: action,
+            actor: actor,
+            target: target,
+            variables: variables
+        ))
         return actionClipsResult
     }
 

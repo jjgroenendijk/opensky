@@ -36,19 +36,23 @@ extension IdleCoordinator {
             .record.animationEvent
     }
 
-    /// The event of every passing idle under `action`, depth first, with the root travel of
-    /// the clip each starts. A travel is nil while the clip's plan loads, or when the clip
-    /// has none.
+    /// The event of every passing idle under `action`, depth first, with the root travel it
+    /// starts: its clips blended by `variables` when there are some, else its first clip's.
+    /// A travel is nil while the plan loads, or when the clip has none.
     public func actionClips(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
+        variables: [String: Float]
     ) -> [(event: String, travel: IdleClipTravel?)] {
         guard let store else { return [] }
         let roots = store.roots(underAction: action)
         return selector(for: actor, target: target).passing(roots: roots).compactMap { picked in
             guard let event = picked.record.animationEvent else { return nil }
-            let chosen = store.inheritingBehaviorFile(picked)
-            let key = IdlePlanKey(chosen, from: positions[actor], variant: planVariant(for: actor))
-            return (event, plans?.plan(for: key).plan?.rootMotion.map(IdleClipTravel.init))
+            let key = IdlePlanKey(
+                store.inheritingBehaviorFile(picked), from: positions[actor],
+                variant: planVariant(for: actor), variables: variables
+            )
+            let plan = plans?.plan(for: key).plan
+            return (event, plan?.blendedTravel ?? plan?.rootMotion.map(IdleClipTravel.init))
         }
     }
 

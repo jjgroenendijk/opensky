@@ -115,7 +115,16 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
     private func clips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?
     ) -> [DragonLandingClip] {
-        let clips = game.idleWorld.idles.actionClips(action, for: actor, target: target)
+        let direction = game.actorGraphs
+            .variable(named: DragonFlightGraphNames.tweenEntryDirection, on: actor)?.realValue
+        let variables = direction.map {
+            [
+                DragonFlightGraphNames.tweenEntryDirection:
+                    DragonFlightGraphNames.tweenEntryDirectionKey($0)
+            ]
+        } ?? [:]
+        let clips = game.idleWorld.idles
+            .actionClips(action, for: actor, target: target, variables: variables)
         let scale = game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
         return clips.map { clip in
             DragonLandingClip(

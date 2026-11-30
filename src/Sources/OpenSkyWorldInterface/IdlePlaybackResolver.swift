@@ -76,6 +76,9 @@ nonisolated public struct IdlePlaybackPlan: Equatable, Sendable {
     /// The first clip's triggers that take the graph out of the state, such as the one near
     /// the end of a cart exit clip. Without a live graph the idle ends at the first of them.
     public var leavingTriggers: [BehaviorClipTriggerEvent] = []
+    /// The travel of every clip the event blends, weighted the way the graph's variables
+    /// weigh them. Nil when the plan was asked without variables.
+    public var blendedTravel: IdleClipTravel?
 
     /// Seconds into a first clip of `duration` at which the graph leaves the state, or nil
     /// when no trigger fires before `planned` seconds.

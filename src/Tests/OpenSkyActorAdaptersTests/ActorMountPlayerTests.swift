@@ -1,6 +1,7 @@
 // The actor, dragon flight, mount, player, and vehicle worlds read and drive their ports.
 
 import OpenSkyActorAdapters
+import OpenSkyBehavior
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyPhysics
@@ -42,6 +43,22 @@ struct ActorMountPlayerTests {
         #expect(flight.flightMaxHeight(at: .zero) == 9728)
         host.fakeStreamer.isInterior = true
         #expect(flight.flightMaxHeight(at: .zero) == nil)
+    }
+
+    @Test func landingClipsBlendByTheDragonsTurnStillToMake() {
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        host.fakeIdleWorld.idles = host.fakeIdles
+        host.fakeActorGraphs.variableResult = .real(0.252)
+        host.fakeIdles.actionClipsResult = [
+            ("FlyStopHasty", IdleClipTravel(travel: SIMD3(0, 2048, -2048), seconds: 1.5)),
+            ("FlyStopHastyVertical", nil)
+        ]
+        let clips = flight.landingClips(for: Self.actor, perch: nil)
+        #expect(clips.map(\.travel) == [SIMD3(0, 2048, -2048), .zero])
+        #expect(clips.map(\.seconds) == [1.5, 0])
+        #expect(host.fakeIdles.actionClipsCalls.map(\.variables) == [["TweenEntryDirection": 0.25]])
+        #expect(flight.takeOffClips(for: Self.actor, action: "ActionFlyStart").count == 2)
+        #expect(host.fakeIdles.actionClipsCalls.last?.action == "ActionFlyStart")
     }
 
     @Test func onlyAnAllowedFlierFliesPackages() {

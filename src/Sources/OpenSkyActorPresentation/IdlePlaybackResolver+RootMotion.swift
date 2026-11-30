@@ -2,9 +2,11 @@
 // files. See docs/formats/animation-data.md.
 
 import Foundation
+import OpenSkyBehavior
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyGameData
+import OpenSkyWorldInterface
 
 /// One project's clip list and motion table.
 nonisolated struct IdleMotionProject {
@@ -24,6 +26,37 @@ nonisolated extension IdlePlaybackResolver {
             }
         }
         return nil
+    }
+
+    /// The root travel of every clip `event` blends, each weighted, mirrored clips with x
+    /// negated. The blend lasts as long as its slowest clip, and each clip's travel is read
+    /// where its own speed has taken it by then (docs/engine/dragon-landing.md#approach-clips).
+    func blendedTravel(
+        _ event: String, behaviorFile: String, project: String, variables: [String: Float]
+    ) -> IdleClipTravel? {
+        let weighted = index(project: project)
+            .weightedClips(forEvent: event, behaviorFile: behaviorFile, variables: variables)
+            .compactMap { clip in
+                rootMotion(generator: clip.generatorName, project: project).map { (clip, $0) }
+            }
+        return Self.blend(weighted)
+    }
+
+    static func blend(_ clips: [(BehaviorWeightedClip, AnimationRootMotion)]) -> IdleClipTravel? {
+        guard !clips.isEmpty else { return nil }
+        let speed = { (clip: BehaviorWeightedClip) in
+            clip.playbackSpeed > 0 ? clip.playbackSpeed : 1
+        }
+        let seconds = clips.map { $0.1.duration / speed($0.0) }.max() ?? 0
+        let travel = clips.reduce(SIMD3<Float>.zero) { sum, pair in
+            let (clip, motion) = pair
+            var offset = motion.offset(at: min(seconds * speed(clip), motion.duration))
+            if clip.mirrored {
+                offset.x = -offset.x
+            }
+            return sum + offset * clip.weight
+        }
+        return IdleClipTravel(travel: travel, seconds: seconds)
     }
 
     private func motionProjects(in folder: String) -> [IdleMotionProject] {
