@@ -108,6 +108,10 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
         clips(DragonFlightGraphNames.landingAction, for: actor, target: perch)
     }
 
+    public func takeOffClips(for actor: ReferenceKey, action: String) -> [DragonLandingClip] {
+        clips(action, for: actor, target: nil)
+    }
+
     private func clips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?
     ) -> [DragonLandingClip] {

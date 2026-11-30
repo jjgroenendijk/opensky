@@ -1,4 +1,4 @@
-// Which landing clip a dragon uses: the first whose way stays above the stored
+// Which landing or take-off clip a dragon uses: the first whose way stays above the stored
 // maximum heights, or else the last, untested (docs/engine/dragon-landing.md).
 
 import Foundation
@@ -25,6 +25,22 @@ nonisolated public struct DragonLandingClearance {
         _ candidates: [DragonLandingClip], at point: SIMD3<Float>, yaw: Float
     ) -> DragonLandingClip? {
         let tested = candidates.dropLast().first { isClearLanding($0, at: point, yaw: yaw) }
+        return tested ?? candidates.last
+    }
+
+    /// The take-off clip whose way from `start` to its end is clear. A hover stop cuts back
+    /// one radius only (docs/engine/dragon-landing.md#take-off).
+    public func takeOff(
+        _ candidates: [DragonLandingClip], from start: SIMD3<Float>, yaw: Float,
+        hoverStop: Bool
+    ) -> DragonLandingClip? {
+        let tested = candidates.dropLast().first { clip in
+            let travel = clip.worldTravel(yaw: yaw, of: clip.travel)
+            guard simd_length(travel) > 0.0001 else { return true }
+            let direction = simd_normalize(travel)
+            let cutBack = hoverStop ? radius : cutBack(along: direction)
+            return clears(from: start + direction * cutBack, to: start + travel, direction)
+        }
         return tested ?? candidates.last
     }
 

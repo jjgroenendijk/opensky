@@ -73,4 +73,33 @@ struct DragonLandingClearanceTests {
         }.highest(around: Self.perch)
         #expect(samples == 25)
     }
+
+    private static let takeOff = DragonLandingClip(
+        event: "TakeOff", travel: SIMD3(0, 2048, 1024), seconds: 2
+    )
+    private static let takeOffVertical = DragonLandingClip(
+        event: "TakeOff_Vertical", travel: SIMD3(0, 0, 2048), seconds: 2
+    )
+
+    /// A cliff ahead blocks the forward take-off, so the dragon leaves straight up.
+    @Test func aBlockedWayAheadTakesOffStraightUp() {
+        let ground = SIMD3<Float>(0, 0, 0)
+        let cliff = Self.clearance { $0.x > 600 ? 3000 : 0 }
+        #expect(cliff.takeOff(
+            [Self.takeOff, Self.takeOffVertical], from: ground, yaw: 0, hoverStop: false
+        ) == Self.takeOffVertical)
+        #expect(Self.clearance { _ in 0 }.takeOff(
+            [Self.takeOff, Self.takeOffVertical], from: ground, yaw: 0, hoverStop: false
+        ) == Self.takeOff)
+    }
+
+    /// A hover stop cuts back one radius only, so a roof just above the start blocks it.
+    @Test func aHoverStopTestsCloserToItsStart() {
+        let start = SIMD3<Float>(0, 0, 1000)
+        let roof = Self.clearance(radius: 100) { _ in 1050 }
+        let hoverStop = DragonLandingClip(event: "HoverStop", travel: SIMD3(0, 0, 300), seconds: 1)
+        let still = DragonLandingClip(event: "HoverStopVertical", travel: .zero, seconds: 1)
+        #expect(roof.takeOff([hoverStop, still], from: start, yaw: 0, hoverStop: true) == still)
+        #expect(roof.takeOff([still, hoverStop], from: start, yaw: 0, hoverStop: false) == still)
+    }
 }
