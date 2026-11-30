@@ -98,7 +98,7 @@ nonisolated public struct ActorVisualResolver: Sendable {
     var outfitter: ActorOutfitResolver {
         ActorOutfitResolver(
             armors: armors, outfits: outfits, leveledItems: leveledItems,
-            equipment: equipment, leveling: leveling, combatStyles: combatStyles
+            equipment: equipment, leveling: leveling, combatStyles: combatStyles, races: races
         )
     }
 

@@ -1,0 +1,98 @@
+// The race's weapon types and hands, and dual wielding, in the carried weapon pick.
+
+import Foundation
+@testable import OpenSkyFormatsESM
+@testable import OpenSkyFormatsTesting
+import OpenSkyGameData
+import Testing
+
+struct RaceWeaponRuleTests {
+    private static let sword = FormID(0x10)
+    private static let dagger = FormID(0x11)
+    private static let bow = FormID(0x12)
+    private static let shield = FormID(0x20)
+
+    private static let catalog = EquipmentCatalog(items: [
+        sword.rawValue: weapon(.rightHand, .oneHandSword, damage: 7),
+        dagger.rawValue: weapon(.rightHand, .oneHandDagger, damage: 4),
+        bow.rawValue: weapon(.bothHands, .bow, damage: 7),
+        shield.rawValue: EquippableItem(
+            occupancy: EquipmentOccupancy(slots: BodySlots(rawValue: 1 << 9), hands: .leftHand),
+            modelPath: nil, rating: 20
+        )
+    ])
+
+    private static let dualWielder = RaceWeaponRule(
+        equipmentTypes: nil, hands: nil, dualWields: true
+    )
+
+    @Test func aDualWielderHoldsTheSecondOneHandedWeaponLeft() {
+        let picks = Self.catalog.carriedPicks(
+            worn: [], carried: [Self.dagger, Self.sword], rule: Self.dualWielder
+        )
+        #expect(picks == [Self.sword, Self.dagger])
+        let hands = WornWeapons.resolve(in: picks, leftHand: nil) {
+            Self.catalog.item($0)?.occupancy.hands
+        }
+        #expect(hands == WornWeapons(right: Self.sword, left: Self.dagger))
+    }
+
+    @Test func withoutTheStyleFlagTheActorHoldsOneWeapon() {
+        let picks = Self.catalog.carriedPicks(worn: [], carried: [Self.dagger, Self.sword])
+        #expect(picks == [Self.sword])
+    }
+
+    @Test func aWornShieldKeepsTheLeftHand() {
+        let picks = Self.catalog.carriedPicks(
+            worn: [Self.shield], carried: [Self.dagger, Self.sword], rule: Self.dualWielder
+        )
+        #expect(picks == [Self.sword])
+    }
+
+    @Test func aMissingVNAMBitLeavesTheWeaponOut() {
+        // Bit 7 is the bow; bit 1 the one-handed sword is missing.
+        let archers = RaceWeaponRule(equipmentTypes: 1 << 7, hands: nil, dualWields: false)
+        let picks = Self.catalog.carriedPicks(
+            worn: [], carried: [Self.sword, Self.bow], rule: archers
+        )
+        #expect(picks == [Self.bow])
+        #expect(RaceWeaponRule.equipmentBit(of: .crossbow) == 12)
+        #expect(RaceWeaponRule.equipmentBit(of: .staff) == 8)
+    }
+
+    @Test func aRaceWithOnlyARightHandSlotHoldsNoTwoHandedWeapon() throws {
+        let oneHand = RaceWeaponRule(equipmentTypes: nil, hands: .rightHand, dualWields: false)
+        #expect(try !oneHand.allows(#require(Self.catalog.item(Self.bow))))
+        #expect(try oneHand.allows(#require(Self.catalog.item(Self.sword))))
+    }
+
+    /// `DATA` with the dual-wield flag, and `VNAM` allowing swords and bows.
+    @Test func readsTheRaceRecordAndTheStyleFlag() throws {
+        var data = Data(count: 0x20)
+        data.appendUInt32(0x4000_0000)
+        data.append(Data(count: 128 - data.count))
+        var vnam = Data()
+        vnam.appendUInt32(1 << 1 | 1 << 7)
+        let race = try Race(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "RACE", formID: 0x13746,
+                data: ESMFixture.field("DATA", data) + ESMFixture.field("VNAM", vnam)
+            )),
+            localized: false
+        )
+        let rule = RaceWeaponRule(race: race, style: nil, slots: EquipSlotTable())
+        #expect(rule.equipmentTypes == 1 << 1 | 1 << 7)
+        #expect(rule.hands == nil)
+        #expect(!rule.dualWields)
+        #expect(try !rule.allows(#require(Self.catalog.item(Self.dagger))))
+    }
+
+    private static func weapon(
+        _ hands: HandSlots, _ type: Weapon.AnimationType, damage: Float
+    ) -> EquippableItem {
+        EquippableItem(
+            occupancy: EquipmentOccupancy(hands: hands),
+            modelPath: "weapon.nif", animationType: type, rating: damage
+        )
+    }
+}
