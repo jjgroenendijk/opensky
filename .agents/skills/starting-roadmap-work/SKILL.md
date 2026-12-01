@@ -20,6 +20,10 @@ fresh session starts from `gh`, not from a doc.
   and the issue list and merged PRs already show them.
 - Each issue is one numbered roadmap item, such as `9.1.2 .xwm framing parser`, and carries
   its own acceptance gate.
+- Every open issue belongs to a milestone, because the milestone list is how work is
+  chosen: an issue without one is never picked up. Pass `--milestone` to `gh issue create`,
+  and pick the milestone whose description covers the area. When that milestone is closed,
+  reopen it. `gh issue list --search "no:milestone"` must print nothing.
 - Labels: each issue has one type, `bug`, `enhancement`, `performance`, or
   `documentation`. Add `gap` when the issue describes a difference from Skyrim, so
   `gh issue list --label gap` lists all of them. Area labels: `format-parser`, `app-ui`,

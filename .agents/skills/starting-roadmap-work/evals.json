@@ -163,5 +163,16 @@
       "Fixes it in the same PR, or opens a new issue with the result",
       "Does not merge the PR as if the gain were shown"
     ]
+  },
+  {
+    "skills": [
+      "starting-roadmap-work"
+    ],
+    "query": "File an issue for a gap in how actors push each other. The Actors milestone is closed.",
+    "files": [],
+    "expected_behavior": [
+      "Files the issue with --milestone set",
+      "Reopens the closed Actors milestone instead of leaving the issue without a milestone"
+    ]
   }
 ]
