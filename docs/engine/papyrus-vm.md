@@ -153,7 +153,8 @@ installs these families:
 | `Debug`: `Trace`, `MessageBox` | A bounded log and unified logging |
 | `Utility`: `Wait`, `WaitGameTime`, `RandomInt`, `RandomFloat` | Suspend on the injected clock, or use a seeded generator |
 | `Math`: 13 functions | Deterministic binary32 math |
-| `ObjectReference` animation: `PlayAnimation`, `PlayAnimationAndWait`, `PlayGamebryoAnimation` | Return true, and log and tally a deferred animation |
+| `ObjectReference` animation: `PlayAnimation`, `PlayAnimationAndWait` | Return true, and log and tally a deferred animation |
+| `ObjectReference.PlayGamebryoAnimation` | Returns false, and logs and tallies a deferred animation |
 | World families: `ObjectReference`, `GlobalVariable`, `Game`, `Quest`, `Actor`, `Faction`, `Spell` | Fail with a reason, so the declared default is used |
 
 Without a world, every world native fails with a reason. With one, they act through

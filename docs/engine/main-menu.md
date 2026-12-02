@@ -139,12 +139,29 @@ then starts `Sequence1`, waits 5 s, starts `Sequence2`, waits 12 s, starts `Sequ
 starts `Sequence4`, waits 10 s, and closes the titles. The movie runs at 30 frames a second, and
 each clip's own length ends its title; the timer only starts the next one.
 
-The script waits count real time. `Utility.Wait` adds real milliseconds, at most 166 ms per script
-update, and moves on only while no pausing menu is open; the longest wait is 86,400 s, and a wait of
-0 or less returns at once. `Utility.WaitMenuMode` uses the same counter but runs on in menus.
-`Utility.WaitGameTime` counts thousandths of a game day, about 4.3 real seconds at timescale 20.
-The simulation's frame time is real time, at most 1/6 s per frame, times the global time
-multiplier, and it stops while the window is not active unless `bAlwaysActive:General` is set.
+The gaps between the titles are `RegisterForSingleUpdate` calls of `MQ101QuestScript`, not
+`Utility.Wait` calls.
+
+The script waits count real time. `Utility.Wait` turns its seconds into whole milliseconds, cut
+toward zero, at most 86,400,000 ms (86,400 s). Each script update adds the real time since the last
+one, at most 166 ms, and adds nothing while a pausing menu is open. A clock that runs backwards
+adds 0. A wait of 0 or less returns at once and waits for nothing. `Utility.WaitMenuMode` uses a
+second counter that gets the same time, also in menus, but not while the scripts are frozen.
+
+`Utility.WaitGameTime(hours)` counts thousandths of a game day, about 4.3 real seconds at
+timescale 20. Its end is (game days passed + hours / 24) x 1,000, cut toward zero, with no lower
+limit of one. Each script update sets the counter to (game days passed) x 1,000, cut toward zero.
+A wait of 0 or fewer hours returns at once.
+
+Example: `WaitGameTime(1)` on day 3.0004 ends at trunc(3,042.07) = 3,042, so at day 3.042.
+The simulation's frame time is the real time since the last frame in whole milliseconds, so it can
+be 0. A frame over 166.67 ms counts as 1/6 s. By default the game then smooths it: with
+`bCompensateUnstableFrameTime:Display` on (default) and `iUnstableFrameTimeHistorySize:Display`
+(default 8, used when 3 or more), the frame time is the mean of the last N cut times without the
+largest and the smallest, where at most 0.05 s of the largest is taken out: (sum - min(largest,
+0.05) - smallest) / (N - 2). The result is times the global time multiplier. A paused frame
+has a time of 0, and the time stops while the window is not active unless `bAlwaysActive:General`
+is set. So one long frame is spread over the next frames.
 So a title card's timer and the cart ride both stop in pausing menus, but drift apart when a frame
 takes longer than 1/6 s, when the time multiplier is not 1, or through the 166 ms cap. The fade's
 and the titles' own clocks are not known.
@@ -185,7 +202,26 @@ The `MQ101` aliases that name unique actors fill from the location records ([que
 state](quest-state.md), "What does not fill yet").
 
 OpenSky plays the opening cart ride. The player sits in a cart, in cart mode. The horses pull the
-carts with their riders from the start, through the Helgen gate, and into Helgen. The race menu
+carts with their riders from the start, through the Helgen gate, and into Helgen.
+
+The cart horses stand until stage 15. Each horse alias (`CartHorse1`, `CartHorse2`) lists its
+packages in this order: `MQ101StayAtCurrentLocationExterior` (stage 60 or more), Patrol5 to
+Patrol1, then `DefaultStayAtCurrentLocationSkipFallout` with no conditions. Before stage 15 no
+patrol passes, so the last package holds the horse in place. The start-up stage enables the
+horse, moves everyone, fades out, opens the titles, and sets stages 2 and 10. Stage 12 is set when
+all the starting cells have loaded.
+
+| Package | Stages | Preferred speed |
+| --- | --- | --- |
+| `MQ101CartHorse1Patrol1` | 15 to 19 | 3, fast walk |
+| Patrol2 | 20 and more | 0, walk |
+| Patrol3 | 22 and more | 0, walk |
+| Patrol4 | 30 and more | 0, walk |
+| Patrol5 | 37 to 59 | 0, walk |
+
+The patrols use the `PatrolStaticPathing` template. Patrol1's flags are `0x00103008`: maintain
+speed at goal, use preferred speed, `0x1000`, and ignore combat. The horse race is
+`CartHorseRace`. Its movement type `Horse_Default_MT` walks at 125.11 and runs at 450. The race menu
 then opens where `MQ101` calls `Game.ShowRaceMenu` ([race menu](race-menu.md)), in Helgen
 after the cart scene, as in the game. `debug quest MQ101 75` in the [agent
 control](../tools/agent-control.md) runs the stage that opens the race menu.

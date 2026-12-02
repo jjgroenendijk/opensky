@@ -175,11 +175,16 @@ A dialogue view is the Creation Kit's layout of branches; the game does not need
 | Record | Field | Type | Meaning |
 | --- | --- | --- | --- |
 | `DLBR` | `QNAM` | FormID | Owner `QUST` |
-| `DLBR` | `TNAM` | uint32 | Category: 0 player, 1 command |
-| `DLBR` | `DNAM` | uint32 | Flags: 0x01 top level, 0x02 blocking, 0x04 exclusive |
+| `DLBR` | `TNAM` | uint32 | Category: 0 player, 1 command. No reader in the game is known |
+| `DLBR` | `DNAM` | uint32 | Flags: 0x01 top level, 0x02 blocking, 0x04 exclusive. Missing: 0x01 |
 | `DLBR` | `SNAM` | FormID | Starting `DIAL` |
 | `DLVW` | `QNAM` | FormID | Owner `QUST` |
 | `DLVW` | `BNAM` | FormID | A `DLBR`; repeated |
 | `DLVW` | `TNAM` | FormID | A `DIAL`; repeated |
 | `DLVW` | `ENAM` | uint32 | Topic type |
 | `DLVW` | `DNAM` | uint8 | Nonzero: show all text |
+
+When the player activates a speaker who has a waiting or current response from a blocking or
+exclusive branch, the game opens the conversation on that response's topic again. A response with
+info flag `0x40` is not opened again. OpenSky does not do this. The rules for the flags are in
+[dialogue, branches](../engine/dialogue.md#branches).

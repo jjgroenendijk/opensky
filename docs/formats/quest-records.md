@@ -41,7 +41,7 @@ every field after it belongs to that group until the next marker.
 | `QOBJ` | uint16 | opens an objective and ends the stages |
 | `FNAM` | uint32 | the objective's flags (`0x01` ORed with previous) |
 | `NNAM` | lstring | the objective's display text |
-| `QSTA` | 8 bytes | opens an objective target: int32 alias, uint8 ignores locks, 3 unused |
+| `QSTA` | 8 bytes | opens an objective target: int32 alias, uint8 [ignores locks](#objective-targets), 3 unused |
 | `ANAM` | uint32 | next alias ID; ends the objectives and starts the aliases |
 | `ALST` / `ALLS` | uint32 | opens a reference alias / location alias |
 | `ALED` | empty | closes the alias |
@@ -114,3 +114,21 @@ location 162, external alias 83, reference alias location 48. Vanilla uses every
 Simple quests with journal text and stage fragments include `MGRArniel01` (`0006A086`: 2
 stages, 1 objective, 1 forced-reference alias, 2 fragments, no conditions), `DBEviction`
 (`0006F9A5`), and `TGCrownMisc` (`0006D585`).
+
+## Objective targets
+
+The compass marker of an objective target follows a route from the player to the target
+reference. The game plans the route again when the objective is shown, when the target alias
+fills again, and when the target reference changes. The route search plans over navmeshes
+first, then over cell doors when that fails.
+
+A door the player may not pass is disabled or deleted, or locked with no way for the player to
+open it. Bit `0x01` of the `QSTA` byte decides what such a door costs in the door search:
+
+- With the bit, the door costs nothing extra.
+- Without it, the door costs `fMinimalUsePathingCost` (409,600) more, so the marker leads
+  through it only when no other route exists.
+
+A door whose base `DOOR` has the Minimal Use flag costs the same 409,600 more in both cases.
+Example: a quest target behind a locked door, with a long open way round, gets a marker that
+points through the door when the bit is set, and round when it is not.

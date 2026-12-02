@@ -31,7 +31,14 @@ state too, so several bits mean one thing in the file and another while the game
 | `0x1000` | Replaced at load | Two or more condition-filled aliases share one condition list |
 | `0x2000` | | Keep the instance data at the next stop |
 
-The use of `0x0004`, `0x0200`, `0x0400`, `0x4000`, and `0x8000` is not known.
+xEdit names three more bits: `0x0004` "Add Idle topic to Hello", `0x0200` "Exclude from dialogue
+export", and `0x0400` "Warn on alias fill failure". No code in the game program is known to read
+them, nor `0x8000`. `0x4000` is read while the game runs, together with the kept instance data.
+
+The game has no warning tied to `0x0400`. Its only alias fill warnings, "failed to fill aliases"
+and "timed out filling aliases", are story manager log lines. They are written only while story
+manager logging is on, whatever the quest's flags. The console command `SetQuestAliasLogging`
+does nothing.
 
 - A quest with a story manager event (`ENAM`) loses `0x0001` at load. So it never starts with
   the game, whatever its record says.

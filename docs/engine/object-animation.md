@@ -67,7 +67,7 @@ end of its 3-second clip.
 | `PlayAnimation(event)` | Raises the event, answers true | Answers true at once |
 | `PlayAnimationAndWait(event, done)` | Raises `event`, waits until the graph fires `done` | Answers true at once |
 | `WaitForAnimationEvent(done)` | Waits until the graph fires `done` | Waits one second, answers true |
-| `PlayGamebryoAnimation` | Answers true at once | Answers true at once |
+| `PlayGamebryoAnimation` | Plays a named sequence of the mesh ([details](papyrus-world-reads.md#playgamebryoanimation)) | The same |
 | `Debug.SendAnimationEvent(ref, event)` | Raises the event on `ref` | Does nothing |
 | `GetAnimationVariableBool`, `Int`, `Float` | Reads the graph variable | Fails |
 | `SetAnimationVariableBool`, `Int`, `Float` | Writes the graph variable | Fails |

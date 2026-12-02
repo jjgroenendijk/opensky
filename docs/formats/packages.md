@@ -58,26 +58,37 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
 | Bit | Name | What the game does |
 | --- | --- | --- |
 | `0x4` | Must complete | The package stays until its procedure is done, or its duration ends |
-| `0x8` | Maintain speed at goal | The actor keeps its speed at the goal and does not slow to a stop |
+| `0x8` | Maintain speed at goal | No reader is known |
 | `0x40` | Unlock doors at start | Unlocks the actor's doors ([trespass](../engine/crime.md#opened-by-the-owner)) |
 | `0x80` | Unlock doors on change | The same doors, when the package changes or is picked again |
-| `0x200` | Continue if the player is near | A pick keeps the package while the player is in the actor's cell |
+| `0x200` | Continue if the player is near | Acts only together with `0x1`; see below |
 | `0x400` | Once per day | Not picked again on the game day it ran |
 | `0x2000` | Use preferred speed | The speed byte applies |
 | `0x20000` | Always sneak | The actor sneaks while it is not in combat, and stands up when the package ends |
-| `0x40000` | Allow swimming | A race that both walks and swims may path through water |
+| `0x40000` | Allow swimming | No reader is known |
 | `0x100000` | Ignore combat | A combat package does not replace this one |
 | `0x200000` | Weapons unequipped | The actor puts its weapon away |
 | `0x800000` | Weapon drawn | The actor holds its weapon drawn |
-| `0x8000000` | No combat alert | The actor's combat does not alert, and its scene is not told of it |
+| `0x8000000` | No combat alert | No reader is known |
 
 - **Door flags.** The game looks at the doors within 5,000 units in the loaded cells. It unlocks a
   door that the actor owns, or whose owner faction has the actor at the needed rank. A door
   without an owner uses the owner of its cell. A door with no owner at all stays locked. The
   door on the other side of a load door is unlocked too. A dead actor unlocks nothing.
-- **Always sneak.** An actor that is not the player and not in combat sneaks when a script
-  forces it, when its package has the flag, or when it follows a sneaking player.
-- **Allow swimming.** It counts only outside combat and outside a dialogue package.
+- **Offers services and continue if the player is near (`0x1` and `0x200`).** The game reads
+  these two bits only together, on the running copy, and acts only when both are set:
+  - Each actor update ends the package, so the actor picks again, when the actor stands in a
+    cell it owns. The cell's owner is then the actor's own `NPC_` base, or a faction in which the
+    actor has the needed rank. A package of the game's own kind 21 is not ended this way.
+  - A procedure step in such a cell, with an actor as its target, can end at that target.
+  - The game does not give the actor a package of its own making while one with both bits runs.
+    Such a package has a radius of 200, or 3,000 in a second mode, and copies the weapon drawn
+    bit of the package it replaces.
+- **Always sneak.** Each update of an actor that is not the player sets whether it sneaks, and
+  changes its stance at once when that differs. Out of combat it sneaks when a script forces it,
+  when its running package has the flag, or when it is the player's teammate (a follower) and the
+  player sneaks. In combat the combat state alone decides. So the actor stands up on the first
+  update under a package without the flag.
 - **Ignore combat.** The actor stays in combat, but its combat behaviour waits while the
   package runs. It goes on under a package without the flag.
 - **Weapons unequipped.** The actor sheathes a drawn weapon when the package is applied. When
@@ -87,13 +98,17 @@ actor. An override on a procedure branch (`PFO2`) changes the copy, not the reco
   actor sits, sleeps, or uses furniture. Under a package without the flag, the next update
   sheathes it, unless another rule keeps it out: a follower within
   `fAIDistanceTeammateDrawWeapon` (2,000) of a player with a drawn weapon keeps it drawn.
-- **No combat alert.** A scene action can pause or end when its actor enters combat
-  ([scenes](../engine/scenes.md)). Under this flag the scene does not hear of the combat.
 
-The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package runs. Nothing
-reads `0x1`, `0x10`, `0x20`, `0x100`, `0x1000`, or the wear sleep outfit flag `0x20000000`, so
-a package puts no outfit on. The use of `0x4000`, `0x80000`, `0x400000`, `0x1000000`,
-`0x2000000`, `0x4000000`, and `0x10000000` is not known.
+The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package runs. Nothing reads
+`0x10`, `0x20`, `0x100`, `0x1000`, or the wear sleep outfit flag `0x20000000`, so a package puts no
+outfit on. No reader is known for `0x8`, `0x40000`, and `0x8000000`. The use of `0x4000`, `0x80000`,
+`0x400000`, `0x1000000`, `0x2000000`, `0x4000000`, and `0x10000000` is not known.
+
+OpenSky differs in three ways:
+
+- Always sneak gives the sneak gait while the actor moves. A standing actor does not crouch.
+- The `0x1` and `0x200` rule for owned cells is not read.
+- The weapon flags act when a package begins, ends, or changes, not at each package update.
 
 ### Preferred speed
 
@@ -176,10 +191,19 @@ Location kinds (`PLDT`):
 | 11 | A data input of the template | The input's index |
 | 12 | Near the actor itself | |
 
-Kinds 2 and 3 use a radius of at least `fAIDistanceRadiusMinLocation` (100). Kind 4 searches
-within the package's radius, or within `fAIAcquireObjectDistance` (4,000) without one. Kind 8
-works only in a package with an owner quest and falls back to the actor itself. Vanilla uses
-kinds 0, 1, 2, 3, 6, 8, 9, 11, and 12.
+The game turns kinds 0, 1, 2, 3, 6, 8, 9, 11, and 12 into a place. Kinds 4, 5, 7, and 10 give
+no place, and the test whether a reference is in the package's location is false for them. A
+procedure may still read kind 4 or 5 itself: kind 4 then searches within the package's radius,
+or within `fAIAcquireObjectDistance` (4,000) without one. xEdit names kinds 10 and 11
+"Unknown". Vanilla uses kinds 0, 1, 2, 3, 6, 8, 9, 11, and 12.
+
+- Kind 1 ignores the radius.
+- Kinds 2 and 3 use a radius of at least `fAIDistanceRadiusMinLocation` (100).
+- Kinds 8 and 9 fall back to the actor itself, with the `PLDT` radius, when the package has no
+  owner quest or the alias is missing or empty.
+- Kind 11 asks the data input with that index for a reference, with the actor, the package, and
+  the owner quest. The place is near that reference, with the `PLDT` radius. An input with no
+  reference gives no place.
 
 Target kinds (`PTDA`):
 

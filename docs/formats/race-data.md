@@ -49,8 +49,9 @@ actor's scale.
   the skill: Light Armor when `r` is below the light count, else Heavy Armor when it is below
   light plus heavy, else none. The skill use is the damage. Example: a heavy cuirass and light
   boots count 2 heavy and 1 light, so Light Armor gets the use one time in 5 and Heavy Armor two
-  times in 5. A blocked hit gives Block skill use instead, `blocked * fWeaponBlockSkillUseMult +
-  fWeaponBlockSkillUseBase` (1 and 0). Head and hair: the race
+  times in 5. An NPC gains no armour skill use when hit. A blocked hit gives Block skill use
+  instead, `blocked * fWeaponBlockSkillUseMult + fWeaponBlockSkillUseBase` (1 and 0). Head and
+  hair: the race
   menu rebuilds the head from them after a race change. The player's race head, hair, body, and
   shield slots are also kept with the player.
 - The male and female weights, and the two bytes after the skill pairs, have no known reader.
@@ -92,7 +93,8 @@ What the flags do in detail:
   road cost 1 for a wolf and 300 for a mammoth.
 - `0x800` and swimming. An actor can swim when a certain actor flag is set, or its race has
   `0x40` (swims) without `0x100` (walks) and without `0x80` (flies). Any other swimming race,
-  out of combat, follows the swim flag of its current package. In combat with a combat
+  out of combat, follows a flag of its current package. Which package flag it is, is not
+  known. In combat with a combat
   controller, a race with `0x40` and without `0x800` swims; a race with both swims only while
   its combat state flees. The combat flee behaviour turns that on. In combat without a combat
   controller, `0x40` alone decides.

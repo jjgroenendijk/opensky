@@ -83,13 +83,13 @@ script runs on:
 
 - Destruction: `ClearDestruction`, `DamageObject`, `SetDestroyed`,
   `GetCurrentDestructionStage` (0, intact).
-- Effects and feedback: `Game.ShakeCamera`, `Game.ShakeController`, `Sound.Play`,
-  `EffectShader.Play`, `Say`, `Message.Show`, `InterruptCast`.
+- Effects and feedback: `Game.ShakeCamera`, `Sound.Play`, `EffectShader.Play`, `Say`,
+  `Message.Show`.
 - Animation: `SetAnimationVariableFloat`,
   `GetAnimationVariableFloat` (0), `Form.RegisterForAnimationEvent` (true),
   `Form.UnregisterForAnimationEvent`.
 - Records and world: `AddItem`, `BlockActivation`, `CreateDetectionEvent`,
-  `SetActorCause`, `CalculateEncounterLevel` (1), `GetActorOwner`, `GetFactionOwner`,
+  `CalculateEncounterLevel` (1), `GetActorOwner`, `GetFactionOwner`,
   `GetParentCell` (None), `SetNoFavorAllowed`,
   `FormList.HasForm` (false), `Actor.GetEquippedItemType` (0),
   `Cell.IsAttached` (true).
