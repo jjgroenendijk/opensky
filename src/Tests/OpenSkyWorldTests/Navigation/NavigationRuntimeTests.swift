@@ -230,9 +230,9 @@ struct NavigationRuntimeTests {
     }
 
     @Test
-    func aSwimCostsFourTimesAWalkAndEnteringTheWaterFive() {
+    func enteringTheWaterCostsTwentyTimesAndLeavingItFive() {
         #expect(NavigationCost.waterFactor(from: false, to: false) == 1)
-        #expect(NavigationCost.waterFactor(from: false, to: true) == 5)
+        #expect(NavigationCost.waterFactor(from: false, to: true) == 20)
         #expect(NavigationCost.waterFactor(from: true, to: true) == 4)
         #expect(NavigationCost.waterFactor(from: true, to: false) == 5)
     }

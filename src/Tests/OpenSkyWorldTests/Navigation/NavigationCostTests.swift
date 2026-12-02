@@ -72,9 +72,9 @@ struct NavigationCostTests {
         #expect(try ringCorridor(preferred: [1]) == 3)
         #expect(try ringCorridor(preferred: [1], avoidsPreferred: true) == 5)
         #expect(NavigationCost.preferredFactor(from: false, to: true, avoids: false) == 0.01)
-        #expect(NavigationCost.preferredFactor(from: false, to: true, avoids: true) == 10)
+        #expect(NavigationCost.preferredFactor(from: false, to: true, avoids: true) == 30)
         #expect(NavigationCost.preferredFactor(from: true, to: true, avoids: true) == 3)
-        #expect(NavigationCost.preferredFactor(from: true, to: false, avoids: true) == 1)
+        #expect(NavigationCost.preferredFactor(from: true, to: false, avoids: true) == 10)
     }
 
     /// Both ways cross water. An actor that may not swim finds no path.

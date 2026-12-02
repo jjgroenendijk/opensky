@@ -422,11 +422,21 @@ nonisolated enum NavigationCost {
     /// `fAvoidPreferredTriangleCrossingMultiplier`: a step into one from outside.
     static let avoidPreferredCrossingFactor: Float = 10
 
-    /// The factor of a step into a triangle that is preferred or not.
+    /// The factor of a step for one triangle flag: the crossing factor when the two
+    /// triangles differ in it, either way, times the inside factor when the target has it.
+    static func flagFactor(
+        from source: Bool, to target: Bool, inside: Float, crossing: Float
+    ) -> Float {
+        (source != target ? crossing : 1) * (target ? inside : 1)
+    }
+
     static func preferredFactor(from source: Bool, to target: Bool, avoids: Bool) -> Float {
-        guard target else { return 1 }
-        guard avoids else { return preferredFactor }
-        return source ? avoidPreferredFactor : avoidPreferredCrossingFactor
+        avoids
+            ? flagFactor(
+                from: source, to: target,
+                inside: avoidPreferredFactor, crossing: avoidPreferredCrossingFactor
+            )
+            : flagFactor(from: source, to: target, inside: preferredFactor, crossing: 1)
     }
 
     /// `fWaterTriangleCostMultiplier`: a step inside water.
@@ -445,10 +455,10 @@ nonisolated enum NavigationCost {
     }
 
     static func waterFactor(from sourceIsWater: Bool, to targetIsWater: Bool) -> Float {
-        if sourceIsWater != targetIsWater {
-            return waterCrossingFactor
-        }
-        return targetIsWater ? waterFactor : 1
+        flagFactor(
+            from: sourceIsWater, to: targetIsWater, inside: waterFactor,
+            crossing: waterCrossingFactor
+        )
     }
 }
 
