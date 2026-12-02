@@ -305,12 +305,29 @@ describes the first three; how the others apply is OpenSky's reading of their na
 | `fGameplayVoiceFilePadding` | 0.5 s (0.25 s program default) | Added to a voiced line's sound length. Also added to a silent line |
 | `fAIDefaultSpeechMult` | 0.15 s (0.05 s program default) | Per character of response text, for a line with no voice length, plus the padding, with no lower or upper limit. With no response, 20 characters: 3.5 s |
 | `fRandomSceneAgainMinTime`, `...MaxTime` | 10 s, 30 s | One global gap between conversation scenes that the actor dialogue event starts. It has no link to "Repeat while true" ([scenes](scenes.md)) |
-| `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends |
+| `fAIWalkAwayTimerForConversation` | 2 s | Such a conversation scene waits this long after its last phase before it ends. Nothing else reads it |
 
 A non-actor `Say` lasts its sound length plus the padding, and a result of 0 or less becomes 2 s. A
 per-actor state bit skips the padding; what sets it is not known. A scene with "Repeat while true"
 goes back to phase 1 at once, with no wait, when its conditions pass after the last phase, and
 ends when they fail.
+
+The walk-away wait belongs only to a two-actor conversation scene that the actor dialogue event
+starts. Its timer is set to `fAIWalkAwayTimerForConversation` when the scene starts, and counts
+down by the frame time only after the scene has passed its last phase. When it reaches 0, the
+"Repeat while true" check runs, or the scene ends. Every other scene has no timer and makes that
+check at once. When a chosen actor is busy, the next random conversation may start no earlier
+than 1 s later.
+
+```mermaid
+stateDiagram-v2
+    [*] --> Phases: scene starts, timer = 2 s
+    Phases --> WalkAway: last phase done
+    WalkAway --> WalkAway: timer -= frame time
+    WalkAway --> Check: timer <= 0
+    Check --> Phases: repeat while true and conditions pass
+    Check --> [*]: else the scene ends
+```
 
 `fCombatSpeakTauntChance` and `fAIMinGreetingDistance` are the CK wiki table values; the
 wiki's Scenes category also gives 150 units for the greeting distance

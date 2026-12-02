@@ -252,8 +252,8 @@ What the check cannot see:
 
 `papyrus`, `conditions`, and `perks` count an item as done when a handler exists. `shallow`
 asks whether the handler does any work. A handler that only answers a constant counts as
-left, ranked by how often the data uses it. `Game.UsingGamepad` answering `false` every time
-is an example.
+left, ranked by how often the data uses it. A native that answers `false` every time is an
+example.
 
 - Natives and condition functions: `tools/shallow-handlers` reads `src/Sources` with
   SwiftSyntax and writes `shallow-handlers.tsv`, which `openskycli gaps --shallow-handlers`

@@ -45,9 +45,15 @@ clears the whole family, to match the register side.
 
 A registration targets the exact instance behind the receiver. An opaque handle, such as an
 unscripted reference or the player, has no instance to deliver to, so registering does nothing and
-still returns `None`. An interval that is not finite, zero, or negative becomes zero. The wiki gives
-no rule for this. A single timer then fires on the next fixed step, and a repeating one fires every
-step.
+still returns `None`.
+
+A real-time interval is the seconds times 1,000, cut to whole milliseconds, from 33 ms to
+86,400,000 ms (one day). An interval of 0 or less, or one that is not finite, becomes 33 ms. The
+timer counts on the script clock that `Utility.Wait` uses: each script update adds the real
+milliseconds since the last one, at most 166. Nothing is added while scripts are frozen or a
+pausing menu is open.
+
+Example: `RegisterForSingleUpdate(0.01)` fires after 33 ms of script time.
 
 ## Firing
 

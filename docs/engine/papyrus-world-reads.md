@@ -120,9 +120,6 @@ log, so the name is a prefix instead.
 
 `Debug.ToggleMenus()` shows or hides the HUD layer, as the `tm` console command does.
 
-`Game.UsingGamepad()` is true in the game when a gamepad is forced on, or when a gamepad is
-connected and active. OpenSky answers false.
-
 ## Say
 
 `ObjectReference.Say(akTopicToSay, akActorToSpeakAs, abSpeakInPlayersHead)` returns nothing.
@@ -139,17 +136,85 @@ connected and active. OpenSky answers false.
 OpenSky says the first line of the topic that passes, from the speaker's place. It does not
 play a line in the player's head.
 
-## Natives that OpenSky does not run
+## Casters, causes, controllers, and Gamebryo sequences
 
-The game's rules, for the natives that OpenSky answers with an empty value:
+### InterruptCast
 
-| Native | What the game does |
-| --- | --- |
-| `ObjectReference.InterruptCast()` | On an actor it interrupts all four of its casters. On another reference it stops and resets the reference's own caster |
-| `ObjectReference.SetActorCause(akActor)` | Stores the actor as the one to blame for what the reference does. None clears it. The game has no `GetActorCause` |
-| `ObjectReference.PlayGamebryoAnimation(asAnimation, abStartOver, afEaseInTime)` | Plays the named sequence of the reference's model with weight 1 and the given ease-in time, and stops every other sequence but "Idle". False when the reference has no model, no sequences, or no sequence of that name |
-| `Game.ShakeController(afSmallMotorStrength, afBigMotorStreangth, afDuration)` | Each strength is kept from 0 to 1 and drives one motor for the duration |
-| `Game.AddAchievement(aiAchievementID)` | Writes a line to the script log and gives the achievement on the platform. OpenSky writes the line only |
+`ObjectReference.InterruptCast()` on an actor interrupts all four of its casters: left hand, right
+hand, voice, and the one for items and powers. On any other reference it does the same to the
+reference's own caster, if it has one. A caster with no current spell is left alone. Otherwise its
+charge, ready, and cast sounds stop, it is marked interrupted, and its spell is cleared. A
+concentration spell that already fires ends this way too. Nothing is refunded.
+
+OpenSky clears each hand of an actor that holds a spell. It has no voice caster or power caster
+to clear, and a reference that is not an actor has no caster.
+
+### SetActorCause
+
+`ObjectReference.SetActorCause(akActor)` stores a cause on the reference: the actor, the actor's
+position at that moment, and a running number. None clears it. The game has no `GetActorCause`.
+
+Projectiles and explosions copy the cause of the reference that made them, so a trap's arrows and
+blasts carry it too. When a hit has no attacker of its own, such as a trap or hazard hit, the
+game reads the cause of the hit's source. If the cause is set, its actor counts as the attacker
+for the rest of the hit:
+
+- The victim reacts to an attack by that actor. The friendly-hit allowances apply:
+  `iFriendHitNonCombatAllowed` (0), `iFriendHitCombatAllowed` (3),
+  `iAllyHitNonCombatAllowed` (3), and `iAllyHitCombatAllowed` (1,000).
+- When the cause is the player, the victim can report an assault crime against the player.
+- Aggression and the combat that follows go against that actor.
+
+Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a dart
+trap. A dart hits a guard, and the guard treats the player as the attacker.
+
+OpenSky stores the same three values. A trap hit in OpenSky takes Health only and names no
+attacker, so nothing reads the cause yet.
+
+### PlayGamebryoAnimation
+
+`ObjectReference.PlayGamebryoAnimation(asAnimation, abStartOver, afEaseInTime)` plays a named
+sequence of the reference's own model, not a behaviour graph:
+
+1. It stops every sequence whose name is not "Idle", the asked one too if it already plays.
+2. It starts the asked sequence with weight 1. With `abStartOver` true it starts from its first
+   frame; with false it goes on from where it last stopped.
+3. An ease-in above 0 blends the sequence in over that time; 0 or less makes it fully active at once.
+4. The reference counts as changed, so the save keeps it.
+
+It returns false, and writes an error to the script log, when the reference has no 3D, no
+animation controller, or no sequence of that name.
+
+In OpenSky the mesh's own controllers are its "Idle", and a script plays one other sequence over
+them. The ease-in raises the sequence's weight in a line from 0 to 1. Only a placed mesh that
+already runs node controllers can play one. A mesh that runs a behaviour graph, or that has no
+controller, counts as having no controller. The played sequence is not saved.
+
+### UsingGamepad and ShakeController
+
+`Game.UsingGamepad()` is true on a Steam Deck. Otherwise it is true when a gamepad is set up:
+`bGamepadEnable` (default 1) is on and a pad was found. The device last used plays no part.
+A Mac is never a Steam Deck, so OpenSky answers true when the 360 Controller setting is on and a
+pad is connected.
+
+`Game.ShakeController(afSmallMotorStrength, afBigMotorStreangth, afDuration)` keeps each strength
+from 0 to 1. The small strength drives the high-frequency motor, and the big one the
+low-frequency motor. Each call adds one timed entry per motor; a second call does not replace the
+first. Each update:
+
+- A motor runs at the largest strength of its live entries, times 65,535, on the first pad.
+- Each entry's time drops by the frame time. An entry with no more time than one frame counts for
+  this update and is then removed. So a duration of 0 or less shakes for one update.
+- Nothing is sent while the rumble option (`bGamePadRumble:Controls`) is off, the strength is 0
+  while the game is paused, and a frame with no frame time does nothing.
+
+Without a pad the entries still run out, and nothing shakes. In OpenSky each motor runs at the
+larger of this strength and the [sound rumble](sound-mix.md#rumble).
+
+### AddAchievement
+
+`Game.AddAchievement(aiAchievementID)` writes a line to the script log and gives the achievement on
+the platform. OpenSky writes the line only.
 
 ## Camera shake from a script
 

@@ -47,13 +47,17 @@ A-star search runs over triangles, with the game's cost for a step:
 - Width: the factor is (1 + clamp(1 - L / 512, 0, 1)) x 0.5, where L is the flat length of the
   edge crossed (`fMaxEdgeLength`). An edge of no length gives 1, and an edge of 512 units or
   more gives 0.5. So a path likes wide passages.
+- Each cost rule is a triangle flag with an inside factor and a crossing factor. A step into a
+  triangle takes the crossing factor when the two triangles differ in the flag, either way, and
+  the inside factor when the target triangle has the flag. Both can apply to one step.
 - Preferred: a step into a preferred triangle (flag `0x40`) costs 0.01 times
-  (`fPreferredTriangleMultiplier`). Roads are preferred, so an NPC walks far along a road
-  before it cuts across open ground.
-- Water: a step inside water (flag `0x200`) costs 4 times (`fWaterTriangleCostMultiplier`), and
-  a step between land and water, either way, costs 5 times
-  (`fWaterTriangleCrossingCostMultiplier`). So a path swims only where walking round is far
-  longer.
+  (`fPreferredTriangleMultiplier`); its crossing factor is 1. Roads are preferred, so an NPC
+  walks far along a road before it cuts across open ground.
+- Water (flag `0x200`): the inside factor is 4 (`fWaterTriangleCostMultiplier`) and the
+  crossing factor 5 (`fWaterTriangleCrossingCostMultiplier`). So a step from land into water
+  costs 5 x 4 = 20 times, water to land 5 times, and water to water 4 times. A path swims only
+  where walking round is far longer. These factors apply only to an actor that can both walk
+  and swim.
 - A ledge down (edge link type 2) costs as a plain step, and the path is split there for the
   jump. A ledge up (type 1) and any other link type are never crossed.
 - A large actor, with a path radius above 80, cannot enter a "no large creatures" triangle.
@@ -64,22 +68,26 @@ A-star search runs over triangles, with the game's cost for a step:
 Example: two triangles with centres 100 units apart share an edge 256 units long. The width
 factor is (1 + 0.5) x 0.5 = 0.75, so the step costs 75. Into a preferred triangle it costs 0.75.
 
-A request can ask to avoid preferred triangles. A step inside them then costs 3 times
-(`fAvoidPreferredTriangleMultiplier`), and a step into one from outside 10 times
-(`fAvoidPreferredTriangleCrossingMultiplier`), in place of 0.01. A race with `DATA` flag
+A request can ask to avoid preferred triangles. The inside factor is then 3
+(`fAvoidPreferredTriangleMultiplier`) and the crossing factor 10
+(`fAvoidPreferredTriangleCrossingMultiplier`), in place of 0.01 and 1. So a step into a preferred
+triangle from outside costs 10 x 3 = 30 times, preferred to preferred 3 times, and preferred to
+plain ground 10 times. A race with `DATA` flag
 `0x80000000`, such as the mammoth and the giant, asks for this
 ([RACE DATA](../formats/race-data.md)).
 
 The game has more factors that OpenSky does not use:
 
-- An actor that cannot swim never enters water, and one that cannot walk uses only water.
-- An edge on the request's list of bad edges costs 100 times (`fBadTriangleMultiplier`).
+- An actor that cannot swim treats water triangles as closed, and one that cannot walk enters
+  only water triangles.
+- A triangle on the request's list of bad triangles costs 100 times (`fBadTriangleMultiplier`).
 - An avoid zone of radius r multiplies the cost by 1 + (1 - d²/r²) x the zone's cost, summed
   over the zones, where d is the distance to the zone's centre.
-- A request can limit the search to a radius round the start.
+- A request can carry a largest radius round a point; a triangle beyond it is closed.
 - When the goal is not reached, the game keeps a path to the triangle nearest to it.
-- A triangle with a closed door on it is an obstacle: the path may pass it when the request
-  allows obstacles, and the door adds its own cost.
+- A triangle flagged as holding a door or another obstacle is closed, unless the request allows
+  obstacles. Then each obstacle on it is asked for its cost through the request: it adds that
+  cost, and it may still refuse the step.
 
 Doors differ too. The game's triangle search never crosses a load door. A search over whole
 navmeshes plans the doors first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)).
@@ -198,7 +206,10 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
   was small, at most 0.66 times the walker's radius, path following only starts again.
   Otherwise the path fails, and an avoid zone goes just ahead of the walker, so the next path
-  goes round that spot. A cart is not an actor, so a horse behind a cart meets this check.
+  goes round that spot. The zone's centre is one walker radius ahead in the wanted direction,
+  its radius is the walker's radius, and its cost is `fDefaultAvoidNodeCost` (32). The new path
+  request also gets `fDefaultStaticAvoidNodeRadius` (32). A cart is not an actor, so a horse
+  behind a cart meets this check.
   A Patrol leg with static pathing is a fixed line, not a navmesh path. When it is stuck, it
   still gets the avoid zone just ahead, but it plans no new path and raises no "movement
   blocked" event. Whether the zone makes it go round the obstacle is not known.

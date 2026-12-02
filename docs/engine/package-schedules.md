@@ -57,8 +57,11 @@ ranges are OpenSky's:
 | Observe dead body | A dead actor lies within 1,024 units |
 | Guard warn | Its Guard procedure has warned, until the warn package's tree ends |
 
-A combat override package runs in place of combat: the combat loop treats the actor as one
-whose package ignores combat. Only actors with an override list are checked, so the scan is
+A combat override package runs in place of combat. When the actor is given a package whose
+interrupt override (`PKDT` offset 5) is 4, combat, the game sets Ignore Combat
+on the package's running copy. If the actor is not in combat, its AI updates, and a drawn weapon
+is sheathed under weapons unequipped. So the combat loop treats the actor as one whose package
+ignores combat. Only actors with an override list are checked, so the scan is
 cheap in a crowd.
 
 ## Picking a package
@@ -105,8 +108,8 @@ Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fla
   again on that day. A package without a duration has run when its procedure completes. A
   package with a duration has run when its time is over. The day changes at midnight, so a
   package that ran at 23:00 can be picked again one hour later.
-- Continue if the player is near (`0x200`): a pick keeps the current package while the player
-  is in the actor's cell. [WARNING] OpenSky does not read this flag.
+- Continue if the player is near (`0x200`): it acts only together with offers services (`0x1`),
+  in a cell the actor owns ([package flags](../formats/packages.md#flags)).
 
 ## Procedure machines
 
@@ -252,7 +255,7 @@ The actor's own tree waits, and a new one starts after the wait:
   package with the Ignore Combat flag is kept instead, so its tree runs on. An actor with combat
   AI keeps its combat state, but its combat behaviour is suspended while the package runs, and
   restarts as `Combat` or `LowCombat` once a package without the flag runs. A combat override
-  item can set the flag on the running package ([packages](../formats/packages.md)),
+  package gets the flag on its running copy, as above,
 - while the actor is dead, for good,
 - while the actor is a horse that walks its rider's package.
 

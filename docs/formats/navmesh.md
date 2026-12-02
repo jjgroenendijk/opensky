@@ -194,9 +194,18 @@ navmeshes first, and the triangle search then enters only the navmeshes on that 
 - A door of the door list leads to the door its `XTEL` names. It costs 3 times the distance
   from the current centre to the door plus from the far door to the next centre or the goal.
 - A door whose base `DOOR` has the Minimal Use flag (`0x08`) costs
-  `fMinimalUsePathingCost` (409,600) more. A door the actor may not use is skipped, or gets the
-  same penalty, by the kind of path asked for. A disabled door is skipped.
-- The estimate to the goal is the distance times 0.1.
+  `fMinimalUsePathingCost` (409,600) more. A door the actor may not use is handled in one of three
+  ways, by the request: it is skipped, it is used with no penalty, or it costs the same 409,600
+  more. After that, the request's own door cost still applies and may refuse the door. A disabled
+  door is skipped.
+- The estimate to the goal is the distance times 0.1 when the start and the goal pass a
+  same-area test, probably the same worldspace or cell. Otherwise it is 1.
+- The search stops at the goal's navmesh, or at any navmesh whose `NVMI` flag byte has bit
+  `0x40`. These are probably the road-marker navmeshes. When the search stops before the
+  goal's navmesh, a second search runs back from the goal. The game uses the backward route
+  alone when it reaches the start, joins the two halves when they end on the same navmesh, and
+  otherwise joins them through a `NVPP` path: each half's navmesh maps to a road marker, the
+  path between the two markers is looked up, and navmeshes that overlap are trimmed.
 
 A `NAVM` without an entry gets one built from its geometry: the centre is the average of its
 vertices, the percentage is counted from its triangles, the two lists come from its edge
@@ -212,7 +221,7 @@ list costs 1,500.
 | --- | --- |
 | The two type keys | Every vanilla record holds the same value, so the fields after them always follow |
 | `NVMI` island data | Read only to reach the parent cell after it |
-| `NAVI NVPP` | A route preference, not a connection. Counted only |
+| `NAVI NVPP` | Joins two halves of a navmesh search in the game. Counted only |
 | The `NVMI` lists, doors, and percentage | OpenSky paths only through loaded navmeshes |
 
 ## Safety

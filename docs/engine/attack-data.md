@@ -126,8 +126,11 @@ The 512 units are `fCombatAttackCheckTargetRangeDistance`. The gate compares the
 between the actors now, not a distance predicted ahead.
 
 The time a previous attack ended is noted when its attack state went back to none or reached the
-combo window. The attack travel is the longest forward travel of the actor's attack clips plus a
-per-fighter distance.
+combo window. The attack travel is the longest root-motion move of the actor's attack clips: the
+length of a clip's whole move, times the actor's scale. A clip marked as having no travel counts
+as -1. The game works the travel out again when the actor's attack data changes, with its
+behaviour graph or its race. The gate adds a separate per-fighter distance that the combat code
+keeps.
 
 The strike time of each attack is divided by the swinging hand's weapon speed. The reach check
 uses it to predict where both actors stand at the strike. The bash pick uses `fCombatBashReach`
