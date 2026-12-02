@@ -19,7 +19,8 @@ public final class PapyrusScheduler {
         case realSteps(startTick: Int, duration: Double, answer: PapyrusValue?)
         /// Counts `menuAwareTickCount`, which menu steps advance too.
         case menuAwareSteps(startTick: Int, duration: Double)
-        case gameHours(Double)
+        /// Ends when the game day counter, in thousandths, reaches this.
+        case gameDayThousandths(Int)
         case external(UInt64)
     }
 
@@ -36,6 +37,9 @@ public final class PapyrusScheduler {
     /// Fixed steps of world time plus fixed steps of menu time.
     public private(set) var menuAwareTickCount = 0
     private(set) var elapsedGameHours = 0.0
+    /// Game days passed when `elapsedGameHours` was 0, so the counter cuts whole
+    /// thousandths of the real day count.
+    private var gameDayOrigin = 0.0
     public private(set) var pendingCount = 0
 
     private var lastGameSeconds: Double?
@@ -99,13 +103,18 @@ public final class PapyrusScheduler {
                 .menuSeconds(
                     max(0, duration - Double(menuAwareTickCount - startTick) * fixedStepSeconds)
                 )
-            case let .gameHours(due):
-                .gameHours(max(0, due - elapsedGameHours))
+            case let .gameDayThousandths(due):
+                .gameHours(max(0, Double(due) / 1000 - gameDays) * 24)
             case let .external(token):
                 .external(token, answer: answers[token])
             }
             return (entry.call, wake)
         }
+    }
+
+    /// The game days passed, as the wait counter reads them.
+    private var gameDays: Double {
+        gameDayOrigin + elapsedGameHours / 24
     }
 
     /// Drops every waiting call, as a load does before it restores the saved ones.
@@ -172,7 +181,9 @@ public final class PapyrusScheduler {
         case let .realSecondsWithMenus(seconds):
             .menuAwareSteps(startTick: menuAwareTickCount, duration: max(0, seconds))
         case let .gameHours(hours):
-            .gameHours(elapsedGameHours + max(0, hours))
+            .gameDayThousandths(
+                PapyrusWaitRules.gameDayThousandths(days: gameDays + max(0, hours) / 24)
+            )
         case let .external(token):
             .external(token)
         }
@@ -183,7 +194,10 @@ public final class PapyrusScheduler {
     private func consumeGameTime(_ gameClock: GameClock?) {
         guard let current = gameClock?.totalGameSeconds else { return }
         defer { lastGameSeconds = current }
-        guard let previous = lastGameSeconds else { return }
+        guard let previous = lastGameSeconds else {
+            gameDayOrigin = current / GameClock.secondsPerDay - elapsedGameHours / 24
+            return
+        }
         let hours = (current - previous) / GameClock.secondsPerHour
         elapsedGameHours += min(max(0, hours), maximumGameHoursPerStep)
     }
@@ -208,7 +222,7 @@ public final class PapyrusScheduler {
         switch wake {
         case let .external(token): answers.removeValue(forKey: token)
         case let .realSteps(_, _, answer): answer
-        case .menuAwareSteps, .gameHours: nil
+        case .menuAwareSteps, .gameDayThousandths: nil
         }
     }
 
@@ -221,8 +235,8 @@ public final class PapyrusScheduler {
         case let .menuAwareSteps(startTick, duration):
             menuAwareTickCount > startTick
                 && Double(menuAwareTickCount - startTick) * fixedStepSeconds >= duration
-        case let .gameHours(value):
-            elapsedGameHours >= value
+        case let .gameDayThousandths(due):
+            PapyrusWaitRules.gameDayThousandths(days: gameDays) >= due
         }
     }
 }

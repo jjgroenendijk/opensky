@@ -168,6 +168,7 @@ extension SceneRuntime.Playback {
     }
 
     private mutating func run(_ index: UInt32, duration: Float?) {
+        let previousWalkAway = state.walkAwayAt
         let progress = SceneActionProgress(
             action: index, startedAt: runtime.now, duration: duration
         )
@@ -177,10 +178,12 @@ extension SceneRuntime.Playback {
             running: state.running + [progress], completed: state.completed,
             pausedAt: state.pausedAt
         )
+        state.walkAwayAt = previousWalkAway
     }
 
     /// A done package action keeps its actor until its end phase ends.
     mutating func complete(_ index: UInt32) {
+        let previousWalkAway = state.walkAwayAt
         runtime.pendingLines.lines[owner(index)] = nil
         state = SceneRuntimeState(
             phase: state.phase, phaseEntered: state.phaseEntered,
@@ -188,6 +191,7 @@ extension SceneRuntime.Playback {
             completed: state.completed + [index],
             pausedAt: state.pausedAt
         )
+        state.walkAwayAt = previousWalkAway
         note(.actionCompleted(index))
     }
 

@@ -15,6 +15,8 @@ nonisolated public final class FakeCellStreamerResidentsPort: CellStreamerReside
     public var appearanceSkipReasonsResult: [String] = []
     public var interactionNameCalls: [FormID] = []
     public var interactionNameResult: String?
+    public var interactionVoiceTypeCalls: [FormID] = []
+    public var interactionVoiceTypeResult: FormID?
     public var inventoryHolderCalls: [ReferenceKey] = []
     public var inventoryHolderResult: InventoryHolder?
     public var nearestActorEntryCalls: [SIMD3<Float>] = []
@@ -49,6 +51,11 @@ nonisolated extension FakeCellStreamerResidentsPort {
     public func interactionName(reference: FormID) -> String? {
         interactionNameCalls.append(reference)
         return interactionNameResult
+    }
+
+    public func interactionVoiceType(reference: FormID) -> FormID? {
+        interactionVoiceTypeCalls.append(reference)
+        return interactionVoiceTypeResult
     }
 
     public func inventoryHolder(of key: ReferenceKey) -> InventoryHolder? {

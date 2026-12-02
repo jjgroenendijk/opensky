@@ -105,6 +105,14 @@ extension StorySceneLinesAdapter {
     }
 
     public func lineDuration(of info: TopicInfo, speaker: ReferenceKey) -> Float? {
+        if nonActorPosition(of: speaker) != nil {
+            let speech = game.dialogue.speechTimers
+            let voice = voiceTypeName(of: speaker)
+            let seconds = state.voiceTimer.map {
+                $0.nonActorDuration(of: info, voiceType: voice, speech: speech)
+            } ?? speech.nonActorLineSeconds(soundSeconds: nil)
+            return seconds.map { $0 + max(speech.speechDelay, 0) }
+        }
         guard hasLoadedBody(speaker) else { return 0 }
         let texts = responseTexts(of: info)
         let speech = game.dialogue.speechTimers
@@ -126,9 +134,22 @@ extension StorySceneLinesAdapter {
     }
 
     /// The `VTCK` editor ID, which names the voice folder.
+    /// Where a speaker that is a loaded reference but not an actor stands, such as a
+    /// talking activator. Nil for an actor.
+    func nonActorPosition(of speaker: ReferenceKey) -> SIMD3<Float>? {
+        guard
+            speaker != .player, let entry = game.streamer.referenceEntry(key: speaker),
+            entry.placedActor == nil, let placed = entry.placedReference
+        else { return nil }
+        return placed.placement.position
+    }
+
     private func voiceTypeName(of speaker: ReferenceKey) -> String? {
         guard
-            let voice = game.dialogueWorld.residentVoiceTypes()[speaker],
+            let voice = game.dialogueWorld.residentVoiceTypes()[speaker]
+            ?? game.streamer.referenceEntry(key: speaker).flatMap({
+                game.streamer.interactionVoiceType(reference: $0.formID)
+            }),
             let record = game.dialogue.index?.voiceType(voice)
         else { return nil }
         return record.editorID
@@ -192,7 +213,10 @@ extension StorySceneLinesAdapter {
         lookAt: ReferenceKey?,
         seconds: Float
     ) {
-        guard let head = game.dialogueWorld.headPosition(of: speaker) else { return }
+        guard
+            let head = game.dialogueWorld.headPosition(of: speaker)
+            ?? nonActorPosition(of: speaker)
+        else { return }
         let info = game.dialogue.runtime?.dialogue.info(id)
         game.audio.speak(
             voicePaths(of: id, speaker: speaker), speaker: speaker,

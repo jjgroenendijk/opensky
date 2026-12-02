@@ -17,6 +17,8 @@ public protocol CellStreamerResidentsPort {
     func activate(_ target: InteractionTarget, offeringPerkChoices: Bool)
     func appearanceSkipReasons(forActor formID: FormID) -> [String]
     func interactionName(reference: FormID) -> String?
+    /// The voice type of a resident talking activator.
+    func interactionVoiceType(reference: FormID) -> FormID?
     func inventoryHolder(of key: ReferenceKey) -> InventoryHolder?
     func nearestActorEntry(to position: SIMD3<Float>) -> RuntimeReferenceEntry?
     func residentActorEntry(key: ReferenceKey) -> RuntimeReferenceEntry?

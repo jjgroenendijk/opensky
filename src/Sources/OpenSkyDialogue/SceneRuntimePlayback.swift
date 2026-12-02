@@ -69,6 +69,7 @@ extension SceneRuntime {
                 budget -= 1
                 completeDoneActions()
                 guard Int(state.phase) < scene.phases.count else {
+                    guard walkAwayDone() else { return }
                     if
                         scene.flags.contains(.repeatConditionsWhileTrue), !repeated,
                         evaluator.evaluate(scene.conditions).isTrue

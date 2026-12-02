@@ -118,6 +118,10 @@ extension CellStreamerPort {
         residents.interactionName(reference: reference)
     }
 
+    public func interactionVoiceType(reference: FormID) -> FormID? {
+        residents.interactionVoiceType(reference: reference)
+    }
+
     public func inventoryHolder(of key: ReferenceKey) -> InventoryHolder? {
         residents.inventoryHolder(of: key)
     }

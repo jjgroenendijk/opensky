@@ -31,6 +31,7 @@ nonisolated extension SpeechTimerSettings {
             ("fBumpReactionSmallWaitTimer", \.bumpLineSeconds),
             ("fSpeechDelay", \.speechDelay),
             ("fAIDefaultSpeechMult", \.speechMult),
+            ("fSubtitleSpeechDelay", \.subtitleSpeechDelay),
             ("fRandomSceneAgainMinTime", \.conversationGapMinSeconds),
             ("fRandomSceneAgainMaxTime", \.conversationGapMaxSeconds)
         ]

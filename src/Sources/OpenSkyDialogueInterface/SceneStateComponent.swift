@@ -16,6 +16,9 @@ nonisolated public struct SceneRuntimeState: WorldStateComponent, Sendable {
     public var completed: [UInt32]
     /// Scene seconds when an actor's behaviour flags paused the scene. Nil: not paused.
     public var pausedAt: Double?
+    /// Scene seconds when a conversation scene passed its last phase and began its
+    /// walk-away wait. Not saved: a load starts the 2 s again.
+    public var walkAwayAt: Double?
 
     public static var componentKind: WorldStateComponentKind {
         .scene

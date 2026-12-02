@@ -10,7 +10,7 @@ extension PapyrusWorldRuntime.Timers {
     @discardableResult
     public func advanceMenuTime(delta: Float) -> Int {
         guard !world.isPaused, delta > 0 else { return 0 }
-        world.menuAccumulatorSeconds += Double(delta)
+        world.menuAccumulatorSeconds += PapyrusWaitRules.countedSeconds(Double(delta))
         var steps = 0
         while
             world.menuAccumulatorSeconds >= world.fixedStepSeconds,

@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import OpenSkyDialogue
+import OpenSkyDialogueInterface
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -66,5 +67,25 @@ struct SceneVoiceTimerTests {
         _ = timer.duration(of: info, voiceType: "MaleNord", texts: texts)
         timer.drain()
         #expect(timer.duration(of: info, voiceType: "MaleNord", texts: texts) == estimate)
+    }
+
+    /// A non-actor speaker's line lasts its files plus the padding, or the subtitle delay
+    /// without a voice file (docs/engine/dialogue.md).
+    @Test func aNonActorLineLastsItsFilesOrTheSubtitleDelay() throws {
+        let fuz = FUZFixture.file(audio: XWMFixture.file(packetCount: 2))
+        let timer = try timer { _ in fuz }
+        let info = try info()
+        let speech = SpeechTimerSettings.vanilla
+        let silent = speech.nonActorLineSeconds(soundSeconds: nil)
+        #expect(timer.nonActorDuration(of: info, voiceType: nil) == silent)
+        #expect(timer.nonActorDuration(of: info, voiceType: "MaleNord") == nil)
+        timer.drain()
+        let voiced = speech.nonActorLineSeconds(soundSeconds: Self.fileSeconds * 2)
+        #expect(timer.nonActorDuration(of: info, voiceType: "MaleNord") == voiced)
+
+        let missing = try self.timer { path in throw VFSError.fileNotFound(path: path) }
+        _ = missing.nonActorDuration(of: info, voiceType: "MaleNord")
+        missing.drain()
+        #expect(missing.nonActorDuration(of: info, voiceType: "MaleNord") == silent)
     }
 }

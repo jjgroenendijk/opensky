@@ -1,7 +1,8 @@
 // Timers for `RegisterForUpdate` and friends, firing `OnUpdate` / `OnUpdateGameTime`. A
 // peer of `PapyrusScheduler` on the same fixed step. Four slots per instance (real or game
-// time, repeating or single); each unregister clears its family. Bad intervals clamp to
-// zero. A due timer fires at most once per step and a repeating one re-anchors to now,
+// time, repeating or single); each unregister clears its family. A real-time interval is
+// 33 ms at least; a bad game-time one clamps to zero. A due timer fires at most once per step and a
+// repeating one re-anchors to now,
 // so a 24-hour jump cannot burst-fire. The wiki leaves these rules unstated.
 
 import Foundation
@@ -56,7 +57,8 @@ nonisolated public struct PapyrusUpdateTimerRegistry: Sendable {
         slot: PapyrusUpdateTimerSlot,
         interval: Double
     ) {
-        let clamped = Self.clamp(interval)
+        let clamped = slot.family == .real
+            ? PapyrusWaitRules.updateIntervalSeconds(interval) : Self.clamp(interval)
         arm(key: key, slot: slot, interval: clamped, delay: clamped)
     }
 

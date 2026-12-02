@@ -15,6 +15,10 @@ nonisolated public struct FrameSimClock: Sendable {
     /// elapsed gap.
     public var maxDelta: Float
 
+    /// The game's longest simulation frame: a slower frame counts as 1/6 s
+    /// (docs/engine/main-menu.md#title-timing).
+    public static let simulationFrameCap: Float = 1.0 / 6
+
     private var lastTick: CFTimeInterval?
 
     public init(maxDelta: Float = 0.1) {
