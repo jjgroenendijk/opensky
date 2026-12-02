@@ -17,6 +17,16 @@ nonisolated extension CombatBehaviorInputs {
         max(0, reach - settings.reachSlack)
     }
 
+    /// `fCombatAttackCheckTargetRangeDistance`: the room past reach and attack travel
+    /// inside which a melee attack may still start (docs/engine/attack-data.md).
+    static let attackCheckRange: Float = 512
+
+    /// The game's gate before a melee attack: the distance now, not a predicted one, is
+    /// below the reach plus the attack's travel plus 512. An archer is not gated here.
+    func passesAttackRangeGate(travel: Float = 0) -> Bool {
+        archery != nil || distance < reach + max(travel, 0) + Self.attackCheckRange
+    }
+
     /// Whether the actor's Confidence breaks it off, or a spell frightened it. Rally
     /// "maxes the Confidence", so a rallied actor never breaks off. Without a known
     /// Confidence, an actor breaks off when hurt below the flee fraction.

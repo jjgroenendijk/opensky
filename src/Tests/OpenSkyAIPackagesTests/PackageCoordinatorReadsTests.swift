@@ -17,10 +17,12 @@ struct PackageCoordinatorReadsTests {
     private static let clock = GameClock(hour: 9)
     private static let combatList = FormID(0x701)
 
-    private func runtime() throws -> ActorPackageRuntime {
+    private func runtime(overrideByte: UInt8 = 4) throws -> ActorPackageRuntime {
         let packages = try [
             PackageRuntimeFixture.package(id: 0x101, editorID: "Own"),
-            PackageRuntimeFixture.package(id: 0x103, editorID: "CombatOverride")
+            PackageRuntimeFixture.package(
+                id: 0x103, editorID: "CombatOverride", interruptOverride: overrideByte
+            )
         ]
         let fields = PackageRuntimeFixture.formIDField("ECOR", Self.combatList.rawValue)
         let base = try PackageRuntimeFixture.actorBase(
@@ -46,6 +48,17 @@ struct PackageCoordinatorReadsTests {
         )
         #expect(runtime.currentPackage(for: Self.actor)?.package.formID == FormID(0x103))
         #expect(runtime.ignoresCombat(Self.actor))
+    }
+
+    /// Only interrupt override 4 sets Ignore Combat on an override package's running copy.
+    @Test func anOverridePackageWithoutTheCombatByteDoesNotIgnoreCombat() throws {
+        var runtime = try runtime(overrideByte: 0)
+        runtime.setSituations(
+            ([Self.actor], [Self.actor: .combat]),
+            execution: { _ in nil }, clock: Self.clock, context: { ConditionContext() }
+        )
+        #expect(runtime.currentPackage(for: Self.actor)?.package.formID == FormID(0x103))
+        #expect(!runtime.ignoresCombat(Self.actor))
     }
 
     @Test func anExecutionThatRunsNothingHasNoPlaceSeatOrLeader() throws {

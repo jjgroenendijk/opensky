@@ -80,6 +80,8 @@ struct MeleeSkillUsesTests {
             )
             let uses = MeleeSkillUses.events(for: Self.blow(damage: damage), settings: .vanilla)
             let use = try #require(uses.first { $0.action == .blockedBlow })
+            // A blocked blow teaches no armour skill.
+            #expect(!uses.contains { $0.action == .armorHit })
             #expect(use.actor == .generated(1))
             #expect(use.advanceAction == .normalUsage)
             return use.amount

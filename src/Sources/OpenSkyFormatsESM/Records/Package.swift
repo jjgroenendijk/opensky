@@ -64,6 +64,18 @@ nonisolated public struct Package: Equatable, Sendable {
         public let preferredSpeed: PreferredSpeed
         public let interruptFlags: UInt16
 
+        /// Kind 18 or 19: a template it uses must pass its own conditions too
+        /// (docs/formats/packages.md).
+        public var checksTemplateConditions: Bool {
+            kind == .package || kind == .template
+        }
+
+        /// Interrupt override 4: the package runs during combat. One from the combat override
+        /// list gets Ignore Combat on its running copy (docs/engine/package-schedules.md).
+        public var isCombatOverride: Bool {
+            interruptOverride == 4
+        }
+
         /// `PKDT` type 9, an Ambush package. No vanilla package has it.
         public var isAmbush: Bool {
             kind == .unknown(9)

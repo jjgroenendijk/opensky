@@ -241,6 +241,10 @@ extension CombatWorldAdapter {
         motion.packageIgnoresCombat(key)
     }
 
+    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        impactEffects.weaponLaunchPoint(of: key)
+    }
+
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {
         reports.isPlayerTeammate(key)
     }

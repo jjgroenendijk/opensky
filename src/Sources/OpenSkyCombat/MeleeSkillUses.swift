@@ -58,16 +58,19 @@ nonisolated enum MeleeSkillUses {
         if blow.landed {
             uses.append(attack(blow, settings: settings))
         }
-        if damage.wasBlocked {
-            uses.append(SkillUseEvent(
-                actor: blow.target,
-                action: .blockedBlow,
-                amount: settings.blocked(
-                    absorbed: raw * damage.blockedFraction, withShield: isShield(damage.block)
-                )
-            ))
+        // A blocked blow teaches only Block; the armour skills learn from a blow that
+        // was not blocked (docs/formats/race-data.md).
+        guard damage.wasBlocked else {
+            uses.append(SkillUseEvent(actor: blow.target, action: .armorHit, amount: raw))
+            return uses
         }
-        uses.append(SkillUseEvent(actor: blow.target, action: .armorHit, amount: raw))
+        uses.append(SkillUseEvent(
+            actor: blow.target,
+            action: .blockedBlow,
+            amount: settings.blocked(
+                absorbed: raw * damage.blockedFraction, withShield: isShield(damage.block)
+            )
+        ))
         return uses
     }
 

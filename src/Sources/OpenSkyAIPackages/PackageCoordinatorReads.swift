@@ -14,17 +14,18 @@ import OpenSkyWorldState
 import simd
 
 extension ActorPackageRuntime {
-    /// True while the actor's current package has the Ignore Combat flag, or came from
-    /// its combat override list, which runs in place of combat.
+    /// True while the actor's current package has the Ignore Combat flag, or is a combat
+    /// override package, which gets the flag on its running copy.
     func ignoresCombat(_ actor: ReferenceKey) -> Bool {
-        let flags = currentPackage(for: actor)?.package.general.flags ?? []
-        return flags.contains(.ignoreCombat) || source(for: actor) == .situation(.combat)
+        currentPackage(for: actor).map { fights(actor, running: $0) } ?? false
     }
 
-    /// Whether a fighting actor keeps running `package`.
+    /// Whether a fighting actor keeps running `package`: it has Ignore Combat, or it came from
+    /// the combat override list with interrupt override 4, combat.
     func fights(_ actor: ReferenceKey, running package: ResolvedPackage) -> Bool {
         package.package.general.flags.contains(.ignoreCombat)
             || source(for: actor) == .situation(.combat)
+            && package.package.general.isCombatOverride
     }
 
     func mustComplete(_ package: ResolvedPackage) -> Bool {

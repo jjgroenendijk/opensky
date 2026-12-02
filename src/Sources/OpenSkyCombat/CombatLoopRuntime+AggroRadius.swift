@@ -19,13 +19,11 @@ extension CombatLoopRuntime {
     func watchAggroRadii(
         _ actors: [CombatActorObservation],
         hostility: inout [ReferenceKey: ActorHostility],
-        ignoring: Set<ReferenceKey>,
         world: any CombatLoopWorld
     ) {
         AggroWatches(owner: self).watchAggroRadii(
             actors,
             hostility: &hostility,
-            ignoring: ignoring,
             world: world
         )
     }
@@ -50,7 +48,6 @@ extension CombatLoopRuntime {
         func watchAggroRadii(
             _ actors: [CombatActorObservation],
             hostility: inout [ReferenceKey: ActorHostility],
-            ignoring: Set<ReferenceKey>,
             world: any CombatLoopWorld
         ) {
             let player = world.combatPlayer
@@ -65,8 +62,7 @@ extension CombatLoopRuntime {
             }
             var live: [ReferenceKey: AggroWatch] = [:]
             for actor in actors where hostility[actor.key] == .neutral
-                && owner.commanders[actor.key] != player.key && !ignoring.contains(actor.key)
-                && !actor.isDead
+                && owner.commanders[actor.key] != player.key && !actor.isDead
             {
                 guard let seen = aggroTarget(of: actor, among: targets, world: world)
                 else { continue }

@@ -1,6 +1,8 @@
 // The body part a hit struck: the part of the race's `BPTD` whose node, in the actor's
 // current pose, lies nearest the hit point. See docs/formats/body-parts.md#in-the-game.
 
+import Foundation
+import OpenSkyActorPresentation
 import OpenSkyCombat
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
@@ -59,6 +61,19 @@ extension CombatImpactEffectsAdapter {
                 part
             )
         }
+    }
+
+    /// An AI archer's arrow leaves the `Weapon` node its bow hangs from
+    /// (docs/formats/item-records.md).
+    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        let bones = game.effectsWorld.effectBones(of: key)
+        guard
+            let node = bones[ActorAttachmentBone.drawnWeapon]
+            ?? bones.first(where: {
+                $0.key.caseInsensitiveCompare(ActorAttachmentBone.drawnWeapon) == .orderedSame
+            })?.value
+        else { return nil }
+        return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
     }
 
     private func torso(of key: ReferenceKey) -> SIMD3<Float>? {

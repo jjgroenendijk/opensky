@@ -76,8 +76,7 @@ struct SkillUseSeamTests {
         #expect(world.skillUses.last?.amount == 20)
     }
 
-    /// A blocked blow reports Block for the raw damage the block absorbed,
-    /// beside the two uses an unblocked one reports.
+    /// A blocked blow reports Block for the raw damage the block absorbed.
     @Test func aBlockedBlowReportsBlock() throws {
         let world = FakeMeleeWorld()
         world.targets = [MeleeTarget(key: .generated(1), feet: SIMD3(80, 0, 0))]
@@ -96,8 +95,8 @@ struct SkillUseSeamTests {
 
     // MARK: - The other direction
 
-    /// An NPC's blow on the player reports the same three uses, with the
-    /// player on the receiving two.
+    /// An NPC's blow that the player blocks reports the attacker's weapon use and the
+    /// player's Block use. A blocked hit gives no armour use (docs/formats/race-data.md).
     @Test func anNPCsBlowReportsThePlayersDefensiveSkills() {
         let (runtime, world) = CombatLoopFixture.session(blockChance: 1)
         world.blocks[.player] = .weapon
@@ -109,7 +108,7 @@ struct SkillUseSeamTests {
         #expect(world.skillUses.contains { $0.action == .weaponHit(.handToHand) })
         #expect(world.skillUses.contains { $0.actor == opponent })
         #expect(world.skillUses.contains { $0.action == .blockedBlow && $0.actor == .player })
-        #expect(world.skillUses.contains { $0.action == .armorHit && $0.actor == .player })
+        #expect(!world.skillUses.contains { $0.action == .armorHit && $0.actor == .player })
     }
 
     // MARK: - Casting

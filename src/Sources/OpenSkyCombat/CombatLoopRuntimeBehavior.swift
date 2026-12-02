@@ -87,10 +87,10 @@ extension CombatLoopRuntime {
             {
                 holdStill(actor.key, world: world)
             }
-            owner.watchAggroRadii(actors, hostility: &hostility, ignoring: ignoring, world: world)
-            owner.recruitAssistants(
-                among: actors, hostility: &hostility, ignoring: ignoring, world: world
-            )
+            // An actor whose package ignores combat still enters it, and keeps its
+            // behaviour; only the drive waits (docs/engine/package-schedules.md).
+            owner.watchAggroRadii(actors, hostility: &hostility, world: world)
+            owner.recruitAssistants(among: actors, hostility: &hostility, world: world)
             owner.scanFoes(actors, world: world)
             let foes = owner.actorFoes(among: actors, world: world)
             let candidates = actors
