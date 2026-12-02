@@ -55,4 +55,11 @@ public final class FakeSpellCaster: SpellCasting {
     public func apply(_: ResolvedSpell, caster _: ActorValueHolder) -> Int {
         0
     }
+
+    public private(set) var interrupted: [ReferenceKey] = []
+
+    public func interruptCasts(on caster: ActorValueHolder) -> Int {
+        interrupted.append(caster.key)
+        return 0
+    }
 }

@@ -1,5 +1,4 @@
-// `Game.GetPlayer` hands out the player's stable handle; `UsingGamepad` is a stub that answers
-// false.
+// `Game.GetPlayer` hands out the player's stable handle.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -68,14 +67,5 @@ struct PapyrusNativeGameTests {
         #expect(PapyrusWorldFixture.isInvalidArguments(
             getPlayer(PapyrusNativeFunctions.standardRegistry)
         ))
-    }
-
-    @Test func usingGamepadIsAStubThatAnswersFalse() {
-        var registry = PapyrusNativeRegistry()
-        PapyrusNativeFunctions.GameNatives.installGame(into: &registry)
-        #expect(registry.invoke(PapyrusNativeCall(
-            kind: .staticFunction, scriptName: "Game", functionName: "UsingGamepad",
-            receiver: nil, arguments: [], returnType: .boolean
-        )) == .deviated(.boolean(false), .stubbed))
     }
 }

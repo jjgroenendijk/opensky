@@ -19,5 +19,9 @@ public protocol SessionAudioPort: AnyObject {
     var soundDirector: WorldAudioSoundDirector? { get set }
     var soundMixInputs: (() -> SoundMixInputs)? { get set }
     var soundRumble: ((SoundRumble) -> Void)? { get set }
+    /// The script controller shakes still running.
+    var controllerShake: ControllerShakeQueue { get set }
+    /// The motor strengths the script shakes ask for this update.
+    var controllerShakeMotors: SoundRumble { get }
     var worldAudio: WorldAudioEngine? { get set }
 }

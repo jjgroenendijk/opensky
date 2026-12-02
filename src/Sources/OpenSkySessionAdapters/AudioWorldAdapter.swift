@@ -110,7 +110,11 @@ extension AudioWorldAdapter: AudioWorld {
             let power = melee.map {
                 $0.state.attackPhase.isAttacking && $0.strikeKind.isPowerAttack
             } ?? false
-            game.controllerRumble.follow(levels.motors(powerAttack: power))
+            let sound = levels.motors(powerAttack: power)
+            let shake = game.gameSession?.audio.controllerShakeMotors ?? .silent
+            game.controllerRumble.follow(SoundRumble(
+                small: max(sound.small, shake.small), big: max(sound.big, shake.big)
+            ))
         }
         game.gameSession?
             .soundMixInputs = { [weak self] in self?.mix.soundMixInputs() ?? SoundMixInputs() }

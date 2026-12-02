@@ -39,6 +39,13 @@ struct StoryRecordTests {
         #expect(view.skipped.counts[.unknownField("XXYZ")] == 1)
     }
 
+    @Test func aBranchWithoutFlagsIsTopLevel() throws {
+        let branch = try DialogueBranch(record: Fixture.record("DLBR", fields: [
+            ("QNAM", Fixture.u32(0x10)), ("SNAM", Fixture.u32(0x11))
+        ]))
+        #expect(branch.flags == .topLevel)
+    }
+
     @Test func decodesStoryManagerQuestNodeAndTalliesCountMismatch() throws {
         let node = try StoryManagerNode(record: Fixture.record("SMQN", fields: [
             ("PNAM", Fixture.u32(0x40)), ("SNAM", Fixture.u32(0)),

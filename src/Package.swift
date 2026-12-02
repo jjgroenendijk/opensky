@@ -1423,7 +1423,8 @@ targets += composition(
 targets += composition(
     "OpenSkyScriptAdapters",
     dependencies: [
-        "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyAgentControl", "OpenSkyCells",
+        "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyAudio", "OpenSkyAgentControl",
+        "OpenSkyCells",
         "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyEffects", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyMagicInterface", "OpenSkyMenusInterface",

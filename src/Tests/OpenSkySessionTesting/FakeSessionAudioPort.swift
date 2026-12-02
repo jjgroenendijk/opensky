@@ -14,7 +14,29 @@ nonisolated public final class FakeSessionAudioPort: SessionAudioPort {
     public var soundDirector: WorldAudioSoundDirector?
     public var soundMixInputs: (() -> SoundMixInputs)?
     public var soundRumble: ((SoundRumble) -> Void)?
+    public var controllerShakeValue: ControllerShakeQueue?
+    public var controllerShakeMotorsValue: SoundRumble?
     public var worldAudio: WorldAudioEngine?
 
     public init() {}
+}
+
+nonisolated extension FakeSessionAudioPort {
+    public var controllerShake: ControllerShakeQueue {
+        get {
+            guard let controllerShakeValue
+            else { preconditionFailure("FakeSessionAudioPort.controllerShake is unset") }
+            return controllerShakeValue
+        }
+        set { controllerShakeValue = newValue }
+    }
+
+    public var controllerShakeMotors: SoundRumble {
+        get {
+            guard let controllerShakeMotorsValue
+            else { preconditionFailure("FakeSessionAudioPort.controllerShakeMotors is unset") }
+            return controllerShakeMotorsValue
+        }
+        set { controllerShakeMotorsValue = newValue }
+    }
 }

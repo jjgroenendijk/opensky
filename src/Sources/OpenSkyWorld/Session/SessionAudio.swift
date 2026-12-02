@@ -23,6 +23,8 @@ public final class SessionAudio {
     public var soundMixInputs: (() -> SoundMixInputs)?
     /// Takes this frame's rumble bus levels each frame, silent while the world is paused.
     public var soundRumble: ((SoundRumble) -> Void)?
+    public var controllerShake = ControllerShakeQueue()
+    public internal(set) var controllerShakeMotors = SoundRumble.silent
     /// The wall-clock time of the last sound mix step, which also runs in menus.
     var soundMixWallTime: Double?
     /// The wall-clock time of the last music step in a paused world; nil while it runs.

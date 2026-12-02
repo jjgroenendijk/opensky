@@ -145,7 +145,7 @@ extension PapyrusNativeFunctions {
     enum TranslationNatives: PapyrusNativeArguments {}
     enum TrapMotionNatives: PapyrusNativeArguments {}
     enum TrapNatives: PapyrusNativeArguments {}
-    enum TrapStubsNatives: PapyrusNativeArguments {}
+    enum CasterCauseNatives: PapyrusNativeArguments {}
     enum TrapWorldNatives: PapyrusNativeArguments {}
     enum UpdateTimersNatives: PapyrusNativeArguments {}
     enum UtilityNatives: PapyrusNativeArguments {}

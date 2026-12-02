@@ -7,6 +7,7 @@ import Foundation
 import OpenSkyActorPresentation
 import OpenSkyBehavior
 public import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh
 public import OpenSkyRendering
 public import OpenSkyWorldInterface
@@ -25,12 +26,23 @@ nonisolated public struct NodeControllerRig: Sendable {
     /// `lagOnly` keeps only the lag bones and billboards, for a mesh whose behaviour
     /// graph replaces its keyed controllers.
     /// A `lagOnly` rig also poses the nodes the mesh's sequences move.
+    /// A full rig also keeps the mesh's named sequences other than "Idle", which a script
+    /// plays with `PlayGamebryoAnimation`; they never make a rig on their own.
     public init?(file: NIFFile, lagOnly: Bool = false) throws {
-        try self.init(
-            animation: NIFNodeAnimationDecoder.animation(of: file), lagOnly: lagOnly,
-            sequences: lagOnly ? file.sequences() : []
-        )
+        let animation = try NIFNodeAnimationDecoder.animation(of: file)
+        guard !lagOnly else {
+            try self.init(animation: animation, lagOnly: true, sequences: file.sequences())
+            return
+        }
+        guard let bare = Self(animation: animation) else { return nil }
+        let named = attempt { try file.sequences() }?.filter {
+            $0.name.caseInsensitiveCompare(Self.idleSequence) != .orderedSame
+        } ?? []
+        self = named.isEmpty ? bare : Self(animation: animation, sequences: named) ?? bare
     }
+
+    /// The sequence a mesh plays at rest; `PlayGamebryoAnimation` never stops it.
+    public static let idleSequence = "Idle"
 
     public init?(
         animation full: NIFNodeAnimation, lagOnly: Bool = false, sequences: [NIFSequence] = []

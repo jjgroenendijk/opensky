@@ -22,6 +22,10 @@ public final class NodeControllerCoordinator {
     final class Running {
         var mesh: CellNodeAnimation
         var animator: NIFNodeAnimator
+        /// The sequence a script plays over the mesh's own controllers, if any.
+        var scripted: ScriptedSequence?
+        /// Where each script-played sequence stopped, so a later play can go on from there.
+        var stoppedAt: [String: Float] = [:]
 
         init(mesh: CellNodeAnimation) {
             self.mesh = mesh
@@ -68,6 +72,7 @@ public final class NodeControllerCoordinator {
                     deltaTime: deltaTime, placement: placement,
                     cameraDistance: viewer.map { simd_distance($0.eye, placement.translation) }
                 )
+                playScripted(entry, deltaTime: deltaTime)
             } else if entry.mesh.rig.animation.billboardNodes.isEmpty {
                 continue
             }

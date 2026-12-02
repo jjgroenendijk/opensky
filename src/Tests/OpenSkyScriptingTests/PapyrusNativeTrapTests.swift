@@ -7,10 +7,17 @@ import OpenSkyPhysics
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
 import Testing
 
+struct PlayedSequence {
+    let name: String
+    let startOver: Bool
+    let easeIn: Float
+}
+
 @MainActor
-private final class FakeObjectAnimation: PapyrusObjectAnimationBridge {
+final class FakeObjectAnimation: PapyrusObjectAnimationBridge {
     var hasGraph = true
     var played: [String] = []
     var awaited: [String] = []
@@ -54,6 +61,16 @@ private final class FakeObjectAnimation: PapyrusObjectAnimationBridge {
 
     func openStateCode(of _: ReferenceKey) -> Int32? {
         openState
+    }
+
+    var sequencePlay = GamebryoSequencePlay.played
+    var sequences: [PlayedSequence] = []
+
+    func playGamebryoAnimation(
+        _ name: String, on _: ReferenceKey, startOver: Bool, easeIn: Float
+    ) -> GamebryoSequencePlay {
+        sequences.append(PlayedSequence(name: name, startOver: startOver, easeIn: easeIn))
+        return sequencePlay
     }
 }
 

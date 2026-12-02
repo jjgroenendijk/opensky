@@ -1,4 +1,4 @@
-// The `Game` family: `GetPlayer`, `GetForm`, and `UsingGamepad`. The rest of `Game` lives
+// The `Game` family: `GetPlayer` and `GetForm`. The rest of `Game` lives
 // with the system it reaches, such as menus, skills, and levels.
 
 import Foundation
@@ -40,10 +40,5 @@ extension PapyrusNativeFunctions.GameNatives {
             else { return .returned(.none) }
             return .returned(.object(handle))
         })
-        // A stub: the answer does not follow the device the player uses.
-        registry.register(PapyrusNativeFunction(
-            scriptName: "Game",
-            functionName: "UsingGamepad"
-        ) { _, _ in .deviated(.boolean(false), .stubbed) })
     }
 }

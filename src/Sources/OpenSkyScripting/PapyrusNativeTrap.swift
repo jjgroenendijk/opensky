@@ -13,7 +13,7 @@ extension PapyrusNativeFunctions.TrapNatives {
         installTrapHit(into: &registry)
         PapyrusNativeFunctions.TrapWorldNatives.installTrapWorld(into: &registry)
         PapyrusNativeFunctions.TrapMotionNatives.installTrapMotion(into: &registry)
-        PapyrusNativeFunctions.TrapStubsNatives.installTrapStubs(into: &registry)
+        PapyrusNativeFunctions.CasterCauseNatives.install(into: &registry)
         PapyrusNativeFunctions.DestructionNatives.installDestruction(into: &registry)
     }
 

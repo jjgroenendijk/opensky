@@ -6,6 +6,7 @@
 import Foundation
 import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
 
 extension PapyrusNativeFunctions.AnimationNatives {
     /// The wait without a graph: a trap loops on it while its cell is loaded, and an
@@ -56,12 +57,38 @@ extension PapyrusNativeFunctions.AnimationNatives {
         })
         PapyrusNativeFunctions.AnimationVariablesNatives.installAnimationVariables(into: &registry)
         PapyrusNativeFunctions.SubGraphsNatives.installSubGraphNatives(into: &registry)
+        installGamebryoAnimation(into: &registry)
+    }
+
+    /// `PlayGamebryoAnimation(asAnimation, abStartOver, afEaseInTime)` plays a named sequence
+    /// of the reference's own mesh, not a behaviour graph.
+    private static func installGamebryoAnimation(into registry: inout PapyrusNativeRegistry) {
         registry.register(PapyrusNativeFunction(
             scriptName: "ObjectReference",
             functionName: "PlayGamebryoAnimation"
         ) { call, context in
-            context.log.append("Deferred animation \(call.qualifiedName)")
-            return .deviated(.boolean(true), .deferredAnimation)
+            guard
+                let world = context.world as? PapyrusWorldStateBridge,
+                let bridge = world.ports.objectAnimation,
+                let receiver = call.receiver, let key = world.referenceKey(for: receiver)
+            else {
+                context.log.append("Deferred animation \(call.qualifiedName)")
+                return .deviated(.boolean(false), .deferredAnimation)
+            }
+            let name = string(call, at: 0) ?? ""
+            let play = bridge.playGamebryoAnimation(
+                name, on: key, startOver: boolean(call, at: 1, default: false),
+                easeIn: float(call, at: 2) ?? 0
+            )
+            switch play {
+            case .played:
+                return .returned(.boolean(true))
+            case .noController:
+                context.log.append("PlayGamebryoAnimation: \(key) has no animation controller")
+            case .noSequence:
+                context.log.append("PlayGamebryoAnimation: \(key) has no sequence \"\(name)\"")
+            }
+            return .returned(.boolean(false))
         })
     }
 

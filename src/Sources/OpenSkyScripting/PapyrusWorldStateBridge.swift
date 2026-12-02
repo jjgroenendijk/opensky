@@ -74,6 +74,7 @@ public final class PapyrusWorldStateBridge: PapyrusWorldBridge {
         ports.effectPresenter = seams.effectPresenter
         ports.weather = seams.weather
         ports.music = seams.music
+        ports.controller = seams.controller
     }
 
     public var playerKey: ReferenceKey {
@@ -480,6 +481,8 @@ extension PapyrusWorldStateBridge {
         public weak var inventory: (any PapyrusInventoryBridge)?
         /// Ingredient knowledge, for the `Ingredient` and `Potion` natives.
         public weak var alchemy: (any PapyrusAlchemyBridge)?
+        /// The gamepad, for `UsingGamepad` and `ShakeController`. Nil in a headless session.
+        public weak var controller: (any PapyrusControllerBridge)?
     }
 }
 
@@ -523,5 +526,8 @@ extension PapyrusWorldStateBridge {
         public var translations: [ReferenceKey: PapyrusTranslation] = [:]
         /// Moves a save kept whose reference no resident cell holds yet.
         public var pendingTranslations: [ReferenceKey: PapyrusTranslation] = [:]
+        /// What `SetActorCause` stored on each reference.
+        public var actorCauses: [ReferenceKey: PapyrusActorCause] = [:]
+        var lastActorCauseSerial: UInt32 = 0
     }
 }
