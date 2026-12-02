@@ -79,6 +79,9 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     public var speechDelay: Float = 0.1
     /// `fAIDefaultSpeechMult`: seconds per character of a line with no voice file.
     public var speechMult: Float = 0.15
+    /// `fSubtitleSpeechDelay`: how long a line of a speaker that is not an actor lasts
+    /// when its response has no voice file. `Skyrim.esm` sets 8; the program's own is 1.5.
+    public var subtitleSpeechDelay: Float = 8
     /// `fRandomSceneAgainMinTime` and `...MaxTime`: the gap between two conversation scenes.
     public var conversationGapMinSeconds: Float = 10
     public var conversationGapMaxSeconds: Float = 30
@@ -112,6 +115,16 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     public func padded(_ seconds: Float) -> Float {
         seconds + finite(voiceFilePadding)
     }
+
+    /// A line said by a reference that is not an actor: the sound's length plus the
+    /// padding, and 2 s when that is 0 or less. With no voice file, `fSubtitleSpeechDelay`.
+    public func nonActorLineSeconds(soundSeconds: Float?) -> Float {
+        guard let soundSeconds else { return finite(subtitleSpeechDelay) }
+        let total = soundSeconds + finite(voiceFilePadding)
+        return total > 0 && total.isFinite ? total : Self.shortestNonActorLine
+    }
+
+    static let shortestNonActorLine: Float = 2
 
     /// The reading time of a line with no voice file: characters x `fAIDefaultSpeechMult`.
     /// A 40-character line reads for 6 seconds.

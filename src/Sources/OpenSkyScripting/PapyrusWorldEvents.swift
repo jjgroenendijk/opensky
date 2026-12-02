@@ -59,7 +59,7 @@ extension PapyrusWorldRuntime.ScriptEvents {
         guard delta > 0 else {
             return report
         }
-        world.accumulatorSeconds += Double(delta)
+        world.accumulatorSeconds += PapyrusWaitRules.countedSeconds(Double(delta))
         while
             world.accumulatorSeconds >= world.fixedStepSeconds,
             report.steps < PapyrusWorldRuntime.maximumStepsPerAdvance

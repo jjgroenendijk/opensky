@@ -15,8 +15,9 @@ extension SceneRuntime {
     static let meetingRetrySeconds: Double = 60
     /// How long a line waits for its speaker to face the listener. OpenSky's choice.
     static let facingSeconds: Double = 3
-    /// `fAIWalkAwayTimerForConversation`: a scene that asked for the walk pauses this long.
-    static let meetingPauseSeconds: Double = 2
+    /// `fAIWalkAwayTimerForConversation`: a conversation scene waits this long after its
+    /// last phase before it ends (docs/engine/dialogue.md#speech-timers).
+    static let walkAwaySeconds: Double = 2
 
     /// The conversation scene that has begun, other than `scene`.
     func playingConversation(except scene: FormID) -> CatalogScene? {
@@ -88,12 +89,11 @@ extension SceneRuntime.Playback {
         return runtime.now >= (lines.meetingRetryAt[entry.formID] ?? 0)
     }
 
-    /// False while one partner still walks to the other, and for the pause after the walk
-    /// was asked. A pair that does not meet in `meetingSeconds` gives its turn away.
+    /// False while one partner still walks to the other. A pair that does not meet in
+    /// `meetingSeconds` gives its turn away.
     private mutating func partnersMet(_ speaker: ReferenceKey, _ partner: ReferenceKey) -> Bool {
         let lines = runtime.pendingLines
-        let paused = lines.meeting.map { runtime.now - $0.since < SceneRuntime.meetingPauseSeconds }
-        if runtime.host?.conversationPartnersMeet(speaker, partner) != false, paused != true {
+        if runtime.host?.conversationPartnersMeet(speaker, partner) != false {
             lines.meeting = nil
             return true
         }
@@ -107,6 +107,17 @@ extension SceneRuntime.Playback {
             lines.meetingRetryAt[entry.formID] = runtime.now + SceneRuntime.meetingRetrySeconds
         }
         return false
+    }
+
+    /// False while a conversation scene that passed its last phase still waits to let
+    /// its speakers go. Every other scene goes on at once.
+    mutating func walkAwayDone() -> Bool {
+        guard entry.isConversation, state.holdsActors else { return true }
+        guard let since = state.walkAwayAt else {
+            state.walkAwayAt = runtime.now
+            return false
+        }
+        return runtime.now - since >= SceneRuntime.walkAwaySeconds
     }
 
     /// Starts the gap before the next conversation scene, when this one had begun.

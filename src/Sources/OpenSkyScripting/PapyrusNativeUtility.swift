@@ -12,7 +12,7 @@ extension PapyrusNativeFunctions.UtilityNatives {
 
     private static func installWaits(into registry: inout PapyrusNativeRegistry) {
         // `WaitMenuMode` also counts time spent in a menu, `Wait` does not
-        // (<https://ck.uesp.net/wiki/WaitMenuMode_-_Utility>).
+        // (docs/engine/main-menu.md#title-timing).
         for (name, countsMenus) in [("Wait", false), ("WaitMenuMode", true)] {
             registry.register(PapyrusNativeFunction(
                 scriptName: "Utility",
@@ -24,7 +24,9 @@ extension PapyrusNativeFunctions.UtilityNatives {
                 else {
                     return failure(call, "\(name) needs a finite duration")
                 }
-                let duration = Double(max(0, seconds))
+                guard let duration = PapyrusWaitRules.realWait(seconds: seconds) else {
+                    return .returned(.none)
+                }
                 return .suspended(countsMenus ? .realSecondsWithMenus(duration) :
                     .realSeconds(duration))
             })
@@ -36,7 +38,8 @@ extension PapyrusNativeFunctions.UtilityNatives {
             guard let hours = float(call, at: 0), hours.isFinite else {
                 return failure(call, "WaitGameTime needs a finite duration")
             }
-            return .suspended(.gameHours(Double(max(0, hours))))
+            guard hours > 0 else { return .returned(.none) }
+            return .suspended(.gameHours(Double(hours)))
         })
         // A menu pauses the VM, so only a `WaitMenuMode` call that resumes in a menu
         // runs in menu mode.

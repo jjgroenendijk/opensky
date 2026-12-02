@@ -84,6 +84,10 @@ extension CellStreamer.ResidentSteps {
         activeInteraction(reference: reference)?.name
     }
 
+    public func interactionVoiceType(reference: FormID) -> FormID? {
+        activeInteraction(reference: reference)?.voiceType
+    }
+
     /// Every activatable reference in the loaded cells. An interior replaces the exterior.
     public var residentInteractions: [PlacedInteraction] {
         if let interiorScene = streamer.interiorScene {

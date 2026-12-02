@@ -51,6 +51,28 @@ public final class SceneVoiceTimer {
         return isLoading ? nil : total
     }
 
+    /// The voice files' playing time of a line said by a speaker that is not an actor.
+    public func nonActorDuration(
+        of info: TopicInfo, voiceType: String?, speech: SpeechTimerSettings = .vanilla
+    ) -> Float? {
+        let lines = voiceType.map { locator.lines(info: info, voiceType: $0) } ?? []
+        guard !lines.isEmpty else { return speech.nonActorLineSeconds(soundSeconds: nil) }
+        var total: Float = 0
+        var isLoading = false
+        var hasFailed = false
+        for line in lines {
+            switch loader.state(of: line.path) {
+            case .loading: isLoading = true
+            case let .ready(seconds): total += seconds
+            case .failed: hasFailed = true
+            }
+        }
+        if isLoading {
+            return nil
+        }
+        return speech.nonActorLineSeconds(soundSeconds: hasFailed ? nil : total)
+    }
+
     /// Moves finished reads in. Call once per frame.
     public func drain() {
         _ = loader.drain()

@@ -21,7 +21,7 @@ struct PapyrusWorldUpdateTimerTests {
             session, "RegisterForSingleUpdate", interval: 0.1
         )
         let due = PapyrusUpdateTimerFixture.dueStep(
-            interval: Double(Float(0.1)), stepSeconds: step
+            interval: 0.1, stepSeconds: step
         )
         for stepIndex in 1 ... due {
             _ = session.world.scriptEvents.stepFixed()
@@ -70,7 +70,7 @@ struct PapyrusWorldUpdateTimerTests {
         )
         #expect(session.world.updateTimers.pendingCount == 2)
         let repeatingDue = PapyrusUpdateTimerFixture.dueStep(
-            interval: Double(Float(0.1)), stepSeconds: step
+            interval: 0.1, stepSeconds: step
         )
         var expected = 0
         for stepIndex in 1 ... 3 * repeatingDue {

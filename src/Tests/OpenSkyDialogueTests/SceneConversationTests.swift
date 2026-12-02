@@ -63,8 +63,8 @@ struct SceneConversationTests {
         #expect(later.isEmpty)
     }
 
-    /// After the walk is asked, the scene pauses 2 seconds before it can begin.
-    @Test func itPausesAfterItAskedForTheWalk() throws {
+    /// The scene begins as soon as the partners have met, with no pause.
+    @Test func itBeginsOnceThePartnersMeet() throws {
         let store = WorldStateStore()
         let host = FakeSceneHost()
         host.partnersMet = false
@@ -73,13 +73,27 @@ struct SceneConversationTests {
         _ = try runtime(store, [talk], host: host, pending: pending, partner: partner)
             .start(talk.formID)
         host.partnersMet = true
-        #expect(try runtime(
-            store, [talk], host: host, pending: pending, now: 1, partner: partner
-        ).tick().isEmpty)
         let begun = try runtime(
-            store, [talk], host: host, pending: pending, now: 2.5, partner: partner
+            store, [talk], host: host, pending: pending, now: 0.5, partner: partner
         ).tick()
         #expect(steps(begun, of: talk).contains(.phaseStarted(0)))
+    }
+
+    /// After its last phase the scene waits `fAIWalkAwayTimerForConversation`, 2 s.
+    @Test func itWaitsTwoSecondsAfterItsLastPhase() throws {
+        let store = WorldStateStore()
+        let host = FakeSceneHost()
+        let pending = ScenePendingLines()
+        let talk = try scene(0x4200)
+        let begun = try runtime(store, [talk], host: host, pending: pending, partner: partner)
+            .start(talk.formID)
+        #expect(steps(begun, of: talk).contains(.phaseStarted(0)))
+        for (now, ends) in [(4.5, false), (6.0, false), (6.6, true)] {
+            let events = try runtime(
+                store, [talk], host: host, pending: pending, now: now, partner: partner
+            ).tick()
+            #expect(steps(events, of: talk).contains(.ended(.finished)) == ends, "\(now)")
+        }
     }
 
     /// The game stops a waiting scene whose speaker has no body, once its turn has come.
@@ -202,18 +216,22 @@ struct SceneConversationTests {
         let first = try scene(0x4200)
         let ended = try runtime(store, [first], host: host, pending: pending, partner: partner)
         try ended.start(first.formID)
-        let done = try runtime(
+        _ = try runtime(
             store, [first], host: host, pending: pending, now: 5, partner: partner
+        ).tick()
+        // The last phase ended at 5 s, so the walk-away wait ends the scene at 7 s.
+        let done = try runtime(
+            store, [first], host: host, pending: pending, now: 7, partner: partner
         ).tick()
         #expect(steps(done, of: first).last == .ended(.finished))
 
-        // The gap is 6 s from the end at 5 s.
+        // The gap is 6 s from the end at 7 s.
         let early = try runtime(
-            store, [first], host: host, pending: pending, now: 10, partner: partner
+            store, [first], host: host, pending: pending, now: 12, partner: partner
         ).start(first.formID)
         #expect(steps(early, of: first) == [.began, .waitingForConversation])
         let late = try runtime(
-            store, [first], host: host, pending: pending, now: 11, partner: partner
+            store, [first], host: host, pending: pending, now: 13, partner: partner
         ).tick()
         #expect(steps(late, of: first).contains(.phaseStarted(0)))
     }
