@@ -248,29 +248,6 @@ nonisolated public struct ActorPackageRuntime {
         }
     }
 
-    func select(
-        stack: [FormID],
-        clock: GameClock,
-        context: inout ConditionContext,
-        ranToday: Set<FormID>
-    ) -> ResolvedPackage? {
-        for id in stack where !ranToday.contains(id) {
-            guard
-                let package = attempt({ try store.resolve(id) }),
-                package.package.schedule.matches(clock) else { continue }
-            var evaluator = ConditionEvaluator(context: context)
-            evaluator.context.functions = conditionFunctions
-            evaluator.context.formIDTranslation = store.translation(of: id)
-            let outcome = evaluator.evaluate(package.package.conditions)
-            evaluator.context.formIDTranslation = context.formIDTranslation
-            context = evaluator.context
-            if outcome.isTrue {
-                return package
-            }
-        }
-        return nil
-    }
-
     private func nextEvaluation(after clock: GameClock, stack: [FormID]) -> Double {
         let interval = Self.maximumReevaluationGameMinutes
         let boundary = stack.compactMap { id in
@@ -341,5 +318,36 @@ nonisolated extension ActorPackageRuntime {
     public mutating func advance(actor: ReferenceKey, clock: GameClock, context: ConditionContext) {
         guard needsEvaluation(actor, at: clock) else { return }
         reevaluate(actor: actor, clock: clock, context: context)
+    }
+}
+
+nonisolated extension ActorPackageRuntime {
+    /// The first package of `stack` whose schedule and conditions pass. A package of kind 18
+    /// or 19 with a template also needs the template's conditions to pass.
+    func select(
+        stack: [FormID],
+        clock: GameClock,
+        context: inout ConditionContext,
+        ranToday: Set<FormID>
+    ) -> ResolvedPackage? {
+        for id in stack where !ranToday.contains(id) {
+            guard
+                let package = attempt({ try store.resolve(id) }),
+                package.package.schedule.matches(clock) else { continue }
+            var evaluator = ConditionEvaluator(context: context)
+            evaluator.context.functions = conditionFunctions
+            evaluator.context.formIDTranslation = store.translation(of: id)
+            var outcome = evaluator.evaluate(package.package.conditions)
+            if outcome.isTrue, let template = package.conditionTemplate {
+                evaluator.context.formIDTranslation = store.translation(of: template.formID)
+                outcome = evaluator.evaluate(template.conditions)
+            }
+            evaluator.context.formIDTranslation = context.formIDTranslation
+            context = evaluator.context
+            if outcome.isTrue {
+                return package
+            }
+        }
+        return nil
     }
 }

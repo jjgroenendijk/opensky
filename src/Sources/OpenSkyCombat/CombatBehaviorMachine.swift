@@ -409,11 +409,18 @@ nonisolated extension CombatBehaviorMachine {
         if let special = startSpecialCast(inputs) {
             return special
         }
-        guard let option = inputs.castableSpell(settings: settings) else { return startAttack() }
+        guard let option = inputs.castableSpell(settings: settings) else {
+            return startGatedAttack(inputs)
+        }
         guard inputs.distance <= inputs.strikingDistance(settings: settings)
         else { return startCast(option) }
         let roll = Float(random.percent()) / 100
-        return roll < settings.castChance ? startCast(option) : startAttack()
+        return roll < settings.castChance ? startCast(option) : startGatedAttack(inputs)
+    }
+
+    /// A melee attack starts only inside the range gate; outside it nothing starts.
+    private mutating func startGatedAttack(_ inputs: CombatBehaviorInputs) -> CombatBehaviorStep {
+        inputs.passesAttackRangeGate() ? startAttack() : unchanged()
     }
 
     /// A style that prefers a weapon may close in rather than cast from range, unless
@@ -447,7 +454,7 @@ nonisolated extension CombatBehaviorMachine {
                 return enterSpacing()
             }
             comboSwings += 1
-            return startAttack()
+            return startGatedAttack(inputs)
         }
         guard phaseSeconds >= settings.recoverySeconds else { return unchanged() }
         comboSwings = 0

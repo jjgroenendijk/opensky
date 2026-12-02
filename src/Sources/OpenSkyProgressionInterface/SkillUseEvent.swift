@@ -126,14 +126,15 @@ nonisolated public struct SkillUseEvent: Equatable, Sendable {
     }
 }
 
-/// What one actor wears, as the armour skills count it: body slots covered, not rating.
+/// What one actor wears, as the armour skills count it: each worn piece with a rating,
+/// the body piece twice, and never the shield.
 /// A blow rolls 0 to 5; below the light count credits Light Armor, below the total
 /// credits Heavy Armor, else nothing (UESP "Skyrim talk:Heavy Armor", "Reverse-engineering").
 nonisolated public struct WornArmorProfile: Equatable, Sendable {
     /// The roll's range is 0 up to this, exclusive.
     public static let rollSides = 6
 
-    /// Body slots covered by heavy armour; the torso counts twice.
+    /// Heavy armour pieces counted; the body piece counts twice.
     public let heavyParts: Int
     public let lightParts: Int
 

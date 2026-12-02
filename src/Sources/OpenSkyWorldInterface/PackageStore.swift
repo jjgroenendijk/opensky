@@ -14,6 +14,15 @@ nonisolated public struct ResolvedPackage: Equatable, Sendable {
     public let definition: Package
     public let tree: PackageProcedureTree
 
+    /// The template whose conditions the pick also tests, or nil when none applies.
+    public var conditionTemplate: Package? {
+        guard
+            !templateChain.isEmpty, package.general.checksTemplateConditions,
+            !definition.conditions.isEmpty
+        else { return nil }
+        return definition
+    }
+
     public init(
         package: Package,
         templateChain: [FormID],

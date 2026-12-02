@@ -16,7 +16,6 @@ extension CombatLoopRuntime {
     func recruitAssistants(
         among actors: [CombatActorObservation],
         hostility: inout [ReferenceKey: ActorHostility],
-        ignoring: Set<ReferenceKey>,
         world: any CombatLoopWorld
     ) {
         allyWatchPairs = []
@@ -27,7 +26,7 @@ extension CombatLoopRuntime {
             guard
                 !actor.isDead, actor.key != player, commanders[actor.key] == nil,
                 hostility[actor.key] == .neutral,
-                !ignoring.contains(actor.key), behaviors[actor.key]?.isEngaged != true
+                behaviors[actor.key]?.isEngaged != true
             else { continue }
             let near = fighting.filter { other in
                 other.key != actor.key
