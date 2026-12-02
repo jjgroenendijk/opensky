@@ -45,6 +45,7 @@ extension AIPackageMovesAdapter {
         }
 
         /// Places OpenSky can name: a reference, a reference alias, and the actor itself.
+        /// An empty reference alias falls back to the actor, as in the game.
         public func packagePlace(
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
@@ -60,6 +61,7 @@ extension AIPackageMovesAdapter {
                             .reference(alias: location.value, in: $0)
                     }
                     .flatMap(owner.packageActorPosition)
+                    ?? owner.packageActorPosition(actor)
             case .nearSelf, .nearPackageStart:
                 owner.packageActorPosition(actor)
             case .nearEditorLocation:
@@ -67,7 +69,20 @@ extension AIPackageMovesAdapter {
             default:
                 nil
             }
-            return point.map { PackagePlace(point: $0, radius: location.radius) }
+            return point.map { PackagePlace(point: $0, radius: Self.radius(of: location)) }
+        }
+
+        /// `fAIDistanceRadiusMinLocation`: the smallest radius of kinds 2 and 3.
+        static let minimumLocationRadius: Int32 = 100
+
+        /// Kind 1 ignores the `PLDT` radius; kinds 2 and 3 use at least 100.
+        static func radius(of location: Package.Location) -> Int32 {
+            switch location.kind {
+            case .inCell: 0
+            case .nearPackageStart, .nearEditorLocation:
+                max(location.radius, minimumLocationRadius)
+            default: location.radius
+            }
         }
 
         /// Each running quest's alias packages, the higher-priority quest first.

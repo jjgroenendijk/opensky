@@ -127,5 +127,10 @@ struct PackageAliasStackTests {
         #expect(PackageOverrideExecution.walkRunBlend(of: general(.jog)) == 0.65)
         #expect(PackageOverrideExecution.walkRunBlend(of: general(.run)) == nil)
         #expect(PackageOverrideExecution.walkRunBlend(of: general(.jog, flags: [])) == nil)
+        let sneaking = Package.GeneralFlags(rawValue: 0x0002_0000)
+        #expect(PackageOverrideExecution.gait(of: general(.run, flags: sneaking)) == .sneak)
+        #expect(PackageOverrideExecution.gait(
+            of: general(.run, flags: sneaking.union(.usesPreferredSpeed))
+        ) == .sneak)
     }
 }
