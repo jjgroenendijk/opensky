@@ -14,7 +14,7 @@ import OpenSkyRendering
 public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWorld
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
@@ -178,6 +178,15 @@ extension ObjectAnimationWorldAdapter: PapyrusObjectAnimationBridge {
                 .residentInteraction(reference: FormID(reference))
         else { return 0 }
         return [.open, .search].contains(interaction.action) ? nil : 0
+    }
+
+    public func playGamebryoAnimation(
+        _ name: String, on key: ReferenceKey, startOver: Bool, easeIn: Float
+    ) -> GamebryoSequencePlay {
+        guard let reference = reference(of: key) else { return .noController }
+        return game.nodeControllers.playGamebryoSequence(
+            name, on: reference, startOver: startOver, easeIn: easeIn
+        )
     }
 }
 

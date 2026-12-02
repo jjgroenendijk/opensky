@@ -21,6 +21,7 @@ public struct PapyrusBridgeSeams {
     public var effectPresenter: (any PapyrusEffectPresenting)?
     public var weather: (any PapyrusWeatherControlling)?
     public var music: (any PapyrusMusicControlling)?
+    public var controller: (any PapyrusControllerBridge)?
 
     public init() {}
 }

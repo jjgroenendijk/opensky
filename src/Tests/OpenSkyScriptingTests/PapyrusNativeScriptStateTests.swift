@@ -8,6 +8,7 @@ import OpenSkyQuestsInterface
 @testable import OpenSkyScripting
 import OpenSkyScriptingFixtures
 @testable import OpenSkyScriptingInterface
+import OpenSkyWorldInterface
 @testable import OpenSkyWorldState
 import Testing
 
@@ -242,5 +243,11 @@ private final class MovingDoors: PapyrusObjectAnimationBridge {
 
     func openStateCode(of _: ReferenceKey) -> Int32? {
         code
+    }
+
+    func playGamebryoAnimation(
+        _: String, on _: ReferenceKey, startOver _: Bool, easeIn _: Float
+    ) -> GamebryoSequencePlay {
+        .noController
     }
 }

@@ -87,6 +87,9 @@ extension GameSession.AudioSteps {
     func updateSoundMix(now: Double) {
         let seconds = session.audio.soundMixWallTime.map { Float(max(now - $0, 0)) } ?? 0
         session.audio.soundMixWallTime = now
+        session.audio.controllerShakeMotors = session.audio.controllerShake.step(
+            seconds: seconds, paused: session.worldSimPaused
+        )
         guard let worldAudio = session.audio.worldAudio else { return }
         var inputs = session.audio.soundMixInputs?() ?? SoundMixInputs()
         inputs.submerged = session.motion.breath.isSubmerged

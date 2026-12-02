@@ -80,8 +80,10 @@ nonisolated public struct NIFNodeAnimator: Sendable {
 
     /// Poses each node `sequence` moves at `seconds` after it started. A behaviour graph's
     /// sequence generator plays a sequence this way, before `step` runs the lag bones.
-    public mutating func play(_ sequence: NIFSequence, after seconds: Float) {
+    /// A `weight` below 1 blends the sequence's pose into the pose the node already has.
+    public mutating func play(_ sequence: NIFSequence, after seconds: Float, weight: Float = 1) {
         let time = sequence.keyTime(after: seconds)
+        let weight = min(max(weight, 0), 1)
         for track in sequence.tracks {
             guard
                 case let .node(name) = track.target, case let .transform(channel) = track.channel,
@@ -89,7 +91,21 @@ nonisolated public struct NIFNodeAnimator: Sendable {
                     $0.name?.caseInsensitiveCompare(name) == .orderedSame
                 })
             else { continue }
-            locals[node] = pose(channel, at: time, node)
+            let posed = pose(channel, at: time, node)
+            guard weight < 1 else {
+                locals[node] = posed
+                continue
+            }
+            let current = locals[node]
+            locals[node] = NIFNodeTransform(
+                translation: simd_mix(
+                    current.translation,
+                    posed.translation,
+                    SIMD3(repeating: weight)
+                ),
+                rotation: simd_slerp(current.rotation, posed.rotation, weight),
+                scale: current.scale + (posed.scale - current.scale) * weight
+            )
         }
     }
 

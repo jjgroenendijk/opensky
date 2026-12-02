@@ -3,6 +3,7 @@ import MetalKit
 import OpenSkyActorPresentation
 import OpenSkyAgentControl
 import OpenSkyAIPackages
+import OpenSkyAudio
 import OpenSkyCells
 import OpenSkyEffects
 public import OpenSkyFormatsESM
@@ -26,6 +27,7 @@ public protocol ScriptSoundBindingsHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var audio: any AudioPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var menuRouter: any MenuRouterPort { get }
     var scripts: any ScriptPort { get }
 }
 
@@ -71,5 +73,17 @@ extension ScriptSoundBindingsAdapter: PapyrusMusicControlling {
         guard case let .plugin(plugin, objectID) = key else { return nil }
         return game.scripts.bridge?.formIDResolver?
             .localFormID(of: ResolvedFormID(plugin: plugin, objectID: objectID))
+    }
+}
+
+/// A Mac is never a Steam Deck, so a pad counts once the gamepad setting is on and one is
+/// connected; the monitor reports no pad while the setting is off.
+extension ScriptSoundBindingsAdapter: PapyrusControllerBridge {
+    public var usingGamepad: Bool {
+        game.menuRouter.gamepads.count >= 1
+    }
+
+    public func shakeController(small: Float, big: Float, duration: Float) {
+        game.gameSession?.audio.controllerShake.add(small: small, big: big, duration: duration)
     }
 }

@@ -3,6 +3,7 @@
 public import OpenSkyFormatsESM
 public import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
+public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `ObjectAnimationWorldPort`.
 nonisolated public final class FakeObjectAnimationWorldPort: ObjectAnimationWorldPort {
@@ -22,6 +23,8 @@ nonisolated public final class FakeObjectAnimationWorldPort: ObjectAnimationWorl
     public var setSubGraphFloatVariableResult = false
     public var openStateCodeCalls: [ReferenceKey] = []
     public var openStateCodeResult: Int32?
+    public var playGamebryoAnimationCalls: [PlayGamebryoAnimationCall] = []
+    public var playGamebryoAnimationResult: GamebryoSequencePlay?
 
     public init() {}
 }
@@ -51,6 +54,22 @@ extension FakeObjectAnimationWorldPort {
                 "name: " + String(describing: name),
                 "value: " + String(describing: value),
                 "actor: " + String(describing: actor)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct PlayGamebryoAnimationCall: CustomStringConvertible {
+        public let name: String
+        public let reference: ReferenceKey
+        public let startOver: Bool
+        public let easeIn: Float
+
+        public var description: String {
+            [
+                "name: " + String(describing: name),
+                "reference: " + String(describing: reference),
+                "startOver: " + String(describing: startOver),
+                "easeIn: " + String(describing: easeIn)
             ].joined(separator: ", ")
         }
     }
@@ -110,5 +129,20 @@ nonisolated extension FakeObjectAnimationWorldPort {
     public func openStateCode(of reference: ReferenceKey) -> Int32? {
         openStateCodeCalls.append(reference)
         return openStateCodeResult
+    }
+
+    public func playGamebryoAnimation(
+        _ name: String, on reference: ReferenceKey, startOver: Bool, easeIn: Float
+    ) -> GamebryoSequencePlay {
+        playGamebryoAnimationCalls.append(PlayGamebryoAnimationCall(
+            name: name,
+            reference: reference,
+            startOver: startOver,
+            easeIn: easeIn
+        ))
+        guard let playGamebryoAnimationResult else {
+            preconditionFailure("FakeObjectAnimationWorldPort.playGamebryoAnimation has no result")
+        }
+        return playGamebryoAnimationResult
     }
 }

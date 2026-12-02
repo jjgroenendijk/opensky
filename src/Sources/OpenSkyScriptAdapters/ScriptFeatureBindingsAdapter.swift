@@ -68,6 +68,7 @@ extension ScriptFeatureBindingsAdapter {
         seams.effectPresenter = game.effectsWorld
         seams.weather = skyBindings
         seams.music = soundBindings
+        seams.controller = soundBindings
         return seams
     }
 

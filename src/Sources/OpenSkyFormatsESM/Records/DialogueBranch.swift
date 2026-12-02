@@ -23,8 +23,9 @@ nonisolated public struct DialogueBranch: Equatable, Sendable {
     public let editorID: String?
     /// QNAM, the owning QUST.
     public private(set) var quest: FormID?
-    /// TNAM: 0 player, 1 favor. Other values are kept.
+    /// TNAM: 0 player, 1 favor. Other values are kept. No game code is known to read it.
     public let category: UInt32?
+    /// DNAM. A branch without one is top-level, as in the game.
     public let flags: Flags
     /// SNAM, the DIAL the branch starts with.
     public private(set) var startingTopic: FormID?
@@ -36,7 +37,7 @@ nonisolated public struct DialogueBranch: Equatable, Sendable {
         editorID = fields.editorID()
         quest = fields.formID("QNAM")
         category = fields.uint32("TNAM")
-        flags = Flags(rawValue: fields.uint32("DNAM") ?? 0)
+        flags = Flags(rawValue: fields.uint32("DNAM") ?? Flags.topLevel.rawValue)
         startingTopic = fields.formID("SNAM")
         skipped = fields.finish()
     }

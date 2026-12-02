@@ -1,5 +1,6 @@
 import Foundation
 public import OpenSkyFormatsESM
+public import OpenSkyWorldInterface
 
 /// The object behaviour graphs of the running game. The app answers it.
 public protocol PapyrusObjectAnimationBridge: AnyObject {
@@ -22,4 +23,8 @@ public protocol PapyrusObjectAnimationBridge: AnyObject {
     /// The `GetOpenState` code of a door whose mesh sequences move it, opening and
     /// closing included, or 0 for a reference that cannot open. Nil for any other.
     func openStateCode(of reference: ReferenceKey) -> Int32?
+    /// Plays a named sequence of the reference's own mesh, not a behaviour graph.
+    func playGamebryoAnimation(
+        _ name: String, on reference: ReferenceKey, startOver: Bool, easeIn: Float
+    ) -> GamebryoSequencePlay
 }

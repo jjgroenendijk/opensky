@@ -10,8 +10,28 @@ nonisolated public final class FakeNodeControllerPort: NodeControllerPort {
     public var nodesCalls: [UInt32] = []
     public var nodesResult: [NodeControllerNodeRow]?
     public var references: [UInt32] = []
+    public var playGamebryoSequenceCalls: [PlayGamebryoSequenceCall] = []
+    public var playGamebryoSequenceResult: GamebryoSequencePlay?
 
     public init() {}
+}
+
+extension FakeNodeControllerPort {
+    nonisolated public struct PlayGamebryoSequenceCall: CustomStringConvertible {
+        public let name: String
+        public let reference: UInt32
+        public let startOver: Bool
+        public let easeIn: Float
+
+        public var description: String {
+            [
+                "name: " + String(describing: name),
+                "reference: " + String(describing: reference),
+                "startOver: " + String(describing: startOver),
+                "easeIn: " + String(describing: easeIn)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeNodeControllerPort {
@@ -26,5 +46,20 @@ nonisolated extension FakeNodeControllerPort {
     public func nodes(of reference: UInt32) -> [NodeControllerNodeRow]? {
         nodesCalls.append(reference)
         return nodesResult
+    }
+
+    public func playGamebryoSequence(
+        _ name: String, on reference: UInt32, startOver: Bool, easeIn: Float
+    ) -> GamebryoSequencePlay {
+        playGamebryoSequenceCalls.append(PlayGamebryoSequenceCall(
+            name: name,
+            reference: reference,
+            startOver: startOver,
+            easeIn: easeIn
+        ))
+        guard let playGamebryoSequenceResult else {
+            preconditionFailure("FakeNodeControllerPort.playGamebryoSequence has no result")
+        }
+        return playGamebryoSequenceResult
     }
 }

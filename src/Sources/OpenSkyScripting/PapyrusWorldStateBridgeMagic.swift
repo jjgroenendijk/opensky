@@ -129,6 +129,15 @@ extension PapyrusWorldStateBridge.SpellEffects {
     }
 
     @discardableResult
+    public func interruptCasts(by caster: ReferenceKey) -> Int {
+        guard
+            let holder = bridge.actorValues.actorHolder(for: caster),
+            let runtime = bridge.natives.magic.casterRuntime?()
+        else { return 0 }
+        return runtime.interruptCasts(on: holder)
+    }
+
+    @discardableResult
     public func dispelAllSpells(on actor: ReferenceKey) -> Int {
         guard let holder = bridge.actorValues.actorHolder(for: actor) else { return 0 }
         let spells = bridge.natives.magic.casterRuntime?()?.spellbookAccess.spells

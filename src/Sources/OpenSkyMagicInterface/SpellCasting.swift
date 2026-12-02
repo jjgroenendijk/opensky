@@ -63,4 +63,9 @@ public protocol SpellCasting: AnyObject {
     /// Delivers one application of `spell`. Returns how many timed effects
     /// were stored.
     func apply(_ spell: ResolvedSpell, caster: ActorValueHolder) -> Int
+
+    /// `InterruptCast`: clears each hand that holds a spell, with no refund. Returns how many
+    /// hands it cleared.
+    @discardableResult
+    func interruptCasts(on caster: ActorValueHolder) -> Int
 }

@@ -85,6 +85,12 @@ public protocol PapyrusWorldMagicBridge: Sendable {
     @discardableResult
     func dispelAllSpells(on actor: ReferenceKey) -> Int
 
+    /// `InterruptCast`: stops every cast the reference has running, with no refund.
+    ///
+    /// - Returns: how many casts it stopped.
+    @discardableResult
+    func interruptCasts(by caster: ReferenceKey) -> Int
+
     /// Casts `spell` from `source` at once, optionally at a named target.
     ///
     /// - Returns: false when there is no caster runtime, when this load order

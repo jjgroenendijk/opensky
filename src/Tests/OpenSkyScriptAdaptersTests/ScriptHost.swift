@@ -34,6 +34,7 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
     let fakeMagic = FakeMagicPort()
     let fakeMagicWorld = FakeMagicWorldPort()
     let fakeMapWorld = FakeMapWorldPort()
+    let fakeMenuRouter = FakeMenuRouterPort()
     let fakeMenuWorld = FakeMenuWorldPort()
     let fakeMessages = FakeMessageCoordinatorPort()
     let fakeMountWorld = FakeMountWorldPort()
@@ -125,6 +126,10 @@ final class ScriptHost: ScriptWorldHost, ScriptActorBindingsHost, ScriptPerkBind
 
     var mapWorld: any MapWorldPort {
         fakeMapWorld
+    }
+
+    var menuRouter: any MenuRouterPort {
+        fakeMenuRouter
     }
 
     var menuWorld: any MenuWorldPort {
