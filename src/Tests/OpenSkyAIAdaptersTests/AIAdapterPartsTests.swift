@@ -205,3 +205,19 @@ struct AIAdapterPartsTests {
         #expect(adapter.furnitureWorlds.furnitureMotion(of: Self.actor)?.isFinished == true)
     }
 }
+
+@MainActor
+struct PackageLocationRadiusTests {
+    private typealias Places = AIPackageMovesAdapter.Places
+
+    private static func radius(kind: Int32, radius: Int32) -> Int32 {
+        Places.radius(of: Package.Location(rawKind: kind, value: 0, radius: radius))
+    }
+
+    @Test func aCellIgnoresItsRadiusAndKindsTwoAndThreeUseAtLeastAHundred() {
+        #expect(Self.radius(kind: 1, radius: 500) == 0)
+        #expect(Self.radius(kind: 2, radius: 20) == 100)
+        #expect(Self.radius(kind: 3, radius: 250) == 250)
+        #expect(Self.radius(kind: 0, radius: 20) == 20)
+    }
+}

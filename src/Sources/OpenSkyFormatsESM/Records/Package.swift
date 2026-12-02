@@ -70,6 +70,11 @@ nonisolated public struct Package: Equatable, Sendable {
             kind == .package || kind == .template
         }
 
+        /// The actor sneaks while the package runs and it is not in combat.
+        public var alwaysSneaks: Bool {
+            flags.contains(.alwaysSneak)
+        }
+
         /// Interrupt override 4: the package runs during combat. One from the combat override
         /// list gets Ignore Combat on its running copy (docs/engine/package-schedules.md).
         public var isCombatOverride: Bool {
@@ -113,6 +118,8 @@ nonisolated public struct Package: Equatable, Sendable {
         case nearLinkedReference = 6
         case referenceAlias = 8
         case locationAlias = 9
+        /// The value is the index of another data input, which names a reference.
+        case dataInput = 11
         case nearSelf = 12
     }
 

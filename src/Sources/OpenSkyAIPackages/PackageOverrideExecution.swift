@@ -81,8 +81,10 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
     }
 
     /// Jog runs and fast walk walks, and `walkRunBlend` sets their speed. A value the
-    /// game does not name walks (docs/formats/packages.md#preferred-speed).
+    /// game does not name walks (docs/formats/packages.md#preferred-speed). Always sneak
+    /// sneaks whatever the speed.
     static func gait(of general: Package.GeneralData) -> LocomotionGait? {
+        guard !general.alwaysSneaks else { return .sneak }
         guard general.flags.contains(.usesPreferredSpeed) else { return nil }
         return switch general.preferredSpeed {
         case .walk, .fastWalk, .unknown: .walk

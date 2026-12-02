@@ -134,7 +134,26 @@ struct PackageProcedureInputs {
 
     func place(at position: Int?, resolver: some PackageInputResolving) -> PackagePlace? {
         guard case let .location(location)? = value(at: position) else { return nil }
-        return resolver.place(of: location)
+        guard location.kind == .dataInput else { return resolver.place(of: location) }
+        return inputPlace(location, resolver: resolver)
+    }
+
+    /// `PLDT` kind 11: near the reference that another data input names, with this radius.
+    /// An input that names no reference gives no place (docs/formats/packages.md).
+    private func inputPlace(
+        _ location: Package.Location, resolver: some PackageInputResolving
+    ) -> PackagePlace? {
+        guard let index = Int8(exactly: location.value) else { return nil }
+        let reference: ReferenceKey? = if let list = objectLists[index] {
+            list.first
+        } else if case let .target(target)? = values[index] {
+            resolver.reference(of: target)
+        } else {
+            nil
+        }
+        return reference
+            .flatMap { resolver.position(of: $0) }
+            .map { PackagePlace(point: $0, radius: location.radius) }
     }
 
     func topic(at position: Int?) -> FormID? {
