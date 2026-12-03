@@ -28,8 +28,10 @@ extension CombatLoopRuntime {
                 weaponDraws[key] = nil
                 continue
             }
-            let wantsDrawn = activity(of: key) != .notFighting || world.combatIsInKillMove(key)
-                || byPackage.contains(key)
+            // A weapon swap waits for the held weapon to be put away first.
+            let swapping = weaponChoices[key]?.pending != nil && !world.combatIsInKillMove(key)
+            let wantsDrawn = !swapping && (activity(of: key) != .notFighting
+                || world.combatIsInKillMove(key) || byPackage.contains(key))
             var draw = weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             draw.advance(

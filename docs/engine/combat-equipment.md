@@ -176,9 +176,11 @@ holds out of combat, and which events rebuild the item list are not confirmed.
 
 ## Where OpenSky differs
 
-- OpenSky picks once, when the actor loads, not every second in a fight
-  ([actor resolution](actor-resolution.md#carried-items)). It scores weapons only: no spells,
-  staffs by charge, shields, torches, potions, or shouts, and no range terms.
+- OpenSky picks a weapon when the actor loads
+  ([actor resolution](actor-resolution.md#carried-items)), then every second in a fight with
+  the range terms. It scores melee weapons, bows, and crossbows only: no spells, staffs,
+  shields, torches, potions, or shouts. A weapon's damage is its own, without the actor's skills
+  and perks, and a bow's longest shot is 4,096 units, as for every vanilla arrow.
 - The race's `VNAM` type bits and the hands of its `QNAM` slots leave a weapon out, as in the
   game. `UNES` and the left-hand block entry are not used.
 - With race flag `0x40000000` and style flag `0x04`, the second-best one-handed melee weapon goes

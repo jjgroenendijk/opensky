@@ -145,6 +145,10 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile
     /// The one-handed melee weapon in `key`'s left hand, or nil.
     func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile?
+    /// The weapons `key`'s combat AI may pick from: a bow only with its arrows carried.
+    func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon]
+    /// Equips `item` on `key` the normal way. False when it could not.
+    func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool
     /// How far `key`'s attack clips carry it up to their hits, for these hand types.
     func combatAttackTravel(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
@@ -423,6 +427,15 @@ nonisolated extension CombatLoopWorld {
     /// A world that tracks no hands fights with the right hand only.
     public func combatLeftWeapon(of _: ReferenceKey) -> MeleeWeaponProfile? {
         nil
+    }
+
+    /// A world without inventories keeps each fighter's weapon.
+    public func combatCarriedWeapons(of _: ReferenceKey) -> [CombatCarriedWeapon] {
+        []
+    }
+
+    public func equipCombatWeapon(_: FormID, on _: ReferenceKey) -> Bool {
+        false
     }
 
     /// A world without attack clips gives no travel.
