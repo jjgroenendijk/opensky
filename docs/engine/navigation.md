@@ -76,23 +76,36 @@ plain ground 10 times. A race with `DATA` flag
 `0x80000000`, such as the mammoth and the giant, asks for this
 ([RACE DATA](../formats/race-data.md)).
 
-The game has more factors that OpenSky does not use:
+More rules of the search:
 
-- An actor that cannot swim treats water triangles as closed, and one that cannot walk enters
-  only water triangles.
+- Who may enter water: an actor that cannot walk (race `DATA` without `0x100`) enters only water
+  triangles. An actor that can neither swim nor fly (race `0x80`) never enters one. The water
+  factors above apply only to an actor that can walk and can also swim or fly. Only the triangle
+  a step enters is tested, so an actor that cannot swim and starts on water can walk out onto
+  land, but not into another water triangle. An actor can swim when an actor flag says so, when
+  its race has Swims (`0x40`) without Walks and without Flies, or, out of combat, when its race has
+  Swims and its package has Allow Swimming (`PKDT` `0x40000`). A race without `0x40` never swims.
+  Example: `CartHorseRace` (`DATA` `0x508908`) walks and does not swim, so water is closed to it.
 - A triangle on the request's list of bad triangles costs 100 times (`fBadTriangleMultiplier`).
 - An avoid zone of radius r multiplies the cost of a step by 1 + (1 - d²/r²) x the zone's cost,
-  summed over the zones with d below r. d is the 3D distance, height included, from the point
-  the step moves to. A sphere zone measures d to its centre, a capsule zone to the nearest point
-  of its segment. A zone of radius 0 or less adds nothing. A zone never closes a triangle, so a
-  path can always cross it. The walker's own radius is not added; its width counts later, when
-  the path is fitted through the corridor. Example: an actor of radius 30 gives a zone of radius
-  41 and cost 24. A step to a point 20 units from its centre costs 1 + (1 - 400/1,681) x 24 =
-  19.3 times as much.
+  summed over the zones with d below r. d is the 3D distance, height included, from the centre of
+  the triangle the step moves to (the mean of its three vertices). A sphere zone measures d to its
+  centre, a capsule zone to the nearest point of its segment. A zone of radius 0 or less adds
+  nothing. A zone never closes a triangle, so a path can always cross it. The walker's own radius is
+  not added; its width counts later, when the path is fitted through the corridor. Example: an actor
+  of radius 30 gives a zone of radius 41 and cost 24. A step to a point 20 units from its centre
+  costs 1 + (1 - 400/1,681) x 24 = 19.3 times as much.
 - A request can carry a largest radius round a point; a triangle beyond it is closed.
+- Before any navmesh search, a straight line from start to goal is tried when the request has
+  no avoid zones (`bUseStraightLineCheckFirst`). When it is clear, no navmesh search runs.
 - When the goal is not reached, the game keeps a path to the triangle with the smallest
-  estimate to the goal, the first one found on a tie, and reports a failure. A request runs up
-  to 1 to 5 passes, each over a larger set of navmeshes. On the last leg of the route only, the
+  estimate to the goal, the first one found on a tie, and reports a failure. A request runs 1 to
+  5 passes, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
+  navmesh-level route; when there are 3 or fewer (`uiSmallNavmeshInfoPathSC`), the loaded
+  navmeshes round the start and the goal are added. Pass 2 searches every loaded navmesh. A
+  later pass finds no navmesh and fails. A pass 1 failure with no triangles, or with a partial
+  path too far from the goal, moves on to pass 2. A stretch of the route over navmeshes that are
+  not loaded is a straight line. On the last leg of the route only, the
   one that ends at the goal and not at a door, a failed pass whose path ends less than 180 units
   above or below the goal is used:
   - within the goal radius across, the goal moves to the path's end, and the actor arrives there;
@@ -101,9 +114,20 @@ The game has more factors that OpenSky does not use:
 
   Otherwise the next pass runs, or the path fails. Example: with a goal radius of 64, a path
   ending 200 units away across and 40 units below is used, because 200 < 320 and 40 < 180.
-- A triangle flagged as holding a door or another obstacle is closed, unless the request allows
-  obstacles. Then each obstacle on it is asked for its cost through the request: it adds that
-  cost, and it may still refuse the step.
+- A triangle with the obstacle flag is closed, unless the request allows obstacles. Every actor
+  request allows them, unless the race never opens doors (`DATA` `0x100000`). Then the door
+  check runs for each obstacle on the triangle: the first refusal closes the step, and each
+  passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The cost is
+  added after the preferred and water factors and before the bad triangle, avoid zone, and width
+  factors, so those multiply it. A flagged triangle with no obstacle left passes for free. Which
+  triangles a door flags is on [navmesh triangle flags](../formats/navmesh.md#nvnm-geometry).
+- The door check, for a navmesh door and for an obstacle: a missing, disabled, or deleted door
+  is refused. An owner match (the actor, or its faction at the needed rank) passes whatever the
+  lock. An unlocked door passes. A locked door passes when the actor carries the key or owns the
+  lock. Otherwise a lock that requires a key is refused, and any other lock is refused too, unless
+  a mark that the actor may unlock it is set; that mark starts cleared. A combat request also
+  refuses a door whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). An actor
+  whose target is the player is checked as the player, without the Minimal Use cost.
 
 Doors differ too. The game's triangle search never crosses a load door. A search over whole
 navmeshes plans the doors first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)).
@@ -169,7 +193,11 @@ long frame is clamped to 100 ms, so it cannot jump.
   has no carry weight check.
 - An NPC's weapon counts as drawn while it fights. The game blends the speed s
   between gaits, with W the walk and R the run: s up to 1 gives s × W, s from 1 to 2 gives (2 − s) ×
-  W + (s − 1) × R. Fast walk is 1.25 and jog is 1.5 (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+  W + (s − 1) × R, and above 2 gives (s − 1) × R. Fast walk is 1 +
+  `fFastWalkInterpolationBetweenWalkAndRun` and jog 1 + `fJogInterpolationBetweenWalkAndRun`.
+  `Skyrim.esm` sets them to 0.15 and 0.65, so fast walk is 1.15 and jog 1.65. Example: a horse
+  with walk 125.11 and run 450 at fast walk moves 0.85 × 125.11 + 0.15 × 450 = 173.84 units a
+  second.
 - The game changes an actor's speed toward its goal at a bounded rate: each frame by at most dt
   times the acceleration, or dt times the deceleration when it slows. The race's acceleration and
   deceleration rates (`RACE` `DATA`) divide these; a rate whose size is at most 0.0001 counts as
@@ -223,9 +251,13 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   slower than 5 units a second counts as standing. A standing actor is looked at again when it
   starts or stops moving, and a moving one after `fMaxTimeSizeAvoidNode` (1 s) of watching. It
   gets an avoid zone of its radius plus `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost`
-  (24), only when it is near the walker's current path. Then the path is planned again round
-  all the zones. A walker blocked for over `fMaxTimeBlockedByActors` (1 s) by an actor without
-  a zone fails its path, the same failure as the stuck check but with no avoid zone.
+  (24), only when it lies ahead of the walker along the current path: a later path segment, or
+  further along the same one. While the walker is blocked, an actor faster than 5 units a second
+  gets no zone. Then the path is planned again round all the zones. Each zone is a sphere at the
+  actor's place at that moment. It belongs to the new path request and does not move. A walker
+  blocked for over `fMaxTimeBlockedByActors` (1 s) fails its path, the same failure as the stuck
+  check but with no avoid zone. This check runs only while more than half the walker's radius of
+  path remains.
 - Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
   with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
   was small, at most 0.66 times the walker's radius, path following only starts again.
@@ -262,12 +294,12 @@ fail as [package schedules](package-schedules.md#in-a-session) describes.
 ## A walk whose path fails
 
 The game counts path failures per actor. A path that works sets the count to 0. A failure
-more than 50 units from the last one starts the count again at 1, so only failures at about the
-same spot add up.
+more than `fMinFailureDistance` (50) units from the last one starts the count again at 1, so
+only failures at about the same spot add up.
 
-At 3 failures the game asks for two fallback paths to the goal, one of them for a very thin
-actor of radius 5. It takes a point on the path that works, 100 units back along it. The actor
-is moved to that point as soon as the point is off screen, or after 5 seconds.
+At `iWarpMaxPathFailureCount` (3) failures the game asks for two fallback paths to the goal, one of
+them for a very thin actor of radius 5. It takes a point on the path that works, 100 units back
+along it. The actor is moved to that point as soon as the point is off screen, or after 5 seconds.
 
 A patrol walks to the same point again ([blocked walks](#blocked-walks)). The
 Activate procedure plans the path again on later updates, with no time-out

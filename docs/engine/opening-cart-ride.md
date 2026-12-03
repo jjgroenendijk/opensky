@@ -38,10 +38,16 @@ condition holds runs.
 | `MQ101CartHorse<n>Patrol1` | Patrol | stage 15 up to 20 |
 | `DefaultStayAtCurrentLocationSkipFallout` | Travel | always |
 
-Every patrol uses the template `PatrolStaticPathing` (`0001722F`) at walk speed, with a point radius
-of 50 units. Its four Bool inputs are false, false, false, true: not repeatable, not started at the
-nearest marker, no horse riding, and static pathing. So each patrol walks its markers once and ends
-at the last one, and the horse stands there until a later stage picks a new patrol.
+Every patrol uses the template `PatrolStaticPathing` (`0001722F`), with a point radius of 50 units.
+Its four Bool inputs are false, false, false, true: not repeatable, not started at the nearest
+marker, no horse riding, and static pathing. So each patrol walks its markers once and ends at the
+last one, and the horse stands there until a later stage picks a new patrol.
+
+Patrol1 runs at fast walk, 173.84 units a second, and has no Must Complete flag (horse 1 flags
+`0x00103008`). Patrol2 and later run at walk, 125.11 units a second. The race `CartHorseRace` walks,
+cannot swim, and never opens doors, so obstacle triangles are closed to it
+([search](navigation.md#search)). Stage 15 comes from the scene `MQ101Scene1`: once the player's 3D
+is loaded and stage 12 is done, a 2 s timer runs, then stage 15 is set.
 
 ## The routes
 
