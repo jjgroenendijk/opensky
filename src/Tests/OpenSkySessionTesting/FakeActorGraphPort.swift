@@ -21,6 +21,7 @@ nonisolated public final class FakeActorGraphPort: ActorGraphPort {
     public var readoutCalls: [ReferenceKey] = []
     public var readoutResult: ActorGraphReadout?
     public var setMotionCalls: [(motion: ActorGraphMotion, actor: ReferenceKey)] = []
+    public var setSneakingCalls: [(sneaks: Bool, actor: ReferenceKey)] = []
     public var setVariableCalls: [SetVariableCall] = []
     public var setVariableResult = false
     public var giveBackCalls: [ReferenceKey] = []
@@ -83,6 +84,10 @@ nonisolated extension FakeActorGraphPort {
 
     public func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey) {
         setMotionCalls.append((motion: motion, actor: actor))
+    }
+
+    public func setSneaking(_ sneaks: Bool, for actor: ReferenceKey) {
+        setSneakingCalls.append((sneaks: sneaks, actor: actor))
     }
 
     @discardableResult

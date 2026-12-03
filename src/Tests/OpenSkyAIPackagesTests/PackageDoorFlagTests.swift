@@ -27,13 +27,13 @@ struct PackageDoorFlagTests {
             .unlocksDoors)
     }
 
-    @Test func theWeaponFlagsDrawAndPutAwayAtTheEvents() throws {
-        #expect(try Self.event(.begin, flags: .weaponDrawn).weaponChange == true)
-        #expect(try Self.event(.end, flags: .weaponDrawn).weaponChange == false)
-        #expect(try Self.event(.change, flags: .weaponDrawn).weaponChange == false)
-        #expect(try Self.event(.begin, flags: .weaponsUnequipped).weaponChange == false)
-        #expect(try Self.event(.change, flags: .weaponsUnequipped).weaponChange == nil)
-        #expect(try Self.event(.begin, flags: []).weaponChange == nil)
+    @Test func onlyBothServiceFlagsTogetherPickAgainInAnOwnedCell() throws {
+        let both = try PackageRuntimeFixture.package(
+            id: 0x800, flags: [.offersServices, .continueIfPlayerNear]
+        )
+        let one = try PackageRuntimeFixture.package(id: 0x801, flags: .continueIfPlayerNear)
+        #expect(both.general.picksAgainInOwnedCell)
+        #expect(!one.general.picksAgainInOwnedCell)
         #expect(try Self.event(.begin, flags: []).action == nil)
     }
 }

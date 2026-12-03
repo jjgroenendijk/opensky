@@ -1,5 +1,5 @@
-// What a package's weapon flags do at its begin, end, and change events.
-// See docs/engine/package-events.md.
+// What a package's own record does at its begin, end, and change events, and the stance
+// its flags ask at each update. See docs/engine/package-events.md.
 
 import Foundation
 @testable import OpenSkyAIAdapters
@@ -34,13 +34,18 @@ struct AIPackageRecordEventTests {
         ))
     }
 
-    @Test func aWeaponDrawnPackageDrawsAtItsStartAndSheathesWhenItGoes() throws {
+    /// The weapon flags act at each update through the combat loop, not at the events.
+    @Test func theEventsLeaveTheWeaponAlone() throws {
         try run(.begin, flags: .weaponDrawn)
         try run(.change, flags: .weaponDrawn)
-        #expect(graphs.raiseCalls.map(\.event) == [
-            AIPackageActsAdapter.drawWeaponEvent, AIPackageActsAdapter.sheatheWeaponEvent
-        ])
-        #expect(graphs.raiseCalls.allSatisfy { $0.actor == Self.actor })
+        try run(.begin, flags: .weaponsUnequipped)
+        #expect(graphs.raiseCalls.isEmpty)
+    }
+
+    @Test func alwaysSneakReachesTheActorsGraph() {
+        adapter.worlds.setPackageActorSneaking(Self.actor, sneaks: true)
+        #expect(graphs.setSneakingCalls.map(\.sneaks) == [true])
+        #expect(!adapter.worlds.packageActorStandsInOwnedCell(Self.actor), "no cell is loaded")
     }
 
     @Test func anEventIdleGoesToTheIdleRuntimeWithItsConditions() {
@@ -50,11 +55,6 @@ struct AIPackageRecordEventTests {
         adapter.packageMoves.playEventIdle(idle, on: Self.actor)
         #expect(idles.fireIdleCalls.count == 1)
         #expect(idles.fireIdleCalls.first?.ignoringConditions == false)
-    }
-
-    @Test func aWeaponsUnequippedPackageSheathesAtItsStart() throws {
-        try run(.begin, flags: .weaponsUnequipped)
-        #expect(graphs.raiseCalls.map(\.event) == [AIPackageActsAdapter.sheatheWeaponEvent])
     }
 
     @Test func aPackageWithoutAWeaponFlagRaisesNothing() throws {

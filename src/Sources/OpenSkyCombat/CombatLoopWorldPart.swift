@@ -346,6 +346,10 @@ extension CombatLoopWorldPart {
         shared.world.isInKillMove(actor)
     }
 
+    func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
+        shared.world.packageWeaponDrawnActors()
+    }
+
     func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
         shared.world.actorGraphVariable(named: CombatGraphNames.isEquipping, on: actor)?
             .boolValue ?? false

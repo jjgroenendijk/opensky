@@ -219,6 +219,8 @@ public protocol CombatWorld: AnyObject {
     func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts
     /// True while `key`'s current AI package has the Ignore Combat flag.
     func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
+    /// The actors whose AI package holds the weapon drawn now.
+    func packageWeaponDrawnActors() -> Set<ReferenceKey>
     /// Where `key`'s bow launches an arrow: its posed `Weapon` node, nil without a pose.
     func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>?
     /// True while `key` lies knocked down or gets up.
@@ -471,6 +473,10 @@ extension CombatWorld {
 
     public func packageIgnoresCombat(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
+        []
     }
 
     public func weaponLaunchPoint(of _: ReferenceKey) -> SIMD3<Float>? {

@@ -36,21 +36,6 @@ nonisolated public struct PackageScriptEvent: Equatable, Sendable {
         }
     }
 
-    /// What the event does to the actor's weapon: true draws it, false puts it away.
-    /// A package that begins follows its own flags. One that ends or changes puts
-    /// away the weapon it held drawn; the next package draws again if it wants to.
-    public var weaponChange: Bool? {
-        switch kind {
-        case .begin:
-            if package.holdsWeaponDrawn {
-                return true
-            }
-            return package.keepsWeaponsAway ? false : nil
-        case .end, .change:
-            return package.holdsWeaponDrawn ? false : nil
-        }
-    }
-
     /// The PACK fragment flag: 0x01 begin, 0x02 end, 0x04 change (docs/formats/vmad.md).
     public var fragmentSlot: UInt32 {
         switch kind {

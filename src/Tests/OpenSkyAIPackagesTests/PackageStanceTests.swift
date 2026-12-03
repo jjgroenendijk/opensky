@@ -1,0 +1,74 @@
+// What a running package's flags ask at each update: always sneak while standing too,
+// the weapon held drawn, and picking again in an owned cell. Synthetic records only.
+
+@testable import OpenSkyAIPackages
+@testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
+import OpenSkyWorldConditions
+import OpenSkyWorldInterface
+import OpenSkyWorldTesting
+import Testing
+
+@MainActor
+struct PackageStanceTests {
+    private static let actor = PackageRuntimeFixture.key(0x500)
+
+    @Test func alwaysSneakCrouchesAStandingActorUntilItFights() throws {
+        let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
+        coordinator.advance()
+        coordinator.advance(by: 0.1)
+        #expect(world.sneakChanges == [true], "one change, not one per update")
+        world.activity = .fighting
+        coordinator.advance(by: 0.1)
+        #expect(world.sneakChanges == [true, false])
+    }
+
+    @Test func weaponDrawnHoldsTheWeaponOutExceptInASeat() throws {
+        let (coordinator, world) = try Self.coordinator(flags: [.weaponDrawn])
+        coordinator.advance()
+        #expect(coordinator.weaponDrawnActors() == [Self.actor])
+        world.occupiedSeat = PackageSeat(
+            furniture: .generated(9), index: 0,
+            seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+        )
+        #expect(coordinator.weaponDrawnActors().isEmpty)
+        let (plain, _) = try Self.coordinator(flags: [])
+        plain.advance()
+        #expect(plain.weaponDrawnActors().isEmpty)
+    }
+
+    @Test func servicesWithPlayerNearPickAgainOnlyInAnOwnedCell() throws {
+        let (coordinator, world) = try Self.coordinator(
+            flags: [.offersServices, .continueIfPlayerNear]
+        )
+        coordinator.advance()
+        let before = world.contextReads
+        coordinator.advance(by: 0.1)
+        let outside = world.contextReads - before
+        world.ownsCell = true
+        coordinator.advance(by: 0.1)
+        #expect(world.contextReads - before - outside > outside, "the pick runs again")
+    }
+
+    private static func coordinator(
+        flags: Package.GeneralFlags
+    ) throws -> (PackageCoordinator, FakePackageWorld) {
+        let packages = try [PackageRuntimeFixture.package(
+            id: 0x120, editorID: "Stand", procedureNames: ["Wait"], flags: flags
+        )]
+        let actors: [UInt32: ActorBase] = try [
+            0x620: PackageRuntimeFixture.actorBase(id: 0x620, packages: [0x120])
+        ]
+        let world = FakePackageWorld()
+        world.residents = try [PackageRuntimeFixture.residentActor(0x500, base: 0x620)]
+        let coordinator = PackageCoordinator(
+            world: world,
+            data: PackageSessionData(store: PackageStore(
+                packages: packages,
+                actorTemplates: ActorTemplateResolver(actors: actors, leveledActors: [:])
+            ), conditionFunctions: .standard)
+        )
+        return (coordinator, world)
+    }
+}

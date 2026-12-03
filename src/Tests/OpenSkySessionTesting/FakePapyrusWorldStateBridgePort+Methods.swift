@@ -135,6 +135,11 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
         return isInFactionResult
     }
 
+    public func factionRank(of actor: ReferenceKey, in faction: ReferenceKey) -> Int8?? {
+        factionRankCalls.append((actor: actor, faction: faction))
+        return factionRankResult
+    }
+
     @discardableResult
     public func addToFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool? {
         addToFactionCalls.append((actor: actor, faction: faction))

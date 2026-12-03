@@ -1,5 +1,6 @@
-// Each NPC's weapon draw state: drawing when its fight starts, sheathing when it ends.
-// See docs/engine/condition-functions-world.md#combat-actions.
+// Each NPC's weapon draw state: drawing when its fight starts or its package holds the
+// weapon drawn, sheathing when that ends. See
+// docs/engine/condition-functions-world.md#combat-actions and docs/formats/packages.md#flags.
 
 public import OpenSkyActorsInterface
 import OpenSkyBehavior
@@ -13,18 +14,22 @@ extension CombatLoopRuntime {
         key == .player ? nil : weaponDraws[key]?.state ?? .sheathed
     }
 
-    /// One fixed step of every tracked draw. An actor with its weapon away and no
-    /// fight is forgotten. The actor's graph hears each draw and sheathe, so it enters
+    /// One fixed step of every tracked draw. An actor with its weapon away, no fight,
+    /// and no package that holds it drawn is forgotten. The actor's graph hears each draw and
+    /// sheathe, so it enters
     /// the weapon states a kill move starts from. A kill move keeps the weapon out to its
     /// end, because a sheathe would pull the graph out of the paired clip.
     func stepWeaponDraws(world: any CombatLoopWorld) {
-        for key in Set(behaviors.keys).union(weaponDraws.keys).sorted() where key != .player {
+        let byPackage = world.combatPackageWeaponDrawnActors()
+        let keys = Set(behaviors.keys).union(weaponDraws.keys).union(byPackage)
+        for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard world.combatActor(key: key)?.isDead != true else {
                 weaponDraws[key] = nil
                 continue
             }
             let wantsDrawn = activity(of: key) != .notFighting || world.combatIsInKillMove(key)
+                || byPackage.contains(key)
             var draw = weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             draw.advance(

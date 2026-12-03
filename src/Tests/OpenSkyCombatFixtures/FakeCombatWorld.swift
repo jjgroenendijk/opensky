@@ -119,6 +119,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var equipping: Set<ReferenceKey> = []
     /// Actors that play a half of a kill move.
     public var inKillMove: Set<ReferenceKey> = []
+    public var packageWeaponDrawn: Set<ReferenceKey> = []
     /// Actors whose graph reports `IsAttackReady` false.
     public var notAttackReady: Set<ReferenceKey> = []
     public private(set) var clips: [(clip: CombatActorClip, key: ReferenceKey)] = []
@@ -230,10 +231,6 @@ public final class FakeCombatWorld: CombatLoopWorld {
 
     public func combatPlayerMelee() -> CombatPlayerMelee? {
         playerMelee
-    }
-
-    public func combatBlock(of key: ReferenceKey) -> MeleeBlockKind? {
-        blocks[key]
     }
 
     public func combatAwareness(
@@ -425,14 +422,6 @@ extension FakeCombatWorld {
         notAttackReady.contains(actor) ? false : nil
     }
 
-    public func combatIsInKillMove(_ actor: ReferenceKey) -> Bool {
-        inKillMove.contains(actor)
-    }
-
-    public func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
-        equipping.contains(actor)
-    }
-
     public func combatDestructibles(
         within radius: Float,
         of center: SIMD3<Float>
@@ -514,5 +503,23 @@ extension FakeCombatWorld {
         guard !contractedDiseases.contains(where: { $0 == (disease, target) }) else { return false }
         contractedDiseases.append((disease, target))
         return true
+    }
+}
+
+extension FakeCombatWorld {
+    public func combatBlock(of key: ReferenceKey) -> MeleeBlockKind? {
+        blocks[key]
+    }
+
+    public func combatIsInKillMove(_ actor: ReferenceKey) -> Bool {
+        inKillMove.contains(actor)
+    }
+
+    public func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
+        equipping.contains(actor)
+    }
+
+    public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
+        packageWeaponDrawn
     }
 }

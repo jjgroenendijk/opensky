@@ -40,10 +40,8 @@ leaves the package, whether it completed or not: another package replaced it, it
 alias let the actor go, or a fight, a conversation, or death paused its tree. An actor that
 unloads leaves its package with no change event.
 
-OpenSky applies the weapon flags at the events only. A package with weapon drawn draws at its
-begin event, and its end or change event sheathes. A package with weapons unequipped sheathes
-at its begin event. An actor in combat keeps its weapon. An actor in furniture draws only
-after the package changes.
+OpenSky applies the weapon flags at each update, not at the events
+([flags](../formats/packages.md#flags)).
 
 `GetOwningQuest()` in a package fragment answers the package's owner quest, `PACK` `QNAM`. The
 end fragments of the `MQ101` cart patrols set the stages that unload the carts this way.

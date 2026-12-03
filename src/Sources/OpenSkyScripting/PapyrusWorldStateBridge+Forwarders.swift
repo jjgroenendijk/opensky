@@ -90,6 +90,10 @@ extension PapyrusWorldStateBridge {
         factions.isInFaction(actor, faction: faction)
     }
 
+    public func factionRank(of actor: ReferenceKey, in faction: ReferenceKey) -> Int8?? {
+        factions.factionRank(of: actor, in: faction)
+    }
+
     @discardableResult
     public func addToFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool? {
         factions.addToFaction(actor, faction: faction)

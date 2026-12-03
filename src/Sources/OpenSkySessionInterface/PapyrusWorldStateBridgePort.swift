@@ -41,6 +41,8 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     var gameNatives: PapyrusGameNatives { get set }
     func isHostile(_ actor: ReferenceKey, toward other: ReferenceKey) -> Bool?
     func isInFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
+    /// The actor's rank in the faction: nil when it is not a member, nil nil without data.
+    func factionRank(of actor: ReferenceKey, in faction: ReferenceKey) -> Int8??
     @discardableResult func addToFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
     @discardableResult func removeFromFaction(_ actor: ReferenceKey, faction: ReferenceKey) -> Bool?
     var isPlayerSunGazing: Bool { get }

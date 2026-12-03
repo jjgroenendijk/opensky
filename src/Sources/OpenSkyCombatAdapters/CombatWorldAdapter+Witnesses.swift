@@ -247,6 +247,10 @@ extension CombatWorldAdapter {
         actorFacts.isHostile(observer, toward: target)
     }
 
+    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
+        motion.packageWeaponDrawnActors()
+    }
+
     public func packageIgnoresCombat(_ key: ReferenceKey) -> Bool {
         motion.packageIgnoresCombat(key)
     }

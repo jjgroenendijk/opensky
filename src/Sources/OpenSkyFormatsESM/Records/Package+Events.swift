@@ -38,14 +38,4 @@ nonisolated extension Package {
         )
         return action.isEmpty ? nil : action
     }
-
-    /// The actor holds its weapon drawn while the package runs.
-    public var holdsWeaponDrawn: Bool {
-        general.flags.contains(.weaponDrawn)
-    }
-
-    /// The actor puts its weapon away when the package starts.
-    public var keepsWeaponsAway: Bool {
-        general.flags.contains(.weaponsUnequipped)
-    }
 }

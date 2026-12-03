@@ -104,11 +104,11 @@ The game sets `0x2`, `0x800`, `0x8000`, and `0x10000` itself while a package run
 outfit on. No reader is known for `0x8`, `0x40000`, and `0x8000000`. The use of `0x4000`, `0x80000`,
 `0x400000`, `0x1000000`, `0x2000000`, `0x4000000`, and `0x10000000` is not known.
 
-OpenSky differs in three ways:
+OpenSky differs in two ways:
 
-- Always sneak gives the sneak gait while the actor moves. A standing actor does not crouch.
-- The `0x1` and `0x200` rule for owned cells is not read.
-- The weapon flags act when a package begins, ends, or changes, not at each package update.
+- In an owned cell, the `0x1` and `0x200` rule picks the package again at each update. When the
+  pick gives the same package, its procedure goes on and does not start again.
+- A follower near a player with a drawn weapon does not keep its own weapon drawn.
 
 ### Preferred speed
 

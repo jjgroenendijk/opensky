@@ -193,6 +193,10 @@ extension CombatCastingChain: CombatLoopWorld {
         false
     }
 
+    public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
+        []
+    }
+
     public func combatIsInKillMove(_: ReferenceKey) -> Bool {
         false
     }

@@ -57,6 +57,11 @@ extension CombatMotionAdapter {
         game.packages.ignoresCombat(key) || game.aiWorld.isAIDisabled(key)
     }
 
+    /// An actor whose AI a script turned off keeps its weapon as it is.
+    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
+        game.packages.weaponDrawnActors().filter { !game.aiWorld.isAIDisabled($0) }
+    }
+
     public func isKnockedDown(_ key: ReferenceKey) -> Bool {
         game.ragdoll.knockdowns.isKnockedDown(key)
     }
