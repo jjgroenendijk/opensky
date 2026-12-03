@@ -112,6 +112,22 @@ struct DialogueWorldTests {
         #expect(adapter.residentVoiceTypes().isEmpty)
     }
 
+    /// A quest alias's display name replaces the speaker's own name.
+    @Test func aDisplayNameNamesTheSpeaker() throws {
+        let fields = ESMFixture.field("NAME", Data([0x40, 0, 0, 0]))
+            + ESMFixture.field("DATA", Data(count: 24))
+        let actor = try PlacedActor(record: ESMFixture.parseRecord(
+            ESMFixture.record("ACHR", formID: 0x41, data: fields)
+        ))
+        host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
+            key: Self.speaker, formID: FormID(0x41), isPersistent: true, record: .actor(actor)
+        )
+        host.fakeStreamer.residents.interactionNameResult = "Krev"
+        host.fakeActorWorld.questDisplayNameResult = "Krev the Wise"
+        #expect(adapter.speakerLabel(for: Self.speaker) == "Krev the Wise")
+        #expect(host.fakeActorWorld.questDisplayNameCalls.map(\.baseName) == ["Krev"])
+    }
+
     @Test func anUnknownSpeakerIsNamedByItsKey() {
         #expect(adapter.speakerLabel(for: Self.speaker) == Self.speaker.description)
         #expect(adapter.headPosition(of: Self.speaker) == nil)

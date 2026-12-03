@@ -59,11 +59,14 @@ nonisolated public struct ActivationPromptContext: Equatable, Sendable {
     public var isOpen = false
     /// The owner a show-owner container (`CONT` flag 0x04) names before its own name.
     public var ownerName: String?
+    /// A quest alias's display name, shown in place of the target's own name.
+    public var displayName: String?
 
     public init(
         isBook: Bool = false, isTheft: Bool = false, isPlayerSneaking: Bool = false,
-        isOpen: Bool = false, ownerName: String? = nil
+        isOpen: Bool = false, ownerName: String? = nil, displayName: String? = nil
     ) {
+        self.displayName = displayName
         self.isBook = isBook
         self.isTheft = isTheft
         self.isPlayerSneaking = isPlayerSneaking
@@ -109,7 +112,8 @@ nonisolated public enum ActivationPrompt {
         texts: GameSettingTexts<ActivationText>
     ) -> PlacedInteraction {
         guard let text = text(for: interaction, context: context) else { return interaction }
-        let name = context.ownerName.map { "\($0)'s \(interaction.name)" } ?? interaction.name
+        let own = context.displayName ?? interaction.name
+        let name = context.ownerName.map { "\($0)'s \(own)" } ?? own
         if text == .sleep, context.isTheft {
             return interaction.relabelled(texts[text], name: "\(name) (\(texts[.owned]))")
         }

@@ -28,6 +28,8 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var isDisabledOutside: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     public var isDeleted: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     public var isDestroyed: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
+    /// Whether a location is cleared now.
+    public var isLocationCleared: @MainActor @Sendable (ResolvedFormID) -> Bool = { _ in false }
     /// True for the search `outsideLoadedArea()` returns.
     public private(set) var isOutside = false
 
@@ -90,6 +92,10 @@ nonisolated public struct QuestReferenceSearch: Sendable {
 
     public func deletes(_ key: ReferenceKey) -> Bool {
         MainActor.assumeIsolated { isDeleted(key) }
+    }
+
+    public func clears(_ location: ResolvedFormID) -> Bool {
+        MainActor.assumeIsolated { isLocationCleared(location) }
     }
 
     public func destroys(_ key: ReferenceKey) -> Bool {

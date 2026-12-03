@@ -75,6 +75,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.doorLinks = try OpenSkySaveDoorLinkDecoder.decodeDoorLinks(payload)
         case OpenSkySaveFormat.ChunkTag.leveledRolls:
             body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
+        case OpenSkySaveFormat.ChunkTag.questDisplayNames:
+            body.side.questDisplayNames = try OpenSkySaveQuestDisplayNameDecoder.decode(payload)
         default:
             return false
         }

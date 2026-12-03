@@ -77,6 +77,13 @@ nonisolated enum OpenSkySaveQuestsWriter {
             writer.writeUInt32(global.rawValue)
             writer.writeFloat32(value)
         }
+        let stored = state.storedAliasObjects.sorted { $0.key < $1.key }
+        writer.writeUInt32(UInt32(clamping: stored.count))
+        for (alias, base) in stored {
+            writer.writeUInt32(alias)
+            writer.writeUInt32(base.rawValue)
+        }
+        writer.writeUInt32(state.run)
     }
 
     private static func writeStartRequest(

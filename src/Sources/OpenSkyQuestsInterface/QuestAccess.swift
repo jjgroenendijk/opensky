@@ -151,6 +151,8 @@ public protocol QuestAccess {
     /// Refreshes the quest's own copy of a text global. True when it had a copy.
     func textGlobalValue(_ global: FormID, on id: FormID) -> Float?
     func updateInstanceGlobal(_ global: FormID, on id: FormID) throws -> Bool
+    /// The base object a "stores text" alias stored in this run, for `<Alias=...>` text.
+    func storedAliasObject(alias aliasID: UInt32, in id: FormID) -> FormID?
 }
 
 /// One quest whose start a script asked for and that does not run for scripts yet.

@@ -121,7 +121,7 @@ extension DialogueSpeakersAdapter {
 
     private func speakerName(entry: RuntimeReferenceEntry, fallback: String) -> String {
         if let name = game.streamer.interactionName(reference: entry.formID), !name.isEmpty {
-            return name
+            return game.actorWorld.questDisplayName(of: entry.key, baseName: name) ?? name
         }
         return fallback.isEmpty ? entry.key.description : fallback
     }
@@ -133,7 +133,7 @@ extension DialogueSpeakersAdapter {
             return speaker.description
         }
         if let name = game.streamer.interactionName(reference: entry.formID), !name.isEmpty {
-            return name
+            return game.actorWorld.questDisplayName(of: speaker, baseName: name) ?? name
         }
         return entry.placedActor.flatMap { game.actorWorld.displayName(of: speaker, base: $0.base) }
             ?? speaker.description

@@ -1249,7 +1249,7 @@ targets += composition(
         "OpenSkyFormatsAnimation", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyPhysics",
-        "OpenSkyPlayer",
+        "OpenSkyPlayer", "OpenSkyQuestsInterface",
         "OpenSkyRenderCore", "OpenSkyRenderResources", "OpenSkyRendering",
         "OpenSkySessionInterface", "OpenSkySessionTesting", "OpenSkyTagsTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"

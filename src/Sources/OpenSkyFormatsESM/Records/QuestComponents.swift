@@ -35,6 +35,8 @@ nonisolated extension Quest {
         public static let startUpStage = StageFlags(rawValue: 1 << 1)
         /// Setting this stage stops the quest.
         public static let shutDownStage = StageFlags(rawValue: 1 << 2)
+        /// The next stop keeps the run's instance data (docs/engine/quest-flags.md#stage-flags).
+        public static let keepsInstanceData = StageFlags(rawValue: 1 << 3)
     }
 
     /// One QSDT group inside a stage: the journal text shown when the stage is
@@ -162,7 +164,7 @@ nonisolated extension Quest {
         public var spells: [FormID] = [] // ALSP
         public var factions: [FormID] = [] // ALFC
         public var packages: [FormID] = [] // ALPC
-        var displayName: FormID? // ALDN
+        public var displayName: FormID? // ALDN
         var voiceTypes: FormID? // VTCK
         var spectatorOverride: FormID? // SPOR
         var observeDeadBodyOverride: FormID? // OCOR
@@ -288,6 +290,8 @@ nonisolated extension Quest {
         public static let allowDisabled = AliasFlags(rawValue: 1 << 7)
         /// Ref. A reference another quest reserved may fill the alias.
         public static let allowReserved = AliasFlags(rawValue: 1 << 9)
+        /// Loc and Ref. The run stores the alias's object for `<Alias=...>` text.
+        public static let storesText = AliasFlags(rawValue: 1 << 8)
         /// Ref. Makes the target protected while the quest runs.
         public static let protected = AliasFlags(rawValue: 1 << 10)
         /// Ref. A destroyed object may fill the alias.
@@ -296,6 +300,13 @@ nonisolated extension Quest {
         public static let matchClosest = AliasFlags(rawValue: 1 << 13)
         /// Ref. A reference the alias creates is disabled as soon as it exists.
         public static let createdDisabled = AliasFlags(rawValue: 1 << 15)
+        /// Ref. A reference that enters gets a display name bound to the run, even without
+        /// `ALDN` (docs/engine/quest-flags.md#alias-flags).
+        public static let usesStoredText = AliasFlags(rawValue: 1 << 14)
+        /// Ref. A reference that leaves loses the alias's `ALDN` display name.
+        public static let clearsNameWhenRemoved = AliasFlags(rawValue: 1 << 17)
+        /// Loc. A cleared location may fill the alias (docs/engine/quest-flags.md).
+        public static let allowCleared = AliasFlags(rawValue: 1 << 16)
     }
 
     /// Which subrecord opened the group. Location aliases resolve to an

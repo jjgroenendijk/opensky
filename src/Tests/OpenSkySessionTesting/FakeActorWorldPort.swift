@@ -15,6 +15,8 @@ nonisolated public final class FakeActorWorldPort: ActorWorldPort {
     public var combatActorsResult: [CombatActorObservation] = []
     public var displayNameCalls: [(key: ReferenceKey, base: FormID)] = []
     public var displayNameResult: String?
+    public var questDisplayNameCalls: [(key: ReferenceKey, baseName: String)] = []
+    public var questDisplayNameResult: String?
     public var isInCombatCalls: [ReferenceKey] = []
     public var isInCombatResult = false
     public var nearestActorValueHolderCallCount = 0
@@ -44,6 +46,11 @@ nonisolated extension FakeActorWorldPort {
     public func displayName(of key: ReferenceKey, base: FormID) -> String? {
         displayNameCalls.append((key: key, base: base))
         return displayNameResult
+    }
+
+    public func questDisplayName(of key: ReferenceKey, baseName: String) -> String? {
+        questDisplayNameCalls.append((key: key, baseName: baseName))
+        return questDisplayNameResult
     }
 
     public func isInCombat(_ key: ReferenceKey) -> Bool {

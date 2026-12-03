@@ -21,7 +21,8 @@ extension InventoryCoordinator.CraftingBench {
             isTheft: coordinator.runtime?.isTheft(interaction) ?? false,
             isPlayerSneaking: coordinator.world.isPlayerSneaking,
             isOpen: coordinator.runtime?.isOpen(interaction) ?? false,
-            ownerName: coordinator.world.shownOwner(of: interaction)
+            ownerName: coordinator.world.shownOwner(of: interaction),
+            displayName: coordinator.world.questDisplayName(of: interaction)
         )
         let verb = ActivationPrompt.labelled(
             interaction,

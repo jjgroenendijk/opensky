@@ -73,6 +73,12 @@ struct InventoryWorldAdapterTests {
         #expect(adapter.isBook(Self.item))
         #expect(adapter.shownOwner(of: InventoryAdapterFixture.interaction(.search)) == nil)
         #expect(adapter.shownOwner(of: target.interaction) == nil)
+        #expect(adapter.questDisplayName(of: target.interaction) == nil)
+        host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.referenceEntry()
+        host.fakeActorWorld.questDisplayNameResult = "Krev's Sword"
+        #expect(adapter.questDisplayName(of: target.interaction) == "Krev's Sword")
+        let names = host.fakeActorWorld.questDisplayNameCalls.map(\.baseName)
+        #expect(names == [target.interaction.name])
         #expect(!adapter.interactions.openBook(target.interaction))
         book.isBookResult = false
         #expect(!adapter.interactions.openBook(target.interaction))

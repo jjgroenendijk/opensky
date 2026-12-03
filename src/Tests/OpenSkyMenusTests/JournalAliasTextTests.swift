@@ -125,4 +125,16 @@ struct JournalAliasTextTests {
             ) == "Arniel Gane asked. I found Arniel Gane."
         )
     }
+
+    /// A display name puts the base name in for `<BaseName>` and replaces the quest's tags.
+    /// Without a `MESG` the base name is the text.
+    @Test
+    func aDisplayNameReplacesTheBaseNameAndTheTags() throws {
+        let quest = try quest()
+        let text = naming.displayText(
+            message: "<Alias=ArnielGane>'s <basename>", baseName: "Iron Sword", in: quest
+        )
+        #expect(text == "Arniel Gane's Iron Sword")
+        #expect(naming.displayText(message: nil, baseName: "Iron Sword", in: quest) == "Iron Sword")
+    }
 }

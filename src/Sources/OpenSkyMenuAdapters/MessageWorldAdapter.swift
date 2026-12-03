@@ -93,6 +93,10 @@ extension MessageWorldAdapter: MessageWorld {
         records.messageEditorIDs
     }
 
+    public func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
+        text.questDisplayName(of: reference, baseName: baseName)
+    }
+
     public func messageKey(editorID: String) -> ReferenceKey? {
         records.messageKey(editorID: editorID)
     }

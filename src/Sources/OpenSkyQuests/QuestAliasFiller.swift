@@ -215,6 +215,7 @@ nonisolated public enum QuestAliasFiller: Sendable {
                 }
                 store(alias.id, key)
             } else if alias.category != .reference, let location = event.location(member) {
+                guard admits(location, for: alias, testsCleared: true) else { return }
                 state = state.fillingLocation(alias.id, with: location)
             } else {
                 skipped.note(.unresolvedReference)
@@ -243,6 +244,7 @@ nonisolated public enum QuestAliasFiller: Sendable {
                 note(unfilled: alias)
                 return
             }
+            guard admits(resolved.id, for: alias, testsCleared: false) else { return }
             state = state.fillingLocation(alias.id, with: resolved.id)
             if let forced = alias.forceIntoAlias, forced >= 0 {
                 state = state.fillingLocation(UInt32(bitPattern: forced), with: resolved.id)
@@ -306,6 +308,19 @@ nonisolated public enum QuestAliasFiller: Sendable {
 }
 
 nonisolated extension QuestAliasFiller.FillPass {
+    /// False, noted as no match, for a location the alias's reserved and cleared tests
+    /// refuse.
+    fileprivate mutating func admits(
+        _ location: ResolvedFormID, for alias: Quest.Alias, testsCleared: Bool
+    ) -> Bool {
+        guard let scope, !scope.admits(location, for: alias, testsCleared: testsCleared) else {
+            return true
+        }
+        skipped.note(.noMatch)
+        note(unfilled: alias)
+        return false
+    }
+
     /// The flag rules of a specific reference and a unique actor. A specific
     /// reference ignores "Allow Dead" and "Allow Disabled", and fails when deleted.
     fileprivate func allows(_ key: ReferenceKey, in alias: Quest.Alias) -> Bool {

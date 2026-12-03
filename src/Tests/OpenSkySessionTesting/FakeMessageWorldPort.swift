@@ -11,6 +11,8 @@ nonisolated public final class FakeMessageWorldPort: MessageWorldPort {
     public var messageEditorIDs: [String] = []
     public var messageKeyCalls: [String] = []
     public var messageKeyResult: ReferenceKey?
+    public var questDisplayNameCalls: [(reference: ReferenceKey, baseName: String)] = []
+    public var questDisplayNameResult: String?
 
     public init() {}
 }
@@ -24,5 +26,10 @@ nonisolated extension FakeMessageWorldPort {
     public func messageKey(editorID: String) -> ReferenceKey? {
         messageKeyCalls.append(editorID)
         return messageKeyResult
+    }
+
+    public func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
+        questDisplayNameCalls.append((reference: reference, baseName: baseName))
+        return questDisplayNameResult
     }
 }

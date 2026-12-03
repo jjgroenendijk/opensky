@@ -3,7 +3,10 @@
 
 import Foundation
 import OpenSkyFormatsESM
+import OpenSkyGameData
 @testable import OpenSkyQuests
+import OpenSkyQuestsInterface
+import OpenSkyScriptingInterface
 import OpenSkySessionTesting
 @testable import OpenSkyStoryAdapters
 import OpenSkyWorldState
@@ -65,5 +68,37 @@ struct StoryAliasDataTests {
         host.fakeScripts.bridge = nil
         adapter.giveAliasData([Self.change(entered: true)])
         #expect(items.scriptAddItemCalls.isEmpty)
+    }
+
+    /// A stored alias object is the reference's base, a leveled actor's rolled base, or the
+    /// player's own base.
+    @Test func anAliasStoresTheBaseObjectOfItsReference() {
+        bridge.baseObjectResult = FormID(0x40)
+        #expect(adapter.aliasBaseObject(of: Self.reference) == FormID(0x40))
+        let menus = FakeMenuWorldPort()
+        menus.leveledBaseResult = FormID(0x41)
+        bridge.menus = menus
+        #expect(adapter.aliasBaseObject(of: Self.reference) == FormID(0x41))
+        #expect(adapter.aliasBaseObject(of: .player) == FormID(0x7))
+        bridge.baseObjectResult = nil
+        #expect(adapter.aliasBaseObject(of: Self.reference) == nil)
+    }
+
+    /// A script's `SetCleared` marks the location cleared for a location alias's test.
+    @Test func aLocationIsClearedWhenAScriptSaysSo() {
+        let store = WorldStateStore()
+        let location = ResolvedFormID(plugin: "base.esm", objectID: 0x50)
+        #expect(!StoryWorldAdapter.isCleared(location, in: store))
+        store.set(
+            ScriptedReferenceState(flags: [ScriptedStateName.cleared: true]),
+            for: ReferenceKey(resolved: location)
+        )
+        #expect(StoryWorldAdapter.isCleared(location, in: store))
+    }
+
+    @Test func theQuestRuntimeStoresBaseObjectsThroughTheAdapter() throws {
+        let access = adapter.questAccess(store: WorldStateStore(), quests: .empty, locations: nil)
+        let runtime = try #require(access as? QuestRuntime)
+        #expect(runtime.aliasBaseObject?(.player) == FormID(0x7))
     }
 }

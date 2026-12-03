@@ -26,7 +26,7 @@ import simd
 
 extension ActorWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
-    public convenience init(game: any ActorWorldHost, stage: SessionStage?) {
+    public convenience init(game: any ActorWorldHosts, stage: SessionStage?) {
         self.init(game: game)
         guard let stage else { return }
         registerActorValues(stage: stage)

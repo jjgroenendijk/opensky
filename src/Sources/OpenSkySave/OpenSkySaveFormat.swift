@@ -165,6 +165,7 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let doorLinks = "RDLK"
         /// The player level each placed actor and container froze for its leveled lists.
         static let leveledRolls = "LVRL"
+        static let questDisplayNames = "QDNM"
         /// Playing scenes: phase, started actions, and completed actions.
         static let scenes = "SCNS"
         /// The pause time of each paused scene. Apart from `SCNS`, whose entries have no

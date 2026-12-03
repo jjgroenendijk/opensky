@@ -53,7 +53,7 @@ extension QuestRuntime {
     public func beginStartUp(_ id: FormID) throws -> QuestRuntimeState {
         let quest = quests.quest(id)
         return try change(id) { state in
-            quest.map { takingGlobalCopies(state.startingUp(), $0) } ?? state.startingUp()
+            quest.map { startingRun(state.startingUp(), $0) } ?? state.startingUp()
         }
     }
 

@@ -1,10 +1,12 @@
 // The text of a MESG record: its quest, and the strings of the plugin that won.
 
 import OpenSkyConditions
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyQuestsInterface
 import OpenSkySessionInterface
 
 extension MessageWorldAdapter {
@@ -30,6 +32,27 @@ extension MessageWorldAdapter {
                 buttonVisible: MessageTextBuilder
                     .conditionCheck(ConditionEvaluator(context: context))
             )
+        }
+
+        /// A name whose `MESG` is gone is not shown, so the base name stays.
+        func questDisplayName(of reference: ReferenceKey, baseName: String) -> String? {
+            guard
+                let name = game.worldState.component(QuestDisplayName.self, for: reference),
+                let quest = game.menuRecords?.questStore?.quest(name.quest)
+            else { return nil }
+            var message: String?
+            if let id = name.message {
+                guard
+                    let key = game.scripts.bridge?.referenceKey(forFormID: id),
+                    let record = presentation?.messages.record(key)
+                else { return nil }
+                message = JournalMenuModel.text(
+                    record.record.name, kind: .strings,
+                    strings: game.journal.strings?.scoped(to: record.sourcePlugin)
+                )
+            }
+            let naming = game.journalMenu.currentAliasNaming ?? .none
+            return naming.displayText(message: message, baseName: baseName, in: quest)
         }
 
         /// The MESG's QNAM owner, whose aliases the text's tags name.

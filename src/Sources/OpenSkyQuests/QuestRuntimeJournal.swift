@@ -74,15 +74,59 @@ extension QuestRuntime {
         return quest.textDisplayGlobals.map { translation?($0) ?? $0 }
     }
 
-    /// A starting quest copies the value of each global on its text list. Its journal
-    /// text shows the copies, so a later change of a global does not change the text.
-    func takingGlobalCopies(_ state: QuestRuntimeState, _ quest: Quest) -> QuestRuntimeState {
-        guard let globalValue else { return state }
+    /// A start makes a new run. It copies the value of each global on the text list, so a
+    /// later change of a global does not change the text, and stores the alias objects.
+    func startingRun(_ state: QuestRuntimeState, _ quest: Quest) -> QuestRuntimeState {
         var values: [FormID: Float] = [:]
-        for global in textGlobals(of: quest) {
-            values[global] = globalValue(global)
+        if let globalValue {
+            for global in textGlobals(of: quest) {
+                values[global] = globalValue(global)
+            }
         }
-        return state.copyingGlobals(values)
+        let table = quests.key(for: quest.formID)
+            .flatMap { store.component(QuestAliasState.self, for: $0) } ?? .empty
+        var objects: [UInt32: FormID] = [:]
+        for alias in quest.aliases where alias.flags.contains(.storesText) {
+            if let base = storedObject(of: table.reference(forAlias: alias.id)) {
+                objects[alias.id] = base
+            }
+        }
+        let run = state.run &+ 1
+        renameAliases(of: quest, old: .empty, new: table, run: run)
+        return state.copyingGlobals(values).storingAliasObjects(objects).inRun(run)
+    }
+
+    /// A "stores text" alias that fills while the quest runs stores its new object.
+    func storeAliasText(_ aliasID: UInt32, of reference: ReferenceKey?, on id: FormID) {
+        guard
+            let quest = quests.quest(id),
+            quest.alias(id: aliasID)?.flags.contains(.storesText) == true,
+            let key = quests.key(for: id),
+            let state = store.component(QuestRuntimeState.self, for: key), state.isRunning,
+            let base = storedObject(of: reference)
+        else { return }
+        var objects = state.storedAliasObjects
+        objects[aliasID] = base
+        store.set(state.storingAliasObjects(objects), for: key)
+    }
+
+    private func storedObject(of reference: ReferenceKey?) -> FormID? {
+        reference.flatMap { aliasBaseObject?($0) }
+    }
+
+    /// The base object a "stores text" alias of the quest stored in this run.
+    public func storedAliasObject(alias aliasID: UInt32, in id: FormID) -> FormID? {
+        attempt { try state(of: id) }?.storedAliasObjects[aliasID]
+    }
+
+    /// The stop deletes the run's instance data, unless a reached stage has flag `0x08` or
+    /// an objective is still displayed (docs/engine/quest-flags.md#stage-flags).
+    func endingRun(_ state: QuestRuntimeState, of quest: Quest) -> QuestRuntimeState {
+        let kept = quest.stages.contains { stage in
+            stage.flags.contains(.keepsInstanceData) && state.isStageDone(stage.index)
+        }
+        return kept || state.objectives.contains(where: \.isDisplayed)
+            ? state : state.droppingInstanceData()
     }
 
     /// What a `<Global=...>` tag of the quest shows for `global`: the quest's copy, or
