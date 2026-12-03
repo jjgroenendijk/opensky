@@ -342,12 +342,16 @@ extension NPCMover {
             world: NPCMovementWorld
         ) -> NPCMoveStepReadout {
             let (step, frameTime) = pace
-            let neighbours = owner.neighbours
-            let radius = owner.capsule.radius
             let race = world.waterPushRace(owner.actor)
             let configuration = owner.configuration
-            let query: WalkController.CollisionQuery = owner.ignoresStatics
+            let ownQuery: WalkController.CollisionQuery = owner.ignoresStatics
                 ? world.vehicleQuery(for: owner.actor) : world.collisionQuery(for: owner.actor)
+            // A cart does not steer, so the horse that tows it meets bodies as solid.
+            let blockers = world.towsCart(owner.actor)
+                ? world.bodiesBlockingCart(of: owner.actor, among: owner.neighbours) : nil
+            let query = blockers.map {
+                NPCAvoidance.solidBodies($0, feetHeight: controller.feetPosition.z, query: ownQuery)
+            } ?? ownQuery
             var (longBody, yaw) = (owner.longBody, owner.yaw)
             longBody?.stepHeight = configuration.stepHeight.value
             let groundSampler = owner.ignoresStatics
@@ -366,15 +370,12 @@ extension NPCMover {
                     waypoint.x - state.feetPosition.x,
                     waypoint.y - state.feetPosition.y
                 )
-                let wanted = min(step.speed * state.dt, simd_length(remaining))
-                let direction = simd_length(remaining) > 0
-                    ? NPCAvoidance.steer(
-                        direction: remaining,
-                        from: SIMD2(state.feetPosition.x, state.feetPosition.y),
-                        radius: radius,
-                        neighbours: neighbours
-                    ) : .zero
-                plan.horizontalDisplacement = direction * wanted
+                let heading = heading(
+                    remaining, from: SIMD2(state.feetPosition.x, state.feetPosition.y),
+                    blockers: blockers
+                )
+                let wanted = heading == nil ? 0 : min(step.speed * state.dt, simd_length(remaining))
+                plan.horizontalDisplacement = (heading ?? .zero) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 if let longBody {
                     let push = longBody.largestPush(
@@ -392,6 +393,24 @@ extension NPCMover {
                 return plan
             }
             return asked.moving(by: controller.feetPosition - before)
+        }
+
+        /// The walk direction toward `remaining`, or nil while a horse that tows a cart
+        /// waits behind a body. Without `blockers` the walker steers round its neighbours.
+        private func heading(
+            _ remaining: SIMD2<Float>, from feet: SIMD2<Float>, blockers: [NPCNeighbour]?
+        ) -> SIMD2<Float>? {
+            guard simd_length(remaining) > 0 else { return .zero }
+            let radius = owner.capsule.radius
+            guard let blockers else {
+                return NPCAvoidance.steer(
+                    direction: remaining, from: feet, radius: radius, neighbours: owner.neighbours
+                )
+            }
+            let held = NPCAvoidance.blocksTow(
+                direction: remaining, from: feet, radius: radius, neighbours: blockers
+            )
+            return held ? nil : simd_normalize(remaining)
         }
     }
 }

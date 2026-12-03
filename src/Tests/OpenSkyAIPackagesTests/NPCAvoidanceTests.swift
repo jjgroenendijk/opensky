@@ -87,4 +87,53 @@ struct NPCAvoidanceTests {
         #expect(runtime.readouts().allSatisfy { $0.state == .arrived })
         #expect(closest >= PlayerCapsule.standard.radius * 2)
     }
+
+    /// A horse that tows a cart does not steer past an actor standing on its line: the
+    /// body stops it until the actor moves. Without a cart it passes the actor.
+    @Test(arguments: [true, false])
+    func aHorseThatTowsACartStopsBehindAStandingActor(tows: Bool) {
+        let horse = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
+        var runtime = NPCMovementRuntime()
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(400, 0, 0)], target: SIMD3(400, 0, 0)
+        )
+        let started = runtime.start(NPCMoveStart(
+            actor: horse, formID: FormID(1),
+            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            scale: 1, capsule: .standard, configuration: .synthetic, path: path
+        ))
+        #expect(started)
+        var world = NPCMovementRuntimeTests.world()
+        world.standingActors = { [Self.neighbour(200, 0)] }
+        if tows {
+            world.vehicleActors = [horse: [77]]
+        }
+        for _ in 0 ..< 200 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 0.05, world: world)
+        }
+        let readout = runtime.readouts().first
+        if tows {
+            #expect(readout?.state != .arrived)
+            #expect((readout?.feetPosition.x ?? 400) < 200 - 20)
+        } else {
+            #expect(readout == nil || readout?.state == .arrived)
+        }
+    }
+
+    /// A body a little off the line still holds a towing horse: it does not slide round it
+    /// and overtake, but a body beside the line lets it pass.
+    @Test func aTowingHorseWaitsBehindABodyThatIsSlightlyOffItsLine() {
+        let near = NPCAvoidance.blocksTow(
+            direction: SIMD2(1, 0), from: .zero, radius: 40, neighbours: [Self.neighbour(150, 30)]
+        )
+        let beside = NPCAvoidance.blocksTow(
+            direction: SIMD2(1, 0), from: .zero, radius: 40, neighbours: [Self.neighbour(150, 90)]
+        )
+        let behind = NPCAvoidance.blocksTow(
+            direction: SIMD2(1, 0), from: .zero, radius: 40, neighbours: [Self.neighbour(-100, 0)]
+        )
+        #expect(near)
+        #expect(!beside)
+        #expect(!behind)
+    }
 }

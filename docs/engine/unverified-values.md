@@ -357,4 +357,5 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Copy row stolen count | A row per copy counts the stolen copies from the plainest row up | [item copies](item-copies.md#names-and-poisons-in-the-game) |
 | Weapon attack loop end | The `WEAP` `NAM7` loop stops on the `attackStop` animation event | [item records](../formats/item-records.md) |
 | Attack set choice | The attack travel reads the first animation set whose hand type ranges hold and that lists attacks | [attack data](attack-data.md) |
+| Towing horse and actors | A horse that tows a cart meets other actors as solid upright capsules from 64 units below to 256 above its feet, and does not steer round them | [opening cart ride](opening-cart-ride.md#tullius-at-the-gate) |
 | Body radii timing | The range gate adds both radii at every combat step, not only after the first equipment choice | [attack data](attack-data.md) |

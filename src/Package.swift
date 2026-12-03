@@ -893,7 +893,8 @@ targets += domain(
 targets += domain(
     "OpenSkyAIPackages",
     dependencies: [
-        "OpenSkyConditions", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData",
+        "OpenSkyConditions", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
+        "OpenSkyGameData",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyRenderCore", "OpenSkyWorldConditionFunctions",
         "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
