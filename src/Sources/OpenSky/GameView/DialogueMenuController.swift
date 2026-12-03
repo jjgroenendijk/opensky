@@ -219,6 +219,7 @@ extension DialogueMenuController {
             // An actor still in dialogue mode goes on without a new greeting.
             let continues = owner.dialogue.dialogueMode.isTalking(speaker)
             guard let runtime = owner.dialogue.begin(with: speaker) else { return }
+            let resumes = !continues && owner.dialogue.resumesConversation(with: speaker)
             game.furniture.greet(speaker)
             owner.model = DialogueMenuModel.build(
                 speaker: speaker,
@@ -226,7 +227,7 @@ extension DialogueMenuController {
                 runtime: runtime,
                 strings: owner.dialogue.strings,
                 tags: owner.textTags(speaker: speaker),
-                greets: !continues
+                greets: !continues && !resumes
             )
             owner.isOpen = true
             if owner.model.state == .greeting, let info = owner.model.line?.info {

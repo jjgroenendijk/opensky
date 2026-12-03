@@ -93,6 +93,20 @@ extension DialogueRuntime {
         }
     }
 
+    /// Whether talking to `speaker` again on `info` runs on the exclusive greeting
+    /// timer: the speaker is in an exclusive branch, or `info` greets from a blocking
+    /// or exclusive branch.
+    public func usesExclusiveGreetingTimer(_ info: FormID, speaker: ReferenceKey) -> Bool {
+        if exclusiveBranch(of: speaker) != nil {
+            return true
+        }
+        guard
+            let branch = dialogue.topic(ofInfo: info)?.owningBranch
+                .flatMap({ dialogue.branch($0) })
+        else { return false }
+        return !branch.flags.isDisjoint(with: [.blocking, .exclusive])
+    }
+
     private func questPriority(_ branch: DialogueBranch) -> UInt8 {
         branch.quest.flatMap { questStates.quest($0)?.priority } ?? 0
     }

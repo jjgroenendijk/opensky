@@ -41,6 +41,8 @@ nonisolated public final class FakeDialoguePort: DialoguePort {
     public var strings: LocalizedStrings?
     public var beginCalls: [ReferenceKey] = []
     public var beginResult: DialogueRuntime?
+    public var resumesConversationCalls: [ReferenceKey] = []
+    public var resumesConversationResult = false
     public var chooseCalls: [(id: FormID, speaker: ReferenceKey)] = []
     public var chooseResult: DialogueResult<TopicInfo?>?
     public var endConversationCallCount = 0
@@ -175,6 +177,11 @@ nonisolated extension FakeDialoguePort {
     public func begin(with speaker: ReferenceKey) -> DialogueRuntime? {
         beginCalls.append(speaker)
         return beginResult
+    }
+
+    public func resumesConversation(with speaker: ReferenceKey) -> Bool {
+        resumesConversationCalls.append(speaker)
+        return resumesConversationResult
     }
 
     public func choose(_ id: FormID, speaker: ReferenceKey) -> DialogueResult<TopicInfo?> {
