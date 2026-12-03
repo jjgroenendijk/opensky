@@ -56,30 +56,44 @@ nonisolated public struct NavmeshRouteMap: Sendable {
     /// The navmesh whose door list holds each door.
     public let doorNavmeshes: [FormID: FormID]
     private let squares: [GridSquare: [FormID]]
+    private let interiors: [FormID: [FormID]]
 
     public init(nodes: [NavmeshRouteNode], doors: [FormID: NavmeshRouteDoor]) {
         self.nodes = Dictionary(nodes.map { ($0.navmesh, $0) }) { _, last in last }
         self.doors = doors
         var holders: [FormID: FormID] = [:]
         var squares: [GridSquare: [FormID]] = [:]
+        var interiors: [FormID: [FormID]] = [:]
         for node in nodes.sorted(by: { $0.navmesh.rawValue < $1.navmesh.rawValue }) {
             for door in node.doors where holders[door] == nil {
                 holders[door] = node.navmesh
             }
-            if case let .exterior(world, x, y) = node.location {
+            switch node.location {
+            case let .exterior(world, x, y):
                 squares[GridSquare(world: world, x: x, y: y), default: []].append(node.navmesh)
+            case let .interior(cell):
+                interiors[cell, default: []].append(node.navmesh)
             }
         }
         doorNavmeshes = holders
         self.squares = squares
+        self.interiors = interiors
     }
 
     /// The navmesh of `world` whose centre lies nearest `point`, among those of the grid
     /// square that holds it. Nil when the square has none.
     public func navmesh(at point: SIMD3<Float>, world: FormID) -> FormID? {
         let cell = CellCoordinate(containing: point)
-        let square = GridSquare(world: world, x: cell.x, y: cell.y)
-        return squares[square]?.min { first, second in
+        return nearest(squares[GridSquare(world: world, x: cell.x, y: cell.y)], to: point)
+    }
+
+    /// The navmesh of the interior `cell` whose centre lies nearest `point`.
+    public func navmesh(at point: SIMD3<Float>, interior cell: FormID) -> FormID? {
+        nearest(interiors[cell], to: point)
+    }
+
+    private func nearest(_ navmeshes: [FormID]?, to point: SIMD3<Float>) -> FormID? {
+        navmeshes?.min { first, second in
             let one = nodes[first].map { simd_distance_squared($0.centre, point) } ?? .infinity
             let two = nodes[second].map { simd_distance_squared($0.centre, point) } ?? .infinity
             return one < two

@@ -79,7 +79,7 @@ extension JournalMenuModel {
                 completed.append(entry)
             }
         }
-        if let group = miscGroup(misc) {
+        if let group = miscGroup(misc, isShown: runtime.showsMiscObjectives) {
             active.append(group)
         }
         return JournalMenuModel(
@@ -120,8 +120,11 @@ extension JournalMenuModel {
     }
 
     /// The game lists running misc quests as one last row, whose objectives are
-    /// the open objectives of them all. The movie's own row has the same shape.
-    public static func miscGroup(_ misc: [JournalQuestEntry]) -> JournalQuestEntry? {
+    /// the open objectives of them all. The movie's own row has the same shape. The
+    /// row is active while the misc switch is on.
+    public static func miscGroup(
+        _ misc: [JournalQuestEntry], isShown: Bool = true
+    ) -> JournalQuestEntry? {
         let objectives = misc.flatMap { $0.objectives.filter { $0.state == .displayed } }
         guard !objectives.isEmpty else { return nil }
         return JournalQuestEntry(
@@ -133,7 +136,7 @@ extension JournalMenuModel {
             stage: nil,
             objectives: objectives,
             logEntries: [],
-            isTracked: misc.contains(where: \.isTracked),
+            isTracked: isShown,
             miscQuests: misc.map(\.formID)
         )
     }

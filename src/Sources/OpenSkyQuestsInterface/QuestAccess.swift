@@ -126,6 +126,10 @@ public protocol QuestAccess {
     /// Whether the player tracks the quest: its targets show on the compass and map.
     func isTracked(_ id: FormID) -> Bool
 
+    /// The journal's "Miscellaneous" row: one switch for the targets of every misc
+    /// quest, on for a new game (docs/engine/quest-tracking.md#the-misc-switch).
+    var showsMiscObjectives: Bool { get }
+
     /// Puts a start request for a stopped quest in the queue, or adds `stage` or
     /// `objective` to the request that already waits (docs/engine/quest-state.md).
     @discardableResult

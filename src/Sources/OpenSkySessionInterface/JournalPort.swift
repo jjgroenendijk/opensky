@@ -10,4 +10,5 @@ public protocol JournalPort: AnyObject {
     func entries() -> [JournalQuestStatus]
     var selectedEditorID: String { get }
     @discardableResult func toggleTracking(_ id: FormID) -> Bool?
+    func setShowsMiscObjectives(_ shows: Bool)
 }

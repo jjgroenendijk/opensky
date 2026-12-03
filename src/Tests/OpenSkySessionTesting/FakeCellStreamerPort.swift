@@ -43,6 +43,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var leaveInteriorCalls: [SceneCamera] = []
     public var registerCellAttachedCalls: [CellAttachStep] = []
     public var placedRecords: PlacedRecordLookup?
+    public var navmeshRoutes: NavmeshRouteMap?
     public var playerRegions: [FormID] = []
     public var poseMovingCollisionCallCount = 0
     public var residentCellLocations: Set<CellSceneLocation> = []

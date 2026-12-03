@@ -44,6 +44,19 @@ struct QuestJournalStateTests {
         #expect(!quests.isTracked(main), "an untracked quest stays untracked")
     }
 
+    /// One switch for every misc quest, on for a new game; a quest's own tracking
+    /// stays as it was.
+    @Test func theMiscSwitchIsOnUntilThePlayerTurnsItOff() throws {
+        let quests = try runtime()
+        #expect(quests.showsMiscObjectives)
+        try quests.startQuest(favour)
+        try quests.setObjectiveDisplayed(10, true, on: favour)
+        quests.setShowsMiscObjectives(false)
+        #expect(!quests.showsMiscObjectives)
+        #expect(quests.isTracked(favour))
+        #expect(quests.trackedQuests().map(\.formID) == [favour])
+    }
+
     @Test func aCompletionCountsItsTypeOnce() throws {
         let quests = try runtime()
         try quests.startQuest(main)

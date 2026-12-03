@@ -66,6 +66,7 @@ nonisolated public final class FakeQuestRuntimePort: QuestRuntimePort {
     public var forceLocationAliasResult: QuestAliasState?
     public var isTrackedCalls: [FormID] = []
     public var isTrackedResult = false
+    public var showsMiscObjectives = false
     public var queueStartCalls: [QueueStartCall] = []
     public var queueStartError: (any Error)?
     public var queueStartResult: QuestRuntimeState?

@@ -1379,11 +1379,12 @@ targets += composition(
     dependencies: [
         "OpenSkyActorsInterface", "OpenSkyAgentControl", "OpenSkyAudio",
         "OpenSkyCamera", "OpenSkyCells", "OpenSkyCombatInterface",
-        "OpenSkyConditions", "OpenSkyCrimeInterface", "OpenSkyFormatsCore",
+        "OpenSkyConditions", "OpenSkyCrimeInterface", "OpenSkyFactionsInterface",
+        "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData", "OpenSkyInventoryInterface",
         "OpenSkyLaunch",
         "OpenSkyLoading", "OpenSkyMagicInterface", "OpenSkyMenus", "OpenSkyMenusInterface",
-        "OpenSkyPhysics",
+        "OpenSkyNavigation", "OpenSkyPhysics",
         "OpenSkyPlayer", "OpenSkyProgressionInterface", "OpenSkyQuestsInterface",
         "OpenSkyRenderCore",
         "OpenSkyRenderResources",
@@ -1394,6 +1395,7 @@ targets += composition(
     ],
     tests: [
         "OpenSkyAgentControl", "OpenSkyCombatInterface", "OpenSkyConditions",
+        "OpenSkyFactionsInterface",
         "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
         "OpenSkyFormatsTesting",
         "OpenSkyGameData",

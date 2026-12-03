@@ -40,6 +40,11 @@ nonisolated public struct JournalStatRow: Equatable, Sendable {
 nonisolated extension QuestJournalMovieBridge {
     public static let statsPagePath = "\(menuPath)/StatsFader/Page_mc"
     public static let toggleTrackingCall = "ToggleQuestActiveStatus"
+    /// The misc row sends its new `active` value; the engine only stores it.
+    public static let toggleMiscCall = "ToggleShowMiscObjectives"
+    /// The engine plays these when the misc row turns on or off.
+    public static let miscShownSound = "UIQuestActive"
+    public static let miscHiddenSound = "UIQuestInactive"
     public static let showOnMapCall = "ShowTargetOnMap"
 
     /// Quest FormID in the high bits, objective index in the low 16. An AS2 number
@@ -64,8 +69,14 @@ nonisolated extension QuestJournalMovieBridge {
     public static func registerCalls(
         runtime: SWFMovieRuntime,
         toggleTracking: @escaping @MainActor @Sendable (FormID) -> Bool?,
+        showMisc: @escaping @MainActor @Sendable (Bool) -> Void,
         showOnMap: @escaping @MainActor @Sendable (FormID, UInt16) -> Void
     ) {
+        runtime.registerHostFunction(toggleMiscCall) { call in
+            guard case let .boolean(shows) = call.arguments.first else { return .undefined }
+            MainActor.assumeIsolated { showMisc(shows) }
+            return .undefined
+        }
         runtime.registerHostFunction(toggleTrackingCall) { call in
             guard
                 case let .number(number) = call.arguments.first,

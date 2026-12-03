@@ -41,7 +41,7 @@ extension MapMenuCoordinator {
         if isOpen {
             close()
         }
-        let opened = open(.world, focus: target.position)
+        let opened = open(.world, focus: target.mapPosition ?? target.position)
         lastOutcome = opened ? .showingQuestTarget(target.text) : .mapDidNotOpen
         return opened
     }

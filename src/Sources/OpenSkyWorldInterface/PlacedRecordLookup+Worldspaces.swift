@@ -1,0 +1,113 @@
+// Worldspace parents and door owners for quest marker routes
+// (docs/formats/quest-records.md#objective-targets).
+
+import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
+
+/// Every worldspace by editor ID and FormID, and the parent each one names.
+nonisolated public struct WorldspaceTree: Sendable {
+    let editorIDs: [FormID: String]
+    let formIDs: [String: FormID]
+    let parents: [String: String]
+    /// Parents inside parents stop here, so a loop in bad data cannot hang.
+    static let depth = 8
+
+    public init(editorIDs: [FormID: String], parents: [String: String]) {
+        self.editorIDs = editorIDs
+        formIDs = Dictionary(editorIDs.map { ($1, $0) }) { first, _ in first }
+        self.parents = parents
+    }
+
+    public func editorID(of world: FormID) -> String? {
+        editorIDs[world]
+    }
+
+    public func formID(of world: String) -> FormID? {
+        formIDs[world]
+    }
+
+    /// The parent of the parent, up to the worldspace that has none: a city to Tamriel.
+    public func topParent(of world: String) -> String {
+        var current = world
+        for _ in 0 ..< Self.depth {
+            guard let parent = parents[current], parent != current else { break }
+            current = parent
+        }
+        return current
+    }
+}
+
+/// Who owns a door: an `NPC_` base or a faction, with the rank a member needs.
+nonisolated public struct DoorOwner: Equatable, Sendable {
+    public let owner: ReferenceKey
+    public let requiredRank: Int32?
+
+    /// The player's own `NPC_` base, which owns the player's houses.
+    public static let playerBase = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x7)
+
+    public init(owner: ReferenceKey, requiredRank: Int32?) {
+        self.owner = owner
+        self.requiredRank = requiredRank
+    }
+
+    public var isPlayer: Bool {
+        owner == Self.playerBase
+    }
+}
+
+nonisolated extension PlacedRecordLookup {
+    /// A later plugin's `WRLD` replaces an earlier one.
+    public func worldspaceTree() -> WorldspaceTree {
+        var editorIDs: [FormID: String] = [:]
+        var parentIDs: [FormID: FormID] = [:]
+        for plugin in index.plugins {
+            guard let group = plugin.file.topGroup(of: "WRLD") else { continue }
+            var skipped = SkippedRecords()
+            for case let .record(record) in skipped.children(of: group)
+                where record.type == "WRLD" && !record.isDeleted
+            {
+                guard
+                    let world = attempt({
+                        try plugin.decode {
+                            try Worldspace(record: record, localized: plugin.localized)
+                        }
+                    }),
+                    let editorID = world.editorID
+                else { continue }
+                let formID = plugin.formID(of: record)
+                editorIDs[formID] = editorID
+                parentIDs[formID] = world.parent
+            }
+        }
+        var parents: [String: String] = [:]
+        for (world, parent) in parentIDs {
+            guard let name = editorIDs[world], let parentName = editorIDs[parent] else { continue }
+            parents[name] = parentName
+        }
+        return WorldspaceTree(editorIDs: editorIDs, parents: parents)
+    }
+
+    /// The door's own `XOWN`, or else the `XOWN` of the interior cell it stands in.
+    public func owner(of door: TeleportDoorRecord) -> DoorOwner? {
+        if let owner = door.reference.owner, !owner.isNull {
+            return referenceKey(of: owner).map {
+                DoorOwner(owner: $0, requiredRank: door.reference.ownerFactionRank)
+            }
+        }
+        guard
+            case let .interior(cellID) = door.space,
+            let found = index.record(withFormID: cellID), found.record.type == "CELL",
+            let cell =
+            attempt({ try found.decode { try Cell(record: $0, localized: found.localized) } }),
+            let owner = cell.owner, !owner.isNull
+        else { return nil }
+        return referenceKey(of: owner).map {
+            DoorOwner(owner: $0, requiredRank: cell.ownerFactionRank)
+        }
+    }
+
+    /// The runtime key of a load-order FormID.
+    public func referenceKey(of formID: FormID) -> ReferenceKey? {
+        ReferenceKey.resolve(formID, using: resolver)
+    }
+}

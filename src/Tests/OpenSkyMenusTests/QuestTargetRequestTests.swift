@@ -49,6 +49,27 @@ struct QuestTargetRequestTests {
         ))])
     }
 
+    /// A misc quest's targets need the journal's misc switch; other quests do not.
+    @Test
+    func theMiscSwitchHidesOnlyMiscTargets() throws {
+        let state = QuestRuntimeState(
+            isRunning: true, objectives: [QuestObjectiveState(index: 10, isDisplayed: true)]
+        )
+        let fields = QuestFixture.objective(10) + QuestFixture.target(alias: 1)
+        let favour = try QuestFixture.quest(
+            formID: 0x11, fields: QuestFixture.general(type: 6) + fields
+        )
+        let requests = { (quest: Quest, shows: Bool) in
+            QuestTargetResolver.requests(
+                quest: quest, state: state, showsMisc: shows, text: { _ in "" },
+                conditionsPass: { _ in true }
+            ).count
+        }
+        #expect(requests(favour, true) == 1)
+        #expect(requests(favour, false) == 0)
+        #expect(try requests(Self.quest(), false) == 2)
+    }
+
     @Test
     func aCompletedObjectiveShowsNoTarget() throws {
         let state = QuestRuntimeState(
