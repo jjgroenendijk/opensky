@@ -154,3 +154,22 @@ pulling the same carts. It also does not slide round a body: when one stands on 
 units ahead, even a little to one side, it waits until the actor moves. It plans no path round
 actors and never gives up its path because of them. Its cart, which follows the horse, then never
 passes through that actor.
+
+## Titles and the road
+
+The opening titles ([main menu](main-menu.md#new-game)) end at a fixed place on the cart's road.
+These times come from a new game in the reference game. The bridge's state was read four times a
+second, and no command was sent:
+
+| Seconds after the titles open | Event | Road distance from the start |
+| --- | --- | --- |
+| -0.25 | The loading menu closes at (22,500, -94,863) | 0 |
+| 0 | `TitleSequence Menu` opens | 0 |
+| about 1.5 | The cart is moving, at about 168 units a second | 159 |
+| 29.4 | `Fader Menu` closes: the 14 s of black and the 15 s fade in are done | 4,165 |
+| 37.0 to 37.7 | `TitleSequence Menu` closes, near (22,030, -89,795) | 5,340 to 5,453 |
+
+The script's waits add up to 36 s, and the game takes 1.0 to 1.7 s more. OpenSky
+closes the titles 36 s after they open, about 350 units further along the road. A frozen world
+does not show this timing: `tfc 1` stops the cart and the script timers, and a message box
+pauses both.
