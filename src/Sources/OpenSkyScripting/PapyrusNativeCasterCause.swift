@@ -6,7 +6,7 @@ public import OpenSkyFormatsESM
 import OpenSkyScriptingInterface
 
 /// The cause `SetActorCause` stores on a reference: the actor, where it stood, and a
-/// running number. No native reads it back.
+/// running number. A trap hit reads it as the attacker; no native reads it back.
 nonisolated public struct PapyrusActorCause: Equatable, Sendable {
     public let actor: ReferenceKey
     public let position: SIMD3<Float>

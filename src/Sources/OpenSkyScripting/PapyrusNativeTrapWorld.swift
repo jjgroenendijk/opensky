@@ -99,6 +99,23 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
         _ = trapWorld.pushActor(actor, awayFrom: trap, along: direction, speed: pushback)
     }
 
+    /// A trap hit names no attacker of its own, so the cause stored on the trap
+    /// (`akTrap`) by `SetActorCause` counts as the attacker
+    /// (docs/engine/papyrus-world-reads.md#setactorcause).
+    static func blameCause(
+        _ call: PapyrusNativeCall, world: any PapyrusWorldBridge, actor: ReferenceKey,
+        damage: Float
+    ) {
+        guard
+            let bridge = world as? PapyrusWorldStateBridge,
+            let trapWorld = bridge.ports.trapWorld,
+            let handle = objectArgument(call, at: 0),
+            let trap = world.referenceKey(for: handle),
+            let cause = bridge.runState.actorCauses[trap]?.actor, cause != actor
+        else { return }
+        trapWorld.noteTrapHit(on: actor, by: cause, damage: damage)
+    }
+
     static func vector(_ call: PapyrusNativeCall, from index: Int) -> SIMD3<Float>? {
         guard
             let x = float(call, at: index),

@@ -66,6 +66,17 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
         return true
     }
 
+    struct TrapHit {
+        let victim: ReferenceKey
+        let cause: ReferenceKey
+        let damage: Float
+    }
+
+    var trapHits: [TrapHit] = []
+    func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
+        trapHits.append(TrapHit(victim: victim, cause: cause, damage: damage))
+    }
+
     var detectionEvents: [(owner: ReferenceKey, level: Float)] = []
     func createDetectionEvent(owner: ReferenceKey, level: Float, at _: SIMD3<Float>) {
         detectionEvents.append((owner, level))

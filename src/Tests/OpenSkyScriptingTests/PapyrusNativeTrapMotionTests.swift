@@ -1,5 +1,5 @@
 // The trap natives that move or fire things: `SetMotionType`, `Reset`, `Weapon.Fire`,
-// and the stagger of `ProcessTrapHit`.
+// and the stagger and the blamed cause of `ProcessTrapHit`.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -78,5 +78,32 @@ struct PapyrusNativeTrapMotionTests {
         #expect(trapWorld.pushes.first?.source == fixture.key)
         #expect(trapWorld.pushes.first?.speed == 300)
         #expect(trapWorld.pushes.first?.direction == nil)
+    }
+
+    @Test func trapHitBlamesTheCauseTheScriptSet() throws {
+        let fixture = try Fixture.make()
+        let trapWorld = FakeTrapWorld()
+        fixture.session.bridge.ports.trapWorld = trapWorld
+        let hit = PapyrusWorldFixture.methodCall(
+            "ObjectReference", "ProcessTrapHit", receiver: fixture.receiver,
+            arguments: [.object(fixture.receiver), .float(10)]
+        )
+        let victim = Fixture.key(Fixture.doorID)
+        let blame = {
+            PapyrusNativeFunctions.TrapWorldNatives.blameCause(
+                hit, world: fixture.session.bridge, actor: victim, damage: 10
+            )
+        }
+        blame()
+        #expect(trapWorld.trapHits.isEmpty)
+        fixture.session.bridge.setActorCause(.player, on: fixture.key)
+        blame()
+        #expect(trapWorld.trapHits.map(\.victim) == [victim])
+        #expect(trapWorld.trapHits.map(\.cause) == [.player])
+        #expect(trapWorld.trapHits.first?.damage == 10)
+        // An actor the trap hits is never its own attacker.
+        fixture.session.bridge.setActorCause(victim, on: fixture.key)
+        blame()
+        #expect(trapWorld.trapHits.count == 1)
     }
 }

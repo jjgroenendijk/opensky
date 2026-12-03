@@ -1,4 +1,5 @@
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombat
 import OpenSkyCombatInterface
 import OpenSkyEffects
@@ -182,6 +183,20 @@ extension EffectsTrapControlAdapter {
 
     public func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool {
         game.magicWorld.staggerActor(actor, magnitude: magnitude)
+    }
+
+    /// The player as a trap's cause attacks the victim as a blow of the player's would:
+    /// `GetFriendHit` counts it, and the friend and ally allowances decide whether the
+    /// victim turns on the player. Combat answers no attacker but the player.
+    public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
+        guard cause == .player else { return }
+        let wasHostile = game.combat.combatHostility(of: victim) == .hostile
+        game.perception.runtime?.noteAttack(by: .player)
+        game.scripts.bridge?.recordHit(
+            ScriptHitEvent(target: victim, aggressor: .player, damage: damage),
+            targetWasHostile: wasHostile
+        )
+        game.combat.loop?.notePlayerHits([victim], staggered: [])
     }
 
     public func createDetectionEvent(

@@ -105,6 +105,9 @@ extension PapyrusNativeFunctions.TrapNatives {
                 world: target.world,
                 actor: target.key
             )
+            PapyrusNativeFunctions.TrapWorldNatives.blameCause(
+                call, world: target.world, actor: target.key, damage: damage
+            )
             return .returned(.none)
         }
     }
