@@ -3,11 +3,12 @@
 
 import Foundation
 import OpenSkyActorsInterface
-import OpenSkyCombatAdapters
+@testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 @testable import OpenSkyMagicInterface
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import Testing
 
 @MainActor
@@ -17,6 +18,23 @@ struct RangedKillCamAdapterTests {
 
     private var cinematic: CinematicCameraWorldAdapter {
         CinematicCameraWorldAdapter(game: host, now: { Date(timeIntervalSince1970: 0) })
+    }
+
+    /// A frame without a shot leaves alone a pose another user set, such as the map's,
+    /// and clears only a shot the kill cam put on the view itself.
+    @Test func anEmptyFrameClearsOnlyTheKillCamsOwnShot() {
+        let session = FakeGameSessionPort()
+        session.isCinematicCameraEngaged = true
+        host.gameSession = session
+        let cinematic = cinematic
+        let none = CinematicFrame(pose: nil, shake: .zero, timeScale: 1)
+        cinematic.apply(none)
+        #expect(session.setCinematicCameraCalls.isEmpty)
+        let shot = CinematicCameraPose(eye: .one, lookAt: .zero, avoidsGeometry: true)
+        cinematic.apply(CinematicFrame(pose: shot, shake: .zero, timeScale: 1))
+        cinematic.apply(none)
+        cinematic.apply(none)
+        #expect(session.setCinematicCameraCalls.map(\.pose) == [shot, nil])
     }
 
     @Test func aShotThatLandedHasNoAnchor() {

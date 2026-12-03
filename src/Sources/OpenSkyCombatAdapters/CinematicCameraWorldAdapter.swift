@@ -44,6 +44,9 @@ public final class CinematicCameraWorldAdapter {
     /// Camera tracks by CAMS model path, all requested at wiring, off the main actor.
     var tracks: AssetLoader<String, NIFCameraTrack>?
     var lastFrame: Date?
+    /// Whether the last frame put a shot or a shake on the view. Only then does a frame
+    /// without one clear it, so another camera user, such as the map, keeps its pose.
+    var holdsView = false
     let now: () -> Date
 
     public init(game: any CinematicCameraWorldHost, now: @escaping () -> Date) {
@@ -128,11 +131,10 @@ extension CinematicCameraWorldAdapter: CinematicCameraWorld {
     func apply(_ frame: CinematicFrame) {
         guard let gameSession = game.gameSession else { return }
         gameSession.worldTimeScale = frame.timeScale
-        guard
-            frame.pose != nil || frame.shake != .zero || gameSession.isCinematicCameraEngaged
-            || gameSession.cinematicCameraState.shakeOffset != .zero
-        else { return }
+        let wantsView = frame.pose != nil || frame.shake != .zero
+        guard wantsView || holdsView else { return }
         gameSession.setCinematicCamera(frame.pose, shakeOffset: frame.shake)
+        holdsView = wantsView
     }
 
     public func startImageSpaceModifier(_ key: ReferenceKey) -> Bool {
