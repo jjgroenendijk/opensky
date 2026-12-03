@@ -37,15 +37,38 @@ extension QuestRuntime {
         store.set(QuestTrackingState(isTracked: shows), for: .player)
     }
 
-    /// A journal quest is tracked when it first shows an objective, as a new quest
-    /// is in the game. An untracked quest stays untracked.
-    func trackOnFirstObjective(_ id: FormID) {
-        guard
-            let quest = quests.quest(id), quest.kind != .none,
-            let key = quests.key(for: id),
-            store.component(QuestTrackingState.self, for: key) == nil
+    /// The game tracks a journal quest by itself only when nothing counts as tracked
+    /// (docs/engine/quest-tracking.md#tracking-a-new-quest). A non-misc quest is checked
+    /// once, at its first shown objective; a misc quest at each one, and tracking it
+    /// turns the misc switch on.
+    func trackIfNothingIsTracked(_ id: FormID) {
+        guard let quest = quests.quest(id), quest.kind != .none, let key = quests.key(for: id)
         else { return }
-        store.set(QuestTrackingState(isTracked: true), for: key)
+        let own = store.component(QuestTrackingState.self, for: key)
+        let isMisc = quest.kind == .miscellaneous
+        guard isMisc ? own?.isTracked != true : own == nil else { return }
+        let tracks = !anythingCountsAsTracked()
+        store.set(QuestTrackingState(isTracked: tracks), for: key)
+        if tracks, isMisc {
+            setShowsMiscObjectives(true)
+        }
+    }
+
+    /// A listed objective of a tracked non-misc quest counts; one of a tracked misc
+    /// quest counts while it is open and the misc switch is on.
+    func anythingCountsAsTracked() -> Bool {
+        let showsMisc = showsMiscObjectives
+        for (quest, state) in runtimeQuests() where quest.kind != .none && isTracked(quest.formID) {
+            let isMisc = quest.kind == .miscellaneous
+            guard !isMisc || showsMisc else { continue }
+            let counts = state.objectives.contains { objective in
+                objective.isDisplayed && (!isMisc || !objective.isCompleted && !objective.isFailed)
+            }
+            if counts {
+                return true
+            }
+        }
+        return false
     }
 
     /// A journal quest counts once, under "Quests Completed" and its type's stat.

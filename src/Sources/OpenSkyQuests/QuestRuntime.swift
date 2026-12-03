@@ -238,7 +238,7 @@ public struct QuestRuntime: QuestAccess {
             $0.settingObjectiveDisplayed(index, isDisplayed)
         }
         if isDisplayed {
-            trackOnFirstObjective(id)
+            trackIfNothingIsTracked(id)
         }
         return state
     }

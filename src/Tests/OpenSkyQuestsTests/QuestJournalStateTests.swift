@@ -1,5 +1,5 @@
-// What the journal adds to quest state: a quest is tracked when it first shows an
-// objective, and a completion counts the misc stats once.
+// What the journal adds to quest state: a quest is tracked when it shows an objective
+// while nothing else is, and a completion counts the misc stats once.
 
 import Foundation
 import OpenSkyEngineTesting
@@ -55,6 +55,36 @@ struct QuestJournalStateTests {
         #expect(!quests.showsMiscObjectives)
         #expect(quests.isTracked(favour))
         #expect(quests.trackedQuests().map(\.formID) == [favour])
+    }
+
+    @Test func aNewQuestWaitsWhileAnotherIsTracked() throws {
+        let quests = try runtime()
+        try quests.startQuest(main)
+        try quests.setObjectiveDisplayed(10, true, on: main)
+        try quests.startQuest(favour)
+        try quests.setObjectiveDisplayed(10, true, on: favour)
+        #expect(!quests.isTracked(favour))
+        quests.setTracked(main, false)
+        try quests.setObjectiveDisplayed(20, true, on: favour)
+        #expect(quests.isTracked(favour), "a misc quest is checked at each shown objective")
+    }
+
+    /// With the misc row off, a tracked misc quest does not count, and tracking a misc
+    /// quest turns the row on again.
+    @Test func theMiscSwitchDecidesWhetherAMiscQuestCounts() throws {
+        let quests = try runtime()
+        try quests.startQuest(favour)
+        try quests.setObjectiveDisplayed(10, true, on: favour)
+        quests.setShowsMiscObjectives(false)
+        try quests.startQuest(main)
+        try quests.setObjectiveDisplayed(10, true, on: main)
+        #expect(quests.isTracked(main))
+        #expect(!quests.showsMiscObjectives)
+        quests.setTracked(main, false)
+        quests.setTracked(favour, false)
+        try quests.setObjectiveDisplayed(20, true, on: favour)
+        #expect(quests.isTracked(favour))
+        #expect(quests.showsMiscObjectives)
     }
 
     @Test func aCompletionCountsItsTypeOnce() throws {
