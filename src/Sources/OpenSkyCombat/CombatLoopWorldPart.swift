@@ -199,6 +199,19 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         ActorReads(owner: self).combatLeftWeapon(of: key)
     }
 
+    func combatAttackTravel(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Float {
+        shared.world.attackTravel(of: key, right: right, left: left)
+    }
+
+    func combatBodyRadius(of key: ReferenceKey) -> Float {
+        AttackTravel.radius(
+            forwardHalfSize: shared.world.forwardHalfSize(of: key),
+            scale: combatActor(key: key)?.scale ?? 1
+        )
+    }
+
     func combatStyle(of key: ReferenceKey) -> CombatStyleTuning? {
         shared.world.combatStyle(of: key)
     }
@@ -487,103 +500,6 @@ extension CombatLoopWorldPart {
             of actor: ReferenceKey, judgedBy helper: ReferenceKey
         ) -> CombatCrimeStanding {
             owner.shared.world.crimeStanding(of: actor, judgedBy: helper)
-        }
-    }
-}
-
-extension CombatLoopWorldPart {
-    /// Applies blows, reads dangers and temperament, and trims the fight's transients.
-    struct CombatSteps {
-        unowned let owner: CombatLoopWorldPart
-        var shared: CombatShared {
-            owner.shared
-        }
-
-        @discardableResult
-        func applyCombatBlow(_ amount: Float, to key: ReferenceKey, blow: CombatBlow) -> Bool {
-            let damage = shared.damage
-            let severs = blow.kind == .power && damage.canSever(
-                handType: blow.handType,
-                attacker: blow.attacker
-            )
-            return damage.applyHealthDamage(
-                amount, to: key, attacker: blow.attacker, kind: .melee, canSever: severs
-            )
-        }
-
-        func combatTemperament(
-            of key: ReferenceKey, toward target: ReferenceKey
-        ) -> CombatTemperament? {
-            ActorReads(owner: owner).combatTemperament(of: key, toward: target)
-        }
-
-        func combatAwareness(
-            of observer: ReferenceKey, toward target: ReferenceKey
-        ) -> CombatAwareness {
-            ActorReads(owner: owner).combatAwareness(of: observer, toward: target)
-        }
-
-        func combatDangerThreats() -> [DangerThreat] {
-            guard
-                let projectiles = shared.archery?.projectiles,
-                let explosions = projectiles.explosions
-            else { return [] }
-            return projectiles.live.compactMap { shot in
-                guard let spec = explosions.spec(itemLink: shot.profile.explosion)
-                else { return nil }
-                return DangerRule.threat(
-                    id: shot.id, source: shot.shooter,
-                    motion: (shot.position, shot.state.velocity),
-                    explosion: (spec.damage, spec.radius)
-                )
-            }
-        }
-
-        var combatTransients: CombatTransientCounts {
-            var counts = shared.world.bodyTransients
-            counts.liveProjectiles = shared.archery?.projectiles.live.count ?? 0
-            counts.stuckProjectiles = shared.archery?.projectiles.stuck.count ?? 0
-            return counts
-        }
-
-        @discardableResult
-        func trimCombatTransients(to limits: CombatTransientLimits) -> CombatTransientCounts {
-            var removed = CombatTransientCounts()
-            if let projectiles = shared.archery?.projectiles {
-                removed.liveProjectiles = projectiles.trimLive(to: limits.liveProjectiles)
-                removed.stuckProjectiles = projectiles.trimStuck(to: limits.stuckProjectiles)
-            }
-            let bodies = shared.world.trimBodyTransients(to: limits)
-            removed.activeRagdolls = bodies.activeRagdolls
-            removed.awakeBodies = bodies.awakeBodies
-            return removed
-        }
-
-        func despawnCombatTransients() {
-            shared.archery?.projectiles.despawnAll()
-            shared.pendingCommands.append(.resetRagdolls)
-        }
-
-        func setCombatMusicActive(_ active: Bool) {
-            shared.pendingCommands.append(.setCombatMusic(active: active))
-        }
-
-        func makeRuntime(_ data: CombatSessionData) -> CombatLoopRuntime {
-            let runtime = CombatLoopRuntime(settings: data.combat, world: owner)
-            runtime.skillUses = data.skillUses
-            runtime.staggers = data.staggers
-            runtime.danger = data.danger
-            runtime.friendlyFire = CombatLoopRuntime.FriendlyFire(settings: data.friendlyFire)
-            runtime.combatAI = data.combatAI
-            runtime.powerAttacks = data.powerAttacks
-            runtime.applyingGameSettings = shared.appliesCombatGameSettings
-            return runtime
-        }
-
-        func combatCrimeStanding(
-            of actor: ReferenceKey, judgedBy helper: ReferenceKey
-        ) -> CombatCrimeStanding {
-            ActorReads(owner: owner).combatCrimeStanding(of: actor, judgedBy: helper)
         }
     }
 }

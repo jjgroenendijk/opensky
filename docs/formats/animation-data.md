@@ -65,6 +65,34 @@ and interpolates between keys: linearly for the offset, by slerp for the turn. I
 start frame `+y` is forward and `+x` is right, and a positive z quaternion turns left.
 One index can appear in more than one block; OpenSky keeps the first.
 
+## Animation set data
+
+`meshes\animationsetdatasinglefile.txt` names, for each project, which clips an attack event plays
+for each set of hand types. The combat AI reads it for the attack travel
+([attack data](../engine/attack-data.md)). The file holds a count of projects, then one project
+file per line, such as `DefaultMaleData\DefaultMale.txt` for `defaultmale`. Then, per project:
+
+| Lines | Meaning |
+| --- | --- |
+| 1 | `n`, the set count |
+| `n` | One set file name per line, such as `1HMShield.txt` |
+| `n` blocks | One block per set, in the same order |
+
+Each set block:
+
+| Lines | Meaning |
+| --- | --- |
+| 1 | `V3` |
+| 1 + `t` | `t`, then one trigger event per line |
+| 1 + 3 `c` | `c`, then per condition: a variable name, a lowest and a highest value |
+| 1 + ... | `a`, then per attack: the event, a 0 or 1 flag, a clip count, and the clip names |
+| 1 + 3 `f` | `f`, then per animation file: a folder CRC, a file CRC, and an extension code |
+
+A set applies when each of its variables is inside its range. For example, the `defaultmale` set
+for a one-handed weapon with a shield needs `iLeftHandType` 10 to 10 and `iRightHandType` 1 to 4.
+The clip names are clip generator names of the project's clip list above. The whole vanilla file,
+74,543 lines over 49 projects, parses to its end: 124 attack entries set the flag and 613 do not.
+
 ## Confirmed on the install
 
 - `defaultmale.txt` holds 2,135 clip blocks and every one parses.

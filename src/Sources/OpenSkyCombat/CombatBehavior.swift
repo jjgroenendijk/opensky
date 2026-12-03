@@ -162,6 +162,10 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     var targetIsStaggered = false
     /// The actor's own radius, scaled, which sets the least circle arc and fallback.
     var actorRadius: Float = 0
+    /// How far the actor's attack clips carry it up to their hits, at least 0.
+    var attackTravel: Float = 0
+    /// The actor's and the target's bound radii together, which the range gate adds.
+    var bodyRadii: Float = 0
     /// The target's yaw, or nil when unknown; its velocity, from its track.
     var targetYaw: Float?
     var targetVelocity = SIMD3<Float>.zero

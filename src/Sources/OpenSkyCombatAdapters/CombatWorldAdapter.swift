@@ -55,6 +55,7 @@ public final class CombatWorldAdapter {
     public let game: any CombatWorldHost
     let frames: CombatFrameSteps
     let reactions: ReactionClips
+    let attackClips: CombatAttackTravelAdapter
 
     public var spellCasts: CombatSpellCastsAdapter {
         frames.spellCasts
@@ -92,6 +93,7 @@ public final class CombatWorldAdapter {
         self.game = game
         frames = CombatFrameSteps(hosts: game)
         reactions = ReactionClips(game: game)
+        attackClips = CombatAttackTravelAdapter(game: game, impactEffects: frames.impactEffects)
     }
 
     public func playReaction(_ clip: CombatActorClip, on key: ReferenceKey) -> Bool {

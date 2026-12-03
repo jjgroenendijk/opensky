@@ -43,6 +43,11 @@ extension CombatLoopRuntime.BehaviorDrive {
             reach: (weapon: reachWeapon, shoots: shoots), world: world
         )
         inputs.holdsTwoWeapons = left != nil && right.handType.isOneHandedMelee
+        if !shoots {
+            addMeleeGate(
+                to: &inputs, of: (actor.key, target.key), weapons: (right, left), world: world
+            )
+        }
         let step = owner.stepBehavior(of: actor.key, inputs: inputs)
         bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
         let bashing = owner.behaviors[actor.key]?.isBashing == true
@@ -83,6 +88,22 @@ extension CombatLoopRuntime.BehaviorDrive {
         if let command = step.command {
             route(command, pace: step.pace, actor: actor.key, world: world)
         }
+    }
+
+    /// The attack travel and the two body radii the melee range gate adds.
+    private func addMeleeGate(
+        to inputs: inout CombatBehaviorInputs,
+        of pair: (actor: ReferenceKey, target: ReferenceKey),
+        weapons: (right: MeleeWeaponProfile, left: MeleeWeaponProfile?),
+        world: any CombatLoopWorld
+    ) {
+        let leftHand = weapons.left?.handType
+            ?? (world.combatWearsShield(pair.actor) ? .shield : .handToHand)
+        inputs.attackTravel = world.combatAttackTravel(
+            of: pair.actor, right: weapons.right.handType, left: leftHand
+        )
+        inputs.bodyRadii = world.combatBodyRadius(of: pair.actor)
+            + world.combatBodyRadius(of: pair.target)
     }
 
     /// At contact a melee swing strikes, and an archer's drawn shot is held until it may fire.

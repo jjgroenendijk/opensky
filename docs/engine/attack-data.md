@@ -282,5 +282,7 @@ knockdown push. These parts are not built yet:
   cast after a miss, and no sweep.
 - A bash plays a fixed bash clip, not the attack's own bash animation
   ([combat blocking](combat-blocking.md#in-opensky)).
+- The range gate works out the travel and the two radii at every combat step, not at the
+  equipment choice. The travel is 0 until the project's clip files have loaded.
 
 `openskycli game state assist` lists each NPC's picked attack under `attackPicks`.
