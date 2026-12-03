@@ -10,6 +10,10 @@ nonisolated public struct QuestTargetMarker: Equatable, Sendable {
     /// The reference the marker stands on: the target, or what holds it.
     public let anchor: ReferenceKey
     public let position: SIMD3<Float>
+    /// The marker stands on the first door of the route, not on the target.
+    public var isDoor = false
+    /// `QSTA` bit 0x01: a door the player may not pass costs nothing more.
+    public var ignoresLocks = false
 
     public init(
         quest: FormID = FormID(0),
@@ -23,5 +27,22 @@ nonisolated public struct QuestTargetMarker: Equatable, Sendable {
         self.text = text
         self.anchor = anchor
         self.position = position
+    }
+}
+
+nonisolated extension QuestTargetMarker {
+    public var compassTarget: QuestCompassTarget {
+        QuestCompassTarget(position: position, isDoor: isDoor)
+    }
+}
+
+/// One quest marker on the compass: the target itself, or a door on its route.
+nonisolated public struct QuestCompassTarget: Equatable, Sendable {
+    public let position: SIMD3<Float>
+    public let isDoor: Bool
+
+    public init(position: SIMD3<Float>, isDoor: Bool = false) {
+        self.position = position
+        self.isDoor = isDoor
     }
 }

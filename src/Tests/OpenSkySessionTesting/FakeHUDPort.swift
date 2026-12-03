@@ -30,7 +30,7 @@ nonisolated public final class FakeHUDPort: HUDPort {
     public var updateCallCount = 0
     public var updatePlayerSetMarkerCalls: [SIMD3<Float>?] = []
     public var updateCompassLocationsCalls: [[CompassLocation]] = []
-    public var updateQuestTargetsCalls: [[SIMD3<Float>]] = []
+    public var updateQuestTargetsCalls: [[QuestCompassTarget]] = []
     public var updateTargetCalls: [InteractionTarget?] = []
     public var takeLayerCalls: [any MenuLayerHolder] = []
     public var releaseCalls: [any MenuLayerHolder] = []
@@ -84,8 +84,8 @@ nonisolated extension FakeHUDPort {
         updateCompassLocationsCalls.append(locations)
     }
 
-    public func updateQuestTargets(_ positions: [SIMD3<Float>]) {
-        updateQuestTargetsCalls.append(positions)
+    public func updateQuestTargets(_ targets: [QuestCompassTarget]) {
+        updateQuestTargetsCalls.append(targets)
     }
 
     public func updateTarget(_ target: InteractionTarget?) {

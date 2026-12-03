@@ -16,7 +16,7 @@ public final class HUDCoordinator {
     private(set) var loadError: String?
     public private(set) var interactionTarget: InteractionTarget?
     /// Where the tracked quests' targets stand, for the compass.
-    public private(set) var questTargets: [SIMD3<Float>] = []
+    public private(set) var questTargets: [QuestCompassTarget] = []
     public private(set) var compassLocations: [CompassLocation] = []
     /// The player's own map marker, for the compass.
     public private(set) var playerSetMarker: SIMD3<Float>?
@@ -378,9 +378,9 @@ extension HUDCoordinator {
             || oldReference != target?.interaction.reference
     }
 
-    public func updateQuestTargets(_ positions: [SIMD3<Float>]) {
-        guard positions != questTargets else { return }
-        questTargets = positions
+    public func updateQuestTargets(_ targets: [QuestCompassTarget]) {
+        guard targets != questTargets else { return }
+        questTargets = targets
         questTargetsChanged = true
         sync.markersNeedUpdate = true
     }

@@ -26,6 +26,6 @@ public protocol HUDPort: AnyObject, MenuLayerOwner {
     func update(_ change: (inout HUDSettings) -> Void)
     func updatePlayerSetMarker(_ position: SIMD3<Float>?)
     func updateCompassLocations(_ locations: [CompassLocation])
-    func updateQuestTargets(_ positions: [SIMD3<Float>])
+    func updateQuestTargets(_ targets: [QuestCompassTarget])
     func updateTarget(_ target: InteractionTarget?)
 }

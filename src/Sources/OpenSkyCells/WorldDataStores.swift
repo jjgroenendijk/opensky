@@ -153,3 +153,10 @@ nonisolated public struct WorldDataStores {
         self.archerySettings = archerySettings
     }
 }
+
+nonisolated extension WorldDataStores {
+    /// The lockpick item, so a quest route knows which locked doors the player can pick.
+    public var lockpickItem: FormID? {
+        rules.lockTrapData.lockpickItem
+    }
+}

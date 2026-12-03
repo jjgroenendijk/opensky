@@ -105,7 +105,7 @@ nonisolated extension Quest {
         /// a reference FormID for a record-level legacy target, which is why
         /// it is kept as the raw signed word plus the two typed accessors.
         var rawTarget: Int32 = 0
-        var compassMarkerIgnoresLocks = false
+        public internal(set) var compassMarkerIgnoresLocks = false
         public var conditions = ConditionList()
 
         /// Alias ID this target follows, for an objective target.

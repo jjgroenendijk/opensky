@@ -14,4 +14,13 @@ struct WorldDataStoresRecordsTests {
         #expect(records.leveledScriptEdits == nil)
         #expect(records.questStore == nil)
     }
+
+    @Test func theLockpickComesFromTheLockData() {
+        var stores = WorldDataStores(
+            scriptFormIDResolver: FormIDResolver(pluginName: "Base.esm", masters: [])
+        )
+        #expect(stores.lockpickItem == nil)
+        stores.rules.lockTrapData.lockpickItem = FormID(0xA)
+        #expect(stores.lockpickItem == FormID(0xA))
+    }
 }

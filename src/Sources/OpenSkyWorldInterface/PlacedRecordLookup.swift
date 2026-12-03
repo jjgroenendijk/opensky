@@ -6,10 +6,10 @@ public import OpenSkyWorldState
 import simd
 
 nonisolated public struct PlacedRecordLookup: Sendable {
-    private let index: LoadOrderRecordIndex
+    let index: LoadOrderRecordIndex
     private let templates: ActorTemplateResolver?
 
-    private var resolver: FormIDResolver {
+    var resolver: FormIDResolver {
         index.space
     }
 

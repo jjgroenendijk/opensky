@@ -38,6 +38,6 @@ extension MapWorldAdapter {
     }
 
     public var questTargets: [QuestTargetMarker] {
-        quests.questTargets
+        quests.questTargets(from: playerPosition)
     }
 }

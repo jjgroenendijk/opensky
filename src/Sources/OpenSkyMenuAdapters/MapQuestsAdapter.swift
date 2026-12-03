@@ -33,16 +33,29 @@ public protocol MapQuestsHost: AnyObject, SendableMetatype {
     var runtimeState: any RuntimeStatePort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
+    var menuRecords: (any MenuRecordsPort)? { get }
 }
 
 /// Part of `MapWorldAdapter`, over its own narrow host.
 public struct MapQuestsAdapter {
     let game: any MapQuestsHost
+    let routes: QuestRouteCache
+
+    public init(game: any MapQuestsHost, routes: QuestRouteCache = QuestRouteCache()) {
+        self.game = game
+        self.routes = routes
+    }
 }
 
 extension MapQuestsAdapter {
-    /// Displayed, unfinished objectives of every tracked quest.
+    /// Displayed, unfinished objectives of every tracked quest, without routes.
     public var questTargets: [QuestTargetMarker] {
+        questTargets(from: nil)
+    }
+
+    /// Each target in another space is routed from `player` and points at the route's
+    /// first door.
+    public func questTargets(from player: SIMD3<Float>?) -> [QuestTargetMarker] {
         guard let runtime = game.journal.runtime else { return [] }
         let requests = runtime.trackedQuests().flatMap { quest in
             guard let state = attempt({ try runtime.state(of: quest.formID) }) else {
@@ -54,20 +67,21 @@ extension MapQuestsAdapter {
                 conditionsPass: questTargetCheck(quest: quest.formID, runtime: runtime)
             )
         }
-        return QuestTargetResolver.resolve(
+        let markers = QuestTargetResolver.resolve(
             requests,
             alias: { quest, alias in
                 runtime.aliasReference(alias: UInt32(bitPattern: alias), in: quest)
             },
-            place: { [weak game] key in
-                game.flatMap { MapQuestsAdapter(game: $0).currentPosition(of: key) }
+            place: { key in
+                (currentPosition(of: key) ?? unloadedPosition(of: key))
                     .map { .placed(position: $0, cell: nil) }
             }
         )
+        return markers.compactMap { routed($0, from: player) }
     }
 
     /// Where a loaded object or actor stands now: moved, or as the plugin placed it.
-    private func currentPosition(of key: ReferenceKey) -> SIMD3<Float>? {
+    func currentPosition(of key: ReferenceKey) -> SIMD3<Float>? {
         let streamer = game.streamer
         guard let entry = streamer.referenceEntry(key: key) else {
             return nil

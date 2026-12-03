@@ -5,6 +5,7 @@
 @testable import OpenSkyCells
 import OpenSkyCrime
 import OpenSkyFormatsESM
+import OpenSkyMenuAdapters
 import OpenSkyWorldFixtures
 import OpenSkyWorldTesting
 import Testing
@@ -23,6 +24,15 @@ struct GameSessionScopeTests {
             services: GameAppServices(),
             parts: GameSessionScopeFactories.init(scope:)
         )
+    }
+
+    /// The menus read the session's world data, so a quest route knows the lockpick item.
+    @Test func theMenuRecordsNameTheLockpick() {
+        var data = WorldDataStores(
+            scriptFormIDResolver: FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+        )
+        data.rules.lockTrapData.lockpickItem = FormID(0xA)
+        #expect((data as any MenuRecordsPort).lockpickItem == FormID(0xA))
     }
 
     @Test func everyCoordinatorBuildsFromTheScope() {
