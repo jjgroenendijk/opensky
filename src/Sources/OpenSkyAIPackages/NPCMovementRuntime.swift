@@ -83,6 +83,22 @@ public struct NPCMovementWorld {
         return { ignoring($0, own) }
     }
 
+    /// Whether `actor` pulls or rides a cart.
+    func towsCart(_ actor: ReferenceKey) -> Bool {
+        !(vehicleActors[actor]?.isEmpty ?? true)
+    }
+
+    /// The neighbours a cart of `actor` meets: all but those on or pulling the same carts.
+    func bodiesBlockingCart(
+        of actor: ReferenceKey, among neighbours: [NPCNeighbour]
+    ) -> [NPCNeighbour] {
+        let own = vehicleActors[actor] ?? []
+        return neighbours.filter { neighbour in
+            neighbour.key != actor
+                && (vehicleActors[neighbour.key] ?? []).isDisjoint(with: own)
+        }
+    }
+
     /// What a walk that ignores statics still collides with: the carts not its own.
     func vehicleQuery(for actor: ReferenceKey) -> WalkController.CollisionQuery {
         guard let query = vehicleCollisionQuery else { return { _ in [] } }

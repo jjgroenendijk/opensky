@@ -1,8 +1,15 @@
 // Local steering so walking actors pass each other instead of walking through. Actors
 // are not collision shapes, so this bends the walk direction around a neighbour ahead
 // and pushes apart two that overlap. OpenSky's own rule; see docs/engine/navigation.md.
+// A horse that tows a cart meets the other bodies as solid instead
+// (docs/engine/opening-cart-ride.md#tullius-at-the-gate).
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
+import OpenSkyGameData
+import OpenSkyPhysics
+import OpenSkyPlayer
 import simd
 
 /// Another actor a mover should not walk through.
@@ -60,6 +67,27 @@ nonisolated enum NPCAvoidance {
         return simd_normalize(steered)
     }
 
+    /// True when a body stands on the line ahead of a horse that tows a cart, within
+    /// `lookahead`. The horse waits there: sliding round the body would leave its cart behind
+    /// on the wrong side, and a cart may not overtake the actor it follows.
+    static func blocksTow(
+        direction: SIMD2<Float>,
+        from position: SIMD2<Float>,
+        radius: Float,
+        neighbours: [NPCNeighbour]
+    ) -> Bool {
+        guard simd_length_squared(direction) > 0 else { return false }
+        let forward = simd_normalize(direction)
+        let left = SIMD2(-forward.y, forward.x)
+        return neighbours.contains { neighbour in
+            let offset = neighbour.position - position
+            let clearance = radius + neighbour.radius + margin
+            let ahead = simd_dot(offset, forward)
+            return ahead > 0 && ahead < clearance + lookahead
+                && abs(simd_dot(offset, left)) < clearance
+        }
+    }
+
     /// True when a neighbour stands on `waypoint` and the mover is as close as it can get.
     /// A marker taken by another actor counts as reached, or both would wait forever.
     static func isTaken(
@@ -74,5 +102,30 @@ nonisolated enum NPCAvoidance {
             return simd_distance(neighbour.position, waypoint) < reach
                 && simd_distance(position, waypoint) <= reach + tolerance
         }
+    }
+
+    /// How far below and above the mover's feet a neighbour's body reaches.
+    static let bodyReach: (below: Float, above: Float) = (64, 256)
+
+    /// `query` with each neighbour added as an upright capsule around `feetHeight`.
+    static func solidBodies(
+        _ neighbours: [NPCNeighbour],
+        feetHeight: Float,
+        query: @escaping WalkController.CollisionQuery
+    ) -> WalkController.CollisionQuery {
+        let bodies = neighbours.map { neighbour in
+            let (x, y) = (neighbour.position.x, neighbour.position.y)
+            let bottom = SIMD3(x, y, feetHeight - bodyReach.below)
+            let top = SIMD3(x, y, feetHeight + bodyReach.above)
+            let room = SIMD3<Float>(repeating: neighbour.radius)
+            return StaticCollisionShape(
+                reference: FormID(0),
+                transform: matrix_identity_float4x4,
+                geometry: .capsule(first: bottom, second: top, radius: neighbour.radius),
+                bounds: ModelBounds(min: bottom - room, max: top + room)
+            )
+        }
+        guard !bodies.isEmpty else { return query }
+        return { bounds in query(bounds) + bodies.filter { $0.bounds.overlaps(bounds) } }
     }
 }
