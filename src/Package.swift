@@ -782,7 +782,7 @@ targets += domain(
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyPhysics",
         "OpenSkyWorldInterface", "HeapModule", "OpenSkyRenderCore"
     ],
-    tests: ["OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData"]
+    tests: ["OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyWorldInterface"]
 )
 targets += domain(
     "OpenSkyTerrain",
@@ -1212,7 +1212,8 @@ targets += composition(
     ],
     tests: [
         "OpenSkyAIPackages", "OpenSkyActorPresentation", "OpenSkyActorsInterface",
-        "OpenSkyCombatInterface", "OpenSkyCrimeInterface", "OpenSkyEngineTesting",
+        "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyCrimeInterface",
+        "OpenSkyEngineTesting",
         "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsTesting", "OpenSkyGameData",
         "OpenSkyInventoryInterface", "OpenSkyPerception",

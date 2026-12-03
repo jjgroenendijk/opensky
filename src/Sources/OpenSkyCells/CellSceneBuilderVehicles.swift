@@ -55,6 +55,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
         )
         posed.isSequenceDoor = instance.isSequenceDoor
         posed.sequenceDoorKind = instance.sequenceDoorKind
+        posed.doorObstacle = instance.doorObstacle
         return PosedCopy(instance: posed, skeleton: skeleton)
     }
 

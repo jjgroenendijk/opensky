@@ -21,6 +21,8 @@ nonisolated public struct Package: Equatable, Sendable {
         public static let oncePerDay = GeneralFlags(rawValue: 0x0000_0400)
         public static let usesPreferredSpeed = GeneralFlags(rawValue: 0x0000_2000)
         static let alwaysSneak = GeneralFlags(rawValue: 0x0002_0000)
+        /// Allow Swimming: out of combat, a race that both walks and swims may swim.
+        public static let allowsSwimming = GeneralFlags(rawValue: 0x0004_0000)
         public static let ignoreCombat = GeneralFlags(rawValue: 0x0010_0000)
         static let weaponsUnequipped = GeneralFlags(rawValue: 0x0020_0000)
         static let weaponDrawn = GeneralFlags(rawValue: 0x0080_0000)

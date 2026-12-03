@@ -160,11 +160,19 @@ struct NavigationRuntimeTests {
         #expect(path.waypoints[crossing.waypointIndex] == sourcePosition)
         #expect(path.waypoints.contains(destinationPosition))
 
-        // A race that never opens doors finds no way through.
+        // A race that never opens doors finds no way through. The goal is near, so it
+        // keeps the partial path to this side of the door.
         var doorless = NavigationPathQuery(
             start: SIMD3(1, 1, 0), target: SIMD3(101, 1, 0), capsuleRadius: 0
         )
         doorless.opensDoors = false
+        #expect(graph.findPath(doorless).path?.doorCrossings.isEmpty == true)
+        doorless.goalRadius = -.infinity
+        #expect(graph.findPath(doorless).path == nil)
+
+        // A locked door the actor has no key for is refused the same way.
+        doorless.opensDoors = true
+        doorless.doors.refused = [FormID(0xA00)]
         #expect(graph.findPath(doorless).path == nil)
     }
 
@@ -227,14 +235,6 @@ struct NavigationRuntimeTests {
         #expect(path.ledgeCrossings.count == 1)
         #expect(path.waypoints[crossing.waypointIndex].z == 0)
         #expect(path.waypoints[crossing.waypointIndex + 1].z == -100)
-    }
-
-    @Test
-    func enteringTheWaterCostsTwentyTimesAndLeavingItFive() {
-        #expect(NavigationCost.waterFactor(from: false, to: false) == 1)
-        #expect(NavigationCost.waterFactor(from: false, to: true) == 20)
-        #expect(NavigationCost.waterFactor(from: true, to: true) == 4)
-        #expect(NavigationCost.waterFactor(from: true, to: false) == 5)
     }
 
     private static let crossCellQuery = NavigationPathQuery(

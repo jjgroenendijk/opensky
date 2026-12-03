@@ -146,6 +146,7 @@ nonisolated public struct CellProviderIndexes {
     let runner: SerialCellBuildRunner
     /// Shares the builder's FormID index, so the walk over the plugin runs once.
     let placedRecords: PlacedRecordLookup
+    let navmeshRoutes: NavmeshRouteMap
     let scriptFileSystem: any GameFileSource
     let scriptFormIDResolver: FormIDResolver
     /// Plugin the item indexes were built from, which magic-item EFID links are
@@ -201,6 +202,7 @@ nonisolated public struct CellProviderIndexes {
         stores.rules.craftingCatalog = craftingCatalog.with(formLists: records.world.formLists)
         stores.shoutStore = magic.shouts
         stores.placedRecords = placedRecords
+        stores.navmeshRoutes = navmeshRoutes
         stores.rules.lockTrapData = records.scripted.lockTrap
         stores.storyData = records.scripted.story
         stores.idleStore = records.loadOrder.idles

@@ -107,12 +107,16 @@ nonisolated public struct NavigationCellContents: Sendable {
 
 nonisolated public struct RuntimeNavigationGraph: Sendable {
     public private(set) var installedCells: [CellSceneLocation: UInt64] = [:]
-    private var cellNavmeshes: [CellSceneLocation: [UInt32]] = [:]
-    private var navmeshes: [UInt32: RuntimeNavigationMesh] = [:]
+    private(set) var cellNavmeshes: [CellSceneLocation: [UInt32]] = [:]
+    private(set) var navmeshes: [UInt32: RuntimeNavigationMesh] = [:]
     private var doors: [UInt32: RuntimeNavigationDoor] = [:]
     private var cellDoors: [CellSceneLocation: [UInt32]] = [:]
     private var doorTriangles: [UInt32: [NavigationTriangleID]] = [:]
     private var scratch = NavigationQueryScratch()
+    /// Open doors and the triangles under each.
+    var obstacles = NavigationObstacleIndex()
+    /// Every navmesh of the load order, for the route a search plans first.
+    public var routes: NavmeshRouteMap?
 
     var triangleCount: Int {
         navmeshes.values.reduce(0) { $0 + $1.triangles.count }
@@ -141,6 +145,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         }
         installDoors(from: contents, at: location)
         refreshTeleportDoors()
+        recutObstacles()
     }
 
     public mutating func removeCell(_ location: CellSceneLocation) {
@@ -161,6 +166,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
             doors.removeValue(forKey: doorID)
         }
         refreshTeleportDoors()
+        recutObstacles()
     }
 
     private mutating func refreshTeleportDoors() {
@@ -262,12 +268,21 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         let cellsAreCurrent = path.cellSequences.allSatisfy { location, sequence in
             installedCells[location] == sequence
         }
-        return cellsAreCurrent
+        // A path over navmeshes that were not loaded is planned again once one loads.
+        let routeIsCurrent = !path.pendingNavmeshes.contains { navmeshes[$0.rawValue] != nil }
+        return cellsAreCurrent && routeIsCurrent
             && simd_distance(path.target, target) <= max(0, targetMoveTolerance)
     }
 
     public func mesh(containing node: NavigationTriangleID) -> RuntimeNavigationMesh? {
         navmeshes[node.navmesh.rawValue]
+    }
+
+    /// Every door a path can meet: the loaded teleport doors and the open doors. The
+    /// door check runs on these before a search.
+    public var pathDoors: [FormID] {
+        let teleports = doors.compactMap { $0.value.destination == nil ? nil : FormID($0.key) }
+        return Set(teleports).union(obstacles.doors.keys).sorted { $0.rawValue < $1.rawValue }
     }
 
     func door(_ reference: FormID) -> RuntimeNavigationDoor? {

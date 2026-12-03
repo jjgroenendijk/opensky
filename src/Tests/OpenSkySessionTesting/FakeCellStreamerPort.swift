@@ -47,6 +47,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var poseMovingCollisionCallCount = 0
     public var residentCellLocations: Set<CellSceneLocation> = []
     public var sequenceDoorLeaves: [UInt32: [float4x4]] = [:]
+    public var navigationDoorObstacles: [NavigationDoorObstacle] = []
     public var setActorPropCalls: [(prop: ActorPropAttachment?, actor: FormID)] = []
     public var startAreaReady = false
     public var talk: TalkTargetingSeam = FakeTalkTargetingSeamPort()

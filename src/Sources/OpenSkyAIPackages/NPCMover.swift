@@ -51,7 +51,8 @@ public struct NPCMover {
     public let ignoresStatics: Bool
     let opensDoors: Bool
     let avoidsRoads: Bool
-    let entersWater: Bool
+    let water: NavigationWaterAccess
+    let doors: NavigationDoorRules
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -80,7 +81,8 @@ public struct NPCMover {
         ignoresStatics = start.ignoresStatics
         opensDoors = start.opensDoors
         avoidsRoads = start.avoidsRoads
-        entersWater = start.entersWater
+        water = start.water
+        doors = start.doors
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
@@ -240,7 +242,8 @@ public struct NPCMover {
             let replacement = world.newPath(
                 from: controller.feetPosition, to: path.target, radius: capsule.radius,
                 options: NPCPathOptions(
-                    opensDoors: opensDoors, avoidsRoads: avoidsRoads, entersWater: entersWater
+                    opensDoors: opensDoors, avoidsRoads: avoidsRoads, water: water, doors: doors,
+                    avoidZones: []
                 )
             )
         else {
@@ -306,7 +309,9 @@ extension NPCMoverEmissions {
 nonisolated struct NPCPathOptions: Equatable, Sendable {
     var opensDoors: Bool
     var avoidsRoads: Bool
-    var entersWater: Bool
+    var water: NavigationWaterAccess
+    var doors: NavigationDoorRules
+    var avoidZones: [NavigationAvoidZone]
 }
 
 extension NPCMovementWorld {
@@ -317,7 +322,9 @@ extension NPCMovementWorld {
         var query = NavigationPathQuery(start: start, target: target, capsuleRadius: radius)
         query.opensDoors = options.opensDoors
         query.avoidsPreferred = options.avoidsRoads
-        query.entersWater = options.entersWater
+        query.water = options.water
+        query.doors = options.doors
+        query.avoidZones = options.avoidZones
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement

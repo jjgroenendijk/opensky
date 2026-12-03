@@ -83,8 +83,8 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.actors.npcNeverOpensDoors?(Self.actor) == true)
         streamer.actors.npcAvoidsRoads = { _ in true }
         #expect(streamer.actors.npcAvoidsRoads?(Self.actor) == true)
-        streamer.actors.npcEntersWater = { _ in false }
-        #expect(streamer.actors.npcEntersWater?(Self.actor) == false)
+        streamer.actors.npcWater = { _ in .landOnly }
+        #expect(streamer.actors.npcWater?(Self.actor) == .landOnly)
         #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .immobile)
     }
 
@@ -113,6 +113,27 @@ struct CellStreamerNPCMovementTests {
     }
 
     /// `beforeAttach` runs on the streamer before its one cell attaches.
+    /// An open door flags the navmesh, and a walk asks the door check about it.
+    @Test
+    func aWalkAsksTheDoorCheckAboutTheOpenDoors() throws {
+        let streamer = try Self.streamerWithWalker()
+        streamer.navmeshRoutes = NavmeshRouteMap(nodes: [], doors: [:])
+        #expect(streamer.navmeshRoutes?.nodes.isEmpty == true)
+        let asked = DoorLog()
+        streamer.actors.npcRefusedDoors = { _, doors in
+            asked.doors = doors
+            return []
+        }
+        #expect(streamer.actors.npcRefusedDoors != nil)
+        streamer.navigationDoorObstacles = [NavigationDoorObstacle(
+            door: FormID(0x40),
+            bounds: ObjectBounds(minimum: SIMD3(-10, -2, 0), maximum: SIMD3(10, 2, 100)),
+            transform: matrix_identity_float4x4, isMinimalUse: false
+        )]
+        #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
+        #expect(asked.doors == [FormID(0x40)])
+    }
+
     static func streamerWithWalker(
         beforeAttach: (CellStreamer) -> Void = { _ in }
     ) throws -> CellStreamer {
@@ -142,4 +163,9 @@ struct CellStreamerNPCMovementTests {
         streamer.update(cameraPosition: camera)
         return streamer
     }
+}
+
+/// The doors the last door check was asked about.
+private final class DoorLog {
+    var doors: [FormID] = []
 }

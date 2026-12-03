@@ -2,6 +2,7 @@
 
 import OpenSkyAIPackages
 import OpenSkyFormatsESM
+import OpenSkyWorldInterface
 import Testing
 
 struct CombatSwimRuleTests {
@@ -24,5 +25,35 @@ struct CombatSwimRuleTests {
             CombatSwimRule.entersWater(race: fleeSwimmer, isFighting: true, isFleeing: true)
                 == true
         )
+    }
+}
+
+/// Who may enter water: walk, swim, and fly flags, the package, and the fight.
+struct ActorWaterRuleTests {
+    private static func access(
+        _ race: Race.Flags, package: Bool = false, fighting: Bool = false
+    ) -> NavigationWaterAccess {
+        ActorWaterRule.access(
+            race: race, packageAllowsSwimming: package, isFighting: fighting, isFleeing: false
+        )
+    }
+
+    @Test func aRaceThatCannotWalkStaysInWater() {
+        #expect(Self.access([.swims]) == .waterOnly)
+    }
+
+    @Test func aWalkerThatFliesMayEnterWater() {
+        #expect(Self.access([.walks, .flies]) == .walksAndSwims)
+    }
+
+    @Test func aWalkingSwimmerNeedsItsPackageOutOfAFight() {
+        #expect(Self.access([.walks, .swims]) == .landOnly)
+        #expect(Self.access([.walks, .swims], package: true) == .walksAndSwims)
+        #expect(Self.access([.walks], package: true) == .landOnly)
+    }
+
+    @Test func inAFightTheCombatRuleDecides() {
+        #expect(Self.access([.walks, .swims], fighting: true) == .walksAndSwims)
+        #expect(Self.access([.walks], package: true, fighting: true) == .landOnly)
     }
 }

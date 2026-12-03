@@ -62,7 +62,7 @@ nonisolated public struct NavmeshGeometry: Sendable {
         public static let edge20Link = TriangleFlags(rawValue: 1 << 2)
         public static let deleted = TriangleFlags(rawValue: 1 << 3)
         public static let noLargeCreatures = TriangleFlags(rawValue: 1 << 4)
-        static let overlapping = TriangleFlags(rawValue: 1 << 5)
+        public static let overlapping = TriangleFlags(rawValue: 1 << 5)
         public static let preferred = TriangleFlags(rawValue: 1 << 6)
         public static let water = TriangleFlags(rawValue: 1 << 9)
         static let door = TriangleFlags(rawValue: 1 << 10)

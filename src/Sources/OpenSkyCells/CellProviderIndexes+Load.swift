@@ -102,6 +102,8 @@ nonisolated extension CellProviderIndexes {
                 terrainLODConfigurationStore: terrainLODConfigurationStore
             )
         }
+        // The route map reads every plugin's NAVI record, beside the stores below.
+        async let navmeshRoutes = built.placedRecords.navmeshRoutes()
         let audio = try progress
             .measure(.weatherAndSound) { AudioStores(loadOrder: context.loadOrder) }
         let inventory = try progress.measure(.items) {
@@ -117,6 +119,7 @@ nonisolated extension CellProviderIndexes {
         return try await CellProviderIndexes(
             runner: built.runner,
             placedRecords: built.placedRecords,
+            navmeshRoutes: navmeshRoutes,
             scriptFileSystem: fileSystem,
             scriptFormIDResolver: built.formIDResolver,
             magicItemPluginName: FormIDResolver.loadOrderSpaceName,
