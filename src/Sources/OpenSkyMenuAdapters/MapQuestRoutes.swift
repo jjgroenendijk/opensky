@@ -1,14 +1,17 @@
-// Routes for quest markers whose target stands in another space. The game plans a
-// route again only after the player is moved, so a route is kept until then.
+// Routes for quest markers: first over the navmesh route map, then over the teleport
+// doors. The game plans a route again only after the player is moved or the target
+// changes place, so a route is kept until then.
 // See docs/formats/quest-records.md, objective targets.
 
 import Foundation
 import OpenSkyConditions
+import OpenSkyFactionsInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyNavigation
 import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -20,10 +23,13 @@ public final class QuestRouteCache {
     struct Key: Hashable {
         let anchor: ReferenceKey
         let space: PlacedSpace
+        /// The navmesh the target stands on, so a target that moves is routed again.
+        let navmesh: FormID?
         let ignoresLocks: Bool
     }
 
     var doors: QuestRouteDoors?
+    var worldspaces: WorldspaceTree?
     var doorRecords: [ReferenceKey: TeleportDoorRecord] = [:]
     var routes: [Key: QuestRoute] = [:]
     var playerSpace: PlacedSpace?
@@ -33,33 +39,37 @@ public final class QuestRouteCache {
 }
 
 extension MapQuestsAdapter {
-    /// The marker on the first door of the route when the target is in another space.
+    /// The marker on the first door of the route, or on the target when the route takes
+    /// no door. A loaded target stands in the player's space.
     func routed(_ marker: QuestTargetMarker, from player: SIMD3<Float>?) -> QuestTargetMarker? {
-        guard
-            currentPosition(of: marker.anchor) == nil, let player,
-            let playerSpace, let lookup = game.streamer.placedRecords,
-            let space = unloadedSpace(of: marker.anchor, lookup: lookup)
+        guard let player, let playerSpace, let lookup = game.streamer.placedRecords else {
+            return marker
+        }
+        let isLoaded = currentPosition(of: marker.anchor) != nil
+        guard let space = isLoaded ? playerSpace : unloadedSpace(of: marker.anchor, lookup: lookup)
         else { return marker }
         forgetRoutesAfterAMove(playerSpace)
+        let goal = QuestRoutePoint(space: space, position: marker.position)
         let key = QuestRouteCache.Key(
-            anchor: marker.anchor, space: space, ignoresLocks: marker.ignoresLocks
+            anchor: marker.anchor, space: space, navmesh: navmesh(at: goal, lookup: lookup),
+            ignoresLocks: marker.ignoresLocks
         )
         let route = routes.routes[key] ?? plan(
-            from: QuestRoutePoint(space: playerSpace, position: player),
-            to: QuestRoutePoint(space: space, position: marker.position),
+            from: QuestRoutePoint(space: playerSpace, position: player), to: goal,
             ignoresLocks: marker.ignoresLocks, lookup: lookup
         )
         routes.routes[key] = route
         switch route {
         case .direct:
             return marker
-        case let .door(_, position):
+        case let .door(_, position, mapPosition):
             var routed = QuestTargetMarker(
                 quest: marker.quest, objective: marker.objective, text: marker.text,
                 anchor: marker.anchor, position: position
             )
             routed.isDoor = true
             routed.ignoresLocks = marker.ignoresLocks
+            routed.mapPosition = mapPosition ?? marker.position
             return routed
         case .unreachable:
             return nil
@@ -103,15 +113,78 @@ extension MapQuestsAdapter {
         return lookup.placedSpace(of: key)
     }
 
+    /// The navmesh route map first, where a door the player may not pass is refused;
+    /// the door search only when that finds nothing.
     private func plan(
         from start: QuestRoutePoint, to goal: QuestRoutePoint,
         ignoresLocks: Bool, lookup: PlacedRecordLookup
     ) -> QuestRoute {
         let doors = doorTable(lookup: lookup)
-        var check = DoorPassCheck(adapter: self)
-        return doors.route(from: start, to: goal, ignoresLocks: ignoresLocks) { key in
-            check.state(of: routes.doorRecords[key])
+        let worlds = worldspaces(lookup: lookup)
+        var check = DoorPassCheck(adapter: self, lookup: lookup)
+        let legs = navmeshLegs(from: start, to: goal, lookup: lookup, check: &check)
+            ?? doors.legs(from: start, to: goal, ignoresLocks: ignoresLocks) { key in
+                check.state(of: routes.doorRecords[key])
+            }
+        return QuestRoute(start: start.space, legs: legs, topParent: worlds.topParent(of:))
+    }
+
+    private func navmeshLegs(
+        from start: QuestRoutePoint, to goal: QuestRoutePoint,
+        lookup: PlacedRecordLookup, check: inout DoorPassCheck
+    ) -> [QuestRouteLeg]? {
+        guard
+            let map = game.streamer.navmeshRoutes,
+            let first = navmesh(at: start, lookup: lookup),
+            let last = navmesh(at: goal, lookup: lookup)
+        else { return nil }
+        let steps = map.route(
+            from: NavigationRouteEnd(navmesh: first, point: start.position),
+            to: NavigationRouteEnd(navmesh: last, point: goal.position)
+        ) { door in
+            guard
+                let key = lookup.referenceKey(of: door), let record = routes.doorRecords[key],
+                check.state(of: record).mayPass
+            else { return nil }
+            return record.isMinimalUse ? QuestRoute.extraDoorCost : 0
         }
+        let worlds = worldspaces(lookup: lookup)
+        return steps?.compactMap { step -> QuestRouteLeg? in
+            guard
+                let door = step.door, let position = map.doors[door]?.position,
+                let key = lookup.referenceKey(of: door),
+                let into = map.nodes[step.navmesh].flatMap({ space(of: $0.location, worlds) })
+            else { return nil }
+            return QuestRouteLeg(door: key, position: position, into: into)
+        }
+    }
+
+    private func navmesh(at point: QuestRoutePoint, lookup: PlacedRecordLookup) -> FormID? {
+        guard let map = game.streamer.navmeshRoutes else { return nil }
+        switch point.space {
+        case let .interior(cell):
+            return map.navmesh(at: point.position, interior: cell)
+        case let .world(world):
+            return worldspaces(lookup: lookup).formID(of: world).flatMap {
+                map.navmesh(at: point.position, world: $0)
+            }
+        }
+    }
+
+    private func space(of location: NavmeshLocation, _ worlds: WorldspaceTree) -> PlacedSpace? {
+        switch location {
+        case let .interior(cell): .interior(cell)
+        case let .exterior(world, _, _): worlds.editorID(of: world).map { .world($0) }
+        }
+    }
+
+    private func worldspaces(lookup: PlacedRecordLookup) -> WorldspaceTree {
+        if let worlds = routes.worldspaces {
+            return worlds
+        }
+        let worlds = lookup.worldspaceTree()
+        routes.worldspaces = worlds
+        return worlds
     }
 
     private func doorTable(lookup: PlacedRecordLookup) -> QuestRouteDoors {
@@ -141,34 +214,57 @@ extension MapQuestsAdapter {
     }
 }
 
-/// Whether the player may pass a door now: its lock, the player's keys and lockpicks.
-/// The player's items are read once per plan.
+/// Whether the player may pass a door now: its owner, its lock, the player's keys and
+/// lockpicks. The player's items are read once per plan.
 @MainActor
 private struct DoorPassCheck {
     let adapter: MapQuestsAdapter
+    let lookup: PlacedRecordLookup
     private var inventory: InventoryConditionResolution?
+    private let factions: ActorFactionState?
+    private let playerLevel: Int
 
-    init(adapter: MapQuestsAdapter) {
+    init(adapter: MapQuestsAdapter, lookup: PlacedRecordLookup) {
         self.adapter = adapter
+        self.lookup = lookup
+        factions = adapter.game.factions.memberships(of: .player)
+        playerLevel = adapter.game.progression.leveling?.level ?? 1
     }
 
     mutating func state(of door: TeleportDoorRecord?) -> QuestRouteDoorState {
         guard let door else { return QuestRouteDoorState(isEnabled: false, mayPass: false) }
         let world = adapter.game.worldState
+        var lock = ReferenceLockState.resolve(
+            baseline: door.reference.lock,
+            delta: world.component(ReferenceLockState.self, for: door.key)
+        )
+        if let stored = door.reference.lock, stored.level.rawValue == lock?.level {
+            lock?.level = QuestRouteDoorState.lockLevel(
+                stored.level.rawValue, isLeveled: stored.isLeveled, playerLevel: playerLevel
+            )
+        }
         return QuestRouteDoorState(
             isEnabled: world.component(ReferenceEnableState.self, for: door.key)?.isEnabled
                 ?? !door.reference.isInitiallyDisabled,
             isInaccessible: door.reference.isInaccessible,
-            lock: ReferenceLockState.resolve(
-                baseline: door.reference.lock,
-                delta: world.component(ReferenceLockState.self, for: door.key)
-            )
+            isOwnedByPlayer: isOwnedByPlayer(door),
+            lock: lock
         ) { item in
             switch item {
             case let .key(key): carried(key)
             case .lockpick: adapter.game.menuRecords?.lockpickItem.map { carried($0) } ?? false
             }
         }
+    }
+
+    /// The player owns the door or its cell, or is in the owning faction with the rank.
+    private func isOwnedByPlayer(_ door: TeleportDoorRecord) -> Bool {
+        guard let owner = lookup.owner(of: door) else { return false }
+        if owner.isPlayer {
+            return true
+        }
+        guard let rank = factions?.rank(in: owner.owner) else { return false }
+        return Int32(rank) >= owner.requiredRank ?? 0
     }
 
     private mutating func carried(_ item: FormID) -> Bool {

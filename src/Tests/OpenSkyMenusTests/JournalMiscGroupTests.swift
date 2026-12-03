@@ -45,6 +45,8 @@ struct JournalMiscGroupTests {
         #expect(row["type"] == .integer(0))
         let empty = entry(0x12, kind: .miscellaneous, objectives: [])
         #expect(JournalMenuModel.miscGroup([empty]) == nil)
+        // The row shows the misc switch, not the quests' own tracking.
+        #expect(JournalMenuModel.miscGroup([tracked, other], isShown: false)?.isTracked == false)
     }
 
     @Test func aTrackedObjectiveRowCarriesItsTargetID() throws {

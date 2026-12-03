@@ -53,9 +53,18 @@ nonisolated extension NavmeshRouteMap {
     public func route(
         from start: NavigationRouteEnd, to goal: NavigationRouteEnd, refused: Set<FormID> = []
     ) -> [NavigationRouteStep]? {
+        route(from: start, to: goal) { refused.contains($0) ? nil : 0 }
+    }
+
+    /// The same, where `doorCost` gives the extra cost of each door, or nil to refuse it.
+    public func route(
+        from start: NavigationRouteEnd,
+        to goal: NavigationRouteEnd,
+        doorCost: (FormID) -> Float?
+    ) -> [NavigationRouteStep]? {
         guard nodes[start.navmesh] != nil, nodes[goal.navmesh] != nil else { return nil }
         var search = RouteSearch(map: self, start: start, goal: goal)
-        return search.run(refused: refused)
+        return search.run(doorCost: doorCost)
     }
 
     /// Where a route stands inside a navmesh: the real point at either end, else its centre.
@@ -108,7 +117,7 @@ nonisolated private struct RouteSearch {
         ends = (start, goal)
     }
 
-    mutating func run(refused: Set<FormID>) -> [NavigationRouteStep]? {
+    mutating func run(doorCost: (FormID) -> Float?) -> [NavigationRouteStep]? {
         costs[ends.start.navmesh] = 0
         open.insert(RouteEntry(estimate: 0, navmesh: ends.start.navmesh))
         while let entry = open.popMin(), closed.count < NavmeshRouteMap.expansionLimit {
@@ -116,12 +125,12 @@ nonisolated private struct RouteSearch {
             if entry.navmesh == ends.goal.navmesh {
                 return steps()
             }
-            expand(entry.navmesh, refused: refused)
+            expand(entry.navmesh, doorCost: doorCost)
         }
         return nil
     }
 
-    private mutating func expand(_ navmesh: FormID, refused: Set<FormID>) {
+    private mutating func expand(_ navmesh: FormID, doorCost: (FormID) -> Float?) {
         guard
             let node = map.nodes[navmesh], let base = costs[navmesh],
             let from = map.point(of: navmesh, ends: ends)
@@ -139,15 +148,17 @@ nonisolated private struct RouteSearch {
                 )
             }
         }
-        for door in node.doors where !refused.contains(door) {
+        for door in node.doors {
             guard
+                let extra = doorCost(door),
                 let near = map.doors[door]?.position, let far = map.farSide(of: door),
                 let to = map.point(of: far.navmesh, ends: ends)
             else { continue }
             let legs = simd_distance(from, near) + simd_distance(far.position, to)
             relax(
                 far.navmesh,
-                cost: base + legs * NavmeshRouteMap.doorFactor + NavmeshRouteMap.doorPassCost,
+                cost: base + legs * NavmeshRouteMap.doorFactor + NavmeshRouteMap.doorPassCost
+                    + extra,
                 link: RouteLink(parent: navmesh, door: door)
             )
         }

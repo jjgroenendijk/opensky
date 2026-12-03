@@ -128,6 +128,13 @@ public final class JournalCoordinator {
         return tracked
     }
 
+    /// The journal's misc row: shows or hides the targets of every misc quest.
+    public func setShowsMiscObjectives(_ shows: Bool) {
+        guard let runtime else { return }
+        runtime.setShowsMiscObjectives(shows)
+        lastOutcome = "misc objectives: \(shows ? "shown" : "hidden")"
+    }
+
     /// A `QuestError` is a stated outcome, never a thrown error out of a
     /// control action.
     private func applyChange(

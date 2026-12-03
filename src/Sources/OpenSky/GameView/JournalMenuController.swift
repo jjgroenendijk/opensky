@@ -185,6 +185,14 @@ final class JournalMenuController {
                 self?.refreshModel()
                 return tracked
             },
+            showMisc: { [weak self] shows in
+                self?.journal.setShowsMiscObjectives(shows)
+                self?.game.renderer?.swfSoundPlayer?(
+                    shows ? QuestJournalMovieBridge.miscShownSound
+                        : QuestJournalMovieBridge.miscHiddenSound
+                )
+                self?.refreshModel()
+            },
             showOnMap: { [weak self] quest, objective in
                 self?.close()
                 self?.game.mapMenu.showQuestTarget(quest: quest, objective: objective)

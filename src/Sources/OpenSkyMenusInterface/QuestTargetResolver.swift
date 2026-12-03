@@ -12,6 +12,9 @@ nonisolated public struct QuestTargetMarker: Equatable, Sendable {
     public let position: SIMD3<Float>
     /// The marker stands on the first door of the route, not on the target.
     public var isDoor = false
+    /// Where the world map shows the target, when not at `position`: the target itself
+    /// for an exterior target, the exterior entrance of its interior chain otherwise.
+    public var mapPosition: SIMD3<Float>?
     /// `QSTA` bit 0x01: a door the player may not pass costs nothing more.
     public var ignoresLocks = false
 

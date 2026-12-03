@@ -247,4 +247,29 @@ struct QuestJournalMovieBridgeTests {
         #expect(QuestJournalMovieBridge.objectiveEntryFrames(runtime: runtime).isEmpty)
         #expect(!QuestJournalMovieBridge.isFrontmost(runtime: runtime))
     }
+
+    /// The misc row sends its new state; a quest row asks to flip its quest.
+    @MainActor
+    @Test
+    func theMiscRowSendsItsStateAndAQuestRowAsksToFlip() throws {
+        let runtime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
+        var shown: [Bool] = []
+        var flipped: [FormID] = []
+        QuestJournalMovieBridge.registerCalls(
+            runtime: runtime,
+            toggleTracking: { flipped.append($0)
+                return true
+            },
+            showMisc: { shown.append($0) },
+            showOnMap: { _, _ in }
+        )
+        _ = runtime.callHost(QuestJournalMovieBridge.toggleMiscCall, arguments: [.boolean(false)])
+        _ = runtime.callHost(QuestJournalMovieBridge.toggleMiscCall, arguments: [.number(1)])
+        let answer = runtime.callHost(
+            QuestJournalMovieBridge.toggleTrackingCall, arguments: [.number(0x10), .number(0)]
+        )
+        #expect(shown == [false])
+        #expect(flipped == [FormID(0x10)])
+        #expect(answer == .boolean(true))
+    }
 }

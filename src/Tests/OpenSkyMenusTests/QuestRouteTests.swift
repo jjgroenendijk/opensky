@@ -39,9 +39,19 @@ struct QuestRouteTests {
         _ doors: [QuestRouteDoor] = doors, ignoresLocks: Bool = false,
         state: (ReferenceKey) -> QuestRouteDoorState = { _ in open }
     ) -> QuestRoute {
-        QuestRouteDoors(doors).route(
-            from: start, to: goal, ignoresLocks: ignoresLocks, state: state
+        QuestRoute(
+            start: start.space,
+            legs: QuestRouteDoors(doors).legs(
+                from: start, to: goal, ignoresLocks: ignoresLocks, state: state
+            ),
+            topParent: { $0 }
         )
+    }
+
+    /// The compass points at a house door; the world map shows the cave door in Tamriel,
+    /// where the route leaves its last exterior space.
+    private static func marker(_ id: UInt32, at x: Float) -> QuestRoute {
+        .door(key(id), position: [x, 0, 0], mapPosition: [5000, 0, 0])
     }
 
     private static let open = QuestRouteDoorState(isEnabled: true, mayPass: true)
@@ -49,16 +59,17 @@ struct QuestRouteTests {
 
     @Test
     func aTargetInThePlayersSpaceIsDirect() {
-        let route = QuestRouteDoors(Self.doors).route(
+        let legs = QuestRouteDoors(Self.doors).legs(
             from: Self.start, to: QuestRoutePoint(space: Self.house, position: .one),
             ignoresLocks: false
         ) { _ in Self.open }
-        #expect(route == .direct)
+        #expect(legs?.isEmpty == true)
+        #expect(QuestRoute(start: Self.house, legs: legs) { $0 } == .direct)
     }
 
     @Test
     func theMarkerStandsOnTheFirstDoorOfTheRoute() {
-        #expect(Self.plan() == .door(Self.key(1), position: [100, 0, 0]))
+        #expect(Self.plan() == Self.marker(1, at: 100))
     }
 
     @Test
@@ -80,17 +91,17 @@ struct QuestRouteTests {
         let state: (ReferenceKey) -> QuestRouteDoorState = { key in
             key == Self.key(1) ? Self.locked : Self.open
         }
-        #expect(Self.plan(doors, state: state) == .door(Self.key(5), position: [-100, 0, 0]))
+        #expect(Self.plan(doors, state: state) == Self.marker(5, at: -100))
         #expect(
             Self.plan(doors, ignoresLocks: true, state: state)
-                == .door(Self.key(1), position: [100, 0, 0])
+                == Self.marker(1, at: 100)
         )
     }
 
     @Test
     func aLockedDoorStillLeadsWhenNoOtherRouteExists() {
         let route = Self.plan { key in key == Self.key(1) ? Self.locked : Self.open }
-        #expect(route == .door(Self.key(1), position: [100, 0, 0]))
+        #expect(route == Self.marker(1, at: 100))
     }
 
     @Test
@@ -99,7 +110,7 @@ struct QuestRouteTests {
             Self.door(1, in: Self.house, at: 100, to: 2, minimalUse: true),
             Self.door(5, in: Self.house, at: -100, to: 6)
         ] + Self.doors.dropFirst() + [Self.door(6, in: Self.tamriel, at: 20000, to: 5)]
-        #expect(Self.plan(doors, ignoresLocks: true) == .door(Self.key(5), position: [-100, 0, 0]))
+        #expect(Self.plan(doors, ignoresLocks: true) == Self.marker(5, at: -100))
         #expect(QuestRoute.cost(of: doors[0], state: Self.locked, ignoresLocks: false) == 819_200)
     }
 
@@ -134,5 +145,44 @@ struct QuestRouteTests {
         #expect(!state(keyLock, items: [FormID(0xA)]))
         #expect(!state(pickable))
         #expect(state(pickable, items: [FormID(0xA)]))
+    }
+
+    /// A locked door of the player's own house needs no key; a disabled one stays shut.
+    @Test
+    func anOwnedDoorIsPassableWithoutItsKey() {
+        let keyLock = ReferenceLockState(isLocked: true, level: 255, key: FormID(0x50))
+        let owned = QuestRouteDoorState(
+            isEnabled: true, isInaccessible: false, isOwnedByPlayer: true, lock: keyLock
+        ) { _ in false }
+        let disabled = QuestRouteDoorState(
+            isEnabled: false, isInaccessible: false, isOwnedByPlayer: true, lock: keyLock
+        ) { _ in false }
+        #expect(owned.mayPass)
+        #expect(!disabled.mayPass)
+    }
+
+    @Test
+    func aLeveledLockRisesWithThePlayerUpTo99() {
+        #expect(QuestRouteDoorState.lockLevel(50, isLeveled: true, playerLevel: 10) == 65)
+        #expect(QuestRouteDoorState.lockLevel(75, isLeveled: true, playerLevel: 30) == 99)
+        #expect(QuestRouteDoorState.lockLevel(255, isLeveled: true, playerLevel: 30) == 255)
+        #expect(QuestRouteDoorState.lockLevel(50, isLeveled: false, playerLevel: 30) == 50)
+    }
+
+    /// Tamriel and Solstheim have no common top parent; Whiterun's city has Tamriel's.
+    @Test
+    func aRouteBetweenTwoTopWorldspacesShowsNoMarker() {
+        let parents = ["WhiterunWorld": "Tamriel"]
+        let top: (String) -> String = { parents[$0] ?? $0 }
+        let leg = { (into: String) in
+            QuestRouteLeg(door: Self.key(1), position: .zero, into: .world(into))
+        }
+        #expect(QuestRoute(start: Self.tamriel, legs: [leg("DLC2SolstheimWorld")], topParent: top)
+            == .unreachable)
+        #expect(QuestRoute(start: Self.tamriel, legs: [leg("WhiterunWorld")], topParent: top)
+            == .door(Self.key(1), position: .zero, mapPosition: nil))
+        #expect(QuestRoute(start: Self.house, legs: [
+            QuestRouteLeg(door: Self.key(1), position: .one, into: Self.cave)
+        ], topParent: top) == .door(Self.key(1), position: .one, mapPosition: nil))
     }
 }

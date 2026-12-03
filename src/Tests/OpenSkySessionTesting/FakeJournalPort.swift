@@ -15,6 +15,7 @@ nonisolated public final class FakeJournalPort: JournalPort {
     public var selectedEditorID = ""
     public var toggleTrackingCalls: [FormID] = []
     public var toggleTrackingResult: Bool?
+    public var setShowsMiscObjectivesCalls: [Bool] = []
 
     public init() {}
 }
@@ -29,5 +30,9 @@ nonisolated extension FakeJournalPort {
     public func toggleTracking(_ id: FormID) -> Bool? {
         toggleTrackingCalls.append(id)
         return toggleTrackingResult
+    }
+
+    public func setShowsMiscObjectives(_ shows: Bool) {
+        setShowsMiscObjectivesCalls.append(shows)
     }
 }

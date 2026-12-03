@@ -84,14 +84,17 @@ nonisolated public enum QuestTargetResolver {
 
 nonisolated extension QuestTargetResolver {
     /// The targets of the shown, unfinished objectives. The game hides a target
-    /// whose `QSTA` conditions fail, so `conditionsPass` runs once per target.
+    /// whose `QSTA` conditions fail, so `conditionsPass` runs once per target. A misc
+    /// quest's targets also need the journal's misc switch on.
     public static func requests(
         quest: Quest,
         state: QuestRuntimeState,
+        showsMisc: Bool = true,
         text: (Quest.Objective) -> String,
         conditionsPass: (Quest.Target) -> Bool
     ) -> [QuestTargetRequest] {
-        quest.objectives.flatMap { objective in
+        guard showsMisc || quest.kind != .miscellaneous else { return [] }
+        return quest.objectives.flatMap { objective in
             let shown = state.objective(objective.index)
             guard shown.isDisplayed, !shown.isCompleted else { return [QuestTargetRequest]() }
             return objective.targets.map { target in

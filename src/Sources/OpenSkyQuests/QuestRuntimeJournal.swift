@@ -27,6 +27,16 @@ extension QuestRuntime {
         store.set(QuestTrackingState(isTracked: isTracked), for: key)
     }
 
+    /// Kept as the tracking state of the player's key, so the save keeps it with the
+    /// quests' own tracking. A save without it reads as on.
+    public var showsMiscObjectives: Bool {
+        store.component(QuestTrackingState.self, for: .player)?.isTracked ?? true
+    }
+
+    public func setShowsMiscObjectives(_ shows: Bool) {
+        store.set(QuestTrackingState(isTracked: shows), for: .player)
+    }
+
     /// A journal quest is tracked when it first shows an objective, as a new quest
     /// is in the game. An untracked quest stays untracked.
     func trackOnFirstObjective(_ id: FormID) {

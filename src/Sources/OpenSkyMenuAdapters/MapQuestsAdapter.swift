@@ -34,6 +34,8 @@ public protocol MapQuestsHost: AnyObject, SendableMetatype {
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
     var menuRecords: (any MenuRecordsPort)? { get }
+    var factions: any FactionPort { get }
+    var progression: any ProgressionPort { get }
 }
 
 /// Part of `MapWorldAdapter`, over its own narrow host.
@@ -62,7 +64,7 @@ extension MapQuestsAdapter {
                 return [QuestTargetRequest]()
             }
             return QuestTargetResolver.requests(
-                quest: quest, state: state,
+                quest: quest, state: state, showsMisc: runtime.showsMiscObjectives,
                 text: { [self] in game.mapWorld.text($0.displayText) ?? "Objective \($0.index)" },
                 conditionsPass: questTargetCheck(quest: quest.formID, runtime: runtime)
             )

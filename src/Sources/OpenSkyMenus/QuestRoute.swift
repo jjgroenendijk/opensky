@@ -49,11 +49,13 @@ nonisolated public struct QuestRouteDoorState: Equatable, Sendable {
         self.mayPass = mayPass
     }
 
-    /// The player may pass an enabled, accessible door that is unlocked, whose key the
-    /// player carries, or whose lock is pickable while the player carries a lockpick.
+    /// The player may pass an enabled, accessible door that the player or one of their
+    /// factions owns, that is unlocked, whose key the player carries, or whose lock is
+    /// pickable while the player carries a lockpick.
     public init(
         isEnabled: Bool,
         isInaccessible: Bool,
+        isOwnedByPlayer: Bool = false,
         lock: ReferenceLockState?,
         carries: (QuestRouteItem) -> Bool
     ) {
@@ -62,7 +64,7 @@ nonisolated public struct QuestRouteDoorState: Equatable, Sendable {
             mayPass = false
             return
         }
-        guard let lock, lock.isLocked else {
+        guard !isOwnedByPlayer, let lock, lock.isLocked else {
             mayPass = true
             return
         }
@@ -71,6 +73,31 @@ nonisolated public struct QuestRouteDoorState: Equatable, Sendable {
         } else {
             mayPass = LockDifficulty(level: lock.level).isPickable && carries(.lockpick)
         }
+    }
+
+    /// `fLeveledLockMult`.
+    public static let leveledLockMultiplier: Float = 1.5
+    public static let leveledLockMaximum = 99
+
+    /// A leveled lock's level: the stored level plus the player's level times
+    /// `fLeveledLockMult`, at most 99. A lock that requires a key keeps 255.
+    public static func lockLevel(_ level: UInt8, isLeveled: Bool, playerLevel: Int) -> UInt8 {
+        guard isLeveled, level != LockLevel.requiresKey.rawValue else { return level }
+        let raised = Float(level) + Float(max(0, playerLevel)) * leveledLockMultiplier
+        return UInt8(min(Int(raised), leveledLockMaximum))
+    }
+}
+
+/// One door of a route, and the space it leads into.
+nonisolated public struct QuestRouteLeg: Equatable, Sendable {
+    public let door: ReferenceKey
+    public let position: SIMD3<Float>
+    public let into: PlacedSpace
+
+    public init(door: ReferenceKey, position: SIMD3<Float>, into: PlacedSpace) {
+        self.door = door
+        self.position = position
+        self.into = into
     }
 }
 
@@ -90,13 +117,14 @@ nonisolated public struct QuestRouteDoors: Sendable {
         byKey = Dictionary(doors.map { ($0.key, $0) }) { first, _ in first }
     }
 
-    /// The route from `start` to `goal`. `state` says what each door is now.
-    public func route(
+    /// The doors of the route from `start` to `goal`: empty in one space, nil when no
+    /// route joins them. `state` says what each door is now.
+    public func legs(
         from start: QuestRoutePoint,
         to goal: QuestRoutePoint,
         ignoresLocks: Bool,
         state: (ReferenceKey) -> QuestRouteDoorState
-    ) -> QuestRoute {
+    ) -> [QuestRouteLeg]? {
         QuestRoute.plan(from: start, to: goal, doors: self) { door in
             QuestRoute.cost(of: door, state: state(door.key), ignoresLocks: ignoresLocks)
         }
@@ -106,9 +134,46 @@ nonisolated public struct QuestRouteDoors: Sendable {
 nonisolated public enum QuestRoute: Equatable, Sendable {
     /// The target is in the player's space.
     case direct
-    /// The first door of the route, where the compass points.
-    case door(ReferenceKey, position: SIMD3<Float>)
+    /// The first door of the route, where the compass points. `mapPosition` is where the
+    /// world map shows an interior target: the door where the route leaves its last
+    /// exterior space. Nil for an exterior target, which the map shows itself.
+    case door(ReferenceKey, position: SIMD3<Float>, mapPosition: SIMD3<Float>?)
     case unreachable
+
+    /// What the marker does for a route from `start` over `legs`. When the first and the
+    /// last exterior worldspace of the route have different top parents, no marker shows.
+    public init(start: PlacedSpace, legs: [QuestRouteLeg]?, topParent: (String) -> String) {
+        guard let legs else {
+            self = .unreachable
+            return
+        }
+        guard let first = legs.first else {
+            self = .direct
+            return
+        }
+        let spaces = [start] + legs.map(\.into)
+        let worlds = spaces.compactMap { space -> String? in
+            if case let .world(world) = space {
+                return world
+            }
+            return nil
+        }
+        if let one = worlds.first, let two = worlds.last, topParent(one) != topParent(two) {
+            self = .unreachable
+            return
+        }
+        var mapPosition: SIMD3<Float>?
+        if case .interior = spaces.last {
+            let exit = spaces.dropLast().lastIndex { space in
+                if case .world = space {
+                    return true
+                }
+                return false
+            }
+            mapPosition = exit.map { legs[$0].position }
+        }
+        self = .door(first.door, position: first.position, mapPosition: mapPosition)
+    }
 
     /// `fMinimalUsePathingCost`: added for a Minimal Use door, and for a door the
     /// player may not pass when the target does not ignore locks.
@@ -121,19 +186,17 @@ nonisolated public enum QuestRoute: Equatable, Sendable {
         to goal: QuestRoutePoint,
         doors: QuestRouteDoors,
         cost: (QuestRouteDoor) -> Float?
-    ) -> QuestRoute {
+    ) -> [QuestRouteLeg]? {
         if start.space == goal.space {
-            return .direct
+            return []
         }
         var search = Search(doors: doors, goal: goal)
-        search.expand(from: start, cost: 0, first: nil, doorCost: cost)
+        search.expand(from: start, cost: 0, via: nil, doorCost: cost)
         while let node = search.next() {
             guard let landing = doors.byKey[node.door.destination] else { continue }
-            search.expand(
-                from: landing.place, cost: node.cost, first: node.first, doorCost: cost
-            )
+            search.expand(from: landing.place, cost: node.cost, via: node, doorCost: cost)
         }
-        return search.best.map { .door($0.key, position: $0.place.position) } ?? .unreachable
+        return search.legs()
     }
 
     /// Nil for a door the route may not use.
@@ -156,15 +219,15 @@ nonisolated private struct Search {
     struct Node {
         let door: QuestRouteDoor
         let cost: Float
-        let first: QuestRouteDoor
+        let previous: ReferenceKey?
     }
 
     let doors: QuestRouteDoors
     let goal: QuestRoutePoint
     private var open: [ReferenceKey: Node] = [:]
-    private var closed: Set<ReferenceKey> = []
+    private var taken: [ReferenceKey: Node] = [:]
     private var bestCost = Float.infinity
-    private(set) var best: QuestRouteDoor?
+    private var best: Node?
 
     init(doors: QuestRouteDoors, goal: QuestRoutePoint) {
         self.doors = doors
@@ -177,29 +240,44 @@ nonisolated private struct Search {
             let node = open.values.min(by: { $0.cost < $1.cost }), node.cost < bestCost
         else { return nil }
         open[node.door.key] = nil
-        closed.insert(node.door.key)
+        taken[node.door.key] = node
         return node
     }
 
     mutating func expand(
         from point: QuestRoutePoint,
         cost: Float,
-        first: QuestRouteDoor?,
+        via: Node?,
         doorCost: (QuestRouteDoor) -> Float?
     ) {
         if point.space == goal.space {
             let total = cost + simd_distance(point.position, goal.position)
-            if total < bestCost, let first {
+            if total < bestCost, let via {
                 bestCost = total
-                best = first
+                best = via
             }
         }
-        for door in doors.bySpace[point.space] ?? [] where !closed.contains(door.key) {
+        for door in doors.bySpace[point.space] ?? [] where taken[door.key] == nil {
             guard let extra = doorCost(door) else { continue }
             let total = cost + simd_distance(point.position, door.place.position) + extra
             if total < open[door.key]?.cost ?? .infinity {
-                open[door.key] = Node(door: door, cost: total, first: first ?? door)
+                open[door.key] = Node(door: door, cost: total, previous: via?.door.key)
             }
         }
+    }
+
+    /// The doors of the best route, first door first.
+    func legs() -> [QuestRouteLeg]? {
+        guard var node = best else { return nil }
+        var legs: [QuestRouteLeg] = []
+        while true {
+            guard let landing = doors.byKey[node.door.destination] else { return nil }
+            legs.append(QuestRouteLeg(
+                door: node.door.key, position: node.door.place.position, into: landing.place.space
+            ))
+            guard let previous = node.previous, let earlier = taken[previous] else { break }
+            node = earlier
+        }
+        return legs.reversed()
     }
 }

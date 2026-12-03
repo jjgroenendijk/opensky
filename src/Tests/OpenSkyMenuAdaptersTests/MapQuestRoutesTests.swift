@@ -1,5 +1,6 @@
 import Foundation
 import OpenSkyConditions
+import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -125,6 +126,92 @@ struct MapQuestRoutesTests {
         records.lockpickItem = FormID(0xA)
         _ = MapQuestsAdapter(game: host).routed(target, from: .zero)
         #expect(host.fakeRuntimeState.conditionContextCalls.count == 1)
+    }
+
+    /// The house's navmesh lists the house door; its route map place is off the plugin's,
+    /// so a marker there shows the navmesh search found the route.
+    private static let navmeshDoor: SIMD3<Float> = [111, 0, 0]
+
+    private func useNavmeshes(houseDoorFields: Data = Data(), lock: Data? = nil) throws {
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin(
+            lock: lock, houseDoorFields: houseDoorFields
+        ))
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        var house = NavmeshRouteNode(
+            navmesh: FormID(0x800),
+            location: .interior(cell: FormID(0x1000))
+        )
+        house.doors = [FormID(0x210)]
+        var cave = NavmeshRouteNode(
+            navmesh: FormID(0x801),
+            location: .interior(cell: FormID(0x2000))
+        )
+        cave.doors = [FormID(0x211)]
+        host.fakeStreamer.navmeshRoutes = NavmeshRouteMap(nodes: [house, cave], doors: [
+            FormID(0x210): NavmeshRouteDoor(position: Self.navmeshDoor, destination: FormID(0x211)),
+            FormID(0x211): NavmeshRouteDoor(position: .zero, destination: FormID(0x210))
+        ])
+        host.fakeRuntimeState.conditionContextResult = ConditionContext()
+    }
+
+    private static var keyLock: Data {
+        var lock = Data([255, 0, 0, 0])
+        lock.appendUInt32(0x77)
+        lock.append(Data(count: 12))
+        return lock
+    }
+
+    private static func owner(_ id: UInt32, rank: UInt32? = nil) -> Data {
+        var xown = Data()
+        xown.appendUInt32(id)
+        var fields = ESMFixture.field("XOWN", xown)
+        if let rank {
+            var xrnk = Data()
+            xrnk.appendUInt32(rank)
+            fields += ESMFixture.field("XRNK", xrnk)
+        }
+        return fields
+    }
+
+    @Test
+    func theNavmeshSearchRunsFirst() throws {
+        try useNavmeshes()
+        let routed = try #require(MapQuestsAdapter(game: host).routed(target, from: .zero))
+        #expect(routed.position == Self.navmeshDoor)
+        #expect(routed.mapPosition == target.position)
+    }
+
+    /// The navmesh search refuses a door the player may not pass; the door search
+    /// still leads through it when no other route exists.
+    @Test
+    func aDoorThePlayerMayNotPassFallsBackToTheDoorSearch() throws {
+        try useNavmeshes(lock: Self.keyLock)
+        let routed = try #require(MapQuestsAdapter(game: host).routed(target, from: .zero))
+        #expect(routed.position == [100, 0, 0])
+    }
+
+    @Test
+    func aLockedDoorOfThePlayersOwnHouseIsPassable() throws {
+        try useNavmeshes(houseDoorFields: Self.owner(0x7), lock: Self.keyLock)
+        let routed = MapQuestsAdapter(game: host).routed(target, from: .zero)
+        #expect(routed?.position == Self.navmeshDoor)
+    }
+
+    @Test
+    func aFactionDoorIsPassableAtTheNeededRank() throws {
+        try useNavmeshes(houseDoorFields: Self.owner(0x900, rank: 2), lock: Self.keyLock)
+        let faction = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x900)
+        host.fakeFactions.membershipsResult = ActorFactionState(memberships: [
+            ActorFactionMembership(faction: faction, rank: 1)
+        ])
+        #expect(MapQuestsAdapter(game: host).routed(target, from: .zero)?.position == [100, 0, 0])
+        host.fakeFactions.membershipsResult = ActorFactionState(memberships: [
+            ActorFactionMembership(faction: faction, rank: 2)
+        ])
+        #expect(MapQuestsAdapter(game: host).routed(target, from: .zero)?.position == Self
+            .navmeshDoor)
     }
 
     /// A tracked quest whose shown objective names the cave static: the map gets the

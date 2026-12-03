@@ -42,6 +42,7 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     func leaveInterior(camera: SceneCamera)
     func registerCellAttached(_ phase: CellAttachStep, _ step: @escaping (CellAttachment) -> Void)
     var placedRecords: PlacedRecordLookup? { get }
+    var navmeshRoutes: NavmeshRouteMap? { get }
     var playerRegions: [FormID] { get }
     func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?)
     var residentCellLocations: Set<CellSceneLocation> { get }
