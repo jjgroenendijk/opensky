@@ -252,7 +252,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Eye adaptation quarters | the four quarter values blend linearly between the quarter centres; checked with capture pairs only | [image space](../rendering/image-space.md#hdr-tone-mapping) |
 | Volumetric light steps | 8, 16, 32 steps by quality | [post effects](../rendering/post-effects.md#volumetric-light) |
 | `VOLI` field scales | cell 64 × size; drift 4 × wind along X; fall 64 × falling; noise fade over 150 units above the camera; near plane 15; fallback values for interiors | [post effects](../rendering/post-effects.md#volumetric-light) |
-| Depth of field blur | Clear at distance, full at range; `2 + 2 × radius` pixels at 1080 lines, radius 3 without a code; modifier moves toward its value | [post effects](../rendering/post-effects.md#depth-of-field) |
+| Depth of field blur | OpenSky's tap rings: full at the range as a camera distance; `2 + 2 × radius` pixels at 1080 lines, radius 3 without a code; sharp taps skipped; modifier moves toward its value | [post effects](../rendering/post-effects.md#where-opensky-differs) |
 | `IMGS` `DNAM` blur code | High half of float `2 + 4n`; radius `n / 2`, odd `n` is No Sky | [image spaces](../formats/image-spaces.md#depth-of-field) |
 | Lens flare pattern | 5 ghosts, strength 0.6 times sun alpha and weather Sun Glare, 9 visibility taps | [post effects](../rendering/post-effects.md#lens-flare) |
 | Water UV density | 2 quads per repeat | [scene drawing](../rendering/scene-drawing.md) |
