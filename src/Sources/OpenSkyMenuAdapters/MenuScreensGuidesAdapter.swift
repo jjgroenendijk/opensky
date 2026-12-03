@@ -57,10 +57,11 @@ extension MenuScreensGuidesAdapter {
             let session = game.gameSession,
             let renderer = game.renderer
         else { return nil }
-        let view = MenuScene(
+        var view = MenuScene(
             eye: pose.eye, target: pose.lookAt, up: SIMD3(0, 0, 1),
             fovYRadians: session.sessionFOVYRadians
         )
+        view.orthographicWidth = pose.orthographicWidth
         guard
             let screen = view.screenPoint(point, aspectRatio: renderer.drawableAspectRatio),
             (0 ... 1).contains(screen.x), (0 ... 1).contains(screen.y)

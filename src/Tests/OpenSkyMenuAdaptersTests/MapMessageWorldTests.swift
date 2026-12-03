@@ -48,8 +48,9 @@ struct MapMessageWorldTests {
 
     @Test func theMapViewIsKeptUntilCleared() {
         let map = MapWorldAdapter(game: host)
-        map.setMapView(eye: .one, lookAt: .zero)
-        #expect(map.mapViewPose != nil)
+        map.setMapView(eye: .one, lookAt: .zero, orthographicWidth: 4000)
+        #expect(map.mapViewPose?.orthographicWidth == 4000)
+        #expect(map.localMapBounds == nil)
         map.clearMapView()
         #expect(map.mapViewPose == nil)
         map.playerSetMarker = nil

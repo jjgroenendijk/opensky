@@ -347,6 +347,7 @@ extension GameSession {
             input.actorCameraScene = owner.dialogueCameraSteps.actorCameraScene(eye: view.position)
             input.fovYRadians = owner.viewFOVYRadians
             input.horizontalFOVRadians = rigs.cinematicCameraState.pose?.horizontalFieldOfView
+            input.orthographicWidth = rigs.cinematicCameraState.pose?.orthographicWidth
             input.timeOfDay = owner.timeOfDay
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather

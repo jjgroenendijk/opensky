@@ -5,6 +5,7 @@ public import OpenSkyMenusInterface
 public protocol MapMenuPort: AnyObject {
     func addToMap(_ key: ReferenceKey, allowFastTravel: Bool)
     var camera: WorldMapCamera? { get }
+    var localCamera: LocalMapCamera? { get }
     func canTravel(to key: ReferenceKey) -> Bool
     func close()
     var fastTravelEnabled: Bool { get set }

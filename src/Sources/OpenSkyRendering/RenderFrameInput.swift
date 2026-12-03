@@ -19,6 +19,9 @@ public struct RenderFrameInput {
     /// Widens the horizontal view by this much at the drawable's aspect, as a menu's
     /// camera does.
     public var extraHorizontalFOVRadians: Float = 0
+    /// A straight-down view's width in units, drawn without perspective, fog, or
+    /// shadows, as the local map is. Nil keeps the perspective view.
+    public var orthographicWidth: Float?
     /// Fractional hour of day in [0, 24).
     public var timeOfDay = RenderFrameInput.defaultTimeOfDay
     /// Wind for precipitation, grass and particles. Calm when no weather is active.

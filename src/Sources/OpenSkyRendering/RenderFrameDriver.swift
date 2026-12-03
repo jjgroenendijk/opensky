@@ -47,8 +47,12 @@ extension Renderer {
             aspect: drawableAspectRatio
         )
         frameInput = input
-        if input.fovYRadians != adoptedFOVYRadians {
+        if
+            input.fovYRadians != adoptedFOVYRadians
+            || input.orthographicWidth != adoptedOrthographicWidth
+        {
             adoptedFOVYRadians = input.fovYRadians
+            adoptedOrthographicWidth = input.orthographicWidth
             rebuildProjection()
         }
         if input.instancePoses.revision != adoptedPoseRevision {

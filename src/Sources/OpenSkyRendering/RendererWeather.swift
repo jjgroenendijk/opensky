@@ -32,7 +32,9 @@ extension Renderer {
 
     /// The frame's fog, and the background colour that follows from it.
     func resolveFrameFog(weatherLight: ResolvedWeather?) -> FrameFog {
-        let fog = Self.resolvedFog(weatherLight: weatherLight, interior: interiorFog)
+        let fog = frameInput.orthographicWidth == nil
+            ? Self.resolvedFog(weatherLight: weatherLight, interior: interiorFog)
+            : Self.resolvedFog(weatherLight: nil, interior: nil)
         sceneBackground = Self.background(
             fog: fog, drawsSky: scene.sky != nil, covered: effects.loadingCover != nil
         )

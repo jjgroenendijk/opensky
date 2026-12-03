@@ -1,0 +1,58 @@
+// The local map's view over the loaded bounds: its width, zoom, pan, and the interior margin.
+
+import OpenSkyMenusInterface
+import Testing
+
+struct LocalMapCameraTests {
+    /// Outside: 3 cells across (12288 units); half zoom shows 4000 + 0.5 * 8288 = 8144 units.
+    @Test
+    func theOpeningViewIsHalfWayToTheMinimumWidth() {
+        let camera = LocalMapCamera(
+            bounds: (min: SIMD3(0, 0, -500), max: SIMD3(12288, 12288, 3000)),
+            interior: false, player: SIMD3(6000, 6000, 0)
+        )
+        #expect(camera.zoom == 0.5)
+        #expect(camera.width == 8144)
+        #expect(camera.height == 8144 * 0.5625)
+        #expect(camera.centre == SIMD2(6000, 6000))
+        #expect(camera.eye == SIMD3(6000, 6000, 4000))
+    }
+
+    /// Indoors the bounds grow by 2000 on each side, so a 200-unit room is 4200 wide; half
+    /// zoom shows 4100 units.
+    @Test
+    func interiorsAddTheMarginAndKeepTheMinimumWidth() {
+        var camera = LocalMapCamera(
+            bounds: (min: SIMD3(-100, -100, 0), max: SIMD3(100, 100, 300)),
+            interior: true, player: SIMD3(50, 50, 0)
+        )
+        #expect(camera.minimum == SIMD2(-2100, -2100))
+        #expect(camera.maximum == SIMD2(2100, 2100))
+        #expect(camera.width == 4100)
+        camera.zoom(by: -1)
+        #expect(camera.zoom == 0)
+        #expect(camera.width == 4200)
+        camera.zoom(by: 5)
+        #expect(camera.zoom == 1)
+    }
+
+    /// The centre keeps the view inside the bounds; a view wider than the bounds stays on
+    /// their centre.
+    @Test
+    func panningStopsAtTheBoundsEdge() {
+        var camera = LocalMapCamera(
+            bounds: (min: SIMD3(0, 0, 0), max: SIMD3(12288, 12288, 0)),
+            interior: false, player: SIMD3(0, 0, 0)
+        )
+        #expect(camera.centre.x == 4072)
+        camera.pan(by: SIMD2(100_000, 0))
+        #expect(camera.centre.x == 12288 - 4072)
+        camera.zoom(by: -1)
+        #expect(camera.centre.x == 6144)
+        let wide = LocalMapCamera(
+            bounds: (min: SIMD3(0, 0, 0), max: SIMD3(1000, 1000, 0)),
+            interior: false, player: SIMD3(900, 900, 0)
+        )
+        #expect(wide.centre == SIMD2(500, 500))
+    }
+}

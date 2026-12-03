@@ -24,6 +24,8 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var fastTravelContext = FastTravelContext()
     var questTargets: [QuestTargetMarker] = []
     var view: (eye: SIMD3<Float>, lookAt: SIMD3<Float>)?
+    var viewWidth: Float?
+    var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)?
     var notifications: [String] = []
     var notices: [WorldNotice] = []
     var stats: [String] = []
@@ -71,8 +73,9 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         }
     }
 
-    func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>) {
+    func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?) {
         view = (eye, lookAt)
+        viewWidth = orthographicWidth
     }
 
     func clearMapView() {

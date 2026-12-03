@@ -151,7 +151,13 @@ extension AgentScreensAdapter {
             "lastResult": .init(snapshot.lastResult), "playerMarker": .init(snapshot.playerMarker),
             "compassPlayerMarker": compass ?? .null,
             "focus": game.mapMenu.camera.map { .array([.init($0.focus.x), .init($0.focus.y)]) }
-                ?? .null
+                ?? .null,
+            "localView": game.mapMenu.localCamera.map { view in
+                [
+                    "centre": .array([.init(view.centre.x), .init(view.centre.y)]),
+                    "width": .init(view.width), "zoom": .init(view.zoom)
+                ]
+            } ?? .null
         ]
     }
 
