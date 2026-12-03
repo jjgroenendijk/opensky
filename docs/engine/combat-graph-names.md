@@ -43,7 +43,8 @@ split below says which way OpenSky uses each name. It is not a property of the d
 | `blockHitStart` | A block absorbed a hit |
 
 Variables written: `IsAttacking`, `IsBlocking`, `IsStaggering`, `staggerMagnitude`,
-`weaponSpeedMult`, `iRightHandType`, `iLeftHandType`.
+`weaponSpeedMult`, `iRightHandType`, `iLeftHandType`, and on an NPC the drawn hands
+([drawn hands](actor-state-graph.md#drawn-hands)).
 
 `weaponDraw` is odd. The graph declares it, but no transition in any file under
 `meshes\actors\character\behaviors\` names it. In the game the draw request plays the idle of

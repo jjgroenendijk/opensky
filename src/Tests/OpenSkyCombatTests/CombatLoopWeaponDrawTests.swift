@@ -41,6 +41,9 @@ struct CombatLoopWeaponDrawTests {
                 == world.combatWeapon(of: Fixture.opponent).handType.graphValue
         )
         #expect(hands?[CombatGraphNames.leftHandType] == CombatHandType.shield.graphValue)
+        // The sheathe empties the drawn hands, which the jump and sprint selectors read.
+        #expect(hands?[CombatGraphNames.rightHandEquipped] == .int(0))
+        #expect(hands?[CombatGraphNames.leftHandEquipped] == .int(0))
     }
 
     @Test func aDeadActorsGraphHearsNoSheathe() {

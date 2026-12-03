@@ -149,9 +149,18 @@ nonisolated public enum CombatGraphNames: Sendable {
     /// and `1hm_behavior.hkx`. `CombatHandType` is the encoding.
     public static let rightHandType = "iRightHandType"
     public static let leftHandType = "iLeftHandType"
+    /// The hand's type while the weapon is out, else 0 (`int32`). The jump, sprint, and
+    /// stagger selectors read it.
+    public static let rightHandEquipped = "iRightHandEquipped"
+    public static let leftHandEquipped = "iLeftHandEquipped"
+    /// 1 while a drawn hand holds magic, else 0 (`int32`).
+    public static let magicEquipped = "iMagicEquipped"
 
-    /// Every variable the combat loop writes: the struck player's recoil.
-    public static let loopVariables = [recoilMagnitude, staggerMagnitude]
+    /// Every variable the combat loop writes: the struck player's recoil, and an NPC's
+    /// drawn hands.
+    public static let loopVariables = [
+        recoilMagnitude, staggerMagnitude, rightHandEquipped, leftHandEquipped, magicEquipped
+    ]
 
     /// Every variable the melee runtime writes, in write order.
     public static let variables = [
