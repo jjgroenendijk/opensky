@@ -209,7 +209,8 @@ frame. In the reference game "Presents" was gone about 5 s after it started. Ope
 movie at its own 30 frames a second from the wall clock, not once per drawn frame, so a title
 lasts as long on a slow machine. The quest script's waits count the capped real-time clock, so
 the gaps between the titles grow only through the 166 ms cap and the lost fractions of a
-millisecond.
+millisecond. The titles end at a fixed place on the cart's road
+([cart ride](opening-cart-ride.md#titles-and-the-road)).
 
 The `MQ101` aliases that name unique actors fill from the location records ([quest
 state](quest-state.md), "What does not fill yet").
