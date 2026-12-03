@@ -97,9 +97,14 @@ its minimum is at least 256; an explosion radius raises it; it stays between 0 a
   256 units further out to avoid it.
 - An equipped item gets +0.1.
 
-Example: a bandit with an iron sword (damage 7, speed 1) and a hunting bow (damage 7, speed
-0.9375), melee multiplier 1 and ranged 1. The sword scores 7 and the bow about 1.3, doubled to
-2.6 beyond 1,024 units. The bandit holds the sword in close and far.
+Example: a bandit holds an iron sword (damage 7, speed 1) and carries a hunting bow (damage 7,
+speed 0.9375) with arrows. Its style weighs melee 1 and ranged 1, and the two radii add up to 40.
+The sword's maximum is 141 + 256 = 397, with 141 the sword's reach.
+
+- At 150 units, the sword scores 7 + 0.1 = 7.1. The bow scores about 1.3, and it is too close, so
+  it keeps a tenth: 0.13. The bandit keeps the sword.
+- At 2,000 units, both scores double. The held sword is out of reach even with its 384 units more:
+  14 × 0.1 × 437 / 2,000 + 0.1 ≈ 0.41. The bow scores 2.6. The bandit draws the bow.
 
 ## Slots
 
