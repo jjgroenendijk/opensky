@@ -108,6 +108,16 @@ extension CombatGearAdapter {
         return attempt { try runtime.inventory.add(item, count: count, to: holder) } != nil
     }
 
+    public func equipWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
+        guard
+            let equipment = game.inventory.equipment,
+            let holder = game.streamer.residents.inventoryHolder(of: key),
+            attempt({ try equipment.equip(item, on: holder) }) != nil
+        else { return false }
+        game.magic.weaponEnchantments.equipmentChanged(on: holder)
+        return true
+    }
+
     @discardableResult
     public func removeOneFromPlayer(_ item: FormID) -> Bool {
         guard let runtime = game.inventory.runtime else { return false }

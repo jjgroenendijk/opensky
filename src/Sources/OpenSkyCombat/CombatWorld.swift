@@ -80,6 +80,8 @@ public protocol CombatGearReads {
     /// Adds `count` of `item` to `key`'s inventory. False where it holds none.
     @discardableResult
     func addItem(_ item: FormID, count: Int32, to key: ReferenceKey) -> Bool
+    /// Equips the weapon `item` that `key` carries. False when it could not.
+    func equipWeapon(_ item: FormID, on key: ReferenceKey) -> Bool
 }
 
 /// What `CombatCoordinator` reads from the running world. The hit, skill,
@@ -366,6 +368,10 @@ extension CombatGearReads {
 
     public func carriedItems(of _: ReferenceKey) -> [FormID] {
         []
+    }
+
+    public func equipWeapon(_: FormID, on _: ReferenceKey) -> Bool {
+        false
     }
 
     /// A session with no equipment wears nothing, so no armour stops a blow.

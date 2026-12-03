@@ -199,6 +199,14 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         ActorReads(owner: self).combatLeftWeapon(of: key)
     }
 
+    func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon] {
+        ActorReads(owner: self).carriedWeapons(of: key)
+    }
+
+    func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
+        shared.world.gearReads.equipWeapon(item, on: key)
+    }
+
     func combatAttackTravel(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Float {
@@ -478,6 +486,38 @@ extension CombatLoopWorldPart {
 
         func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {
             handWeapon(of: key, \.left).flatMap { $0.handType.isOneHandedMelee ? $0 : nil }
+        }
+
+        /// Melee weapons and bows with arrows; no staff, and nothing kept for the player.
+        func carriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon] {
+            guard let items = owner.shared.items else { return [] }
+            let reads = owner.shared.world.gearReads
+            let carried = reads.carriedItems(of: key)
+            let equipped = Set(reads.equippedItems(of: key).map(\.item))
+            var seen = Set<FormID>()
+            return carried.compactMap { item in
+                guard
+                    seen.insert(item).inserted, let weapon = items.weapon(item),
+                    !weapon.moreFlags.contains(.playerOnly)
+                else { return nil }
+                let profile = MeleeWeaponProfile(weapon: weapon)
+                switch profile.handType {
+                case .staff, .spell, .shield, .torch:
+                    return nil
+                case .bow, .crossbow:
+                    let arrow = CombatCore.arrow(
+                        carried: carried, bolts: profile.handType == .crossbow,
+                        resolve: items.archeryAmmunition
+                    )
+                    guard arrow != nil else { return nil }
+                default:
+                    break
+                }
+                return CombatCarriedWeapon(
+                    item: item, profile: profile, flags: weapon.moreFlags,
+                    isEquipped: equipped.contains(item)
+                )
+            }
         }
 
         func handWeapon(

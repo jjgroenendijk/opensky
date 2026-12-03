@@ -128,6 +128,8 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var aggroWatches: [ReferenceKey: AggroWatch] = [:]
     /// The draw state of each NPC whose weapon is not away.
     public internal(set) var weaponDraws: [ReferenceKey: NPCWeaponDraw] = [:]
+    /// Each NPC fighter's weapon choice clock and the weapon it waits to swap in.
+    public internal(set) var weaponChoices: [ReferenceKey: CombatWeaponClock] = [:]
     /// NPC pairs whose observer attacks its target on sight, from the last foe scan.
     public internal(set) var foePairs: Set<CombatFoePair> = []
     /// NPC pairs an aggro radius turned into a fight: the observer attacks its target.
@@ -374,6 +376,7 @@ public final class CombatLoopRuntime: CombatControlling {
         firingHolds.removeValue(forKey: key)
         recoilers.remove(key)
         following.removeValue(forKey: key)
+        weaponChoices.removeValue(forKey: key)
         forgetMark(of: key)
     }
 
@@ -389,6 +392,7 @@ public final class CombatLoopRuntime: CombatControlling {
         guard let world else { return }
         stepSeconds += Double(Self.fixedStepSeconds)
         let hostility = driveBehaviors(world: world)
+        stepWeaponChoices(world: world)
         stepWeaponDraws(world: world)
         state = CombatLoopState.derive(
             actors: world.combatActors(),

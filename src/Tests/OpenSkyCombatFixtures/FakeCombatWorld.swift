@@ -62,6 +62,9 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public var children: Set<ReferenceKey> = []
     public var weapons: [ReferenceKey: MeleeWeaponProfile] = [:]
     public var leftWeapons: [ReferenceKey: MeleeWeaponProfile] = [:]
+    /// What each NPC carries for its weapon choice; an equip marks the item held.
+    public var carriedWeapons: [ReferenceKey: [CombatCarriedWeapon]] = [:]
+    public var weaponEquips: [(key: ReferenceKey, item: FormID)] = []
     public var styles: [ReferenceKey: CombatStyleTuning] = [:]
     /// What each actor could cast, and what it can pay for.
     public var casting: [ReferenceKey: CombatCastingProfile] = [:]
@@ -179,79 +182,6 @@ public final class FakeCombatWorld: CombatLoopWorld {
         )
     }
 
-    public var combatPlayer: MeleeAttacker {
-        player
-    }
-
-    public func combatActors() -> [CombatActorObservation] {
-        actors
-    }
-
-    public func combatTemperament(
-        of key: ReferenceKey, toward _: ReferenceKey
-    ) -> CombatTemperament? {
-        temperaments[key]
-    }
-
-    public func combatReaction(toPlayerOf key: ReferenceKey) -> ActorReaction? {
-        reactions[key]
-    }
-
-    public func combatDangerThreats() -> [DangerThreat] {
-        dangerThreats
-    }
-
-    public func combatHostility(of key: ReferenceKey) -> ActorHostility {
-        hostilityReads += 1
-        return hostility[key] ?? .neutral
-    }
-
-    @discardableResult
-    public func setCombatHostility(_ value: ActorHostility, on key: ReferenceKey) -> Bool {
-        guard hostility[key] != value else { return false }
-        hostility[key] = value
-        hostilityWrites += 1
-        return true
-    }
-
-    @discardableResult
-    public func applyCombatDamage(_ amount: Float, to key: ReferenceKey) -> Bool {
-        guard amount > 0 else { return false }
-        damage[key, default: 0] += amount
-        return true
-    }
-
-    public func combatWearsShield(_ key: ReferenceKey) -> Bool {
-        !shieldless.contains(key)
-    }
-
-    public func combatShieldRating(of key: ReferenceKey) -> Float? {
-        shieldRatings[key]
-    }
-
-    public func combatPlayerMelee() -> CombatPlayerMelee? {
-        playerMelee
-    }
-
-    public func combatAwareness(
-        of observer: ReferenceKey, toward target: ReferenceKey
-    ) -> CombatAwareness {
-        pairAwareness[CombatFoePair(observer: observer, target: target)]
-            ?? awareness[observer] ?? .unaware
-    }
-
-    public func combatHealthFraction(of key: ReferenceKey) -> Float {
-        healthFractions[key] ?? 1
-    }
-
-    public func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
-        weapons[key] ?? .unarmed
-    }
-
-    public func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {
-        leftWeapons[key]
-    }
-
     public func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
         casting[key] ?? .none
     }
@@ -344,6 +274,98 @@ public final class FakeCombatWorld: CombatLoopWorld {
 
     public func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool {
         ignoringCombat.contains(key)
+    }
+}
+
+extension FakeCombatWorld {
+    public var combatPlayer: MeleeAttacker {
+        player
+    }
+
+    public func combatActors() -> [CombatActorObservation] {
+        actors
+    }
+
+    public func combatTemperament(
+        of key: ReferenceKey, toward _: ReferenceKey
+    ) -> CombatTemperament? {
+        temperaments[key]
+    }
+
+    public func combatReaction(toPlayerOf key: ReferenceKey) -> ActorReaction? {
+        reactions[key]
+    }
+
+    public func combatDangerThreats() -> [DangerThreat] {
+        dangerThreats
+    }
+
+    public func combatHostility(of key: ReferenceKey) -> ActorHostility {
+        hostilityReads += 1
+        return hostility[key] ?? .neutral
+    }
+
+    @discardableResult
+    public func setCombatHostility(_ value: ActorHostility, on key: ReferenceKey) -> Bool {
+        guard hostility[key] != value else { return false }
+        hostility[key] = value
+        hostilityWrites += 1
+        return true
+    }
+
+    @discardableResult
+    public func applyCombatDamage(_ amount: Float, to key: ReferenceKey) -> Bool {
+        guard amount > 0 else { return false }
+        damage[key, default: 0] += amount
+        return true
+    }
+
+    public func combatWearsShield(_ key: ReferenceKey) -> Bool {
+        !shieldless.contains(key)
+    }
+
+    public func combatShieldRating(of key: ReferenceKey) -> Float? {
+        shieldRatings[key]
+    }
+
+    public func combatPlayerMelee() -> CombatPlayerMelee? {
+        playerMelee
+    }
+
+    public func combatAwareness(
+        of observer: ReferenceKey, toward target: ReferenceKey
+    ) -> CombatAwareness {
+        pairAwareness[CombatFoePair(observer: observer, target: target)]
+            ?? awareness[observer] ?? .unaware
+    }
+
+    public func combatHealthFraction(of key: ReferenceKey) -> Float {
+        healthFractions[key] ?? 1
+    }
+
+    public func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
+        weapons[key] ?? .unarmed
+    }
+
+    public func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {
+        leftWeapons[key]
+    }
+
+    public func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon] {
+        carriedWeapons[key] ?? []
+    }
+
+    public func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
+        guard let carried = carriedWeapons[key], carried.contains(where: { $0.item == item })
+        else { return false }
+        carriedWeapons[key] = carried.map {
+            CombatCarriedWeapon(
+                item: $0.item, profile: $0.profile, flags: $0.flags, isEquipped: $0.item == item
+            )
+        }
+        weapons[key] = carried.first { $0.item == item }?.profile
+        weaponEquips.append((key, item))
+        return true
     }
 }
 
