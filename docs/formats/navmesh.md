@@ -88,12 +88,12 @@ Triangle flags (names from xEdit `wbNavmeshTriangleFlags`):
 | `0x1`, `0x2`, `0x4` | Edge 0-1, 1-2, 2-0 link | The neighbour value is an index into this navmesh's edge links, not into its triangles |
 | `0x8` | Deleted | No reader is known. Vanilla never sets it |
 | `0x10` | No large creatures | Closed to an actor with a path radius above `fPathingLargeActorRadius` (80). Vanilla never sets it |
-| `0x20` | Overlapping | An edge link is never paired with such a triangle. Vanilla never sets it |
+| `0x20` | Overlapping | An edge link is never paired with such a triangle, and a door never flags it as an obstacle. Vanilla never sets it |
 | `0x40` | Preferred | A step into it costs 0.01 times ([search](../engine/navigation.md#search)) |
 | `0x200` | Water | A swim cost, or closed, by what the actor can do |
 | `0x400` | Door | No reader is known |
 | `0x800` | Found | No reader is known. Nearly every vanilla triangle has it |
-| `0x1000` | Obstacle | Never in a file. The game sets it while an obstacle, such as a closed door, stands on the triangle |
+| `0x1000` | Obstacle | Never in a file. The game sets it on the triangles under an opening door ([door obstacles](#door-obstacles)) |
 
 A neighbour value of -1 means no neighbour, with or without the link bit. With the bit, the
 value must be below the edge link count, and a link whose navmesh FormID is 0 gives no
@@ -126,6 +126,20 @@ Navmesh grid: uint32 divisor, float32 grid size X and Y, 3 x float32 minimum, 3 
 maximum, then `divisor * divisor` lists, each a uint32 count and that many int16 triangle
 indices. A divisor outside 0 to 12 means no lists follow, as in xEdit's
 `wbNavmeshGridCounter`.
+
+### Door obstacles
+
+When a door starts to open, the game marks the triangles under it with the obstacle flag
+`0x1000`, so the path search runs the door check there
+([search](../engine/navigation.md#search)). When the door closes, the flag is cleared. This is
+only done for a door that is not a load door and not a sliding door, whose 3D is loaded, and
+only while the setting `bCutDoors` is on. The area is the door's collision box. Its thinnest
+side is shrunk by 0.49 of its length on each side, so the area becomes a thin slab through the
+middle of the door. A triangle counts when it overlaps that slab and lies between 16 units
+below and 128 units above the box. A triangle with flag `0x20` is skipped. A door base with
+Minimal Use (`DOOR` `FNAM` `0x08`) costs `fMinimalUsePathingCost` (409,600) to cross, for every
+NPC request; the player has no such cost. Doors are opened by a detection box that is built
+again every 0.5 s, and each actor within 250 units is told when a door changes state.
 
 ## The parent cell rule
 

@@ -134,10 +134,11 @@ layer, and the titles do not come back. The movie's contract was read with
 
 ### Title timing
 
-The quest stage fades the game out, opens the titles, and waits 4 s. The quest script's timer
-then starts `Sequence1`, waits 5 s, starts `Sequence2`, waits 12 s, starts `Sequence3`, waits 5 s,
-starts `Sequence4`, waits 10 s, and closes the titles. The movie runs at 30 frames a second, and
-each clip's own length ends its title; the timer only starts the next one.
+The start-up fragment waits 0.1 s, then calls `FadeOutGame(false, true, 14.0, 15.0)`. This fades in
+from black: 14 s of black, then 15 s to full view. It then opens the titles and waits 4 s. The quest
+script's timer then starts `Sequence1`, waits 5 s, starts `Sequence2`, waits 12 s, starts
+`Sequence3`, waits 5 s, starts `Sequence4`, waits 10 s, and closes the titles. The movie runs at 30
+frames a second, and each clip's own length ends its title; the timer only starts the next one.
 
 The gaps between the titles are `RegisterForSingleUpdate` calls of `MQ101QuestScript`, not
 `Utility.Wait` calls.
@@ -220,12 +221,13 @@ The cart horses stand until stage 15. Each horse alias (`CartHorse1`, `CartHorse
 packages in this order: `MQ101StayAtCurrentLocationExterior` (stage 60 or more), Patrol5 to
 Patrol1, then `DefaultStayAtCurrentLocationSkipFallout` with no conditions. Before stage 15 no
 patrol passes, so the last package holds the horse in place. The start-up stage enables the
-horse, moves everyone, fades out, opens the titles, and sets stages 2 and 10. Stage 12 is set when
-all the starting cells have loaded.
+horse, moves everyone, fades in, and opens the titles; it sets no stage. Stage 10, with
+`GameHour` 7, is set by another fragment. Stage 12 is set when all the starting cells have loaded,
+and stage 15 follows 2 s after it ([cart ride](opening-cart-ride.md#packages-by-stage)).
 
 | Package | Stages | Preferred speed |
 | --- | --- | --- |
-| `MQ101CartHorse1Patrol1` | 15 to 19 | 3, fast walk |
+| `MQ101CartHorse1Patrol1` | 15 to 19 | 3, fast walk, 173.84 units a second |
 | Patrol2 | 20 and more | 0, walk |
 | Patrol3 | 22 and more | 0, walk |
 | Patrol4 | 30 and more | 0, walk |
