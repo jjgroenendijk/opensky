@@ -176,8 +176,12 @@ exists.
   Solstheim shows nothing, and a city worldspace whose parent is Tamriel is fine. A route through
   interiors only passes. The map uses the same test.
 - A target is drawn only while quest markers are on, its quest is active, and its objective is
-  displayed. At most 16 quest targets are drawn, and 48 compass markers in total. Targets of
-  quest type 6 (miscellaneous) are skipped unless a separate switch is on.
+  displayed. At most 16 quest targets are drawn, and 48 compass markers in total.
+- A target of quest type 6 (miscellaneous) also needs the misc switch on: the journal's
+  "Miscellaneous" row ([quest tracking](../engine/quest-tracking.md#the-misc-switch)). The
+  check runs after the other target checks, just before the marker is added, so a skipped misc
+  target does not count toward the 16. The other rules of this section are the same for misc
+  targets.
 
 The map uses the same route:
 

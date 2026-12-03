@@ -48,7 +48,8 @@ The map selects the visible marker nearest its center, like the game's cursor.
 ## Quest targets
 
 The targets come from the displayed, unfinished objectives of every tracked quest
-([journal](journal.md#tracked-quests)). Each objective `QSTA` target names an alias;
+([quest tracking](quest-tracking.md)). A misc quest's targets also need the
+[misc switch](quest-tracking.md#the-misc-switch) on. Each objective `QSTA` target names an alias;
 the alias's reference gives the place. A reference held in a container follows the holder, up
 to 8 holders deep. An actor's place is where it stands now, and a moved object's place is
 where it was moved to, not where the plugin placed it.
