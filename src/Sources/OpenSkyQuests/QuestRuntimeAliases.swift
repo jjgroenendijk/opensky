@@ -127,9 +127,11 @@ extension QuestRuntime {
     public func forceAlias(
         _ aliasID: UInt32, to reference: ReferenceKey?, on id: FormID
     ) throws -> QuestAliasState {
-        try changeAlias(aliasID, on: id) { state in
+        let state = try changeAlias(aliasID, on: id) { state in
             reference.map { state.filling(aliasID, with: $0) } ?? state.clearing(aliasID)
         }
+        storeAliasText(aliasID, of: reference, on: id)
+        return state
     }
 
     @discardableResult
@@ -158,6 +160,8 @@ extension QuestRuntime {
             store.set(state, for: key)
         }
         reportAliasData(of: quest, old: old, new: state)
+        let run = store.component(QuestRuntimeState.self, for: key)?.run ?? 0
+        renameAliases(of: quest, old: old, new: state, run: run)
         return state
     }
 
@@ -173,6 +177,7 @@ extension QuestRuntime {
         let cleared = store.reset(.questAliases, for: key)
         if let old, let quest = quests.quest(key: key) {
             reportAliasData(of: quest, old: old, new: .empty)
+            renameAliases(of: quest, old: old, new: .empty, run: 0)
         }
         return cleared
     }

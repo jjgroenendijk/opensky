@@ -23,7 +23,8 @@ struct QuestFlagRuleTests {
     /// Stage 10 completes the quest with text and names the next quest. Stage 20
     /// does the same without text, and stage 30 has text but does not complete.
     private func runtime(
-        _ store: WorldStateStore = WorldStateStore(), nextFlags: UInt16 = 0, aliasFlags: UInt32 = 0
+        _ store: WorldStateStore = WorldStateStore(), nextFlags: UInt16 = 0, aliasFlags: UInt32 = 0,
+        startFlags: UInt32 = 0
     ) throws -> QuestRuntime {
         let nextQuest = QuestFixture.word("NAM0", 0x0200)
         var first = QuestFixture.editorID("First")
@@ -35,8 +36,12 @@ struct QuestFlagRuleTests {
         first += QuestFixture.logEntry(flags: 0x01) + nextQuest
         first += QuestFixture.stage(30)
         first += QuestFixture.logEntry(text: "more") + nextQuest
+        first += QuestFixture.stage(40, flags: 0x08)
+        first += QuestFixture.objective(1, text: "Go")
         first += QuestFixture.marker("ANAM")
-        first += QuestFixture.alias(id: 0, name: "Start", fill: QuestFixture.word("ALFR", 0x0500))
+        first += QuestFixture.alias(
+            id: 0, name: "Start", flags: startFlags, fill: QuestFixture.word("ALFR", 0x0500)
+        )
         first += QuestFixture.alias(
             id: 1, name: "Made", flags: aliasFlags, fill: QuestFixture.word("ALCO", 0x0700),
             extras: QuestFixture.word("ALCA", 0)
@@ -113,6 +118,26 @@ struct QuestFlagRuleTests {
         #expect(try !quests.updateInstanceGlobal(FormID(0x0301), on: quest))
     }
 
+    /// A stop deletes the copies, unless a reached stage has flag `0x08` or an objective
+    /// is still displayed. Then a tag shows the value from the start.
+    @Test(arguments: [(UInt16?.none, false, false), (40, false, true), (nil, true, true)])
+    func aStopKeepsTheCopiesOnlyWhenTheRunSaysSo(stage: UInt16?, objective: Bool, keeps: Bool)
+        throws
+    {
+        var quests = try runtime()
+        quests.globalValue = { _ in 100 }
+        try quests.startQuest(quest)
+        if let stage {
+            try quests.setStage(stage, on: quest)
+        }
+        if objective {
+            try quests.setObjectiveDisplayed(1, on: quest)
+        }
+        quests.globalValue = { _ in 250 }
+        try quests.stopQuest(quest)
+        #expect(quests.textGlobalValue(gold, on: quest) == (keeps ? 100 : 250))
+    }
+
     /// A quest that never started holds no copy, so its tag shows the current value.
     @Test func aQuestWithoutCopiesShowsTheCurrentValue() throws {
         var quests = try runtime()
@@ -120,6 +145,31 @@ struct QuestFlagRuleTests {
         #expect(quests.textGlobalValue(gold, on: quest) == 7)
         #expect(try !quests.updateInstanceGlobal(gold, on: quest))
         #expect(try quests.updateInstanceGlobal(gold, on: quest))
+    }
+
+    // MARK: - Stored text
+
+    /// A "stores text" alias stores its base object at the start and at each fill. The
+    /// stop deletes it with the rest of the instance data.
+    @Test func aStoresTextAliasKeepsItsBaseForTheRun() throws {
+        var quests = try runtime(startFlags: 0x100)
+        let other = ReferenceKey.plugin(name: "test.esm", objectID: 0x0501)
+        quests.aliasBaseObject = { $0 == marker ? FormID(0x42) : FormID(0x43) }
+        try quests.startQuest(quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == FormID(0x42))
+        try quests.forceAlias(0, to: other, on: quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == FormID(0x43))
+        try quests.forceAlias(1, to: other, on: quest)
+        #expect(quests.storedAliasObject(alias: 1, in: quest) == nil)
+        try quests.stopQuest(quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == nil)
+    }
+
+    @Test func anAliasWithoutTheFlagStoresNothing() throws {
+        var quests = try runtime()
+        quests.aliasBaseObject = { _ in FormID(0x42) }
+        try quests.startQuest(quest)
+        #expect(quests.storedAliasObject(alias: 0, in: quest) == nil)
     }
 
     // MARK: - Created disabled

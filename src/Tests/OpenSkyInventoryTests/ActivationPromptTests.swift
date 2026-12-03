@@ -90,4 +90,11 @@ struct ActivationPromptTests {
         )
         #expect(plain.name == "Thing")
     }
+
+    /// A quest alias's display name replaces the target's own name.
+    @Test func aDisplayNameReplacesTheName() {
+        let context = ActivationPromptContext(displayName: "Krev's Iron Sword")
+        let sword = ActivationPrompt.labelled(interaction(.take), context: context, texts: .vanilla)
+        #expect(sword.name == "Krev's Iron Sword")
+    }
 }

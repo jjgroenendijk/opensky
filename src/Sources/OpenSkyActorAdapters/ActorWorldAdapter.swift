@@ -43,6 +43,14 @@ public protocol ActorWorldHost: AnyObject, SendableMetatype {
     var mounts: any MountPort { get }
 }
 
+/// What the actor names read beside `ActorWorldHost`: the quest alias display names.
+public protocol ActorNamesHost: AnyObject, SendableMetatype {
+    var messageWorld: any MessageWorldPort { get }
+}
+
+/// Every host an `ActorWorldAdapter` reads, all one object.
+public typealias ActorWorldHosts = ActorNamesHost & ActorWorldHost
+
 /// Answers `ActorValueWorld` and the resident-actor reads from the streamer.
 public final class ActorWorldAdapter {
     public let game: any ActorWorldHost
@@ -53,7 +61,7 @@ public final class ActorWorldAdapter {
     /// change advances one of the revisions, so the next read builds it again.
     var actorList: (key: ActorListKey, actors: [CombatActorObservation])?
 
-    public init(game: any ActorWorldHost) {
+    public init(game: any ActorWorldHosts) {
         self.game = game
         names = ActorDisplayNames(game: game)
         breathStep = ActorBreathStep(game: game)
@@ -116,6 +124,10 @@ public final class ActorWorldAdapter {
     /// leveled template picked by its own roll, as the crosshair shows it.
     public func displayName(of key: ReferenceKey, base: FormID) -> String? {
         names.displayName(of: key, base: base)
+    }
+
+    public func questDisplayName(of key: ReferenceKey, baseName: String) -> String? {
+        names.questDisplayName(of: key, baseName: baseName)
     }
 }
 
@@ -203,19 +215,19 @@ extension ActorWorldAdapter: ActorWorldPort {}
 
 /// The display-name caches of `ActorWorldAdapter`, one per session.
 final class ActorDisplayNames {
-    let game: any ActorWorldHost
+    let game: any ActorWorldHosts
     /// NPC_ base raw FormID -> resolved FULL, or nil when none resolves.
     var baseNames: [LeveledActorRollKey: String?] = [:]
     /// Each reference's name, kept until a leveled roll is written or the strings load.
     var referenceNames: (key: ReferenceNamesKey, names: [ReferenceKey: String?])?
 
-    init(game: any ActorWorldHost) {
+    init(game: any ActorWorldHosts) {
         self.game = game
     }
 
     func displayName(of key: ReferenceKey, base: FormID) -> String? {
         let namesKey = ReferenceNamesKey(
-            rolls: game.worldState.revision(of: [.leveledRoll]),
+            rolls: game.worldState.revision(of: [.leveledRoll, .questDisplayName]),
             namesResolve: game.journal.strings != nil
         )
         if referenceNames?.key != namesKey {
@@ -224,9 +236,16 @@ final class ActorDisplayNames {
         if let cached = referenceNames?.names[key] {
             return cached
         }
-        let name = resolveDisplayName(of: key, base: base)
+        let baseName = resolveDisplayName(of: key, base: base)
+        let name = questDisplayName(of: key, baseName: baseName ?? "") ?? baseName
         referenceNames?.names[key] = .some(name)
         return name
+    }
+
+    /// Asks only for a reference that carries a name, so most reads stay cheap.
+    func questDisplayName(of key: ReferenceKey, baseName: String) -> String? {
+        guard game.worldState.component(QuestDisplayName.self, for: key) != nil else { return nil }
+        return game.messageWorld.questDisplayName(of: key, baseName: baseName)
     }
 
     func resolveDisplayName(of key: ReferenceKey, base: FormID) -> String? {

@@ -204,13 +204,13 @@ One entry per quest whose state differs from the plugins:
 | uint32 | objectiveCount | objectives that follow |
 | bytes | objectives | per objective: uint16 index, uint8 flags (bit 0 displayed, bit 1 completed, bit 2 failed) |
 | bytes | start request | only with flag bit 4: the queued start |
-| uint32 | globalCopyCount | the quest's own copies of its text globals ([journal](../engine/journal.md#text-replacement)) |
-| bytes | globalCopies | per copy: uint32 load-order FormID of the `GLOB`, float32 value; ascending FormID |
+| uint32 + bytes | globalCopies | a count, then per copy of a text global ([journal](../engine/journal.md#text-replacement)): uint32 load-order FormID of the `GLOB`, float32 value; ascending FormID |
+| uint32 + bytes | storedObjects | a count, then per base object of a "stores text" alias ([alias flags](../engine/quest-flags.md#alias-flags)): uint32 alias ID, uint32 load-order FormID; ascending alias ID |
+| uint32 | run | the number of the quest's current run; each start adds one |
 
-These flags are OpenSky's own. They describe the session, not the QUST `DNAM`. A quest has no
-cell, so there is no cell field. Repeated or unsorted stages are sorted. Unknown objective
-flag bits are ignored, so a newer build can add one. Minimum sizes: 20 bytes per entry, 2
-per stage, 3 per objective, 8 per global copy.
+These flags are OpenSky's own, not the QUST `DNAM`. A quest has no cell field. Stages are
+sorted, and unknown objective flag bits are ignored. Minimum sizes: 28 bytes per entry, 2 per
+stage, 3 per objective, 8 per global copy, 8 per stored object.
 
 ## QJLG: journal log entries
 

@@ -8,6 +8,8 @@ public protocol ActorWorldPort: AnyObject {
     func combatActor(key: ReferenceKey) -> CombatActorObservation?
     func combatActors() -> [CombatActorObservation]
     func displayName(of key: ReferenceKey, base: FormID) -> String?
+    /// The name a quest alias gave `key`, built over `baseName`, or nil without one.
+    func questDisplayName(of key: ReferenceKey, baseName: String) -> String?
     func isInCombat(_ key: ReferenceKey) -> Bool
     func nearestActorValueHolder() -> ActorValueHolder?
     func regeneratingHolders() -> [ActorValueHolder]

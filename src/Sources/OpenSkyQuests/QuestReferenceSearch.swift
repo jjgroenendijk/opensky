@@ -45,6 +45,31 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
         return found
     }
 
+    /// The locations that a location alias of another quest holds with "Reserves".
+    var reservedLocations: Set<ResolvedFormID> {
+        var found: Set<ResolvedFormID> = []
+        for (key, table) in otherTables where key != questKey {
+            guard let quest = quests.quest(key: key) else { continue }
+            for fill in table.locationFills
+                where quest.alias(id: fill.aliasID)?.flags.contains(.reservesReference) == true
+            {
+                found.insert(fill.location)
+            }
+        }
+        return found
+    }
+
+    /// The location tests of an alias (docs/engine/quest-flags.md#alias-flags): without
+    /// allow reserved, another quest's reserved location is refused; with `testsCleared`
+    /// and without allow cleared, a cleared one is too.
+    func admits(_ location: ResolvedFormID, for alias: Quest.Alias, testsCleared: Bool) -> Bool {
+        if !alias.flags.contains(.allowReserved), reservedLocations.contains(location) {
+            return false
+        }
+        return !testsCleared || alias.flags.contains(.allowCleared)
+            || !search.clears(location)
+    }
+
     func match(_ alias: Quest.Alias, quest: FormID, filled: QuestAliasState) -> QuestAliasMatch {
         var tables = otherTables
         tables[questKey] = filled

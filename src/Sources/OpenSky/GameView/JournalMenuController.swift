@@ -219,6 +219,9 @@ struct JournalAliasNamer {
                 // Only the page build calls this, on the main actor beside the
                 // streamer. The assert traps if a caller moves it off.
                 MainActor.assumeIsolated {
+                    if let game, let stored = Self.stored(aliasID, quest, game) {
+                        return game.menuWorld.name(of: stored)
+                    }
                     guard
                         let streamer = game?.streamer,
                         let key = aliases.reference(alias: aliasID, in: quest)
@@ -288,11 +291,21 @@ struct JournalAliasNamer {
         }
     }
 
+    /// The object a "stores text" alias stored, so the name does not need loaded cells.
+    private static func stored(
+        _ aliasID: UInt32, _ quest: FormID, _ game: any JournalMenuHost
+    ) -> FormID? {
+        game.scripts.bridge?.questRuntime?.storedAliasObject(alias: aliasID, in: quest)
+    }
+
     /// The actor base that fills one alias; the player's own base for the player.
     private static func base(
         _ aliasID: UInt32, _ quest: FormID, _ aliases: QuestAliasResolution,
         _ game: any JournalMenuHost
     ) -> FormID? {
+        if let stored = stored(aliasID, quest, game) {
+            return stored
+        }
         guard let key = aliases.reference(alias: aliasID, in: quest) else { return nil }
         return key == .player ? MenuRecordData.playerBase
             : game.streamer.referenceEntry(key: key)?.placedActor?.base

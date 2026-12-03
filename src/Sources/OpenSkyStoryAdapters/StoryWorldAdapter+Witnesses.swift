@@ -61,6 +61,7 @@ extension StoryWorldAdapter {
             var search = self?.questReferenceSearch()
             search?.persistent = persistent
             search?.isDestroyed = { Self.isDestroyed($0, in: store) }
+            search?.isLocationCleared = { Self.isCleared($0, in: store) }
             if self != nil, let persistent {
                 let dead = Self.savedDead(in: store)
                 search?.savedDead = dead
@@ -74,10 +75,27 @@ extension StoryWorldAdapter {
         runtime.aliasDataChanged = { [weak self] changes in
             self?.giveAliasData(changes)
         }
+        runtime.aliasBaseObject = { [weak self] key in
+            self?.aliasBaseObject(of: key)
+        }
         runtime.globalValue = { [weak self] global in
             self?.game.runtimeState.globalResolution().floatValue(for: global)
         }
         return runtime
+    }
+
+    /// The base of a reference, with a leveled actor resolved to the base it rolled.
+    func aliasBaseObject(of key: ReferenceKey) -> FormID? {
+        guard key != .player else { return MenuRecordData.playerBase }
+        let bridge = game.scripts.bridge
+        guard let base = bridge?.baseObject(of: key) else { return nil }
+        return bridge?.menus?.leveledBase(of: key, base: base) ?? base
+    }
+
+    /// Whether a script marked the location cleared.
+    static func isCleared(_ location: ResolvedFormID, in store: WorldStateStore) -> Bool {
+        store.component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
+            .flag(ScriptedStateName.cleared) == true
     }
 
     /// Whether a destruction stage or a script marked the object destroyed.

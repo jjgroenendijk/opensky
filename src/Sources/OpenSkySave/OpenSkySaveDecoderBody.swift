@@ -120,6 +120,7 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var doorLinks: [SaveDoorLinkEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.
     var leveledRolls: [SaveLeveledRollEntry] = []
+    var questDisplayNames: [SaveQuestDisplayNameEntry] = []
     /// Absent `SCNS`: no scene is playing.
     var scenes: [SaveStoryEntry<SceneRuntimeState>] = []
     /// Absent `SCNP`: no scene is paused. Each entry holds only `pausedAt`.

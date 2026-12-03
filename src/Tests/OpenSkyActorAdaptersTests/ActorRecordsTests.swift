@@ -6,6 +6,7 @@ import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyPlayer
+import OpenSkyQuestsInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -72,5 +73,18 @@ struct ActorRecordsTests {
         )
         #expect(player.rigSource() != nil)
         #expect(player.playerBehaviorProject == nil)
+    }
+
+    /// An actor that a quest alias named shows that name.
+    @Test func aQuestDisplayNameWinsOverTheBaseName() {
+        let actors = ActorWorldAdapter(game: host, stage: nil)
+        let key = PackageRuntimeFixture.key(0x20)
+        host.fakeWorldState.componentResult = QuestDisplayName(
+            message: FormID(0x90), quest: FormID(0x100), run: 1
+        )
+        host.fakeMessageWorld.questDisplayNameResult = "Krev the Wise"
+        #expect(actors.displayName(of: key, base: FormID(0x30)) == "Krev the Wise")
+        #expect(host.fakeMessageWorld.questDisplayNameCalls.last?.baseName.isEmpty == true)
+        #expect(actors.questDisplayName(of: key, baseName: "Krev") == "Krev the Wise")
     }
 }

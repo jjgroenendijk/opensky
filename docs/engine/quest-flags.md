@@ -183,10 +183,14 @@ quest fills its aliases and runs its start-up stages.
 - OpenSky keeps its own quest state and does not use the runtime bits of the quest flags word.
 - A quest's own stop finishes at once, and setting a shut-down stage stops the quest
   ([starting a quest](quest-state.md#starting-a-quest)).
-- A stop keeps the copies of the text globals until the next start, whatever stage flag `0x08`
-  says. So the flag changes nothing.
-- An alias does not store its object. An `<Alias=...>` tag names the fill through the loaded
-  cells, so alias flags `0x100`, `0x4000`, and `0x20000` change nothing, and `ALDN` display
-  names are not applied.
-- Alias flags `0x200` and `0x10000` are not read, and a location alias does not test whether a
-  location is reserved or cleared.
+- An alias stores a reference's base object, not a location, because an `<Alias=...>` tag
+  names only references. The stored NPC is the leveled actor's rolled base, without the walk up
+  the template chain.
+- A display name shows in the crosshair prompt, the dialogue speaker name, and every actor name
+  (the health bar, combat and magic notices). The inventory lists, the item card, and
+  enchanting do not show it, and a tempered item adds no quality word. The text is built at
+  each read and cached only with the actor names. An `<Alias=...>` tag of an alias with `ALDN`
+  shows the stored object's name, not the `MESG` text.
+- OpenSky fills a location alias only from a specific location or an event. The cleared test
+  reads the location's scripted cleared state as it is now, with no hourly refresh from its boss
+  references.

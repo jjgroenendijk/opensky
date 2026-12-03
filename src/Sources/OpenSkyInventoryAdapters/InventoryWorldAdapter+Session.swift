@@ -66,6 +66,13 @@ final class InventoryInteractions {
         return hosts.actorWorld.displayName(of: owner, base: base)
     }
 
+    func questDisplayName(of interaction: PlacedInteraction) -> String? {
+        guard let key = game.streamer.referenceEntry(formID: interaction.reference)?.key else {
+            return nil
+        }
+        return hosts.actorWorld.questDisplayName(of: key, baseName: interaction.name)
+    }
+
     func registerInventoryWorldItems(stage: SessionStage) {
         stage.streamer.events.onInteraction.register(.worldItems) { [weak self] event in
             self?.use(event.target.interaction)

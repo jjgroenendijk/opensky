@@ -30,6 +30,9 @@ public struct QuestRuntime: QuestAccess {
     public var aliasDataChanged: (@MainActor ([QuestAliasDataChange]) -> Void)?
     /// The current value of a global. Nil gives a starting quest no copies.
     public var globalValue: (@MainActor (FormID) -> Float?)?
+    /// The base object of a reference, a leveled actor resolved to its real base. Nil
+    /// stores no alias text.
+    public var aliasBaseObject: (@MainActor (ReferenceKey) -> FormID?)?
 
     public init(store: WorldStateStore, quests: QuestStore, locations: LocationStore? = nil) {
         self.store = store
@@ -129,7 +132,7 @@ public struct QuestRuntime: QuestAccess {
         let resolved = try resolve(id)
         try fillAliases(of: resolved.quest, key: resolved.key, event: event)
         let quest = resolved.quest
-        return try apply(to: id) { $0.isRunning ? $0 : takingGlobalCopies($0.starting(), quest) }
+        return try apply(to: id) { $0.isRunning ? $0 : startingRun($0.starting(), quest) }
     }
 
     /// Starts the quest and sets its start-up stage, as the game does on a real
@@ -154,7 +157,7 @@ public struct QuestRuntime: QuestAccess {
     public func stopQuest(_ id: FormID) throws -> QuestRuntimeState {
         let resolved = try resolve(id)
         clearAliases(key: resolved.key)
-        return try apply(to: id) { $0.stopping() }
+        return try apply(to: id) { endingRun($0.stopping(), of: resolved.quest) }
     }
 
     /// Flags the quest completed and leaves it running, as `CompleteQuest()` does
@@ -191,7 +194,7 @@ public struct QuestRuntime: QuestAccess {
         var state = before
         if !state.isRunning {
             try fillAliases(of: resolved.quest, key: resolved.key)
-            state = takingGlobalCopies(state.starting(), resolved.quest)
+            state = startingRun(state.starting(), resolved.quest)
         }
         state = state.reachingStage(index)
         let applies = !before.isStageDone(index) || resolved.quest.allowsRepeatedStages
@@ -199,7 +202,7 @@ public struct QuestRuntime: QuestAccess {
             state = state.applying(items ?? stage.defaultItems, of: stage)
         }
         if flags.contains(.shutDownStage) {
-            state = state.stopping()
+            state = endingRun(state.stopping(), of: resolved.quest)
         }
         store.set(state, for: resolved.key)
         if applies {

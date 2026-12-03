@@ -79,6 +79,11 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     /// The quest's own copy of each text global (`QTGL`), taken when it starts
     /// (docs/engine/journal.md#text-replacement).
     public private(set) var instanceGlobals: [FormID: Float] = [:]
+    /// The base object each "stores text" alias held, by alias ID, for `<Alias=...>`
+    /// tags (docs/engine/quest-flags.md#alias-flags).
+    public private(set) var storedAliasObjects: [UInt32: FormID] = [:]
+    /// The number of the quest's current run. Each start makes the next run.
+    public private(set) var run: UInt32 = 0
 
     /// A quest nothing has started: the baseline of every quest whose DNAM does
     /// not say start-game-enabled.
@@ -164,6 +169,25 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
     public func copyingGlobals(_ values: [FormID: Float]) -> Self {
         var result = self
         result.instanceGlobals = values
+        return result
+    }
+
+    /// This state without the run's instance data.
+    public func droppingInstanceData() -> Self {
+        copyingGlobals([:]).storingAliasObjects([:])
+    }
+
+    /// This state with `run` as the current run.
+    public func inRun(_ run: UInt32) -> Self {
+        var result = self
+        result.run = run
+        return result
+    }
+
+    /// This state with `objects` as the stored alias objects.
+    public func storingAliasObjects(_ objects: [UInt32: FormID]) -> Self {
+        var result = self
+        result.storedAliasObjects = objects
         return result
     }
 

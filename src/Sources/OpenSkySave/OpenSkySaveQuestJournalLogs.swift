@@ -75,14 +75,18 @@ nonisolated extension OpenSkySaveQuestDecoder {
         return quests.map { entry in
             guard let log = logs[entry.key] else { return entry }
             let state = entry.state
-            return SaveQuestEntry(key: entry.key, state: QuestRuntimeState(
-                isRunning: state.isRunning,
-                isCompleted: state.isCompleted,
-                stagesReached: state.stagesReached,
-                objectives: state.objectives,
-                isFailed: state.isFailed,
-                journalLog: log
-            ).restoringStart(state.start).copyingGlobals(state.instanceGlobals))
+            return SaveQuestEntry(
+                key: entry.key,
+                state: QuestRuntimeState(
+                    isRunning: state.isRunning,
+                    isCompleted: state.isCompleted,
+                    stagesReached: state.stagesReached,
+                    objectives: state.objectives,
+                    isFailed: state.isFailed,
+                    journalLog: log
+                ).restoringStart(state.start).copyingGlobals(state.instanceGlobals)
+                    .storingAliasObjects(state.storedAliasObjects).inRun(state.run)
+            )
         }
     }
 }

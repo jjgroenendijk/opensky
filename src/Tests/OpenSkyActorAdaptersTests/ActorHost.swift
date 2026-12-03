@@ -13,6 +13,7 @@ import simd
 
 @MainActor
 final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGraphWorldHost,
+    ActorNamesHost,
     ActorWorldHost,
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,
     DragonFlightWorldHost,
@@ -26,6 +27,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()
+    let fakeMessageWorld = FakeMessageWorldPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
     let fakeAiWorld = FakeAIWorldPort()
     let fakeAudio = FakeAudioPort()
@@ -172,6 +174,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var journal: any JournalPort {
         fakeJournal
+    }
+
+    var messageWorld: any MessageWorldPort {
+        fakeMessageWorld
     }
 
     var magic: any MagicPort {

@@ -162,7 +162,28 @@ nonisolated enum OpenSkySaveQuestDecoder: Sendable {
                 objectives: objectives,
                 isFailed: flags & OpenSkySaveFormat.QuestFlag.failed != 0
             ).restoringStart(start).copyingGlobals(decodeInstanceGlobals(&reader))
+                .storingAliasObjects(decodeStoredAliasObjects(&reader))
+                .inRun(reader.uint32("QSTS run"))
         )
+    }
+
+    /// The base objects the quest's "stores text" aliases stored: an alias ID and a FormID each.
+    private static func decodeStoredAliasObjects(
+        _ reader: inout SaveReader
+    ) throws -> [UInt32: FormID] {
+        let count = try reader.uint32("QSTS stored object count")
+        try SaveCountCheck.validate(
+            count: count,
+            minimumElementSize: OpenSkySaveFormat.questStoredObjectSize,
+            remaining: reader.bytesRemaining,
+            chunk: OpenSkySaveFormat.ChunkTag.questStates
+        )
+        var objects: [UInt32: FormID] = [:]
+        for _ in 0 ..< count {
+            let alias = try reader.uint32("QSTS stored object alias")
+            objects[alias] = try FormID(reader.uint32("QSTS stored object"))
+        }
+        return objects
     }
 
     /// The quest's own copies of its text globals: a FormID and a float each.

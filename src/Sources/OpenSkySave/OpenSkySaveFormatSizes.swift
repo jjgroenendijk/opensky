@@ -59,8 +59,9 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumCallFrameSize = 20
     /// Smallest number of bytes a single `QSTS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4), the running/completed flag byte (1), a
-    /// zero stage count (4), a zero objective count (4), and a zero global copy count (4).
-    static let minimumQuestEntrySize = 20
+    /// zero stage count (4), a zero objective count (4), a zero global copy count (4),
+    /// a zero stored object count (4), and the run (4).
+    static let minimumQuestEntrySize = 28
     /// Bytes one `QSTS` reached stage occupies: a single `UInt16` index. Fixed
     /// width, so this is the exact size rather than a lower bound.
     static let questStageSize = 2
@@ -69,6 +70,8 @@ nonisolated extension OpenSkySaveFormat {
     static let questObjectiveSize = 3
     /// Bytes one `QSTS` global copy occupies: a FormID and a float.
     static let questGlobalCopySize = 8
+    /// Bytes one `QSTS` stored alias object occupies: an alias ID and a FormID.
+    static let questStoredObjectSize = 8
     /// Smallest number of bytes a single `QALS` entry can occupy: a plugin key
     /// with an empty name (1 + 2 + 4) naming the quest, and a zero fill count
     /// (4).
@@ -122,6 +125,9 @@ nonisolated extension OpenSkySaveFormat {
     static let minimumDoorLinkEntrySize = 15
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).
     static let minimumLeveledRollEntrySize = 12
+    /// Smallest `QDNM` entry: the smallest key and cell (8), the message, the quest, and the
+    /// run (4 each).
+    static let minimumQuestDisplayNameEntrySize = 20
     /// Smallest `SCNS` entry: the smallest key and cell (8), the phase (4), the
     /// entered byte, and the two empty list counts (8).
     static let minimumSceneEntrySize = 21

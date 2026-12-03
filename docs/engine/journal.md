@@ -213,8 +213,9 @@ So the text is the same whether the fill is loaded or not. After the alias empti
 still shows the old object until the run ends or a force stores a new one. A filled alias
 without "stores text" and without `ALDN` shows "[...]".
 
-OpenSky names an alias through the loaded cells: the alias's reference, then that reference's
-name. So a fill outside the loaded area shows the invalid-tag text.
+OpenSky names a "stores text" alias by its stored base object. Any other alias is named through
+the loaded cells: the alias's reference, then that reference's name. So such a fill outside the
+loaded area shows the invalid-tag text.
 
 ## Display names
 

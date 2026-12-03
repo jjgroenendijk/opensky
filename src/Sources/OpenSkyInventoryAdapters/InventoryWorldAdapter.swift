@@ -106,6 +106,10 @@ extension InventoryWorldAdapter: InventoryWorld {
         interactions.shownOwner(of: interaction)
     }
 
+    public func questDisplayName(of interaction: PlacedInteraction) -> String? {
+        interactions.questDisplayName(of: interaction)
+    }
+
     public func pickpocketSkill(of key: ReferenceKey) -> Float? {
         pickpocket.pickpocketSkill(of: key)
     }
