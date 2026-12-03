@@ -52,6 +52,8 @@ nonisolated public struct CellScene: Sendable {
     public var trespass = CellTrespassFlags()
     /// The CELL or its WRLD has the Can't Wait flag.
     public var forbidsWaiting = false
+    /// Set from `CELL DATA` 0x04 and, outside, the worldspace flag (docs/engine/world-map.md).
+    public var forbidsFastTravel = false
 
     /// Where a reference in this scene stands, for `GetInCell` and `GetInWorldspace`.
     public var referenceCell: ReferenceCell? {

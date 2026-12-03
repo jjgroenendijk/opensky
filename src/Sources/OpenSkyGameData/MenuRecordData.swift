@@ -280,6 +280,26 @@ nonisolated extension MenuRecordData {
 }
 
 nonisolated extension MenuRecordData {
+    /// The worldspace the world map shows for the exterior worldspace `exterior`: its parent's
+    /// parent up to the top one, or `fallback` without one or when the top has fixed
+    /// dimensions (docs/engine/world-map.md#world-map).
+    public func worldMapWorldspace(for exterior: String?, fallback: String) -> Worldspace? {
+        let byID = Dictionary(worldspaces.values.map { ($0.formID.rawValue, $0) }) { _, new in new }
+        guard var world = exterior.flatMap({ worldspaces[$0] })
+        else { return worldspaces[fallback] }
+        for _ in 0 ..< Self.worldspaceParentDepth {
+            guard
+                let parent = world.parent.flatMap({ byID[$0.rawValue] }),
+                parent.formID != world.formID
+            else { break }
+            world = parent
+        }
+        return world.flags.contains(.fixedDimensions) ? worldspaces[fallback] : world
+    }
+
+    /// Parents inside parents stop here, so a loop in bad data cannot hang.
+    static let worldspaceParentDepth = 8
+
     /// The worldspace whose map a player in `editorID` sees. WhiterunWorld sets the
     /// `PNAM` map flag, so it shows Tamriel's map.
     public func mapWorldspace(of editorID: String) -> Worldspace? {

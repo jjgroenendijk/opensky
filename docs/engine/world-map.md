@@ -87,7 +87,8 @@ The camera starts above the player and looks down at the worldspace's `MNAM` ini
 pitch. It pans inside the map bounds from the `MNAM` north-west and south-east cells, and
 zooms between the `MNAM` camera heights. Missing values fall back to 50000, 80000, and 50
 degrees, the Tamriel values. The view is the live world drawn from the map camera; the
-game's own map uses a separate LOD render.
+game's own map uses a separate LOD render. Inside an interior no land is loaded, so OpenSky's
+world map there shows the markers over an empty view.
 
 The map selects the visible marker nearest its center, like the game's cursor.
 
@@ -139,8 +140,9 @@ The 5% aim and the order of the two questions are OpenSky's choice
 The map movie also shows the player's own position as the last marker, labelled
 `sCurrentLocation` ("Current Location"), on the world map and the local map, as observed in
 the game. It is left out when no player marker position is known
-([the player marker](#the-player-marker)). Its icon type is 66, `YouAreHereMarker`, and the engine names that type in the
-movie's `PlayerLocationMarkerType` so the movie uses its you-are-here clip.
+([the player marker](#the-player-marker)). Its icon type is 66, `YouAreHereMarker`, and the
+engine names that type in the movie's `PlayerLocationMarkerType` so the movie uses its
+you-are-here clip.
 
 The map movie draws the marker with its `PlayerSetMarker` icon, number 65 in `IconTypes`,
 after the location markers. The HUD compass shows it as `CompassMarkerPlayerSet`, at every

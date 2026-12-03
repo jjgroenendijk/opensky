@@ -20,8 +20,14 @@ public protocol MapMenuWorld: AnyObject {
     func mapMarkerSites() -> [MapMarkerSite]
     func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey)
     var mapSettings: MenuMapSettings { get }
-    /// Nil inside an interior or without map data.
+    /// Nil without map data.
     var worldMapLimits: WorldMapLimits? { get }
+    /// The exterior worldspace the player stands in; nil inside an interior.
+    var exteriorWorldspace: String? { get }
+    /// Where the player stood just before they last moved from outside into an interior.
+    var lastExteriorPlace: LastExteriorPlace? { get set }
+    /// The player marker on the world map, in the map worldspace; nil when none is known.
+    var mapPlayerPosition: SIMD3<Float>? { get }
     /// Points the view from `eye` at `lookAt`; nil gives the view back.
     func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>)
     func clearMapView()
@@ -78,6 +84,8 @@ public final class MapMenuCoordinator {
     var questMarkerFrame = 0
     public private(set) var discoveredCount = 0
     private var lastDiscoveryPosition: SIMD3<Float>?
+    /// The player's place on the last frame outside, kept once they are inside.
+    private var lastOutside: LastExteriorPlace?
     private let menuMode: MenuModeController
     weak let world: (any MapMenuWorld)?
 
@@ -99,8 +107,12 @@ public final class MapMenuCoordinator {
 
     /// Discovers markers near the player and clears fog under them.
     public func tick() {
+        recordExteriorPlace()
         refreshQuestMarkersIfDue()
-        guard mode == nil, let world, let player = world.playerPosition else { return }
+        guard
+            mode == nil, let world, world.exteriorWorldspace != nil,
+            let player = world.playerPosition
+        else { return }
         if let last = lastDiscoveryPosition, simd_distance(last, player) < Self.discoveryStep {
             return
         }
@@ -125,6 +137,18 @@ public final class MapMenuCoordinator {
             MapMarkerRules.compassLocations(sites, player: player, settings: settings)
         )
         exploreFog(at: player)
+    }
+
+    /// The last place outside is kept only when the player moves into an interior, by a
+    /// door, a script, or the console (docs/engine/world-map.md#the-player-marker).
+    private func recordExteriorPlace() {
+        guard let world else { return }
+        if let worldspace = world.exteriorWorldspace, let position = world.playerPosition {
+            lastOutside = LastExteriorPlace(worldspace: worldspace, position: position)
+        } else if let outside = lastOutside {
+            world.lastExteriorPlace = outside
+            lastOutside = nil
+        }
     }
 
     private func exploreFog(at player: SIMD3<Float>) {
@@ -180,13 +204,17 @@ public final class MapMenuCoordinator {
 
     // MARK: - Menu
 
-    /// The world map needs map data; inside an interior it opens the local map.
+    /// Opened for the player, the map shows the world map outside and the local map inside an
+    /// interior; the toggle asks for either. The world map needs map data. Its camera starts on
+    /// `focus`, else on the player marker, else at the map centre.
     @discardableResult
-    public func open(_ requested: MapMenuMode = .world, focus: SIMD3<Float>? = nil) -> Bool {
-        guard mode == nil, let world, let player = world.playerPosition else { return false }
-        let center = focus ?? player
-        if requested == .world, let limits = world.worldMapLimits {
-            camera = WorldMapCamera(limits: limits, focus: SIMD2(center.x, center.y))
+    public func open(_ requested: MapMenuMode? = nil, focus: SIMD3<Float>? = nil) -> Bool {
+        guard mode == nil, let world, world.playerPosition != nil else { return false }
+        let indoors = world.exteriorWorldspace == nil
+        let wanted = requested ?? (indoors && focus == nil ? .local : .world)
+        if wanted == .world, let limits = world.worldMapLimits {
+            let start = (focus ?? world.mapPlayerPosition).map { SIMD2($0.x, $0.y) }
+            camera = WorldMapCamera(limits: limits, focus: start ?? limits.centre)
             mode = .world
         } else {
             camera = nil

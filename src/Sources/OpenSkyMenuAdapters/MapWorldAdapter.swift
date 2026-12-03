@@ -311,10 +311,7 @@ final class MapSiteReads {
     }
 
     var worldMapLimits: WorldMapLimits? {
-        guard game.streamer.interiorScene == nil, let map = mapWorldspace?.details.map else {
-            return nil
-        }
-        return WorldMapLimits(map: map)
+        mapWorldspace?.details.map.map(WorldMapLimits.init(map:))
     }
 
     var playerSetMarker: PlayerSetMapMarker? {

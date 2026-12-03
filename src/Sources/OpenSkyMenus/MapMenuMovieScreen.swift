@@ -118,7 +118,7 @@ public final class MapMenuMovieScreen {
             shownPlayerMarker = placed
             MapMenuMovieBridge.create(movieMarkers(), runtime: runtime)
         }
-        let here = map.world?.playerPosition
+        let here = map.mode == .world ? map.world?.mapPlayerPosition : map.world?.playerPosition
         let points = (sites.map(\.position) + (placed.map { [$0] } ?? []))
             .map { world?.mapScreenPoint($0) } + [here.flatMap { world?.mapScreenPoint($0) }]
         let selected = sites.firstIndex { $0.key == map.selected?.key }

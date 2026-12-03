@@ -204,5 +204,3 @@ The console command `MoveToQuestTarget` moves to the target itself, not to the d
 
 - OpenSky starts and ends the navmesh search on the navmesh of the point's grid square or
   interior cell whose centre lies nearest the point. Which navmesh the game picks was not read.
-- Inside an interior, OpenSky shows only the local map; the game lets the player switch to the
-  world map there. So the rule for the world map's player marker indoors is not used.

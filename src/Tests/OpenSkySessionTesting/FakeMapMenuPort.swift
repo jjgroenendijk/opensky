@@ -14,7 +14,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var isVisibleCalls: [ReferenceKey] = []
     public var isVisibleResult = false
     public var mode: MapMenuMode?
-    public var openCalls: [(requested: MapMenuMode, focus: SIMD3<Float>?)] = []
+    public var openCalls: [(requested: MapMenuMode?, focus: SIMD3<Float>?)] = []
     public var openResult = false
     public var placePlayerMarkerCallCount = 0
     public var routeCalls: [MenuInputEvent] = []
@@ -45,7 +45,7 @@ nonisolated extension FakeMapMenuPort {
     }
 
     @discardableResult
-    public func open(_ requested: MapMenuMode, focus: SIMD3<Float>?) -> Bool {
+    public func open(_ requested: MapMenuMode?, focus: SIMD3<Float>?) -> Bool {
         openCalls.append((requested: requested, focus: focus))
         return openResult
     }

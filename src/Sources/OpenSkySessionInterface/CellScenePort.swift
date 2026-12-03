@@ -12,6 +12,7 @@ public protocol CellScenePort {
     var encounterZone: FormID? { get }
     var interactions: [FormID: PlacedInteraction] { get }
     var forbidsWaiting: Bool { get }
+    var forbidsFastTravel: Bool { get }
     var isInterior: Bool { get }
     var location: CellSceneLocation? { get }
     var locationKey: CellLocationKey { get }

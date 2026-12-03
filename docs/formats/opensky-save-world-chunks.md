@@ -379,9 +379,8 @@ texture. It merges onto the `PIDN` face of the same key. Minimum size: 11 bytes 
 
 ## MRKS: map markers
 
-One entry per marker whose state is stored: the key, the cell, and one flag byte. Bit 0 is
-visible, bit 1 discovered, bit 2 can travel to; any other bit is rejected. See
-[world map](../engine/world-map.md). Minimum size: 9 bytes per entry.
+One entry per stored [marker](../engine/world-map.md): the key, the cell, and one flag byte. Bit 0
+is visible, bit 1 discovered, bit 2 can travel to; any other bit is rejected. Minimum: 9 bytes.
 
 ## FOGM: local map fog
 
@@ -390,11 +389,12 @@ the cell and a uint64 mask, one bit per square of an 8 by 8 grid. Rows are in sa
 exteriors before interiors, then by coordinate or FormID. Minimum size: 9 bytes per entry
 and per row.
 
-## PMRK: custom map marker
+## PMRK and PEXT: custom map marker and last place outside
 
-One entry for the player: the key, the cell, the map worldspace's editor ID as a string, then
-the marker's x, y, and z as float32. A value that is not finite is rejected. See
-[world map](../engine/world-map.md#custom-marker). Minimum size: 21 bytes per entry.
+One entry for the player: the key, the cell, a worldspace editor ID as a string, then x, y, and z
+as float32. A value that is not finite is rejected. Minimum size: 21 bytes per entry. `PMRK` holds
+the [custom marker](../engine/world-map.md#custom-marker) in the map worldspace. `PEXT` holds the
+worldspace and position the player had just before they last moved inside
+([the player marker](../engine/world-map.md#the-player-marker)).
 
-`PIDN`, `PCPX`, `MRKS`, `FOGM`, and `PMRK` merge into the `RDLT` deltas by key, like the other
-component chunks.
+`PIDN`, `PCPX`, `MRKS`, `FOGM`, `PMRK`, and `PEXT` merge into the `RDLT` deltas by key.

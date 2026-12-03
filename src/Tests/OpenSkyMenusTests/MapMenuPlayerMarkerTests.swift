@@ -45,7 +45,7 @@ struct MapMenuPlayerMarkerTests {
     @Test @MainActor
     func theMarkerGoesWhereTheMapLooks() {
         let world = FakeMapWorld(sites: [])
-        world.playerPosition = SIMD3(17404, -14834, -1294)
+        world.mapPlayerPosition = SIMD3(17404, -14834, -1294)
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(.world)
         menu.placePlayerMarker()
