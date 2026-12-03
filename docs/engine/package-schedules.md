@@ -85,12 +85,18 @@ The game does not pick every frame. A loaded actor near the player picks again:
   default timescale of 20;
 - when the whole game hour changes, either way, or when a wait jumps the game time;
 - on its next AI update after a script `EvaluatePackage`, or after its alias is cleared or filled.
-  This pick restarts the 15 s count;
+  `EvaluatePackage` does nothing on a disabled or deleted reference or a dead actor; otherwise it
+  also moves the stored hour back by 1, so the hour check fires too;
 - when its package's tree ends, or when it has no package.
+
+The 15 s count drops by real frame seconds in the actor's AI update. Every pick, for any reason,
+sets it back to exactly 15 s and stores the whole game hour; there is no random part and no offset
+per actor. The hour check compares that stored hour with the current whole hour.
 
 A quest stage change asks no actor to pick, so an actor whose package reads the stage waits for its
 next pick. An actor with less AI processing does not count the 15 s; one at the lowest level picks
-only on an hour change, with no package, or when asked. A dead or dying actor does not pick.
+only on an hour change, with no package, or when asked. Whether a scene phase change makes the
+scene's actors pick is not known. A dead or dying actor does not pick.
 Inside a package, the procedure tree checks its branch conditions again every 3 real seconds.
 
 OpenSky picks a loaded actor 15 real seconds after its last pick, at the exact start or end of a

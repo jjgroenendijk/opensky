@@ -183,7 +183,10 @@ long frame is clamped to 100 ms, so it cannot jump.
   the right, so two actors walking at each other both turn right. Two that overlap push apart.
   A marker another actor stands on counts as reached, or both would wait for it. A rider, the
   player included, is not a neighbour: it takes up its vehicle's space. Otherwise a horse steers
-  away from the rider in its own saddle. These rules are OpenSky's own.
+  away from the rider in its own saddle. These rules are OpenSky's own. In the game, character
+  bodies collide with each other and a cart's bodies collide with actors. So a horse that tows a
+  cart does not steer in OpenSky: other actors are solid to it, except those on or pulling the
+  same carts ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)).
 
 Progress is the distance to the next waypoint. Getting at least one unit closer resets the stuck
 timer. After two seconds with no progress, the mover searches again once, from where it is to the
