@@ -129,7 +129,8 @@ final class GameMetalView: MTKView {
             releaseCapture()
             return
         }
-        guard let action = bindings.action(forMacKey: event.keyCode, inMenu: inMenu) else {
+        guard let action = bindings.action(forMacKey: event.keyCode, inMenu: inMenu, inMap: inMap)
+        else {
             // A menu swallows unbound keys so none reaches the world.
             if !inMenu {
                 super.keyDown(with: event)
@@ -140,7 +141,10 @@ final class GameMetalView: MTKView {
             onInputEvent?(name)
         }
         dispatcher.apply(action, .press)
-        if inMenu, bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate {
+        if
+            inMenu, !action.isMapKey,
+            bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate
+        {
             dispatcher.apply(.activate, .press)
         }
     }
@@ -149,7 +153,7 @@ final class GameMetalView: MTKView {
         // Menus act on key-down; a held direction's key-up reaches a menu that
         // reads held keys. Other one-shot actions have no key-up.
         guard
-            let action = bindings.action(forMacKey: event.keyCode, inMenu: inMenu),
+            let action = bindings.action(forMacKey: event.keyCode, inMenu: inMenu, inMap: inMap),
             action.sendsRelease || inMenu
         else {
             if !inMenu {
@@ -378,5 +382,12 @@ extension GameMetalView {
         if !inMenu, bindings.action(forMacKey: event.keyCode, inMenu: false) == .activate {
             dispatcher.applyRepeat(.activate)
         }
+    }
+}
+
+extension GameMetalView {
+    /// With the map on top, its own keys win over the Menu Mode keys.
+    private var inMap: Bool {
+        menuMode?.topMenu == .mapMenu
     }
 }

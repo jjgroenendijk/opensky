@@ -71,4 +71,31 @@ struct MapMenuIndoorTests {
         ))
         #expect(!world.sites[0].state.isDiscovered)
     }
+
+    /// The `LocalMap` key flips the view both ways, and does nothing with the map closed.
+    @Test @MainActor
+    func theLocalMapKeyFlipsTheView() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.toggleMode()
+        #expect(menu.mode == nil)
+        menu.open()
+        menu.toggleMode()
+        #expect(menu.mode == .world)
+        menu.toggleMode()
+        #expect(menu.mode == .local)
+    }
+
+    /// The `PlayerPosition` key keeps the view and puts it back on the player.
+    @Test @MainActor
+    func thePlayerPositionKeyRecentresTheSameView() {
+        let world = FakeMapWorld(sites: [])
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.recentre()
+        #expect(menu.mode == nil)
+        menu.open(.world)
+        menu.recentre()
+        #expect(menu.mode == .world)
+    }
 }

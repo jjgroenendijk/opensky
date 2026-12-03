@@ -13,12 +13,23 @@ nonisolated public enum GameInputAction: String, CaseIterable, Sendable {
     case map, magic, wait, quicksave, quickload, pause
     /// The map's `PlacePlayerMarker` key; it does nothing outside the map.
     case placeMarker
+    /// The map's `LocalMap`, `Journal`, and `PlayerPosition` keys: switch the view, leave
+    /// for the journal, or put the view back on the player.
+    case localMap, mapJournal, mapPlayerPosition
     case menuUp, menuDown, menuLeft, menuRight, menuAccept, menuCancel
     case hotkey1, hotkey2, hotkey3, hotkey4, hotkey5, hotkey6, hotkey7, hotkey8
     /// The Tween menu key (Tab) and the favourites key (Q).
     case tweenMenu, favorites
     /// Auto-Move and Toggle Always Run flip a state, as Sneak does.
     case autoMove, toggleAlwaysRun
+
+    /// A key only the open map reads; it runs as a command on press.
+    public var isMapKey: Bool {
+        switch self {
+        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition: true
+        default: false
+        }
+    }
 
     /// A held action stays down until released; the rest fire once on press.
     public var isHeld: Bool {
@@ -175,7 +186,7 @@ public struct GameInputDispatcher {
             onRefused?(action == .quicksave ? .quickSaveWhilePaused : .quickLoadWhilePaused)
             return .swallowed
         }
-        if action == .placeMarker {
+        if action.isMapKey {
             if phase == .press {
                 onCommand?(action)
             }

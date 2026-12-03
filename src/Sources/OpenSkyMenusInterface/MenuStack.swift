@@ -84,6 +84,7 @@ nonisolated extension MenuIdentifier {
     public static let containerMenu = MenuIdentifier("ContainerMenu")
     public static let barterMenu = MenuIdentifier("BarterMenu")
     public static let journalMenu = MenuIdentifier("Journal")
+    public static let mapMenu = MenuIdentifier("MapMenu")
     public static let dialogueMenu = MenuIdentifier("Dialogue Menu")
     public static let statsMenu = MenuIdentifier("StatsMenu")
     public static let titleMenu = MenuIdentifier("Main Menu")

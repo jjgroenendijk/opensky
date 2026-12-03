@@ -92,8 +92,9 @@ To look at one record, reference, mesh, or cell without the game window, use
 | `attack`, `block`, `shout` | Held. Combat |
 | `readyWeapon` | Draws or sheathes the weapon |
 | `cameraMode` | Switches between first and third person |
-| `journal`, `inventory`, `magic`, `skills`, `map`, `wait` | Opens that menu. `map` opens the world map |
+| `journal`, `inventory`, `magic`, `skills`, `map`, `wait` | Opens that menu. `map` opens the local map inside an interior, else the world map |
 | `placeMarker` | On the open world map, places, moves, or removes the custom marker at the map centre, as P does. A question it asks is a message box |
+| `localMap`, `mapJournal`, `mapPlayerPosition` | On the open map: switches between the world map and the local map (L), closes the map and opens the journal (J), or puts the view back on the player (E) |
 | `hotkey1` to `hotkey8` | Uses the favourite in that slot |
 | `quicksave`, `quickload` | Saves or loads the quick save |
 | `pause` | Opens the System menu after an autosave |

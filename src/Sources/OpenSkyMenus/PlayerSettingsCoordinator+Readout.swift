@@ -81,9 +81,11 @@ extension PlayerSettingsCoordinator {
     }
 
     /// The action the key fires, as from the keyboard.
-    public func action(forScanCode scanCode: UInt32, inMenu: Bool) -> GameInputAction? {
+    public func action(
+        forScanCode scanCode: UInt32, inMenu: Bool, inMap: Bool = false
+    ) -> GameInputAction? {
         DirectInputKeyCodes.macKeyCode(scanCode).flatMap {
-            bindings.action(forMacKey: $0, inMenu: inMenu)
+            bindings.action(forMacKey: $0, inMenu: inMenu, inMap: inMap)
         }
     }
 }

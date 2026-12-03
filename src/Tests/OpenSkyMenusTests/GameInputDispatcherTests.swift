@@ -160,6 +160,20 @@ struct GameInputDispatcherTests {
         #expect(consumer.events == [.button(.cancel), .button(.cancel)])
     }
 
+    /// The map's own keys run as commands on press, so the map can act on them.
+    @Test func theMapsKeysRunAsCommandsInAMenu() {
+        var commands: [GameInputAction] = []
+        let dispatcher = GameInputDispatcher(
+            input: input, menuMode: menuMode, onCommand: { commands.append($0) }
+        )
+        menuMode.present(MenuIdentifier("MapMenu"))
+        #expect(dispatcher.apply(.localMap, .press) == .swallowed)
+        #expect(dispatcher.apply(.mapJournal, .press) == .swallowed)
+        #expect(dispatcher.apply(.mapPlayerPosition, .press) == .swallowed)
+        #expect(dispatcher.apply(.localMap, .release) == .swallowed)
+        #expect(commands == [.localMap, .mapJournal, .mapPlayerPosition])
+    }
+
     @Test func quickKeysInAMenuAreRefused() {
         var refused: [PlayerControlRefusal] = []
         let dispatcher = GameInputDispatcher(

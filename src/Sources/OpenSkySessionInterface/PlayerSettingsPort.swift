@@ -9,5 +9,5 @@ public protocol PlayerSettingsPort: AnyObject {
     func keyName(_ scanCode: UInt32) -> String
     /// A scan code as hex ("0x39") or decimal, or a key by its shown name ("Space").
     func scanCode(named name: String) -> UInt32?
-    func action(forScanCode scanCode: UInt32, inMenu: Bool) -> GameInputAction?
+    func action(forScanCode scanCode: UInt32, inMenu: Bool, inMap: Bool) -> GameInputAction?
 }
