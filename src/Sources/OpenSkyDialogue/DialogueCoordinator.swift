@@ -45,6 +45,8 @@ public final class DialogueCoordinator {
     /// How long each actor stays in conversation with the player after they talked.
     public internal(set) var dialogueMode = DialogueModeState()
     var dialogueModeClock: Double?
+    /// What each speaker's last conversation opened with, for talking to it again.
+    public internal(set) var greetingMemory = DialogueGreetingMemory()
     private var cachedStrings: LocalizedStrings?
     private var stringsResolved = false
 
@@ -110,6 +112,31 @@ public final class DialogueCoordinator {
         dialogueMode.dialogueStarted(with: speaker, time: speechTimers.dialogueModeSeconds)
         selection = runtime.topics(for: speaker)
         return runtime
+    }
+
+    /// Whether a conversation with `speaker` goes on from the response its last one
+    /// opened with, without a greeting. When it does not, this opening is stored.
+    public func resumesConversation(with speaker: ReferenceKey) -> Bool {
+        guard let runtime else { return false }
+        let now = dialogueModeClock ?? 0
+        let pick = runtime.greeting(for: speaker)?.info
+        if
+            let pick,
+            greetingMemory.resumes(
+                speaker,
+                pick: DialogueGreetingMemory.Pick(
+                    info: pick,
+                    onExclusiveTimer: runtime.usesExclusiveGreetingTimer(pick, speaker: speaker),
+                    invisibleContinue: runtime.dialogue.info(pick)?.flags
+                        .contains(.invisibleContinue) == true
+                ),
+                now: now
+            )
+        {
+            return true
+        }
+        greetingMemory.opened(speaker, with: pick, now: now, timers: speechTimers)
+        return false
     }
 
     /// A greeting is a delivered response, so a say-once greeting spends

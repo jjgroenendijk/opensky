@@ -32,6 +32,7 @@ public protocol DialoguePort: AnyObject {
     var spokenLine: DialogueSpokenLine? { get }
     var strings: LocalizedStrings? { get }
     func begin(with speaker: ReferenceKey) -> DialogueRuntime?
+    func resumesConversation(with speaker: ReferenceKey) -> Bool
     func choose(_ id: FormID, speaker: ReferenceKey) -> DialogueResult<TopicInfo?>
     func endConversation()
     var dialogueMode: DialogueModeState { get }

@@ -66,6 +66,21 @@ struct DialogueCoordinatorTests {
         })
     }
 
+    /// Talking again within the 5 s greeting timer goes on without a greeting; later it
+    /// greets again and restarts the timer.
+    @Test func talkingAgainResumesWhileTheGreetingTimerRuns() throws {
+        let coordinator = try coordinator(world: world())
+        coordinator.advanceDialogueMode(now: 10)
+        #expect(!coordinator.resumesConversation(with: speaker))
+        #expect(coordinator.greetingMemory.openings[speaker]?.info?.rawValue
+            == DialogueRuntimeFixture.greetingInfo)
+        coordinator.advanceDialogueMode(now: 14)
+        #expect(coordinator.resumesConversation(with: speaker))
+        coordinator.advanceDialogueMode(now: 16)
+        #expect(!coordinator.resumesConversation(with: speaker))
+        #expect(coordinator.resumesConversation(with: speaker))
+    }
+
     /// `IsInDialogueWithPlayer` reads the open conversation, from its first selection
     /// on, and stays true until the dialogue mode time has run out.
     @Test func theSpeakerIsInDialogueUntilTheCountdownEnds() throws {
