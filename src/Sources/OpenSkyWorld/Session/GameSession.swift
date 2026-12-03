@@ -100,7 +100,9 @@ public final class GameSession: RenderFrameDriver {
     public var lastScriptUpdateMS = 0.0
     /// Wall-clock delta source for the world simulation tick (the Papyrus VM),
     /// paused in menu mode.
-    public var worldSimClock = FrameSimClock(maxDelta: FrameSimClock.simulationFrameCap)
+    public var worldSimClock = FrameSimClock(
+        maxDelta: FrameSimClock.simulationFrameCap, smoothing: FrameTimeSmoothing()
+    )
     /// Counts only the time the world spends paused by a menu, for `WaitMenuMode`.
     public var menuTimeClock = FrameSimClock(maxDelta: FrameSimClock.simulationFrameCap)
     /// Wall-clock delta source for camera movement, paused in menu mode.

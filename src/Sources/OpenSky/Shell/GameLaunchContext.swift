@@ -11,6 +11,7 @@ import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyLoading
 import OpenSkyMenus
+import OpenSkyRenderCore
 import OpenSkyRenderResources
 import OpenSkyWorldInterface
 
@@ -125,6 +126,11 @@ final class GameLaunchContext {
                 candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
             ))
         } ?? SoundMixTimings()
+        controller.frameTimeSmoothing = gameDataRoot.map { root in
+            FrameTimeSmoothing(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? FrameTimeSmoothing()
         controller.settingsCatalog = gameDataRoot.map { root in
             PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
                 candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)

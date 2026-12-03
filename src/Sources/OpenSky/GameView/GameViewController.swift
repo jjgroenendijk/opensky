@@ -45,6 +45,8 @@ final class GameViewController: NSViewController, GameWindowContent {
 
     /// The menu fade and music duck seconds from the INI files.
     var soundMixTimings = SoundMixTimings()
+    /// The game's frame time rules from its INI files, for every clock that steps the world.
+    var frameTimeSmoothing = FrameTimeSmoothing()
 
     /// Thread-safe effective INI and settings LOD values shared with the off-main
     /// DistantLODBuilder. AppDelegate replaces this before view load.
@@ -153,6 +155,12 @@ final class GameViewController: NSViewController, GameWindowContent {
             let newRenderer = newGameSession.renderer
             newGameSession.applyGraphicsSettings(playerSettingsStore)
             newGameSession.timeOfDay = TimeOfDaySettings.load()
+            // One frame time for every clock that steps the world, as in the game: a
+            // cart's body on the camera clock must not drift from its horse.
+            newGameSession.worldSimClock.smoothing = frameTimeSmoothing
+            newGameSession.gameTime.frameClock.smoothing = frameTimeSmoothing
+            newGameSession.cameraClock.smoothing = frameTimeSmoothing
+            newRenderer.animationClock.smoothing = frameTimeSmoothing
             try newGameSession.weatherSteps.attachWeather(from: provider)
             newRenderer.mtkView(mtkView, drawableSizeWillChange: mtkView.drawableSize)
             mtkView.delegate = newRenderer

@@ -11,7 +11,9 @@ nonisolated public struct RendererGameTime: Sendable {
     public var clock = GameClock()
     /// Wall-clock delta source for the clock, paused in menu mode like every
     /// other sim clock.
-    public var frameClock = FrameSimClock(maxDelta: FrameSimClock.simulationFrameCap)
+    public var frameClock = FrameSimClock(
+        maxDelta: FrameSimClock.simulationFrameCap, smoothing: FrameTimeSmoothing()
+    )
     /// Seam the per-frame `TimeScale` read goes through. nil (no game data,
     /// offscreen tests, CLI) -> the vanilla default 20.
     public var globalResolution: GlobalResolution?
@@ -61,13 +63,11 @@ nonisolated public struct RendererGameTime: Sendable {
 
     public init(
         clock: GameClock = GameClock(),
-        frameClock: FrameSimClock = FrameSimClock(),
         globalResolution: GlobalResolution? = nil,
         weatherGameSecondsMark: Double? = nil,
         realSecondsRun: Double = 0
     ) {
         self.clock = clock
-        self.frameClock = frameClock
         self.globalResolution = globalResolution
         self.weatherGameSecondsMark = weatherGameSecondsMark
         self.realSecondsRun = realSecondsRun

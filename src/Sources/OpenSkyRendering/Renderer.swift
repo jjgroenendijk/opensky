@@ -251,7 +251,7 @@ public final class Renderer: NSObject {
     /// The time source every frame clock reads.
     public let wallClock: any WallClock
     /// Wall-clock delta source for the animation clock, paused in menu mode.
-    var animationClock = FrameSimClock()
+    public var animationClock = FrameSimClock()
     public var lastAnimationUpdateMS = 0.0
     public var lastAnimationUpdatedBoneCount = 0
     /// CPU wall time of last shadow pass; idle/off frames record near-zero cost.

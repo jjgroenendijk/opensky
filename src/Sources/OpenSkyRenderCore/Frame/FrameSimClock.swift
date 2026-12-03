@@ -19,10 +19,15 @@ nonisolated public struct FrameSimClock: Sendable {
     /// (docs/engine/main-menu.md#title-timing).
     public static let simulationFrameCap: Float = 1.0 / 6
 
+    /// Set on the simulation's clocks: the time is then whole milliseconds and smoothed
+    /// as the game's frame time is. Nil keeps the plain clamped delta.
+    public var smoothing: FrameTimeSmoothing?
+
     private var lastTick: CFTimeInterval?
 
-    public init(maxDelta: Float = 0.1) {
+    public init(maxDelta: Float = 0.1, smoothing: FrameTimeSmoothing? = nil) {
         self.maxDelta = maxDelta
+        self.smoothing = smoothing
     }
 
     /// Records `now` as the newest tick and returns the delta to feed the sim.
@@ -30,8 +35,14 @@ nonisolated public struct FrameSimClock: Sendable {
     /// still advance the mark so the next unpaused tick measures one frame.
     public mutating func advance(to now: CFTimeInterval, paused: Bool) -> Float {
         defer { lastTick = now }
-        guard let lastTick, !paused else { return 0 }
-        return Float(min(now - lastTick, TimeInterval(maxDelta)))
+        guard let lastTick else { return 0 }
+        guard var smoothing else {
+            return paused ? 0 : Float(min(now - lastTick, TimeInterval(maxDelta)))
+        }
+        // A pausing menu still feeds real times into the history.
+        let time = smoothing.frameTime(from: lastTick, to: now, cap: maxDelta)
+        self.smoothing = smoothing
+        return paused ? 0 : time
     }
 
     /// Forgets the reference mark so the next `advance` returns zero. Used when a

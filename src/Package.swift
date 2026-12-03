@@ -392,7 +392,7 @@ targets += foundation(
     ],
     tests: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsSWF",
-        "OpenSkyFormatsTesting", "OpenSkyShaderTypes", "OpenSkyEngineTesting"
+        "OpenSkyFormatsTesting", "OpenSkyShaderTypes", "OpenSkyEngineTesting", "OpenSkyGameData"
     ]
 )
 targets += foundation(
