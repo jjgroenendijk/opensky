@@ -153,16 +153,20 @@ to clear, and a reference that is not an actor has no caster.
 
 `ObjectReference.SetActorCause(akActor)` stores a cause on the reference: the actor, the actor's
 position at that moment, and a running number. None clears it. The game has no `GetActorCause`.
+The running number lets references that shared a cause share it again after a load; a save keeps
+the position too. A cause does not run out with time or distance. It only stops counting when its
+actor no longer exists.
 
-Projectiles and explosions copy the cause of the reference that made them, so a trap's arrows and
-blasts carry it too. When a hit has no attacker of its own, such as a trap or hazard hit, the
-game reads the cause of the hit's source. If the cause is set, its actor counts as the attacker
-for the rest of the hit:
+Projectiles and explosions copy the cause of the reference that made them, and make one when it has
+none, so a trap's arrows and blasts carry it too. When a hit has no attacker of its own, such as a
+trap or hazard hit, the game reads the cause of the hit's source. If the cause is set, its actor
+counts as the attacker for the rest of the hit:
 
 - The victim reacts to an attack by that actor. The friendly-hit allowances apply:
   `iFriendHitNonCombatAllowed` (0), `iFriendHitCombatAllowed` (3),
   `iAllyHitNonCombatAllowed` (3), and `iAllyHitCombatAllowed` (1,000).
-- When the cause is the player, the victim can report an assault crime against the player.
+- Detection events and other uses of the hit's actor get the cause's actor too. Whether crime
+  counts the hit as an assault by that actor is not confirmed.
 - Aggression and the combat that follows go against that actor.
 
 Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a dart

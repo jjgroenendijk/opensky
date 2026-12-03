@@ -136,7 +136,9 @@ score    = value x duration x row weight
   (1024).
 - The spell is no option when its cost is above the caster's current value of its cost actor value.
   For a concentration spell the cost is multiplied by the deciding row's min cast time. An item
-  paid with charge (actor values 64 and 82) skips this test.
+  paid with charge (actor values 64 and 82) skips this test when the item list is built; the
+  equipment choice and the use-now pick test its charge instead
+  ([combat equipment](combat-equipment.md)).
 - A target beyond the range plus reach (plus `fCombatInventoryMaxRangeEquippedBonus`, 384, when the
   spell is readied) multiplies the score by `fCombatInventoryMaxRangeScoreMult` (0.1) times the
   range plus reach over the distance. A target inside the minimum range (plus

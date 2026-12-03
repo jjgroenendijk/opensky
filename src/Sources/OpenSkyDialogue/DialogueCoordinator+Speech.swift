@@ -1,6 +1,6 @@
 // Lines an NPC says on its own: a force greet, hellos, combat lines and taunts, idle
 // chatter, and comments on the player, each held back by its `SpeechTimerSettings` wait.
-// See docs/engine/dialogue.md#speech-timers.
+// See docs/engine/dialogue-speech-timers.md.
 
 import OpenSkyConditions
 public import OpenSkyDialogueInterface

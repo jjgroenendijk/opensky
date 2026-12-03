@@ -1,5 +1,5 @@
 // When each speaker, and every speaker together, may next say each kind of line
-// (docs/engine/dialogue.md#speech-timers).
+// (docs/engine/dialogue-speech-timers.md).
 
 import Foundation
 public import OpenSkyDialogueInterface

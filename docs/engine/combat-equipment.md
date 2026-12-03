@@ -128,8 +128,24 @@ An item is taken when none of its slot bits is taken yet. So a two-handed weapon
 torch, a spell, or a second weapon, and the left copy of a second sword competes with the shield
 by score.
 
-An item that costs magicka or staff charge is taken when the resource is above twice the cost, or
-3 s of regeneration covers the cost. The cost then comes off the budget for later items. In group
+An item that costs magicka or staff charge is taken when the budget is above the cost times
+`fCombatInventoryResourceDesiredRequiredMult` (2), or the cost is below the regeneration times
+`fCombatInventoryResourceRegenTime` (3 s). The cost then comes off the budget for later items. The
+pick of what to use now follows the same rule with `fCombatInventoryResourceCurrentRequiredMult`
+(1).
+
+A staff's budget is the charge of the hand it is equipped in. When the actor holds exactly one of
+that staff and it is equipped in the other hand, that hand's charge counts. Otherwise the budget
+has no limit, so a staff that is not equipped always passes. Charge does not regenerate, so the
+regeneration test never passes for a staff.
+
+An empty staff is not unequipped at once. At the next choice after its 5 s hold, a staff with
+charge at most twice its cost fails the test, and its slot goes to the next best item, equipped the
+normal way. The use-now pick drops it as soon as the charge is at most one cost. Once it is
+unequipped, its budget has no limit again, so the actor may take it back later.
+
+A staff in the right hand holds the `RightHand` bit, so the right hand fires the staff and a spell
+can only go in the left hand. In group
 2, an item below 10% of the best item taken is added only for range the others lack.
 
 Example: a bandit with two iron swords, a race with `0x40000000`, and a style with flag `0x04`.

@@ -184,7 +184,9 @@ A dialogue view is the Creation Kit's layout of branches; the game does not need
 | `DLVW` | `ENAM` | uint32 | Topic type |
 | `DLVW` | `DNAM` | uint8 | Nonzero: show all text |
 
-When the player activates a speaker who has a waiting or current response from a blocking or
-exclusive branch, the game opens the conversation on that response's topic again. A response with
-info flag `0x40` is not opened again. OpenSky does not do this. The rules for the flags are in
-[dialogue, branches](../engine/dialogue.md#branches).
+When the player talks again to a speaker whose normal greeting pick is the response its last
+conversation opened with, and that speaker's timer has not run out, the game opens the menu on that
+response's topic without saying the line again. Info flag `0x40`, "invisible continue", moves the
+conversation on to the linked topic's line without showing the menu, and stops a branch greeting
+from resuming. The rules and timers are in [dialogue, talking
+again](../engine/dialogue.md#talking-again).
