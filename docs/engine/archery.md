@@ -41,7 +41,7 @@ Every name comes from the behavior census over the install. Each is declared by 
 | --- | --- |
 | `bowAttackStart` | Start drawing. With a melee weapon, the same press raises `attackStart` |
 | `attackRelease` | Loose. Shared with melee's held power attack: the same button coming up |
-| `bowReset` | Give up the draw without loosing |
+| `bowReset` | Give up the draw without loosing. OpenSky's own: the game never sends it, and no transition of the character graphs takes it |
 
 | Fired back by the graph | Meaning |
 | --- | --- |
@@ -51,10 +51,12 @@ Every name comes from the behavior census over the install. Each is declared by 
 | `arrowRelease` | The spawn frame: the arrow leaves the string |
 | `arrowDetach` | The arrow leaves the hand |
 | `BowRelease` | The release animation's mark |
-| `bowReset` | The draw collapsed on its own |
+| `bowReset` | The draw collapsed on its own. An NPC archer's graph fires it as each shot ends; no transition takes it |
 | `bowDrawStart` | The draw clip's own mark, fired back after `bowAttackStart` |
 
-The only variable written is `bBowDrawn`. Archery writes no `iState_NPCBow*` value; the
+OpenSky's player archery writes one variable, `bBowDrawn`. The game never writes it: only the
+Dawnguard idle `CrossbowReleaseDuringReload` reads it, as a condition. Archery writes no
+`iState_NPCBow*` value; the
 [actor state graph](actor-state-graph.md) page says how `iState` reports a drawn bow.
 `bowZoom`, `bowZoomAmt`, and `bAimActive` are not written either: no graph on the install reads
 them.
@@ -99,10 +101,31 @@ The state is a pure value over the fired names: no clock, no world, and no proje
 | Drawn | `bowDrawn` | Full draw. `bBowDrawn` is true here and only here |
 | Loosed | `arrowRelease` | The spawn frame |
 
-Loosed lasts exactly one frame, then returns to idle, like melee's contact frame. A graph that
-fires `arrowRelease` and nothing else cannot stay in the spawn window. A release without a nock is
-still a shot: the graph loosed an arrow, and refusing it would drop a real shot only to keep the
-state machine tidy.
+The game keeps its own attack state beside the graph, which the condition `GetAttackState`
+reads. An event sent into the graph or a mark fired by it moves the state:
+
+```mermaid
+stateDiagram-v2
+    [*] --> Drawing: bowAttackStart or crossbowAttackStart sent (8)
+    Drawing --> Nocked: arrowAttach, with ammunition (9)
+    Nocked --> Drawn: bowDrawn (10)
+    Drawn --> Releasing: attackRelease sent, or BowRelease (11)
+    Releasing --> Released: arrowRelease (12), the arrow leaves
+    Released --> [*]: arrowDetach (0)
+```
+
+- `arrowAttach` needs a bow with arrows or a crossbow with bolts, and attaches the arrow model.
+- `bowDrawn` sets 10 from any state, and `BowRelease` sets 11 from any state. `attackRelease` sets
+  11 only from 10.
+- `arrowRelease` needs a bow or crossbow and a state of 9 or more. It launches the projectile,
+  removes one ammunition, and takes charge from an enchanted weapon if enough is left. With no
+  `arrowRelease` from the graph there is no arrow.
+- `arrowDetach` needs a state of 9 or more and removes the arrow model.
+
+OpenSky's own shot state machine follows. Loosed lasts exactly one frame, then returns to idle,
+like melee's contact frame. A graph that fires `arrowRelease` and nothing else cannot stay in the
+spawn window. A release without a nock is still a shot: the graph loosed an arrow, and refusing it
+would drop a real shot only to keep the state machine tidy.
 
 There is no draw and sheath machine here. Whether the bow is in hand is melee's draw state. This
 machine only describes the shot on top of it.
@@ -244,8 +267,37 @@ Where OpenSky differs:
 An NPC with a bow equipped stands off and shoots instead of closing to melee reach. It keeps the
 combat loop's attack timing ([combat behaviour](combat-behavior.md)): the attack starts the
 attack clip, and the contact step looses the arrow. The range rules below decide where it stands.
-The arrow is the first `AMMO` it has equipped or carries. A shot needs one, and does not use
-it up.
+The arrow is the first `AMMO` it has equipped or carries. A shot needs one. In the game each shot
+removes one; an OpenSky NPC does not use it up.
+
+### How the game plays one shot
+
+The combat AI performs actions, the Action default objects, and the idle tree in the masters turns
+each action into a graph event. The program itself sends no bow event:
+
+| Action | Idle | Event sent | Conditions |
+| --- | --- | --- | --- |
+| Right attack | `BowAttack` (`Skyrim.esm`) | `bowAttackStart` | `GetEquippedItemType` left = 7, `GetAttackState` not 10 and not 11 |
+| Right attack | `CrossBowAttack` and a dwarven copy (`Dawnguard.esm`, under `NonMountedCombatRight`) | `crossbowAttackStart` | `GetEquippedItemType` left = 12, the same attack states |
+| Right attack, mounted | `BowAttackRight` | `bowAttackStart` | |
+| Right release | `CrossbowReleaseDuringReload` (`Dawnguard.esm`) | `bowEnd` | `GetWeaponAnimType` = 12, `GetAttackState` = 8, `bBowDrawn` = 0 |
+| Right release | `RightAttackRelease` | `attackRelease` | `GetAttackState` = 1, or `GetWeaponAnimType` 7 or 12 |
+| Right interrupt | `InterruptRight` | `MRh_Equipped_Event` | None |
+
+So a crossbow shot needs Dawnguard. Only `magicbehavior.hkx` has a transition on
+`MRh_Equipped_Event`; `0_master.hkx` and `1hm_behavior.hkx` have none, so a bow graph ignores the
+interrupt. The archer starts the draw once its ranged-attack decision fires and its line-of-sight
+check passes. A failed action ends that attempt.
+
+The release can only come at full draw, `GetAttackState` 10, which the graph's `bowDrawn` sets.
+`attackRelease` goes into the graph when the archer decides; the arrow leaves later, on the graph's
+`arrowRelease` ([the shot state machine](#the-shot-state-machine)). The attack is over when the state
+returns to 0. The game writes no graph variable during a shot.
+
+The windup of a shot is therefore timed by the graph: the draw clip up to `bowDrawn`, then the
+hold, then the release clip up to `arrowRelease`.
+
+### The aim
 
 The aim follows what was read from the game program:
 
@@ -291,8 +343,18 @@ setting that the masters do not override.
   0.525, and 0.7875 once 10 seconds have passed.
 - **Hold at full draw.** A random time from `fCombatRangedAttackHoldTimeAbsoluteMin` (0.1) up to
   1.5 + (0.25 − 1.5) × the offensive multiplier, from `fCombatRangedAttackHoldTimeMax` and `Min`.
-  Within `fCombatRangedAttackHoldTimeMinDistance` (256) plus its radius, the offense counts as 1.
-  Past `fCombatRangedAttackMaximumHoldTime` (10) the attack ends.
+  Within `fCombatRangedAttackHoldTimeMinDistance` (256) plus a size term, probably the two radii,
+  the offense counts as 1. When the target is the player and the style's group offensive multiplier
+  is below 1, the offense is scaled down by the number of the player's attackers. The hold is picked
+  at the first update after full draw, and counts from then.
+- **Release.** Once the hold has passed, the archer releases when an aim-ready check of its own
+  passes and the target is inside `fCombatRangedProjectileFiringArc` (30 degrees). Either check
+  failing, or a failed release, tries again 0.25 s later. That time is fixed, not a setting. So an
+  archer whose target leaves the arc stays at full draw.
+- **Longest hold.** More than `fCombatRangedAttackMaximumHoldTime` (10 s) after full draw, facing or
+  not, the archer interrupts its attack. The same interrupt follows when its ranged behaviour ends
+  or aborts during the draw. The interrupt reaches no bow state of the vanilla graphs (below), so
+  the archer stays at full draw, picks a new hold, and starts a new 10 seconds.
 - The aim updates every `fCombatAimProjectileUpdateTime` (0.25 s).
 - `fCombatProjectileMaxRangeOptimalMult` (0.85) and `fCombatRangedStandoffTimer` (6) exist as
   settings, but nothing reads them.

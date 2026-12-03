@@ -314,6 +314,39 @@ a 50 % roll. A blocked blow that is not a bash can make the attacker play the no
 The HUD damage flash is a value, not a drawn effect: 1 on the step a blow lands, falling to 0 over
 0.35 s. That time is OpenSky's.
 
+## Attack events in the game
+
+In the game an NPC's attack is an action, an Action default object, and the vanilla idle tree turns
+it into the graph event. The program does not pick the event itself:
+
+| Action | Idle | Event | Conditions |
+| --- | --- | --- | --- |
+| Right attack | `NormalAttack` | `attackStart` | Left hand not 7, with a `GetWantBlocking` check. A crossbow sorts earlier and never reaches it |
+| Right attack, unarmed | `AttackRightH2H` | `AttackStartH2HRight` | |
+| Right attack, sprinting | | `attackStartSprint` | |
+| Left attack | `LeftHandAttack` | `attackStartLeftHand` | `IsWeaponMagicOut` = 1, left hand 1 to 4 |
+| Left attack, unarmed | | `AttackStartH2HLeft` | |
+| Dual attack | `DualWieldPowerAttack` | `attackStartDualWield` | Both hands 1 to 4 |
+| Bash | | `bashStart`, `bashPowerStart` | A shield, or the guard up |
+
+A right power attack picks its event by `GetMovementDirection`:
+
+| Direction | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Event | `attackPowerStartInPlace` | `attackPowerStartForward` | `attackPowerStartRight` | `attackPowerStartBackward` | `attackPowerStartLeft` |
+
+The left-hand power attacks are `attackPowerStartInPlaceLeftHand`, `attackPowerStartForwardLeftHand`,
+`attackPowerStartRightLeftHand`, `attackPowerStartBackLeftHand`, and `attackPowerStartLeftLeftHand`.
+The others are `attackPowerStartDualWield`; unarmed `attackPowerStartForwardH2HRightHand`,
+`attackPowerStartForwardH2HLeftHand`, and `attackPowerStartH2HCombo`; and sprinting
+`attackPowerStart_Sprint` and `attackPowerStart_SprintLeftHand`.
+
+When an event reaches an actor, the game matches it against the actor's attack data. A match sets
+`GetAttackState` to 1, to 6 for a bash entry, or to 8 for a bow or crossbow. `bowAttackStart` and
+`crossbowAttackStart` set 8 directly. An event that leads to `blockStart` or `blockStop` sets or
+clears the blocking flag. An archer's windup is timed by its graph
+([archery](archery.md#how-the-game-plays-one-shot)), not by the windup setting above.
+
 ## Reaction clips
 
 An NPC plays one clip at a time. It can take a short override clip and go back to idle when it ends.
