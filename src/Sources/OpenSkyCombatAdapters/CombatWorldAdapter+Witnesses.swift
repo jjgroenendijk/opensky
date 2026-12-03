@@ -83,6 +83,16 @@ extension CombatWorldAdapter {
         impactEffects.attackData(of: key, event: event)
     }
 
+    public func attackTravel(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Float {
+        attackClips.attackTravel(of: key, right: right, left: left)
+    }
+
+    public func forwardHalfSize(of key: ReferenceKey) -> Float? {
+        attackClips.forwardHalfSize(of: key)
+    }
+
     public func attackDisease(of key: ReferenceKey) -> ReferenceKey? {
         spellCasts.disease(among: impactEffects.attackSpells(of: key))
     }

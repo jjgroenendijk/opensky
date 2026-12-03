@@ -145,6 +145,12 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile
     /// The one-handed melee weapon in `key`'s left hand, or nil.
     func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile?
+    /// How far `key`'s attack clips carry it up to their hits, for these hand types.
+    func combatAttackTravel(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Float
+    /// `key`'s body radius, scaled, which the melee range gate adds.
+    func combatBodyRadius(of key: ReferenceKey) -> Float
 
     /// The numbers of `key`'s resolved CSTY combat style, or nil when it has none.
     func combatStyle(of key: ReferenceKey) -> CombatStyleTuning?
@@ -414,6 +420,18 @@ nonisolated extension CombatLoopWorld {
     /// A world that tracks no hands fights with the right hand only.
     public func combatLeftWeapon(of _: ReferenceKey) -> MeleeWeaponProfile? {
         nil
+    }
+
+    /// A world without attack clips gives no travel.
+    public func combatAttackTravel(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> Float {
+        0
+    }
+
+    /// A world without bodies adds no radii.
+    public func combatBodyRadius(of _: ReferenceKey) -> Float {
+        0
     }
 
     /// A session with no actor values keeps the health-fraction rule.

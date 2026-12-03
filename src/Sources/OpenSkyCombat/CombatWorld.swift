@@ -263,6 +263,10 @@ public protocol CombatWorld: AnyObject {
     /// False when `key` already has it.
     @discardableResult
     func contractDisease(_ disease: ReferenceKey, on key: ReferenceKey) -> Bool
+    /// How far `key`'s attack clips carry it up to their hits, for these hand types.
+    func attackTravel(of key: ReferenceKey, right: CombatHandType, left: CombatHandType) -> Float
+    /// The forward (Y) half size of `key`'s bounds before scale, or nil without bounds.
+    func forwardHalfSize(of key: ReferenceKey) -> Float?
 }
 
 extension CombatWorld {
@@ -279,6 +283,17 @@ extension CombatWorld {
     }
 
     public func attackData(of _: ReferenceKey, event _: String) -> RaceAttack.Properties? {
+        nil
+    }
+
+    /// A world without attack clips gives no travel.
+    public func attackTravel(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> Float {
+        0
+    }
+
+    public func forwardHalfSize(of _: ReferenceKey) -> Float? {
         nil
     }
 
