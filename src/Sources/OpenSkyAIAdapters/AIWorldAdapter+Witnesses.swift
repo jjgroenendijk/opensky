@@ -254,6 +254,14 @@ extension AIWorldAdapter {
             packageActs.stopPackageActor(actor)
         }
 
+        public func setPackageActorSneaking(_ actor: ReferenceKey, sneaks: Bool) {
+            packageActs.setPackageActorSneaking(actor, sneaks: sneaks)
+        }
+
+        public func packageActorStandsInOwnedCell(_ actor: ReferenceKey) -> Bool {
+            packageActs.packageActorStandsInOwnedCell(actor)
+        }
+
         public func packageAction(
             _ action: PackageAction,
             actor: ReferenceKey

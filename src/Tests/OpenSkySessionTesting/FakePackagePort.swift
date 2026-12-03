@@ -21,6 +21,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var holdCommandedCalls: [ReferenceKey] = []
     public var ignoresCombatCalls: [ReferenceKey] = []
     public var ignoresCombatResult = false
+    public var weaponDrawnActorsCallCount = 0
+    public var weaponDrawnActorsResult: Set<ReferenceKey> = []
     public var movementSettledCalls: [(actor: ReferenceKey, reason: NPCMovementSettleReason)] = []
     public var packageLocationCalls: [ReferenceKey] = []
     public var packageLocationResult: SIMD3<Float>?
@@ -95,6 +97,11 @@ nonisolated extension FakePackagePort {
     public func ignoresCombat(_ actor: ReferenceKey) -> Bool {
         ignoresCombatCalls.append(actor)
         return ignoresCombatResult
+    }
+
+    public func weaponDrawnActors() -> Set<ReferenceKey> {
+        weaponDrawnActorsCallCount += 1
+        return weaponDrawnActorsResult
     }
 
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {

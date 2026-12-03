@@ -84,6 +84,11 @@ public protocol PackageWorld: AnyObject {
     func packageActorFlies(_ actor: ReferenceKey) -> Bool
     /// A sandbox activity's time ran out, so the actor lets go of its idle marker.
     func packageSandboxActivityEnded(_ activity: SandboxActivity, actor: ReferenceKey)
+    /// The actor crouches or stands up, whether it moves or not.
+    func setPackageActorSneaking(_ actor: ReferenceKey, sneaks: Bool)
+    /// True when the actor stands in a cell that its own base, or a faction in which it
+    /// has the needed rank, owns.
+    func packageActorStandsInOwnedCell(_ actor: ReferenceKey) -> Bool
 }
 
 extension PackageWorld {
@@ -224,6 +229,8 @@ public final class PackageCoordinator {
     public let offscreen: OffscreenSchedule
     /// Set by a new game and by a rest; the next update then places every persistent actor.
     public internal(set) var placementDue = false
+    /// The actors whose package keeps them sneaking now, standing or moving.
+    public internal(set) var sneakingActors: Set<ReferenceKey> = []
 
     public func offscreenReadout(for actor: ReferenceKey) -> String? {
         offscreen.readout(for: actor)
@@ -524,6 +531,7 @@ extension PackageCoordinator {
                 )
             }
             host.advanceTrees(by: delta)
+            host.applyStances()
         }
 
         /// An actor away for the departure grace leaves the package runtime.

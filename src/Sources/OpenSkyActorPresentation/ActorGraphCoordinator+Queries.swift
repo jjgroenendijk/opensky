@@ -12,6 +12,12 @@ extension ActorGraphCoordinator {
         running[actor]?.motion = motion
     }
 
+    public func setSneaking(_ sneaks: Bool, for actor: ReferenceKey) {
+        var motion = motions[actor] ?? .still
+        motion.isSneaking = sneaks
+        setMotion(motion, for: actor)
+    }
+
     /// Raises `event` on the actor's graph. False when it runs none or lacks the event.
     /// An arriving actor stops before its furniture entry plays
     /// (docs/engine/furniture.md#arriving-at-the-seat), so while the graph still walks after

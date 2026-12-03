@@ -118,6 +118,8 @@ final class FakePackageWorld: PackageWorld {
     /// The seat `packageSeat` offers, the seat the actor sits in, and each unseat asked for.
     var offeredSeat: PackageSeat?
     var occupiedSeat: PackageSeat?
+    var ownsCell = false
+    private(set) var sneakChanges: [Bool] = []
     private(set) var unseats: [PackageSeat?] = []
     /// What every target input resolves to.
     var targetReference: ReferenceKey?
@@ -151,6 +153,14 @@ final class FakePackageWorld: PackageWorld {
 
     var packageDrivesPlayer: Bool {
         drivesPlayer
+    }
+
+    func setPackageActorSneaking(_: ReferenceKey, sneaks: Bool) {
+        sneakChanges.append(sneaks)
+    }
+
+    func packageActorStandsInOwnedCell(_: ReferenceKey) -> Bool {
+        ownsCell
     }
 
     func packageConditionContext(clock _: GameClock) -> ConditionContext {

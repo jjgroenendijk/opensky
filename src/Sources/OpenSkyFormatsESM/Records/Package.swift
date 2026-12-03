@@ -12,10 +12,12 @@ nonisolated public struct Package: Equatable, Sendable {
             self.rawValue = rawValue
         }
 
+        static let offersServices = GeneralFlags(rawValue: 0x0000_0001)
         public static let mustComplete = GeneralFlags(rawValue: 0x0000_0004)
         static let maintainSpeedAtGoal = GeneralFlags(rawValue: 0x0000_0008)
         public static let unlockDoorsAtStart = GeneralFlags(rawValue: 0x0000_0040)
         public static let unlockDoorsOnChange = GeneralFlags(rawValue: 0x0000_0080)
+        static let continueIfPlayerNear = GeneralFlags(rawValue: 0x0000_0200)
         public static let oncePerDay = GeneralFlags(rawValue: 0x0000_0400)
         public static let usesPreferredSpeed = GeneralFlags(rawValue: 0x0000_2000)
         static let alwaysSneak = GeneralFlags(rawValue: 0x0002_0000)
@@ -73,6 +75,18 @@ nonisolated public struct Package: Equatable, Sendable {
         /// The actor sneaks while the package runs and it is not in combat.
         public var alwaysSneaks: Bool {
             flags.contains(.alwaysSneak)
+        }
+
+        /// Each package update draws the actor's weapon (docs/formats/packages.md#flags).
+        public var holdsWeaponDrawn: Bool {
+            flags.contains(.weaponDrawn)
+        }
+
+        /// Offers services with continue if the player is near: in a cell the actor owns,
+        /// each update ends the package, so the actor picks again. The game's own kind 21
+        /// is exempt (docs/formats/packages.md#flags).
+        public var picksAgainInOwnedCell: Bool {
+            flags.contains([.offersServices, .continueIfPlayerNear]) && kind != .unknown(21)
         }
 
         /// Interrupt override 4: the package runs during combat. One from the combat override

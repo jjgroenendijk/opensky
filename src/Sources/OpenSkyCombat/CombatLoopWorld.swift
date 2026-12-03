@@ -234,6 +234,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// True while the actor plays either half of a kill move.
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool
 
+    /// The actors whose AI package holds the weapon drawn now.
+    func combatPackageWeaponDrawnActors() -> Set<ReferenceKey>
+
     /// The graph's `IsAttackReady`, or nil when no running graph of the actor declares it.
     func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool?
 

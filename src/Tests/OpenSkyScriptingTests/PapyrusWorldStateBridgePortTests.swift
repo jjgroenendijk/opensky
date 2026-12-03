@@ -27,6 +27,7 @@ struct PapyrusWorldStateBridgePortTests {
         #expect(bridge.roles.factions.isInFaction(key, faction: key) == nil)
         #expect(bridge.roles.guards.isGuard(key) == nil)
         #expect(bridge.isInFaction(key, faction: key) == nil)
+        #expect(bridge.factionRank(of: key, in: key) == Int8??.none)
         #expect(bridge.isHostile(key, toward: .player) == nil)
         _ = bridge.relationshipRank(of: key, toward: .player)
         #expect(Result { try bridge.startQuest(for: key) }.isFailure)

@@ -43,6 +43,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var isHostileResult: Bool?
     public var isInFactionCalls: [(actor: ReferenceKey, faction: ReferenceKey)] = []
     public var isInFactionResult: Bool?
+    public var factionRankCalls: [(actor: ReferenceKey, faction: ReferenceKey)] = []
+    public var factionRankResult: Int8??
     public var addToFactionCalls: [(actor: ReferenceKey, faction: ReferenceKey)] = []
     public var addToFactionResult: Bool?
     public var removeFromFactionCalls: [(actor: ReferenceKey, faction: ReferenceKey)] = []

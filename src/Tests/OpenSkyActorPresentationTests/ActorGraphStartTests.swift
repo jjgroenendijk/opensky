@@ -55,6 +55,23 @@ struct ActorGraphStartTests {
         #expect(started.world.loadedWithoutGraph.isEmpty, "the graph loaded")
     }
 
+    /// A package's always sneak crouches a standing actor and keeps it standing still.
+    @Test func sneakingWhileStandingKeepsTheActorStill() throws {
+        let behavior = HKBBehaviorGraph(
+            name: nil, userData: 0, variableMode: 0, rootGenerator: nil,
+            rootGeneratorClassName: nil,
+            data: BehaviorFixture.graphData(events: ["SneakStart", "SneakStop"]),
+            unresolved: []
+        )
+        let graphs = try Self.started(behavior: behavior).graphs
+        graphs.tick(deltaTime: 0)
+        graphs.setSneaking(true, for: Self.actor)
+        graphs.tick(deltaTime: 0.1)
+        #expect(graphs.motions[Self.actor] == ActorGraphMotion(isSneaking: true))
+        graphs.setSneaking(false, for: Self.actor)
+        #expect(graphs.motions[Self.actor] == .still)
+    }
+
     /// The seat entry waits for the update after `moveStop`, so the graph has left its walk.
     @Test func anEventRaisedAsTheDriveStopsFollowsTheStop() throws {
         let behavior = HKBBehaviorGraph(

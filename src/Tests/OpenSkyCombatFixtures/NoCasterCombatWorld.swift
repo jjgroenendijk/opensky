@@ -87,6 +87,10 @@ extension NoCasterCombatWorld {
         false
     }
 
+    public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
+        []
+    }
+
     public func combatGraphIsAttackReady(_: ReferenceKey) -> Bool? {
         nil
     }
