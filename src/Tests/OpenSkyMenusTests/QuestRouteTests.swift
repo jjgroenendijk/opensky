@@ -1,0 +1,138 @@
+import Foundation
+import OpenSkyFormatsESM
+import OpenSkyInventoryInterface
+@testable import OpenSkyMenus
+import OpenSkyMenusInterface
+import OpenSkyWorldInterface
+import Testing
+
+/// A player in a house, a target in a cave, and Tamriel between them.
+struct QuestRouteTests {
+    private static let house = PlacedSpace.interior(FormID(0x1000))
+    private static let cave = PlacedSpace.interior(FormID(0x2000))
+    private static let tamriel = PlacedSpace.world("Tamriel")
+
+    private static func key(_ id: UInt32) -> ReferenceKey {
+        .plugin(name: "skyrim.esm", objectID: id)
+    }
+
+    private static func door(
+        _ id: UInt32, in space: PlacedSpace, at x: Float, to other: UInt32,
+        minimalUse: Bool = false
+    ) -> QuestRouteDoor {
+        QuestRouteDoor(
+            key: key(id), place: QuestRoutePoint(space: space, position: [x, 0, 0]),
+            destination: key(other), isMinimalUse: minimalUse
+        )
+    }
+
+    /// House door 1 leads out to 2; Tamriel door 3 leads into the cave at 4.
+    private static let doors = [
+        door(1, in: house, at: 100, to: 2), door(2, in: tamriel, at: 0, to: 1),
+        door(3, in: tamriel, at: 5000, to: 4), door(4, in: cave, at: 0, to: 3)
+    ]
+
+    private static let start = QuestRoutePoint(space: house, position: .zero)
+    private static let goal = QuestRoutePoint(space: cave, position: [300, 0, 0])
+
+    private static func plan(
+        _ doors: [QuestRouteDoor] = doors, ignoresLocks: Bool = false,
+        state: (ReferenceKey) -> QuestRouteDoorState = { _ in open }
+    ) -> QuestRoute {
+        QuestRouteDoors(doors).route(
+            from: start, to: goal, ignoresLocks: ignoresLocks, state: state
+        )
+    }
+
+    private static let open = QuestRouteDoorState(isEnabled: true, mayPass: true)
+    private static let locked = QuestRouteDoorState(isEnabled: true, mayPass: false)
+
+    @Test
+    func aTargetInThePlayersSpaceIsDirect() {
+        let route = QuestRouteDoors(Self.doors).route(
+            from: Self.start, to: QuestRoutePoint(space: Self.house, position: .one),
+            ignoresLocks: false
+        ) { _ in Self.open }
+        #expect(route == .direct)
+    }
+
+    @Test
+    func theMarkerStandsOnTheFirstDoorOfTheRoute() {
+        #expect(Self.plan() == .door(Self.key(1), position: [100, 0, 0]))
+    }
+
+    @Test
+    func aDisabledDoorBreaksTheRoute() {
+        let route = Self.plan { key in
+            key == Self.key(3) ? QuestRouteDoorState(isEnabled: false, mayPass: false) : Self.open
+        }
+        #expect(route == .unreachable)
+    }
+
+    /// A second house door leads out far away. The near door is locked: without the
+    /// ignore-locks bit the far door wins, with it the near door does.
+    @Test
+    func aLockedDoorCostsMoreUnlessTheTargetIgnoresLocks() {
+        let doors = Self.doors + [
+            Self.door(5, in: Self.house, at: -100, to: 6),
+            Self.door(6, in: Self.tamriel, at: 20000, to: 5)
+        ]
+        let state: (ReferenceKey) -> QuestRouteDoorState = { key in
+            key == Self.key(1) ? Self.locked : Self.open
+        }
+        #expect(Self.plan(doors, state: state) == .door(Self.key(5), position: [-100, 0, 0]))
+        #expect(
+            Self.plan(doors, ignoresLocks: true, state: state)
+                == .door(Self.key(1), position: [100, 0, 0])
+        )
+    }
+
+    @Test
+    func aLockedDoorStillLeadsWhenNoOtherRouteExists() {
+        let route = Self.plan { key in key == Self.key(1) ? Self.locked : Self.open }
+        #expect(route == .door(Self.key(1), position: [100, 0, 0]))
+    }
+
+    @Test
+    func aMinimalUseDoorCostsMoreEvenWhenLocksAreIgnored() {
+        let doors = [
+            Self.door(1, in: Self.house, at: 100, to: 2, minimalUse: true),
+            Self.door(5, in: Self.house, at: -100, to: 6)
+        ] + Self.doors.dropFirst() + [Self.door(6, in: Self.tamriel, at: 20000, to: 5)]
+        #expect(Self.plan(doors, ignoresLocks: true) == .door(Self.key(5), position: [-100, 0, 0]))
+        #expect(QuestRoute.cost(of: doors[0], state: Self.locked, ignoresLocks: false) == 819_200)
+    }
+
+    @Test
+    func aDoorWithoutItsPartnerLeadsNowhere() {
+        #expect(Self.plan(Array(Self.doors.dropLast())) == .unreachable)
+    }
+
+    @Test
+    func thePlayerMayPassOnlyWhatTheyCanOpen() {
+        func state(
+            _ lock: ReferenceLockState?, enabled: Bool = true, inaccessible: Bool = false,
+            items: Set<FormID> = []
+        ) -> Bool {
+            QuestRouteDoorState(
+                isEnabled: enabled, isInaccessible: inaccessible, lock: lock
+            ) { item in
+                switch item {
+                case let .key(key): items.contains(key)
+                case .lockpick: items.contains(FormID(0xA))
+                }
+            }.mayPass
+        }
+        let keyLock = ReferenceLockState(isLocked: true, level: 255, key: FormID(0x50))
+        let pickable = ReferenceLockState(isLocked: true, level: 50, key: nil)
+        #expect(state(nil))
+        #expect(state(ReferenceLockState(isLocked: false, level: 255, key: nil)))
+        #expect(!state(nil, enabled: false))
+        #expect(!state(nil, inaccessible: true))
+        #expect(!state(keyLock))
+        #expect(state(keyLock, items: [FormID(0x50)]))
+        #expect(!state(keyLock, items: [FormID(0xA)]))
+        #expect(!state(pickable))
+        #expect(state(pickable, items: [FormID(0xA)]))
+    }
+}

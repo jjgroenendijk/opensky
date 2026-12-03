@@ -60,4 +60,28 @@ struct QuestTargetRequestTests {
         )
         #expect(requests.isEmpty)
     }
+
+    /// The ignore-locks bit rides along to the marker; a target that is the player
+    /// shows nothing.
+    @Test
+    func theLockBitReachesTheMarkerAndThePlayerIsNeverATarget() throws {
+        let quest = try QuestFixture.quest(
+            formID: 0x10,
+            fields: QuestFixture.objective(10) + QuestFixture.target(alias: 1, ignoresLocks: true)
+                + QuestFixture.target(alias: 2)
+        )
+        let state = QuestRuntimeState(
+            isRunning: true, objectives: [QuestObjectiveState(index: 10, isDisplayed: true)]
+        )
+        let requests = QuestTargetResolver.requests(
+            quest: quest, state: state, text: { _ in "" }, conditionsPass: { _ in true }
+        )
+        #expect(requests.map(\.ignoresLocks) == [true, false])
+        let markers = QuestTargetResolver.resolve(
+            requests,
+            alias: { _, alias in alias == 1 ? .plugin(name: "skyrim.esm", objectID: 5) : .player },
+            place: { _ in .placed(position: .zero, cell: nil) }
+        )
+        #expect(markers.map(\.ignoresLocks) == [true])
+    }
 }

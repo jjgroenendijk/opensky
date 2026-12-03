@@ -46,6 +46,9 @@ nonisolated public struct PlacedReference: Sendable {
     /// model draws at every distance in the worldspace.
     public var isFullLOD = false
     public static let fullLODFlag: UInt32 = 0x0001_0000
+    /// Record-header flag 0x100 (xEdit "Inaccessible" on a door): no route uses the door.
+    public var isInaccessible = false
+    public static let inaccessibleFlag: UInt32 = 0x0000_0100
     /// NAME — the base object this reference places.
     public let base: FormID
     /// DATA placement as decoded. `var` because a cell build lays a runtime
@@ -108,6 +111,7 @@ nonisolated public struct PlacedReference: Sendable {
         isInitiallyDisabled = record.isInitiallyDisabled
         isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
         isFullLOD = record.flags.rawValue & Self.fullLODFlag != 0
+        isInaccessible = record.flags.rawValue & Self.inaccessibleFlag != 0
 
         var base: FormID?
         var placement: Placement?

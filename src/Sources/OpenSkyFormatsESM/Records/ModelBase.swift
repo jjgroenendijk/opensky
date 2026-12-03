@@ -53,6 +53,8 @@ nonisolated public struct ModelBase: Sendable {
     public let allowsManualInteraction: Bool
     /// DOOR FNAM bit 1: the door opens when the player walks into its area.
     public let isAutomaticDoor: Bool
+    /// DOOR FNAM bit 3: a quest route through the door costs `fMinimalUsePathingCost` more.
+    public var isMinimalUseDoor = false
     /// MODL — mesh path relative to Data/ (e.g. "meshes\\trees\\treepineforest01.nif").
     /// Nil for bases with no model (rare outside markers).
     public let modelPath: String?
@@ -119,6 +121,7 @@ nonisolated public struct ModelBase: Sendable {
         // Interaction; DOOR FNAM bit 1 is Automatic; FURN MNAM bit 25
         // disables activation.
         isAutomaticDoor = record.type == "DOOR" && fields.doorFlags & 0x02 != 0
+        isMinimalUseDoor = record.type == "DOOR" && fields.doorFlags & 0x08 != 0
         allowsManualInteraction = !(record.type == "ACTI"
             && record.flags.rawValue & (1 << 20) != 0)
             && !(record.type == "DOOR" && fields.doorFlags & 0x02 != 0)

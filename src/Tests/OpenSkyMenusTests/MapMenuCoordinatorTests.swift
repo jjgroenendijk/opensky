@@ -28,7 +28,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var notices: [WorldNotice] = []
     var stats: [String] = []
     var discoveryMusic: [UInt8] = []
-    var shownMarkers: [SIMD3<Float>] = []
+    var shownMarkers: [QuestCompassTarget] = []
     var travelled: [String] = []
     var mapWorldspaceName: String? = "Tamriel"
     var playerSetMarker: PlayerSetMapMarker?
@@ -92,8 +92,8 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         discoveryMusic.append(markerType)
     }
 
-    func showQuestMarkers(_ positions: [SIMD3<Float>]) {
-        shownMarkers = positions
+    func showQuestMarkers(_ targets: [QuestCompassTarget]) {
+        shownMarkers = targets
     }
 
     func travel(to marker: MapMarkerSite) -> Bool {
@@ -300,7 +300,7 @@ struct MapMenuCoordinatorTests {
         for _ in 0 ..< MapMenuCoordinator.questMarkerFrames {
             menu.tick()
         }
-        #expect(world.shownMarkers == [SIMD3(4000, -2000, 0)])
+        #expect(world.shownMarkers == [QuestCompassTarget(position: SIMD3(4000, -2000, 0))])
         #expect(!menu.showQuestTarget(quest: FormID(0x10), objective: 10))
         #expect(menu.showQuestTarget(quest: FormID(0x10), objective: 20))
         #expect(menu.camera?.focus == SIMD2(4000, -2000))

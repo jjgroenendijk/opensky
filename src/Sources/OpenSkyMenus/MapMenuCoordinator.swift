@@ -39,7 +39,7 @@ public protocol MapMenuWorld: AnyObject {
     /// The targets of the tracked quests' open objectives.
     var questTargets: [QuestTargetMarker] { get }
     /// Puts the quest markers on the HUD compass.
-    func showQuestMarkers(_ positions: [SIMD3<Float>])
+    func showQuestMarkers(_ targets: [QuestCompassTarget])
     /// Every worldspace with markers, for the inspector.
     var mapMarkerWorldspaces: [MapWorldspaceChoice] { get }
     func mapMarkerSites(in worldspace: ResolvedFormID) -> [MapMarkerSite]

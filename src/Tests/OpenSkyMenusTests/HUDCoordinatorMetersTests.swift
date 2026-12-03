@@ -16,4 +16,13 @@ struct HUDCoordinatorMetersTests {
         hud.publishMeters(ActorValues(repeating: 1), enemy: nil)
         #expect(hud.publishedEnemy == nil)
     }
+
+    @Test func newQuestTargetsAskForAMarkerUpdateOnce() {
+        let hud = HUDCoordinator(movies: SWFMovieSource())
+        let targets = [QuestCompassTarget(position: [1, 0, 0], isDoor: true)]
+        hud.updateQuestTargets(targets)
+        #expect(hud.questTargets == targets)
+        hud.updateQuestTargets(targets)
+        #expect(hud.questTargets == targets)
+    }
 }

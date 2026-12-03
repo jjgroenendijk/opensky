@@ -84,4 +84,21 @@ struct PlacedRecordLookupTests {
         #expect(lookup.worldspaceEditorID(holding: FormID(0x211)) == nil)
         #expect(lookup.worldspaceEditorID(holding: FormID(0x9999)) == nil)
     }
+
+    @Test
+    func aLoadDoorNamesItsSpaceItsPartnerAndItsCost() throws {
+        let plugin = try ESMFile(data: fixtures.doorPairPlugin(minimalUse: true))
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [(
+            "Skyrim.esm",
+            plugin
+        )]))
+        let key = { (id: UInt32) in ReferenceKey.plugin(name: "skyrim.esm", objectID: id) }
+        let door = try #require(lookup.teleportDoor(key(0x210)))
+        #expect(door.space == .interior(FormID(0x1000)))
+        #expect(door.destination == key(0x211))
+        #expect(door.isMinimalUse)
+        #expect(lookup.teleportDoor(key(0x212)) == nil)
+        #expect(lookup.placedSpace(of: key(0x212)) == .interior(FormID(0x2000)))
+        #expect(lookup.placedSpace(of: .player) == nil)
+    }
 }

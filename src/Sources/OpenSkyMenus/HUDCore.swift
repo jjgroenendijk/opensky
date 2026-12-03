@@ -41,11 +41,15 @@ nonisolated public enum HUDCore {
         HUDMovieBridge.normalizedDegrees(90 - yawRadians * 180 / .pi)
     }
 
+    /// The game draws at most this many quest targets, and this many markers in all.
+    static let maximumQuestTargets = 16
+    static let maximumCompassMarkers = 48
+
     /// The interaction target as a location marker, each quest target, the player's
     /// own map marker, then the map markers near the player.
     public static func markers(
         for target: InteractionTarget?,
-        questTargets: [SIMD3<Float>] = [],
+        questTargets: [QuestCompassTarget] = [],
         playerSet: SIMD3<Float>? = nil,
         locations: [CompassLocation] = [],
         cameraPosition: SIMD3<Float>
@@ -54,9 +58,10 @@ nonisolated public enum HUDCore {
             heading(to: target.interaction.position, from: cameraPosition)
                 .map { HUDCompassMarker(headingDegrees: $0, kind: .location) }
         }
-        let quests = questTargets.compactMap { position in
-            heading(to: position, from: cameraPosition)
-                .map { HUDCompassMarker(headingDegrees: $0, kind: .quest) }
+        let quests = questTargets.prefix(maximumQuestTargets).compactMap { quest in
+            heading(to: quest.position, from: cameraPosition).map {
+                HUDCompassMarker(headingDegrees: $0, kind: quest.isDoor ? .questDoor : .quest)
+            }
         }
         let custom = playerSet.flatMap { position in
             heading(to: position, from: cameraPosition)
@@ -70,7 +75,8 @@ nonisolated public enum HUDCore {
                 )
             }
         }
-        return (location.map { [$0] } ?? []) + quests + (custom.map { [$0] } ?? []) + places
+        let all = (location.map { [$0] } ?? []) + quests + (custom.map { [$0] } ?? []) + places
+        return Array(all.prefix(maximumCompassMarkers))
     }
 
     /// Nil when the point is straight above or below.
@@ -92,7 +98,7 @@ nonisolated public enum HUDCore {
     public static func effectiveMarkers(
         _ settings: HUDSettings,
         target: InteractionTarget?,
-        questTargets: [SIMD3<Float>] = [],
+        questTargets: [QuestCompassTarget] = [],
         playerSet: SIMD3<Float>? = nil,
         locations: [CompassLocation] = [],
         cameraPosition: SIMD3<Float>

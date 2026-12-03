@@ -49,16 +49,46 @@ struct HUDCoreTests {
     @Test
     func questTargetsBecomeQuestMarkers() {
         let markers = HUDCore.markers(
-            for: nil, questTargets: [[100, 0, 0], [0, 0, 50]], cameraPosition: .zero
+            for: nil, questTargets: [Self.quest([100, 0, 0]), Self.quest([0, 0, 50])],
+            cameraPosition: .zero
         )
         #expect(markers.map(\.kind) == [.quest])
         #expect(markers.first?.headingDegrees == 90)
     }
 
+    /// A route through a door puts the quest door marker on the door.
+    @Test
+    func aDoorRouteShowsTheQuestDoorMarker() {
+        let door = QuestCompassTarget(position: [0, 100, 0], isDoor: true)
+        let markers = HUDCore.markers(for: nil, questTargets: [door], cameraPosition: .zero)
+        #expect(markers.map(\.kind) == [.questDoor])
+    }
+
+    @Test
+    func atMostSixteenQuestTargetsAreDrawn() {
+        let targets = (1 ... 20).map { Self.quest([Float($0), 1, 0]) }
+        let markers = HUDCore.markers(for: nil, questTargets: targets, cameraPosition: .zero)
+        #expect(markers.count == HUDCore.maximumQuestTargets)
+    }
+
+    @Test
+    func atMostFortyEightMarkersAreDrawn() {
+        let places = (1 ... 60).map {
+            CompassLocation(position: [Float($0), 1, 0], isKnown: true, opacityPercent: 100)
+        }
+        let markers = HUDCore.markers(for: nil, locations: places, cameraPosition: .zero)
+        #expect(markers.count == HUDCore.maximumCompassMarkers)
+    }
+
+    private static func quest(_ position: SIMD3<Float>) -> QuestCompassTarget {
+        QuestCompassTarget(position: position)
+    }
+
     @Test
     func thePlayersOwnMarkerComesLast() {
         let markers = HUDCore.markers(
-            for: nil, questTargets: [[100, 0, 0]], playerSet: [0, -100, 0], cameraPosition: .zero
+            for: nil, questTargets: [Self.quest([100, 0, 0])], playerSet: [0, -100, 0],
+            cameraPosition: .zero
         )
         #expect(markers.map(\.kind) == [.quest, .playerSet])
         #expect(markers.last?.headingDegrees == 180)

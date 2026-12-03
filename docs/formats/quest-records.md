@@ -190,3 +190,17 @@ The map uses the same route:
   the map's worldspace, or else the last known exterior position.
 
 The console command `MoveToQuestTarget` moves to the target itself, not to the door.
+
+### Where OpenSky differs
+
+- OpenSky runs only the door search, without the navmesh info map step. A door the player may
+  pass costs nothing more, so the two steps can pick different doors when a locked door has a
+  way around it inside one cell.
+- The player may pass a locked door only with its key or a lockpick. The owner test is not
+  built, so a locked door of the player's own house costs more without its key. A leveled
+  lock uses its stored level.
+- A route is planned only for a target in an unloaded cell. A loaded target counts as standing
+  in the player's space, and its marker stands on the target.
+- The top parent worldspace test is not built: a route from Tamriel to Solstheim still shows
+  its first door.
+- The map uses the compass marker: the first door of the route, or the target.

@@ -2,6 +2,7 @@
 // without the whole world data.
 
 public import OpenSkyCells
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPlayer
 public import OpenSkyRenderCore
@@ -12,6 +13,8 @@ nonisolated public protocol MenuRecordsPort: WorldRecordsPort {
     var movementConfiguration: PlayerMovementConfiguration { get }
     var presentationRecords: PresentationRecordStore? { get }
     var scriptFileSystem: (any GameFileSource)? { get }
+    /// The lockpick item, so a quest route knows which locked doors the player can pick.
+    var lockpickItem: FormID? { get }
 }
 
 extension WorldDataStores: MenuRecordsPort {}

@@ -18,6 +18,7 @@ nonisolated public struct QuestTargetRequest: Equatable, Sendable {
     /// The QSTA conditions, already evaluated; false hides the target.
     public let conditionsPass: Bool
     public let objective: UInt16
+    public var ignoresLocks = false
 
     public init(
         quest: FormID,
@@ -51,17 +52,20 @@ nonisolated public enum QuestTargetResolver {
         place: (ReferenceKey) -> QuestTargetPlace?
     ) -> [QuestTargetMarker] {
         requests.compactMap { request in
-            guard request.conditionsPass, let target = alias(request.quest, request.aliasID) else {
-                return nil
-            }
+            guard
+                request.conditionsPass, let target = alias(request.quest, request.aliasID),
+                !isPlayer(target)
+            else { return nil }
             var anchor = target
             for _ in 0 ..< holderDepth {
                 switch place(anchor) {
                 case let .placed(position, _):
-                    return QuestTargetMarker(
+                    var marker = QuestTargetMarker(
                         quest: request.quest, objective: request.objective,
                         text: request.text, anchor: anchor, position: position
                     )
+                    marker.ignoresLocks = request.ignoresLocks
+                    return marker
                 case let .heldBy(holder):
                     anchor = holder
                 case nil:
@@ -70,6 +74,11 @@ nonisolated public enum QuestTargetResolver {
             }
             return nil
         }
+    }
+
+    /// The game never shows a target that is the player.
+    static func isPlayer(_ key: ReferenceKey) -> Bool {
+        key == .player || key == .playerReference
     }
 }
 
@@ -86,11 +95,13 @@ nonisolated extension QuestTargetResolver {
             let shown = state.objective(objective.index)
             guard shown.isDisplayed, !shown.isCompleted else { return [QuestTargetRequest]() }
             return objective.targets.map { target in
-                QuestTargetRequest(
+                var request = QuestTargetRequest(
                     quest: quest.formID, text: text(objective),
                     aliasID: target.aliasID, conditionsPass: conditionsPass(target),
                     objective: objective.index
                 )
+                request.ignoresLocks = target.compassMarkerIgnoresLocks
+                return request
             }
         }
     }

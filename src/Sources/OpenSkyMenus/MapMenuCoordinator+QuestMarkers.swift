@@ -21,7 +21,7 @@ extension MapMenuCoordinator {
     public func refreshQuestMarkers() {
         guard let world else { return }
         questMarkers = world.questTargets
-        world.showQuestMarkers(questMarkers.map(\.position))
+        world.showQuestMarkers(questMarkers.map(\.compassTarget))
         world.showPlayerSetMarker(playerMarker?.position)
     }
 

@@ -1,0 +1,153 @@
+import Foundation
+import OpenSkyConditions
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
+@testable import OpenSkyMenuAdapters
+import OpenSkyMenus
+import OpenSkyMenusInterface
+import OpenSkyQuestsInterface
+import OpenSkySessionTesting
+import OpenSkyWorldInterface
+import OpenSkyWorldState
+import OpenSkyWorldTesting
+import Testing
+
+/// The player stands in the house; the quest target waits in the unloaded cave behind
+/// the house's load door.
+@MainActor
+struct MapQuestRoutesTests {
+    private let host = MenuHost()
+    private let records = FakeMenuRecords()
+
+    private static func key(_ id: UInt32) -> ReferenceKey {
+        .plugin(name: "skyrim.esm", objectID: id)
+    }
+
+    init() throws {
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin())
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let placements = try [0x210, 0x211, 0x212].map { (id: UInt32) in
+            let reference = try #require(lookup.entry(for: Self.key(id))?.placedReference)
+            return PersistentPlacement(
+                key: Self.key(id), formID: FormID(id), record: .reference(reference),
+                actorBase: nil
+            )
+        }
+        records.locationStore = LocationStore(
+            index: RecordIndex(plugins: [], recordTypes: []), persistentPlacements: placements
+        )
+        host.menuRecords = records
+        host.fakeStreamer.placedRecords = lookup
+        host.fakeStreamer.isInterior = true
+        host.fakeStreamer.currentCellLocation = .interior(FormID(0x1000))
+    }
+
+    private var target: QuestTargetMarker {
+        QuestTargetMarker(text: "Find it", anchor: Self.key(0x212), position: [500, 0, 0])
+    }
+
+    @Test
+    func anUnloadedTargetStandsWhereItsPluginPlacedIt() {
+        let adapter = MapQuestsAdapter(game: host)
+        #expect(adapter.unloadedPosition(of: Self.key(0x212)) == [500, 0, 0])
+        #expect(adapter.unloadedPosition(of: .player) == nil)
+    }
+
+    @Test
+    func aTargetBehindADoorPointsAtTheDoor() throws {
+        let adapter = MapQuestsAdapter(game: host)
+        let routed = try #require(adapter.routed(target, from: .zero))
+        #expect(routed.isDoor)
+        #expect(routed.position == [100, 0, 0])
+        #expect(adapter.routes.routes.count == 1)
+        #expect(adapter.routed(target, from: .zero)?.isDoor == true)
+    }
+
+    @Test
+    func aMoveForgetsTheRoutes() {
+        let adapter = MapQuestsAdapter(game: host)
+        _ = adapter.routed(target, from: .zero)
+        host.fakeStreamer.lastDoorArrival = .one
+        _ = adapter.routed(target, from: .zero)
+        #expect(adapter.routes.arrival == .one)
+        #expect(adapter.routes.routes.count == 1)
+    }
+
+    @Test
+    func aTargetInThePlayersSpaceKeepsItsMarker() {
+        host.fakeStreamer.currentCellLocation = .interior(FormID(0x2000))
+        let routed = MapQuestsAdapter(game: host).routed(target, from: .zero)
+        #expect(routed == target)
+    }
+
+    @Test
+    func withoutARouteTheMarkerIsHidden() {
+        host.fakeStreamer.isInterior = false
+        host.fakeStreamer.worldspaceEditorID = "Tamriel"
+        #expect(MapQuestsAdapter(game: host).routed(target, from: .zero) == nil)
+    }
+
+    @Test
+    func withoutAPlayerPositionNothingIsRouted() {
+        #expect(MapQuestsAdapter(game: host).routed(target, from: nil) == target)
+    }
+
+    @Test
+    func aMovedTargetIsInItsNewSpace() throws {
+        let lookup = try #require(host.fakeStreamer.placedRecords)
+        let adapter = MapQuestsAdapter(game: host)
+        host.fakeWorldState.componentResult = ReferenceRelocation(
+            location: .interior(FormID(0x1000))
+        )
+        #expect(adapter
+            .unloadedSpace(of: Self.key(0x212), lookup: lookup) == .interior(FormID(0x1000)))
+        host.fakeWorldState.componentResult = ReferenceRelocation(
+            location: .exterior(CellCoordinate(x: 1, y: 2)), worldspace: "Tamriel"
+        )
+        #expect(adapter.unloadedSpace(of: Self.key(0x212), lookup: lookup) == .world("Tamriel"))
+    }
+
+    /// A locked house door asks for the player's key and lockpicks, once per plan.
+    @Test
+    func aLockedDoorAsksForTheKeyAndTheLockpick() throws {
+        var lock = Data([25, 0, 0, 0])
+        lock.appendUInt32(0x77)
+        lock.append(Data(count: 12))
+        let plugin = try ESMFile(data: CellSceneFixture().doorPairPlugin(lock: lock))
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        host.fakeRuntimeState.conditionContextResult = ConditionContext()
+        records.lockpickItem = FormID(0xA)
+        _ = MapQuestsAdapter(game: host).routed(target, from: .zero)
+        #expect(host.fakeRuntimeState.conditionContextCalls.count == 1)
+    }
+
+    /// A tracked quest whose shown objective names the cave static: the map gets the
+    /// house door.
+    @Test
+    func aTrackedTargetInTheCaveShowsTheHouseDoor() throws {
+        let quest = try QuestFixture.quest(
+            fields: QuestFixture.objective(10) + QuestFixture.target(alias: 1)
+        )
+        let runtime = FakeQuestRuntimePort()
+        runtime.trackedQuestsResult = [quest]
+        runtime.stateOfResult = QuestRuntimeState(
+            isRunning: true, objectives: [QuestObjectiveState(index: 10, isDisplayed: true)]
+        )
+        runtime.aliasReferenceResult = Self.key(0x212)
+        runtime.questsValue = QuestStore(
+            quests: [quest], resolver: FormIDResolver(pluginName: "Skyrim.esm", masters: [])
+        )
+        host.fakeJournal.runtime = runtime
+        host.fakeRuntimeState.conditionContextResult = ConditionContext()
+        #expect(MapWorldAdapter(game: host).questTargets.map(\.isDoor) == [false])
+        let markers = MapWorldAdapter(game: host).quests.questTargets(from: .zero)
+        #expect(markers.map(\.position) == [[100, 0, 0]])
+        #expect(markers.map(\.isDoor) == [true])
+    }
+}

@@ -52,6 +52,7 @@ public final class MapWorldAdapter {
     public private(set) var mapViewPose: CinematicCameraPose?
 
     let hosts: any MapWorldHosts
+    let questRoutes = QuestRouteCache()
 
     var mapRecords: MapRecordsAdapter {
         MapRecordsAdapter(game: hosts)
@@ -74,7 +75,7 @@ public final class MapWorldAdapter {
     }
 
     public var quests: MapQuestsAdapter {
-        MapQuestsAdapter(game: hosts)
+        MapQuestsAdapter(game: hosts, routes: questRoutes)
     }
 
     public init(game: some MapWorldHosts) {
@@ -166,8 +167,8 @@ extension MapWorldAdapter: MapMenuWorld {
         game.worldState.incrementMiscStat(name)
     }
 
-    public func showQuestMarkers(_ positions: [SIMD3<Float>]) {
-        game.hud.updateQuestTargets(positions)
+    public func showQuestMarkers(_ targets: [QuestCompassTarget]) {
+        game.hud.updateQuestTargets(targets)
     }
 
     public var mapWorldspaceName: String? {

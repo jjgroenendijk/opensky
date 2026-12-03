@@ -23,4 +23,5 @@ final class FakeMenuRecords: MenuRecordsPort {
     var movementConfiguration = PlayerMovementConfiguration.synthetic
     var presentationRecords: PresentationRecordStore?
     var scriptFileSystem: (any GameFileSource)? = InMemoryFileSource()
+    var lockpickItem: FormID?
 }
