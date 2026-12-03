@@ -384,10 +384,10 @@ is visible, bit 1 discovered, bit 2 can travel to; any other bit is rejected. Mi
 
 ## FOGM: local map fog
 
-One entry for the player: the key, the cell, a uint32 row count, then per explored cell
-the cell and a uint64 mask, one bit per square of an 8 by 8 grid. Rows are in save order:
-exteriors before interiors, then by coordinate or FormID. Minimum size: 9 bytes per entry
-and per row.
+One entry for the player: the key, the cell, a uint32 row count, then per explored cell the cell
+and a uint64 mask, one bit per square of an 8 by 8 grid. Rows are in save order: exteriors before
+interiors, then by coordinate or FormID. Minimum size: 9 bytes per entry and per row. The game's
+[fog](../engine/world-map.md#fog) has 16 by 16 squares per cell and keys interiors by block.
 
 ## PMRK and PEXT: custom map marker and last place outside
 

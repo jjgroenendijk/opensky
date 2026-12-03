@@ -86,9 +86,25 @@ the Tamriel world map, with the player marker and the camera at that door step.
 The camera starts above the player and looks down at the worldspace's `MNAM` initial
 pitch. It pans inside the map bounds from the `MNAM` north-west and south-east cells, and
 zooms between the `MNAM` camera heights. Missing values fall back to 50000, 80000, and 50
-degrees, the Tamriel values. The view is the live world drawn from the map camera; the
-game's own map uses a separate LOD render. Inside an interior no land is loaded, so OpenSky's
-world map there shows the markers over an empty view.
+degrees, the Tamriel values. The game draws the world map from locked LOD levels:
+`uLockedTerrainLOD` 32 and `uLockedObjectMapLOD` 16. So the map likely needs no loaded land,
+also from inside an interior. OpenSky's view is the live world drawn from the map camera.
+Inside an interior no land is loaded, so OpenSky's world map there shows the markers over an
+empty view.
+
+The world map's `[MapMenu]` settings, with their defaults:
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `fMapWorldMinPitch`, `fMapWorldMaxPitch` | 15, 75 | Pitch limits, in degrees |
+| `fMapWorldYawRange` | 80 | How far the view can turn, in degrees |
+| `fMapMenuNearClipPlane` | 128 | Near plane |
+| `fMapWorldZoomSpeed` | 2 | Zoom speed |
+| `fMapWorldMinPanSpeed`, `fMapWorldMaxPanSpeed` | 60000, 75000 | Pan speed range |
+| `fMapWorldTransitionHeight` | 10000 | Height of the switch between the two views |
+| `fMapTransitionSpeed` | 0.75 | Speed of that switch |
+| `fWorldMapFocalDepth` | 45000 | Focal depth |
+| `sMapWorldDefaultWorldSpace` | Tamriel | The fallback worldspace above |
 
 The map selects the visible marker nearest its center, like the game's cursor.
 
@@ -150,9 +166,86 @@ distance, like a quest target.
 
 ## Local map
 
-An exterior local map shows the 5 by 5 loaded cells around the player from above. An
-interior shows every floor; the game cuts the view above the player's floor. Fog is an 8 by
-8 grid per cell, one bit per square, kept in the `localMapFog` component on the player.
+The local map looks straight down without perspective: an orthographic camera, where an
+object keeps its size at every height. It shows the bounds, the box around every collision
+object of the loaded area. Outdoors that is the loaded grid, `uGridsToLoad` 5, about 5 by 5
+cells. Indoors it is the interior's box, grown by 2000 units on each horizontal side. The
+view is turned so the interior's `NorthMarker` reference points up; outdoors the
+worldspace's north value turns it.
+
+The view's width `W` follows the zoom `t`, from 0 to 1:
+
+`W = fMapLocalMinFrustumWidth + (1 - t) * max(Wb - fMapLocalMinFrustumWidth, 0)`
+
+`Wb` is the bounds' width across the turned view. The view's height is always `W * 0.5625`,
+whatever the screen's shape. Each time the local map shows, the view centres on the player,
+or on the reference the map was opened for, and the zoom resets to `t = 0.5`. On each axis,
+the centre stays within `max(half the bounds - half the view, 0)` of the bounds' centre.
+Pan input is scaled by `W / fMapLocalMinFrustumWidth` and turned with the map.
+
+Example: outdoors the bounds are about 20480 units wide. The map opens 4000 + 0.5 * 16480 =
+12240 units wide. Zoomed fully in it is 4000 wide.
+
+The camera sits `fMapLocalHeight` above the bounds' top, plus 100. Indoors the height is
+added twice: top + 80100. The near plane is 100 and the far plane reaches the bounds'
+bottom. So no floor is cut away: an interior shows every floor, one over another. Only land,
+statics, and the room groups are drawn; actors, markers, and moved objects are not. Ceilings
+likely do not hide the view because their meshes are one-sided.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `fMapLocalMinFrustumWidth` | 4000 | Width at full zoom |
+| `fMapLocalHeight` | 40000 | Camera height above the bounds' top |
+| `fMapLocalMouseZoomSpeed`, `fMapLocalGamepadZoomSpeed` | 0.1, 0.03 | Zoom per input step |
+| `fMapLocalMousePanSpeed`, `fMapLocalGamepadPanSpeed` | 20, 100 | Pan speed |
+| `fMapLocalCursorPanSpeed` | 2000 | Pan speed at the screen edge |
+| `fMapLocalMarkerSelectionDist` | 0.03 | Marker selection distance, a share of the view |
+
+The game draws the local map live, each frame it shows, in three passes into an offscreen
+image: the scene, the fog, and a local map image pass. That pass makes the look:
+
+- Brightness `lum = 0.3R + 0.59G + 0.11B`; the colour is `1.04 * lum` on all channels, so
+  grey.
+- Edges from a 3 by 3 Sobel filter, a filter that finds sharp changes in brightness. The
+  channel weights are R 0.5, G 0.25, B 1 on the corner samples and R 1, G 0.5, B 2 on the
+  side samples. The squared gradient is multiplied by 4; the edge value is 1.75 times its
+  sum over the channels.
+- Alpha is `(lum + edge) * (1 - scene alpha) * vignette`, with the vignette
+  `(1 - |2u - 1|^5) * (1 - |2v - 1|^5)` over the image's `u` and `v` from 0 to 1.
+
+So the image is grey lines and shading over the movie. The movie reports the map's rectangle
+through `SetLocalMapExtents`.
+
+### Fog
+
+Fog squares are 256 units. Each unit holds 16 by 16 squares, one bit each. Outdoors the unit
+is a cell. Indoors it is a 4096-unit block offset by 2048: block `i` covers x from
+`4096i + 2048` to `4096i + 6144`, and the same for y. Interior blocks are made when needed;
+their indices run from -128 to 127.
+
+A square is revealed when the player comes within `fSeenDataUpdateRadius` (1024) of the
+square's minimum x, y corner. The check runs only when the player's position, snapped to the
+256-unit grid, changes. It checks the player's cell or block and the neighbours whose edge
+lies within 1024 units, at most 4. Indoors with a turned north, it checks all 3 by 3 blocks
+around the player. Once an exterior cell has `iNumBitsForFullySeen` (248) squares revealed,
+the game drops its squares and marks the cell fully seen. Interior blocks never get this
+mark.
+
+The fog is drawn as a mesh over the map: 16 by 16 vertices per loaded exterior cell, and 32
+by 32 vertices over an interior's whole bounds. Each vertex is white, with alpha
+`1 - 0.25 * n`, where `n` counts the revealed squares among the 4 that touch it. So the fog's
+edge is smooth and does not follow the squares. The console command `ToggleFogOfWar` turns
+the fog off and on.
+
+### OpenSky's local map
+
+OpenSky's local map uses the camera above, without the north turn, over the box around the
+loaded cells' drawn objects rather than their collision. Its eye sits 1000 units
+above the bounds' top: without perspective the height changes nothing in the image, and a
+low eye keeps the scene inside the renderer's depth range. The view draws no shadows and no
+distance fog. It draws the full scene in colour, without the grey edge pass and with every
+object group. Its fog is an 8 by 8 grid per cell, one bit per square, kept in the
+`localMapFog` component on the player.
 
 ## Fast travel
 
