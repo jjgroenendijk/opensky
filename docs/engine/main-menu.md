@@ -161,8 +161,21 @@ Example: `WaitGameTime(1)` on day 3.0004 ends at trunc(3,042.07) = 3,042, so at 
 
 So a title card's timer and the cart ride both stop in pausing menus, but drift apart when a frame
 takes longer than 1/6 s, when the time multiplier is not 1, through the 166 ms cap, or through the
-script clock's lost fractions of a millisecond ([the frame time](#the-frame-time)). The fade's
-and the titles' own clocks are not known.
+script clock's lost fractions of a millisecond ([the frame time](#the-frame-time)).
+
+The titles and the fade have their own clocks:
+
+- The title menu's movie moves on by the interface's own smoothed frame time, without the time
+  multiplier, at the movie's 30 frames a second. Each frame the movie also gets `CurrentTime`,
+  the interface's millisecond counter.
+- A script fade (`Game.FadeOutGame`) moves on by the main smoothed frame time, without the
+  multiplier. It carries fade in or out, black or white, the seconds before it starts, and its
+  length. It does not pause the game.
+- Both keep running while a pausing menu is open.
+- The title menu has no menu flags: it pauses nothing, slows nothing, and takes no input. The
+  world and the cart ride go on at full speed under it.
+- An image space modifier ages by the smoothed frame time times the time multiplier, and only
+  on frames with no pausing menu open while the game is not frozen.
 
 | Clip | Frames | Fade in | Fade out starts | Gone after |
 | --- | --- | --- | --- | --- |
@@ -193,8 +206,9 @@ A fade in raises the alpha from 0 to 1 while a 23-pixel blur shrinks to 0. A fad
 the alpha to 0 while the blur grows back to 23 pixels. The clip then stops on an invisible
 frame. In the reference game "Presents" was gone about 5 s after it started. OpenSky steps the
 movie at its own 30 frames a second from the wall clock, not once per drawn frame, so a title
-lasts as long on a slow machine. The quest script's waits run on game time, so on a slow machine
-the gaps between the titles grow.
+lasts as long on a slow machine. The quest script's waits count the capped real-time clock, so
+the gaps between the titles grow only through the 166 ms cap and the lost fractions of a
+millisecond.
 
 The `MQ101` aliases that name unique actors fill from the location records ([quest
 state](quest-state.md), "What does not fill yet").
@@ -247,6 +261,8 @@ backwards gives a huge time, which the cap turns into 1/6 s. Each frame:
 2. The capped time, without the multiplier, goes into the history.
 3. The history is smoothed: (sum - min(largest, 0.05) - smallest) / (N - 2), over all N slots.
 4. The smoothed time is kept as it is, and a copy times the global time multiplier.
+
+The interface keeps a separate copy of this clock, with the same smoothing, for menu movies.
 
 The history size N is `iUnstableFrameTimeHistorySize:Display` (default 8) while
 `bCompensateUnstableFrameTime:Display` is on (default), else 0. Sizes 3 to 254 smooth; any other

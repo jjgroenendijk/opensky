@@ -118,17 +118,44 @@ stages, 1 objective, 1 forced-reference alias, 2 fragments, no conditions), `DBE
 ## Objective targets
 
 The compass marker of an objective target follows a route from the player to the target
-reference. The game plans the route again when the objective is shown, when the target alias
-fills again, and when the target reference changes. The route search plans over navmeshes
-first, then over cell doors when that fails.
+reference. The route search runs in two steps:
 
-A door the player may not pass is disabled or deleted, or locked with no way for the player to
-open it. Bit `0x01` of the `QSTA` byte decides what such a door costs in the door search:
+1. A search over the navmesh info map ([navmesh](navmesh.md#how-the-game-uses-an-entry)), not
+   the full triangle navmesh. A door the player may pass costs 1 more. A door whose base `DOOR`
+   has the Minimal Use flag costs `fMinimalUsePathingCost` (409,600) more. A door the player may
+   not pass is always skipped here, whatever the `QSTA` bit says.
+2. Only when the first search finds nothing, a search over all cell doors, through their
+   teleport links. A disabled door is skipped. Bit `0x01` of the `QSTA` byte ("ignore locks")
+   decides what a door the player may not pass costs: nothing more with the bit, 409,600 more
+   without it. A Minimal Use door costs 409,600 more in both cases. There is no cost cap.
 
-- With the bit, the door costs nothing extra.
-- Without it, the door costs `fMinimalUsePathingCost` (409,600) more, so the marker leads
-  through it only when no other route exists.
+The player's own map marker always uses the second mode, as if the bit were clear.
 
-A door whose base `DOOR` has the Minimal Use flag costs the same 409,600 more in both cases.
-Example: a quest target behind a locked door, with a long open way round, gets a marker that
-points through the door when the bit is set, and round when it is not.
+The player may pass a door when the door reference is found, does not have the `REFR`
+Inaccessible flag (`0x100`), and is not disabled, and one of these holds:
+
+- The owner is the player, or a faction the player is in with at least the needed rank. The
+  owner comes from the door, or else from its cell.
+- The door has no lock, or its lock is not locked.
+- It is locked, and the player carries the lock's key.
+- It is locked, the lock does not require a key, and the player carries at least one lockpick.
+
+A lock requires a key when its level is above `iLockLevelMaxVeryHard` (100). The other classes
+end at `iLockLevelMaxVeryEasy` (1), `iLockLevelMaxEasy` (25), `iLockLevelMaxAverage` (50), and
+`iLockLevelMaxHard` (75). A leveled lock's level is its base level plus the level times
+`fLeveledLockMult` (1.5), at most 99, unless the base level is 255. Teleport doors are
+persistent, so a destination cell that is not loaded does not matter.
+
+The game plans the routes again at these moments, and on no timer:
+
+- When the player changes location or cell, the map marker's route is planned again at once,
+  and every quest target's route at the next update of the target list.
+- A target that becomes valid gets its route at once.
+- A target reference that moves to another cell or into a container is checked again, but its
+  route is planned again only when a player move is also waiting.
+
+Example: a target stands behind a door that requires a key the player lacks. When a route over
+the navmesh info map avoids the door, the marker follows it whatever the bit says. When none
+does, the door search runs: with the bit the marker points through the locked door, and without
+it the door costs 409,600 more, so the marker leads through it only when no other door route
+exists.
