@@ -32,7 +32,7 @@ The locomotion bridge writes these each step, to both the third-person and the f
 | `bWantCastLeft`, `bWantCastRight` | bool | True while that hand casts | `BSEventOnFalseToTrueModifier` |
 | `bWantCastVoice` | bool | True while the player inhales a shout ([shouts](shouts.md)) | `BSEventOnFalseToTrueModifier` raising `BeginCastVoice` |
 | `IsInCastState` | real | 1 while either hand casts, else 0 | Cast blends |
-| `iRightHandEquipped`, `iLeftHandEquipped` | int32 | The hand's `iRightHandType` value while drawn, else 0 | Jump, sprint, stagger, and shout selectors |
+| `iRightHandEquipped`, `iLeftHandEquipped` | int32 | That hand's own type while drawn, else 0 ([drawn hands](#drawn-hands)) | Jump, sprint, stagger, and shout selectors |
 | `IsBeastRace` | bool | The race has the `IsBeastRace` keyword | The unarmed attack selector |
 | `iGetUpType` | int32 | 2 while swimming or deep in water, else 1 | The get-up pose matcher |
 | `weapAdj` | real | The player's weight / 100 | The expression that weights the [body-weight layer](behavior-clips.md#body-weight-layer) |
@@ -66,6 +66,44 @@ raise the corpse. OpenSky raises a reanimated corpse without a get-up, so no gra
 
 [WARNING] The sign of `Pitch` on the spine twist is not yet checked against the game. The look
 distance of `TargetLocation` is OpenSky's own.
+
+## Drawn hands
+
+The game turns what a hand holds into one number, and all four hand variables use it:
+
+| The hand holds | Number |
+| --- | --- |
+| Nothing | 0 |
+| A weapon with `DNAM` animation type 0 to 8 | That type: 1 sword, 2 dagger, 3 war axe, 4 mace, 5 greatsword, 6 battleaxe or warhammer, 7 bow, 8 staff |
+| A crossbow (animation type 9) | 12 |
+| A spell or another magic item | 9 |
+| Any `ARMO`, such as a shield | 10 |
+| Any `LIGH`, such as a torch | 11 |
+
+A bow, a crossbow, or a two-handed weapon fills both hands, so both hands report its number. The
+data depends on this. The idle `BowAttack` needs `GetEquippedItemType` of the left hand to be 7.
+The `MT_LeftHandOverride` machine picks `MT_BowState` on a left value of 7,
+`MT_2HM_State` on 5, `MT_2HW_State` on 6, and `MT_H2H_State` on 0.
+
+The game writes these variables at fixed moments, the same way for the player and for an NPC.
+Nothing writes them each frame.
+
+| Variables | Written when | Value |
+| --- | --- | --- |
+| `iRightHandType`, `iLeftHandType` | The graph is created, the actor's 3D finishes loading, and at every equipment change, before an equip clip is chosen | The hand's number, sheathed or drawn. A sheathed NPC with a bow reads 7 and 7 |
+| `iRightHandEquipped`, `iLeftHandEquipped` | A draw completes: the graph reports the moment the weapon reaches the hand | Each hand's own number |
+| The same two | A sheathe completes, an instant forced sheathe, and when the actor is disabled or killed | 0 |
+| `iMagicEquipped` | With the two above | 1 when a draw completes and either hand holds magic, else 0 |
+
+The draw request itself writes no variable. It plays the idle of the Action Draw default object.
+In the vanilla data that is `DefaultDrawWeapon`, which sends `WeapEquip`.
+
+An equipment change while the weapon is out rewrites both type variables at once. The two
+`Equipped` variables keep their old values until the next completed draw or sheathe. There is one
+exception. When the right hand held a physical weapon (1 to 7, 10, or 12) and now reads 0, 8, 9,
+or 11, the game sheathes at once: it plays the Action Sheath idle, puts the weapons away, and
+writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that changes to or from
+10 or 11 plays an equip idle.
 
 ## Attack timing
 
@@ -180,7 +218,8 @@ OpenSky treats an actor as drunk while its graph's tag equals `iState_NPCDrunk`:
 
 A clean-room read of `SkyrimSE.exe`, 2026-11-07, found the rule for every actor, the player
 included: each running tagging generator pushes its value with its priority, and the highest
-priority wins. With no tag, `iState` keeps the graph's starting value. The graph's speed sampler
+priority wins. With no tag, `iState` keeps the graph's starting value. The game never writes
+`iState` itself, not during a shot either. The graph's speed sampler
 reads `iState` as its table ([speed data](../formats/speed-data.md)), and the movement type whose name
 matches the `iState_*` constant sets the actor's speeds. OpenSky does this for an NPC's walk and
 run. The tags, read from the install's behaviour files:

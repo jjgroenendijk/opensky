@@ -23,7 +23,7 @@ split below says which way OpenSky uses each name. It is not a property of the d
 
 | Raised into the graph | Meaning |
 | --- | --- |
-| `weaponDraw`, `weaponSheathe` | Draw and sheath requests |
+| `weaponDraw`, `weaponSheathe` | Draw and sheath requests. In the game the graph fires `weaponDraw` from the equip clip; the request itself is an idle |
 | `WeapEquip`, `Magic_Equip`, `Unequip` | The equip events the graph moves on |
 | `attackStart`, `attackRelease`, `attackStop` | Swing start, release of a held power attack, swing end |
 | `attackPowerStartInPlace` and the `Forward`, `Backward`, `Left`, `Right` variants | A power attack, by movement direction |
@@ -46,9 +46,11 @@ Variables written: `IsAttacking`, `IsBlocking`, `IsStaggering`, `staggerMagnitud
 `weaponSpeedMult`, `iRightHandType`, `iLeftHandType`.
 
 `weaponDraw` is odd. The graph declares it, but no transition in any file under
-`meshes\actors\character\behaviors\` names it. In vanilla it is the intent: the engine, not the
-graph, decides what that intent equips and raises the matching equip event. OpenSky raises both,
-in that order. `Magic_Equip` replaces `WeapEquip` when the right hand holds a readied spell.
+`meshes\actors\character\behaviors\` names it. In the game the draw request plays the idle of
+the Action Draw default object, and the vanilla idle `DefaultDrawWeapon` sends `WeapEquip`. The
+graph fires `weaponDraw` back during the equip clip, and at the clip's attach moment the game moves
+the weapon to the hand and writes the drawn hands. OpenSky raises both `weaponDraw` and the equip
+event, in that order. `Magic_Equip` replaces `WeapEquip` when the right hand holds a readied spell.
 `Unequip` covers both on the way back.
 
 `Magic_Behavior_State` has no transition on `WeapEquip`; only `Unequip` leaves it
@@ -58,9 +60,11 @@ in that order. `Magic_Equip` replaces `WeapEquip` when the right hand holds a re
 hand changes type while drawn, OpenSky sheathes the old hand first, then draws the new one once
 the sheathe ends. "Ends" means `Unequip_Out` or `Magic_Unequip_Out`, not `BeginWeaponSheathe`: a
 `WeapEquip` raised while the graph is still in `Weap_Unequip_State` cancels the sheathe and goes
-straight back to `Weap_Readied_State`. Until the sheathe ends, `iRightHandType` and
-`iLeftHandType` keep the old hands' numbers. `Magic_Unequip_State` picks its clip from them; with
-the new sword's number it never reaches `Magic_Unequip_Out`.
+straight back to `Weap_Readied_State`. In the game both type variables change at the equipment
+change itself, and the drawn-hand variables are the ones that keep the old numbers
+([drawn hands](actor-state-graph.md#drawn-hands)). OpenSky's player instead keeps the old
+numbers in `iRightHandType` and `iLeftHandType` until the sheathe ends. `Magic_Unequip_State`
+picks its clip from them; with the new sword's number it never reaches `Magic_Unequip_Out`.
 
 Variables are written before events are raised. The graph picks the equip clip from
 `iRightHandType` when it acts on `WeapEquip`. So a frame that equips a sword and draws it must
@@ -111,9 +115,13 @@ conversion function is the only place the two meet.
 
 The left hand comes from the equipped set:
 
-- A two-handed weapon fills both hands and reports its type on each.
+- A two-handed weapon, a bow, or a crossbow fills both hands and reports its type on each: 5 or
+  6, 7, or 12. The game puts the weapon in both hand slots. The idle `BowAttack` tests the left
+  hand for 7, and `MT_LeftHandOverride` picks the bow or two-handed stance from the left value.
 - A second equipped `WEAP` is the off-hand weapon.
-- A shield is any equipped `ARMO` on biped slot 39.
+- In the game any `ARMO` in the hand reads 10, any `LIGH` reads 11, and a spell or other magic
+  item reads 9. OpenSky takes a shield to be any equipped `ARMO` on biped slot 39.
 
-A torch is a `LIGH`, which the equipment catalog does not index, so a lit hand still reports empty.
+A torch is a `LIGH`, which the equipment catalog does not index, so in OpenSky a lit hand still
+reports empty, where the game reports 11.
 Torches and true dual-wielding need the equipment runtime to track which hand an item went into.
