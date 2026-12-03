@@ -26,6 +26,10 @@ extension PackageCoordinator {
                 evaluate(actor)
             }
         }
+        // An actor that left the simulation is let go, so it does not sneak when it is back.
+        for actor in sneakingActors where registeredActors[actor] == nil {
+            world.setPackageActorSneaking(actor, sneaks: false)
+        }
         sneakingActors.formIntersection(registeredActors.keys)
     }
 

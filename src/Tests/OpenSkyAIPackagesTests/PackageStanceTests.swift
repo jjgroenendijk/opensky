@@ -24,6 +24,16 @@ struct PackageStanceTests {
         #expect(world.sneakChanges == [true, false])
     }
 
+    /// An actor that leaves the simulation stops sneaking, so it does not crouch when back.
+    @Test func aSneakingActorThatLeavesIsLetGo() throws {
+        let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
+        coordinator.advance()
+        world.residents = []
+        coordinator.advance(by: PackageCoordinator.departureGraceSeconds + 0.1)
+        #expect(world.sneakChanges == [true, false])
+        #expect(coordinator.sneakingActors.isEmpty)
+    }
+
     @Test func weaponDrawnHoldsTheWeaponOutExceptInASeat() throws {
         let (coordinator, world) = try Self.coordinator(flags: [.weaponDrawn])
         coordinator.advance()
