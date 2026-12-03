@@ -23,11 +23,11 @@ An actor's current package decides what it may do. The package `PKDT` interrupt 
 
 | Flag | Meaning |
 | --- | --- |
-| 0x01 | Hellos to the player ([dialogue](dialogue.md#speech-timers)) |
+| 0x01 | Hellos to the player ([dialogue](dialogue-speech-timers.md)) |
 | 0x02 | Random conversations, and hellos in passing |
 | 0x04 | Observe combat behaviour |
 | 0x08 | Greet corpse behaviour |
-| 0x80 | Idle chatter ([dialogue](dialogue.md#speech-timers)) |
+| 0x80 | Idle chatter ([dialogue](dialogue-speech-timers.md)) |
 
 An actor with no package takes part in nothing. A sandbox package whose "Allow Conversation"
 option is on sets flag 0x02 on the running package when the procedure starts. Sandboxing adds

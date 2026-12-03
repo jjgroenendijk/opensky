@@ -178,8 +178,11 @@ charge". So a staff cast:
 - pays from the staff's charge, not magicka. A staff with too little charge fails with
   `sMagicCastInsufficientItemCharge`, as an enchanted weapon does. An unmetered staff never runs dry.
 - costs less with a higher skill in the enchantment's school. UESP says a higher skill lowers the
-  charge cost, to about 1.7 times the uses at 100; that is the spell skill multiplier below, so
-  OpenSky uses it. Perks do not change it.
+  charge cost, to about 1.7 times the uses at 100; that is the spell skill multiplier below. Each
+  effect's base cost is lowered by the caster's skill in that effect's school, and the costs are
+  added. A manual-cost enchantment costs its authored cost, which skill does not change. Then the
+  caster's `Mod Spell Cost` perk entry point applies, as for any magic item that has a caster,
+  when the perk's own conditions pass. The rule is the same for an NPC and the player.
 - gives no skill experience, and cannot be dual cast.
 
 OpenSky equips every one-handed weapon in the right hand, so only the right hand holds a staff. The

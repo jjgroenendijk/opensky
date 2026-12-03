@@ -16,7 +16,7 @@ extension SceneRuntime {
     /// How long a line waits for its speaker to face the listener. OpenSky's choice.
     static let facingSeconds: Double = 3
     /// `fAIWalkAwayTimerForConversation`: a conversation scene waits this long after its
-    /// last phase before it ends (docs/engine/dialogue.md#speech-timers).
+    /// last phase before it ends (docs/engine/dialogue-speech-timers.md).
     static let walkAwaySeconds: Double = 2
 
     /// The conversation scene that has begun, other than `scene`.

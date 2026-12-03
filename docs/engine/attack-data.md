@@ -108,7 +108,7 @@ The hit frame also sets the time of the actor's last attack, which the
 flowchart TD
     A["Attack step"] --> B{"Last attack ended under 1.5 s ago and still animating?"}
     B -- yes --> Z["No attack"]
-    B -- no --> C{"Distance now below reach + attack travel + 512?"}
+    B -- no --> C{"Distance now below reach + travel + radii + 512?"}
     C -- no --> Z
     C -- yes --> D["Candidates with weights"]
     D --> E{"Any left?"}
@@ -125,12 +125,39 @@ flowchart TD
 The 512 units are `fCombatAttackCheckTargetRangeDistance`. The gate compares the distance
 between the actors now, not a distance predicted ahead.
 
+The 1.5 s is `fCombatAttackAnimationDrivenDelayTime`. The gate compares the squared distance with
+(reach + travel + radii + 512) squared.
+
 The time a previous attack ended is noted when its attack state went back to none or reached the
-combo window. The attack travel is the longest root-motion move of the actor's attack clips: the
-length of a clip's whole move, times the actor's scale. A clip marked as having no travel counts
-as -1. The game works the travel out again when the actor's attack data changes, with its
-behaviour graph or its race. The gate adds a separate per-fighter distance that the combat code
-keeps.
+combo window.
+
+The attack travel is how far the actor's attack clips carry it up to their hits:
+
+1. Each race and sex has attack sets in `meshes\animationsetdatasinglefile.txt`, chosen by the
+   animation types of the two hands (`iLeftHandType`, `iRightHandType`). Each attack entry there
+   has an event name, a 0 or 1 flag, a clip count, and the clip names.
+2. For each attack in the actor's attack data, the entry with the same event name gives its
+   travel. Only the entry's first clip counts.
+3. That travel is the straight 3D length (x, y, and z) of the clip's root offset at its
+   `HitFrame` annotation, times the actor's scale. The offset comes from the project's root motion
+   ([animation data](../formats/animation-data.md)), mixed linearly between keys. It is not the
+   offset at the clip's end.
+4. A nonzero flag sets that attack's travel to -1. In vanilla, 124 entries have the flag, mostly
+   normal and sprint attacks, and 613 do not, many of them power attacks.
+5. No matching entry, no clip, or no `HitFrame` gives that attack 0.
+6. The actor's travel is the largest of its attacks' travels, starting from 0, so it is never
+   below 0.
+
+The game works the travel out again when the pair of hand animation types changes.
+
+The radii are the attacker's radius plus the target's. An actor's radius is the forward (Y) half
+size of its bounding box times its scale; a box with no size gives 16. Anything else uses its
+bound times its scale. A typical human gives about 14, so the pair adds about 28. The sum is set at
+each equipment choice, once at the start of a fight and then every second, and is 0 before the
+first choice.
+
+Example: a human with a reach of 141, a hit frame 40 units into its longest clip, and a human
+target starts an attack from below 141 + 40 + 28 + 512 = 721 units.
 
 The strike time of each attack is divided by the swinging hand's weapon speed. The reach check
 uses it to predict where both actors stand at the strike. The bash pick uses `fCombatBashReach`

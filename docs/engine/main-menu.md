@@ -143,10 +143,14 @@ The gaps between the titles are `RegisterForSingleUpdate` calls of `MQ101QuestSc
 `Utility.Wait` calls.
 
 The script waits count real time. `Utility.Wait` turns its seconds into whole milliseconds, cut
-toward zero, at most 86,400,000 ms (86,400 s). Each script update adds the real time since the last
-one, at most 166 ms, and adds nothing while a pausing menu is open. A clock that runs backwards
-adds 0. A wait of 0 or less returns at once and waits for nothing. `Utility.WaitMenuMode` uses a
-second counter that gets the same time, also in menus, but not while the scripts are frozen.
+toward zero, at most 86,400,000 ms (86,400 s). Each script update adds the time of the real-time
+millisecond clock since the last one, at most 166 ms, and adds nothing while a pausing menu is open
+or the scripts are frozen. The time multiplier is not applied. With smoothing on, that clock adds
+the smoothed frame time x 1,000, cut to whole milliseconds, each frame. At 60 frames a second it
+adds 16 ms a frame, so it runs about 4% slow; with smoothing off it equals the raw counter. A clock
+that runs backwards adds 0. A wait of 0 or less returns at once and waits for nothing.
+`Utility.WaitMenuMode` uses a second counter that gets the same time, also in menus, but not while
+the scripts are frozen.
 
 `Utility.WaitGameTime(hours)` counts thousandths of a game day, about 4.3 real seconds at
 timescale 20. Its end is (game days passed + hours / 24) x 1,000, cut toward zero, with no lower
@@ -154,16 +158,10 @@ limit of one. Each script update sets the counter to (game days passed) x 1,000,
 A wait of 0 or fewer hours returns at once.
 
 Example: `WaitGameTime(1)` on day 3.0004 ends at trunc(3,042.07) = 3,042, so at day 3.042.
-The simulation's frame time is the real time since the last frame in whole milliseconds, so it can
-be 0. A frame over 166.67 ms counts as 1/6 s. By default the game then smooths it: with
-`bCompensateUnstableFrameTime:Display` on (default) and `iUnstableFrameTimeHistorySize:Display`
-(default 8, used when 3 or more), the frame time is the mean of the last N cut times without the
-largest and the smallest, where at most 0.05 s of the largest is taken out: (sum - min(largest,
-0.05) - smallest) / (N - 2). The result is times the global time multiplier. A paused frame
-has a time of 0, and the time stops while the window is not active unless `bAlwaysActive:General`
-is set. So one long frame is spread over the next frames.
+
 So a title card's timer and the cart ride both stop in pausing menus, but drift apart when a frame
-takes longer than 1/6 s, when the time multiplier is not 1, or through the 166 ms cap. The fade's
+takes longer than 1/6 s, when the time multiplier is not 1, through the 166 ms cap, or through the
+script clock's lost fractions of a millisecond ([the frame time](#the-frame-time)). The fade's
 and the titles' own clocks are not known.
 
 | Clip | Frames | Fade in | Fade out starts | Gone after |
@@ -237,6 +235,40 @@ its record, so it draws at the new place only while that cell is loaded.
 
 The `MQ101` fragment calls were read with the PEX disassembler into
 `.logs/probe-mq101/functions.txt`.
+
+### The frame time
+
+The game keeps a whole-millisecond counter: the time since start, cut to whole milliseconds. The
+frame time is this frame's counter minus the last frame's. A steady 60 frames a second gives 16,
+17, 17, 16 ms, and a time of 0 is possible. The difference is unsigned, so a clock that runs
+backwards gives a huge time, which the cap turns into 1/6 s. Each frame:
+
+1. A time over 166.67 ms becomes exactly 1/6 s.
+2. The capped time, without the multiplier, goes into the history.
+3. The history is smoothed: (sum - min(largest, 0.05) - smallest) / (N - 2), over all N slots.
+4. The smoothed time is kept as it is, and a copy times the global time multiplier.
+
+The history size N is `iUnstableFrameTimeHistorySize:Display` (default 8) while
+`bCompensateUnstableFrameTime:Display` is on (default), else 0. Sizes 3 to 254 smooth; any other
+size turns smoothing off. A new history starts with every slot at 0.016 s, so the first N frames
+mix in that value. Nothing clears the history: not a load, not a menu. The global time multiplier
+eases toward its target by 2% each frame.
+
+Example, N = 8: seven frames of 0.02 s, then one of 0.15 s. The sum is 0.29; the largest gives up
+0.05 and the smallest 0.02, so the time is (0.29 - 0.05 - 0.02) / 6 = 0.0367 s. One long frame is
+spread over the next eight.
+
+The timer stops while the window is not active, unless `bAlwaysActive:General` is set, and around
+system message boxes. Then the frame time is 0 and nothing enters the history. The first frame after
+that pause comes out as 1/6 s, and that time enters the history. A pausing menu does not stop this
+timer: real times keep entering the history, and only the game's own frame time is 0 while game
+systems are skipped.
+
+The scaled smoothed time drives the game-hour clock (hours += time x timescale / 3,600, not while a
+pausing menu is open), the player, the AI and actor updates, the dialogue greeting timers, and
+physics, whose step is at most `fMaxTime` x the multiplier with the rest carried over. The script
+machine's per-frame handlers get the smoothed time without the multiplier. No main system reads the
+raw time.
 
 ## New game at a chosen place
 
