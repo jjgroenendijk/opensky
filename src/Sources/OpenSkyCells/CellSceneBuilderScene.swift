@@ -101,6 +101,10 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         )
         scene.forbidsWaiting = found.cell.isNoWait
             || geometry.world?.worldspace?.isNoWait == true
+        let travelFlag = found.cell.flags.contains(.fastTravel)
+        scene.forbidsFastTravel = found.cell.isInterior
+            ? !travelFlag
+            : travelFlag || geometry.world?.worldspace?.flags.contains(.noFastTravel) == true
         scene.encounterZone = encounterZone(of: found, in: geometry)
         scene.maxHeights = found.cell.extras.maxHeights
         scene.worldMaxHeights = geometry.world?.worldspace?.details.maxHeights

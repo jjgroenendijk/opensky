@@ -32,13 +32,15 @@ struct MenuStateSaveTests {
         fog.explore(.interior(FormID(0x138C)), column: 0, row: 0)
         let markerState = MapMarkerState(isVisible: true, isDiscovered: false, canTravelTo: true)
         let custom = PlayerSetMapMarker(worldspace: "Tamriel", position: SIMD3(1024, -2048.5, 0))
+        let outside = LastExteriorPlace(worldspace: "WhiterunWorld", position: SIMD3(20, -30, 5))
         let original = OpenSkySaveFixture.snapshot(
             [
                 OpenSkySaveFixture.entry(
                     key: .player, cell: nil, components: [
                         Self.identity.erased,
                         fog.erased,
-                        custom.erased
+                        custom.erased,
+                        outside.erased
                     ]
                 ),
                 OpenSkySaveFixture.entry(
@@ -48,7 +50,7 @@ struct MenuStateSaveTests {
             bystanderCell: OpenSkySaveFixture.riverwood
         )
         let data = OpenSkySaveFixture.encode(original)
-        for tag in ["PIDN", "PCPX", "MRKS", "FOGM", "PMRK"] {
+        for tag in ["PIDN", "PCPX", "MRKS", "FOGM", "PMRK", "PEXT"] {
             #expect(data.range(of: Data(tag.utf8)) != nil, "\(tag) written")
         }
         let file = try OpenSkySaveDecoder.decode(data)
@@ -58,6 +60,7 @@ struct MenuStateSaveTests {
         #expect(store.component(PlayerIdentityState.self, for: .player) == Self.identity)
         #expect(store.component(LocalMapFogState.self, for: .player) == fog)
         #expect(store.component(PlayerSetMapMarker.self, for: .player) == custom)
+        #expect(store.component(LastExteriorPlace.self, for: .player) == outside)
         #expect(store.component(MapMarkerState.self, for: Self.marker) == markerState)
     }
 

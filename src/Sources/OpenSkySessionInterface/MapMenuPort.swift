@@ -9,7 +9,7 @@ public protocol MapMenuPort: AnyObject {
     var fastTravelEnabled: Bool { get set }
     func isVisible(_ key: ReferenceKey) -> Bool
     var mode: MapMenuMode? { get }
-    @discardableResult func open(_ requested: MapMenuMode, focus: SIMD3<Float>?) -> Bool
+    @discardableResult func open(_ requested: MapMenuMode?, focus: SIMD3<Float>?) -> Bool
     func placePlayerMarker()
     func route(_ event: MenuInputEvent)
     @discardableResult func select(key: ReferenceKey) -> Bool
@@ -22,6 +22,6 @@ public protocol MapMenuPort: AnyObject {
 /// The default arguments a protocol requirement cannot carry.
 extension MapMenuPort {
     @discardableResult public func open() -> Bool {
-        open(.world, focus: nil)
+        open(nil, focus: nil)
     }
 }

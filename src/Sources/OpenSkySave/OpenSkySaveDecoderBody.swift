@@ -156,4 +156,6 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var fog: [SaveStoryEntry<LocalMapFogState>] = []
     /// Absent `PMRK`: the player placed no marker.
     var playerMarkers: [SaveStoryEntry<PlayerSetMapMarker>] = []
+    /// Absent `PEXT`: the player never moved from outside into an interior.
+    var exteriorPlaces: [SaveStoryEntry<LastExteriorPlace>] = []
 }

@@ -32,11 +32,11 @@ nonisolated public struct Worldspace: Sendable {
         }
 
         static let smallWorld = Flags(rawValue: 0x01)
-        static let noFastTravel = Flags(rawValue: 0x02)
+        public static let noFastTravel = Flags(rawValue: 0x02)
         public static let noLODWater = Flags(rawValue: 0x08)
         static let noLandscape = Flags(rawValue: 0x10)
         public static let noSky = Flags(rawValue: 0x20)
-        static let fixedDimensions = Flags(rawValue: 0x40)
+        public static let fixedDimensions = Flags(rawValue: 0x40)
         public static let noGrass = Flags(rawValue: 0x80)
     }
 

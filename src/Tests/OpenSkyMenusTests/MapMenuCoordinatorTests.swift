@@ -31,6 +31,9 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var shownMarkers: [QuestCompassTarget] = []
     var travelled: [String] = []
     var mapWorldspaceName: String? = "Tamriel"
+    var exteriorWorldspace: String? = "Tamriel"
+    var lastExteriorPlace: LastExteriorPlace?
+    var mapPlayerPosition: SIMD3<Float>? = SIMD3(0, 0, 0)
     var playerSetMarker: PlayerSetMapMarker?
     let playerMarkerTexts = GameSettingTexts<PlayerMarkerText>.vanilla
     /// Each question asked, with the answer it waits for.
@@ -241,27 +244,17 @@ struct MapMenuCoordinatorTests {
     @Test @MainActor
     func refusalKeepsTheMenuOpenAndNamesTheReason() {
         let world = FakeMapWorld(sites: [Self.site(1, "Riverwood", at: 900)])
-        world.fastTravelContext.inCombat = true
+        world.fastTravelContext.hostilesNear = true
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.tick()
         menu.open()
         menu.travelToSelected()
         #expect(menu.isOpen)
-        #expect(menu.lastResult == "sNoFastTravelCombat")
+        #expect(menu.lastResult == "sNoFastTravelHostileActorsNear")
         menu.fastTravelEnabled = false
-        world.fastTravelContext.inCombat = false
+        world.fastTravelContext.hostilesNear = false
         menu.travelToSelected()
         #expect(menu.lastResult == "sNoFastTravelScriptBlock")
-    }
-
-    @Test @MainActor
-    func interiorsOpenTheLocalMap() {
-        let world = FakeMapWorld(sites: [])
-        world.worldMapLimits = nil
-        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
-        menu.open()
-        #expect(menu.mode == .local)
-        #expect(world.view?.lookAt == SIMD3(0, 0, 0))
     }
 
     @Test
@@ -312,14 +305,34 @@ struct MapMenuCoordinatorTests {
         #expect(FastTravelRule.isOverencumbered(carried: 300.5, capacity: 300))
         #expect(!FastTravelRule.isOverencumbered(carried: 300, capacity: 300))
         #expect(!FastTravelRule.isOverencumbered(carried: 999, capacity: nil))
-        var context = FastTravelContext()
-        context.overencumbered = true
-        #expect(FastTravelRule.refusal(context) == .overencumbered)
-        context.takingHealthDamage = true
-        #expect(FastTravelRule.refusal(context) == .takingHealthDamage)
         #expect(FastTravelRefusal.takingHealthDamage.rawValue == "sFastTravelNoTravelHealthDamage")
-        context.alarmed = true
-        #expect(FastTravelRule.refusal(context) == .alarm)
+    }
+
+    /// Each refusal is checked in the game's order; the first that holds is shown.
+    @Test
+    func refusalsComeInTheGamesOrder() {
+        var context = FastTravelContext()
+        context.ridingDragon = true
+        context.destinationInOtherWorldspace = true
+        var shown: [FastTravelRefusal?] = [FastTravelRule.refusal(context)]
+        let steps: [(inout FastTravelContext) -> Void] = [
+            { $0.locationForbidsFastTravel = true },
+            { $0.inAir = true },
+            { $0.enabledByScripts = false },
+            { $0.takingHealthDamage = true },
+            { $0.overencumbered = true },
+            { $0.alarmed = true },
+            { $0.hostilesNear = true },
+            { $0.destinationCanTravelTo = false }
+        ]
+        for step in steps {
+            step(&context)
+            shown.append(FastTravelRule.refusal(context))
+        }
+        #expect(shown == [
+            .dragonCannotFly, .noFastTravelHere, .inAir, .scriptBlock, .takingHealthDamage,
+            .overencumbered, .alarm, .hostileActorsNear, .undiscovered
+        ])
     }
 
     @Test

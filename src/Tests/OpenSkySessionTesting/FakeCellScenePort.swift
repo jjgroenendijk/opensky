@@ -15,6 +15,7 @@ nonisolated public final class FakeCellScenePort: CellScenePort {
     public var encounterZone: FormID?
     public var interactions: [FormID: PlacedInteraction] = [:]
     public var forbidsWaiting = false
+    public var forbidsFastTravel = false
     public var isInterior = false
     public var location: CellSceneLocation?
     public var locationKeyValue: CellLocationKey?

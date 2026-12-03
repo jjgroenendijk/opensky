@@ -25,10 +25,10 @@ nonisolated public struct WorldspaceMapData: Equatable, Sendable {
     }
 }
 
-/// ONAM: how the world map image lines up with the world.
-nonisolated struct WorldspaceMapOffset: Equatable, Sendable {
-    let scale: Float
-    let offset: SIMD3<Float>
+/// ONAM: where this worldspace lies on its parent's world map.
+nonisolated public struct WorldspaceMapOffset: Equatable, Sendable {
+    public let scale: Float
+    public let offset: SIMD3<Float>
 }
 
 /// One RNAM cell: the large references that load with it.
@@ -82,7 +82,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     var mapImage: String?
     var cloudModel: ModelData?
     public var map: WorldspaceMapData?
-    var mapOffset: WorldspaceMapOffset?
+    public internal(set) var mapOffset: WorldspaceMapOffset?
     /// NAMA.
     public var distantLODMultiplier: Float?
     /// NAM0 and NAM9, in game units.

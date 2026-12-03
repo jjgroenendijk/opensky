@@ -53,12 +53,13 @@ extension MapTravelAdapter {
     public var fastTravelContext: FastTravelContext {
         var context = FastTravelContext()
         let combat = game.combat.combatLoopSnapshot
-        context.inCombat = combat.isPlayerInCombat
         context.hostilesNear = combat.hostileCount > 0
         context.inAir = !(game.gameSession?.walkController.isGrounded ?? true)
         context.alarmed = game.crime.isPlayerPursued
         context.takingHealthDamage = game.magic.magicMenu.isPlayerTakingHealthDamage
         let streamer = game.streamer
+        context.locationForbidsFastTravel = streamer.currentCellLocation
+            .flatMap { streamer.residentScene(at: $0)?.forbidsFastTravel } ?? false
         context.destinationInOtherWorldspace = streamer.interiorScene != nil
             || mapRecords.mapWorldspace.map { $0.editorID != streamer.worldspaceEditorID } == true
         if game.inventory.runtime != nil {

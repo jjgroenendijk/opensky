@@ -23,6 +23,8 @@ nonisolated public struct Cell: Sendable {
 
         static let interior = Flags(rawValue: 0x0001)
         public static let hasWater = Flags(rawValue: 0x0002)
+        /// Inside, "can fast travel from here"; outside, "can't" (docs/engine/world-map.md).
+        public static let fastTravel = Flags(rawValue: 0x0004)
         static let noLODWater = Flags(rawValue: 0x0008)
         /// Trespass is no crime here: an inn or a shop.
         public static let publicArea = Flags(rawValue: 0x0020)

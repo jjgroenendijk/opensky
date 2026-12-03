@@ -34,6 +34,8 @@ public final class QuestRouteCache {
     var routes: [Key: QuestRoute] = [:]
     var playerSpace: PlacedSpace?
     var arrival: SIMD3<Float>?
+    /// The route out to each map worldspace, planned since the player last changed place.
+    var exits: [String: SIMD3<Float>?] = [:]
 
     public init() {}
 }
@@ -99,6 +101,29 @@ extension MapQuestsAdapter {
         routes.playerSpace = space
         routes.arrival = arrival
         routes.routes = [:]
+        routes.exits = [:]
+    }
+
+    /// Where the player would appear on walking out into `worldspace`: the arrival point of
+    /// the route's last door into it. Locks cost nothing more in this search.
+    func exitArrival(into worldspace: String, from player: SIMD3<Float>) -> SIMD3<Float>? {
+        guard let playerSpace, let lookup = game.streamer.placedRecords else { return nil }
+        forgetRoutesAfterAMove(playerSpace)
+        if let known = routes.exits[worldspace] {
+            return known
+        }
+        let legs = planLegs(
+            from: QuestRoutePoint(space: playerSpace, position: player),
+            to: QuestRoutePoint(space: .world(worldspace), position: .zero),
+            ignoresLocks: true, lookup: lookup
+        ) ?? []
+        let exit = legs.last { $0.into == .world(worldspace) }
+        let arrival = exit.flatMap {
+            (routes.doorRecords[$0.door] ?? lookup.teleportDoor($0.door))?
+                .reference.teleportDestination?.placement.position
+        }
+        routes.exits[worldspace] = arrival
+        return arrival
     }
 
     func unloadedSpace(of key: ReferenceKey, lookup: PlacedRecordLookup) -> PlacedSpace? {
@@ -119,14 +144,21 @@ extension MapQuestsAdapter {
         from start: QuestRoutePoint, to goal: QuestRoutePoint,
         ignoresLocks: Bool, lookup: PlacedRecordLookup
     ) -> QuestRoute {
-        let doors = doorTable(lookup: lookup)
+        let legs = planLegs(from: start, to: goal, ignoresLocks: ignoresLocks, lookup: lookup)
         let worlds = worldspaces(lookup: lookup)
+        return QuestRoute(start: start.space, legs: legs, topParent: worlds.topParent(of:))
+    }
+
+    private func planLegs(
+        from start: QuestRoutePoint, to goal: QuestRoutePoint,
+        ignoresLocks: Bool, lookup: PlacedRecordLookup
+    ) -> [QuestRouteLeg]? {
+        let doors = doorTable(lookup: lookup)
         var check = DoorPassCheck(adapter: self, lookup: lookup)
-        let legs = navmeshLegs(from: start, to: goal, lookup: lookup, check: &check)
+        return navmeshLegs(from: start, to: goal, lookup: lookup, check: &check)
             ?? doors.legs(from: start, to: goal, ignoresLocks: ignoresLocks) { key in
                 check.state(of: routes.doorRecords[key])
             }
-        return QuestRoute(start: start.space, legs: legs, topParent: worlds.topParent(of:))
     }
 
     private func navmeshLegs(

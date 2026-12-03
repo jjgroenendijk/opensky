@@ -24,6 +24,11 @@ nonisolated public struct WorldMapLimits: Equatable, Sendable {
         self.initialPitch = initialPitch
     }
 
+    /// The middle of the usable area, where the camera starts without a player marker.
+    public var centre: SIMD2<Float> {
+        (minimum + maximum) / 2
+    }
+
     /// The usable area from the NW and SE cells. Missing camera values fall back
     /// to the Tamriel values, measured from Skyrim.esm (docs/engine/world-map.md).
     public init(map: WorldspaceMapData) {

@@ -5,12 +5,11 @@
 import Foundation
 
 nonisolated public enum FastTravelRefusal: String, Equatable, Sendable, CaseIterable {
-    case combat = "sNoFastTravelCombat"
     case hostileActorsNear = "sNoFastTravelHostileActorsNear"
     case overencumbered = "sNoFastTravelOverencumbered"
     case inAir = "sNoFastTravelInAir"
     case alarm = "sNoFastTravelAlarm"
-    /// The worldspace or cell has its "no fast travel" flag.
+    /// The cell or the worldspace forbids it: see `CELL DATA` 0x04 in docs/engine/world-map.md.
     case noFastTravelHere = "sNoFastTravelCell"
     case scriptBlock = "sNoFastTravelScriptBlock"
     case undiscovered = "sNoFastTravelUndiscovered"
@@ -20,7 +19,6 @@ nonisolated public enum FastTravelRefusal: String, Equatable, Sendable, CaseIter
 }
 
 nonisolated public struct FastTravelContext: Equatable, Sendable {
-    public var inCombat = false
     public var hostilesNear = false
     public var overencumbered = false
     public var inAir = false
@@ -37,40 +35,21 @@ nonisolated public struct FastTravelContext: Equatable, Sendable {
 }
 
 nonisolated public enum FastTravelRule {
-    /// The first reason the trip is refused, in vanilla's order of checks as far
-    /// as OpenSky knows it, or nil when it is allowed.
+    /// The first reason the trip is refused, in the game's order of checks, or nil when it is
+    /// allowed. The game has no separate combat check; hostiles near covers a fight.
     public static func refusal(_ context: FastTravelContext) -> FastTravelRefusal? {
-        if !context.enabledByScripts {
-            return .scriptBlock
-        }
-        if !context.destinationCanTravelTo {
-            return .undiscovered
-        }
-        if context.locationForbidsFastTravel {
-            return .noFastTravelHere
-        }
-        if context.inCombat {
-            return .combat
-        }
-        if context.hostilesNear {
-            return .hostileActorsNear
-        }
-        if context.alarmed {
-            return .alarm
-        }
-        if context.takingHealthDamage {
-            return .takingHealthDamage
-        }
-        if context.inAir {
-            return .inAir
-        }
-        if context.overencumbered {
-            return .overencumbered
-        }
-        if context.ridingDragon, context.destinationInOtherWorldspace {
-            return .dragonCannotFly
-        }
-        return nil
+        let checks: [(Bool, FastTravelRefusal)] = [
+            (!context.destinationCanTravelTo, .undiscovered),
+            (context.hostilesNear, .hostileActorsNear),
+            (context.alarmed, .alarm),
+            (context.overencumbered, .overencumbered),
+            (context.takingHealthDamage, .takingHealthDamage),
+            (!context.enabledByScripts, .scriptBlock),
+            (context.inAir, .inAir),
+            (context.locationForbidsFastTravel, .noFastTravelHere),
+            (context.ridingDragon && context.destinationInOtherWorldspace, .dragonCannotFly)
+        ]
+        return checks.first { $0.0 }?.1
     }
 
     /// The game refuses once the carried weight passes the `CarryWeight` actor value.

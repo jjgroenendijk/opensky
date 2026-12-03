@@ -57,6 +57,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.fog = try OpenSkySaveStoryDecoder.decodeFog(payload)
         case OpenSkySaveFormat.ChunkTag.playerSetMarker:
             body.side.playerMarkers = try OpenSkySaveStoryDecoder.decodePlayerMarkers(payload)
+        case OpenSkySaveFormat.ChunkTag.lastExteriorPlace:
+            body.side.exteriorPlaces = try OpenSkySaveStoryDecoder.decodeExteriorPlaces(payload)
         default:
             return false
         }

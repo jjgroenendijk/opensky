@@ -156,6 +156,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.playerRules, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.stolenOrigins, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.playerMarkers, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(body.side.exteriorPlaces, into: entries)
         return OpenSkySaveDeltaMerge.merge(body.side.enchanting, into: entries)
     }
 }

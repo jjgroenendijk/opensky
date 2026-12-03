@@ -1,5 +1,6 @@
-// PIDN, MRKS, FOGM, and PMRK chunks: the player's identity, map marker state, the
-// local map fog, and the custom marker. Layout: docs/formats/opensky-save-world-chunks.md.
+// PIDN, MRKS, FOGM, PMRK, and PEXT chunks: the player's identity, map marker state, the
+// local map fog, the custom marker, and the last place outside. Layout:
+// docs/formats/opensky-save-world-chunks.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -18,6 +19,8 @@ nonisolated extension OpenSkySaveFormat.ChunkTag {
     static let localMapFog = "FOGM"
     /// The marker the player placed on the world map.
     static let playerSetMarker = "PMRK"
+    /// Where the player stood just before they last moved inside.
+    static let lastExteriorPlace = "PEXT"
 }
 
 nonisolated extension OpenSkySaveFormat {
@@ -73,10 +76,24 @@ nonisolated enum OpenSkySaveIdentityAndMapWriter {
             entries,
             &writer
         ) { state, payload in
-            payload.writeString(state.worldspace)
-            for value in [state.position.x, state.position.y, state.position.z] {
-                payload.writeFloat32(value)
-            }
+            writePlace(worldspace: state.worldspace, position: state.position, into: &payload)
+        }
+        let exteriorTag = OpenSkySaveFormat.ChunkTag.lastExteriorPlace
+        OpenSkySaveStoryWriter.writeStory(
+            (LastExteriorPlace.self, exteriorTag),
+            entries,
+            &writer
+        ) { state, payload in
+            writePlace(worldspace: state.worldspace, position: state.position, into: &payload)
+        }
+    }
+
+    private static func writePlace(
+        worldspace: String, position: SIMD3<Float>, into payload: inout BinaryWriter
+    ) {
+        payload.writeString(worldspace)
+        for value in [position.x, position.y, position.z] {
+            payload.writeFloat32(value)
         }
     }
 
@@ -167,18 +184,34 @@ nonisolated extension OpenSkySaveStoryDecoder {
     static func decodePlayerMarkers(_ payload: Data) throws
         -> [SaveStoryEntry<PlayerSetMapMarker>]
     {
-        let tag = OpenSkySaveFormat.ChunkTag.playerSetMarker
-        return try decode(
+        try decodePlaces(payload, tag: OpenSkySaveFormat.ChunkTag.playerSetMarker) {
+            PlayerSetMapMarker(worldspace: $0, position: $1)
+        }
+    }
+
+    static func decodeExteriorPlaces(_ payload: Data) throws
+        -> [SaveStoryEntry<LastExteriorPlace>]
+    {
+        try decodePlaces(payload, tag: OpenSkySaveFormat.ChunkTag.lastExteriorPlace) {
+            LastExteriorPlace(worldspace: $0, position: $1)
+        }
+    }
+
+    /// A worldspace editor ID and a finite position.
+    private static func decodePlaces<Value: WorldStateComponent>(
+        _ payload: Data, tag: String, make: (String, SIMD3<Float>) -> Value
+    ) throws -> [SaveStoryEntry<Value>] {
+        try decode(
             payload, tag: tag, minimumSize: OpenSkySaveFormat.minimumPlayerMarkerEntrySize
         ) { reader in
-            let worldspace = try reader.string("PMRK worldspace")
+            let worldspace = try reader.string("\(tag) worldspace")
             let position = try SIMD3(
-                reader.float32("PMRK x"), reader.float32("PMRK y"), reader.float32("PMRK z")
+                reader.float32("\(tag) x"), reader.float32("\(tag) y"), reader.float32("\(tag) z")
             )
             guard position.x.isFinite, position.y.isFinite, position.z.isFinite else {
-                throw OpenSkySaveError.invalidValue(context: "PMRK position is not finite")
+                throw OpenSkySaveError.invalidValue(context: "\(tag) position is not finite")
             }
-            return PlayerSetMapMarker(worldspace: worldspace, position: position)
+            return make(worldspace, position)
         }
     }
 
