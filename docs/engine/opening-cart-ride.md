@@ -115,12 +115,36 @@ after stage 25 alike, until stage 30 picks Patrol4.
 
 ## Tullius at the gate
 
-Before stage 20, General Tullius waits on his horse beside the road with
-`MQ101TulliusHoldPosition`. Its conditions are `MQQuickstart` equal to 0 and `MQ101` below stage
-20. From stage 20 his patrol `MQ101TulliusPatrol3` holds instead. The stage 20 fragment does not
-ask Tullius to pick, and a stage change alone makes no actor pick
-([package schedules](package-schedules.md#when-to-pick-again)). So Tullius changes to his
-patrol at his next regular pick, 0 to 15 real seconds after stage 20, while the cart horses
-change on their next AI update. His patrol rides on the carts' line, from `000F7B4F` at
-(21302, -79358), so he must pass that marker before the carts close the road. A rider's pick moves
-its horse at once; the horse picks no package of its own.
+General Tullius rides ahead of the carts. His hold package `MQ101TulliusHoldPosition` (`MQQuickstart`
+equal to 0 and `MQ101` below stage 20) keeps him within 50 units of `00046796`, at the start of the
+ride. His patrol `MQ101TulliusPatrol1` (stage 15 up to 20) then rides the carts' road and ends at
+`000F7B4C` (21519, -79370), inside the stage 20 box, so his own horse sets stage 20 and stands
+there, on the carts' line.
+
+From stage 20 his patrol `MQ101TulliusPatrol3` holds instead. The stage 20 fragment does not ask
+Tullius to pick, and a stage change alone makes no actor pick
+([package schedules](package-schedules.md#when-to-pick-again)). So Tullius changes to his patrol at
+his next regular pick: 0 to 15 real seconds after stage 20, or at the next whole game-hour change.
+The cart horses change on their next AI update.
+
+The order holds because actor bodies block each other. Each actor's character body collides with
+every other character body, so the first cart horse cannot drive through Tullius's standing horse,
+and the cart's own bodies collide with actors too. The cart horse's path treats a standing actor as
+a circle it may go round at a cost, and after 1 s of being blocked it counts as blocked. On the road
+at the gate the cart waits behind Tullius until his patrol rides him on toward the stage 22 box.
+Nothing makes the cart horse wait on purpose.
+
+| Package | Flags | Speed | Other inputs |
+| --- | --- | --- | --- |
+| `MQ101TulliusPatrol3` | Preferred speed, and bit `0x1000` | Walk | Ride Horse If Possible and Static Pathing on |
+| `MQ101CartHorse1Patrol2` and the other cart patrols | Must Complete, Maintain Speed At Goal, Preferred Speed, Ignore Combat | Walk | Static Pathing on |
+
+Whether the rider's package alone drives a ridden horse, and whether that horse paths on the
+navmesh or moves straight, is not known.
+
+In OpenSky, walkers steer round each other instead of colliding
+([navigation](navigation.md)). A horse that tows a cart does not steer: other actors' bodies are
+solid to it, except the actors on or pulling the same carts. It also does not slide round a body:
+when one stands on its line within 96 units ahead, even a little to one side, it waits until the
+actor moves. Its cart, which follows the horse, then never passes through that
+actor.
