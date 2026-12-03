@@ -125,19 +125,29 @@ quest fills its aliases and runs its start-up stages.
 | `0x800` | Replaced at load | Another alias forces its fill into this one (`ALFI`) |
 | `0x1000` | Allow destroyed | |
 | `0x2000` | Closest | The match nearest the player, not a random one |
-| `0x4000` | Uses stored text | The reference's shown name comes from the instance data |
+| `0x4000` | Uses stored text | The reference gets a name bound to this run, even without `ALDN` |
 | `0x8000` | Initially disabled | A reference the alias creates is disabled at once |
 | `0x10000` | Allow cleared | A cleared location can fill a location alias |
 | `0x20000` | Clear name when removed | The alias's display name leaves the reference with it |
 
-- **Stores text.** When the run is made, and each time the alias fills, the alias's object is
-  stored: the base object of a reference, with a leveled actor resolved to its real base, or
-  the location. An `<Alias=...>` tag reads this stored object, so the text does not depend on
-  which cells are loaded ([alias text](journal.md#alias-text)).
+- **Stores text.** When the run is made, right after the start-up fill, the alias's object is
+  stored: the base object of a reference, or the location. After that, only `ForceRefTo` and
+  `ForceLocationTo` store a new object. An empty alias stores nothing, and `Clear` keeps the old
+  object. An `<Alias=...>` tag reads this stored object, so the text does not depend on which
+  cells are loaded ([alias text](journal.md#alias-text)).
+- **The stored NPC.** For an actor from a leveled list, start from the actor base the game rolled
+  for it. Go up the template chain while the NPC takes its base data from its template (template
+  flag `0x80`). The stored NPC is the first one that owns its name. A chain that ends at a
+  leveled list, or at nothing, stores nothing.
 - **Forced by another alias.** The fill pass skips an alias with `0x800`, because the other
   alias fills it. A required one must still end up filled.
-- **Uses stored text.** When a reference enters the alias, its name is bound to this run's
-  text, as an `ALDN` display name is. A reference that already has a name from this run keeps it.
+- **Display names.** When a reference enters an alias that has an `ALDN` or `0x4000`, the
+  reference gets a display name: the `MESG`, the quest, and the quest's current run. This happens
+  in every start-up fill and in `ForceRefTo`, not on `Clear`. A reference that already has a name
+  keeps it when the name comes from another quest, is a custom name, or comes from this quest's
+  current run, even from another alias. A name from an earlier run of this quest is bound to the
+  current run. So the first name applied wins. During a start, the current run is the run being
+  started. The text and where it shows are in [display names](journal.md#display-names).
 - **Initially disabled.** It applies to a "create reference to object" alias only. The game
   does not enable the reference again by itself; a script does.
 - **Allow reserved and allow cleared.** A location alias tests each candidate location in two
@@ -161,9 +171,12 @@ quest fills its aliases and runs its start-up stages.
   Example: two dungeons match. A is cleared and B is not. Without the flag only B can fill. With
   the flag B still fills, because a match that is not cleared wins. When only A matches, the fill
   fails without the flag (an optional alias stays empty), and A fills with it.
-- **Clear name when removed.** When the reference leaves the alias and the alias has an `ALDN`
-  display name, the name is removed from the reference. For an item in a container, it is also
-  removed from the inventory entry.
+- **Clear name when removed.** When the reference leaves the alias (`Clear`, a `ForceRefTo` that
+  replaces it, or the quest stop), the name is removed only when the alias has `0x20000` and an
+  `ALDN`, and the reference's name uses this alias's `MESG` and this quest. The run is not
+  compared. For an item in a container, the inventory entry loses the alias tag and the matching
+  name too. Without `0x20000` the name stays for good, and it blocks every other quest's name. A
+  name set only by `0x4000` is never removed.
 
 ## Where OpenSky differs
 

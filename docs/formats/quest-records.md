@@ -148,14 +148,45 @@ persistent, so a destination cell that is not loaded does not matter.
 
 The game plans the routes again at these moments, and on no timer:
 
-- When the player changes location or cell, the map marker's route is planned again at once,
-  and every quest target's route at the next update of the target list.
-- A target that becomes valid gets its route at once.
-- A target reference that moves to another cell or into a container is checked again, but its
-  route is planned again only when a player move is also waiting.
+- After the player is moved by a teleport, a load door, or `MoveTo`, the player's map marker
+  route is planned again at once, and every tracked target's route at the next HUD update.
+  Walking across exterior cell borders is not a move, so it plans nothing.
+- A target that becomes valid, or whose objective becomes displayed, gets its route at once.
+- When a target reference's place changes, the routes of that target are planned again.
 
 Example: a target stands behind a door that requires a key the player lacks. When a route over
 the navmesh info map avoids the door, the marker follows it whatever the bit says. When none
 does, the door search runs: with the bit the marker points through the locked door, and without
 it the door costs 409,600 more, so the marker leads through it only when no other door route
 exists.
+
+### Where the marker points
+
+| Route | Compass | Marker position |
+| --- | --- | --- |
+| One or more doors | Quest door marker (`CompassMarkerQuestDoor`) | The first door of the route: the nearest load door the player must take |
+| No doors | Quest marker (`CompassMarkerQuest`) | The target itself |
+| No route | Nothing | |
+
+- No waypoint is shown inside a cell.
+- A target that is an item held in a container or by an actor is placed at the holder. A target
+  that is the player is never shown.
+- Take the first and the last exterior worldspace on the route, and walk each up to its top
+  parent worldspace. When the two top parents differ, no marker is shown. So Tamriel to
+  Solstheim shows nothing, and a city worldspace whose parent is Tamriel is fine. A route through
+  interiors only passes. The map uses the same test.
+- A target is drawn only while quest markers are on, its quest is active, and its objective is
+  displayed. At most 16 quest targets are drawn, and 48 compass markers in total. Targets of
+  quest type 6 (miscellaneous) are skipped unless a separate switch is on.
+
+The map uses the same route:
+
+- Local map, the player in the same interior cell as the target: the first door of the route,
+  or the target when the route has one space and no door.
+- World map, a target in an interior: the door where the route leaves its last exterior space.
+  That is the exterior entrance of the interior chain.
+- World map, a target in an exterior: the target itself.
+- The world map's player marker, while the player is indoors: the door where the route enters
+  the map's worldspace, or else the last known exterior position.
+
+The console command `MoveToQuestTarget` moves to the target itself, not to the door.
