@@ -71,6 +71,20 @@ struct PackageScheduleTreeTests {
         #expect(world.moves.count == 3)
     }
 
+    /// A scene package action none of whose packages can run is done at once, so its
+    /// phase does not wait forever.
+    @Test func aScenePackageThatCannotRunIsDoneAtOnce() throws {
+        let (coordinator, world) = try Self.coordinator(base: 0x610)
+        coordinator.advance()
+        let missing = PackageOverride(
+            packages: [FormID(0x999)],
+            owner: PackageOverrideOwner(source: FormID(0x4000), slot: 1), aliasQuest: nil
+        )
+        #expect(coordinator.runOverride(missing, actor: Self.guardKey) == .done)
+        #expect(coordinator.runOverride(Self.scene, actor: Self.guardKey) == .running)
+        #expect(world.moves.count == 2)
+    }
+
     @Test func aFightOrAConversationPausesTheScheduleTree() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x610)
         coordinator.advance()
