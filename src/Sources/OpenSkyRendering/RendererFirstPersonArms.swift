@@ -19,6 +19,14 @@ extension Renderer {
     /// drawable size. Called on resize and when the frame input's field of view
     /// changes, so the two cannot disagree.
     public func rebuildProjection() {
+        if let width = frameInput.orthographicWidth, width > 0, drawableAspectRatio > 0 {
+            let half = SIMD2(width, width / drawableAspectRatio) / 2
+            projectionMatrix = MatrixMath.orthographic(OrthographicBounds(
+                left: -half.x, right: half.x, bottom: -half.y, top: half.y,
+                nearZ: Self.nearPlane, farZ: Self.farPlane
+            ))
+            return
+        }
         projectionMatrix = MatrixMath.perspective(
             fovYRadians: frameInput.fovYRadians,
             aspectRatio: drawableAspectRatio,

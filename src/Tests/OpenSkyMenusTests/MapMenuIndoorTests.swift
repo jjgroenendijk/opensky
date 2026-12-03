@@ -23,6 +23,30 @@ struct MapMenuIndoorTests {
         #expect(menu.mode == .local)
     }
 
+    /// With loaded bounds the local map looks straight down without perspective, opens on
+    /// the player, and zooms and pans within the bounds.
+    @Test @MainActor
+    func theLocalMapLooksDownOnTheBounds() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerPosition = SIMD3(0, 0, 50)
+        world.localMapBounds = (min: SIMD3(-1000, -1000, 0), max: SIMD3(1000, 1000, 400))
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open()
+        #expect(menu.localCamera?.minimum == SIMD2(-3000, -3000))
+        #expect(world.viewWidth == 5000)
+        #expect(world.view?.lookAt == SIMD3(0, 0, 400))
+        #expect(world.view?.eye == SIMD3(0, -1, 1400))
+        menu.zoom(by: 1)
+        #expect(world.viewWidth == 4000)
+        menu.route(.move(.right))
+        #expect(menu.localCamera?.centre == SIMD2(400, 0))
+        menu.route(.pointer(deltaX: 0, deltaY: -1_000_000))
+        #expect(menu.localCamera?.centre.y == 1875)
+        menu.close()
+        #expect(menu.localCamera == nil)
+    }
+
     /// The toggle shows the world map indoors, its camera on the player marker or, without
     /// one, at the map centre.
     @Test @MainActor

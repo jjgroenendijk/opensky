@@ -135,10 +135,16 @@ extension MapWorldAdapter: MapMenuWorld {
         sites.worldMapLimits
     }
 
-    public func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>) {
-        let pose = CinematicCameraPose(eye: eye, lookAt: lookAt, avoidsGeometry: false)
+    public func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?) {
+        let pose = CinematicCameraPose(
+            eye: eye, lookAt: lookAt, avoidsGeometry: false, orthographicWidth: orthographicWidth
+        )
         mapViewPose = pose
         game.gameSession?.setCinematicCamera(pose)
+    }
+
+    public var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
+        game.streamer.composition.composedBounds()
     }
 
     public func clearMapView() {

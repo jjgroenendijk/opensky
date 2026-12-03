@@ -8,6 +8,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var addToMapCalls: [(key: ReferenceKey, allowFastTravel: Bool)] = []
     public var camera: WorldMapCamera?
+    public var localCamera: LocalMapCamera?
     public var canTravelCalls: [ReferenceKey] = []
     public var canTravelResult = false
     public var closeCallCount = 0

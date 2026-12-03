@@ -76,6 +76,9 @@ public struct MenuScene {
     /// Set, the scene draws over the world into `[0, slice]` of the depth range, with
     /// a depth test among its own shapes. Nil draws in order without depth.
     public var frontDepthSlice: Float?
+    /// The view's width without perspective, as the local map draws; nil keeps
+    /// `fovYRadians`.
+    public var orthographicWidth: Float?
 
     public init(
         eye: SIMD3<Float>, target: SIMD3<Float>, up: SIMD3<Float>, fovYRadians: Float,
@@ -92,10 +95,18 @@ public struct MenuScene {
     public static let farPlane: Float = 100_000
 
     public func viewProjection(aspectRatio: Float) -> float4x4 {
-        MatrixMath.perspective(
+        let view = MatrixMath.lookAt(eye: eye, target: target, up: up)
+        if let width = orthographicWidth, width > 0, aspectRatio > 0 {
+            let half = SIMD2(width, width / aspectRatio) / 2
+            return MatrixMath.orthographic(OrthographicBounds(
+                left: -half.x, right: half.x, bottom: -half.y, top: half.y,
+                nearZ: Self.nearPlane, farZ: Self.farPlane
+            )) * view
+        }
+        return MatrixMath.perspective(
             fovYRadians: fovYRadians, aspectRatio: aspectRatio, nearZ: Self.nearPlane,
             farZ: Self.farPlane
-        ) * MatrixMath.lookAt(eye: eye, target: target, up: up)
+        ) * view
     }
 
     /// Where a world point lands on the screen, 0 to 1 with y down; nil behind the camera.

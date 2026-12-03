@@ -269,6 +269,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Main menu smoke and start | Placement checked by eye | [main menu](main-menu.md) |
 | Race menu camera turn axis and light frame | 10 degree turn about the vertical; lights in the player's frame | [race menu](race-menu.md#lights) |
 | `RFCT` rotate-to-face flag | Not used | [visual effects](../rendering/visual-effects.md) |
+| Local map eye height | 1000 units above the bounds' top, not the game's `fMapLocalHeight`; the view has no shadows or distance fog | [world map](world-map.md#openskys-local-map) |
 
 ## Scripts and saves
 

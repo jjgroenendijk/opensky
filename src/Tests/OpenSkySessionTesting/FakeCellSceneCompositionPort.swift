@@ -9,6 +9,8 @@ nonisolated public final class FakeCellSceneCompositionPort: CellSceneCompositio
     public var cells: [CellCoordinate: CellScene] = [:]
     public var maxHeightCalls: [SIMD2<Float>] = []
     public var maxHeightResult: Float?
+    public var composedBoundsCallCount = 0
+    public var composedBoundsResult: (min: SIMD3<Float>, max: SIMD3<Float>)?
 
     public init() {}
 }
@@ -17,5 +19,10 @@ nonisolated extension FakeCellSceneCompositionPort {
     public func maxHeight(at position: SIMD2<Float>) -> Float? {
         maxHeightCalls.append(position)
         return maxHeightResult
+    }
+
+    public func composedBounds() -> (min: SIMD3<Float>, max: SIMD3<Float>)? {
+        composedBoundsCallCount += 1
+        return composedBoundsResult
     }
 }

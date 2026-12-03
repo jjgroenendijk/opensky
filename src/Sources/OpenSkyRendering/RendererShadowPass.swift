@@ -202,7 +202,7 @@ extension Renderer {
     /// This frame's cascades; empty when shadows are off or nothing casts.
     private func frameCascades(projection: float4x4) -> ShadowCascadePlan {
         let none = ShadowCascadePlan(cascades: [], redraws: [])
-        guard shadowRenders else {
+        guard shadowRenders, frameInput.orthographicWidth == nil else {
             shadowCascadeReuse.reset()
             return none
         }

@@ -28,8 +28,11 @@ public protocol MapMenuWorld: AnyObject {
     var lastExteriorPlace: LastExteriorPlace? { get set }
     /// The player marker on the world map, in the map worldspace; nil when none is known.
     var mapPlayerPosition: SIMD3<Float>? { get }
-    /// Points the view from `eye` at `lookAt`; nil gives the view back.
-    func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>)
+    /// Points the view from `eye` at `lookAt`, without perspective when
+    /// `orthographicWidth` gives the view's width.
+    func setMapView(eye: SIMD3<Float>, lookAt: SIMD3<Float>, orthographicWidth: Float?)
+    /// The loaded cells' bounds, which the local map shows; nil before anything loaded.
+    var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
     var localMapFog: LocalMapFogState { get set }
     func showNotification(_ text: String)
@@ -70,6 +73,7 @@ public final class MapMenuCoordinator {
 
     public private(set) var mode: MapMenuMode?
     public private(set) var camera: WorldMapCamera?
+    public private(set) var localCamera: LocalMapCamera?
     public private(set) var selected: MapMarkerSite?
     /// `Game.EnableFastTravel`; scripts turn it off during some quests.
     public var fastTravelEnabled = true
@@ -219,6 +223,13 @@ public final class MapMenuCoordinator {
         } else {
             camera = nil
             mode = .local
+            localCamera = world.localMapBounds.map { bounds in
+                LocalMapCamera(
+                    bounds: bounds,
+                    interior: indoors,
+                    player: world.playerPosition ?? .zero
+                )
+            }
         }
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
@@ -231,6 +242,7 @@ public final class MapMenuCoordinator {
         guard mode != nil else { return }
         mode = nil
         camera = nil
+        localCamera = nil
         selected = nil
         menuMode.dismiss(Self.identifier)
         world?.clearMapView()
@@ -260,52 +272,6 @@ public final class MapMenuCoordinator {
         case let .pointer(deltaX, deltaY): panBy(SIMD2(deltaX, -deltaY) * 0.002)
         case .button(.xButton), .button(.yButton), .button(.leftEquip), .release, .activate:
             return
-        }
-    }
-
-    func zoom(by amount: Float) {
-        camera?.zoom(by: amount)
-        refreshSelection()
-        applyView()
-    }
-
-    private func pan(_ direction: MenuInputEvent.Direction) {
-        let step: SIMD2<Float> = switch direction {
-        case .up: SIMD2(0, 1)
-        case .down: SIMD2(0, -1)
-        case .left: SIMD2(-1, 0)
-        case .right: SIMD2(1, 0)
-        }
-        panBy(step * 0.1)
-    }
-
-    /// `fraction` of the view height, so a pan feels the same at every zoom.
-    private func panBy(_ fraction: SIMD2<Float>) {
-        guard var camera else { return }
-        camera.pan(by: fraction * camera.limits.maxHeight)
-        self.camera = camera
-        refreshSelection()
-        applyView()
-    }
-
-    /// The marker nearest the map center, like the vanilla cursor.
-    private func refreshSelection() {
-        guard let world else { return }
-        let center = camera.map { SIMD3($0.focus.x, $0.focus.y, 0) }
-            ?? world.playerPosition ?? .zero
-        let flat = { (site: MapMarkerSite) in SIMD3(site.position.x, site.position.y, 0) }
-        selected = MapMarkerRules.shown(world.mapMarkerSites(), around: center).min {
-            simd_distance_squared(flat($0), center) < simd_distance_squared(flat($1), center)
-        }
-    }
-
-    private func applyView() {
-        guard let world else { return }
-        if let camera {
-            world.setMapView(eye: camera.eye, lookAt: SIMD3(camera.focus.x, camera.focus.y, 0))
-        } else if let player = world.playerPosition {
-            let height = Float(Self.localGrid) * LocalMapView.cellSize
-            world.setMapView(eye: player + SIMD3(0, -1, height), lookAt: player)
         }
     }
 
@@ -346,5 +312,80 @@ public final class MapMenuCoordinator {
             inspectedMarker: inspectedMarkerLine,
             playerMarker: playerMarkerLine
         )
+    }
+}
+
+// MARK: - View
+
+extension MapMenuCoordinator {
+    /// Units of height on the world map; a share of the zoom range on the local map.
+    func zoom(by amount: Float) {
+        camera?.zoom(by: amount)
+        localCamera?.zoom(by: amount)
+        refreshSelection()
+        applyView()
+    }
+
+    private func pan(_ direction: MenuInputEvent.Direction) {
+        let step: SIMD2<Float> = switch direction {
+        case .up: SIMD2(0, 1)
+        case .down: SIMD2(0, -1)
+        case .left: SIMD2(-1, 0)
+        case .right: SIMD2(1, 0)
+        }
+        panBy(step * 0.1)
+    }
+
+    /// `fraction` of the view height, so a pan feels the same at every zoom.
+    private func panBy(_ fraction: SIMD2<Float>) {
+        if var local = localCamera {
+            local.pan(by: fraction * local.width)
+            localCamera = local
+            refreshSelection()
+            applyView()
+            return
+        }
+        guard var camera else { return }
+        camera.pan(by: fraction * camera.limits.maxHeight)
+        self.camera = camera
+        refreshSelection()
+        applyView()
+    }
+
+    /// The marker nearest the map center, like the vanilla cursor.
+    private func refreshSelection() {
+        guard let world else { return }
+        let center = camera.map { SIMD3($0.focus.x, $0.focus.y, 0) }
+            ?? localCamera.map { SIMD3($0.centre.x, $0.centre.y, 0) }
+            ?? world.playerPosition ?? .zero
+        let flat = { (site: MapMarkerSite) in SIMD3(site.position.x, site.position.y, 0) }
+        selected = MapMarkerRules.shown(world.mapMarkerSites(), around: center).min {
+            simd_distance_squared(flat($0), center) < simd_distance_squared(flat($1), center)
+        }
+    }
+
+    private func applyView() {
+        guard let world else { return }
+        if let camera {
+            world.setMapView(
+                eye: camera.eye, lookAt: SIMD3(camera.focus.x, camera.focus.y, 0),
+                orthographicWidth: nil
+            )
+        } else if let local = localCamera {
+            // A hair south of straight down, so the view's up is north.
+            world.setMapView(
+                eye: local.eye - SIMD3(0, 1, 0), lookAt: SIMD3(
+                    local.centre.x,
+                    local.centre.y,
+                    local.top
+                ),
+                orthographicWidth: local.width
+            )
+        } else if let player = world.playerPosition {
+            let height = Float(Self.localGrid) * LocalMapView.cellSize
+            world.setMapView(
+                eye: player + SIMD3(0, -1, height), lookAt: player, orthographicWidth: nil
+            )
+        }
     }
 }

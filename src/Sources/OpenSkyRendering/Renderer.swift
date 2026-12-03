@@ -182,6 +182,7 @@ public final class Renderer: NSObject {
     var instanceDeltas: [UInt32: float4x4] = [:]
     /// What the last adopted input held, so a change re-projects or re-merges once.
     var adoptedFOVYRadians = FirstPersonCamera.defaultFOVYRadians
+    var adoptedOrthographicWidth: Float?
     var adoptedPoseRevision = PoseRevision.unchanged
     /// The weather's cloud layers; nil keeps the plain sky gradient.
     public var skyClouds: SkyClouds?
