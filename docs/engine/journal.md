@@ -200,13 +200,52 @@ tag whose alias has no fill shows `sInvalidTagString`, "[...]" in the vanilla te
 says for an unfilled alias. A tag of a family OpenSky does not read stays exactly as written.
 
 The game does not look at the reference when it shows the text. An alias with the "stores
-text" flag stores its object when it fills ([alias flags](quest-flags.md#alias-flags)), and
-the tag reads that stored object. So the text is the same whether the fill is loaded or not,
-and it shows the invalid-tag text only when nothing is stored. With no qualifier, a reference
-alias with an `ALDN` display name shows that name. `<Alias=Player>` names the player.
+text" flag stores its object ([alias flags](quest-flags.md#alias-flags)), and the tag reads that
+stored object:
+
+1. `<Alias=Player>` names the player's base.
+2. With no qualifier, a reference alias with an `ALDN` shows the display name text below, with
+   the stored object as `<BaseName>`. It does so even when nothing is stored.
+3. Otherwise the stored object gives the text for the qualifier, or its `FULL`.
+4. Else the tag shows `sInvalidTagString`.
+
+So the text is the same whether the fill is loaded or not. After the alias empties, the tag
+still shows the old object until the run ends or a force stores a new one. A filled alias
+without "stores text" and without `ALDN` shows "[...]".
 
 OpenSky names an alias through the loaded cells: the alias's reference, then that reference's
 name. So a fill outside the loaded area shows the invalid-tag text.
+
+## Display names
+
+A reference in an alias with an `ALDN` (a `MESG` record) or flag `0x4000` carries a display
+name: the `MESG`, the quest, and the run ([alias flags](quest-flags.md#alias-flags) says when
+it is set and removed). Nothing is resolved when it is set. The text is built the first time the
+name is shown, then cached:
+
+1. Take the `MESG` `FULL` as written. Without a `MESG` (only `0x4000`), take the base object's
+   `FULL`.
+2. Replace `<BaseName>` with the `FULL` of the reference's base object.
+3. Replace the quest's tags (`<Alias=...>`, `<Global=...>`, and the others) with that run's
+   stored data.
+4. For a tempered item, whose health is above 0 and not 1.0, add the quality word with the format
+   "%s (%s)". The word comes from the weapon or armour tempering names, by the same health
+   thresholds.
+
+The cache is cleared when the name is bound to a new run, when `ForceRefTo` or `ForceLocationTo`
+fills a "stores text" alias of the quest, when `UpdateCurrentInstanceGlobal` runs on the quest,
+and when the item's health changes. The first two refresh every reference in the quest's aliases
+that have an `ALDN` or `0x4000`. Otherwise the text stays as first built.
+
+Every place that asks a reference for its name uses the display name: the crosshair prompt for
+every base type, the subtitle speaker name, the enemy health bar, the inventory, container,
+barter, and favourites lists, the item card, enchanting, and combat notices. A reference in a
+container with no name of its own takes the name of the inventory entry linked to it, and the
+entry reads the name of its reference. The compass and map markers show no display names.
+
+Example: the `MESG` `FULL` is "<Alias=Boss>'s <BaseName>". An iron sword is in alias Key, which
+has the `ALDN`. Alias Boss stores text and stored the NPC "Krev". The sword shows as "Krev's Iron
+Sword", and "Krev's Iron Sword (Fine)" after it is tempered to Fine.
 
 ## Text replacement
 
@@ -220,7 +259,8 @@ When the quest starts, it copies the value of each listed global. The tag shows 
 later change to the global does not change the journal text. Papyrus
 `Quest.UpdateCurrentInstanceGlobal(global)` copies the value again. It answers true when the
 quest already held a copy of that global. A listed global with no copy yet gets one, and the
-call answers false. A global the quest does not list gets no copy and answers false.
+call answers false. A global the quest does not list gets no copy and answers false. The call
+also refreshes the quest's display names ([display names](#display-names)).
 
 A quest that runs from the start of the game in OpenSky has no copies, because nothing started
 it. Its tags show the current value of each listed global until the quest starts again.

@@ -16,6 +16,9 @@ scripts, and doors all listen to that event. None of them picks targets on its o
 
 When the cell builder builds a cell, it records for each usable reference: the `REFR` and base
 FormIDs, the position, a name (base `FULL`, then `EDID`, then the FormID), and an action.
+The game's prompt shows the reference's display name: a quest alias name or a custom name when
+there is one, else the base `FULL` ([display names](journal.md#display-names)). A tempered item
+adds its quality word.
 
 | Base | Action |
 | --- | --- |
