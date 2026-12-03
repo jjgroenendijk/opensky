@@ -45,10 +45,9 @@ game lists them.
 
 ### Tracked quests
 
-A tracked quest is "active" in the movie's words. Its targets show on the HUD compass and on
-the [map](world-map.md#quest-targets), and its open objectives use the `Active` frame.
-A journal quest is tracked when it first shows an objective, as a new quest is in the game. The
-player can untrack it, and it then stays untracked. Tracking is saved in the `QTRK` chunk
+A tracked quest is "active" in the movie's words, and its open objectives use the `Active`
+frame. When the game tracks a new quest, and the misc switch behind the "Miscellaneous" row, are
+on [quest tracking](quest-tracking.md). Tracking is saved in the `QTRK` chunk
 ([world chunks](../formats/opensky-save-world-chunks.md)).
 
 The description is the newest log entry only: "Only the most recent log entry is displayed"
@@ -156,15 +155,18 @@ sequenceDiagram
 - The answer goes through `GameDelegate`'s callback with five values. The first two name the
   quest to select: OpenSky sends the FormID of the model's selected quest twice, because it
   also uses the FormID as the row's `instance`. The third adds the misc row and sets
-  `bHasMiscQuests`. The fifth, `bAllowShowOnMap`, enables the "Show on map" button.
+  `bHasMiscQuests`. The fourth is the misc switch, which the row shows as its `active`. The
+  fifth, `bAllowShowOnMap`, enables the "Show on map" button.
 - `onQuestHighlight` sends `RequestObjectivesData` with no arguments when the highlighted row
   has no `objectives`, and reads them straight after the call. The engine finds the row through
   the title list's selection. FormID 0 is the misc row.
 
-The page makes two more calls to the engine:
+The page makes three more calls to the engine:
 
 - `ToggleQuestActiveStatus(formID, instance)` asks to flip tracking of the selected quest. The
   answer is the new state, which the movie writes into the row's `active`.
+- On the misc row, the movie flips the row's `active` itself and sends it with
+  `ToggleShowMiscObjectives(active)` ([quest tracking](quest-tracking.md#the-misc-switch)).
 - "Show on map" closes the menu and calls `ShowTargetOnMap(questTargetID)` with the selected
   objective's `questTargetID`. A row without that field offers no button. OpenSky sets it on
   open objectives that declare a `QSTA` target: the quest FormID times 65536 plus the
@@ -356,7 +358,7 @@ The movie lays out the quest page itself. The engine only sends the data.
   above the description takes that text and shrinks it to fit on one line. It does not wrap.
 - The list shows the quests that are not complete first, in the order the engine sends them.
   A divider row follows, then the completed quests. A `$MISCELLANEOUS` entry comes last when
-  the engine reports miscellaneous objectives. Completed quests are grey (`0x606060`), the
+  at least one misc objective is open. Completed quests are grey (`0x606060`), the
   others white (`0xFFFFFF`). The active quest shows the equipped icon.
 - The description starts at a fixed top and wraps inside the panel's fixed width. The
   objectives follow it, as the flowchart below shows.
