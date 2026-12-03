@@ -93,8 +93,8 @@ What the flags do in detail:
   road cost 1 for a wolf and 300 for a mammoth.
 - `0x800` and swimming. An actor can swim when a certain actor flag is set, or its race has
   `0x40` (swims) without `0x100` (walks) and without `0x80` (flies). Any other swimming race,
-  out of combat, follows a flag of its current package. Which package flag it is, is not
-  known. In combat with a combat
+  out of combat, swims only when its current package has Allow Swimming (`PKDT` `0x40000`), as
+  follower and escort packages do. In combat with a combat
   controller, a race with `0x40` and without `0x800` swims; a race with both swims only while
   its combat state flees. The combat flee behaviour turns that on. In combat without a combat
   controller, `0x40` alone decides.
