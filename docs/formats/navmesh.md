@@ -194,10 +194,14 @@ navmeshes first, and the triangle search then enters only the navmeshes on that 
 - A door of the door list leads to the door its `XTEL` names. It costs 3 times the distance
   from the current centre to the door plus from the far door to the next centre or the goal.
 - A door whose base `DOOR` has the Minimal Use flag (`0x08`) costs
-  `fMinimalUsePathingCost` (409,600) more. A door the actor may not use is handled in one of three
-  ways, by the request: it is skipped, it is used with no penalty, or it costs the same 409,600
-  more. After that, the request's own door cost still applies and may refuse the door. A disabled
-  door is skipped.
+  `fMinimalUsePathingCost` (409,600) more only when the request asks for it, as the quest
+  marker's does. A door the actor may pass costs 1 more. A door the actor may not use is handled
+  in one of three ways, by the request: it is skipped, it is used with no penalty, or it costs the
+  same 409,600 more. After that, the request's own door cost still applies and may refuse the
+  door. For the player and the quest marker that second check is the same passability check, so
+  a door the player may not pass is always refused here, whatever the mode. The three modes take
+  effect in the fallback search over cell doors, which skips disabled doors. A fourth mode drops
+  the Minimal Use cost.
 - The estimate to the goal is the distance times 0.1 when the start and the goal pass a
   same-area test, probably the same worldspace or cell. Otherwise it is 1.
 - The search stops at the goal's navmesh, or at any navmesh whose `NVMI` flag byte has bit

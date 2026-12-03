@@ -120,14 +120,14 @@ quest fills its aliases and runs its start-up stages.
 | `0x40` | Essential | Applies if any alias that holds the reference has the bit |
 | `0x80` | Allow disabled | |
 | `0x100` | Stores text | The alias's object is stored in the instance data |
-| `0x200` | Allow reserved | |
+| `0x200` | Allow reserved | A reference or location another quest's alias reserves can still fill |
 | `0x400` | Protected | |
 | `0x800` | Replaced at load | Another alias forces its fill into this one (`ALFI`) |
 | `0x1000` | Allow destroyed | |
 | `0x2000` | Closest | The match nearest the player, not a random one |
 | `0x4000` | Uses stored text | The reference's shown name comes from the instance data |
 | `0x8000` | Initially disabled | A reference the alias creates is disabled at once |
-| `0x10000` | Allow cleared | Passed to the location alias match |
+| `0x10000` | Allow cleared | A cleared location can fill a location alias |
 | `0x20000` | Clear name when removed | The alias's display name leaves the reference with it |
 
 - **Stores text.** When the run is made, and each time the alias fills, the alias's object is
@@ -140,6 +140,27 @@ quest fills its aliases and runs its start-up stages.
   text, as an `ALDN` display name is. A reference that already has a name from this run keeps it.
 - **Initially disabled.** It applies to a "create reference to object" alias only. The game
   does not enable the reference again by itself; a script does.
+- **Allow reserved and allow cleared.** A location alias tests each candidate location in two
+  steps. Without `0x200`, a location that another quest's alias reserves is rejected. Without
+  `0x10000`, a location that is cleared now is rejected. Three fill types run both tests: find
+  a matching location, the location of a reference alias, and from an event. A specific location
+  runs only the reserved test, so a cleared one fills even without `0x10000`. An external alias
+  runs neither. Every fill type skips a deleted location. Reference aliases never read `0x10000`.
+- **Which match wins with allow cleared.** Find a matching location sorts the candidates that
+  pass the conditions into a cleared list and a list that is not cleared. It picks at random from
+  the list that is not cleared, and uses the cleared list only when that one is empty. Without
+  `0x8`, a pick that another alias of the same quest holds is removed and the pick runs again,
+  until no candidate is left.
+- **The cleared state.** Each location keeps a stored cleared state. A test without `0x10000`
+  first refreshes it, at most once per game hour (the hour is floor(game days passed x 24)).
+  The refresh looks at the location's references of one location reference type, likely the boss
+  type. A location with at least one such reference is cleared when every one of them is
+  defeated. A location with none keeps its stored state. With `0x10000` the stored state is read
+  without a refresh, so it can be up to one game hour old.
+
+  Example: two dungeons match. A is cleared and B is not. Without the flag only B can fill. With
+  the flag B still fills, because a match that is not cleared wins. When only A matches, the fill
+  fails without the flag (an optional alias stays empty), and A fills with it.
 - **Clear name when removed.** When the reference leaves the alias and the alias has an `ALDN`
   display name, the name is removed from the reference. For an item in a container, it is also
   removed from the inventory entry.
@@ -154,4 +175,5 @@ quest fills its aliases and runs its start-up stages.
 - An alias does not store its object. An `<Alias=...>` tag names the fill through the loaded
   cells, so alias flags `0x100`, `0x4000`, and `0x20000` change nothing, and `ALDN` display
   names are not applied.
-- Alias flag `0x10000` is not read.
+- Alias flags `0x200` and `0x10000` are not read, and a location alias does not test whether a
+  location is reserved or cleared.

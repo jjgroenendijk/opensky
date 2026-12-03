@@ -81,10 +81,26 @@ The game has more factors that OpenSky does not use:
 - An actor that cannot swim treats water triangles as closed, and one that cannot walk enters
   only water triangles.
 - A triangle on the request's list of bad triangles costs 100 times (`fBadTriangleMultiplier`).
-- An avoid zone of radius r multiplies the cost by 1 + (1 - d²/r²) x the zone's cost, summed
-  over the zones, where d is the distance to the zone's centre.
+- An avoid zone of radius r multiplies the cost of a step by 1 + (1 - d²/r²) x the zone's cost,
+  summed over the zones with d below r. d is the 3D distance, height included, from the point
+  the step moves to. A sphere zone measures d to its centre, a capsule zone to the nearest point
+  of its segment. A zone of radius 0 or less adds nothing. A zone never closes a triangle, so a
+  path can always cross it. The walker's own radius is not added; its width counts later, when
+  the path is fitted through the corridor. Example: an actor of radius 30 gives a zone of radius
+  41 and cost 24. A step to a point 20 units from its centre costs 1 + (1 - 400/1,681) x 24 =
+  19.3 times as much.
 - A request can carry a largest radius round a point; a triangle beyond it is closed.
-- When the goal is not reached, the game keeps a path to the triangle nearest to it.
+- When the goal is not reached, the game keeps a path to the triangle with the smallest
+  estimate to the goal, the first one found on a tie, and reports a failure. A request runs up
+  to 1 to 5 passes, each over a larger set of navmeshes. On the last leg of the route only, the
+  one that ends at the goal and not at a door, a failed pass whose path ends less than 180 units
+  above or below the goal is used:
+  - within the goal radius across, the goal moves to the path's end, and the actor arrives there;
+  - within the goal radius plus 256 units across, the path is used and the goal stays, so the
+    actor stops up to that far short.
+
+  Otherwise the next pass runs, or the path fails. Example: with a goal radius of 64, a path
+  ending 200 units away across and 40 units below is used, because 200 < 320 and 40 < 180.
 - A triangle flagged as holding a door or another obstacle is closed, unless the request allows
   obstacles. Then each obstacle on it is asked for its cost through the request: it adds that
   cost, and it may still refuse the step.
@@ -200,11 +216,16 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   1 s, and at least 0.25 s ahead. If it does, it tries a few other headings and may slow to half
   speed. It takes a clear heading, and its blocked time goes back to 0. With no clear heading it
   keeps pushing in its wanted direction, and the frame time adds to its blocked time.
-- Other actors. The walker watches up to 10 actors within its speed times 3 s, kept between
-  256 and 512 units, plus half its own radius. An actor slower than 5 units a second counts as
-  standing. A standing actor, or one watched for over 1 s, gets an avoid zone of its radius
-  plus 11 units, and the path is planned again around it. A walker blocked for over 1 s by
-  actors without a zone fails its path.
+- Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at
+  most `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
+  `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and
+  `fMaxAvoidanceRadius` (512), plus half its own radius, plus that actor's radius. An actor
+  slower than 5 units a second counts as standing. A standing actor is looked at again when it
+  starts or stops moving, and a moving one after `fMaxTimeSizeAvoidNode` (1 s) of watching. It
+  gets an avoid zone of its radius plus `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost`
+  (24), only when it is near the walker's current path. Then the path is planned again round
+  all the zones. A walker blocked for over `fMaxTimeBlockedByActors` (1 s) by an actor without
+  a zone fails its path, the same failure as the stuck check but with no avoid zone.
 - Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
   with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
   was small, at most 0.66 times the walker's radius, path following only starts again.
@@ -218,8 +239,9 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   blocked" event. Whether the zone makes it go round the obstacle is not known.
 
 None of the three runs within about half the walker's radius of the path's end. A search that
-finds no route also fails the path. A walk has no overall time limit. Repeated failures at one
-spot lead to the fallback in [a walk whose path fails](#a-walk-whose-path-fails).
+finds no route also fails the path, unless its partial path is used ([search](#search)). A walk
+has no overall time limit. Repeated failures at one spot lead to the fallback in
+[a walk whose path fails](#a-walk-whose-path-fails).
 
 A Patrol procedure does not fail when its path fails. On a later update it asks for a new walk
 to the same point. It does not skip the point and does not turn back, so a blocked horse stands
