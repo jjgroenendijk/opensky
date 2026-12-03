@@ -28,13 +28,10 @@ extension CombatLoopRuntime.BehaviorDrive {
         target: MeleeTarget,
         world: any CombatLoopWorld
     ) {
-        owner.targets[actor.key] = target.key
-        if owner.behaviors[actor.key]?.phase != .staggered {
-            owner.recoilers.remove(actor.key)
-        }
+        note(actor.key, fighting: target.key)
         guard !owner.dodges(actor, goal: target.feet, world: world) else { return }
         let right = world.combatWeapon(of: actor.key)
-        let shoots = right.handType == .bow
+        let shoots = right.handType.isRanged
         let left = shoots ? nil : world.combatLeftWeapon(of: actor.key)
         let reachWeapon = owner.strikes[actor.key]?.weapon(right: right, left: left) ?? right
         track(target)
@@ -90,6 +87,17 @@ extension CombatLoopRuntime.BehaviorDrive {
         }
     }
 
+    /// One step of what the driven actor holds between steps: its target, its recoil,
+    /// and the age of a shot its graph plays.
+    private func note(_ actor: ReferenceKey, fighting target: ReferenceKey) {
+        owner.targets[actor] = target
+        owner.graphShots[actor] = owner.graphShots[actor]?
+            .aged(by: CombatLoopRuntime.fixedStepSeconds)
+        if owner.behaviors[actor]?.phase != .staggered {
+            owner.recoilers.remove(actor)
+        }
+    }
+
     /// The attack travel and the two body radii the melee range gate adds.
     private func addMeleeGate(
         to inputs: inout CombatBehaviorInputs,
@@ -133,6 +141,11 @@ extension CombatLoopRuntime.BehaviorDrive {
         bow: MeleeWeaponProfile, world: any CombatLoopWorld
     ) {
         guard var hold = owner.firingHolds[actor.key] else { return }
+        // The hold counts from the graph's full draw.
+        if owner.graphShots[actor.key]?.isDrawn == false {
+            world.turnCombatActor(actor.key, toward: target.feet)
+            return
+        }
         let offset = target.feet - actor.feet
         let decision = hold.step(
             yaw: actor.yaw, directionToTarget: atan2(offset.y, offset.x),
@@ -143,14 +156,21 @@ extension CombatLoopRuntime.BehaviorDrive {
             owner.firingHolds[actor.key] = hold
             world.turnCombatActor(actor.key, toward: target.feet)
         case .giveUp:
-            owner.firingHolds[actor.key] = nil
+            // The interrupt reaches no bow state, so the archer keeps its draw.
+            owner.firingHolds[actor.key] = RangedFiringHold()
         case .fire:
             owner.firingHolds[actor.key] = nil
-            world.fireCombatArrow(CombatArrowShot(
+            let shot = CombatArrowShot(
                 shooter: actor, target: target,
                 targetVelocity: owner.targetTracks[target.key]?.velocity ?? .zero,
                 bow: bow
-            ))
+            )
+            world.raiseCombatEvent(ArcheryGraphNames.attackRelease, on: actor.key)
+            if owner.graphShots[actor.key] != nil {
+                owner.graphShots[actor.key]?.loosing = shot
+            } else {
+                world.fireCombatArrow(shot)
+            }
         }
     }
 
@@ -289,7 +309,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         of key: ReferenceKey, started step: CombatBehaviorStep, right: MeleeWeaponProfile,
         left: MeleeWeaponProfile?
     ) -> NPCSwing {
-        let shoots = right.handType == .bow
+        let shoots = right.handType.isRanged
         if step.startedAttack, !shoots {
             owner.strikes[key, default: NPCStrikes()].start(
                 dual: left != nil && right.handType.isOneHandedMelee, hand: step.attackHand
@@ -303,22 +323,30 @@ extension CombatLoopRuntime.BehaviorDrive {
         )
     }
 
-    /// Plays the swing's clip and arms its swing spell, or starts a kill move instead.
-    /// True when a kill move started.
+    /// Plays the swing's clip and arms its swing spell, or starts a kill move instead. A
+    /// shot starts the graph's draw. True when a kill move started.
     func startSwing(
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld
     ) -> Bool {
         let attack = pickAttack(for: swing, by: actor, at: target, world: world)
-        if !swing.shoots {
-            switch startsKillMove(actor: actor, swing: swing, target: target, world: world) {
-            case .started: return true
-            case .outOfReach: owner.killMoveSeekers[actor.key] = target.key
-            case .declined: break
-            }
+        // A shot draws through the graph's bow states; the reaction clip is a punch.
+        if swing.shoots {
+            let crossbow = swing.weapons.first?.handType == .crossbow
+            let drawing = world.raiseCombatEvent(
+                crossbow ? ArcheryGraphNames.crossbowAttackStart : ArcheryGraphNames.bowAttackStart,
+                on: actor.key
+            )
+            owner.graphShots[actor.key] = drawing ? NPCGraphShot() : nil
+            return false
+        }
+        switch startsKillMove(actor: actor, swing: swing, target: target, world: world) {
+        case .started: return true
+        case .outOfReach: owner.killMoveSeekers[actor.key] = target.key
+        case .declined: break
         }
         world.playCombatClip(swing.hand == .left ? .leftAttack : .attack, on: actor.key)
-        if !swing.shoots, let weapon = swing.weapons.first {
+        if let weapon = swing.weapons.first {
             world.applyCombatSwingSpell(
                 CombatNPCBlowLanding.blow(by: actor.key, weapon: weapon, attack: attack),
                 at: target.key

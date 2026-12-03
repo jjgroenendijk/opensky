@@ -33,6 +33,7 @@ extension CombatLoopRuntime {
                     clock.pending = nil
                     if world.equipCombatWeapon(item, on: key) {
                         clock.held = 0
+                        WeaponDrawGraph().writeHandTypes(of: key, world: world)
                     }
                 }
                 continue
@@ -56,6 +57,7 @@ extension CombatLoopRuntime {
             if drawState(of: key) == .sheathed {
                 if world.equipCombatWeapon(best.item, on: key) {
                     clock.held = 0
+                    WeaponDrawGraph().writeHandTypes(of: key, world: world)
                 }
             } else {
                 clock.pending = best.item

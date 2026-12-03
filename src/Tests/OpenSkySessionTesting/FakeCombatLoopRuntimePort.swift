@@ -28,6 +28,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var hostilityResult: ActorHostility?
     public var isPlayerInCombat = false
     public var noteStaggerCalls: [ReferenceKey] = []
+    public var hearGraphEventCalls: [(event: String, actor: ReferenceKey)] = []
     public var notePlayerHitsCalls: [(targets: [ReferenceKey], staggered: Set<ReferenceKey>)] = []
     public var phaseCalls: [ReferenceKey] = []
     public var phaseResult: CombatBehaviorPhase?
@@ -90,6 +91,10 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func noteStagger(of key: ReferenceKey) {
         noteStaggerCalls.append(key)
+    }
+
+    public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
+        hearGraphEventCalls.append((event: event, actor: actor))
     }
 
     public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>) {

@@ -2,12 +2,14 @@
 // spread, and an archer in the combat loop that shoots instead of closing in.
 
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
 @testable import OpenSkyCombatInterface
 import OpenSkyConditions
 @testable import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import simd
 import Testing
 
@@ -86,6 +88,76 @@ struct NPCArcheryAimTests {
         #expect(!world.arrowShots.isEmpty)
         #expect(world.arrowShots.first?.bow.handType == .bow)
         #expect(world.damage[.player] == nil)
+        // The graph draws the bow before each arrow and looses it with the arrow; the
+        // reaction punch never plays over the draw.
+        let events = world.actorEvents.filter { $0.key == CombatLoopFixture.opponent }.map(\.name)
+        let bowEvents = events.filter {
+            [ArcheryGraphNames.bowAttackStart, ArcheryGraphNames.attackRelease].contains($0)
+        }
+        #expect(bowEvents.first == ArcheryGraphNames.bowAttackStart)
+        #expect(bowEvents.filter { $0 == ArcheryGraphNames.attackRelease }.count
+            == world.arrowShots.count)
+        #expect(!world.clips.contains { $0.key == CombatLoopFixture.opponent })
+        // A bow fills both hands, so the left hand picks the bow's readied state.
+        let hands = world.actorVariables[CombatLoopFixture.opponent]
+        #expect(hands?[CombatGraphNames.leftHandType] == CombatHandType.bow.graphValue)
+        #expect(hands?[CombatGraphNames.rightHandEquipped] == CombatHandType.bow.graphValue)
+        #expect(hands?[CombatGraphNames.leftHandEquipped] == CombatHandType.bow.graphValue)
+        #expect(hands?[CombatGraphNames.magicEquipped] == .int(0))
+    }
+
+    /// A target never brought into the firing arc keeps the archer at full draw.
+    @Test func aShotHeldTooLongKeepsTheDraw() {
+        let (runtime, world) = CombatLoopFixture.session()
+        let archer = CombatActorObservation(key: CombatLoopFixture.opponent, feet: .zero)
+        let behind = MeleeTarget(key: .player, feet: SIMD3(-1000, 0, 0))
+        let bow = MeleeWeaponProfile(damage: 8, reach: 1, handType: .bow)
+        runtime.firingHolds[archer.key] = RangedFiringHold()
+        let drive = CombatLoopRuntime.BehaviorDrive(owner: runtime)
+        let steps = Int(RangedFiringHold.maximumHold / CombatLoopRuntime.fixedStepSeconds) + 2
+        for _ in 0 ..< steps {
+            drive.holdFire(of: archer, at: behind, bow: bow, world: world)
+        }
+        #expect(runtime.firingHolds[archer.key] != nil)
+        #expect(world.arrowShots.isEmpty)
+        #expect(world.actorEvents.isEmpty)
+    }
+
+    /// With a running graph the release waits for `bowDrawn`, and the arrow for
+    /// `arrowRelease`.
+    @Test func aGraphArcherLoosesOnItsGraphsReleaseMark() {
+        let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(1000, 0, 0))
+        let archer = CombatLoopFixture.opponent
+        world.graphActors = [archer]
+        world.weapons[archer] = MeleeWeaponProfile(damage: 8, reach: 1, handType: .bow)
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: CombatLoopFixture.cycleSeconds * 2)
+        let names = { world.actorEvents.filter { $0.key == archer }.map(\.name) }
+        #expect(names().contains(ArcheryGraphNames.bowAttackStart))
+        #expect(!names().contains(ArcheryGraphNames.attackRelease))
+        #expect(world.arrowShots.isEmpty)
+
+        runtime.hearGraphEvent(ArcheryGraphNames.bowDrawn, from: archer)
+        CombatLoopFixture.run(runtime, seconds: 1)
+        #expect(names().contains(ArcheryGraphNames.attackRelease))
+        #expect(world.arrowShots.isEmpty)
+
+        runtime.hearGraphEvent(ArcheryGraphNames.arrowRelease, from: archer)
+        #expect(world.arrowShots.count == 1)
+        runtime.hearGraphEvent(ArcheryGraphNames.arrowRelease, from: archer)
+        #expect(world.arrowShots.count == 1)
+    }
+
+    @Test func aCrossbowArcherRaisesTheCrossbowDraw() {
+        let (runtime, world) = CombatLoopFixture.session(feet: SIMD3(1000, 0, 0))
+        world.weapons[CombatLoopFixture.opponent] = MeleeWeaponProfile(
+            damage: 8, reach: 1, handType: .crossbow
+        )
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: CombatLoopFixture.cycleSeconds * 2)
+        let events = world.actorEvents.filter { $0.key == CombatLoopFixture.opponent }.map(\.name)
+        #expect(events.contains(ArcheryGraphNames.crossbowAttackStart))
+        #expect(!events.contains(ArcheryGraphNames.bowAttackStart))
     }
 
     @Test func aProjectileWithoutAimCorrectionFliesStraightAtTheTarget() {

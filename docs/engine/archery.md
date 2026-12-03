@@ -265,8 +265,9 @@ Where OpenSky differs:
 ## NPC archers
 
 An NPC with a bow equipped stands off and shoots instead of closing to melee reach. It keeps the
-combat loop's attack timing ([combat behaviour](combat-behavior.md)): the attack starts the
-attack clip, and the contact step looses the arrow. The range rules below decide where it stands.
+combat loop's attack timing ([combat behaviour](combat-behavior.md)), and its graph plays the shot
+as below: the attack sends the draw event, the release waits for `bowDrawn`, and the arrow leaves
+on `arrowRelease`. An archer without a running graph looses at the contact step.
 The arrow is the first `AMMO` it has equipped or carries. A shot needs one. In the game each shot
 removes one; an OpenSky NPC does not use it up.
 
@@ -383,9 +384,8 @@ what sets it was not found, so OpenSky never sets it.
 
 ## Not done yet
 
-Explosive projectiles ([explosions](explosions.md)). NPC archers do not drive the bow graph
-events above: they play the combat loop's attack clip. Their windup is the attack's windup plus the
-hold at full draw.
+Explosive projectiles ([explosions](explosions.md)). An NPC's draw starts from the combat loop's
+attack, not from its idle tree, and its hold starts at the loop's contact step.
 
 How OpenSky's NPC archers differ from the range rules above:
 

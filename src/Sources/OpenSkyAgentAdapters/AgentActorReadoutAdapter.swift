@@ -114,9 +114,15 @@ extension AgentActorReadoutAdapter {
     private func graphState(of key: ReferenceKey) -> AgentJSON {
         let graph: AgentJSON = game.actorGraphs.readout(for: key).map(details.graphState) ?? .null
         guard case var .object(fields) = graph else { return graph }
-        let getUp = game.actorGraphs.variable(named: ActorStateGraphNames.getUpType, on: key)
-        if case let .int(value) = getUp {
-            fields["iGetUpType"] = .init(Int(value))
+        let names = [
+            ActorStateGraphNames.getUpType, CombatGraphNames.rightHandType,
+            CombatGraphNames.leftHandType, CombatGraphNames.rightHandEquipped,
+            CombatGraphNames.leftHandEquipped, CombatGraphNames.magicEquipped
+        ]
+        for name in names {
+            if case let .int(value) = game.actorGraphs.variable(named: name, on: key) {
+                fields[name] = .init(Int(value))
+            }
         }
         return .object(fields)
     }

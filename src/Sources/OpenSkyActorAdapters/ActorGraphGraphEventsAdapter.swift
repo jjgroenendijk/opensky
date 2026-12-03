@@ -48,6 +48,7 @@ extension ActorGraphGraphEventsAdapter {
         game.vehicleWorld.handleBodyEvent(name, from: actor)
         game.idleWorld.handleFurnitureEvent(name, from: actor)
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
+        game.combat.loop?.hearGraphEvent(name, from: actor)
         guard
             let feet = game.actorWorld.combatActor(key: actor)?.feet,
             let footsteps = game.gameSession?.footstepDirector

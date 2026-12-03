@@ -288,8 +288,11 @@ extension CombatLoopRuntime {
             inputs.facingError = facingError(of: actor, toward: target.feet)
             inputs.flies = world.combatFlies(actor.key)
             inputs.canChain = reach.weapon.handType.isOneHandedMelee
+            // A shot its graph still plays holds the next attack, as the game waits for the
+            // attack state to return to 0.
             inputs.weaponOut = owner.drawState(of: actor.key) == .drawn
                 && world.combatGraphIsAttackReady(actor.key) ?? true
+                && owner.graphShots[actor.key] == nil
             inputs.targetIsStaggered = owner.behaviors[target.key]?.phase == .staggered
             inputs.actorRadius = actor.capsule.radius * actor.scale
             inputs.targetVelocity = owner.targetTracks[target.key]?.velocity ?? .zero

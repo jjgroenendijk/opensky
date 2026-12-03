@@ -117,6 +117,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var variables: [String: BehaviorVariableValue] = [:]
     /// Each event raised on an actor's graph, by name and actor.
     public private(set) var actorEvents: [(name: String, key: ReferenceKey)] = []
+    /// NPCs with a running graph, which takes every event raised on them.
+    public var graphActors: Set<ReferenceKey> = []
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
     /// Actors whose graph still plays its equip clip.
     public var equipping: Set<ReferenceKey> = []
@@ -228,7 +230,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
         if let target {
             actorEvents.append((name: name, key: target))
         }
-        return target == nil
+        return target.map(graphActors.contains) ?? true
     }
 
     @discardableResult

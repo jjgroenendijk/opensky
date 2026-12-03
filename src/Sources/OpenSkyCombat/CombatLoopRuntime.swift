@@ -76,6 +76,8 @@ public final class CombatLoopRuntime: CombatControlling {
     var targetTracks: [ReferenceKey: TargetTrack] = [:]
     /// Each archer's drawn shot that waits for the target to enter the firing arc.
     var firingHolds: [ReferenceKey: RangedFiringHold] = [:]
+    /// Each archer's shot that its graph plays.
+    var graphShots: [ReferenceKey: NPCGraphShot] = [:]
 
     public private(set) var state = CombatLoopState.calm
     /// One machine per actor that is fighting or has fought, keyed by actor.
@@ -374,6 +376,7 @@ public final class CombatLoopRuntime: CombatControlling {
         attackUses.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
         firingHolds.removeValue(forKey: key)
+        graphShots.removeValue(forKey: key)
         recoilers.remove(key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)

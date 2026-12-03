@@ -25,7 +25,9 @@ extension CombatLoopRuntime {
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard world.combatActor(key: key)?.isDead != true else {
-                weaponDraws[key] = nil
+                if weaponDraws.removeValue(forKey: key) != nil {
+                    WeaponDrawGraph().writeDrawnHands(of: key, drawn: false, world: world)
+                }
                 continue
             }
             // A weapon swap waits for the held weapon to be put away first.
@@ -49,7 +51,9 @@ extension CombatLoopRuntime {
 }
 
 extension CombatLoopRuntime {
-    /// Tells an actor's graph to draw or sheathe its weapon.
+    /// Tells an actor's graph to draw or sheathe its weapon, and which hands are out once
+    /// the draw or the sheathe completes
+    /// (docs/engine/actor-state-graph.md#inputs-the-engine-writes).
     struct WeaponDrawGraph {
         func tellGraph(
             of key: ReferenceKey, drawGoing change: (from: WeaponDrawState, to: WeaponDrawState),
@@ -57,21 +61,55 @@ extension CombatLoopRuntime {
         ) {
             switch change {
             case (.sheathed, .drawing):
-                let right = world.combatWeapon(of: key)
-                let left = world.combatLeftWeapon(of: key)?.handType
-                    ?? (world.combatWearsShield(key) ? .shield : nil)
-                world.writeCombatActorVariable(
-                    right.handType.graphValue, named: CombatGraphNames.rightHandType, on: key
-                )
-                world.writeCombatActorVariable(
-                    left?.graphValue ?? .int(0), named: CombatGraphNames.leftHandType,
-                    on: key
-                )
+                writeHandTypes(of: key, world: world)
                 world.raiseCombatEvent(CombatGraphNames.weapEquip, on: key)
             case (.drawn, .sheathing):
                 world.raiseCombatEvent(CombatGraphNames.unequip, on: key)
+            case let (from, .drawn) where from != .drawn:
+                writeDrawnHands(of: key, drawn: true, world: world)
+            case let (from, .sheathed) where from != .sheathed:
+                writeDrawnHands(of: key, drawn: false, world: world)
             default:
                 break
+            }
+        }
+
+        /// What each hand holds. A weapon that fills both hands reports its type on the
+        /// left hand too, so a bow picks the bow's readied state.
+        func handTypes(
+            of key: ReferenceKey, world: any CombatLoopWorld
+        ) -> (right: CombatHandType, left: CombatHandType?) {
+            let right = world.combatWeapon(of: key).handType
+            let left = right.occupiesBothHands ? right
+                : world.combatLeftWeapon(of: key)?.handType
+                ?? (world.combatWearsShield(key) ? .shield : nil)
+            return (right, left)
+        }
+
+        func writeHandTypes(of key: ReferenceKey, world: any CombatLoopWorld) {
+            let hands = handTypes(of: key, world: world)
+            world.writeCombatActorVariable(
+                hands.right.graphValue, named: CombatGraphNames.rightHandType, on: key
+            )
+            world.writeCombatActorVariable(
+                hands.left?.graphValue ?? .int(0), named: CombatGraphNames.leftHandType, on: key
+            )
+        }
+
+        /// The hands' types once a draw completes, and 0 once a sheathe completes.
+        func writeDrawnHands(of key: ReferenceKey, drawn: Bool, world: any CombatLoopWorld) {
+            let hands = handTypes(of: key, world: world)
+            let magic = drawn && (hands.right.drawsAsMagic || hands.left?.drawsAsMagic == true)
+            let writes: [(BehaviorVariableValue, String)] = [
+                (drawn ? hands.right.graphValue : .int(0), CombatGraphNames.rightHandEquipped),
+                (
+                    drawn ? hands.left?.graphValue ?? .int(0) : .int(0),
+                    CombatGraphNames.leftHandEquipped
+                ),
+                (.int(magic ? 1 : 0), CombatGraphNames.magicEquipped)
+            ]
+            for (value, name) in writes {
+                world.writeCombatActorVariable(value, named: name, on: key)
             }
         }
     }

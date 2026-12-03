@@ -105,6 +105,9 @@ or 11, the game sheathes at once: it plays the Action Sheath idle, puts the weap
 writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that changes to or from
 10 or 11 plays an equip idle.
 
+OpenSky writes an NPC's types when its draw starts and after its combat weapon swap, not when its
+graph starts. It writes the drawn hands when its draw or sheathe completes, and 0 when it dies.
+
 ## Attack timing
 
 The game gives the player's graphs three fixed values. They do not change with the attack or
