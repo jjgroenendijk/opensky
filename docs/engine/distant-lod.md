@@ -245,5 +245,10 @@ Tree LOD is hidden inside loaded cells, as terrain and object LOD are, because a
 draws its full `TREE` references. A missing tree block is counted on its own and does not hide
 terrain or object LOD.
 
+The game draws the tree LOD planes alpha-tested, with depth test and depth write on, among the
+opaque shapes and before the image space steps. So depth of field and the other screen effects
+see each LOD tree at its own depth, not the terrain behind it. Object LOD is in the depth too
+([post effects](../rendering/post-effects.md#what-the-depth-holds)).
+
 Distant LOD does not cast or receive near shadows and ignores point lights. Sun, ambient, and fog
 still apply.

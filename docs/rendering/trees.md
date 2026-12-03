@@ -33,6 +33,15 @@ A shape with the shader flag `SLSF2` bit 29 (`Tree_Anim`) stores the leaf's wind
 vertex alpha, not its opacity ([NIF](../formats/nif.md)). OpenSky keeps that alpha and draws the
 shape opaque.
 
+The game draws these leaf and branch cards double-sided and alpha-tested, with no blending: a
+texel stays when its texture alpha is above 112 of 255. The kept texels write depth, so depth
+of field, fog, and the other screen effects see the leaves
+([post effects](post-effects.md#what-the-depth-holds)). In the vanilla pine meshes, such as
+`treepineforest01.nif` to `treepineforest05.nif`, every shape tests and writes depth: the
+skinned trunk and cards and their unskinned copies. Of the vanilla tree, plant, and grass
+meshes, only decal overlays clear the depth write flag: lichen and ivy on logs and on hollow,
+uprooted, and broken trees, and mountain moss covers.
+
 ## OpenSky's model
 
 Every mesh placed by a `TREE` reference moves. The weather's wind gives the direction and a speed

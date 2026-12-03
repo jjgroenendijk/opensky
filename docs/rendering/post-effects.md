@@ -191,29 +191,99 @@ The sum follows the Windows game, observed in the reference game:
 
 ## Depth of field
 
-`[ImageSpace] bDoDepthOfField`. The current image space's `DNAM` gives a strength, a clear
-distance, a range, and a code for the blur radius and the sky
+`[ImageSpace] bDoDepthOfField`. The current image space's `DNAM` gives a strength, a focus
+distance, a range, and a code for the sides, the sky, and the blur radius
 ([image space records](../formats/image-spaces.md#depth-of-field)). Weather and cell image
 spaces blend the numbers by weight; the sky flag comes from the heaviest one. A running
 modifier with a depth of field channel moves each value toward its own, by the modifier's
 strength.
 
-- The CK wiki ([ImageSpace Modifiers](https://ck.uesp.net/wiki/ImageSpace_Modifiers)) says
-  the distance "contains a clean, non-blurred view", and a distance higher than the range
-  "will create a blurred foreground with a clear background". So the blur is 0 at the
-  distance and full at the range, on whichever side the range is. Example: distance 0 and
-  range 2,000 blur everything past 2,000 units fully; distance 500 and range 100 blur
-  everything nearer than 100 units fully.
+### The game's blur
+
+The game makes one blurred copy of the frame and mixes it with the sharp frame. Each pixel's
+blur amount, 0 to 1, sets the mix.
+
+```mermaid
+flowchart TD
+    A[Scene colour] --> B[4 x 4 box downsample to a quarter of the size]
+    B --> C[Depth-aware 5-tap Gaussian across, then down]
+    A --> E[mix sharp and blurred by the amount]
+    C --> E
+    D[Scene depth] --> F[Blur amount per pixel]
+    F --> E
+    E --> G[Composite]
+```
+
+- The amount ramps from 0 at the focus distance to 1 at the focus distance plus the range on
+  the far side, or minus the range on the near side. The range is the width of the ramp, not
+  a distance from the camera. The amount is then multiplied by the strength, which is not
+  clamped.
+- The code picks the sides: far only, near only, both, or neither. Every vanilla image space
+  code picks far only, so an image space alone never blurs the foreground. Near blur comes
+  only from a modifier's front flag or from the focus on the view centre.
 - A modifier's `DNAM` front and back flags pick the side instead: front blurs nearer than
   the distance, back blurs past it, and both blur both sides.
-- The sky counts as infinitely far. "No Sky", in the image space code or a modifier's flag,
-  keeps it sharp.
-- Full blur is the strength, clamped to 0 to 1, times `2 + 2 × radius` pixels at a
-  1080-pixel-high frame, for the Creation Kit's "Blur Radius" of 0 to 7. A record without the
-  code uses radius 3, which is 8 pixels.
-- Two rings of 8 taps average the colour. A tap that is itself sharp is skipped, so a sharp
-  shape does not bleed into the blur around it.
-- A strength of 0 draws nothing.
+- Example: strength 0.7, distance 0, and range 10,000, as in the fog image spaces. A tree
+  2,500 units away gets 0.7 x 0.25 = 0.175, so its pixels are 17.5 percent the blurred copy.
+  A mountain past 10,000 units gets 0.7.
+- A depth of 0.00001 or less never blurs.
+
+The blurred copy:
+
+- The 4 x 4 box makes a quarter-size image: 480 x 270 for a 1920 x 1080 frame. All the blur
+  steps count in its texels, so the blur scales with the screen size.
+- The usual path blurs it with a 5-tap Gaussian, across and then down. The weights from the
+  centre out are 0.38774, 0.24477, and 0.06136. The reach is about 8 full-size pixels, plus
+  the box. This path ignores the blur radius in the code.
+- The Gaussian is depth-aware. In each pass, `s` is the sum of the centre's stored depth
+  minus each of the 4 neighbours' stored depth, and `w = min(|s| x 25, 1)`. The result moves
+  back toward the unblurred centre by `0.5 x smoothstep(w)`, so a depth step keeps at most
+  half its sharpness.
+- The other path uses the radius `r` from the code, 0 meaning 3 and at most 7: a separable
+  Gaussian of `2r + 1` taps, one quarter-size texel apart. The reach is `4r` full-size pixels,
+  plus the box. Its weights, from the centre out:
+
+| `r` | Weights |
+| --- | --- |
+| 1 | 0.787, 0.1065 |
+| 2 | 0.4026, 0.2442, 0.05449 |
+| 3 | 0.2707, 0.2167, 0.1113, 0.03663 |
+| 4 | 0.2042, 0.1802, 0.1238, 0.06628, 0.02763 |
+| 5 | 0.164, 0.1514, 0.1191, 0.07981, 0.04559, 0.02219 |
+| 6 | 0.137, 0.1297, 0.1097, 0.08311, 0.05633, 0.03417, 0.01854 |
+| 7 | 0.1177, 0.113, 0.09997, 0.08151, 0.06125, 0.04242, 0.02708, 0.01593 |
+
+The copy is blurred from the whole frame, with no mask for sharp pixels. So a sharp shape in
+front of a blurred background spreads a halo into the background around it; the depth-aware
+step halves that halo at most. The background never covers the sharp shape, because the
+shape's own amount is near 0.
+
+### What the depth holds
+
+The effect reads the frame's depth as it is when the image space steps run. That depth holds
+the nearest of:
+
+- opaque shapes and terrain;
+- the kept texels of alpha-tested shapes: tree leaves and branches, grass, and decals;
+- object LOD and tree LOD;
+- the first-person arms and weapon, in their own depth range of 0 to 0.01;
+- distant LOD terrain, and the sky at the far value.
+
+Alpha-blended shapes test depth and never write it, and most vanilla effects and particles do
+not write it either. So a see-through surface takes the blur of what is behind it. A shape
+whose NIF clears the depth write flag never reaches this depth.
+
+- A depth up to 0.01 is first-person: it is stretched by 100 and turned into a distance with
+  the first-person camera's near and far planes. A larger depth is stretched from 0.01 to 1
+  onto 0 to 1 and uses the world camera's planes. The arms are near, so a far-side blur never
+  touches them.
+- A depth above 0.999999 is sky. Without the sky flag, the sky gets the full far blur. With
+  it, a sky pixel reads 9 depths on a 3 x 3 grid, 3 pixels apart. With 9 sky depths it stays
+  sharp. Otherwise it uses the average depth, and its amount is multiplied by
+  `1 - 0.5 x` the sky share, so the horizon gets about half the blur.
+- Water, alpha-blended shapes, particles, the sun glare, and the first-person colour draw
+  before the effect and blur with the scene. The screen blood and the whole interface draw
+  after it and never blur.
 
 ### Focus on the view centre
 
@@ -225,8 +295,11 @@ behaviour only):
 - The focus `f` is the camera distance at the screen centre, mixed with 8 points on a ring
   around it. Sky and far points count as 50,000 units.
 - `t = clamp((f - 100) / 900, 0, 1)`. The range grows from 100 to 10,000 units and the
-  strength falls from 0.8 to 0.56 as `t` goes from 0 to 1. The blur grows over the range on
-  both sides of `f`, unless the modifier's flags pick a side.
+  strength falls from 0.8 to 0.56 as `t` goes from 0 to 1: each is a mix of a near-focus
+  value and a far-focus value by `t`. The blur grows over the range on both sides of `f`,
+  unless the modifier's flags pick a side; the side choice still applies with this focus.
+- The image space code has its own bit for this focus, apart from the side bits
+  ([image space records](../formats/image-spaces.md#depth-of-field)). No vanilla code sets it.
 - The centre counts 0.6 as much as each ring point while the view moves. Once the view has
   turned less than 2 degrees and moved less than 5 units for 0.5 seconds, its weight eases to
   1.6 outdoors, or 1.0 indoors, over 1 second on a quarter sine. A turn or move resets it.
@@ -272,6 +345,12 @@ flames and from the sky. `state frame` reports the switch as `imageFlare`.
   game's linear depth.
 - Screen-space reflections: OpenSky reflects on water only. The game also reflects on other
   surfaces; see [the game's reflections](#the-games-reflections).
+- Depth of field: OpenSky averages two rings of 8 taps around each pixel instead of mixing
+  with one blurred copy. The ring reach is `2 + 2 x radius` pixels at 1080 lines, times the
+  pixel's amount, and a tap whose own amount is 0 is skipped. So a shape with a small amount,
+  such as a tree in the middle distance, keeps its detail, and a sharp shape leaves no halo.
+  The ramp ends at the range as a distance from the camera, not at the distance plus the
+  range, and the strength is clamped to 0 to 1.
 - The volumetric light's noise scales from `VOLI` fields to world units are OpenSky's
   reading of the field names. The noise drifts along X, because no wind direction is known.
 - The lens flare is OpenSky's own pattern. The game names a `LENS` lens flare record, but the

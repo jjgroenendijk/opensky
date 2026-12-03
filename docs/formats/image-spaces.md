@@ -41,14 +41,25 @@ reads `ENAM` in the same way.
 
 The uint16 at offset 14 is the high half of a little-endian float32, and the 2 bytes before
 it are its low half. The float is `2 + 4n` for a code `n` from 0 to 15, which matches the 16
-values xEdit lists. OpenSky reads `n / 2` as the Creation Kit's "Blur Radius", 0 to 7, and an
-odd `n` as its "No Sky" box. Example: 16736 is the float 14, so `n` is 3: radius 1, No Sky.
+values xEdit lists. The game reads the float's value as an integer of bits:
+
+| Bits | Meaning |
+| --- | --- |
+| 0-1 | Sides: 0 both, 1 near only, 2 far only, 3 none |
+| 2 | Keep the sky sharp: the Creation Kit's "No Sky" box |
+| 3-6 | Blur radius, 0 to 7; 0 means 3 |
+| 7 | Focus on the view centre |
+
+So `n / 2` is the "Blur Radius" and an odd `n` is "No Sky". Example: 16736 is the float 14,
+so `n` is 3: radius 1, No Sky. Every `2 + 4n` value has 2 in its two low bits, so every
+vanilla code blurs only past the focus distance. The radius matters only on the game's
+second blur path; its usual path ignores it
+([post effects](../rendering/post-effects.md#the-games-blur)).
 
 The install uses the codes 16384 (2.0, `n` 0), 16576 (6.0, `n` 1), 16736, 16784, 16816,
 16848, 16880, 16904, 16920, 16936, 16952, 16968, 16984, and 17000 (58.0, `n` 14). 19 records
-have the 12-byte form without the code. The radius and sky reading of `n` is OpenSky's; the
-Creation Kit wiki names both boxes but not their bits
-([ImageSpace](https://ck.uesp.net/wiki/ImageSpace)).
+have the 12-byte form without the code; what the game uses for them is not known. The Creation
+Kit wiki names both boxes but not their bits ([ImageSpace](https://ck.uesp.net/wiki/ImageSpace)).
 
 ## IMAD header
 
