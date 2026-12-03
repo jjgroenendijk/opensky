@@ -136,13 +136,9 @@ public final class MapMenuMovieScreen {
             guard sites.indices.contains(index), map.select(key: sites[index].key) else { return }
             map.travelToSelected()
         case .toggleLocalMap:
-            let next: MapMenuMode = map.mode == .world ? .local : .world
-            map.close()
-            map.open(next)
+            map.toggleMode()
         case .playerLocation:
-            let mode = map.mode ?? .world
-            map.close()
-            map.open(mode)
+            map.recentre()
         case .journal:
             map.close()
             onJournal?()

@@ -32,6 +32,10 @@ struct InputBindingsTests {
         #expect(bindings.action(forMacKey: 49, inMenu: true) == .jump, "Space")
         #expect(bindings.action(forMacKey: 35, inMenu: true) == .placeMarker, "P")
         #expect(bindings.action(forMacKey: 35, inMenu: false) == .magic, "P")
+        #expect(bindings.action(forMacKey: 37, inMenu: true) == .localMap, "L")
+        #expect(bindings.action(forMacKey: 38, inMenu: true) == .mapJournal, "J")
+        #expect(bindings.action(forMacKey: 14, inMenu: true) == .menuAccept, "E")
+        #expect(bindings.action(forMacKey: 14, inMenu: true, inMap: true) == .mapPlayerPosition)
     }
 
     @Test func theMapMenusPlaceMarkerKeyComesFromTheFile() throws {
@@ -41,10 +45,12 @@ struct InputBindingsTests {
 
         // Map Menu
         PlacePlayerMarker\t0x22\t0xff\t0xff\t0\t0\t0\t0x8
+        LocalMap\t0x32\t0xff\t0x4000\t0\t0\t0\t0x8
 
         """
         let bindings = try InputBindings(controlMap: ControlMapFile(data: Data(text.utf8)))
         #expect(bindings.action(forMacKey: 5, inMenu: true) == .placeMarker, "G")
+        #expect(bindings.action(forMacKey: 46, inMenu: true) == .localMap, "M")
         #expect(bindings.action(forMacKey: 35, inMenu: true) == nil, "P")
     }
 

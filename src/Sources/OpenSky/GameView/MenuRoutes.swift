@@ -15,6 +15,7 @@ import OpenSkyWorldInterface
 protocol MenuHotkeyHost: AnyObject, SendableMetatype {
     var followerCommands: any FollowerCommandPort { get }
     var inventoryMenu: any InventoryMenuPort { get }
+    var journalMenu: any JournalMenuPort { get }
     var mapMenu: any MapMenuPort { get }
     var menuScreens: any MenuScreensPort { get }
     var mounts: any MountPort { get }
@@ -75,8 +76,8 @@ struct MenuHotkeys {
         switch action {
         case .map:
             game.mapMenu.open()
-        case .placeMarker:
-            game.mapMenu.placePlayerMarker()
+        case .placeMarker, .localMap, .mapJournal, .mapPlayerPosition:
+            runMapKey(action)
         case .skills:
             game.skillsMenu.open()
         case .wait:
@@ -96,6 +97,21 @@ struct MenuHotkeys {
             openTweenMenu()
         default:
             useHotkey(action)
+        }
+    }
+
+    /// The open map's own keys; each does nothing while the map is closed.
+    private func runMapKey(_ action: GameInputAction) {
+        let map = game.mapMenu
+        switch action {
+        case .placeMarker: map.placePlayerMarker()
+        case .localMap: map.toggleMode()
+        case .mapPlayerPosition: map.recentre()
+        case .mapJournal:
+            guard map.mode != nil else { return }
+            map.close()
+            game.journalMenu.open()
+        default: break
         }
     }
 

@@ -10,6 +10,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var camera: WorldMapCamera?
     public var canTravelCalls: [ReferenceKey] = []
     public var canTravelResult = false
+    public var closeCallCount = 0
     public var fastTravelEnabled = false
     public var isVisibleCalls: [ReferenceKey] = []
     public var isVisibleResult = false
@@ -17,6 +18,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var openCalls: [(requested: MapMenuMode?, focus: SIMD3<Float>?)] = []
     public var openResult = false
     public var placePlayerMarkerCallCount = 0
+    public var recentreCallCount = 0
     public var routeCalls: [MenuInputEvent] = []
     public var selectCalls: [ReferenceKey] = []
     public var selectResult = false
@@ -24,6 +26,7 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var showQuestTargetResult = false
     public var snapshotValue: MapMenuSnapshot?
     public var tickCallCount = 0
+    public var toggleModeCallCount = 0
     public var travelToSelectedCallCount = 0
 
     public init() {}
@@ -39,6 +42,10 @@ nonisolated extension FakeMapMenuPort {
         return canTravelResult
     }
 
+    public func close() {
+        closeCallCount += 1
+    }
+
     public func isVisible(_ key: ReferenceKey) -> Bool {
         isVisibleCalls.append(key)
         return isVisibleResult
@@ -52,6 +59,10 @@ nonisolated extension FakeMapMenuPort {
 
     public func placePlayerMarker() {
         placePlayerMarkerCallCount += 1
+    }
+
+    public func recentre() {
+        recentreCallCount += 1
     }
 
     public func route(_ event: MenuInputEvent) {
@@ -81,6 +92,10 @@ nonisolated extension FakeMapMenuPort {
 
     public func tick() {
         tickCallCount += 1
+    }
+
+    public func toggleMode() {
+        toggleModeCallCount += 1
     }
 
     public func travelToSelected() {

@@ -146,8 +146,15 @@ nonisolated public struct InputBindings: Equatable, Sendable {
     /// Keys only the map reads, by scan code, from the file's `Map Menu` context.
     public private(set) var mapMenuKeys: [UInt32: GameInputAction] = Self.vanillaMapMenuKeys
 
-    /// P places the custom marker, as the vanilla file's `PlacePlayerMarker` says.
-    static let vanillaMapMenuKeys: [UInt32: GameInputAction] = [0x19: .placeMarker]
+    /// The vanilla file's `Map Menu` keys: P `PlacePlayerMarker`, L `LocalMap`, J `Journal`,
+    /// and E `PlayerPosition`.
+    static let vanillaMapMenuKeys: [UInt32: GameInputAction] = [
+        0x19: .placeMarker, 0x26: .localMap, 0x24: .mapJournal, 0x12: .mapPlayerPosition
+    ]
+    static let mapMenuEvents: [(event: String, action: GameInputAction)] = [
+        ("PlacePlayerMarker", .placeMarker), ("LocalMap", .localMap), ("Journal", .mapJournal),
+        ("PlayerPosition", .mapPlayerPosition)
+    ]
     static let mapMenuContext = "Map Menu"
 
     public init(controlMap: ControlMapFile? = nil) {
@@ -213,11 +220,17 @@ nonisolated public struct InputBindings: Equatable, Sendable {
 
     /// The action a Mac key fires. In a menu the gameplay keys the controlmap names
     /// steer the menu, and so do the extras.
-    public func action(forMacKey keyCode: UInt16, inMenu: Bool) -> GameInputAction? {
+    /// With the map on top, its own context wins over Menu Mode, so E is `PlayerPosition`.
+    public func action(
+        forMacKey keyCode: UInt16, inMenu: Bool, inMap: Bool = false
+    ) -> GameInputAction? {
         if inMenu, let extra = Self.menuExtras[keyCode] {
             return extra
         }
         guard let code = DirectInputKeyCodes.scanCode(keyCode) else { return nil }
+        if inMenu, inMap, let map = mapMenuKeys[code] {
+            return map
+        }
         let world = Self.slots.first { scanCode(for: $0.action) == code }?.action
         guard inMenu else { return world }
         if
@@ -333,8 +346,10 @@ nonisolated public struct InputBindings: Equatable, Sendable {
         guard let map = file.contexts.firstIndex(where: { $0.name == mapMenuContext }) else {
             return nil
         }
-        let codes = file.codes(of: "PlacePlayerMarker", in: map, device: .keyboard)
-        return Dictionary(codes.map { ($0, GameInputAction.placeMarker) }) { first, _ in first }
+        let pairs = mapMenuEvents.flatMap { entry in
+            file.codes(of: entry.event, in: map, device: .keyboard).map { ($0, entry.action) }
+        }
+        return Dictionary(pairs) { first, _ in first }
     }
 
     private static func references(_ event: ControlMapEvent?) -> [String] {

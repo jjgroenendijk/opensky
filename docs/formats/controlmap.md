@@ -76,6 +76,8 @@ Run flips whether the player runs; Run, held, gives the other speed. The install
 - macOS sends Control-click as a right click, so Sneak moves from Left Control to C.
 - The free-fly camera adds Fly Up (X) and Fly Down (V) in an OpenSky context.
 - Return, keypad Enter, the arrow keys, and Tab also steer menus.
+- While the map is open, its `Map Menu` keys win over `Menu Mode`: P places the custom
+  marker, L switches the view, J opens the journal, and E puts the view back on the player.
 - A menu reads `Accept`, `Cancel`, `Up`, `Down`, `Left`, and `Right` from `Menu Mode`, and
   `XButton` from `Item Menus`, which points at Ready Weapon. The race menu's Done key is
   `XButton`.

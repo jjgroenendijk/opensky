@@ -13,10 +13,26 @@ nonisolated public final class FakePlayerSettingsPort: PlayerSettingsPort {
     public var keyNameResult = ""
     public var scanCodeCalls: [String] = []
     public var scanCodeResult: UInt32?
-    public var actionCalls: [(scanCode: UInt32, inMenu: Bool)] = []
+    public var actionCalls: [ActionCall] = []
     public var actionResult: GameInputAction?
 
     public init() {}
+}
+
+extension FakePlayerSettingsPort {
+    nonisolated public struct ActionCall: CustomStringConvertible {
+        public let scanCode: UInt32
+        public let inMenu: Bool
+        public let inMap: Bool
+
+        public var description: String {
+            [
+                "scanCode: " + String(describing: scanCode),
+                "inMenu: " + String(describing: inMenu),
+                "inMap: " + String(describing: inMap)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakePlayerSettingsPort {
@@ -44,8 +60,12 @@ nonisolated extension FakePlayerSettingsPort {
         return scanCodeResult
     }
 
-    public func action(forScanCode scanCode: UInt32, inMenu: Bool) -> GameInputAction? {
-        actionCalls.append((scanCode: scanCode, inMenu: inMenu))
+    public func action(
+        forScanCode scanCode: UInt32,
+        inMenu: Bool,
+        inMap: Bool
+    ) -> GameInputAction? {
+        actionCalls.append(ActionCall(scanCode: scanCode, inMenu: inMenu, inMap: inMap))
         return actionResult
     }
 }

@@ -169,7 +169,8 @@ extension AgentInputAdapter {
             result["bound"] = .bool(true)
             return .object(result)
         }
-        guard let action = settings.action(forScanCode: code, inMenu: inMenu) else {
+        let inMap = game.menuMode.topMenu == .mapMenu
+        guard let action = settings.action(forScanCode: code, inMenu: inMenu, inMap: inMap) else {
             result["action"] = .null
             return .object(result)
         }
@@ -177,7 +178,10 @@ extension AgentInputAdapter {
             game.messages.noteInputEvent(event)
         }
         dispatcher.apply(action, .press)
-        if inMenu, settings.action(forScanCode: code, inMenu: false) == .activate {
+        if
+            inMenu, !action.isMapKey,
+            settings.action(forScanCode: code, inMenu: false, inMap: false) == .activate
+        {
             dispatcher.apply(.activate, .press)
         }
         if inMenu || action.sendsRelease {

@@ -62,7 +62,7 @@ public protocol MapMenuWorld: AnyObject {
 }
 
 public final class MapMenuCoordinator {
-    public static let identifier: MenuIdentifier = "MapMenu"
+    public static let identifier = MenuIdentifier.mapMenu
     /// The player must move this far before discovery runs again.
     static let discoveryStep: Float = 128
     /// Exterior local maps show the loaded 5 by 5 cells.
@@ -234,6 +234,21 @@ public final class MapMenuCoordinator {
         selected = nil
         menuMode.dismiss(Self.identifier)
         world?.clearMapView()
+    }
+
+    /// The `LocalMap` key and the movie's toggle button: the other view, reopened.
+    public func toggleMode() {
+        guard let mode else { return }
+        close()
+        open(mode == .world ? .local : .world)
+    }
+
+    /// The `PlayerPosition` key and the movie's Current Location button: the same view,
+    /// reopened on the player.
+    public func recentre() {
+        guard let mode else { return }
+        close()
+        open(mode)
     }
 
     public func route(_ event: MenuInputEvent) {
