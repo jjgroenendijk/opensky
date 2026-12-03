@@ -1,6 +1,7 @@
 // The effects world runs trap scripts: motion, resets, pushes, effects, and placements.
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombatAdapters
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -91,5 +92,17 @@ struct EffectsTrapControlTests {
             fadeSeconds: 1
         ))
         adapter.removeImageSpaceModifier(Self.trap, fadeSeconds: 1)
+    }
+
+    /// Only the player as a trap's cause turns the hit into an attack; combat answers
+    /// no other attacker.
+    @Test func onlyThePlayerAsCauseMakesATrapHitAnAttack() {
+        let perception = FakePerceptionRuntimePort()
+        host.fakeCombat.combatHostilityResult = .hostile
+        host.fakePerception.runtime = perception
+        adapter.noteTrapHit(on: Self.actor, by: Self.trap, damage: 5)
+        #expect(perception.noteAttackCalls.isEmpty)
+        adapter.noteTrapHit(on: Self.actor, by: .player, damage: 5)
+        #expect(perception.noteAttackCalls == [.player])
     }
 }

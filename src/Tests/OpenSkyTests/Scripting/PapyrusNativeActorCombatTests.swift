@@ -110,4 +110,20 @@ extension PapyrusNativeActorTests {
         #expect(fixture.combatWorld.hostility[fixture.key] == .hostile)
         #expect(fixture.combatWorld.packageResumes.contains(fixture.key))
     }
+
+    /// A trap hit on an actor takes the damage off Health, also when a script named
+    /// the player as the trap's cause.
+    @Test func aTrapHitOnAnActorTakesTheDamage() throws {
+        let fixture = try Self.fixture()
+        fixture.session.bridge.setActorCause(.player, on: fixture.key)
+        let hit = fixture.registry.invoke(PapyrusWorldFixture.methodCall(
+            "ObjectReference", "ProcessTrapHit", receiver: fixture.receiver,
+            arguments: [.object(fixture.receiver), .float(10)]
+        ))
+        #expect(hit == .returned(.none))
+        #expect(call(
+            "GetActorValue", fixture, receiver: fixture.receiver,
+            arguments: [.string("Health")], returnType: .float
+        ) == .returned(.float(Self.fullHealth - 10)))
+    }
 }

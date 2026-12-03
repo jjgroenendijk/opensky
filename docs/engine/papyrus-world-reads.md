@@ -172,8 +172,11 @@ counts as the attacker for the rest of the hit:
 Example: the player pulls a lever whose script calls `SetActorCause(Game.GetPlayer())` on a dart
 trap. A dart hits a guard, and the guard treats the player as the attacker.
 
-OpenSky stores the same three values. A trap hit in OpenSky takes Health only and names no
-attacker, so nothing reads the cause yet.
+OpenSky stores the same three values. When `ProcessTrapHit` lands and the trap has a cause, the
+hit counts as that actor's. With the player as the cause, `GetFriendHit` counts it, the friend
+and ally allowances apply, and the victim may turn on the player, as for the player's own blow.
+OpenSky's combat answers no attacker but the player, so a cause that is an NPC changes nothing
+yet. Crime does not count the trap hit as an assault.
 
 ### PlayGamebryoAnimation
 

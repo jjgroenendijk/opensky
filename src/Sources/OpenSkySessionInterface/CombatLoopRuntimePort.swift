@@ -27,6 +27,7 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func hostility(of key: ReferenceKey) -> ActorHostility
     var isPlayerInCombat: Bool { get }
     func noteStagger(of key: ReferenceKey)
+    func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>)
     func phase(of key: ReferenceKey) -> CombatBehaviorPhase?
     @discardableResult func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool
     var state: CombatLoopState { get }

@@ -49,6 +49,7 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var pushActorResult = false
     public var staggerActorCalls: [(actor: ReferenceKey, magnitude: Float)] = []
     public var staggerActorResult = false
+    public var noteTrapHitCalls: [NoteTrapHitCall] = []
     public var setMotionTypeCalls: [(motionType: ReferenceMotionType, reference: ReferenceKey)] = []
     public var setMotionTypeResult = false
     public var resetReferenceCalls: [(reference: ReferenceKey, target: ReferenceKey?)] = []
@@ -175,6 +176,20 @@ extension FakeEffectsWorldPort {
                 "source: " + String(describing: source),
                 "direction: " + String(describing: direction),
                 "speed: " + String(describing: speed)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct NoteTrapHitCall: CustomStringConvertible {
+        public let victim: ReferenceKey
+        public let cause: ReferenceKey
+        public let damage: Float
+
+        public var description: String {
+            [
+                "victim: " + String(describing: victim),
+                "cause: " + String(describing: cause),
+                "damage: " + String(describing: damage)
             ].joined(separator: ", ")
         }
     }
@@ -365,6 +380,10 @@ nonisolated extension FakeEffectsWorldPort {
     public func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool {
         staggerActorCalls.append((actor: actor, magnitude: magnitude))
         return staggerActorResult
+    }
+
+    public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
+        noteTrapHitCalls.append(NoteTrapHitCall(victim: victim, cause: cause, damage: damage))
     }
 
     public func setMotionType(

@@ -154,6 +154,10 @@ extension EffectsWorldAdapter {
         trapControl.staggerActor(actor, magnitude: magnitude)
     }
 
+    public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
+        trapControl.noteTrapHit(on: victim, by: cause, damage: damage)
+    }
+
     public func createDetectionEvent(
         owner: ReferenceKey, level: Float, at position: SIMD3<Float>
     ) {

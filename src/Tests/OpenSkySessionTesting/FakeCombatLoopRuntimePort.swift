@@ -28,6 +28,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var hostilityResult: ActorHostility?
     public var isPlayerInCombat = false
     public var noteStaggerCalls: [ReferenceKey] = []
+    public var notePlayerHitsCalls: [(targets: [ReferenceKey], staggered: Set<ReferenceKey>)] = []
     public var phaseCalls: [ReferenceKey] = []
     public var phaseResult: CombatBehaviorPhase?
     public var setHostilityCalls: [(hostility: ActorHostility, key: ReferenceKey)] = []
@@ -89,6 +90,10 @@ nonisolated extension FakeCombatLoopRuntimePort {
 
     public func noteStagger(of key: ReferenceKey) {
         noteStaggerCalls.append(key)
+    }
+
+    public func notePlayerHits(_ targets: [ReferenceKey], staggered: Set<ReferenceKey>) {
+        notePlayerHitsCalls.append((targets: targets, staggered: staggered))
     }
 
     public func phase(of key: ReferenceKey) -> CombatBehaviorPhase? {

@@ -23,6 +23,9 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
         -> Bool
     /// Staggers an actor by `magnitude`, 0 to 1. False when it cannot stagger.
     func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool
+    /// A trap hit `victim` for `damage` while its cause, set by `SetActorCause`, was
+    /// `cause`: the hit counts as an attack by that actor.
+    func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)
     /// Sets whether a reference's collision simulates. False when it has no cell.
     func setMotionType(_ motionType: ReferenceMotionType, of reference: ReferenceKey) -> Bool
     /// Puts an object back where its plugin placed it, or at `target`. False for an actor.
