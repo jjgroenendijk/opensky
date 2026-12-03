@@ -37,6 +37,52 @@ opacity is `50 + 50 * (1 - min(d^2 / fade^2, 1))`, with `d` the distance and `fa
 
 ## World map
 
+The map menu always builds the world map first. When it has loaded, the menu switches to the
+local map when the map was opened for the player and the player stands in an interior. Outdoors
+it also switches when the local map was showing at the last close, by Cancel or by a fast
+travel. The map's local map control and the movie's toggle button flip between the two views
+each time, from any cell, once the world map has loaded. Opened for one reference, such as
+"Show on map", the map shows the local map when that reference stands in the player's own
+interior, and the world map otherwise.
+
+The world map's worldspace is picked once, when the menu is made:
+
+1. Outdoors, the player's worldspace. Indoors, the worldspace of the last exterior cell the
+   player was in. The game keeps that worldspace on the player and saves it.
+2. Then its parent (`WNAM`), up to the top one. WhiterunWorld, Blackreach, and
+   DLC01SoulCairn all give Tamriel.
+3. A map setting, Tamriel by default, replaces it when no last exterior worldspace is known,
+   or when the top worldspace has the fixed dimensions flag (`WRLD DATA 0x40`).
+
+While the map is open indoors, that worldspace counts as the world's current one. No route and
+no location of the interior is used to pick it.
+
+### The player marker
+
+The player marker, "Current Location", stands at the first of these that exists:
+
+1. The position the player had just before they last moved from an exterior cell into an
+   interior, by a load door, a script, or the console. It is converted into the parent map's
+   coordinates with the left worldspace's `ONAM` scale and offset, and saved in the save.
+   Walking out again does not change it, and it is not updated each frame.
+2. Only when none was ever recorded: a route from the player to the point (0, 0, 0) of the map
+   worldspace, over the navmesh route map and then the doors, with locks costing nothing more
+   in the door search ([objective targets](../formats/quest-records.md#objective-targets)).
+   The marker goes to the arrival point of the last door of the route whose far side is the
+   map worldspace: where the player would appear on walking out.
+3. Neither: no player marker. The camera then starts at the centre of the map bounds, from the
+   `MNAM` cells, and the Current Location control does nothing.
+
+The camera starts on the player marker. Opened for a reference in an exterior, it starts on
+that reference instead; for one in an interior, on the player marker. The Current Location
+control moves the camera back to the player marker over 0.5 s. Map markers, quest markers,
+and the custom marker show indoors as they do outside, from the last exterior worldspace's
+list.
+
+Example: the player walks from WhiterunWorld into Breezehome. The game records the position
+at the door step and WhiterunWorld. The map opens on Breezehome's local map. The toggle shows
+the Tamriel world map, with the player marker and the camera at that door step.
+
 The camera starts above the player and looks down at the worldspace's `MNAM` initial
 pitch. It pans inside the map bounds from the `MNAM` north-west and south-east cells, and
 zooms between the `MNAM` camera heights. Missing values fall back to 50000, 80000, and 50
@@ -92,7 +138,8 @@ The 5% aim and the order of the two questions are OpenSky's choice
 
 The map movie also shows the player's own position as the last marker, labelled
 `sCurrentLocation` ("Current Location"), on the world map and the local map, as observed in
-the game. Its icon type is 66, `YouAreHereMarker`, and the engine names that type in the
+the game. It is left out when no player marker position is known
+([the player marker](#the-player-marker)). Its icon type is 66, `YouAreHereMarker`, and the engine names that type in the
 movie's `PlayerLocationMarkerType` so the movie uses its you-are-here clip.
 
 The map movie draws the marker with its `PlayerSetMarker` icon, number 65 in `IconTypes`,
@@ -107,9 +154,18 @@ interior shows every floor; the game cuts the view above the player's floor. Fog
 
 ## Fast travel
 
-Fast travel is refused for a script block (`Game.EnableFastTravel(false)`), an
-undiscovered target, a location that forbids it, combat, hostiles near, an alarm, taking
-health damage, being in the air, and being overencumbered, checked in that order.
+A click on a location the player has not discovered asks first whether to place the custom
+marker there (below). Then fast travel is refused for hostiles near, an alarm, being
+overencumbered, taking health damage, a script block (`Game.EnableFastTravel(false)`), being in
+the air, a few player states that give the general message, a location that forbids it, and
+one more player flag with the general message, checked in that order. The game has no separate
+combat check here. When travel is allowed, a yes or no box asks before the trip.
+
+The location rule depends on the cell. In an interior, `CELL DATA` flag 0x04 means "can travel
+from here", and without it travel is refused. Only `UnownedCell` and `IvarsteadFellstarFarm`
+in the vanilla masters set it, so fast travel is refused in almost every interior. In an
+exterior the same flag means "can't travel from here", and after it the worldspace flag
+`WRLD DATA 0x02` refuses as well. Both give the location message.
 Overencumbered means the carried weight is above the `CarryWeight` actor value. An alarm
 means guards pursue the player for a crime. Taking health damage means a harmful effect
 lowers health each second, such as poison or fire. The message is the matching
