@@ -42,8 +42,12 @@ public struct NPCMover {
     public var repathCount = 0
     /// The newest walk step: what it asked for and how far the body moved.
     public var lastStep: NPCMoveStepReadout?
-    private var secondsWithoutProgress: Float = 0
-    private var bestWaypointDistance: Float = .greatestFiniteMagnitude
+    var secondsWithoutProgress: Float = 0
+    /// Seconds the walker has pushed against another actor's body without moving.
+    var secondsBlockedByActors: Float = 0
+    /// The standing actors the current path was planned round.
+    var avoidedActors: Set<ReferenceKey> = []
+    var bestWaypointDistance: Float = .greatestFiniteMagnitude
     private var occupiedTriggers: Set<ReferenceKey> = []
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
@@ -66,7 +70,7 @@ public struct NPCMover {
     public internal(set) var hop: NPCLedgeHop?
     public private(set) var isSwimming = false
     /// Where the current leg began: the start, the last reached waypoint, or a repath.
-    private(set) var legStart: SIMD3<Float>
+    var legStart: SIMD3<Float>
 
     /// `drawnPlacement` is where the cell build drew the actor, when that is not
     /// where it starts: an actor parked since the last build of its cell.
@@ -147,7 +151,13 @@ public struct NPCMover {
         if waypointIndex >= path.waypoints.count {
             finish(.arrived, reason: .arrival, emissions: &emissions)
         } else if hop == nil {
-            recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)
+            // A horse that tows a cart waits behind a body instead.
+            if !ignoresStatics, !world.towsCart(actor) {
+                avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
+            }
+            if state == .moving {
+                recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)
+            }
         }
         return NPCMoverAdvanceOutcome(
             emissions: emissions,
@@ -191,7 +201,7 @@ public struct NPCMover {
         advancePastReachedWaypoints(emissions: &emissions)
     }
 
-    private mutating func advancePastReachedWaypoints(
+    mutating func advancePastReachedWaypoints(
         emissions: inout NPCMoverEmissions
     ) {
         while waypointIndex < path.waypoints.count, hop == nil {
@@ -225,7 +235,9 @@ public struct NPCMover {
         emissions: inout NPCMoverEmissions
     ) {
         let distance = simd_distance(controller.feetPosition, path.waypoints[waypointIndex])
-        if distance + NPCMover.progressTolerance < bestWaypointDistance {
+        // A walker that asks for no move, such as a towing horse that waits, is not stuck.
+        let isWaiting = lastStep.map { simd_length($0.wanted) == 0 } ?? false
+        if isWaiting || distance + NPCMover.progressTolerance < bestWaypointDistance {
             bestWaypointDistance = distance
             secondsWithoutProgress = 0
             return
@@ -237,29 +249,18 @@ public struct NPCMover {
             return
         }
         repathCount = 1
-        state = .awaitingRepath
-        guard
-            let replacement = world.newPath(
-                from: controller.feetPosition, to: path.target, radius: capsule.radius,
-                options: NPCPathOptions(
-                    opensDoors: opensDoors, avoidsRoads: avoidsRoads, water: water, doors: doors,
-                    avoidZones: []
-                )
-            )
+        let zone = NPCActorAvoidance.stuckZone(
+            feet: controller.feetPosition, toward: path.waypoints[waypointIndex],
+            radius: capsule.radius
+        )
+        guard replacePath(avoiding: zone.map { [$0] } ?? [], world: world, emissions: &emissions)
         else {
             finish(.gaveUp, reason: .giveUp, emissions: &emissions)
             return
         }
-        path = replacement
-        waypointIndex = 0
-        legStart = controller.feetPosition
-        state = .moving
-        bestWaypointDistance = .greatestFiniteMagnitude
-        secondsWithoutProgress = 0
-        advancePastReachedWaypoints(emissions: &emissions)
     }
 
-    private mutating func finish(
+    mutating func finish(
         _ finalState: NPCMovementState,
         reason: NPCMovementSettleReason,
         emissions: inout NPCMoverEmissions
@@ -353,12 +354,14 @@ extension NPCMover {
             let configuration = owner.configuration
             let ownQuery: WalkController.CollisionQuery = owner.ignoresStatics
                 ? world.vehicleQuery(for: owner.actor) : world.collisionQuery(for: owner.actor)
-            // A cart does not steer, so the horse that tows it meets bodies as solid.
-            let blockers = world.towsCart(owner.actor)
-                ? world.bodiesBlockingCart(of: owner.actor, among: owner.neighbours) : nil
-            let query = blockers.map {
-                NPCAvoidance.solidBodies($0, feetHeight: controller.feetPosition.z, query: ownQuery)
-            } ?? ownQuery
+            // Every body is solid. A horse that tows a cart does not meet those on its carts.
+            let tows = world.towsCart(owner.actor)
+            let blockers = tows
+                ? world.bodiesBlockingCart(of: owner.actor, among: owner.neighbours)
+                : owner.neighbours
+            let query = NPCAvoidance.solidBodies(
+                blockers, feetHeight: controller.feetPosition.z, query: ownQuery
+            )
             var (longBody, yaw) = (owner.longBody, owner.yaw)
             longBody?.stepHeight = configuration.stepHeight.value
             let groundSampler = owner.ignoresStatics
@@ -379,7 +382,7 @@ extension NPCMover {
                 )
                 let heading = heading(
                     remaining, from: SIMD2(state.feetPosition.x, state.feetPosition.y),
-                    blockers: blockers
+                    blockers: tows ? blockers : nil
                 )
                 let wanted = heading == nil ? 0 : min(step.speed * state.dt, simd_length(remaining))
                 plan.horizontalDisplacement = (heading ?? .zero) * wanted
@@ -403,19 +406,15 @@ extension NPCMover {
         }
 
         /// The walk direction toward `remaining`, or nil while a horse that tows a cart
-        /// waits behind a body. Without `blockers` the walker steers round its neighbours.
+        /// waits behind one of `blockers`.
         private func heading(
             _ remaining: SIMD2<Float>, from feet: SIMD2<Float>, blockers: [NPCNeighbour]?
         ) -> SIMD2<Float>? {
             guard simd_length(remaining) > 0 else { return .zero }
-            let radius = owner.capsule.radius
-            guard let blockers else {
-                return NPCAvoidance.steer(
-                    direction: remaining, from: feet, radius: radius, neighbours: owner.neighbours
-                )
-            }
+            guard let blockers else { return simd_normalize(remaining) }
             let held = NPCAvoidance.blocksTow(
-                direction: remaining, from: feet, radius: radius, neighbours: blockers
+                direction: remaining, from: feet, radius: owner.capsule.radius,
+                neighbours: blockers
             )
             return held ? nil : simd_normalize(remaining)
         }

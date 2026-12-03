@@ -235,16 +235,13 @@ long frame is clamped to 100 ms, so it cannot jump.
   ([ground and water contact](ground-and-water-contact.md#water)), with float level 1.6.
   It walks out where the ground rises under it. A swimmer uses the swim gait and the swim speed,
   and reaches a waypoint on the bed below it.
-- Walkers steer around each other, and around the player and standing NPCs. Actors are not
-  collision shapes, so this bends the walk direction instead. A neighbour ahead, within 96 units
-  past touching, turns the walker to the side away from it. A neighbour dead ahead is passed on
-  the right, so two actors walking at each other both turn right. Two that overlap push apart.
-  A marker another actor stands on counts as reached, or both would wait for it. A rider, the
-  player included, is not a neighbour: it takes up its vehicle's space. Otherwise a horse steers
-  away from the rider in its own saddle. These rules are OpenSky's own. In the game, character
-  bodies collide with each other and a cart's bodies collide with actors. So a horse that tows a
-  cart does not steer in OpenSky: other actors are solid to it, except those on or pulling the
-  same carts ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)).
+- Other actors' bodies are solid to a walker: the player and every other actor, each an upright
+  capsule of its radius. A walker plans round the standing actors ahead of it and fails its path
+  when bodies hold it ([blocked walks](#blocked-walks)). A rider, the player included, is no body:
+  it takes up its vehicle's space. A horse that tows a cart does not meet the actors on or pulling
+  the same carts ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)). A marker
+  another actor stands on counts as reached, or both would wait for it. This rule is OpenSky's
+  own.
 
 Progress is the distance to the next waypoint. Getting at least one unit closer resets the stuck
 timer. After two seconds with no progress, the mover searches again once, from where it is to the
@@ -301,9 +298,13 @@ nearest point when Start At Nearest is set. Riders and towed carts have no rules
 Example: in the Helgen opening the second cart's horse reaches the first cart, which waits at
 the gate. The horse stands behind it and asks for the same point again until the way is free.
 
-OpenSky keeps its own stuck rule above: two seconds without progress, one new search, then the
-walk gives up. A Patrol then walks to the same point again on the next update. Other procedures
-fail as [package schedules](package-schedules.md#in-a-session) describes.
+OpenSky builds the avoid zones round standing actors, the 1 s limit for a walker held by bodies, and
+the zone just ahead of a stuck walker. It differs in three ways. Only an actor slower than 5 units a
+second gets a zone, and a new path is planned only when a new one comes into view. An actor that
+walks but has no mover, such as a fighter, counts as standing. The stuck check is OpenSky's own: two
+seconds without progress, one new search, then the walk gives up. A walker held by bodies gets the
+same one new search. A Patrol then walks to the same point again on the next update. Other
+procedures fail as [package schedules](package-schedules.md#in-a-session) describes.
 
 ## A walk whose path fails
 

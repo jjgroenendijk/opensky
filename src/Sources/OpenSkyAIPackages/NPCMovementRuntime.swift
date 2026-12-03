@@ -268,8 +268,10 @@ public struct NPCMovementRuntime {
         let walking = movers.keys.sorted().compactMap { key -> NPCNeighbour? in
             guard let mover = movers[key] else { return nil }
             let feet = mover.controller.feetPosition
+            let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
             return NPCNeighbour(
-                key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius
+                key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
+                speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
             )
         }
         let walkers = Set(movers.keys)

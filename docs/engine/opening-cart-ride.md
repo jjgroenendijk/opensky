@@ -148,9 +148,9 @@ Nothing makes the cart horse wait on purpose.
 Whether the rider's package alone drives a ridden horse, and whether that horse paths on the
 navmesh or moves straight, is not known.
 
-In OpenSky, walkers steer round each other instead of colliding
-([navigation](navigation.md)). A horse that tows a cart does not steer: other actors' bodies are
-solid to it, except the actors on or pulling the same carts. It also does not slide round a body:
-when one stands on its line within 96 units ahead, even a little to one side, it waits until the
-actor moves. Its cart, which follows the horse, then never passes through that
-actor.
+In OpenSky, as in the game, actor bodies are solid to every walker
+([navigation](navigation.md#blocked-walks)). A horse that tows a cart does not meet the actors on or
+pulling the same carts. It also does not slide round a body: when one stands on its line within 96
+units ahead, even a little to one side, it waits until the actor moves. It plans no path round
+actors and never gives up its path because of them. Its cart, which follows the horse, then never
+passes through that actor.

@@ -1,5 +1,5 @@
-// Local steering between walkers: passing a neighbour ahead, separating an overlap,
-// and counting a taken marker as reached.
+// Walkers and actor bodies: zones round standing actors, solid bodies, a towing horse that
+// waits, and a taken marker that counts as reached.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM
@@ -18,33 +18,30 @@ struct NPCAvoidanceTests {
         NPCNeighbour(key: other, position: SIMD2(x, y), radius: 20)
     }
 
-    @Test func nothingInTheWayLeavesTheDirection() {
-        let steered = NPCAvoidance.steer(
-            direction: SIMD2(2, 0), from: .zero, radius: 20, neighbours: [Self.neighbour(-80, 0)]
-        )
-        #expect(steered == SIMD2(1, 0))
+    /// A standing actor ahead on the path gets a zone; one behind, one moving, and one out
+    /// of watch range do not.
+    @Test func onlyStandingActorsAheadGetAZone() {
+        let path: [SIMD2<Float>] = [SIMD2(200, 0), SIMD2(200, 200)]
+        let actors = [
+            Self.neighbour(150, 0), Self.neighbour(-50, 0), Self.neighbour(200, 100),
+            NPCNeighbour(key: Self.other, position: SIMD2(100, 0), radius: 20, speed: 80),
+            Self.neighbour(200, 900)
+        ]
+        let walker = NPCNeighbour(key: Self.other, position: .zero, radius: 20)
+        let ahead = NPCActorAvoidance.ahead(on: path, from: walker, neighbours: actors)
+        #expect(ahead.map(\.position) == [SIMD2(150, 0), SIMD2(200, 100)])
+        let zones = NPCActorAvoidance.zones(round: ahead, feetHeight: 5)
+        #expect(zones.first == NavigationAvoidZone(center: SIMD3(150, 0, 5), radius: 31, cost: 24))
     }
 
-    @Test func aNeighbourDeadAheadIsPassedOnTheRight() {
-        let steered = NPCAvoidance.steer(
-            direction: SIMD2(1, 0), from: .zero, radius: 20, neighbours: [Self.neighbour(80, 0)]
+    @Test func aStuckWalkerAvoidsTheSpotOneRadiusAhead() {
+        let zone = NPCActorAvoidance.stuckZone(
+            feet: SIMD3(0, 0, 10), toward: SIMD3(0, 300, 40), radius: 20
         )
-        #expect(steered.x > 0)
-        #expect(steered.y < 0, "walking +X, the right side is -Y")
-    }
-
-    @Test func aNeighbourAheadOnTheRightTurnsTheWalkLeft() {
-        let steered = NPCAvoidance.steer(
-            direction: SIMD2(1, 0), from: .zero, radius: 20, neighbours: [Self.neighbour(80, -10)]
-        )
-        #expect(steered.y > 0)
-    }
-
-    @Test func overlappingActorsArePushedApart() {
-        let steered = NPCAvoidance.steer(
-            direction: SIMD2(0, 1), from: .zero, radius: 20, neighbours: [Self.neighbour(10, 0)]
-        )
-        #expect(steered.x < 0)
+        #expect(simd_distance(zone?.start ?? .zero, SIMD3(0, 20, 10)) < 0.001)
+        #expect(zone?.radius == 20)
+        #expect(zone?.cost == 32)
+        #expect(NPCActorAvoidance.stuckZone(feet: .zero, toward: .zero, radius: 20) == nil)
     }
 
     @Test func aMarkerTakenByANeighbourCountsAsReached() {
@@ -59,8 +56,9 @@ struct NPCAvoidanceTests {
         ))
     }
 
-    /// Two actors walking at each other along one line pass without overlapping.
-    @Test func twoWalkersHeadOnPassEachOther() {
+    /// Two actors walking at each other along one line never overlap by more than one
+    /// frame's step each: each body is solid, and each sees where the other stood last frame.
+    @Test func twoWalkersHeadOnDoNotOverlap() {
         let west = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
         let east = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
         var runtime = NPCMovementRuntime()
@@ -76,20 +74,19 @@ struct NPCAvoidanceTests {
             #expect(started)
         }
         var closest = Float.greatestFiniteMagnitude
-        for _ in 0 ..< 200 where runtime.activeMoverCount > 0 {
-            runtime.advance(by: 0.05, world: NPCMovementRuntimeTests.world())
+        for _ in 0 ..< 600 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 1 / 60, world: NPCMovementRuntimeTests.world())
             let feet = runtime.readouts().map(\.feetPosition)
             if feet.count == 2 {
                 let gap = simd_distance(SIMD2(feet[0].x, feet[0].y), SIMD2(feet[1].x, feet[1].y))
                 closest = min(closest, gap)
             }
         }
-        #expect(runtime.readouts().allSatisfy { $0.state == .arrived })
-        #expect(closest >= PlayerCapsule.standard.radius * 2)
+        #expect(closest >= PlayerCapsule.standard.radius * 2 - 4)
     }
 
-    /// A horse that tows a cart does not steer past an actor standing on its line: the
-    /// body stops it until the actor moves. Without a cart it passes the actor.
+    /// A horse that tows a cart does not go round an actor standing on its line: the body
+    /// stops it until the actor moves. Without a cart it plans a path round the actor.
     @Test(arguments: [true, false])
     func aHorseThatTowsACartStopsBehindAStandingActor(tows: Bool) {
         let horse = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
@@ -103,7 +100,13 @@ struct NPCAvoidanceTests {
             scale: 1, capsule: .standard, configuration: .synthetic, path: path
         ))
         #expect(started)
-        var world = NPCMovementRuntimeTests.world()
+        let asked = ZoneLog()
+        var world = NPCMovementRuntimeTests.world(repath: { query in
+            asked.zones = query.avoidZones
+            return .path(NPCMovementRuntimeTests.path(
+                waypoints: [SIMD3(200, 120, 0), SIMD3(400, 0, 0)], target: SIMD3(400, 0, 0)
+            ))
+        })
         world.standingActors = { [Self.neighbour(200, 0)] }
         if tows {
             world.vehicleActors = [horse: [77]]
@@ -115,8 +118,10 @@ struct NPCAvoidanceTests {
         if tows {
             #expect(readout?.state != .arrived)
             #expect((readout?.feetPosition.x ?? 400) < 200 - 20)
+            #expect(asked.zones.isEmpty)
         } else {
             #expect(readout == nil || readout?.state == .arrived)
+            #expect(asked.zones.map(\.radius) == [31])
         }
     }
 
@@ -136,4 +141,9 @@ struct NPCAvoidanceTests {
         #expect(!beside)
         #expect(!behind)
     }
+}
+
+/// The avoid zones of the last path request.
+private final class ZoneLog {
+    var zones: [NavigationAvoidZone] = []
 }
