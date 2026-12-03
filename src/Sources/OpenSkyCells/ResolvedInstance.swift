@@ -6,6 +6,7 @@ public import OpenSkyObjectAnimation
 public import OpenSkyRenderCore
 public import OpenSkyRendering
 import OpenSkyRenderResources
+public import OpenSkyWorldInterface
 public import simd
 
 /// One resolved placement, sortable into instancing-ready order.
@@ -28,6 +29,8 @@ nonisolated public struct ResolvedInstance {
     public var isSequenceDoor = false
     /// What drives the sequence door's open state.
     public var sequenceDoorKind = CellSequenceDoor.Kind.door
+    /// The box a door that is not a load door flags on the navmesh while it is open.
+    public var doorObstacle: NavigationDoorObstacle?
     /// A TREE's wind motion; nil for every other base.
     public var treeMotion: TreeMotion?
 }

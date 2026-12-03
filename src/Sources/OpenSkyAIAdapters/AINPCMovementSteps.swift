@@ -7,6 +7,7 @@ import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRendering
@@ -29,7 +30,8 @@ protocol NPCMovementHooks {
     var npcIsImmobile: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcNeverOpensDoors: ((ReferenceKey) -> Bool)? { get nonmutating set }
     var npcAvoidsRoads: ((ReferenceKey) -> Bool)? { get nonmutating set }
-    var npcEntersWater: ((ReferenceKey) -> Bool)? { get nonmutating set }
+    var npcWater: ((ReferenceKey) -> NavigationWaterAccess)? { get nonmutating set }
+    var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)? { get nonmutating set }
     var npcAngularTolerance: ((ReferenceKey) -> Float?)? { get nonmutating set }
     associatedtype Rebuilds: NPCCellRebuilds
     /// Held weakly by the cell handoff, so the hooks do not keep the streamer alive.
@@ -66,6 +68,31 @@ struct AINPCMovementSteps {
     }
 
     /// An actor's height times its race's height, after its leveled template roll.
+    /// The door check of docs/engine/navigation.md#search, without the owner test.
+    private func registerDoorChecks(on streamer: any NPCMovementHooks) {
+        streamer.npcRefusedDoors = { [weak hosts] actor, doors in
+            guard let hosts else { return [] }
+            // Read once, and only when a locked door asks for its key.
+            var inventory: InventoryConditionResolution?
+            return Set(doors.filter { door in
+                guard let entry = hosts.streamer.referenceEntry(formID: door) else { return true }
+                let state = hosts.worldState.resolvedState(for: entry)
+                let lock = ReferenceLockState.resolve(
+                    baseline: entry.placedReference?.lock,
+                    delta: hosts.worldState.component(ReferenceLockState.self, for: entry.key)
+                )
+                return !ActorDoorRule.mayPass(
+                    isPresent: state.enableState.isEnabled && !state.deletion.isDeleted,
+                    isLocked: lock?.isLocked == true, key: lock?.key
+                ) { key in
+                    let items = inventory ?? hosts.runtimeState.conditionContext().inventory
+                    inventory = items
+                    return (items.count(of: key, in: actor) ?? 0) > 0
+                }
+            })
+        }
+    }
+
     private func registerHeights(on streamer: any NPCMovementHooks) {
         streamer.npcHeightScale = { [weak hosts] actor in
             guard
@@ -102,19 +129,24 @@ struct AINPCMovementSteps {
         }
         registerBodyShapes(on: streamer)
         registerHeights(on: streamer)
+        registerDoorChecks(on: streamer)
         streamer.npcIsImmobile = { [weak hosts] actor in
             hosts?.effectsWorld.race(of: actor)?.flags.contains(.immobile) ?? false
         }
         streamer.npcNeverOpensDoors = { [weak hosts] actor in
             hosts?.effectsWorld.race(of: actor)?.flags.contains(.neverOpensDoors) ?? false
         }
-        streamer.npcEntersWater = { [weak hosts] actor in
-            guard let hosts, let race = hosts.effectsWorld.race(of: actor) else { return true }
+        streamer.npcWater = { [weak hosts] actor in
+            guard let hosts, let race = hosts.effectsWorld.race(of: actor) else {
+                return .walksAndSwims
+            }
             let phase = hosts.combat.loop?.phase(of: actor)
-            return CombatSwimRule.entersWater(
-                race: race.flags, isFighting: phase?.isEngaged == true,
-                isFleeing: phase == .fleeing
-            ) ?? true
+            let package = hosts.packages.runtime?.currentPackage(for: actor)?.package
+            return ActorWaterRule.access(
+                race: race.flags,
+                packageAllowsSwimming: package?.general.flags.contains(.allowsSwimming) == true,
+                isFighting: phase?.isEngaged == true, isFleeing: phase == .fleeing
+            )
         }
         streamer.npcAvoidsRoads = { [weak hosts] actor in
             hosts?.effectsWorld.race(of: actor)?.flags.contains(.avoidsRoads) ?? false

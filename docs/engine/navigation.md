@@ -129,6 +129,20 @@ More rules of the search:
   refuses a door whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). An actor
   whose target is the player is checked as the player, without the Minimal Use cost.
 
+OpenSky differs from these rules in some ways:
+
+- It has no list of bad triangles, no largest radius, and no straight-line check first.
+- Its route over whole navmeshes stops only at the goal's navmesh. It has no road-marker stop,
+  no search back from the goal, and no join through `NVPP` paths. Between two spaces, such as a
+  worldspace and an interior, the estimate is 0.
+- A goal on a navmesh that is not loaded must lie in the start's worldspace. Its navmesh is the
+  one of the goal's exterior cell whose centre is nearest the goal. Such a path is planned again
+  as soon as a navmesh of its straight stretch loads.
+- Only a door that opens with `Open` and `Close` sequences flags triangles. Its area comes from
+  its base's bounds (`OBND`), not from its collision box.
+- The door check has no owner test and no combat rule, and an actor whose target is the player
+  is checked as itself.
+
 Doors differ too. The game's triangle search never crosses a load door. A search over whole
 navmeshes plans the doors first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)).
 OpenSky has every loaded navmesh in one graph, so its triangle search crosses a teleport door

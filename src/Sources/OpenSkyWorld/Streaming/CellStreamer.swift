@@ -9,6 +9,7 @@ public import OpenSkyCells
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+import OpenSkyNavigation
 public import OpenSkyPhysics
 public import OpenSkyPlayer
 public import OpenSkyRenderCore
@@ -153,6 +154,20 @@ public final class CellStreamer {
     public var activationGate = ActivationGateSeam()
     /// Each sequence door's leaf moves from rest, by reference; its collision follows.
     public var sequenceDoorLeaves: [UInt32: [float4x4]] = [:]
+    /// The doors that are open or moving; the navigation graph flags the triangles under them.
+    public var navigationDoorObstacles: [NavigationDoorObstacle] = [] {
+        didSet {
+            guard navigationDoorObstacles != oldValue else { return }
+            navigationState.graph.setDoorObstacles(navigationDoorObstacles)
+        }
+    }
+
+    /// Every navmesh of the load order; a path plans its route over them first.
+    public var navmeshRoutes: NavmeshRouteMap? {
+        get { navigationState.graph.routes }
+        set { navigationState.graph.routes = newValue }
+    }
+
     /// Simulated rigid bodies, reconciled against residency each frame.
     public var dynamicBodies = DynamicBodyWorld()
     /// True while a settled body's transform is written. The body already draws

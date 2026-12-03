@@ -70,6 +70,8 @@ nonisolated public struct NavigationPath: Equatable, Sendable {
     public let cellSequences: [CellSceneLocation: UInt64]
     public let target: SIMD3<Float>
     public var ledgeCrossings: [NavigationLedgeCrossing] = []
+    /// Navmeshes the path crosses in straight lines, because they were not loaded.
+    public var pendingNavmeshes: [FormID] = []
 
     public init(
         waypoints: [SIMD3<Float>],
@@ -90,10 +92,63 @@ nonisolated public struct NavigationPath: Equatable, Sendable {
     }
 }
 
+/// A sphere, or a capsule round the segment from `start` to `end`, that a path goes
+/// round. A step to a point at distance d below the radius r costs
+/// 1 + (1 - d²/r²) x `cost` times as much, summed over the zones.
+nonisolated public struct NavigationAvoidZone: Equatable, Sendable {
+    public let start: SIMD3<Float>
+    public let end: SIMD3<Float>
+    public let radius: Float
+    public let cost: Float
+
+    public init(center: SIMD3<Float>, radius: Float, cost: Float) {
+        self.init(from: center, to: center, radius: radius, cost: cost)
+    }
+
+    public init(from start: SIMD3<Float>, to end: SIMD3<Float>, radius: Float, cost: Float) {
+        self.start = start
+        self.end = end
+        self.radius = radius
+        self.cost = cost
+    }
+
+    /// The extra cost share at `point`: 0 outside the zone or for a zone of no radius.
+    public func extra(at point: SIMD3<Float>) -> Float {
+        guard radius > 0 else { return 0 }
+        let segment = end - start
+        let length = simd_length_squared(segment)
+        let along = length > 0 ? simd_clamp(simd_dot(point - start, segment) / length, 0, 1) : 0
+        let distance = simd_distance_squared(point, start + segment * along)
+        let radiusSquared = radius * radius
+        guard distance < radiusSquared else { return 0 }
+        return (1 - distance / radiusSquared) * cost
+    }
+}
+
 nonisolated public enum NavigationPathMiss: Equatable, Sendable {
     case startProjection
     case targetProjection
     case disconnected
+}
+
+/// Who may enter water triangles (docs/engine/navigation.md#search). Only the triangle a
+/// step enters is tested, so a path may leave the kind it starts on.
+nonisolated public enum NavigationWaterAccess: Equatable, Sendable {
+    /// Walks, and swims or flies: every triangle, with the water cost factors.
+    case walksAndSwims
+    /// Walks only: no step enters water.
+    case landOnly
+    /// Cannot walk: every step enters water.
+    case waterOnly
+
+    /// Whether a step may enter a triangle with or without the water flag.
+    public func enters(water isWater: Bool) -> Bool {
+        switch self {
+        case .walksAndSwims: true
+        case .landOnly: !isWater
+        case .waterOnly: isWater
+        }
+    }
 }
 
 nonisolated public enum NavigationPathResult: Equatable, Sendable {
@@ -108,7 +163,7 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public static let defaultTargetMoveTolerance: Float = 64
 
     public let start: SIMD3<Float>
-    public let target: SIMD3<Float>
+    public var target: SIMD3<Float>
     public let capsuleRadius: Float
     public let projectionRadius: Float
     /// Large-actor pathing: the path keeps off triangles marked "no large creatures".
@@ -117,8 +172,15 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     public var opensDoors = true
     /// True for a race with `DATA` flag `0x80000000`: preferred triangles cost more.
     public var avoidsPreferred = false
-    /// False keeps the path out of water triangles, unless it starts in water.
-    public var entersWater = true
+    /// Which triangles a step may enter by their water flag.
+    public var water = NavigationWaterAccess.walksAndSwims
+    /// Doors the door check refuses, and how a Minimal Use door costs.
+    public var doors = NavigationDoorRules()
+    /// Places the path goes round: a step that ends inside one costs more.
+    public var avoidZones: [NavigationAvoidZone] = []
+    /// How close to the target counts as there. A search that misses the target may
+    /// still use a path that ends near it (docs/engine/navigation.md#search).
+    public var goalRadius: Float = 0
 
     public init(
         start: SIMD3<Float>,

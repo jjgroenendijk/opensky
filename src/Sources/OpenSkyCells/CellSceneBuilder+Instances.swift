@@ -104,11 +104,24 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             {
                 instance.isSequenceDoor = doors[ref.formID] != nil
                 instance.sequenceDoorKind = doors[ref.formID]?.kind ?? .door
+                instance.doorObstacle = doors[ref.formID]?.kind != .door ? nil
+                    : Self.doorObstacle(of: instance, base: modelBaseIndex[ref.base.rawValue])
                 instance.treeMotion = resolved.treeData.map(TreeMotion.init)
                 instances.append(instance)
             }
         }
         return instances.sorted { ($0.sortKey, $0.formID) < ($1.sortKey, $1.formID) }
+    }
+
+    /// What a door that is not a load door flags on the navmesh: its base's bounds.
+    nonisolated private static func doorObstacle(
+        of instance: ResolvedInstance, base: ModelBase?
+    ) -> NavigationDoorObstacle? {
+        guard let base, let bounds = base.details.bounds, !bounds.isEmpty else { return nil }
+        return NavigationDoorObstacle(
+            door: FormID(instance.formID), bounds: bounds, transform: instance.transform,
+            isMinimalUse: base.isMinimalUseDoor
+        )
     }
 
     /// Nil when the mesh fails to load or holds only editor-marker geometry.

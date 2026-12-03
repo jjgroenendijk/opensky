@@ -65,6 +65,7 @@ public final class ObjectAnimationWorldAdapter {
         game.streamer.poseMovingCollision { [objects] in objects.boneMatrices(of: $0) }
         run(doors.sync())
         run(doors.tick(deltaTime: delta))
+        flagOpenDoors()
         game.nodeControllers.sync()
         game.nodeControllers.tick(deltaTime: delta)
         trapContact.advanceTrapContact(delta)
@@ -206,6 +207,15 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
             return false
         case .containerLid:
             return game.containerMenu.isOpen && game.containerMenu.container?.key == entry.key
+        }
+    }
+
+    func flagOpenDoors() {
+        let open = CellSequenceDoor.openObstacles(of: sequenceDoors()) { [doors] in
+            doors.openStateCode(of: $0)
+        }
+        if game.streamer.navigationDoorObstacles != open {
+            game.streamer.navigationDoorObstacles = open
         }
     }
 

@@ -1,0 +1,42 @@
+// The navmesh route map of the whole load order, from every plugin's NAVI record.
+
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+
+nonisolated extension PlacedRecordLookup {
+    /// A later plugin's entry for a navmesh replaces an earlier one, and its `NVSI` list
+    /// removes navmeshes of its masters.
+    public func navmeshRoutes() -> NavmeshRouteMap {
+        var infos: [FormID: NavmeshInfo] = [:]
+        for plugin in index.plugins {
+            guard let group = plugin.file.topGroup(of: "NAVI") else { continue }
+            var skipped = SkippedRecords()
+            for case let .record(record) in skipped.children(of: group)
+                where record.type == "NAVI" && !record.isDeleted
+            {
+                guard
+                    let map = attempt({ try plugin.decode { try NavmeshInfoMap(record: record) } })
+                else { continue }
+                for info in map.infos {
+                    infos[info.navmesh] = info
+                }
+                for navmesh in map.deletedNavmeshes {
+                    infos.removeValue(forKey: navmesh)
+                }
+            }
+        }
+        var doors: [FormID: NavmeshRouteDoor] = [:]
+        for door in Set(infos.values.flatMap(\.doors)) {
+            guard
+                let found = index.record(withFormID: door), found.record.type == "REFR",
+                !found.record.isDeleted,
+                let reference = attempt({ try found.decode(PlacedReference.init(record:)) }),
+                let link = reference.teleportDestination
+            else { continue }
+            doors[door] = NavmeshRouteDoor(
+                position: reference.placement.position, destination: link.door
+            )
+        }
+        return NavmeshRouteMap(nodes: infos.values.map(NavmeshRouteNode.init(info:)), doors: doors)
+    }
+}

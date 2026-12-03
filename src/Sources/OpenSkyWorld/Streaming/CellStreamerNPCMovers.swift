@@ -73,7 +73,8 @@ extension CellNPCMovers {
         )
         start.opensDoors = query.opensDoors
         start.avoidsRoads = query.avoidsPreferred
-        start.entersWater = query.entersWater
+        start.water = query.water
+        start.doors = query.doors
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
@@ -90,7 +91,11 @@ extension CellNPCMovers {
         )
         query.opensDoors = streamer.npcMovementState.neverOpensDoors?(actor) != true
         query.avoidsPreferred = streamer.npcMovementState.avoidsRoads?(actor) == true
-        query.entersWater = streamer.npcMovementState.entersWater?(actor) != false
+        query.water = streamer.npcMovementState.water?(actor) ?? .walksAndSwims
+        let doors = streamer.navigationState.graph.pathDoors
+        if !doors.isEmpty, let refused = streamer.npcMovementState.refusedDoors {
+            query.doors.refused = refused(actor, doors)
+        }
         return query
     }
 

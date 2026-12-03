@@ -73,10 +73,11 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
             )
             else { continue }
             instances[index] = copy.instance
-            let door = CellSequenceDoor(
+            var door = CellSequenceDoor(
                 reference: instance.formID, rig: rig, pose: copy.pose,
                 nodes: nodes, placement: instance.transform, kind: instance.sequenceDoorKind
             )
+            door.obstacle = instance.doorObstacle
             result.append((door, copy.playback))
         }
         return result

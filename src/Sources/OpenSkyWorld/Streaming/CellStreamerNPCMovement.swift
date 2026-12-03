@@ -37,8 +37,10 @@ public struct CellStreamerNPCMovementState {
     public var neverOpensDoors: ((ReferenceKey) -> Bool)?
     /// The actor's race avoids roads; nil counts as false.
     public var avoidsRoads: ((ReferenceKey) -> Bool)?
-    /// False keeps the actor's paths out of water; nil counts as true.
-    public var entersWater: ((ReferenceKey) -> Bool)?
+    /// Which water triangles the actor's paths enter; nil lets them enter any.
+    public var water: ((ReferenceKey) -> NavigationWaterAccess)?
+    /// The doors among the given ones that the actor's door check refuses; nil refuses none.
+    public var refusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)?
     /// The race's angular tolerance in degrees; nil keeps the default.
     public var angularTolerance: ((ReferenceKey) -> Float?)?
     var movementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)?
@@ -147,9 +149,14 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.avoidsRoads = newValue }
     }
 
-    public var npcEntersWater: ((ReferenceKey) -> Bool)? {
-        get { streamer.npcMovementState.entersWater }
-        nonmutating set { streamer.npcMovementState.entersWater = newValue }
+    public var npcWater: ((ReferenceKey) -> NavigationWaterAccess)? {
+        get { streamer.npcMovementState.water }
+        nonmutating set { streamer.npcMovementState.water = newValue }
+    }
+
+    public var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)? {
+        get { streamer.npcMovementState.refusedDoors }
+        nonmutating set { streamer.npcMovementState.refusedDoors = newValue }
     }
 
     /// The race facts that decide how a current pushes a walking NPC.

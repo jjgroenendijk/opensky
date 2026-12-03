@@ -73,6 +73,7 @@ struct GameSessionScopeBuild {
         let streamer = stage.streamer
         let provider = stage.data
         scope.streamer.placedRecords = provider.placedRecords
+        scope.streamer.navmeshRoutes = provider.navmeshRoutes
         gameSession.loadedGridRadius = scope.streamer.grid.radius
         scope.streamer.doorState.doors = DoorSettings.resolve(store: provider.gameSettings)
         if let cellRunner = scope.cellRunner {

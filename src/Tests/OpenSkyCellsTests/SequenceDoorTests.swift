@@ -117,6 +117,30 @@ struct SequenceDoorTests {
         #expect(doors.openStateCode(of: 0x20) == nil)
     }
 
+    /// A door flags the navmesh once it starts to open; a closed door and a door with no
+    /// obstacle flag nothing.
+    @Test func onlyADoorThatIsNotClosedIsAnObstacle() throws {
+        let rig = try Self.rig()
+        var door = CellSequenceDoor(reference: 0x20, rig: rig, pose: SkinnedPoseBuffer())
+        let obstacle = NavigationDoorObstacle(
+            door: FormID(0x20), bounds: ObjectBounds(minimum: .zero, maximum: SIMD3(1, 1, 1)),
+            transform: matrix_identity_float4x4, isMinimalUse: false
+        )
+        door.obstacle = obstacle
+        let plain = CellSequenceDoor(reference: 0x21, rig: rig, pose: SkinnedPoseBuffer())
+        let world = FakeDoorWorld()
+        world.doors = [door, plain]
+        let doors = SequenceDoorCoordinator(world: world)
+        _ = doors.sync()
+        _ = doors.tick(deltaTime: 0)
+        let open = {
+            CellSequenceDoor.openObstacles(of: [door, plain]) { doors.openStateCode(of: $0) }
+        }
+        #expect(open().isEmpty)
+        world.wantsOpen = true
+        #expect(open() == [obstacle])
+    }
+
     @Test func theLeafCollisionMovesAndTheFrameStays() {
         let placement = MatrixMath.placement(position: [1000, 0, 0], rotation: .zero, scale: 1)
         func box(at center: SIMD3<Float>) -> StaticCollisionShape {

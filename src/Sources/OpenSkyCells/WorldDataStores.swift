@@ -23,6 +23,8 @@ nonisolated public struct WorldDataStores {
     public var scriptFormIDResolver: FormIDResolver
     /// Every placed record by key, for references whose cell is not loaded.
     public var placedRecords: PlacedRecordLookup?
+    /// Every navmesh of the load order, for routes through cells that are not loaded.
+    public var navmeshRoutes: NavmeshRouteMap?
     /// Weather runtime for this worldspace; nil when the plugin has no WTHR.
     public var weatherSystem: WeatherSystem?
     /// Sound record index (SOUN/SNDR); nil when the plugin has no sound data.

@@ -88,9 +88,37 @@ nonisolated extension RuntimeNavigationGraph {
                 return .miss(.startProjection)
             }
             guard let target = landing(of: query.target, query, in: graph) else {
-                return .miss(.targetProjection)
+                return pathToUnloadedGoal(
+                    from: start,
+                    query: query,
+                    graph: graph,
+                    scratch: &scratch
+                )
+                    ?? .miss(.targetProjection)
             }
+            let ends = NavigationProjectedEndpoints(start: start, target: target)
+            // Pass 1 keeps to the loaded navmeshes of the route; pass 2 searches them all.
+            if let firstPass = graph.firstPassNavmeshes(between: ends, query: query) {
+                let result = search(
+                    ends, NavigationSearchGoal(query: query, navmeshes: firstPass),
+                    graph: graph, scratch: &scratch
+                )
+                if case .path = result {
+                    return result
+                }
+            }
+            return search(
+                ends, NavigationSearchGoal(query: query), graph: graph, scratch: &scratch
+            )
+        }
 
+        static func search(
+            _ ends: NavigationProjectedEndpoints,
+            _ goal: NavigationSearchGoal,
+            graph: RuntimeNavigationGraph,
+            scratch: inout NavigationQueryScratch
+        ) -> NavigationPathResult {
+            let (start, target, query) = (ends.start, ends.target, goal.query)
             scratch.reset()
             scratch.costs[start.triangle] = 0
             let firstHeuristic = heuristic(start.triangle, target: target.triangle, in: graph)
@@ -99,24 +127,32 @@ nonisolated extension RuntimeNavigationGraph {
             ))
 
             var expanded = 0
+            var nearest = NavigationNearest(start.triangle, graph: graph, goal: target.position)
             while let entry = scratch.pop() {
                 guard !scratch.closed.contains(entry.node) else { continue }
                 scratch.closed.insert(entry.node)
                 expanded += 1
+                nearest.consider(entry.node)
                 if entry.node == target.triangle {
                     return makePath(
-                        endpoints: NavigationProjectedEndpoints(start: start, target: target),
-                        asked: (query, expanded),
-                        graph: graph,
-                        scratch: &scratch
+                        endpoints: ends, asked: (query, expanded), graph: graph, scratch: &scratch
                     )
                 }
                 expand(
-                    entry.node, toward: (target.triangle, query),
-                    graph: graph, scratch: &scratch
+                    entry.node,
+                    toward: goal.with(target: target.triangle),
+                    graph: graph,
+                    scratch: &scratch
                 )
             }
-            return .miss(.disconnected)
+            guard
+                let partial = partialEndpoints(
+                    to: nearest.node, from: start, query: query, graph: graph
+                )
+            else { return .miss(.disconnected) }
+            return makePath(
+                endpoints: partial, asked: (query, expanded), graph: graph, scratch: &scratch
+            )
         }
 
         /// The nearest triangle within the search reach, or for a point above the
@@ -134,7 +170,7 @@ nonisolated extension RuntimeNavigationGraph {
 
         private static func expand(
             _ node: NavigationTriangleID,
-            toward goal: (target: NavigationTriangleID, query: NavigationPathQuery),
+            toward goal: NavigationSearchGoal,
             graph: RuntimeNavigationGraph,
             scratch: inout NavigationQueryScratch
         ) {
@@ -144,19 +180,22 @@ nonisolated extension RuntimeNavigationGraph {
                 from: node, largeActor: goal.query.largeActor, opensDoors: goal.query.opensDoors,
                 into: &scratch.transitions
             )
-            let leavesDry = graph.triangle(node)?.flags.contains(.water) != true
             for transition in scratch.transitions
                 where !scratch.closed.contains(transition.target)
+                && goal.navmeshes?.contains(transition.target.navmesh) != false
             {
+                let entersWater = graph.triangle(transition.target)?.flags.contains(.water) == true
+                guard goal.query.water.enters(water: entersWater) else { continue }
                 if
-                    !goal.query.entersWater, leavesDry,
-                    graph.triangle(transition.target)?.flags.contains(.water) == true
+                    case let .door(reference, _, _) = transition.portal,
+                    goal.query.doors.refused.contains(reference)
                 {
                     continue
                 }
-                let newCost = baseCost + transitionCost(
-                    transition, from: node, in: graph, avoidsPreferred: goal.query.avoidsPreferred
-                )
+                guard
+                    let step = transitionCost(transition, from: node, in: graph, query: goal.query)
+                else { continue }
+                let newCost = baseCost + step
                 if let oldCost = scratch.costs[transition.target], newCost >= oldCost {
                     continue
                 }
@@ -174,38 +213,48 @@ nonisolated extension RuntimeNavigationGraph {
         }
 
         /// The cost of one step: the flat distance between the two triangle centres, times
-        /// the factors of docs/engine/navigation.md#search.
+        /// the factors of docs/engine/navigation.md#search. Nil when an open door refuses it.
         private static func transitionCost(
             _ transition: NavigationTransition,
             from source: NavigationTriangleID,
             in graph: RuntimeNavigationGraph,
-            avoidsPreferred: Bool = false
-        ) -> Float {
+            query: NavigationPathQuery
+        ) -> Float? {
             guard
                 let sourceTriangle = graph.triangle(source),
                 let targetTriangle = graph.triangle(transition.target)
             else { return .greatestFiniteMagnitude }
+            guard let doors = graph.obstacleCost(entering: transition.target, query: query)
+            else { return nil }
             let sourceCenter = sourceTriangle.centroid
             let targetCenter = targetTriangle.centroid
             let flat = simd_distance(sourceCenter.xy, targetCenter.xy)
-            let length: Float = switch transition.portal {
+            var width: Float = 1
+            var length = flat
+            switch transition.portal {
             case let .edge(first, second):
-                flat * NavigationCost.widthFactor(edgeLength: simd_distance(first.xy, second.xy))
+                width = NavigationCost.widthFactor(edgeLength: simd_distance(first.xy, second.xy))
             case let .door(_, sourceDoor, targetDoor):
-                (simd_distance(sourceCenter, sourceDoor) + simd_distance(targetDoor, targetCenter))
-                    * NavigationCost.doorFactor
+                length = (
+                    simd_distance(sourceCenter, sourceDoor) + simd_distance(
+                        targetDoor,
+                        targetCenter
+                    )
+                ) * NavigationCost.doorFactor
             case .ledge:
-                flat
+                break
             }
-            return length
-                * NavigationCost.waterFactor(
-                    from: sourceTriangle.flags.contains(.water),
-                    to: targetTriangle.flags.contains(.water)
-                )
-                * NavigationCost.preferredFactor(
-                    from: sourceTriangle.flags.contains(.preferred),
-                    to: targetTriangle.flags.contains(.preferred), avoids: avoidsPreferred
-                )
+            let water: Float = query.water != .walksAndSwims ? 1 : NavigationCost.waterFactor(
+                from: sourceTriangle.flags.contains(.water),
+                to: targetTriangle.flags.contains(.water)
+            )
+            let preferred = NavigationCost.preferredFactor(
+                from: sourceTriangle.flags.contains(.preferred),
+                to: targetTriangle.flags.contains(.preferred), avoids: query.avoidsPreferred
+            )
+            // An open door's cost comes before the width and avoid zone factors.
+            return (length * water * preferred + doors) * width
+                * NavigationCost.avoidFactor(at: targetCenter, zones: query.avoidZones)
         }
 
         /// The straight distance, scaled so that it never passes the real cost: a preferred
@@ -226,7 +275,7 @@ nonisolated extension RuntimeNavigationGraph {
             return simd_distance(start.xy, finish.xy) * scale
         }
 
-        private static func makePath(
+        static func makePath(
             endpoints: NavigationProjectedEndpoints,
             asked: (query: NavigationPathQuery, expanded: Int),
             graph: RuntimeNavigationGraph,
@@ -271,16 +320,18 @@ nonisolated extension RuntimeNavigationGraph {
                 ),
                 corridor: scratch.corridor,
                 cellSequences: sequences,
-                target: query.target,
+                target: endpoints.goal ?? query.target,
                 ledgeCrossings: pulled.ledgeCrossings
             ))
         }
     }
 }
 
-nonisolated private struct NavigationProjectedEndpoints {
+nonisolated struct NavigationProjectedEndpoints {
     let start: NavigationProjection
     let target: NavigationProjection
+    /// The goal the path keeps, when a partial path moved it to the path's end.
+    var goal: SIMD3<Float>?
 }
 
 nonisolated extension RuntimeNavigationGraph {
@@ -452,6 +503,11 @@ nonisolated enum NavigationCost {
     /// From 1 for an edge of no length down to 0.5 for an edge of 512 units or more.
     static func widthFactor(edgeLength: Float) -> Float {
         (1 + simd_clamp(1 - edgeLength / widestEdge, 0, 1)) * 0.5
+    }
+
+    /// 1 plus each zone's share at the point the step moves to.
+    static func avoidFactor(at point: SIMD3<Float>, zones: [NavigationAvoidZone]) -> Float {
+        zones.reduce(1) { $0 + $1.extra(at: point) }
     }
 
     static func waterFactor(from sourceIsWater: Bool, to targetIsWater: Bool) -> Float {
