@@ -62,9 +62,15 @@ extension CombatSpellCastsAdapter {
     public func beginCast(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {
         guard
             let runtime = game.magic.caster,
-            let holder = game.actorWorld.actorValueHolder(for: key),
-            attempt({ try runtime.spellbook.equip(spell, in: Self.castHand, on: holder) }) != nil
+            let holder = game.actorWorld.actorValueHolder(for: key)
         else { return false }
+        // A held staff casts from the hand it is in; it is not a spell to ready.
+        if runtime.heldStaff(of: holder)?.spell.key != spell {
+            guard
+                attempt({ try runtime.spellbook.equip(spell, in: Self.castHand, on: holder) })
+                != nil
+            else { return false }
+        }
         return runtime.begin(Self.castHand, on: holder).failure == nil
     }
 
@@ -115,7 +121,8 @@ extension CombatSpellCastsAdapter {
             return CombatCastingFacts(
                 magicka: values.current(of: holder).magicka,
                 spells: runtime.spellbook.knownSpells(of: holder)
-                    .map { candidate($0, runtime: runtime) },
+                    .map { candidate($0, runtime: runtime) }
+                    + [staffCandidate(of: holder, runtime: runtime)].compactMap(\.self),
                 shouts: game.magic.shoutVoice.npcShouts(of: holder).compactMap(shoutOption)
             )
         }
@@ -136,14 +143,33 @@ extension CombatSpellCastsAdapter {
             )
         }
 
+        /// A held staff is an option while its charge is above one cast's cost
+        /// (`fCombatInventoryResourceCurrentRequiredMult`, 1). Its cost is paid with
+        /// charge, so the magicka test does not apply (docs/engine/combat-equipment.md).
+        private func staffCandidate(
+            of holder: ActorValueHolder, runtime: any CasterRuntimePort
+        ) -> CombatSpellCandidate? {
+            guard
+                let staff = runtime.heldStaff(of: holder),
+                staff.charge > Float(staff.spell.cost.cost)
+            else { return nil }
+            let candidate = candidate(staff.spell, runtime: runtime, paidWithCharge: true)
+            return CombatSpellCandidate(
+                option: candidate.option, isSpell: true, targetsSelf: candidate.targetsSelf,
+                isDeliverable: candidate.isDeliverable, isHostile: candidate.isHostile,
+                fitsHand: true, restoresHealth: candidate.restoresHealth
+            )
+        }
+
         private func candidate(
             _ spell: ResolvedSpell,
-            runtime: any CasterRuntimePort
+            runtime: any CasterRuntimePort,
+            paidWithCharge: Bool = false
         ) -> CombatSpellCandidate {
             let delivery = spell.data?.delivery ?? .selfTarget
             var option = CombatSpellOption(
                 spell: spell.key,
-                cost: Float(spell.cost.cost),
+                cost: paidWithCharge ? 0 : Float(spell.cost.cost),
                 range: game.magicWorld.castReach(within: spell.data?.range ?? 0),
                 chargeSeconds: spell.chargeSeconds,
                 isConcentration: spell.data?.castingType == .concentration

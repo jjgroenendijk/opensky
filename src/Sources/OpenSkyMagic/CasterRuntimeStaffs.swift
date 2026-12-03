@@ -25,6 +25,12 @@ extension CasterRuntime {
         staffSpells[key] ?? spellbook.record(key)
     }
 
+    /// The staff `caster` holds, as a spell, and the charge it has left.
+    public func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)? {
+        guard let staffs, let spell = staffs.staffSpell(in: .right, of: caster) else { return nil }
+        return (spell, staffs.staffCharge(of: spell, on: caster))
+    }
+
     /// What a cast of `spell` can spend: the staff's charge or the caster's magicka.
     func pool(for spell: ResolvedSpell, caster: ActorValueHolder) -> Float {
         guard spell.isStaff else { return values.current(of: caster).magicka }
