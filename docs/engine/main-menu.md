@@ -270,6 +270,11 @@ physics, whose step is at most `fMaxTime` x the multiplier with the rest carried
 machine's per-frame handlers get the smoothed time without the multiplier. No main system reads the
 raw time.
 
+OpenSky gives the smoothed time to the world, the game-hour clock, the camera clock (the player and
+the dynamic bodies, such as a cart), and the animation clock. If one of them took the raw time, a
+cart would move a little out of step with its horse each frame. Audio, weather, and screen effects
+keep the raw time.
+
 ## New game at a chosen place
 
 The launcher's Play, and `debug newgame` in the [agent control](../tools/agent-control.md), start
