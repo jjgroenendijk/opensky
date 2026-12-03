@@ -379,7 +379,12 @@ public final class PackageCoordinator {
             self.runtime = runtime
         }
         syncExecution(actor)
-        return executions[actor]?.isDone == true ? .done : .running
+        if executions[actor]?.isDone == true {
+            return .done
+        }
+        // No package of the override can run for the actor, so the scene action is done
+        // at once (docs/engine/scenes.md#package-actions).
+        return self.runtime?.currentPackage(for: actor) == nil ? .done : .running
     }
 
     /// Hands the actor back to its schedule, when `owner` still holds it.
