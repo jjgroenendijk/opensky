@@ -129,7 +129,9 @@ reference. The route search runs in two steps:
    decides what a door the player may not pass costs: nothing more with the bit, 409,600 more
    without it. A Minimal Use door costs 409,600 more in both cases. There is no cost cap.
 
-The player's own map marker always uses the second mode, as if the bit were clear.
+The world map's player marker route, planned only indoors when no exterior position is
+recorded, uses the second mode as if the bit were set
+([world map](../engine/world-map.md#the-player-marker)).
 
 The player may pass a door when the door reference is found, does not have the `REFR`
 Inaccessible flag (`0x100`), and is not disabled, and one of these holds:
@@ -148,8 +150,9 @@ persistent, so a destination cell that is not loaded does not matter.
 
 The game plans the routes again at these moments, and on no timer:
 
-- After the player is moved by a teleport, a load door, or `MoveTo`, the player's map marker
-  route is planned again at once, and every tracked target's route at the next HUD update.
+- After the player is moved by a teleport, a load door, or `MoveTo`, every tracked target's
+  route is planned again at the next HUD update. The world map works out its player marker
+  each time it opens.
   Walking across exterior cell borders is not a move, so it plans nothing.
 - A target that becomes valid, or whose objective becomes displayed, gets its route at once.
 - When a target reference's place changes, the routes of that target are planned again.
@@ -190,8 +193,10 @@ The map uses the same route:
 - World map, a target in an interior: the door where the route leaves its last exterior space.
   That is the exterior entrance of the interior chain.
 - World map, a target in an exterior: the target itself.
-- The world map's player marker, while the player is indoors: the door where the route enters
-  the map's worldspace, or else the last known exterior position.
+- The world map's player marker, while the player is indoors: the position the player had when
+  they last went from an exterior into an interior. Only when none is recorded, the arrival
+  point of the route's last door into the map's worldspace
+  ([world map](../engine/world-map.md#the-player-marker)).
 
 The console command `MoveToQuestTarget` moves to the target itself, not to the door.
 
@@ -199,5 +204,5 @@ The console command `MoveToQuestTarget` moves to the target itself, not to the d
 
 - OpenSky starts and ends the navmesh search on the navmesh of the point's grid square or
   interior cell whose centre lies nearest the point. Which navmesh the game picks was not read.
-- The world map does not open inside an interior; OpenSky opens the local map there. So the
-  rule for the world map's player marker indoors is not used.
+- Inside an interior, OpenSky shows only the local map; the game lets the player switch to the
+  world map there. So the rule for the world map's player marker indoors is not used.
