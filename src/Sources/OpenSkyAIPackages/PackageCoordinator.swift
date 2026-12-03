@@ -249,7 +249,7 @@ public final class PackageCoordinator {
     private static let aliasRefreshInterval: Float = 1
     /// A walking actor leaves residency for a few frames while it moves into the next
     /// cell. A shorter absence keeps its package and procedure.
-    private static let departureGraceSeconds: Float = 1
+    static let departureGraceSeconds: Float = 1
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)
     private var absentSeconds: [ReferenceKey: Float] = [:]

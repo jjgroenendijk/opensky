@@ -172,6 +172,9 @@ public final class ActorGraphCoordinator {
     private(set) var running: [ReferenceKey: Running] = [:]
     /// Drive changes that arrived before the actor's graph started.
     var motions: [ReferenceKey: ActorGraphMotion] = [:]
+    /// The actors whose package keeps them sneaking, standing or moving. Every drive
+    /// update keeps them in the sneak stance, whatever gait the mover walks at.
+    var packageSneaking: Set<ReferenceKey> = []
     private(set) var fullRateCount = 0
     private(set) var reducedRateCount = 0
 

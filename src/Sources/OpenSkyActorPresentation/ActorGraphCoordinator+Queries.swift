@@ -8,11 +8,18 @@ public import OpenSkyWorldInterface
 extension ActorGraphCoordinator {
     /// The drive's locomotion state. A change raises its events on the next step.
     public func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey) {
+        var motion = motion
+        motion.isSneaking = motion.isSneaking || packageSneaking.contains(actor)
         motions[actor] = motion
         running[actor]?.motion = motion
     }
 
     public func setSneaking(_ sneaks: Bool, for actor: ReferenceKey) {
+        if sneaks {
+            packageSneaking.insert(actor)
+        } else {
+            packageSneaking.remove(actor)
+        }
         var motion = motions[actor] ?? .still
         motion.isSneaking = sneaks
         setMotion(motion, for: actor)

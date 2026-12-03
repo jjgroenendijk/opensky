@@ -72,6 +72,26 @@ struct ActorGraphStartTests {
         #expect(graphs.motions[Self.actor] == .still)
     }
 
+    /// The mover's drive writes the motion each frame. A package's sneak stance holds
+    /// through it, walking or standing, until the package lets it go.
+    @Test func theDriveKeepsAPackageSneakStance() throws {
+        let behavior = HKBBehaviorGraph(
+            name: nil, userData: 0, variableMode: 0, rootGenerator: nil,
+            rootGeneratorClassName: nil,
+            data: BehaviorFixture.graphData(events: ["SneakStart", "SneakStop"]),
+            unresolved: []
+        )
+        let graphs = try Self.started(behavior: behavior).graphs
+        graphs.setSneaking(true, for: Self.actor)
+        graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
+        #expect(graphs.motions[Self.actor] == ActorGraphMotion(isMoving: true, isSneaking: true))
+        graphs.setMotion(.still, for: Self.actor)
+        #expect(graphs.motions[Self.actor] == ActorGraphMotion(isSneaking: true))
+        graphs.setSneaking(false, for: Self.actor)
+        graphs.setMotion(ActorGraphMotion(isMoving: true), for: Self.actor)
+        #expect(graphs.motions[Self.actor] == ActorGraphMotion(isMoving: true))
+    }
+
     /// The seat entry waits for the update after `moveStop`, so the graph has left its walk.
     @Test func anEventRaisedAsTheDriveStopsFollowsTheStop() throws {
         let behavior = HKBBehaviorGraph(
