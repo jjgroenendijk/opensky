@@ -20,6 +20,8 @@ public protocol CasterRuntimePort: SpellCasting {
         on caster: ActorValueHolder
     ) -> SpellCastOutcome
     var spellbook: SpellbookRuntime { get }
+    /// The staff `caster` holds, as a spell, and the charge it has left.
+    func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)?
     func state(of hand: SpellHand, on caster: ReferenceKey) -> SpellCastState
 }
 

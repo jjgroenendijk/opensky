@@ -8,6 +8,7 @@ import Foundation
 @testable import OpenSkyCombatInterface
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyMagic
 @testable import OpenSkyProgression
@@ -172,5 +173,34 @@ struct PerkSeamTests {
         let caster = try caster(store: store)
 
         #expect(try caster.cost(of: flames(caster), caster: .player) == 20)
+    }
+
+    /// `Flames` recast as a staff enchantment that costs 20 per use.
+    private func staff(from spell: ResolvedSpell, manual: Bool) throws -> ResolvedSpell {
+        let record = try MagicEffectFixture.record(
+            type: "ENCH",
+            fields: ESMFixture.field("ENIT", EnchantmentFixture.enit(
+                cost: 20, flags: manual ? 1 : 0, castingType: 1, delivery: 0
+            ))
+        )
+        return try ResolvedSpell(
+            id: spell.id, record: .staff(Enchantment(record: record, localized: false)),
+            sourcePlugin: spell.sourcePlugin, effects: spell.effects,
+            cost: SpellCost.result(
+                isManual: manual, authoredCost: 20, total: 20, unresolvedEffects: 0
+            )
+        )
+    }
+
+    /// A staff use is a magic item with a caster, so `Mod Spell Cost` lowers its charge.
+    @Test func theSpellCostEntryPointLowersAStaffsCharge() throws {
+        let store = WorldStateStore()
+        let caster = try caster(store: store)
+        let staff = try staff(from: flames(caster), manual: false)
+        var (perks, _) = try PerkRuntimeFixture.runtime(store: store)
+        perks.add(PerkRuntimeFixture.key(PerkRuntimeFixture.Perk.spellCost), to: .player)
+        caster.perks = perks
+
+        #expect(caster.cost(of: staff, caster: .player) == 16)
     }
 }

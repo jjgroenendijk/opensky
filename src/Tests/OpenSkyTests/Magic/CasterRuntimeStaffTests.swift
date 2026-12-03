@@ -34,7 +34,9 @@ private final class FakeStaffs: StaffCharging {
 @MainActor
 struct CasterRuntimeStaffTests {
     /// The fixture's healing spell recast as a staff enchantment with the same effects.
-    private static func staffSpell(from spell: ResolvedSpell) throws -> ResolvedSpell {
+    private static func staffSpell(from spell: ResolvedSpell, manual: Bool? = nil) throws
+        -> ResolvedSpell
+    {
         let record = try MagicEffectFixture.record(
             type: "ENCH",
             fields: ESMFixture.field("ENIT", EnchantmentFixture.enit(
@@ -43,7 +45,12 @@ struct CasterRuntimeStaffTests {
         )
         return try ResolvedSpell(
             id: spell.id, record: .staff(Enchantment(record: record, localized: false)),
-            sourcePlugin: spell.sourcePlugin, effects: spell.effects, cost: spell.cost
+            sourcePlugin: spell.sourcePlugin, effects: spell.effects,
+            cost: manual.map {
+                SpellCost.result(
+                    isManual: $0, authoredCost: 40, total: 40, unresolvedEffects: 0
+                )
+            } ?? spell.cost
         )
     }
 
@@ -94,5 +101,47 @@ struct CasterRuntimeStaffTests {
             Issue.record("expected an empty staff to refuse, got \(String(describing: refused))")
             return
         }
+    }
+
+    @Test func anNPCsStaffSpendsItsChargeAndAnEmptyOneDoesNotFire() throws {
+        let rig = try Self.staffRuntime()
+        let (runtime, staffs) = (rig.runtime, rig.staffs)
+        let npc = ActorValueHolder(
+            key: .plugin(name: "base.esm", objectID: 0x800), subject: .generated
+        )
+        #expect(runtime.heldStaff(of: npc)?.charge == 1000)
+        let cost = try Float(#require(runtime.heldStaff(of: npc)).spell.cost.cost)
+
+        #expect(runtime.begin(.right, on: npc).failure == nil)
+        runtime.advance(delta: 0.5, on: npc)
+        #expect(runtime.release(.right, on: npc).isCast)
+        #expect(staffs.charge == 1000 - cost)
+
+        staffs.charge = 0
+        guard case .staffOutOfCharge? = runtime.begin(.right, on: npc).failure else {
+            Issue.record("expected an NPC's empty staff to refuse")
+            return
+        }
+    }
+
+    /// Skill lowers an auto-calculated staff cost, but a manual cost stays as authored.
+    @Test func skillLeavesAManualStaffCostAlone() throws {
+        let store = WorldStateStore()
+        let (spellbook, _) = try SpellbookFixture.runtime(store: store)
+        let values = SpellbookFixture.values(store: store)
+        let runtime = CasterRuntime(spellbook: spellbook, values: values, world: FakeCasterWorld())
+        let bolt = try #require(spellbook.record(
+            SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
+        ))
+        let skill = try #require(bolt.magicSkill)
+        let auto = try Self.staffSpell(from: bolt, manual: false)
+        let manual = try Self.staffSpell(from: bolt, manual: true)
+        values.setBase(at: skill, to: 0, on: .player)
+        let unskilled = runtime.cost(of: auto, caster: .player)
+        values.setBase(at: skill, to: 100, on: .player)
+        let skilled = runtime.cost(of: auto, caster: .player)
+        let manualCost = runtime.cost(of: manual, caster: .player)
+        #expect(skilled < unskilled)
+        #expect(manualCost == 40)
     }
 }

@@ -21,6 +21,8 @@ nonisolated public final class FakeCasterRuntimePort: CasterRuntimePort {
     public var releaseCalls: [(hand: SpellHand, caster: ActorValueHolder)] = []
     public var releaseResult: SpellCastOutcome?
     public var spellbook: SpellbookRuntime = FakeSpellbookRuntimePort()
+    public var heldStaffCalls: [ActorValueHolder] = []
+    public var heldStaffResult: (spell: ResolvedSpell, charge: Float)?
     public var stateCalls: [(hand: SpellHand, caster: ReferenceKey)] = []
     public var stateResult: SpellCastState = FakeSpellCastStatePort()
     public var spellbookAccessValue: any SpellbookAccess?
@@ -72,6 +74,11 @@ nonisolated extension FakeCasterRuntimePort {
             preconditionFailure("FakeCasterRuntimePort.release has no result")
         }
         return releaseResult
+    }
+
+    public func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)? {
+        heldStaffCalls.append(caster)
+        return heldStaffResult
     }
 
     public func state(of hand: SpellHand, on caster: ReferenceKey) -> SpellCastState {
