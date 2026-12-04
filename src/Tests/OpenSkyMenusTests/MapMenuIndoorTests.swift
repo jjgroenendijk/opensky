@@ -1,5 +1,5 @@
-// Opening the map indoors: the local map first, the world map on the player marker, and
-// the last place outside.
+// Which view the map opens on: indoors the local map first, the world map on the player
+// marker, the last place outside, and outside the view Cancel last closed on.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -109,6 +109,26 @@ struct MapMenuIndoorTests {
         #expect(menu.mode == .world)
         menu.toggleMode()
         #expect(menu.mode == .local)
+    }
+
+    /// Outside, the map reopens on the local map when Cancel closed it there. A close on
+    /// the world map, or an open for a reference, shows the world map.
+    @Test @MainActor
+    func outsideTheMapReopensOnTheLocalMapItClosedOn() {
+        let world = FakeMapWorld(sites: [])
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open()
+        #expect(menu.mode == .world)
+        menu.toggleMode()
+        menu.route(.button(.cancel))
+        menu.open()
+        #expect(menu.mode == .local)
+        menu.close()
+        menu.open(focus: SIMD3(100, 200, 0))
+        #expect(menu.mode == .world)
+        menu.route(.button(.cancel))
+        menu.open()
+        #expect(menu.mode == .world)
     }
 
     /// The `PlayerPosition` key keeps the view and puts it back on the player.
