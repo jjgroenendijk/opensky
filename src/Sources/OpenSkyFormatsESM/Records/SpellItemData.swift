@@ -25,10 +25,9 @@ nonisolated public struct SpellFlags: OptionSet, Equatable, Sendable {
     /// Bit 18 — xEdit "Unknown 18"; vanilla sets it together with bit 16.
     static let unknown18 = Self(rawValue: 1 << 18)
     public static let areaEffectIgnoresLineOfSight = Self(rawValue: 1 << 19)
-    /// Bit 20 on SPEL.
+    /// Bit 20. xEdit calls it "script effect always applies" on SCRL; the game reads it the
+    /// same way on both.
     public static let ignoreResistance = Self(rawValue: 1 << 20)
-    /// Bit 20 on SCRL — the same bit under the name xEdit gives it there.
-    static let scriptEffectAlwaysApplies = Self(rawValue: 1 << 20)
     public static let disallowAbsorbReflect = Self(rawValue: 1 << 21)
     /// Bit 22 — xEdit "Unknown 22".
     static let unknown22 = Self(rawValue: 1 << 22)
