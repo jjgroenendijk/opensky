@@ -173,10 +173,13 @@ its own". A wrong size or a null link is skipped, and an earlier value stays. Se
 
 `RDWT` or `RDSA` with a size that is not a multiple of 12, or outside its area type, is
 skipped. `RPLI` opens an area with its uint32 edge falloff, and each `RPLD` after it adds
-float32 X, Y points to that area. `RDMP` is the map name (lstring), and `RDOT` object data is
-kept raw. `RDGS` is a list of 8-byte grass entries: a `GRAS` FormID and an `LTEX` landscape
-texture FormID (xEdit). OpenSky reads the list but places no grass from it, because the
-Creation Kit wiki says the region Grass tab is "Not used"
+float32 X, Y points to that area. `RDMP` is the map name (lstring). `RDOT` object data is a list
+of 52-byte entries. When the size is not a whole multiple of 52, the game ignores the whole field.
+The int16 at offset 4 of an entry is a parent index: when it is 0 or more, the entry goes under
+the earlier entry with that index, and otherwise under the region's object area. An entry that
+fails to build is dropped. OpenSky keeps the field raw. `RDGS` is a list of 8-byte grass entries:
+a `GRAS` FormID and an `LTEX` landscape texture FormID (xEdit). OpenSky reads the list but
+places no grass from it, because the Creation Kit wiki says the region Grass tab is "Not used"
 ([Region](https://ck.uesp.net/wiki/Region)). Skyrim places grass from the landscape texture
 instead. A list whose size is not a multiple of 8 is left unread. `RDMD` comes from Oblivion
 and Skyrim SE does not use it.

@@ -25,7 +25,13 @@ install with a field census.
 | `MODL` | model group | The particle mesh |
 | `DATA` | uint32 | Node index that a mesh's addon-node extra data names |
 | `SNAM` | FormID | `SNDR` loop sound |
-| `DNAM` | 4 bytes | uint16 master particle system cap, uint16 flags (1 master particle system, 3 always loaded) |
+| `DNAM` | 4 bytes | uint16 master particle system cap, uint16 flags (`0x1` master particle system, `0x2` always loaded) |
+
+Without `DNAM` the cap and the flags are 0. With `0x1`, the node's model is attached once to one
+shared master particle system. Without it, each reference gets its own copy of the model. With
+`0x2`, the game loads the model when the game data loads, and builds the master particle system
+then when `0x1` is set too. The early texture loading of the model's `MODT` hashes skips a node
+with `0x2`, because its model is already loaded.
 
 ## RFCT
 

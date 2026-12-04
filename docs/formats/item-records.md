@@ -213,6 +213,21 @@ keeps the weapon out of every NPC weapon choice. Bit `0x2000` marks a bound weap
   another actor, that actor is equipped again with its armour and its other weapons, not its
   bound weapons.
 
+Other flag bits:
+
+- Flags-2 `0x1000` (non-hostile): when an actor is struck, the game reads the attacker's equipped
+  weapon. With this bit, the whole reaction of the struck actor is skipped: no hostility, no
+  assault crime, and no fight starts. Only `DA08RealEbonyBlade` sets it.
+- Flags-2 `0x10` (minor crime): in the same reaction, the crime the hit causes is a minor one.
+- Flags-2 `0x80`: on the player's own hits, the damage done to the weapon uses a `DNAM` float in
+  place of `fDamageToWeaponMeleeMult` (0.01) or `fDamageToWeaponGunMult` (0.01). Skyrim has no
+  weapon condition, and nothing reads that damage, so the bit changes nothing. The 12
+  `TrapDartWeapon` records set it.
+- No reader was found for flags `0x01` (ignores normal weapon resistance), `0x10` (hide
+  backpack), and `0x40` (no first-person iron sights animations), or for flags-2 `0x100` (no
+  third-person iron sights animations) and `0x800` (long bursts). The 1,336 weapons with `0x40`
+  all set flags-2 `0x100` too.
+
 xEdit names a `DNAM` byte "Embedded Weapon AV" (offset `0x1B`, not confirmed). The game reads
 it as actor value 46 plus the byte, at most 52: the body-part condition values. An actor that
 holds an embedded weapon reads that actor value (100 without one). It rounds value × 0.1 up to a

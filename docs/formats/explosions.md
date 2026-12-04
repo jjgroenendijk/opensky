@@ -22,7 +22,7 @@ install with a field census.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `OBND` | 12 bytes | Bounds |
-| `FULL` | lstring | Name |
+| `FULL` | lstring | Name. The game keeps it; no reader is known |
 | `MODL` | model group | The blast mesh |
 | `EITM` | FormID | `ENCH` or `SPEL` applied to what the blast hits |
 | `MNAM` | FormID | `IMAD` |
@@ -45,18 +45,24 @@ install with a field census.
 | 44 | uint32 | Flags (48 bytes and up) |
 | 48 | uint32 | Sound level: 0 loud, 1 normal, 2 silent, 3 very loud (52 bytes) |
 
+A field that the `DATA` is too short to hold keeps its default: vertical offset multiplier 0,
+flags 0, and sound level 1 (normal). Records with a form version below 31 use an older
+conversion path, which is not described here. No `EXPL` in the five masters has a `VMAD`.
+
 Flags: 0x01 radius units, 0x02 world orientation, 0x04 always knock down, 0x08 knock down by
 formula, 0x10 ignore line of sight, 0x20 push source only, 0x40 ignore image-space swap, 0x80 chain,
 0x100 no controller vibration. The install has all four sizes over 277 records.
 
 With flag 0x01 the radius and the image-space radius are in game units. Without it, both are in feet,
 and the game multiplies them by `fBSUnitsPerFoot` (22). 136 of the 137 `Skyrim.esm` records with a
-flags word set it. Example: a radius of 10 without the flag reaches 220 units.
+flags word set it. Example: a radius of 10 without the flag reaches 220 units. A 40- or 44-byte
+`DATA` has flags 0, so its radii are in feet too.
 
 ## DEBR
 
 Each `DATA` field is one model: a uint8 percentage, a zstring path, and a uint8 flag
-(0x01 has collision). A `MODT` right after it holds that model's texture hashes.
+(0x01 has collision). A `MODT` right after it holds that model's texture hashes. The game drops
+an entry whose percentage is 0 or whose path is empty. A missing flag byte counts as 0.
 
 ## Runtime
 
@@ -88,7 +94,6 @@ Simplifications:
 - Force does not push actors or loose objects. It only sets the debris launch speed.
 - The spawn projectile is not used. The game resolves its FormID at load and never reads it
   again, so it changes nothing there either.
-- A `DATA` too short to hold the flags word keeps its radii in game units.
 - The light's 2 s and its fade, and the impact on no material, are OpenSky's choices.
 - On the install, an `EXPL` placed object is a `HAZD` 4 times, an `ACTI` 11 times, an `EXPL`
   once, and another type 23 times. None is a `DEBR`. Placed objects of other types are

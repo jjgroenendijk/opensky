@@ -25,7 +25,12 @@ install with a field census.
 | `MNAM` | uint32 | Type: 0 uses HRTF, 1 defined speaker output |
 | `ONAM` | 24 bytes | Speaker levels: 3 input channels (mono, stereo left, stereo right) by 8 speakers (L, R, C, LFE, RL, RR, BL, BR) |
 | `ANAM` | 20 bytes | Attenuation: 4 unused bytes, min and max distance (floats), 5 curve points (0 to 100), 1 unused byte |
-| `FNAM`, `CNAM`, `SNAM` | bytes | Leftovers xEdit marks unused, kept raw |
+| `FNAM` | uint8 | Old flags. The game reads it like `NAM1` byte 0 and sets the reverb send to 50 |
+| `SNAM` | 8 bytes per input channel | Old speaker levels. The game reads it in place of `ONAM` |
+| `CNAM` | bytes | The game skips it at load |
+
+The 4 vanilla records with the old fields, such as `SOMStereoRad05000Linear`, have `FNAM` 1
+(attenuates) and a 16-byte `SNAM` (stereo left and right rows), with no `NAM1` or `ONAM`.
 
 ## REVB
 

@@ -87,7 +87,17 @@ that one when a cell has none.
 | `XRNK` | int32 | owner faction rank |
 
 `DATA` flags: `0x01` interior, `0x02` has water, `0x08` no LOD water, `0x80` show sky; UESP
-lists more. UESP notes that some records store one byte only.
+lists more. UESP notes that some records store one byte only, and the game accepts a 1-byte
+`DATA`. At load the game changes three bits:
+
+- A cell without `0x01` (an exterior cell) always gets `0x02`.
+- `0x10` is never taken from the file. The cell keeps the value it already has in memory, so
+  the bit is the game's own state.
+- `0x40` is cleared. The Creation Kit marks a hand-changed cell with it, so it changes nothing
+  in play.
+
+With `0x100` (use sky lighting), the game ignores any change to the interior cell's own `XCLL`
+lighting values.
 
 Record-header flags: `0x20000` Off Limits and `0x80000` Can't Wait. WRLD has the same Can't Wait
 bit. With it the player cannot wait or sleep there ([sleep and wait](../engine/sleep-wait.md)).
@@ -137,7 +147,7 @@ These placeable base objects share the fields that matter here:
 | `MODL` | zstring | model path |
 | `RNAM` | lstring | ACTI and FLOR: activation text |
 | `KSIZ` + `KWDA` | uint32 + FormID array | keywords |
-| `KNAM` | FormID | ACTI and FURN: interaction keyword |
+| `KNAM` | FormID | ACTI and FURN: interaction keyword, below |
 | `FNAM` | uint8 | DOOR flags; bit 1 means automatic |
 | `MNAM` | uint32 | FURN marker flags; bit 25 turns off activation |
 | `SNAM` | FormID | sound; meaning depends on the type (below) |
@@ -146,6 +156,12 @@ These placeable base objects share the fields that matter here:
 | `VNAM` | FormID | ACTI activation sound; TACT voice type (`VTYP`) |
 | `QNAM` | FormID | CONT close sound (not `ANAM`, unlike DOOR) |
 | `VMAD` | struct | scripts |
+
+`KNAM` limits who may use the object. With no `KNAM`, any actor may. With one, only an actor
+that has the keyword may use the furniture, or enter or use the activator, such as a trigger
+box. In `Skyrim.esm`, 35 of the 39 `ACTI` keywords are `PlayerKeyword`, so those triggers
+react only to the player. 373 `FURN` use `ActorTypeNPC`, and 6 dragon perches use
+`ActorTypeDragon`. The game reads `FURN` `KNAM` from form version 37 on.
 
 ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
 DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT
@@ -340,9 +356,9 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(ACTI, ...)` and the reco
 | `FURN` | `NAM1` | FormID | Associated spell |
 | `FURN` | `ENAM`, `NAM0`, `FNMK` | uint32, 4 bytes, FormID | One marker: index, disabled entry points (2 unknown bytes, then uint16 flags), keyword |
 | `FURN` | `FNPR` | 2 uint16 | Marker entry: type (0 none, 1 sit, 2 lay, 4 lean), entry point flags |
-| `FURN` | `XMRK` | zstring | Marker model |
+| `FURN` | `XMRK` | zstring | Marker model. The game skips it at load |
 | `TREE` | `CNAM` | 12 floats | Trunk and branch flexibility, trunk, front, back, and side amplitude, front, back, and side frequency, leaf flexibility, amplitude, and frequency |
-| `MSTT` | `DATA` | uint8 | Flags: 0x01 on local map, 0x02 unknown, 0x04 static |
+| `MSTT` | `DATA` | uint8 | Flags: 0x01 on local map, 0x02 unknown, 0x04 static. The game keeps the byte; no reader is known |
 | `MSTT` | `SNAM` | FormID | Looping sound |
 
 Entry point flags: 0x01 front, 0x02 behind, 0x04 right, 0x08 left, 0x10 up.

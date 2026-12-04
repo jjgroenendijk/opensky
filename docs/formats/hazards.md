@@ -23,7 +23,7 @@ install with a field census.
 | --- | --- | --- |
 | `EDID` | zstring | Editor ID |
 | `OBND` | 12 bytes | Object bounds |
-| `FULL` | lstring | Name |
+| `FULL` | lstring | Name. The game keeps it; no reader is known |
 | `MODL`, `MODT` | model group | The hazard mesh |
 | `MNAM` | FormID | `IMAD` image-space modifier |
 | `DATA` | 40 bytes | See below |

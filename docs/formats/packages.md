@@ -246,7 +246,7 @@ from older Creation Kit versions. xEdit marks them unused, the game does not use
 they stay raw.
 
 `PDTO` is 8 bytes: a uint32 type and a value. Type 0 holds a `DIAL` FormID. Type 1 holds a
-four-character topic subtype. [Package events](../engine/package-events.md)
+four-character dialogue subtype code. 32 vanilla force-greet packages use `HELO`. [Package events](../engine/package-events.md)
 says when each event runs and what it does.
 
 ## Errors and skipped fields

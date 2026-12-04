@@ -35,6 +35,9 @@ the install.
 | `NAM4` | zstring | Gore target bone |
 | `NAM5` | bytes | Texture hashes, kept raw |
 
+The game keeps `BPTN` and `BPNT` with each part, and no reader of either was found. Skyrim has no
+VATS.
+
 ## BPND
 
 | Offset | Type | Meaning |
