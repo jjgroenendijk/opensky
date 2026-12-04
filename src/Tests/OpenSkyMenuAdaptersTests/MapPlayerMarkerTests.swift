@@ -31,6 +31,13 @@ struct MapPlayerMarkerTests {
         #expect(host.fakeWorldState.resetKindForCalls.map(\.kind) == [.lastExteriorPlace])
     }
 
+    @Test func withoutAMapWorldspaceThereIsNoMarker() {
+        let map = MapWorldAdapter(game: host)
+        #expect(map.mapPlayerPosition == nil)
+        let place = LastExteriorPlace(worldspace: "Tamriel", position: SIMD3(1, 2, 3))
+        #expect(map.onMap(place, map: "Tamriel") == SIMD3(1, 2, 3))
+    }
+
     /// Position ÷ scale + offset; a scale of 0 counts as 1.
     @Test func aChildPlaceMovesOntoItsParentsMap() {
         let position = SIMD3<Float>(100, 200, 0)

@@ -57,6 +57,14 @@ struct NPCAIAcceptanceBudgetTests {
         )
     }
 
+    /// The acceptance world has no inventories, so a fighter keeps the weapon it holds.
+    @Test
+    func aWorldWithoutInventoriesSwapsNoWeapon() throws {
+        let chain = try NPCAIAcceptanceChain()
+        #expect(chain.combatCarriedWeapons(of: .player).isEmpty)
+        #expect(!chain.equipCombatWeapon(FormID(0x500), on: .player))
+    }
+
     // MARK: - Fixed-step bounds
 
     /// A stalled frame cannot drive an unbounded day. Each of the three
