@@ -52,10 +52,12 @@ extension RecordDecoderTests {
             "CONT", formID: 0x31, data: fields
         )))
         #expect(base.containerFlags == 0x05)
+        #expect(base.containerAllowsSoundsWithAnimation)
         let door = try ModelBase(record: record(ESMFixture.record(
             "DOOR", formID: 0x32, data: ESMFixture.field("DATA", Data([0x05]))
         )))
         #expect(door.containerFlags == nil)
+        #expect(!door.containerAllowsSoundsWithAnimation)
     }
 
     @Test func ignoresDoorSoundFieldsOnOtherTypes() throws {
