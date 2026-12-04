@@ -47,18 +47,41 @@ nonisolated public enum RecordDataUnused: Sendable {
             0x4000000: .droppedAtLoad, 0x1000_0000: .droppedAtLoad
         ],
         "ActorBase.TemplateFlags": [0x40: .droppedAtLoad],
+        "Ammunition.Flags": [0x1: .droppedAtLoad],
+        "Cell.Flags": [0x40: .editorOnly],
+        "EncounterZone.Flags": [0x4: .noEffect],
+        "Land.DataFlags": [0x8: .droppedAtLoad, 0x10: .droppedAtLoad, 0x400: .droppedAtLoad],
         "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
         "Package.GeneralFlags": [
-            0x1: .noEffect, 0x10: .noEffect, 0x20: .noEffect, 0x100: .noEffect,
-            0x1000: .noEffect, 0x2000_0000: .noEffect
+            0x1: .noEffect, 0x8: .noEffect, 0x10: .noEffect, 0x20: .noEffect, 0x100: .noEffect,
+            0x1000: .noEffect, 0x8000000: .noEffect, 0x2000_0000: .noEffect
         ],
+        "PlacedReference.TeleportDestinationFlags": [0x1: .droppedAtLoad],
+        "Projectile.Flags": [0x80: .droppedAtLoad, 0x200: .droppedAtLoad],
         "Quest.AliasFlags": [0x800: .droppedAtLoad],
-        "Quest.Flags": [0x10: .droppedAtLoad, 0x1000: .droppedAtLoad],
+        "Quest.Flags": [
+            0x4: .droppedAtLoad, 0x10: .droppedAtLoad, 0x200: .droppedAtLoad, 0x400: .droppedAtLoad,
+            0x1000: .droppedAtLoad
+        ],
+        "Race.Flags": [0x20: .noEffect],
+        "RaceAttack.Flags": [0x8000_0000: .droppedAtLoad],
         "Scene.Flags": [0x4: .noEffect],
-        "TopicInfo.Flags": [0x1000: .droppedAtLoad, 0x4000: .noEffect]
+        "StoryManagerNode.Flags": [0x2: .noEffect],
+        "SpellFlags": [
+            0x10000: .droppedAtLoad, 0x40000: .droppedAtLoad, 0x400000: .droppedAtLoad
+        ],
+        "TopicInfo.Flags": [0x1000: .droppedAtLoad, 0x4000: .noEffect],
+        "VoiceType.Flags": [0x1: .droppedAtLoad, 0x2: .droppedAtLoad],
+        "Weapon.Flags": [0x1: .droppedAtLoad, 0x10: .droppedAtLoad, 0x40: .droppedAtLoad],
+        "Weapon.MoreFlags": [0x80: .noEffect, 0x100: .droppedAtLoad, 0x800: .droppedAtLoad],
+        "Worldspace.ParentFlags": [0x20: .droppedAtLoad]
     ]
 
     static let cases: [String: RecordDataUnusedReason] = [
+        "Projectile.SoundLevel.loud": .droppedAtLoad,
+        "Projectile.SoundLevel.normal": .droppedAtLoad,
+        "Projectile.SoundLevel.silent": .droppedAtLoad,
+        "Projectile.SoundLevel.veryLoud": .droppedAtLoad,
         "TopicInfo.FavorLevel.small": .noEffect,
         "TopicInfo.FavorLevel.medium": .noEffect,
         "TopicInfo.FavorLevel.large": .noEffect
@@ -86,11 +109,18 @@ nonisolated public enum RecordDataUnused: Sendable {
             "PlacedReferenceDetails.Room.linkedRoomCount",
             "PlacedReferenceDetails.waterVelocityCount",
             "PluginHeader.interiorCellCount",
+            "RaceDetails.tintCount",
             "Quest.Alias.declaredItemCount",
             "StoryManagerNode.declaredQuestCount"
         ],
         .layout: [
             "CameraShot.dataSize",
+            "Destructible.Stage.isClosed",
+            "LockData.size",
+            "MaterialObject.Properties.size",
+            "NavmeshInfo.hasIslandData",
+            "ShaderParticleGeometry.Properties.size",
+            "Explosion.Properties.size",
             "PlacedReferenceDetails.Room.flags",
             "WorldspaceDetails.offsets",
             "PlacedReferenceDetails.Patrol.hasScriptMarker",
@@ -98,6 +128,12 @@ nonisolated public enum RecordDataUnused: Sendable {
             "ScriptData.version"
         ],
         .editorOnly: [
+            "CollisionLayer.debugColor",
+            "CollisionLayer.recordDescription",
+            "Navmesh.baseObjects",
+            "Navmesh.nonConnectors",
+            "Navmesh.preferredConnectors",
+            "PackageDetails.TemplateInput.isPublic",
             "DialogueView.showsAllText",
             "DialogueView.topicType",
             "PluginHeader.intv",
@@ -176,8 +212,49 @@ nonisolated public enum RecordDataUnused: Sendable {
             "VolumetricLighting.editorID",
             "WaterType.editorID",
             "WorldspaceDetails.hdLODDiffuseTexture",
-            "WorldspaceDetails.hdLODNormalTexture"
+            "WorldspaceDetails.hdLODNormalTexture",
+            "ArmorAddon.artObject",
+            "BodyPart.name",
+            "BodyPart.vatsTarget",
+            "CharacterClass.description",
+            "CombatStyle.allowsDualWieldingByHeader",
+            "CombatStyle.unknownCSMD",
+            "DialogueBranch.category",
+            "Explosion.Properties.spawnProjectile",
+            "Explosion.name",
+            "Hazard.Properties.imageSpaceRadius",
+            "Hazard.name",
+            "HeadPart.name",
+            "Location.horseMarker",
+            "Location.worldMarker",
+            "Location.worldRadius",
+            "ModelBaseDetails.markerModelPath",
+            "MovementType.animChangeThresholds",
+            "PlacedReferenceDetails.WaterCurrentLink.unknown",
+            "PluginHeader.author",
+            "PluginHeader.description",
+            "PluginHeader.overriddenForms",
+            "Projectile.soundLevel",
+            "RaceBodyPart.model",
+            "RaceDetails.faceGenFaceClamp",
+            "RaceDetails.faceGenMainClamp",
+            "VoiceType.flags"
         ],
-        .noEffect: ["PlacedReferenceDetails.LightData.endDistanceCap", "TopicInfo.favorLevel"]
+        .noEffect: [
+            "BodyPart.goreTargetBone",
+            "BodyPart.ikStartNode",
+            "BodyPartNodeData.explodableDebrisScale",
+            "BodyPartNodeData.explodableDecalCount",
+            "BodyPartNodeData.explodableImpactDataSet",
+            "BodyPartNodeData.limbReplacementScale",
+            "BodyPartNodeData.severableDebrisScale",
+            "BodyPartNodeData.severableDecalCount",
+            "BodyPartNodeData.trackingMaxAngle",
+            "MagicEffect.menuDisplayObject",
+            "MagicEffectData.spellmakingArea",
+            "MagicItemHeader.menuDisplayObject",
+            "PlacedReferenceDetails.LightData.endDistanceCap",
+            "TopicInfo.favorLevel"
+        ]
     ]
 }

@@ -219,7 +219,7 @@ struct SpellTests {
         let documented: [(SpellFlags, Int)] = [
             (.manualCostCalc, 0), (.unknown16, 16), (.pcStartSpell, 17), (.unknown18, 18),
             (.areaEffectIgnoresLineOfSight, 19), (.ignoreResistance, 20),
-            (.scriptEffectAlwaysApplies, 20), (.disallowAbsorbReflect, 21), (.unknown22, 22),
+            (.disallowAbsorbReflect, 21), (.unknown22, 22),
             (.noDualCastModifications, 23)
         ]
         for (flag, bit) in documented {
