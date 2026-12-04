@@ -240,8 +240,8 @@ public final class ExplosionRuntime {
             default: ExplosionPlacement.other(placed, type: type)
             }
         }
-        // A short `DATA` with no flags word keeps game units.
-        let units = data?.flags.map { $0 & Self.unitsFlag == 0 ? Self.unitsPerFoot : 1 } ?? 1
+        // A short `DATA` has flags 0, so its radii are in feet.
+        let units = (data?.flags ?? 0) & Self.unitsFlag == 0 ? Self.unitsPerFoot : 1
         var spec = ExplosionSpec(
             name: explosion.editorID ?? "\(key)",
             damage: Self.clean(data?.damage),
