@@ -42,6 +42,13 @@ struct CombatReportsTests {
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe, Self.foe])
     }
 
+    @Test func aNonHostileWeaponHitReportsNoAssault() {
+        var hit = ScriptHitEvent(target: Self.foe, aggressor: .player, damage: 30)
+        hit.isNonHostile = true
+        adapter.reporter.reportScriptHit(hit)
+        #expect(host.fakeCrime.reportAssaultCalls.isEmpty)
+    }
+
     @Test func aPainlessSpellHitLeavesTheTargetSilent() {
         var spell = ScriptHitEvent(
             target: Self.foe, aggressor: .player, projectile: FormID(0x50)

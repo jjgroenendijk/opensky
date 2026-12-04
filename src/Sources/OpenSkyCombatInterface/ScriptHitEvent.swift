@@ -35,6 +35,8 @@ nonisolated public struct ScriptHitEvent: Equatable, Sendable {
     public let damage: Float
     /// False for a spell that causes no pain, so the target says no Hit line.
     public var causesPain = true
+    /// A blow from a weapon with flags-2 `0x1000`: the target reports no assault.
+    public var isNonHostile = false
 
     public init(
         target: ReferenceKey,
