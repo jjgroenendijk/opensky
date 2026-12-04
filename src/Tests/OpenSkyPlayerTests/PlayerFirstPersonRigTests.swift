@@ -1,6 +1,7 @@
 // The first-person rig finds its camera bone by name, and a rig without one keeps none.
 
 import OpenSkyBehavior
+import OpenSkyEngineTesting
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 @testable import OpenSkyGameData
@@ -25,16 +26,7 @@ struct PlayerFirstPersonRigTests {
     private static func assembly() -> ActorAssembly<ActorRenderAsset> {
         let base = FormID(0x7)
         let visual = ResolvedActorVisual(
-            appearance: ResolvedActorAppearance(
-                base: base, chain: [.npc(base)],
-                isFemale: ActorSourcedField(value: false, source: base),
-                race: ActorSourcedField(value: nil, source: base),
-                voiceType: ActorSourcedField(value: nil, source: base),
-                wornArmor: ActorSourcedField(value: nil, source: base),
-                headParts: ActorSourcedField(value: [], source: base),
-                hairColor: ActorSourcedField(value: nil, source: base),
-                defaultOutfit: ActorSourcedField(value: nil, source: base)
-            ),
+            appearance: ResolvedActorAppearanceFixture.bare(base: base),
             skeletonPath: nil, skin: base, equippedSlots: [], parts: [], attachments: [],
             usesRuntimeEquipment: false, faceGenMeshPath: nil, faceGenTintPath: nil, skips: []
         )
