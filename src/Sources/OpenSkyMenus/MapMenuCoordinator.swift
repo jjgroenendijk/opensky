@@ -90,6 +90,8 @@ public final class MapMenuCoordinator {
     private var lastDiscoveryPosition: SIMD3<Float>?
     /// The player's place on the last frame outside, kept once they are inside.
     private var lastOutside: LastExteriorPlace?
+    /// Whether the local map showed when Cancel or a fast travel last closed the map.
+    private var localShowedAtLastClose = false
     private let menuMode: MenuModeController
     weak let world: (any MapMenuWorld)?
 
@@ -208,14 +210,16 @@ public final class MapMenuCoordinator {
 
     // MARK: - Menu
 
-    /// Opened for the player, the map shows the world map outside and the local map inside an
-    /// interior; the toggle asks for either. The world map needs map data. Its camera starts on
+    /// Opened for the player, the map shows the local map inside an interior, and outside
+    /// when the local map showed at the last close by Cancel or a fast travel; else the
+    /// world map. The toggle asks for either. The world map needs map data. Its camera starts on
     /// `focus`, else on the player marker, else at the map centre.
     @discardableResult
     public func open(_ requested: MapMenuMode? = nil, focus: SIMD3<Float>? = nil) -> Bool {
         guard mode == nil, let world, world.playerPosition != nil else { return false }
         let indoors = world.exteriorWorldspace == nil
-        let wanted = requested ?? (indoors && focus == nil ? .local : .world)
+        let reopensLocal = indoors || localShowedAtLastClose
+        let wanted = requested ?? (reopensLocal && focus == nil ? .local : .world)
         if wanted == .world, let limits = world.worldMapLimits {
             let start = (focus ?? world.mapPlayerPosition).map { SIMD2($0.x, $0.y) }
             camera = WorldMapCamera(limits: limits, focus: start ?? limits.centre)
@@ -268,7 +272,9 @@ public final class MapMenuCoordinator {
         switch event {
         case let .move(direction): pan(direction)
         case .button(.accept): travelToSelected()
-        case .button(.cancel): close()
+        case .button(.cancel):
+            localShowedAtLastClose = mode == .local
+            close()
         case let .pointer(deltaX, deltaY): panBy(SIMD2(deltaX, -deltaY) * 0.002)
         case .button(.xButton), .button(.yButton), .button(.leftEquip), .release, .activate:
             return
@@ -289,6 +295,7 @@ public final class MapMenuCoordinator {
             world.showNotification(lastResult ?? "")
             return
         }
+        localShowedAtLastClose = mode == .local
         close()
         lastOutcome = world.travel(to: target) ? .travelled(target.name) : .travelFailed
     }
