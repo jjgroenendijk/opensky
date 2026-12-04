@@ -86,7 +86,9 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
                 owner.referenceBuilder.leveledRoll(of: $0.key, base: actor.base, deltas: deltas)
             }
             let templates = resolvers.template.rolling(roll)
-            let appearance = try templates.resolve(base: actor.base)
+            let appearance = try Self.tintSwatched(
+                templates.resolve(base: actor.base), visual: resolvers.visual
+            )
             let worn = runtimeEquipment(entry: entry, deltas: deltas)
             var visual = try resolvers.visual.resolve(
                 appearance: appearance,
@@ -111,6 +113,20 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
             return .resolved(placed, cut.body, head: cut.head)
         } catch {
             return .failed(String(describing: error))
+        }
+    }
+
+    /// The NPC's tint layers with the race preset colours their `TIAS` names.
+    nonisolated static func tintSwatched(
+        _ appearance: ResolvedActorAppearance, visual: ActorVisualResolver
+    ) -> ResolvedActorAppearance {
+        guard let race = appearance.race.value.flatMap({ visual.races[$0.rawValue] }) else {
+            return appearance
+        }
+        let head = appearance.isFemale.value ? race.details.headData.female
+            : race.details.headData.male
+        return appearance.applyingTintSwatches(masks: head.tintMasks) {
+            visual.colors[$0.rawValue]?.color
         }
     }
 

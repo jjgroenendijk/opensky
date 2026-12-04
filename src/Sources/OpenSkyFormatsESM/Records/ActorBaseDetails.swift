@@ -39,6 +39,15 @@ nonisolated public struct ActorTintLayer: Equatable, Sendable {
     public var interpolation: UInt32?
     /// TIAS, a preset index.
     var preset: Int16?
+
+    /// The race preset `TIAS` names: the first preset of the mask with this layer's `TINI`
+    /// whose `TIRS` equals it. Nil for -1 or no match (docs/formats/actors.md#tint-swatches).
+    public func swatch(in masks: [RaceTintMask]) -> RaceTintPreset? {
+        guard let preset, preset >= 0, let index else { return nil }
+        return masks.first { $0.index == index }?.presets.first { entry in
+            entry.index.map { Int16(bitPattern: $0) } == preset
+        }
+    }
 }
 
 nonisolated public struct ActorBaseDetails: Equatable, Sendable {
