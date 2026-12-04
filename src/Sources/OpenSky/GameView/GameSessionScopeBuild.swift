@@ -162,9 +162,9 @@ struct GameSessionScopeBuild {
             _ = scope?.messages.postWorldNotice(.randomDoorLeadsNowhere)
         }
         let input = scope.cameraInput
-        gameSession.frameSteps.register(.streaming) { [weak scope, weak gameSession] position in
+        gameSession.frameSteps.register(.streaming) { [weak scope, weak gameSession] _ in
             guard scope != nil, let gameSession else { return }
-            stepStreaming(cameraAt: position, gameSession: gameSession, input: input)
+            stepStreaming(gameSession: gameSession, input: input)
         }
         // The center cell's regions feed region-weighted weather selection, on
         // the draw loop's thread.
@@ -368,10 +368,9 @@ extension GameSessionScopeBuild {
 
 extension GameSessionScopeBuild {
     /// A rider's use key dismounts, and in command mode it picks the follower's target,
-    /// instead of activating the world; a held press on a loose object grabs it.
-    func stepStreaming(
-        cameraAt position: SIMD3<Float>, gameSession: GameSession, input: CameraInputState
-    ) {
+    /// instead of activating the world; a held press on a loose object grabs it. The cells
+    /// follow the player's own view, never a map or cinematic camera.
+    func stepStreaming(gameSession: GameSession, input: CameraInputState) {
         let pressed = input.consumeActivation()
         // Each handler takes a key-down; on a frame without one, a follower under the
         // crosshair would read as a new press and a rider would dismount.
@@ -388,7 +387,7 @@ extension GameSessionScopeBuild {
             by: gameSession.lastCameraDelta, isDown: input.isActivationHeld
         )
         scope.streamer.update(
-            cameraPosition: position,
+            cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
             interactionRay: Self.interactionRay(
                 of: gameSession, reach: scope.followerCommandWorld.pickReach
             ),

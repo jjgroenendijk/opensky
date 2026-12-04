@@ -68,7 +68,10 @@ crossing moves the center on the next frame, and noise does nothing.
 ## The streamer
 
 The streamer owns the grid manager, the set of loaded cell scenes, a bookkeeping core, and a
-build runner. Once per frame, the renderer calls it with the camera position. It:
+build runner. Once per frame, the renderer calls it with the camera position. That is the
+player's own view: while a dialogue, kill cam, or map camera holds the screen, the grid stays
+where the player's view is. The world map camera stands far from the player and draws from LOD
+([world map](world-map.md#world-map)), so it must not move the grid. It:
 
 1. collects finished builds;
 2. updates the grid around the camera, requesting new cells and dropping cells that left;

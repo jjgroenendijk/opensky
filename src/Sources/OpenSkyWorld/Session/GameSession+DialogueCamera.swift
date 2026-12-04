@@ -34,6 +34,12 @@ extension GameSession.DialogueCameraSteps {
         session.rigs.dialogueCameraState.restorePose
     }
 
+    /// The player's own view under any dialogue, cinematic, or map camera. The loaded
+    /// cells follow it, so a map camera far from the player unloads nothing.
+    public var playerViewPosition: SIMD3<Float> {
+        restorePose?.position ?? session.freeFlyCamera.position
+    }
+
     /// True while a conversation owns the view.
     public var isDialogueCameraEngaged: Bool {
         session.rigs.dialogueCameraState.focus != nil
