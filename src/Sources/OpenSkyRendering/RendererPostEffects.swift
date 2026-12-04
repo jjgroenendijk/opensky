@@ -13,13 +13,18 @@ struct PostEffectDepthCopy {
 }
 
 extension Renderer {
-    /// Nil when no effect is on, or the frame has no perspective depth to read.
+    private var postEffectsRun: Bool {
+        postEffects.isActive && frameInput.orthographicWidth == nil
+            && waterDepth.unproject != nil && !isRenderDebugActive
+    }
+
+    /// Nil when no effect is on, or the frame has no perspective depth to read, as in the
+    /// local map's view without perspective.
     func postEffectUniforms(
         _ parameters: ImageSpaceParameters,
         targetHeight: Int
     ) -> PostEffectUniforms? {
-        guard postEffects.isActive, waterDepth.unproject != nil, !isRenderDebugActive
-        else { return nil }
+        guard postEffectsRun else { return nil }
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
         var uniforms = PostEffectUniforms()
         uniforms.inverseViewProjection = viewProjection.inverse
