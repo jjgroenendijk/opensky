@@ -31,12 +31,19 @@ OpenSky reads `ONAM` (the overridden forms), `INTV` (raw bytes), and `INCC` (the
 cell count). It skips fields added by mod tools. Text follows the
 [string decoding](../decisions/string-decoding.md) policy.
 
+The game reads only `HEDR`, `MAST`, `DATA`, `CNAM`, `SNAM`, and `INCC` from the header. It
+skips `ONAM`. It keeps `CNAM` and `SNAM` as text of at most 512 bytes each, and no reader of
+them is known.
+
 The `HEDR` version is 1.71 in Skyrim SE. The record count includes groups and is not
 reliable. For example, `Skyrim.esm` says 920,181, while a walk finds 869,687 records and
 50,494 groups. OpenSky never uses it.
 
 The flags of the `TES4` record are plugin flags: `0x1` master (ESM), `0x80` localized
-(text is in [string tables](strings.md)), `0x200` light (ESL).
+(text is in [string tables](strings.md)), `0x200` light (ESL). The game keeps only `0x1`, `0x10`,
+`0x80`, and `0x200`. A file named `.esm` gets `0x1`, whatever its header says. A file named
+`.esl` gets `0x1` and `0x200`. When the game matches a plugin's `MAST` list to the loaded
+files, it matches only files with `0x1`.
 
 ## FormID layout
 

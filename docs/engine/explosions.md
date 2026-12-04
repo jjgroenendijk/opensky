@@ -179,8 +179,10 @@ The push is on the [impulses](impulses.md#explosions) page. Two more rules:
 - **Noise.** An explosion with damage above 0 that hits an actor makes a noise at that actor at the
   `EXPL` sound level.
 
-What the spawn projectile does was not found. 7 `Skyrim.esm` explosions name one, such as
-`ChainLightningMassExplosion` and `FireStormExplosion02`. No vanilla `EXPL` has scripts.
+The spawn projectile does nothing: the game resolves its FormID at load and never reads it
+again ([explosion records](../formats/explosions.md#runtime)). 7 `Skyrim.esm` explosions name
+one, such as `ChainLightningMassExplosion` and `FireStormExplosion02`. No vanilla `EXPL` has
+scripts.
 
 ## Where OpenSky differs
 

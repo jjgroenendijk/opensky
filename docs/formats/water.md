@@ -112,7 +112,16 @@ defaults, so the rain rings use OpenSky's own sizes. The
 [Creation Kit WaterType page](https://ck.uesp.net/wiki/WaterType) describes neither the
 texture blend nor the specular and depth fields. The fields around `DNAM`, such as
 opacity, flags, material, sounds, velocities, and noise texture paths, are read as xEdit dev-4.1.6
-names them. The [water renderer](../rendering/water.md) uses `ANAM` opacity and `NAM0` linear
+names them. The game reads them this way:
+
+- `TNAM` is the material and `SNAM` the open sound, each a FormID.
+- `GNAM` holds up to 3 related-water FormIDs, in this order: daytime, nighttime, under water.
+  Bytes after the third are ignored.
+- `MNAM` is skipped.
+- `DNAM` is read up to 232 bytes, and a shorter `DNAM` is accepted.
+- An older record with a `DATA` field in place of `DNAM` sets six defaults: 100, 100, 100, 1.0,
+  0.5, and 0.25.
+ The [water renderer](../rendering/water.md) uses `ANAM` opacity and `NAM0` linear
 velocity. A cell with a missing or unknown `WATR` gets fixed fallback colors.
 
 Vanilla values (Skyrim.esm, 2026-10-08): wind directions lie in 0...360, wind speeds in

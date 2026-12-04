@@ -117,7 +117,8 @@ vertex and uses its material. See [material types](material-type.md).
 
 The decoder also reads `HNAM` (Havok friction and restitution, one byte each), `SNAM`
 (specular exponent, one byte), and `INAM` (Skyrim SE snow flag, uint32). Terrain uses only
-`INAM`, for the [snow ground](../engine/terrain.md#snow-ground) shading.
+`INAM`, for the [snow ground](../engine/terrain.md#snow-ground) shading. The game keeps the two
+`HNAM` bytes and the `SNAM` byte with the land texture. No reader of them is known.
 
 ## TXST
 

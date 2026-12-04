@@ -134,10 +134,12 @@ What the game does with some of them:
 | 8 | Dispel with keywords | When the effect starts, it dispels the target's other active effects that carry one of its own keywords |
 | 12 | Effects persist | Objects the effect places are persistent references, and they are cleaned up when the effect ends |
 | 14 | Gory visuals | With the `bDisableAllGore` INI switch on, the hit shader and hit art do not start |
+| 18 | (unnamed) | One at a time: when an effect with this bit starts on a target, every running effect on that target whose `MGEF` also has the bit ends. The 7 fire-and-forget self bound weapons, such as `BoundSwordFFSelf`, set it, so a second bound weapon replaces the first |
 | 24 | (unnamed) | The effect is left out of the spell's cost, its charge time, and the choice of its main effect |
 | 26 | Painless | The target makes no pain reaction: no Hit combat line, and on the player no hit effect or rumble |
 | 27 | No hit effect | The hit shader and hit-effect art do not start on the target |
 | 28 | No death dispel | Each frame, an effect on a dying or dead actor ends unless this bit is set. This holds for every archetype, abilities too. Reanimate is the one exception: it stays while it holds the body |
+| 30 | (unnamed) | Read only by a ward (accumulating magnitude) effect, where it turns off one value check that gates some hit and visual handling. The vanilla wards, such as `WardConcSelf0`, and `ShieldConcSelf` set it. Its full effect is not known |
 
 A target reacts with pain when an effect starts on it, if the effect is hostile (the detrimental
 flag is not checked), is not painless, and is not from an ability (spell type 4). The target must
@@ -194,7 +196,10 @@ means "ignore resistance". Bit 21 skips the absorb and reflect check; a self-del
 makes that check anyway. An ability is never lowered by resistance. On `Skyrim.esm`, bits 16, 18,
 and 23 are set together on the ritual and body-effect abilities, such as `AbShieldMassCastBodyFX`.
 xEdit names bit 20 "ignore resistance" on SPEL and "script effect always
-applies" on SCRL, so OpenSky keeps both names.
+applies" on SCRL, so OpenSky keeps both names. Bits 16, 18, and 22 have no reader in the game:
+bit 16 has an accessor that nothing calls, and bits 18 and 22 are never tested. 45 vanilla spells
+set bits 16 and 18 together, and 10 set bit 22, such as the atronach and giant attacks and
+`Harmony`.
 
 Spell types: 0 spell, 1 disease, 2 power, 3 lesser power, 4 ability, 5 poison, 10 addiction,
 11 voice.

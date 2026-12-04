@@ -37,6 +37,8 @@ install with a field census.
 | 36 | float | Target percent between actors |
 | 40 | float | Near target distance (44 bytes only) |
 
+After load, the game sets a global time multiplier below 0.0001 to 0.1.
+
 xEdit marks the members from offset 8 on as optional. The install has 86 records of 40
 bytes and 108 of 44.
 

@@ -299,6 +299,22 @@ Fields beyond the ones above, read into the actor's details:
 The actor also reads the destruction, attack, and inventory groups; see
 [records](records.md).
 
+#### Tint swatches
+
+`TIAS` names a preset of the race. Before it is read it is -1. When the NPC is set up after load,
+the game takes each layer's `TINI`, finds the race tint mask with that index for the NPC's sex,
+and looks through that mask's presets in order for the first `TIRS` equal to `TIAS`.
+
+- A match replaces the layer's colour with the `CLFM` colour of that preset's `TINC`. `TINV` does
+  not change.
+- No match changes nothing: the layer keeps its own `TINC`.
+- A match whose preset has no `TINC` logs a warning, sets the layer's preset to -1, and keeps the
+  layer's colour.
+
+Example: `KhajiitMalePreset10` has a layer with `TINI` 1 and `TIAS` 46, so its colour comes from
+the Khajiit male mask 1 preset whose `TIRS` is 46. `Skyrim.esm` has 26,370 layers with `TIAS` 0
+or more and 6,680 with -1.
+
 An actor uses its `DEST` destruction data only when it has at least one `DSTD` stage. For an
 actor the stage percent is current Health over base Health, without modifiers, times 100;
 the `DEST` health is not used. A stage is reached when the percent is at or below the stage's

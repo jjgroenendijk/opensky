@@ -179,7 +179,7 @@ with them.
 | `XALP` | 2 bytes | Alpha cutoff, then a base byte the game never reads |
 | `XWCN`, `XWCS`, `XWCU` | as in `CELL` | Water current velocities |
 | `XCVL`, `XCVR` | 3 floats | Water current linear and rotational velocity |
-| `XCZR` or `XCZC`, `XCZA` | FormID, bytes | Water current reference or cell, then unknown data |
+| `XCZR` or `XCZC`, `XCZA` | FormID, bytes | Water current reference or cell, then unknown data. The game skips all three at load; `XCZA` is not an `XWCU` float |
 | `XAPD` | uint8 | Parent activate only |
 | `XAPR` | FormID, float | Activate parent and delay; repeated |
 | `XLCM` | int32 | Level modifier: 0 easy, 1 medium, 2 hard, 3 very hard |

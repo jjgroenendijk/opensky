@@ -41,6 +41,9 @@ Flags OpenSky uses: `0x1` master (on `TES4`), `0x20` deleted, `0x80` localized (
 `0x200` light (on `TES4`), `0x1000` ignored, `0x40000` data compressed. Many bits mean
 different things for different record types. See the UESP table.
 
+The file extension also sets `TES4` flags: an `.esm` file is a master, and an `.esl` file is
+a light master, whatever its header says. See [plugin header](formid.md#tes4-record).
+
 On `REFR` and `ACHR`, `0x40000000` is "No Respawn": a [cell reset](../engine/cell-reset.md)
 leaves the reference as it is. `Skyrim.esm` sets it on 1,798 `REFR` and 2 `ACHR` records.
 

@@ -33,7 +33,8 @@ new style starts as a copy of the game's default combat style, when one is set.
 | `CSFL` | Hover chance, dive bomb chance, ground attack chance, hover time, ground attack time, perch attack chance, perch attack time, flying attack chance |
 | `DATA` | uint32 flags: 0x01 dueling, 0x02 flanking, 0x04 allow dual wielding |
 
-Header flag 0x80000 is an older allow-dual-wielding switch.
+Header flag 0x80000 is an older allow-dual-wielding switch. The game neither reads it nor turns
+it into `DATA` 0x04, so it changes nothing.
 
 ## Defaults
 

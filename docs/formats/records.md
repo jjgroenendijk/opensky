@@ -149,6 +149,9 @@ Before form version 34, xEdit uses an older 8-byte `DATA`, and UESP reports two 
 records in the shipped files. So OpenSky reads each member only when the field is long
 enough for it. CELL and WRLD link to an encounter zone with `XEZN`.
 
+The game reads the flags byte at load, and its readers test only `0x01`. No reader of `0x04`
+is known. For example, `DrelasCottageZone` sets `0x04`.
+
 The active load order has 358 ECZN records, 356 unique. For example, `BleakFallsBarrowZone`
 is `Skyrim.esm:038AB1`.
 

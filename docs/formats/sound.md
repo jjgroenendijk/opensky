@@ -108,7 +108,9 @@ uses Effects.
 
 `_AudioCategoryMaster` is the root. OpenSky uses it as the master volume, not as a category.
 OpenSky reads `VNAM` and `UNAM` but does not use them. Its volume model and defaults are its
-own.
+own. The game gives each category `UNAM` / 65535 as its default value. Each category also gets
+two `SkyrimPrefs.ini` settings in `[AudioMenu]`, `uID<n>` and `fVal<n>` (`fVal` starts at 1.0),
+so the audio menu saves its sliders by category FormID.
 
 ## SOUN
 
