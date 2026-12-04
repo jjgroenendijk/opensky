@@ -57,6 +57,18 @@ struct MapMessageWorldTests {
         #expect(host.fakeWorldState.resetKindForCalls.map(\.key) == [.player])
     }
 
+    @Test func indoorsTheLocalMapTakesOnlyTheInteriorBounds() {
+        let map = MapWorldAdapter(game: host)
+        host.fakeStreamer.composition.composedBoundsResult = (
+            min: SIMD3(-8192, -8192, 0), max: SIMD3(8192, 8192, 9000)
+        )
+        #expect(map.localMapBounds?.max == SIMD3(8192, 8192, 9000))
+        let interior = FakeCellScenePort()
+        interior.bounds = (min: SIMD3(0, 0, 0), max: SIMD3(600, 400, 300))
+        host.fakeStreamer.interiorScene = interior
+        #expect(map.localMapBounds?.max == SIMD3(600, 400, 300))
+    }
+
     @Test func withoutASessionTravelIsRefused() {
         let map = MapWorldAdapter(game: host)
         host.fakeCombat.combatLoopSnapshotValue = .unavailable

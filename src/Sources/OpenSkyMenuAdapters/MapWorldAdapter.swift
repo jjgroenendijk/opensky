@@ -143,8 +143,12 @@ extension MapWorldAdapter: MapMenuWorld {
         game.gameSession?.setCinematicCamera(pose)
     }
 
+    /// Indoors the exterior grid can stay resident; only the interior's own box counts.
     public var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
-        game.streamer.composition.composedBounds()
+        guard let interior = game.streamer.interiorScene else {
+            return game.streamer.composition.composedBounds()
+        }
+        return interior.bounds
     }
 
     public func clearMapView() {

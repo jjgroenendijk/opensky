@@ -8,6 +8,8 @@ public import OpenSkyWorldState
 /// What the world adapters use of `CellScene`.
 public protocol CellScenePort {
     associatedtype CellLoadSummary: CellLoadSummaryPort
+    /// The box around the cell's drawn objects; nil when it drew nothing.
+    var bounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     var doors: [PlacedDoor] { get }
     var encounterZone: FormID? { get }
     var interactions: [FormID: PlacedInteraction] { get }

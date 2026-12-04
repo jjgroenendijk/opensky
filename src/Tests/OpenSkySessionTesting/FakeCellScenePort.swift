@@ -11,6 +11,7 @@ public import OpenSkyWorldState
 /// Stores each property and records each call to `CellScenePort`.
 nonisolated public final class FakeCellScenePort: CellScenePort {
     public typealias CellLoadSummary = FakeCellLoadSummaryPort
+    public var bounds: (min: SIMD3<Float>, max: SIMD3<Float>)?
     public var doors: [PlacedDoor] = []
     public var encounterZone: FormID?
     public var interactions: [FormID: PlacedInteraction] = [:]
