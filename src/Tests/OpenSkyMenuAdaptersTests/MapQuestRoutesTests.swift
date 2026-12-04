@@ -59,6 +59,12 @@ struct MapQuestRoutesTests {
     }
 
     @Test
+    func withoutAPlayerSpaceThereIsNoWayOut() {
+        let adapter = MapQuestsAdapter(game: host)
+        #expect(adapter.exitArrival(into: "Tamriel", from: .zero) == nil)
+    }
+
+    @Test
     func aTargetBehindADoorPointsAtTheDoor() throws {
         let adapter = MapQuestsAdapter(game: host)
         let routed = try #require(adapter.routed(target, from: .zero))

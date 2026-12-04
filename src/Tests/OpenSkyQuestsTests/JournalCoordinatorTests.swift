@@ -92,6 +92,17 @@ struct JournalCoordinatorTests {
         #expect(coordinator.lastOutcome?.hasPrefix("set stage 15 refused:") == true)
     }
 
+    @Test func theMiscRowShowsOrHidesEveryMiscQuest() throws {
+        let world = try FakeJournalWorld(runtime: Self.runtime())
+        let coordinator = coordinator(world)
+        coordinator.setShowsMiscObjectives(false)
+        #expect(coordinator.lastOutcome == "misc objectives: hidden")
+        #expect(world.questRuntime?.showsMiscObjectives == false)
+        let empty = self.coordinator(FakeJournalWorld(runtime: nil))
+        empty.setShowsMiscObjectives(true)
+        #expect(empty.lastOutcome == nil)
+    }
+
     @Test func anObjectiveIsShownOnTheSelectedQuest() throws {
         let world = try FakeJournalWorld(runtime: Self.runtime())
         let coordinator = coordinator(world)

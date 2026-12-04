@@ -100,6 +100,7 @@ struct CombatLoopWorldPartTests {
             targetVelocity: .zero, bow: weapon
         )) == false)
         #expect(world.carriedItems(of: Self.foe).isEmpty)
+        #expect(!coordinator.loopWorld.equipCombatWeapon(FormID(0x500), on: Self.foe))
         #expect(world.cellLocation(of: Self.foe) == nil)
     }
 
