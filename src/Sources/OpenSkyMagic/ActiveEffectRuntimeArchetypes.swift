@@ -243,6 +243,7 @@ extension ActiveEffectRuntime {
     /// first" (<https://en.uesp.net/wiki/Skyrim:Cloak>).
     mutating func clearRivals(of application: MagicEffectApplication, on target: ActorValueHolder) {
         dispelSharingKeywords(with: application, on: target)
+        dispelSingleInstances(for: application, on: target)
         guard application.rule == .world(.cloak) else { return }
         let rivals = active(on: target).filter { rule(of: $0) == .world(.cloak) }
         guard !rivals.isEmpty else { return }
@@ -267,6 +268,19 @@ extension ActiveEffectRuntime {
         }
         guard !doomed.isEmpty else { return }
         let sequences = Set(doomed.map(\.sequence))
+        dispel(on: target) { sequences.contains($0.sequence) }
+    }
+
+    /// `MGEF` flag bit 18: the new effect ends the target's running effects that set it too.
+    private mutating func dispelSingleInstances(
+        for application: MagicEffectApplication, on target: ActorValueHolder
+    ) {
+        func isSingle(_ key: ReferenceKey) -> Bool {
+            effects.effect(key: key)?.effect.data?.flags.contains(.singleInstance) == true
+        }
+        guard isSingle(application.effect) else { return }
+        let sequences = Set(active(on: target).filter { isSingle($0.effect) }.map(\.sequence))
+        guard !sequences.isEmpty else { return }
         dispel(on: target) { sequences.contains($0.sequence) }
     }
 

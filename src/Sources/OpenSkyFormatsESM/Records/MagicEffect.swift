@@ -25,6 +25,8 @@ nonisolated public struct MagicEffectFlags: OptionSet, Equatable, Sendable {
     public static let goryVisuals = Self(rawValue: 1 << 14)
     public static let hideInUI = Self(rawValue: 1 << 15)
     public static let noRecast = Self(rawValue: 1 << 17)
+    /// A target holds one such effect: a new one ends the others, as a second bound weapon does.
+    public static let singleInstance = Self(rawValue: 1 << 18)
     public static let powerAffectsMagnitude = Self(rawValue: 1 << 21)
     public static let powerAffectsDuration = Self(rawValue: 1 << 22)
     /// Left out of the spell's cost, its charge time, and the choice of its main effect.

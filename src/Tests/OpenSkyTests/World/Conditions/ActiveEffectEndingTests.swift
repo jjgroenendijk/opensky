@@ -20,6 +20,8 @@ struct ActiveEffectEndingTests {
     private static let shield: UInt32 = 0x30
     private static let ward: UInt32 = 0x31
     private static let lasting: UInt32 = 0x32
+    private static let boundSword: UInt32 = 0x33
+    private static let boundBow: UInt32 = 0x34
     private static let keyword: UInt32 = 0x950
 
     private static func keywords(_ ids: [UInt32]) -> Data {
@@ -55,7 +57,14 @@ struct ActiveEffectEndingTests {
                     flags: [.recover, .noDeathDispel], primaryValue: ActorValueIndex.resistFire
                 )
             )
-        ]
+        ] + [boundSword, boundBow].map { id in
+            ActiveEffectFixture.magicEffect(
+                formID: id, editorID: "Bound\(id)", name: "Bound",
+                data: ActiveEffectFixture.data(
+                    flags: [.recover, .singleInstance], primaryValue: ActorValueIndex.resistShock
+                )
+            )
+        }
         let store = WorldStateStore()
         let values = ActorValueRuntime(store: store, baselines: ActorValueBaselineFixture.flat())
         let file = try ActiveEffectFixture.plugin(records: records)
@@ -80,6 +89,14 @@ struct ActiveEffectEndingTests {
         var runtime = try Self.runtime()
         ActiveEffectFixture.apply(&runtime, [Self.entry(Self.shield), Self.entry(Self.lasting)])
         ActiveEffectFixture.apply(&runtime, [Self.entry(Self.ward)])
+        #expect(runtime.active(on: .player).count == 2)
+        #expect(runtime.tally.dispelled == 1)
+    }
+
+    @Test func aSingleInstanceEffectEndsTheOneBeforeIt() throws {
+        var runtime = try Self.runtime()
+        ActiveEffectFixture.apply(&runtime, [Self.entry(Self.boundSword), Self.entry(Self.lasting)])
+        ActiveEffectFixture.apply(&runtime, [Self.entry(Self.boundBow)])
         #expect(runtime.active(on: .player).count == 2)
         #expect(runtime.tally.dispelled == 1)
     }
