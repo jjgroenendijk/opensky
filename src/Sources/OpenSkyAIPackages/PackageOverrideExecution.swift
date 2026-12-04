@@ -76,7 +76,7 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
         return switch general.preferredSpeed {
         case .fastWalk: speeds.fastWalkBlend
         case .jog: speeds.jogBlend
-        case .walk, .run, .unknown: nil
+        case .walk, .run: nil
         }
     }
 
@@ -87,7 +87,7 @@ nonisolated public struct PackageOverrideExecution: Equatable, Sendable {
         guard !general.alwaysSneaks else { return .sneak }
         guard general.flags.contains(.usesPreferredSpeed) else { return nil }
         return switch general.preferredSpeed {
-        case .walk, .fastWalk, .unknown: .walk
+        case .walk, .fastWalk: .walk
         case .jog, .run: .run
         }
     }

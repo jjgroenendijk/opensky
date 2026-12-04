@@ -43,20 +43,19 @@ nonisolated public struct Package: Equatable, Sendable {
         }
     }
 
+    /// The game walks for every value it does not name (docs/formats/packages.md#preferred-speed).
     public enum PreferredSpeed: Equatable, Sendable {
         case walk
         case jog
         case run
         case fastWalk
-        case unknown(UInt8)
 
         init(rawValue: UInt8) {
             switch rawValue {
-            case 0: self = .walk
             case 1: self = .jog
             case 2: self = .run
             case 3: self = .fastWalk
-            default: self = .unknown(rawValue)
+            default: self = .walk
             }
         }
     }
@@ -198,6 +197,8 @@ nonisolated public struct Package: Equatable, Sendable {
         case location(Location)
         case target(Target)
         case topic(FormID)
+        /// `PDTO` type 1: a dialogue subtype code, such as `HELO`, in place of a `DIAL`.
+        case topicSubtype(String)
         case unknown(type: String, bytes: Int)
     }
 

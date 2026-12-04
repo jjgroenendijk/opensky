@@ -69,13 +69,25 @@ struct PackageRecordTests {
             + ESMFixture.field("XNAM", Data())
         let package = try PackageDecoder.decode(PackageFixture.record(fields: fields))
         #expect(package.general.kind == .unknown(250))
-        #expect(package.general.preferredSpeed == .unknown(249))
+        #expect(package.general.preferredSpeed == .walk)
         guard case let .location(location) = package.dataInputs[0].value else {
             Issue.record("unknown location did not survive as location data")
             return
         }
         #expect(location.kind == nil)
         #expect(location.rawKind == 99)
+    }
+
+    @Test func aTopicInputOfTypeOneHoldsADialogueSubtype() throws {
+        var pdto = Data()
+        pdto.appendUInt32(1)
+        pdto.append(Data("HELO".utf8))
+        let fields = PackageFixture.general() + PackageFixture.schedule()
+            + PackageFixture.counter()
+            + ESMFixture.field("ANAM", ESMFixture.zstring("Topic"))
+            + ESMFixture.field("PDTO", pdto)
+        let package = try PackageDecoder.decode(PackageFixture.record(fields: fields))
+        #expect(package.dataInputs.first?.value == .topicSubtype("HELO"))
     }
 
     @Test func rejectsWrongRecordAndMalformedFixedWidthFields() throws {

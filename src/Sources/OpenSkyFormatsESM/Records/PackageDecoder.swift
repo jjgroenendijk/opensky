@@ -241,7 +241,11 @@ nonisolated public enum PackageDecoder: Sendable {
             }
             let kind = try reader.readUInt32()
             let raw = try reader.readUInt32()
-            return kind == 0 ? .topic(FormID(raw)) : .unknown(type: type, bytes: 8)
+            switch kind {
+            case 0: return .topic(FormID(raw))
+            case 1: return .topicSubtype(FourCC(rawValue: raw).description)
+            default: return .unknown(type: type, bytes: 8)
+            }
         default:
             return .unknown(type: type, bytes: field.data.count)
         }

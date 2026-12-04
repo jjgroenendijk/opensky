@@ -159,6 +159,9 @@ struct PackageProcedureInputs {
     func topic(at position: Int?) -> FormID? {
         switch value(at: position) {
         case let .topic(topic)?: topic.nonNull
+        // Generic dialogue of the subtype. All vanilla ones are Hello, which a force greet
+        // with no topic opens with (docs/formats/packages.md#events).
+        case .topicSubtype?: nil
         default: nil
         }
     }

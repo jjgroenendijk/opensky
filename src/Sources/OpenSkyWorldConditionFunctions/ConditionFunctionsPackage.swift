@@ -34,6 +34,7 @@ nonisolated extension Package.DataValue {
         case let .location(location): location.value == 0 && location.kind != .nearSelf
             && location.kind != .nearPackageStart && location.kind != .nearEditorLocation
         case let .topic(topic): topic.rawValue == 0
+        case let .topicSubtype(code): code.isEmpty
         case .unknown: true
         default: false
         }
