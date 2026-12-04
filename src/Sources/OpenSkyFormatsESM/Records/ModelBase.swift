@@ -81,6 +81,11 @@ nonisolated public struct ModelBase: Sendable {
     public let voiceType: FormID?
     /// CONT DATA flags byte (docs/formats/item-records.md#cont-contents).
     public let containerFlags: UInt8?
+    /// CONT flag 0x01: open and close sounds play even when the model animates.
+    public var containerAllowsSoundsWithAnimation: Bool {
+        Container.Flags(rawValue: containerFlags ?? 0).contains(.allowSoundsWhenAnimation)
+    }
+
     public let details: ModelBaseDetails
     /// Fields this decoder does not read, and fields too short to read.
     public let skipped: FieldTally

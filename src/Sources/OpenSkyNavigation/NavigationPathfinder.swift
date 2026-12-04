@@ -364,9 +364,12 @@ nonisolated extension RuntimeNavigationGraph {
                 target = NavigationTriangleID(
                     navmesh: link.navmesh, triangle: Int(link.triangle)
                 )
-                // The search crosses a portal and a ledge down, and no other link type.
-                guard link.type == .portal || link.type == .ledgeDown else { continue }
-                isLedge = link.type == .ledgeDown
+                switch link.type {
+                case .portal: isLedge = false
+                case .ledgeDown: isLedge = true
+                // A ledge is stored twice; its up side is never climbed (navigation.md).
+                case .ledgeUp, .enableDisablePortal, nil: continue
+                }
             } else {
                 target = NavigationTriangleID(navmesh: node.navmesh, triangle: Int(neighbor))
             }

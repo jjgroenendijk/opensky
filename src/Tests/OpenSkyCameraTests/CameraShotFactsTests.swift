@@ -32,6 +32,11 @@ struct CameraShotFactsTests {
         #expect(facts.targetBase == FormID(0x1234))
     }
 
+    @Test func theProjectileTypeIsTheBitNumberOfThePROJType() {
+        let types = Projectile.Kind.allCases.map(CameraShotFacts.vatsProjectileType)
+        #expect(types == Projectile.Kind.allCases.map { UInt32($0.rawValue.trailingZeroBitCount) })
+    }
+
     @Test func aSpellShotIsAMagicActionWithItsProjectileType() {
         var facts = CameraShotFacts.resolution(weapon: nil, target: (nil, 130), yaw: 0) { _ in 0 }
         CameraShotFacts.noteSpell(

@@ -92,7 +92,7 @@ nonisolated extension CellSceneBuilder.CellSceneInteractions {
     nonisolated func playsOwnSounds(_ base: ModelBase) -> Bool {
         guard
             base.recordType == "CONT", base.sounds != nil,
-            (base.containerFlags ?? 0) & 0x01 == 0,
+            !base.containerAllowsSoundsWithAnimation,
             let path = base.modelPath
         else { return true }
         return owner.objectBuilder.animated.sequenceDoorRig(modelPath: path) == nil
