@@ -41,7 +41,7 @@ struct MeleeBlowLanding {
         applyEnchantment(hit)
         // After the damage, so an `OnHit` script sees the new health. `abHitBlocked`
         // comes from the damage formula's block term.
-        world.reportScriptHit(ScriptHitEvent(
+        var event = ScriptHitEvent(
             target: hit.target,
             aggressor: world.meleeAttacker.key,
             source: weapon.weapon,
@@ -50,7 +50,9 @@ struct MeleeBlowLanding {
             isBashAttack: kind.isBash,
             isBlocked: damage.wasBlocked,
             damage: landed ? damage.applied : 0
-        ))
+        )
+        event.isNonHostile = weapon.isNonHostile
+        world.reportScriptHit(event)
         let staggered = stagger(hit.target, damage: damage, random: &random)
         // A swing only strikes actors; the race's impact material picks the entry.
         let dataSet = MeleeImpactChoice.dataSet(

@@ -28,6 +28,9 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
     public let enchantment: ItemEnchantmentProfile?
     /// WEAP DATA carry weight, which sets a power attack's stamina cost.
     public let weight: Float
+    /// WEAP flags-2 `0x1000`: a struck actor does not react to the hit with hostility,
+    /// a crime, or a fight (docs/formats/item-records.md#weap).
+    public var isNonHostile = false
 
     public init(
         damage: Float,
@@ -67,7 +70,7 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
 
     /// This profile dealing `damage` instead of its own, for tempering and a bash.
     public func dealing(damage: Float) -> MeleeWeaponProfile {
-        MeleeWeaponProfile(
+        var profile = MeleeWeaponProfile(
             damage: damage,
             reach: reach,
             speed: speed,
@@ -78,6 +81,8 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
             enchantment: enchantment,
             weight: weight
         )
+        profile.isNonHostile = isNonHostile
+        return profile
     }
 
     /// One decoded WEAP as a swing profile.
@@ -93,5 +98,6 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
             enchantment: enchantment,
             weight: record.itemValue.weight.isFinite ? max(0, record.itemValue.weight) : 0
         )
+        isNonHostile = record.moreFlags.contains(.nonHostile)
     }
 }

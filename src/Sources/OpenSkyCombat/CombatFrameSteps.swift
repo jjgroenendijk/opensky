@@ -77,7 +77,7 @@ struct CombatFrameSteps {
         if let loop = shared.loop {
             let staggered = struck.compactMap { arrowStagger($0, bow: archery.bow, loop: loop) }
             let targets = struck.filter { $0.shooter ?? .player == .player }.compactMap(\.target)
-            if !targets.isEmpty {
+            if !targets.isEmpty, !archery.bow.isNonHostile {
                 loop.notePlayerHits(targets, staggered: Set(staggered))
             }
         }
@@ -135,8 +135,9 @@ struct CombatFrameSteps {
         shared.pendingCommands.append(.playerAttackedOutsideCombat(use))
     }
 
+    /// A weapon with flags-2 `0x1000` provokes no one it strikes.
     func noteHits(_ hits: [MeleeHitRecord]) {
-        guard !hits.isEmpty else { return }
+        guard !hits.isEmpty, shared.melee?.weapon.isNonHostile != true else { return }
         shared.loop?.notePlayerHits(
             hits.map(\.target), staggered: Set(hits.filter(\.staggered).map(\.target))
         )

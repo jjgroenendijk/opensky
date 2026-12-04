@@ -71,14 +71,16 @@ struct CombatNPCBlowLanding {
         }
         // The reverse of the player's own swing dispatch: the target's scripts get
         // `OnHit` with this actor as `akAggressor`.
-        world.reportScriptHit(ScriptHitEvent(
+        var event = ScriptHitEvent(
             target: target,
             aggressor: actor,
             source: weapon.weapon,
             isPowerAttack: attack?.isPowerAttack ?? false,
             isBlocked: damage.wasBlocked,
             damage: landed ? damage.applied : 0
-        ))
+        )
+        event.isNonHostile = weapon.isNonHostile
+        world.reportScriptHit(event)
         guard target == world.combatPlayer.key else { return nil }
         noteSkillUse(from: actor, weapon: weapon, result: (damage, landed))
         var hit = HitReactionHit()

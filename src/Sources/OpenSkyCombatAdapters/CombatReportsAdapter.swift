@@ -63,7 +63,11 @@ extension CombatReportsAdapter {
     @discardableResult
     public func reportScriptHit(_ hit: ScriptHitEvent) -> Int {
         let wasHostile = actorFacts.hostility(of: hit.target) == .hostile
-        game.crime.reportAssault(on: hit.target, wasHostile: wasHostile, aggressor: hit.aggressor)
+        if !hit.isNonHostile {
+            game.crime.reportAssault(
+                on: hit.target, wasHostile: wasHostile, aggressor: hit.aggressor
+            )
+        }
         if hit.aggressor == .player {
             game.perception.runtime?.noteAttack(by: .player)
         }

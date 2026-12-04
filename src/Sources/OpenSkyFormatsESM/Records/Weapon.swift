@@ -49,6 +49,8 @@ nonisolated public struct Weapon: Sendable {
         public static let playerOnly = MoreFlags(rawValue: 0x0001)
         /// An NPC picking a combat weapon gives it a score of 0.
         public static let notUsedInNormalCombat = MoreFlags(rawValue: 0x0040)
+        /// A hit with the weapon starts no hostility, crime, or fight.
+        public static let nonHostile = MoreFlags(rawValue: 0x1000)
         public static let boundWeapon = MoreFlags(rawValue: 0x2000)
     }
 
