@@ -124,7 +124,7 @@ struct ExplosionRuntimeTests {
             ("EDID", Fixture.zstring("TestBlast\(formID)")),
             ("MODL", Fixture.zstring("fx/blast.nif")),
             ("MNAM", Fixture.u32(0x950)),
-            ("DATA", links + Fixture.f32(400, 50, 200, 1000))
+            ("DATA", links + Fixture.f32(400, 50, 200, 1000, 0) + Fixture.u32(0x01))
         ])
     }
 
@@ -140,6 +140,9 @@ struct ExplosionRuntimeTests {
                     Fixture.u32(0, 0, 0, 0, 0, 0) + Fixture.f32(0, 0, 10, 5, 0)
                         + Fixture.u32(0)
                 )
+            ]),
+            Fixture.recordBytes("EXPL", formID: 0x930, fields: [
+                ("DATA", Fixture.u32(0, 0, 0, 0, 0, 0) + Fixture.f32(0, 0, 10, 5))
             ]),
             Fixture.recordBytes("HAZD", formID: 0x901, fields: [("EDID", Fixture.zstring("Fire"))]),
             Fixture.recordBytes("DEBR", formID: 0x911, fields: [
@@ -188,6 +191,13 @@ struct ExplosionRuntimeTests {
         #expect(report.hazardPlaced)
         #expect(!report.swapApplied)
         #expect(runtime.detonationTotal == 1)
+    }
+
+    @Test func aShortDataWithNoFlagsWordIsInFeet() throws {
+        let runtime = try Self.runtime(world: FakeExplosionWorld())
+        let spec = try #require(runtime.spec(for: Self.key(0x930)))
+        #expect(spec.radius == 220)
+        #expect(spec.imageSpaceRadius == 110)
     }
 
     @Test func aBlastInFeetCastsItsEnchantmentOnEveryActorItReaches() throws {
