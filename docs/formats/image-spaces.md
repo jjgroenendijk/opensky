@@ -73,13 +73,17 @@ Kit wiki names both boxes but not their bits ([ImageSpace](https://ck.uesp.net/w
 | 144 | 8 uint32 | Counts of the 4 cinematic channels, multiply then add |
 | 176 | uint32 | Tint count |
 | 180 | 5 uint32 | Counts: blur radius, double vision, radial blur strength, ramp up, start |
-| 200 | uint32 | Radial blur uses target |
+| 200 | uint32 | Radial blur uses target; only the first byte counts, see below |
 | 204 | 2 floats | Radial blur center |
 | 212 | 3 uint32 | Counts: DoF strength, distance, range |
-| 224 | uint8 | DoF uses target |
+| 224 | uint8 | DoF uses target, the same way for the focus distance |
 | 225 | uint8 | DoF flags: 0x01 front, 0x02 back, 0x04 no sky |
 | 226 | 2 bytes | Unused |
 | 228 | 4 uint32 | Counts: radial blur ramp down, down start, fade, motion blur |
+
+With radial blur uses target 0, the blur centre is the record's centre X and Y. With 1, it is the
+screen position of the modifier's target, the centre of its model bounds, and the middle of the
+screen (0.5, 0.5) when there is no target. 84 vanilla records have 1.
 
 ## IMAD channels
 

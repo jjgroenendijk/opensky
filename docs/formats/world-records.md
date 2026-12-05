@@ -36,7 +36,15 @@ Water fields are on [water](water.md) and lighting fields on
 | `XEZN` | FormID | default encounter zone (`ECZN`) |
 
 `DATA` flags: `0x01` small world, `0x02` no fast travel, `0x08` no LOD water, `0x10` no
-landscape, `0x20` no sky, `0x40` fixed dimensions, `0x80` no grass. The other fields,
+landscape, `0x20` no sky, `0x40` fixed dimensions, `0x80` no grass. Some of them in play:
+
+- `0x01`: while the player is outside in a small world, distant (LOD) water is off, as in an
+  interior.
+- `0x08`: without it, the game sets up distant water at the `NAM4` height.
+- `0x10`: the world has no ground. A land height lookup gives nothing (the default -2048),
+  every land quadrant counts as hidden, and actors are neither pushed up onto the land nor
+  snapped to it. Only `LabyrinthianMazeWorld` and `DLC2ApocryphaWorld` set it.
+ The other fields,
 such as `RNAM`, `MNAM`, `NAM0`/`NAM9`, and the LOD fields, are in
 [WRLD extras](#wrld-extras). A world children group with the exterior
 cells follows the record ([ESM](esm.md)).
@@ -96,8 +104,18 @@ lists more. UESP notes that some records store one byte only, and the game accep
 - `0x40` is cleared. The Creation Kit marks a hand-changed cell with it, so it changes nothing
   in play.
 
-With `0x100` (use sky lighting), the game ignores any change to the interior cell's own `XCLL`
-lighting values.
+`0x80` (show sky) and `0x100` (use sky lighting) set the sky of an interior cell:
+
+| Flags | Sky |
+| --- | --- |
+| neither, or `0x100` alone | No sky |
+| `0x80` | The sky dome is drawn, with the cell's interior lighting |
+| `0x80` and `0x100` | Exterior sky and exterior lighting |
+
+With `0x100`, the game also ignores any change to the interior cell's own `XCLL` lighting
+values. On the masters 271 interiors set `0x80`. No reader of `0x08` (no LOD water) is known;
+two interiors set it. Only `LabyrinthianMaze` sets `0x100`, with
+`0x80`.
 
 Record-header flags: `0x20000` Off Limits and `0x80000` Can't Wait. WRLD has the same Can't Wait
 bit. With it the player cannot wait or sleep there ([sleep and wait](../engine/sleep-wait.md)).
@@ -258,7 +276,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(CELL, ...)`.
 | `XLCN` | FormID | `LCTN` |
 | `NAM3`, `NAM4` | FormID, float | LOD water and its height |
 | `ICON` | zstring | Map image; skipped at load |
-| `MODL` | model group | Cloud model |
+| `MODL` | model group | World map cloud model; see below |
 | `MNAM` | 28 bytes | Map: usable size (2 int32), NW cell and SE cell (2 int16 each), camera min height, max height, initial pitch |
 | `ONAM` | 16 bytes | Map offset: scale, then X, Y, Z offset |
 | `NAMA` | float | Distant LOD multiplier on the block-level split distances |
@@ -335,6 +353,10 @@ that split the distant LOD levels.
 grid. A position is inside the world when it is within `uGridsToLoad / 2` cells of that
 centre. The map centre is then `WCTR * 4096 + 2048` on each axis.
 
+The world map draws the first cloud model of: the parent's `MODL`, when the world uses the
+parent's map data (`PNAM` `0x04`) and the parent has one; the world's own `MODL`;
+`Meshes\Sky\SkyrimWorldMapCloudBank.nif`. Only `DLC2SolstheimWorld` has one in vanilla.
+
 `CNAM` is the climate. `LTMP` makes exterior cells use interior-style image space. `RNAM`
 fills the large-reference table, which is updated as cells attach. `OFST` is kept per
 plugin.
@@ -358,7 +380,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(ACTI, ...)` and the reco
 | `FURN` | `FNPR` | 2 uint16 | Marker entry: type (0 none, 1 sit, 2 lay, 4 lean), entry point flags |
 | `FURN` | `XMRK` | zstring | Marker model. The game skips it at load |
 | `TREE` | `CNAM` | 12 floats | Trunk and branch flexibility, trunk, front, back, and side amplitude, front, back, and side frequency, leaf flexibility, amplitude, and frequency |
-| `MSTT` | `DATA` | uint8 | Flags: 0x01 on local map, 0x02 unknown, 0x04 static. The game keeps the byte; no reader is known |
+| `MSTT` | `DATA` | uint8 | Flags: 0x01 on local map, 0x02 unknown, 0x04 static. With 0x04 the movable static counts like a static for large-reference status: bound radius × scale above `fLargeRefMinSize` (512). Without it, it is never a large reference. No reader of 0x01 or 0x02 is known |
 | `MSTT` | `SNAM` | FormID | Looping sound |
 
 Entry point flags: 0x01 front, 0x02 behind, 0x04 right, 0x08 left, 0x10 up.

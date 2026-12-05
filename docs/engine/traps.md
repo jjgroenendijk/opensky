@@ -208,7 +208,13 @@ the cell is live and replaces them when the cell is rebuilt.
 | Flag 0x01 | Affects the player only |
 | Spell | Applied through the spell-hit path, sourced to the hazard |
 
-The interval-per-target and lifetime readings are OpenSky's: no open source states them. A hit
+In the game a placed hazard has no time limit and counts toward no limit, so the lifetime row
+matches. Its other rules differ from OpenSky's: every target interval, while the cell is
+attached, the game gives the spell to every actor in high process within the radius by 3D
+distance to its position, and skips one that already has the spell. A temporary caster casts it,
+not the hazard, and `HAZD` flag `0x10` drops the hazard to the ground when its model first loads
+([hazard records](../formats/hazards.md#phzd-and-pgre)). OpenSky tests the capsule, hits on
+entering and then once per interval, and sources the hit to the hazard. A hit
 goes through the same path as a landed spell, so resistances, death, and the actor's health
 work as for any spell. Hazards step on world time and stop while a menu pauses the world.
 

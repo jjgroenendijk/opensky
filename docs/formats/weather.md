@@ -173,7 +173,8 @@ its own". A wrong size or a null link is skipped, and an earlier value stays. Se
 
 `RDWT` or `RDSA` with a size that is not a multiple of 12, or outside its area type, is
 skipped. `RPLI` opens an area with its uint32 edge falloff, and each `RPLD` after it adds
-float32 X, Y points to that area. `RDMP` is the map name (lstring). `RDOT` object data is a list
+float32 X, Y points to that area. `RDMP` is the map name (lstring); see below.
+`RDOT` object data is a list
 of 52-byte entries. When the size is not a whole multiple of 52, the game ignores the whole field.
 The int16 at offset 4 of an entry is a parent index: when it is 0 or more, the entry goes under
 the earlier entry with that index, and otherwise under the region's object area. An entry that
@@ -183,6 +184,20 @@ places no grass from it, because the Creation Kit wiki says the region Grass tab
 ([Region](https://ck.uesp.net/wiki/Region)). Skyrim places grass from the landscape texture
 instead. A list whose size is not a multiple of 8 is left unread. `RDMD` comes from Oblivion
 and Skyrim SE does not use it.
+
+`RDMP` names a place in an exterior world. The game takes the first of these that gives a name:
+
+1. When a cell is loaded at the point: the map name of that cell's regions, merged by priority,
+   else the cell's name.
+2. When no cell is loaded there: the map name of the highest-priority region whose area holds the
+   point. A region with the override flag beats one without.
+3. The world's name.
+4. The built-in text "Wilderness".
+
+This name is the location the load menu shows for a save, the name of a map entry with no name
+of its own, and the name a general location lookup gives for a reference. Seven vanilla regions
+have an `RDMP`: Markarth, Riften, Solitude, Whiterun, Windhelm, and "Skyrim" twice. `ICON` is kept
+in the region's land data and never read; three regions have `Trees\CanopyShadow.dds`.
 
 ## Vanilla Skyrim.esm
 

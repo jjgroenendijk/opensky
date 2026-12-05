@@ -33,8 +33,20 @@ install with a field census.
 | `CNAM` | FormID | `CLFM` color |
 | `RNAM` | FormID | `FLST` of races that may use the part |
 
-An unknown `PNAM` value keeps its number. A `NAM0` outside 0 to 2 is tallied, and its
-`NAM1` is dropped. Extra parts can link back to each other, so a walk over `HNAM` must stop
+An unknown `PNAM` value keeps its number. The game stores each `NAM1` in one of three slots,
+picked by the `NAM0` before it, and does not check the number: a value above 2 writes past the
+slots. OpenSky tallies a `NAM0` outside 0 to 2 and drops its `NAM1`. On the masters 161 parts
+have a race morph, 657 an expression morph, and 412 a chargen morph. The race-morph files are
+shared "Races" files, such as `MaleHeadBrowsRaces.tri` on brows, eyes, hair, and heads.
+
+The morphs are used only when the head is built at run time: for the player, or an NPC whose
+pre-built face file is not used. With an INI switch for race morphs on, a part with a race-morph
+file is morphed first, before anything else. It takes the target named after the actor's race
+editor ID, or after the race's morph race when it names one, at weight 1.0; with no such target
+the plain mesh stays. The chargen morph is a later step under a second INI switch, after the parts
+are built, with the NPC's own face values. The expression file goes with the mesh when the part
+loads.
+Extra parts can link back to each other, so a walk over `HNAM` must stop
 at a part it has already seen.
 
 How the game reads `DATA` and `FULL`:
@@ -73,9 +85,18 @@ How the game reads `DATA` and `FULL`:
 | --- | --- | --- |
 | `FULL` | lstring | Name |
 | `CNAM` | 4 bytes | RGBA color |
-| `FNAM` | uint32 | Nonzero: playable |
+| `FNAM` | uint32 | Nonzero: playable (xEdit). The game keeps it and never reads it |
 
-Header flag 0x04 marks a non-playable color.
+Header flag 0x04 marks a non-playable color; no vanilla record sets it. 174 vanilla records have
+`FNAM` 1, and these five have 0:
+
+| Plugin | Editor ID | Colour (RGB) |
+| --- | --- | --- |
+| `Skyrim.esm` | `WoodElfSkinFemale01` | 9A 9B 97 |
+| `Skyrim.esm` | `HumanFemaleSkinWhite08` | 82 6A 62 |
+| `Skyrim.esm` | `SkinVampireArgonian01` | FF D5 D5 |
+| `Skyrim.esm` | `LowerSocketRed01` | 7B F4 FB |
+| `Dawnguard.esm` | `HairColor16AlbinoWhite` | 82 82 82 |
 
 ## EYES
 

@@ -164,9 +164,9 @@ Sources: UESP `/COLL` and xEdit `wbRecord(COLL, ...)`, lines 7614-7637.
 | `EDID` | zstring | editor ID; optional |
 | `DESC` | lstring | description for the editor |
 | `BNAM` | uint32 | collision layer index |
-| `FNAM` | RGBA bytes | debug color for the editor |
-| `GNAM` | uint32 | flags: `0x01` trigger volume, `0x02` sensor, `0x04` navmesh obstacle |
-| `MNAM` | zstring | layer name |
+| `FNAM` | RGBA bytes | debug color for the editor; kept, never read |
+| `GNAM` | uint32 | flags: `0x01` trigger volume, `0x02` sensor, `0x04` navmesh obstacle; see below |
+| `MNAM` | zstring | layer name; the game never looks a layer up by name |
 | `INTV` | uint32 | number of interactable layers |
 | `CNAM` | FormID array | the COLL layers this one collides with |
 
@@ -174,6 +174,25 @@ A `CNAM` whose size is not a multiple of 4 is malformed. The active load order h
 layers. All have 4-byte `DESC`, `BNAM`, `FNAM`, `GNAM`, and `INTV`. All but one have `CNAM`,
 with 1 to 41 links. PROJ `DATA` offset 0x58 can link to a COLL
 ([projectiles](projectiles.md)).
+
+The game finds a layer only by its `BNAM` number, never by `MNAM`. Of the `GNAM` flags it reads
+only `0x04`:
+
+- When an object's model is set up, the game walks its whole node tree. For each collision
+  body it takes the layer number, the low 7 bits of the body's collision filter, and looks up the
+  `COLL` with that `BNAM`.
+- When that layer has `0x04`, the body's shape becomes a moving navmesh obstacle. It cuts the
+  navmesh, so actors path round it.
+- Only the body's own layer counts. A body on a layer without `0x04` adds nothing.
+- The layers with `0x04` are 2 `L_ANIMSTATIC`, 4 `L_CLUTTER`, 10 `L_PROPS`, 20
+  `L_DEBRIS_LARGE`, 28 `L_TRANSPARENT_SMALL_ANIM`, and 49 `L_NAVCUT`.
+
+No rule reads `0x01` or `0x02`, so which layers act as triggers or sensors does not come from
+these bits. `0x03` is on `L_TRIGGER`, `L_ACTORZONE`, `L_PROJECTILEZONE`, `L_GASTRAP`,
+`L_DEADACTORZONE`, `L_TRIGGER_FALLINGTRAP`, and `L_TRAP_TRIGGER`; `0x02` alone on
+`L_CLOUDTRAP`, `L_SPELLEXPLOSION`, and `L_CRITTER`; `0x01` alone on `L_SPELLTRIGGER` and
+`L_LIVING_AND_DEAD_ACTORS`. A layer reached through a link, such as `CNAM` or the `PROJ`
+link, was not checked for these bits.
 
 ## MOVT
 

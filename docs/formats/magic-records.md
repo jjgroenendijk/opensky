@@ -139,7 +139,7 @@ What the game does with some of them:
 | 26 | Painless | The target makes no pain reaction: no Hit combat line, and on the player no hit effect or rumble |
 | 27 | No hit effect | The hit shader and hit-effect art do not start on the target |
 | 28 | No death dispel | Each frame, an effect on a dying or dead actor ends unless this bit is set. This holds for every archetype, abilities too. Reanimate is the one exception: it stays while it holds the body |
-| 30 | (unnamed) | Read only by a ward (accumulating magnitude) effect, where it turns off one value check that gates some hit and visual handling. The vanilla wards, such as `WardConcSelf0`, and `ShieldConcSelf` set it. Its full effect is not known |
+| 30 | (unnamed) | Read only by an Accumulate Magnitude effect: the value builds up each frame instead of being applied at once, even with Recover set ([magic archetypes](../engine/magic-archetypes.md#actor-values)). It turns off "apply all at once" and turns on "apply over time". The second answer also feeds two checks: a Health-lowering effect applied over time counts as damage over time, and skill experience compares the change made with magnitude × frame seconds instead of the whole magnitude. Hit, ward break, and sound handling do not read it. Six vanilla effects set it; it matters only for `WardConcSelf0`, `WardConcSelf25`, and `WardConcSelf50`. `ShieldConcSelf` (Peak Value Modifier), `DA13SpellbreakerwardEffect` (Value Modifier), and `DLC1dunHarkonInvulnerabilityEffect` (Script) set it with no effect |
 
 A target reacts with pain when an effect starts on it, if the effect is hostile (the detrimental
 flag is not checked), is not painless, and is not from an ability (spell type 4). The target must

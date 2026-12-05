@@ -153,8 +153,9 @@ type, then 1 unused byte). The marker type names follow xEdit's `wbMapMarkerEnum
 
 ## PHZD and PGRE
 
-Placed hazards and projectiles share the reference layout above. See
-[hazards](hazards.md).
+Placed hazards and projectiles share the reference layout above. A `PGRE` is a live projectile
+that gets no launch speed and never expires, and a `PHZD` has no time limit. See
+[hazards](hazards.md#phzd-and-pgre).
 
 ## Other REFR and ACHR fields
 

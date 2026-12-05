@@ -26,7 +26,7 @@ what the settings do.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `EDID` | zstring | Editor ID |
-| `CNAM` | uint32 | Descriptor type |
+| `CNAM` | uint32 | Descriptor type, below |
 | `GNAM` | FormID | Sound category (`SNCT`) |
 | `SNAM` | uint32 | Kept as a raw number; nothing reads it while the game runs |
 | `ANAM` | zstring | One sound file path. Repeats, in order |
@@ -34,6 +34,10 @@ what the settings do.
 | `FNAM` | uint32 | Older flags, below |
 | `LNAM` | 4 bytes | Looping in byte 1, rumble send in byte 3 |
 | `BNAM` | 6 bytes | Below |
+
+`CNAM` picks the kind of descriptor the game builds, from a table of known kinds. The game knows
+only one, the standard descriptor, `0x1EEF540A`. All 3,150 vanilla `SNDR` records use it. Any
+other value builds no descriptor, and the record fails to load.
 
 When a descriptor with several `ANAM` files plays, the game picks one at random. If the pick is the
 file this descriptor played last, it takes the next one in the list instead, wrapping round to the
@@ -105,6 +109,12 @@ uses Effects.
 | `AudioCategoryVOCGeneral` | Voice | `voice` |
 | `AudioCategoryMUS` | Music | `music` |
 | `AudioCategoryFST` | Footsteps | `footsteps` |
+
+The label is the category's `FULL`. On the five menu categories, master included, it is an
+interface token: `$Master`, `$Effects`, `$Footsteps`, `$Voice`, and `$Music`. The interface
+translation file turns each token into the label on screen, and no interface movie holds these
+tokens itself. The other 13 categories have plain names, such as "Magic" and "NPC Footsteps",
+that are never shown.
 
 `_AudioCategoryMaster` is the root. OpenSky uses it as the master volume, not as a category.
 OpenSky reads `VNAM` and `UNAM` but does not use them. Its volume model and defaults are its

@@ -131,4 +131,8 @@ The decoder also reads `HNAM` (Havok friction and restitution, one byte each), `
 Paths are relative to `Data/`, for example `textures\...`, and go through the
 [VFS](vfs.md). Terrain needs only diffuse and normal maps. The decoder also reads
 `TX02` to `TX07` (environment mask, glow, height, environment, multilayer, and specular
-maps), `DODT` (36-byte decal data, shared with `IPCT`), and `DNAM` (uint16 flags).
+maps), `DODT` (36-byte decal data, shared with `IPCT`), and `DNAM` (uint16 flags). Of the
+flags, the game reads `0x1` on decals: a decal whose texture set has it never turns on specular.
+Without it, a decal turns on specular when its decal-data shininess is above 1.0, at that value. No
+reader of `0x2` or `0x4` is known. On the masters 34 sets have `0x1`, 57 `0x2`, 4 `0x4`, one
+`0x5`, and 193 `0x6`, which are the race head and skin sets with model-space normals.

@@ -67,13 +67,25 @@ An effect that acts on no actor value still stores one value at index -1 (none) 
   and art stay for `fMagicAbsorbVisualTimer` seconds (2.5 in `Skyrim.esm`), not the shader's own
   settle time ([visual effects](../rendering/visual-effects.md)).
 - Accumulate Magnitude: "Grants up to `<MAG>` of a chosen actor value, but starts at 0 and
-  increases over time." UESP's Ward page says a ward charges up over "a period of time of
-  about one second". OpenSky grows the value in a straight line over one second. The shape and
-  the exact time are estimates.
-- Ward power is capped. `fMagicWardPowerMaxBase` (1.3) and `fMagicWardPowerMaxMult` (0) name a
-  maximum with a base and a multiplier. OpenSky reads them as
-  `cap = strongest ward magnitude * (base + mult * Restoration)`, so two stacked wards hold at most
-  1.3 times the stronger one. No source gives the form; it is OpenSky's reading of the names.
+  increases over time." With `MGEF` flag bit 30 set, as on every vanilla ward, the value builds
+  up on each update and is never applied all at once, even though wards also set Recover:
+  - Each update adds rate × frame time, after a start delay of 0. The running total is the
+    accumulated value, and it stops at a cap.
+  - For Ward Power the rate is (ward multiplier × the caster's skill + ward base) × magnitude.
+    `Skyrim.esm` sets the multiplier to 0 and the base to 1.3 (`fMagicWardPowerMaxMult`,
+    `fMagicWardPowerMaxBase`), so a magnitude 40 ward gains 52 per second and is full after
+    about 0.77 s. For any other actor value the rate is a flat 1.0 per second.
+  - The cap is the magnitude. For Ward Power, the actor's ward cap wins when it is above 0.
+    When a ward starts, the ward cap becomes the largest magnitude among the actor's active
+    wards. When the last ward ends, the cap goes back to none, and any damage left on Ward Power
+    is cleared.
+  - When the effect ends, only the accumulated total is taken away.
+  - Without bit 30, the effect is applied in one step at the start at the rate figure (1.3 ×
+    magnitude for a ward, with no cap). Nothing accumulates, so the end takes away 0 and the
+    bonus stays.
+  - Blocking a spell, breaking the ward, and the ward sounds and hit art all work from the
+    actor's current Ward Power. Early in the cast the ward is weaker because it is still
+    building up.
 - Invisibility holds the `Invisibility` actor value at 1, which detection reads. "This effect
   is automatically dispelled when the invisibility is broken". Casting a spell breaks it.
   Attacking and activating do not break it yet.

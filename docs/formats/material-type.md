@@ -41,7 +41,7 @@ After this step, the engine uses only the `MATT` FormID. See
 | `EDID` | zstring | Editor ID |
 | `PNAM` | FormID | Parent `MATT` |
 | `MNAM` | zstring | Creation Kit material name |
-| `CNAM` | 3 x float32 | Havok display color |
+| `CNAM` | 3 x float32 | Havok display color; the game never reads it |
 | `BNAM` | float32 | Buoyancy |
 | `FNAM` | uint32 | Flags: stair material, arrows stick |
 | `HNAM` | FormID | Default impact data set (`IPDS`) |

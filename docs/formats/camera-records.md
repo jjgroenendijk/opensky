@@ -34,10 +34,25 @@ install with a field census.
 | 16 | 3 floats | Time multipliers: player, target, global |
 | 28 | float | Max time |
 | 32 | float | Min time |
-| 36 | float | Target percent between actors |
-| 40 | float | Near target distance (44 bytes only) |
+| 36 | float | Target percent between actors; see below |
+| 40 | float | Near target distance (44 bytes only); see below |
 
 After load, the game sets a global time multiplier below 0.0001 to 0.1.
+
+Target percent between actors moves the point the camera aims at:
+
+- Above 0, the aim point is attacker point + (target point - attacker point) × percent × 0.01.
+  Each actor's point is its position raised by half its height. So 50 aims at the midpoint.
+- At 0 or less, the camera aims at the shot's target (offset 8).
+- The same point ends the shot early when the camera comes within 25 units of it.
+- On the masters, 181 records have 0. The others have 1, 2, 10, 40, or 50.
+
+Near target distance ends a shot early. While the kill camera runs, from the second frame of flight,
+each frame tests the arrow or missile spell the camera follows: once its 3D distance to the
+target's aim point is below the value, the projectile is marked for good. The aim point is the
+chosen body part of the target, else its model root, else its position. On the next camera
+update, a shot with a value above 0 and a marked projectile ends. A shot still ends when its time
+runs out. On the masters, 90 of the 108 44-byte records have 0, and the rest have 100 to 1200.
 
 xEdit marks the members from offset 8 on as optional. The install has 86 records of 40
 bytes and 108 of 44.
@@ -48,7 +63,7 @@ bytes and 108 of 44.
 | --- | --- | --- |
 | `CTDA` | conditions | When the path may run |
 | `ANAM` | 2 FormIDs | Parent path and previous sibling |
-| `DATA` | uint8 | Zoom: 0 default, 1 disable, 2 shot list; 0x80 set means shots are optional (xEdit names; see below) |
+| `DATA` | uint8 | How the camera moves between shots, and whether shots are optional; see [the zoom byte](#the-zoom-byte) |
 | `SNAM` | FormID | `CAMS`, repeated |
 
 Like the idle tree, the parent links can form a cycle in modded data.
@@ -73,18 +88,20 @@ parent resolves, no chain is split, and every `SNAM` shot resolves to one of the
 
 ## Shot selection
 
-No open source describes how the game walks the tree, so the walk is OpenSky's reading of the
-data. For one attacker and one target:
+For one attacker and one target:
 
-1. The roots are tried in sibling order. The first root that yields shots wins.
-2. A path's conditions run on the attacker, with the target as the Target run-on. A failed
-   path rejects everything below it.
-3. A passing path hands over to its first child that yields shots. It offers its own shots
-   only when no child does. A passing path with no shots anywhere below it yields nothing,
-   and the walk goes on to its next sibling.
-4. The chosen path's shots are grouped by `CAMS` action: shoot, then fly, then hit, then
+1. A path's conditions run on the attacker, with the target as the Target run-on. A path that
+   is deleted or whose conditions fail is skipped with everything below it.
+2. Children are tried before their parent. A path is a candidate when it has shots or has
+   `DATA` bit `0x80`. The first candidate found wins.
+3. A chosen path with bit `0x80` and shots is rejected, and no camera plays. A chosen path with
+   bit `0x80` and no shots is selected with nothing to play, so the kill camera ends.
+4. A chosen path with any shot whose max time and min time are both 0 is rejected.
+5. The chosen path's shots are grouped by `CAMS` action: shoot, then fly, then hit, then
    zoom. One shot is picked at random from each group, and the picks play in that order. A
    shot without `DATA` plays in the first group.
+6. The camera runs for the sum of the shots' max times. When that sum is about 0, it runs for
+   20 s.
 
 The tree shows why the groups are stages. A bow path such as
 `PlayerActionShot01RBasic02COPY0000` holds a shoot shot and a fly shot side by side, plus
@@ -93,10 +110,21 @@ from the flat list would fly before the arrow left the bow.
 
 ### The zoom byte
 
-xEdit names `DATA` value 1 "disable". OpenSky does not skip such a path. On the masters the
-two big roots, `PlayerDeath` and `DoVatsAtAll`, both have zoom 1, and every kill-move path sits
-under one of them. Reading 1 as "disable" would turn off every kill cam. The meaning of the
-byte is not known; OpenSky reads it and ignores it.
+Only the chosen path's own `DATA` counts; a child does not inherit its parent's byte. The low two
+bits pick how the camera moves from one shot to the next:
+
+| Value | Shot change |
+| --- | --- |
+| 0 | Glide: when the new camera position is more than 256 units from the old one, the camera moves there over 1.0 s. A shoot shot does not glide |
+| bit `0x01` | Hard cut at every shot change |
+| bit `0x02`, without `0x01` | A zoom shot glides over its own min time, or 1.0 s when that is 0 or less. Any other shot keeps the previous glide state |
+| bit `0x80` | The path may be chosen with no shots ([shot selection](#shot-selection)) |
+
+xEdit names value 1 "disable", but the path still runs; only the glide is off. On the masters
+129 paths have 0 and 64 have 1. The value-1 paths are the roots `PlayerDeath`, `DoVatsAtAll`,
+`MeleeCams`, and `ShowAttacker`, and the player action bow and melee branches, such as
+`PlayerActionShot01RBasic02` and `BasicCams`. So those cut between shots, while the bullet-time
+and over-the-shoulder paths glide. No path has 2 or `0x80`.
 
 ### Condition functions
 
