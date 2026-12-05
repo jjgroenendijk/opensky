@@ -42,7 +42,10 @@ nonisolated public struct ActorEquipmentFacts: Equatable, Sendable {
     public var rightHandType: Int32
     public var rightWeapon: EquippedWeaponFacts?
     public var leftWeapon: EquippedWeaponFacts?
+    /// Any `ARMO` in the left hand, not only one on the shield slot.
     public var hasShield: Bool
+    /// A carried `LIGH` in the left hand.
+    public var hasTorch: Bool
     public var items: [EquippedItemFacts]
 
     public init(
@@ -51,6 +54,7 @@ nonisolated public struct ActorEquipmentFacts: Equatable, Sendable {
         rightWeapon: EquippedWeaponFacts? = nil,
         leftWeapon: EquippedWeaponFacts? = nil,
         hasShield: Bool = false,
+        hasTorch: Bool = false,
         items: [EquippedItemFacts] = []
     ) {
         self.leftHandType = leftHandType
@@ -58,6 +62,7 @@ nonisolated public struct ActorEquipmentFacts: Equatable, Sendable {
         self.rightWeapon = rightWeapon
         self.leftWeapon = leftWeapon
         self.hasShield = hasShield
+        self.hasTorch = hasTorch
         self.items = items
     }
 

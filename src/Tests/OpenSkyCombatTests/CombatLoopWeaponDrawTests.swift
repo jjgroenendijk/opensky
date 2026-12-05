@@ -91,6 +91,15 @@ struct CombatLoopWeaponDrawTests {
         #expect(hands?[CombatGraphNames.leftHandType] == .int(7))
     }
 
+    @Test func aTorchInTheLeftHandReadsEleven() {
+        let (runtime, world) = Fixture.session()
+        world.shieldless = [Fixture.opponent]
+        world.torchBearers = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 0.2)
+        let hands = world.actorVariables[Fixture.opponent]
+        #expect(hands?[CombatGraphNames.leftHandType] == CombatHandType.torch.graphValue)
+    }
+
     @Test func anActorWithoutAGraphGetsNoHandTypes() {
         let (runtime, world) = Fixture.session()
         world.graphless = [Fixture.opponent]

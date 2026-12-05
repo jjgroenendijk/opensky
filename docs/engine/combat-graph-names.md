@@ -121,7 +121,9 @@ The left hand comes from the equipped set:
   hand for 7, and `MT_LeftHandOverride` picks the bow or two-handed stance from the left value.
 - A second equipped `WEAP` is the off-hand weapon.
 - In the game any `ARMO` in the hand reads 10, any `LIGH` reads 11, and a spell or other magic
-  item reads 9. OpenSky takes a shield to be any equipped `ARMO` on biped slot 39.
+  item reads 9. OpenSky reads 10 for any equipped `ARMO` that takes the left hand or sits on
+  biped slot 39, and 11 for a carried `LIGH` in the left hand. A weapon in the hand wins over
+  both.
 
 A torch is a `LIGH`, which the equipment catalog does not index, so in OpenSky a lit hand still
 reports empty, where the game reports 11.

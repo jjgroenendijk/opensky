@@ -62,9 +62,7 @@ extension RuntimeStateInventoryFactsAdapter {
             }
             let spells = magic.state(of: actor)?.handSpells ?? [:]
             facts.rightHandType = Self.handType(facts.rightWeapon, spell: spells[.right] != nil)
-            facts.leftHandType = facts.hasShield && facts.leftWeapon == nil
-                ? CombatHandType.shield.rawValue
-                : Self.handType(facts.leftWeapon, spell: spells[.left] != nil)
+            facts.leftHandType = Self.leftHandType(facts, spell: spells[.left] != nil)
             return facts
         }
     }
@@ -102,7 +100,20 @@ extension RuntimeStateInventoryFactsAdapter {
         )
     }
 
-    private static func handType(_ weapon: EquippedWeaponFacts?, spell: Bool) -> Int32 {
+    /// A weapon wins, then a shield or other armour, then a torch, then a spell.
+    nonisolated static func leftHandType(_ facts: ActorEquipmentFacts, spell: Bool) -> Int32 {
+        if facts.leftWeapon == nil {
+            if facts.hasShield {
+                return CombatHandType.shield.rawValue
+            }
+            if facts.hasTorch {
+                return CombatHandType.torch.rawValue
+            }
+        }
+        return handType(facts.leftWeapon, spell: spell)
+    }
+
+    nonisolated private static func handType(_ weapon: EquippedWeaponFacts?, spell: Bool) -> Int32 {
         if let weapon {
             return CombatHandType(weapon: weapon.animationType).rawValue
         }
