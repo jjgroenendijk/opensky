@@ -1,5 +1,6 @@
 // The casting half of `CombatLoopWorld` for a world with no caster runtime.
 
+public import OpenSkyActorsInterface
 public import OpenSkyBehavior
 @testable public import OpenSkyCombat
 public import OpenSkyCombatInterface
@@ -92,6 +93,10 @@ extension NoCasterCombatWorld {
     }
 
     public func combatActorVariable(named _: String, on _: ReferenceKey) -> BehaviorVariableValue? {
+        nil
+    }
+
+    public func combatLeftHandItem(of _: ReferenceKey) -> CombatHandType? {
         nil
     }
 

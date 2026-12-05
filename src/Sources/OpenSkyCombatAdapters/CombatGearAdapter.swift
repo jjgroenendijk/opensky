@@ -119,6 +119,16 @@ extension CombatGearAdapter {
     }
 
     @discardableResult
+    public func removeOne(_ item: FormID, from key: ReferenceKey) -> Bool {
+        guard
+            let runtime = game.inventory.runtime,
+            let holder = key == .player ? runtime.player : game.streamer.residents
+                .inventoryHolder(of: key)
+        else { return false }
+        return attempt { try runtime.inventory.remove(item, count: 1, from: holder) } != nil
+    }
+
+    @discardableResult
     public func removeOneFromPlayer(_ item: FormID) -> Bool {
         guard let runtime = game.inventory.runtime else { return false }
         return attempt { try runtime.inventory.remove(item, count: 1, from: runtime.player) } != nil

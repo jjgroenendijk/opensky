@@ -108,6 +108,10 @@ extension CombatLoopWorldPart {
                     resolve: items.archeryAmmunition
                 )
             else { return false }
+            // One arrow leaves the quiver with the shot; an empty one fires nothing.
+            guard
+                arrow.profile.isFlyable,
+                gear.removeOne(arrow.item, from: key) else { return false }
             let origin = launchOrigin(of: shot.shooter)
             let atFeet = archery.settings.aimsAtFeet(
                 explosionRadius: owner.shared.explosions.spec(itemLink: arrow.profile.explosion)?

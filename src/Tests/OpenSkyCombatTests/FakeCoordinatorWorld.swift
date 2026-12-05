@@ -201,6 +201,16 @@ final class FakeCoordinatorWorld: CombatWorld, CombatReporting, CombatPerkReads,
         false
     }
 
+    private(set) var spentAmmunition: [(item: FormID, key: ReferenceKey)] = []
+    /// Ammunition an actor has none of.
+    var emptyQuivers: Set<ReferenceKey> = []
+
+    func removeOne(_ item: FormID, from key: ReferenceKey) -> Bool {
+        guard !emptyQuivers.contains(key) else { return false }
+        spentAmmunition.append((item, key))
+        return true
+    }
+
     func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
         castingQueries.append(key)
         return casting[key]

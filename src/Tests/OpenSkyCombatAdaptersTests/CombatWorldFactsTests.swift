@@ -132,6 +132,7 @@ struct CombatWorldFactsTests {
         #expect(!adapter.gearReads.addItem(FormID(0x500), count: 1, to: Self.foe))
         #expect(!adapter.gearReads.equipWeapon(FormID(0x500), on: Self.foe))
         #expect(!adapter.gearReads.removeOneFromPlayer(FormID(0x500)))
+        #expect(!adapter.gearReads.removeOne(FormID(0x500), from: Self.foe))
     }
 
     @Test func spellCastsNeedACasterRuntime() {
