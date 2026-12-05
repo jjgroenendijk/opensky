@@ -268,8 +268,8 @@ An NPC with a bow equipped stands off and shoots instead of closing to melee rea
 combat loop's attack timing ([combat behaviour](combat-behavior.md)), and its graph plays the shot
 as below: the attack sends the draw event, the release waits for `bowDrawn`, and the arrow leaves
 on `arrowRelease`. An archer without a running graph looses at the contact step.
-The arrow is the first `AMMO` it has equipped or carries. A shot needs one. In the game each shot
-removes one; an OpenSky NPC does not use it up.
+The arrow is the first `AMMO` it has equipped or carries. A shot needs one, and each shot
+removes one from its inventory, as in the game. The arrow it fired sticks where it lands.
 
 ### How the game plays one shot
 

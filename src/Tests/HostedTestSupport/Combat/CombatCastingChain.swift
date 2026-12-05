@@ -201,6 +201,10 @@ extension CombatCastingChain: CombatLoopWorld {
         false
     }
 
+    public func combatLeftHandItem(of _: ReferenceKey) -> CombatHandType? {
+        nil
+    }
+
     public func combatActorVariable(named _: String, on _: ReferenceKey) -> BehaviorVariableValue? {
         nil
     }

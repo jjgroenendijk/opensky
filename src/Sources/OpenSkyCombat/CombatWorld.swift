@@ -75,6 +75,9 @@ public protocol CombatGearReads {
     func carriedItems(of key: ReferenceKey) -> [FormID]
     @discardableResult
     func removeOneFromPlayer(_ item: FormID) -> Bool
+    /// Takes one `item` out of `key`'s inventory. False when it holds none.
+    @discardableResult
+    func removeOne(_ item: FormID, from key: ReferenceKey) -> Bool
     /// What `key`'s running magic effects force on it, such as Calm or Etherealize.
     func magicInfluence(of key: ReferenceKey) -> ActorMagicInfluence
     /// Adds `count` of `item` to `key`'s inventory. False where it holds none.

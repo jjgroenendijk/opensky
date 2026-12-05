@@ -345,10 +345,6 @@ extension CombatLoopWorld {
         false
     }
 
-    public func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
-        combatWearsShield(key) ? .shield : nil
-    }
-
     /// A world that knows no gear blocks at the full chance.
     public func combatWearsShield(_: ReferenceKey) -> Bool {
         true
