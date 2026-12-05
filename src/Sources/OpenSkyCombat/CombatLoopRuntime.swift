@@ -396,6 +396,7 @@ public final class CombatLoopRuntime: CombatControlling {
         stepSeconds += Double(Self.fixedStepSeconds)
         let hostility = driveBehaviors(world: world)
         stepWeaponChoices(world: world)
+        stepHandTypes(world: world)
         stepWeaponDraws(world: world)
         state = CombatLoopState.derive(
             actors: world.combatActors(),

@@ -14,6 +14,25 @@ extension CombatLoopRuntime {
         key == .player ? nil : weaponDraws[key]?.state ?? .sheathed
     }
 
+    /// Keeps each resident NPC's `iRightHandType` and `iLeftHandType` equal to what its hands
+    /// hold, sheathed or drawn: a new graph, a loaded 3D, and an equipment change all show as
+    /// a difference from the graph's own value (docs/engine/actor-state-graph.md#drawn-hands).
+    func stepHandTypes(world: any CombatLoopWorld) {
+        for actor in world.combatActors() where actor.key != .player && !actor.isDead {
+            let key = actor.key
+            guard
+                let right = world.combatActorVariable(named: CombatGraphNames.rightHandType, on: key),
+                let left = world.combatActorVariable(named: CombatGraphNames.leftHandType, on: key)
+            else { continue }
+            let hands = WeaponDrawGraph().handTypes(of: key, world: world)
+            guard
+                right.intValue != hands.right.rawValue
+                || left.intValue != (hands.left?.rawValue ?? 0)
+            else { continue }
+            WeaponDrawGraph().writeHandTypes(of: key, world: world)
+        }
+    }
+
     /// One fixed step of every tracked draw. An actor with its weapon away, no fight,
     /// and no package that holds it drawn is forgotten. The actor's graph hears each draw and
     /// sheathe, so it enters

@@ -91,6 +91,10 @@ extension NoCasterCombatWorld {
         []
     }
 
+    public func combatActorVariable(named _: String, on _: ReferenceKey) -> BehaviorVariableValue? {
+        nil
+    }
+
     public func combatGraphIsAttackReady(_: ReferenceKey) -> Bool? {
         nil
     }
