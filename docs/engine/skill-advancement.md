@@ -239,4 +239,10 @@ the effect's skill usage factor, to its caster. Health past the maximum earns no
 spell gives no experience for its magicka cost. Every other Restoration spell, such as a ward or
 Turn Undead, earns experience by its magicka cost.
 
+For an actor value effect, the game also works out a share from 0 to 1: the change the effect
+really made, divided by the change it expected. The expected change is magnitude × frame seconds
+for an effect applied over time, and the magnitude for one applied at once. The share is 1 when
+the magnitude is about 0, and 0 when nothing changed. Example: a 10-point restore on an actor
+missing 4 points has a share of 0.4. How the share feeds the experience was not traced.
+
 Crafting, Sneak, and Destruction's difficulty change report their skill use too.

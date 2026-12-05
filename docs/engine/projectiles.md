@@ -190,7 +190,8 @@ Activating a projectile in the world needs an actor as the activator:
   is disabled first. Its sound in flight stops, the `PROJ` disable sound plays where it is, and its
   explosion timer and proximity trigger stop, so it never goes off.
 - With the `PROJ` flag Can Be Picked Up (`0x40`), the prompt is "Take", or "Steal" when it is
-  owned, then the name, then "(count)" when the count is 2 or more. The `AMMO` is placed where the
+  owned, then a new line and the `PROJ` `FULL` name,
+  then "(count)" when the count is 2 or more. The `AMMO` is placed where the
   projectile is, with the same rotation, cell, and owner, and the activator activates it. The
   normal theft rules apply. There is no roll. Then the projectile is removed.
 - Both steps can run on one activation. With neither flag, the activation does nothing.

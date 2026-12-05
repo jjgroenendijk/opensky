@@ -35,6 +35,7 @@ Art type, from the xEdit enum:
 | 1 | magic hit effect |
 | 2 | enchantment effect |
 
+The game keeps the art type and no rule reads it.
 An unknown value is kept as its number. A field that is too short is counted as malformed and
 the rest of the record still decodes.
 

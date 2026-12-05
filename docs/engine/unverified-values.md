@@ -63,7 +63,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](riding.md#sprint-and-stamina) |
 | Head tracking | 384 units; angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
-| Race morph weight | The race's own TRI target at weight 1 on an assembled head | [head part assembly](head-part-assembly.md#shape-colour-and-expressions) |
 | Navigation | 512-unit gait rule | [navigation](navigation.md) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](package-schedules.md) |

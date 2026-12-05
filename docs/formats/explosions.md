@@ -64,6 +64,13 @@ Each `DATA` field is one model: a uint8 percentage, a zstring path, and a uint8 
 (0x01 has collision). A `MODT` right after it holds that model's texture hashes. The game drops
 an entry whose percentage is 0 or whose path is empty. A missing flag byte counts as 0.
 
+Each piece spawns percentage × the asked total ÷ 100 times, at least once while the total
+allows, in a random direction. With flag `0x01` a piece is physics debris: it collides and
+bounces, the game caps how many exist at once, and it fades out at the end, with a timer of 90.
+Without it, a piece is a particle object for show: no collision, 10 × the given speed, and a
+timer of 10. The timers are most likely seconds. On the masters 29 pieces have the flag and 21
+do not.
+
 ## Runtime
 
 The game's own rules, and where OpenSky differs from them, are on the

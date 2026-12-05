@@ -28,7 +28,7 @@ UESP and xEdit agree on every member. Vanilla writes 92 bytes:
 | 0x10, 0x14 | FormID | light, muzzle-flash light (`LIGH`) |
 | 0x18-0x20 | float32 | tracer chance, explosion proximity, explosion timer |
 | 0x24 | FormID | explosion (`EXPL`) |
-| 0x28 | FormID | sound in flight (`SNDR`) |
+| 0x28 | FormID | sound in flight (`SNDR`); see below |
 | 0x2C, 0x30 | float32 | muzzle-flash duration, fade duration |
 | 0x34 | float32 | impact force |
 | 0x38 | FormID | countdown sound (`SNDR`) |
@@ -55,6 +55,17 @@ any other value 0. A projectile's noise is heard within 1024 units when the play
 impact (`IPCT`) sound, with the shooter as the noise maker, when the shooter is an actor with AI.
 No reader of `VNAM` itself was found. A cast spell makes a noise at the caster at the casting
 sound level of its costliest effect.
+
+The sound in flight starts when the projectile's model loads, at launch, and is attached to the
+model, so it follows the projectile. For a projectile the player did not fire, each frame the
+sound moves to the point of this frame's flight path closest to the listener, while the listener
+is in the sound's range, and plays again; this gives a fly-by. The game does not force a loop;
+the `SNDR` decides. An arrow that is already stuck when its model loads starts no sound, and an
+arrow stops and releases its sound when it hits. Any other projectile releases the sound when it
+ends (explodes, expires, or fades), so the sound stops following it, and stops for good when the
+projectile is deleted. On the masters 163 `PROJ` set the sound; none sets the countdown or disable
+sound. `FULL` is shown only in the prompt of a projectile that can be picked up
+([projectiles](../engine/projectiles.md)); 44 of 236 vanilla `PROJ` have one.
 
 What the game does with the flags:
 

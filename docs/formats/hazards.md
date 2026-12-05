@@ -52,12 +52,54 @@ Both use the placed-reference layout of [placed references](placed-references.md
 `VMAD`. `NAME` names a `HAZD` for `PHZD` and a `PROJ` for `PGRE`. The install holds 394
 `PHZD` and 44 `PGRE` records; 369 `PHZD` carry an `XESP` enable parent.
 
-The game stores `XSCL` as a whole number of hundredths, rounded: 1.234 becomes 1.23. A hazard
-takes the `HAZD` radius as it is, not times the scale. A hazard made by a launch, such as
-from a spell or an explosion, takes the radius and lifetime the launch gives instead; the
-lifetime may be unlimited. Without them it falls back to the `HAZD` values. How a placed `PHZD` or
-`PGRE` uses its scale is not known. `XOWN` gives ownership as on any
-reference. Nothing reads the `HAZD` image-space radius at offset 12.
+Every vanilla `PGRE` places a trap rune: a lobber projectile with the explosion and alternate
+trigger flags (`0x6`), such as `TrapRuneFrostProjectile`. One has an `XSCL` (0.73), five have
+an `XOWN`, all of them trap runes, and none has a `VMAD`. Of the `PHZD`, 245 have an `XSCL`
+(0.27 to 3.06), none has an `XOWN`, and three have a `VMAD`. All three run
+`MQTotWHazardSCRIPT`, whose script handles `OnHit` and `OnTriggerEnter`, so the authors
+expected a placed hazard to get hit and trigger events.
+
+The game stores `XSCL` as a whole number of hundredths, rounded: 1.234 becomes 1.23. On a
+`PHZD` or a `PGRE` the scale changes only the model size. It does not change the hazard radius,
+the image-space radius, the light, the rune's trigger radius, the projectile's collision, or the
+explosion. Nothing reads the `HAZD` image-space radius at offset 12.
+
+A hazard made by a launch, such as from a spell or an explosion, takes the radius and lifetime the
+launch gives; the lifetime may be unlimited. Without them it falls back to the `HAZD` values, and
+only a launch applies the `HAZD` count limit. A placed `PHZD` behaves like this:
+
+- It takes the `HAZD` radius, has no time limit, and counts toward no limit.
+- With `HAZD` flag `0x10` (drop to ground), the first time its model loads the game casts a ray
+  from 32 units above it straight down, and moves the hazard to the hit point.
+- Every `HAZD` target interval, and only while its cell is attached, every actor in high
+  process within the radius (3D distance) gets the spell, unless flag `0x01` (affects player
+  only) is set; the player is always tested. A target that already has the spell is skipped.
+- It has no creator, so a temporary caster casts the spell, not the hazard reference.
+- No hazard rule sends `OnHit` or `OnTriggerEnter` to its scripts, and its own spell hits do not
+  name it as the attacker. A script on it gets these events only as any reference does: `OnHit`
+  when its model has collision and something hits it, `OnTriggerEnter` when its model has a
+  trigger-layer shape.
+
+A placed `PGRE` rune becomes a live lobber projectile with no shooter:
+
+- It gets no launch speed, and all rune projectiles have gravity 0, so it does not move. It keeps
+  its own rotation; only a rune cast at run time turns to lie flat on its surface. It never
+  expires: the lobber age limit applies only to objects made at run time.
+- It is armed at once. Each frame until it triggers, it tests actors in high process: alive, and
+  within the `PROJ` alternate-trigger proximity (150 on every rune), times
+  `fMineExteriorRadiusMult` (1.6) in an exterior cell, by 3D distance.
+- With no shooter, the rune's owner stands in: its `XOWN`, or else the cell's owner. The owner
+  counts only when it is a faction, and no member of that faction (rank 0 or more) sets the rune
+  off. The shooter sets off its own rune only when `iProjectileMineShooterCanTrigger` is above 0
+  (0 in `Skyrim.esm`). Whether a rune with no shooter that goes off counts as a crime is not
+  known.
+- The player is tested only when no other actor set it off. The chance starts at 100, and the
+  perk entry point for the mine explode chance changes it (Light Foot). A roll of 0 to 99 at or
+  above the chance makes that rune ignore the player for good.
+- Once set off, a countdown of `fMinesDelayMin` (0.2 s) runs while a node of the model blinks,
+  from a slow interval to a fast one, and then the rune explodes. While nothing is in range, a
+  playing countdown sound stops.
+- Runes have `PROJ` flags `0x6` only, so they cannot be picked up (`0x40`) or disarmed (`0x20`).
 
 ## Links
 

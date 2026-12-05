@@ -53,9 +53,20 @@ means 1.26 dB. The highest value the editor allows is 10000 (100.00 dB).
 | `0x02` | Abrupt transition |
 | `0x04` | Cycle tracks |
 | `0x08` | Maintain track order. Only valid with cycle tracks |
-| `0x10` | No name in either source. Kept as a raw bit |
-| `0x20` | Ducks current track |
-| `0x40` | Doesn't queue. Named only by xEdit, and only for Skyrim SE |
+| `0x10` | No name in either source. The game uses it itself at run time to mark a type that finished its one selection, and clears it, so a value in the file is overwritten |
+| `0x20` | Ducks current track; see below |
+| `0x40` | Doesn't queue; see below. Only `MUSSpecialWordOfPower` sets it |
+
+When a type with `0x20` becomes the top request, the track that plays is not stopped. It is
+lowered by ducking / 100 dB, over a fade time from a game setting. When the ducking type ends and
+the old track is on top again, its volume comes back over a second game setting's time. Every
+vanilla type with nonzero ducking sets `0x20`; 25 types set it. Values on the masters are 0, 300,
+1200, 2000, 3000, 6000, and 10000. Without `0x20`, the playing track is stopped, abruptly when the
+new type has `0x02`, and the new type plays once the old track has stopped.
+
+A type with `0x40` that is asked for while other music waits or plays is dropped, unless its
+priority beats the top entry (a smaller number). Without `0x40` it joins the priority list and
+waits its turn.
 
 ## MUST
 
@@ -80,6 +91,25 @@ means 1.26 dB. The highest value the editor allows is 10000 (100.00 dB).
 | `0x6ED7E048` | Single track |
 | `0xA1A9C4D5` | Silent track |
 | `0x23F678C3` | Palette |
+
+The game knows only these three kinds. On the masters 283 tracks are single, 21 are palettes,
+and 5 are silent.
+
+Cue points shape a stop. When a track with cue points is asked to stop:
+
+1. The game finds the next cue point after the play position.
+2. It waits until playback is within 50 ms of that point.
+3. A track with a `BNAM` finale fades the main file out and the finale in, each over a game
+   setting's time. A track without one jumps to its last cue point, so the track's own ending
+   plays.
+
+Without cue points, a stop is a plain fade, 500 ms for an immediate stop. On the masters 19
+tracks have cue points, all combat or boss music.
+
+`LNAM` makes a track repeat a part. When play starts with loop end above loop begin and above 0,
+the loop counter is set to the count. When playback comes within 50 ms of the loop end, it
+jumps back to the loop begin and the counter goes down by 1. After the last pass the track plays
+on to its end. Only `MUSSovngardeChantLP` has `LNAM`: 0 to 209.24 s, 90 times.
 
 UESP says silent and palette tracks have `FLTV`, and palette tracks have `DNAM`. OpenSky
 does not enforce this.
