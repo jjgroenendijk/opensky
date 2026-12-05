@@ -32,19 +32,16 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Menus that blur the world | The Tween, inventory, and magic menus hold the `IMID` modifier; other menus do not | [Tween menu](tween-menu.md#blur) |
 | Shout card recharge | The recovery time of the last unlocked word, or the first word with none unlocked, times Shout Recovery Mult | [magic](magic.md#magic-menu) |
 | Magic menu tab order | Schools as Alteration, Illusion, Destruction, Conjuration, Restoration, then shouts, powers, active effects | [magic](magic.md#magic-menu) |
-| Cone spell world test | Looks 192 units ahead every 0.125 s and stops at the first surface seen | [spell delivery](spell-delivery.md) |
 | Ward power cap | `strongest ward x (base + mult x Restoration)`, so 1.3 x the stronger ward | [magic archetypes](magic-archetypes.md) |
 | Ward charge-up | A straight line over one second | [magic archetypes](magic-archetypes.md) |
 | Ward order | A ward applies before absorption | [spell delivery](spell-delivery.md) |
 | Ward charge rate and break stagger | OpenSky's numbers | [spell delivery](spell-delivery.md) |
 | Area and range cost terms | Area: `1 + mult x area`; range: a multiplier on aimed and target spells | [spellcasting](spellcasting.md) |
 | Staffs | Right hand only; whether the staff graph raises the cast event is not confirmed | [spellcasting](spellcasting.md) |
-| Rune range | Read as feet | [spell delivery](spell-delivery.md) |
 | Light and other spell radii | OpenSky's radius | [magic archetypes](magic-archetypes.md) |
 | Telekinesis hold distance and throw speed | OpenSky's numbers | [magic archetypes](magic-archetypes.md) |
 | Paralysis ragdoll speed scale | OpenSky's scale | [magic archetypes](magic-archetypes.md) |
 | Shout times | How `fShoutTime1` and `fShoutTime2` are used | [shouts](shouts.md) |
-| Sun gaze cone | Within 5 degrees of the sun | [session natives](papyrus-session-natives.md) |
 | Favour test crime value | The bounty the crime would cost, for every kind but theft and a werewolf transformation | [Crime](crime.md) |
 
 ## Actors, AI, and detection
@@ -61,7 +58,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Crouch visual factor and light level scale | 0.5; one luminance unit is level 100 | [detection](detection.md) |
 | `GetLightLevel` scale | Light level times 100 | [actor natives](papyrus-actor-natives.md) |
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](riding.md#sprint-and-stamina) |
-| Head tracking | 384 units; angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
+| Head tracking | Angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](navigation.md) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
