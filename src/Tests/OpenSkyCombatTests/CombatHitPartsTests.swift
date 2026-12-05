@@ -87,7 +87,6 @@ struct CombatHitPartsTests {
         #expect(!part.consumeArrow(FormID(0x1)))
         #expect(!part.giveRecoveredArrow(FormID(0x1), to: Self.foe))
         #expect(part.arrowRecoveryMultiplier(of: .player) == 1.5)
-        part.writeArcheryVariable(.real(0.5), named: "fBowDrawn")
     }
 
     @Test func aLaunchWithAMuzzleFlashQueuesIt() {

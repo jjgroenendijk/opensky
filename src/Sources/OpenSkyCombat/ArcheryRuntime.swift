@@ -86,16 +86,16 @@ public final class ArcheryRuntime {
         conditions.blockHeld = intent.zooming && intent.hasBowEquipped
         conditions.aiming = drawing || state.phase.isDrawing
         zoom.update(conditions)
-        writeVariables()
     }
 
-    /// Abandons the draw in progress, raising `bowReset`. What a sheath or a
-    /// stagger calls, and what the readout's cancel control calls.
+    /// Abandons the draw in progress. The graph hears nothing: a sheathe or a stagger
+    /// already takes it out of the draw, as in the game. What a sheath or a stagger
+    /// calls, and what the readout's cancel control calls.
     func cancelDraw() {
         guard state.phase.isDrawing || wasDrawing else { return }
         wasDrawing = false
         heldSeconds = 0
-        world?.raiseArcheryEvent(ArcheryGraphNames.bowReset)
+        state.handle(ArcheryGraphNames.bowReset)
     }
 
     // MARK: - Graph events
@@ -118,7 +118,6 @@ public final class ArcheryRuntime {
             }
         }
         state.endFrame()
-        writeVariables()
         return launched
     }
 
@@ -184,12 +183,5 @@ public final class ArcheryRuntime {
         } else {
             world.raiseArcheryEvent(ArcheryGraphNames.attackRelease)
         }
-    }
-
-    /// Publishes the shot state into the graph variables the census names.
-    private func writeVariables() {
-        world?.writeArcheryVariable(
-            .bool(state.phase.isFullyDrawn), named: ArcheryGraphNames.isBowDrawn
-        )
     }
 }

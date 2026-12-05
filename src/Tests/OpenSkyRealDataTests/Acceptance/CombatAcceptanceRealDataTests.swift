@@ -65,7 +65,7 @@ struct CombatAcceptanceRealDataTests {
         for name in events {
             bridge.raise(name)
         }
-        let variables = CombatGraphNames.variables + ArcheryGraphNames.variables
+        let variables = CombatGraphNames.variables
         for name in variables {
             bridge.write(.bool(false), to: name)
         }

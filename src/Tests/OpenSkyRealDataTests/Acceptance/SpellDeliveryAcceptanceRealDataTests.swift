@@ -167,8 +167,6 @@ struct SpellDeliveryAcceptanceRealDataTests {
         func raiseArcheryEvent(_ name: String) -> Bool {
             false
         }
-
-        func writeArcheryVariable(_ value: BehaviorVariableValue, named name: String) {}
     }
 
     /// Everything the chain runs over, built once out of the install.

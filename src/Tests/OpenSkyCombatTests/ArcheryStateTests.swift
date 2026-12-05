@@ -127,7 +127,6 @@ struct ArcheryStateTests {
         #expect(ArcheryGraphNames.arrowDetach == "arrowDetach")
         #expect(ArcheryGraphNames.bowDraw == "BowDraw")
         #expect(ArcheryGraphNames.bowRelease == "BowRelease")
-        #expect(ArcheryGraphNames.isBowDrawn == "bBowDrawn")
         // The release is melee's, reused rather than duplicated.
         #expect(ArcheryGraphNames.attackRelease == CombatGraphNames.attackRelease)
     }

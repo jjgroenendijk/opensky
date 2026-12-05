@@ -119,10 +119,6 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         raiseCombatEvent(name, on: nil)
     }
 
-    func writeArcheryVariable(_ value: BehaviorVariableValue, named name: String) {
-        writeCombatVariable(value, named: name)
-    }
-
     @discardableResult
     func giveRecoveredArrow(_ ammunition: FormID, to target: ReferenceKey) -> Bool {
         shared.world.gearReads.addItem(ammunition, count: 1, to: target)

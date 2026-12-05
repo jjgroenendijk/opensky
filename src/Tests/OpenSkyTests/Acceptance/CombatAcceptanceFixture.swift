@@ -215,8 +215,7 @@ nonisolated enum CombatAcceptanceFixture {
                 BehaviorVariableSpec(CombatGraphNames.recoilMagnitude, .real, 0),
                 BehaviorVariableSpec(CombatGraphNames.weaponSpeedMult, .real, 1),
                 BehaviorVariableSpec(CombatGraphNames.rightHandType, .int32, 0),
-                BehaviorVariableSpec(CombatGraphNames.leftHandType, .int32, 0),
-                BehaviorVariableSpec(ArcheryGraphNames.isBowDrawn, .bool, 0)
+                BehaviorVariableSpec(CombatGraphNames.leftHandType, .int32, 0)
             ]
 
     static func eventID(_ name: String) -> Int {

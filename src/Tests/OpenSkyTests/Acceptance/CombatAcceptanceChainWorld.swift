@@ -169,10 +169,6 @@ extension CombatAcceptanceChain: ProjectileWorld {
     func raiseArcheryEvent(_ name: String) -> Bool {
         raiseCombatEvent(name, on: nil)
     }
-
-    func writeArcheryVariable(_ value: BehaviorVariableValue, named name: String) {
-        writeCombatVariable(value, named: name)
-    }
 }
 
 // MARK: - Death and ragdolls

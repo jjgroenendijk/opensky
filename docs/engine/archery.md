@@ -41,7 +41,6 @@ Every name comes from the behavior census over the install. Each is declared by 
 | --- | --- |
 | `bowAttackStart` | Start drawing. With a melee weapon, the same press raises `attackStart` |
 | `attackRelease` | Loose. Shared with melee's held power attack: the same button coming up |
-| `bowReset` | Give up the draw without loosing. OpenSky's own: the game never sends it, and no transition of the character graphs takes it |
 
 | Fired back by the graph | Meaning |
 | --- | --- |
@@ -54,9 +53,10 @@ Every name comes from the behavior census over the install. Each is declared by 
 | `bowReset` | The draw collapsed on its own. An NPC archer's graph fires it as each shot ends; no transition takes it |
 | `bowDrawStart` | The draw clip's own mark, fired back after `bowAttackStart` |
 
-OpenSky's player archery writes one variable, `bBowDrawn`. The game never writes it: only the
-Dawnguard idle `CrossbowReleaseDuringReload` reads it, as a condition. Archery writes no
-`iState_NPCBow*` value; the
+OpenSky's player archery writes no graph variable. The game never writes `bBowDrawn`: only the
+Dawnguard idle `CrossbowReleaseDuringReload` reads it, as a condition. A sheathe or a stagger in
+mid-draw sends no event either; OpenSky resets its own shot state and the graph leaves the draw
+by itself. Archery writes no `iState_NPCBow*` value; the
 [actor state graph](actor-state-graph.md) page says how `iState` reports a drawn bow.
 `bowZoom`, `bowZoomAmt`, and `bAimActive` are not written either: no graph on the install reads
 them.
@@ -98,7 +98,7 @@ The state is a pure value over the fired names: no clock, no world, and no proje
 | Idle | Start, `bowReset`, `BowRelease` | Nothing drawn |
 | Nocked | `arrowAttach` | An arrow in the hand |
 | Drawing | `BowDraw` | Pulling |
-| Drawn | `bowDrawn` | Full draw. `bBowDrawn` is true here and only here |
+| Drawn | `bowDrawn` | Full draw. The damage curve reads this phase |
 | Loosed | `arrowRelease` | The spawn frame |
 
 The game keeps its own attack state beside the graph, which the condition `GetAttackState`
