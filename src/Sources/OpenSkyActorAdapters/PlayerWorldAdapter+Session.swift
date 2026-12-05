@@ -66,6 +66,8 @@ struct PlayerActorStateReader {
             inputs.isBlocking = melee.state.isBlocking
             inputs.rightHandType = melee.weapon.handType.rawValue
             inputs.leftHandType = melee.offHand.rawValue
+            inputs.heldRightHandType = melee.heldRightHand.rawValue
+            inputs.heldLeftHandType = melee.heldLeftHand.rawValue
         }
         if let holder = game.actorWorld.actorValueHolder(for: .player) {
             inputs.isBeastRace = game.magicWorld.actorHasKeyword(

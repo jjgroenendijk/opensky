@@ -175,8 +175,9 @@ struct MeleeCombatRuntimeTests {
         ])
         runtime.acceptFrame(MeleeIntent())
         #expect(world.raised.last == CombatGraphNames.unequip)
-        // The spell's sheathe clip is picked from the spell's number.
-        #expect(world.variables[CombatGraphNames.rightHandType] == .int(9))
+        // The type variables take the sword's number at the equip change.
+        #expect(world.variables[CombatGraphNames.rightHandType] == .int(1))
+        #expect(runtime.heldRightHand == .spell)
 
         runtime.handleGraphEvents([
             CombatGraphNames.weaponSheathe,

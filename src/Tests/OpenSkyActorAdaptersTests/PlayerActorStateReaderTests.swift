@@ -20,6 +20,8 @@ struct PlayerActorStateReaderTests {
         melee.strikeKindValue = .power
         melee.weaponValue = MeleeWeaponProfile(damage: 8, reach: 1, handType: .sword)
         melee.offHandValue = .dagger
+        melee.heldRightHandValue = .axe
+        melee.heldLeftHandValue = .shield
         host.fakeCombat.melee = melee
         let inputs = PlayerActorStateReader(game: host).inputs(from: ActorStateGraphInputs())
         #expect(inputs.weaponDrawn)
@@ -28,6 +30,8 @@ struct PlayerActorStateReaderTests {
         #expect(inputs.isBlocking)
         #expect(inputs.rightHandType == CombatHandType.sword.rawValue)
         #expect(inputs.leftHandType == CombatHandType.dagger.rawValue)
+        #expect(inputs.heldRightHandType == CombatHandType.axe.rawValue)
+        #expect(inputs.heldLeftHandType == CombatHandType.shield.rawValue)
     }
 
     @Test func aBeastRaceCastingVoicePlayerFillsTheOtherInputs() {

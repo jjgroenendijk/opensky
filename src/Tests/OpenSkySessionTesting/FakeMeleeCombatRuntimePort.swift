@@ -11,6 +11,8 @@ nonisolated public final class FakeMeleeCombatRuntimePort: MeleeCombatRuntimePor
     public var strikeKindValue: MeleeStrikeKind?
     public var weaponValue: MeleeWeaponProfile?
     public var offHandValue: CombatHandType?
+    public var heldRightHandValue: CombatHandType?
+    public var heldLeftHandValue: CombatHandType?
 
     public init() {}
 }
@@ -41,5 +43,23 @@ nonisolated extension FakeMeleeCombatRuntimePort {
             return offHandValue
         }
         set { offHandValue = newValue }
+    }
+
+    public var heldRightHand: CombatHandType {
+        get {
+            guard let heldRightHandValue
+            else { preconditionFailure("FakeMeleeCombatRuntimePort.heldRightHand is unset") }
+            return heldRightHandValue
+        }
+        set { heldRightHandValue = newValue }
+    }
+
+    public var heldLeftHand: CombatHandType {
+        get {
+            guard let heldLeftHandValue
+            else { preconditionFailure("FakeMeleeCombatRuntimePort.heldLeftHand is unset") }
+            return heldLeftHandValue
+        }
+        set { heldLeftHandValue = newValue }
     }
 }

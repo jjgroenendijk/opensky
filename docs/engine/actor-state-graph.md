@@ -109,6 +109,11 @@ OpenSky checks each resident NPC's two type variables every fixed step and write
 they differ from what its hands hold, so a new graph and an equipment change are covered. It
 writes the drawn hands when its draw or sheathe completes, and 0 when it dies.
 
+For the player, the type variables take the new numbers at the equipment change. The two
+`Equipped` variables keep the numbers of the last draw request until the next completed draw or
+sheathe. A weapon replaced by fists, a staff, a spell, or a torch is put away and not drawn
+again. A weapon replaced by another weapon still plays a sheathe and a draw.
+
 ## Attack timing
 
 The game gives the player's graphs three fixed values. They do not change with the attack or

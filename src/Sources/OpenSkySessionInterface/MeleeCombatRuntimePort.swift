@@ -9,4 +9,7 @@ public protocol MeleeCombatRuntimePort: AnyObject {
     var weapon: MeleeWeaponProfile { get set }
 
     var offHand: CombatHandType { get set }
+    /// The hands of the last draw request, which the drawn-hand variables keep.
+    var heldRightHand: CombatHandType { get }
+    var heldLeftHand: CombatHandType { get }
 }

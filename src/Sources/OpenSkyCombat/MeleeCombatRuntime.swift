@@ -92,9 +92,13 @@ public final class MeleeCombatRuntime {
     /// draws: the graph picks its weapon behaviour only on the equip event, and
     /// `Magic_Behavior_State` ignores `WeapEquip`.
     private var drawnHands: DrawnHands?
+    /// The hands of the last draw request. The graph's drawn-hand variables keep these
+    /// numbers until the next completed draw or sheathe, however the equipment changes
+    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    public private(set) var heldRightHand = CombatHandType.handToHand
+    public private(set) var heldLeftHand = CombatHandType.handToHand
     /// The redraw waits for the sheathe's end event: a `WeapEquip` raised while still in
     /// `Weap_Unequip_State` cancels the sheathe clip and goes back to `Weap_Readied_State`.
-    /// Until then the graph keeps the old hands' numbers, which pick the sheathe clip.
     private var redraw: RedrawPhase?
 
     init(settings: CombatSettings, world: (any MeleeCombatWorld)? = nil) {
@@ -223,7 +227,9 @@ public final class MeleeCombatRuntime {
             state.drawState == .drawn, let drawnHands,
             drawnHands.right != weapon.handType
         {
-            redraw = .sheathing(drawnHands)
+            // A weapon swapped for fists, a staff, a spell, or a torch stays away.
+            redraw = drawnHands.right.isPutAway(byRight: weapon.handType)
+                ? nil : .sheathing
             raiseEquipEvents(sheathing: true, world: world)
         } else if redraw == .unequipped, state.drawState == .sheathed {
             redraw = nil
@@ -259,6 +265,10 @@ public final class MeleeCombatRuntime {
             on: nil
         )
         drawnHands = sheathing ? nil : DrawnHands(right: weapon.handType, left: offHand)
+        if !sheathing {
+            heldRightHand = weapon.handType
+            heldLeftHand = offHand
+        }
         if sheathing {
             // One name for both branches: `Weap_Readied_State` and
             // `Magic_Behavior_State` each carry an `Unequip` transition.
@@ -288,12 +298,8 @@ public final class MeleeCombatRuntime {
         world.writeCombatVariable(
             .real(weapon.speed), named: CombatGraphNames.weaponSpeedMult
         )
-        var hands = DrawnHands(right: weapon.handType, left: offHand)
-        if case let .sheathing(old) = redraw {
-            hands = old
-        }
-        world.writeCombatVariable(hands.right.graphValue, named: CombatGraphNames.rightHandType)
-        world.writeCombatVariable(hands.left.graphValue, named: CombatGraphNames.leftHandType)
+        world.writeCombatVariable(weapon.handType.graphValue, named: CombatGraphNames.rightHandType)
+        world.writeCombatVariable(offHand.graphValue, named: CombatGraphNames.leftHandType)
     }
 
     /// Runs the sweep for the swing now at its contact frame and applies every
@@ -377,7 +383,7 @@ private struct DrawnHands: Equatable {
 }
 
 private enum RedrawPhase: Equatable {
-    case sheathing(DrawnHands)
+    case sheathing
     case unequipped
 }
 
