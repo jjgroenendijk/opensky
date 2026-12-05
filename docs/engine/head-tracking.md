@@ -90,17 +90,32 @@ After each try a second timer is drawn evenly from `fUpdateDelayNewTargetSeconds
 `fUpdateDelayNewTargetSecondsMax` (3.0 to 8.0 s) and counts down. No rule in the actor's own
 update reads it, so it is neither the hold time nor a wait before the look.
 
-Candidates are compared by a score, and a later candidate wins only with a higher score. How the
-score is worked out is not known. A valid target:
+The player is tested first, then the loaded actors in list order. Every candidate scores 0, and a
+later candidate wins only with a higher score, so the player wins whenever the player is valid.
+Otherwise the first valid actor wins. A valid target:
 
 - is a loaded, enabled actor other than the looker;
 - is within `fAIMaxHeadTrackDistance` (400 units), or 12000 units for a large creature looker.
   A large creature is an actor whose race has the size Extra Large (`RACE DATA` size 3), such as
   a dragon, a giant, or a mammoth. A race of size Large does not count;
-- is within 120 degrees either side of the looker's heading, when it is a new target;
+- is within 120 degrees either side of the looker's heading, measured flat. There is no angle
+  limit for the looker's current target;
 - is not a non-player actor closer than 100 units;
-- is detected by the looker;
+- is detected by the looker, at detection level 1 or more. A player who is already the target
+  must also still be seen;
 - is not, together with the looker, sitting or lying.
+
+The distance counts only for the pick. Once the player is the default target, no distance test
+drops the player: the player stays until another valid candidate is picked, or until the looker's
+detection of the player falls below 1, which clears the target at once. Example: the player
+steps in front of an NPC, 350 units away and 60 degrees off its heading, and is picked at the next
+check. The player then walks 900 units away while still detected, and stays the target; only the
+neck limits stop the visible turn.
+
+One link between the two actors, perhaps riding, lifts the angle, close-range, and detection
+tests. Which link it is, and one more state test, are not known. The game has an interior
+multiplier (0.5), a best distance (500), and an INI maximum angle (90) for head tracking, and no
+rule reads them.
 
 A non-player actor that walks along a path and picks a new NPC as its default target may greet
 it in passing ([random conversations](random-conversations.md#hellos-in-passing-ahel)).
@@ -137,7 +152,8 @@ OpenSky keeps three of the slots: dialogue, script, and default. The other three
 source. Its differences:
 
 - The default target of the head is the player, within 384 units and for
-  `fAIHoldDefaultHeadTrackTimer` seconds after the player leaves that distance. The social pass
+  `fAIHoldDefaultHeadTrackTimer` seconds after the player leaves that distance. The game picks
+  within 400 units and keeps a detected player at any distance. The social pass
   adds the rules above for NPC targets
   ([random conversations](random-conversations.md#where-opensky-differs)), with the first valid
   candidate in place of the score, and the player tested first.

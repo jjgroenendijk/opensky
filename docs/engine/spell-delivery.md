@@ -48,17 +48,27 @@ the rules below. Vanilla `Harmony` and `FireStorm` have this shape.
 A target-location cast lands at the point the caster's aim ray reaches. The reach is the `SPIT`
 range times perk entry point 88 (Mod Spell Range (Target Loc.)), the entry point of Rune Master:
 "Can place runes five times farther away" (<https://en.uesp.net/wiki/Skyrim:Destruction>).
-[WARNING] The range is read as feet, with the foot size below. Fire Rune's range is 20, and 20
-world units would put the rune at the caster's feet, while UESP says it is "cast on a nearby
-surface". No source states the unit.
+The range is in feet, at 22 world units a foot, and a range of 0 or less reaches 5000 units. So
+Fire Rune, range 20, reaches 440 units.
+
+The player's aim ray starts at the casting hand's magic node, not the camera. It follows the
+character's heading and pitch: forward is (sin heading × cos pitch, cos heading × cos pitch,
+-sin pitch). It collides as spells do. A hit actor gives that actor's feet position; any other hit
+gives the hit point, with no drop to the ground. The rune's projectile starts there, turned to
+match the casting hand. When the ray hits nothing, a target-location effect with a projectile,
+such as a rune, fails: no rune appears, the cast is interrupted, and the spell type's failure
+sound plays, with an empty message. Whether magicka is still spent is not known. Every 0.2 s the
+crosshair shows a valid target only when the ray hits static, terrain, or ground collision; this
+changes only the crosshair. An NPC aims at the location of its own target and ignores the range.
 
 A spell whose effect carries the `MagicRune` keyword becomes a rune. UESP: a rune is "cast on a
 surface and triggered like a proximity mine". It waits at the point until an actor hostile to
 its caster comes within the `explosionProximity` of the effect's `PROJ` (150 units for
 `RuneFireProjectile`). Then the nearest such actor takes every entry, bystanders inside an
 entry's area take theirs, and the `PROJ`'s explosion goes off at the rune, as a spell
-projectile's impact does. The player keeps at most `iMaxPlayerRunes` runes (1 in the install); a
-new one removes the oldest. UESP names no limit for NPCs, so OpenSky sets none.
+projectile's impact does. The player keeps at most `iMaxPlayerRunes` runes (1 in the install),
+after perks; a new one removes the oldest, and a rune whose reference is already gone goes first.
+UESP names no limit for NPCs, so OpenSky sets none.
 
 A rune arms `fMinesDelayMin` seconds after it lands. Outdoors its trigger radius is multiplied by
 `fMineExteriorRadiusMult`. When `iProjectileMineShooterCanTrigger` is not 0, the caster can set
@@ -66,7 +76,9 @@ off their own rune. These readings follow the setting names.
 
 Differences from the game:
 
-- A ray that reaches no surface places the rune at the end of the ray, in the air.
+- A ray that reaches no surface places the rune at the end of the ray, in the air. The game
+  fails the cast instead.
+- The aim ray starts at the camera, and a foot is 128/6 units, not 22.
 - Runes are not saved, and no rune mesh is drawn.
 
 Any other target-location spell applies at once to the actor the ray struck and to whoever stands
@@ -104,11 +116,30 @@ and costing.
 
 A `PROJ` of type flame or cone, such as the one of `Flames`, `FrostSpray`, or the Unrelenting Force
 shout, meets the world in another way. It hits actors on every step, as any projectile does. It
-does not test the world on every step. Every `fConeProjectileEnvironmentTimer` seconds (0.125) it
-looks `fConeProjectileEnvironmentDistance` units (192) ahead along its flight, and notes the first
-surface there. It stops at that surface when it reaches it. So a cone passes through a thin object
-that appears in front of it between two looks. The settings' names give the look ahead; how the game
-uses the result is OpenSky's reading. An actor in the way is still hit first.
+does not test the world on every step. The game's rule for the ground below a cone:
+
+- Each frame the cone adds the frame time to a counter. When the counter reaches
+  `fConeProjectileEnvironmentTimer` (0.125 s in `Skyrim.esm`; 0.1 built in), it goes back to 0, so
+  the test runs at most once a frame.
+- The test casts one ray straight down from the cone's centre, `fConeProjectileEnvironmentDistance`
+  units long (192; 500 built in). The cone's radius divided by about 70 is added to it, a radius in
+  physics units added to a length in world units, so in practice the ray is 192 units.
+- It also finds the water surface under the cone. The water is near when it is within 192 units
+  of the cone's height.
+- When the ray hits ground no farther than the water, the cone's impact plays at the hit point,
+  with that surface's material, such as a scorch mark. Otherwise, when water is near, a ripple
+  plays on the water. Its size is (height above the water ÷ 192) × cone radius in physics units ×
+  100, where the 100 is built in.
+- The cone flies on in every case. The test only places ground marks and ripples.
+
+The cone is a sphere that grows as it flies: radius = `PROJ` collision radius + distance flown ×
+tan(`PROJ` cone spread). It is removed once the distance flown passes the `PROJ` range. Example: a
+flame cone 100 units above a stone floor leaves a scorch mark below it every 0.125 s; at 250 units
+above the floor it leaves none. How walls block the cone itself is not known.
+
+OpenSky instead looks 192 units ahead every 0.125 s and stops the cone at the first surface it
+notes there, so a cone passes through a thin object that appears between two looks. An actor in
+the way is still hit first.
 
 There is no aim assist. Vanilla nudges a cast toward a target, and OpenSky aims exactly where the
 camera points, as it does for arrows. The game's rule is in [combat assist](combat-assist.md).
@@ -195,10 +226,9 @@ everything nearby and staggers only what it hit.
 as "a fiery explosion for 40 points of damage in a 15 foot radius"
 (<https://en.uesp.net/wiki/Skyrim:Fireball>).
 
-How many world units make a foot is not settled by any source found. OpenSky uses 128/6 units per
-foot, from its own 128-unit capsule height for an adult human. It is a setting, not a constant, so it
-can be corrected without changing the rule. Settling it needs the running game: cast `Fireball`
-between two actors a known distance apart, and find where the second stops taking damage.
+The game uses 22 world units a foot for both spell range and `EFIT` area radius. Only a cloak
+uses 21.333 (128/6). OpenSky uses 128/6 for both, from its own 128-unit capsule height for an
+adult human. It is a setting, not a constant, so it can be corrected without changing the rule.
 
 The `PROJ`'s explosion detonates where a projectile, an area spell, or a rune goes off: its damage,
 sounds, model, image-space modifier, and placed object ([explosions](../formats/explosions.md#runtime)).

@@ -117,10 +117,24 @@ ID, also when the sound file is still loading. The volume is clamped to 0 to 1, 
 
 `Game.GetSunPositionX`, `Y`, and `Z` give the point 100,000 units from the player's eye toward
 the sun. They return 0 in an interior and at night, when the wiki says the sun is not up.
-`Game.IsPlayerSungazing` is true, and `OnPlayerBowShot` reports sun gazing, when the player's
-view is within 5 degrees of the sun. No open source gives the game's angle, so this cone is
-OpenSky's own. `Game.SetSunGazeImageSpaceModifier` plays its modifier when the view enters the
-cone.
+`Game.IsPlayerSungazing` is true when, on a player update, all of these hold:
+
+- the sky is the full outdoor sky, so never in an interior;
+- the game hour is from the climate's sunrise begin to its sunset end, both included;
+- the sun's visibility is at its full 1.0. It fades toward (1 - occlusion)² of the sun disc, so
+  a partly hidden sun, or one still fading in, does not count. The weather is not tested itself;
+- the cosine of the angle between the character's facing (heading and pitch, not the camera)
+  and the sun direction is above 0.98480803: a half-angle of 10 degrees. An INI setting holds
+  the threshold, and the install's INI files do not change it. View mode and zoom play no part.
+
+The flag turns true on the first such update. After 0.5 s of gazing without a break (another INI
+value), the modifier of `Game.SetSunGazeImageSpaceModifier` is applied once, at strength 1.0.
+Failing any condition clears the flag and the timer. `OnPlayerBowShot` reports the flag as it is
+when the arrow is released. Example: at noon outdoors with a clear sun, aiming 8 degrees off it
+gazes (cos 8° = 0.9903), and 11 degrees off does not (0.9816).
+
+OpenSky uses a 5-degree cone from the camera with none of the other conditions, and plays the
+modifier as soon as the view enters the cone.
 
 ## Eye textures
 
