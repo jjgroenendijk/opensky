@@ -84,6 +84,10 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatBlockSkill(of key: ReferenceKey) -> Float
     /// Whether `key` wears a shield; without one it blocks less often.
     func combatWearsShield(_ key: ReferenceKey) -> Bool
+
+    /// What `key` holds in the left hand besides a weapon: `.shield` for any `ARMO`,
+    /// `.torch` for a carried light, nil for nothing.
+    func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType?
     /// The base rating of `key`'s worn shield, or nil without one; a bash deals damage by it.
     func combatShieldRating(of key: ReferenceKey) -> Float?
     /// What the player's melee does now, or nil in a world without it.
@@ -339,6 +343,10 @@ extension CombatLoopWorld {
 
     public func combatIsChild(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
+        combatWearsShield(key) ? .shield : nil
     }
 
     /// A world that knows no gear blocks at the full chance.

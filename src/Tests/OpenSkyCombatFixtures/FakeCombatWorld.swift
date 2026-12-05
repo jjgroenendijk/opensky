@@ -119,6 +119,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var actorEvents: [(name: String, key: ReferenceKey)] = []
     /// NPCs with a running graph, which takes every event raised on them.
     public var graphActors: Set<ReferenceKey> = []
+    public var torchBearers: Set<ReferenceKey> = []
     public var graphless: Set<ReferenceKey> = []
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
     /// Actors whose graph still plays its equip clip.
@@ -323,6 +324,10 @@ extension FakeCombatWorld {
         return true
     }
 
+    public func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
+        torchBearers.contains(key) ? .torch : combatWearsShield(key) ? .shield : nil
+    }
+
     public func combatWearsShield(_ key: ReferenceKey) -> Bool {
         !shieldless.contains(key)
     }
@@ -443,8 +448,12 @@ extension FakeCombatWorld {
         children.contains(key)
     }
 
-    /// A fake actor has a graph with every variable at 0 until written, unless listed in `graphless`.
-    public func combatActorVariable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
+    /// A fake actor has a graph with every variable at 0 until written, unless listed in
+    /// `graphless`.
+    public func combatActorVariable(
+        named name: String,
+        on actor: ReferenceKey
+    ) -> BehaviorVariableValue? {
         guard !graphless.contains(actor) else { return nil }
         return actorVariables[actor]?[name] ?? .int(0)
     }

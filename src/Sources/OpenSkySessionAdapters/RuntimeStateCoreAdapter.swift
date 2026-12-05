@@ -91,14 +91,14 @@ struct ActorConditionReads {
         return state
     }
 
-    /// The worn armour in the shield slot is out while a weapon is in hand.
+    /// The worn armour or torch in the left hand is out while a weapon is in hand.
     nonisolated static func leftHandOut(handIsEmpty: Bool, equipment: ActorEquipmentFacts?)
         -> ActorLeftHandOut?
     {
         if handIsEmpty {
             return .nothing
         }
-        return equipment.map { $0.hasShield ? .shield : .nothing }
+        return equipment.map { $0.hasShield ? .shield : $0.hasTorch ? .torch : .nothing }
     }
 
     /// The player's from its melee and bow state; an NPC's from its combat behaviour, and

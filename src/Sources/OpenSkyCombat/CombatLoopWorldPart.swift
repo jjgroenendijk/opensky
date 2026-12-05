@@ -96,6 +96,10 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         shared.strikes.shieldRating(of: key) != nil
     }
 
+    func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
+        ActorReads(owner: self).combatLeftHandItem(of: key)
+    }
+
     func combatShieldRating(of key: ReferenceKey) -> Float? {
         shared.strikes.shieldRating(of: key)
     }
@@ -486,6 +490,22 @@ extension CombatLoopWorldPart {
             of observer: ReferenceKey, toward target: ReferenceKey
         ) -> CombatAwareness {
             owner.shared.world.awareness(of: observer, toward: target)
+        }
+
+        func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
+            guard let items = owner.shared.items else { return nil }
+            let reads = owner.shared.world.gearReads
+            var found: CombatHandType?
+            for worn in reads.equippedItems(of: key)
+                where items.weapon(worn.item) == nil
+                && reads.equipment?.occupancy(of: worn.item).hands.contains(.leftHand) == true
+            {
+                if items.armor[worn.item.rawValue] != nil {
+                    return .shield
+                }
+                found = .torch
+            }
+            return found
         }
 
         func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {

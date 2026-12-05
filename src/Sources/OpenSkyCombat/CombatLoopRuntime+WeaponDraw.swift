@@ -21,7 +21,10 @@ extension CombatLoopRuntime {
         for actor in world.combatActors() where actor.key != .player && !actor.isDead {
             let key = actor.key
             guard
-                let right = world.combatActorVariable(named: CombatGraphNames.rightHandType, on: key),
+                let right = world.combatActorVariable(
+                    named: CombatGraphNames.rightHandType,
+                    on: key
+                ),
                 let left = world.combatActorVariable(named: CombatGraphNames.leftHandType, on: key)
             else { continue }
             let hands = WeaponDrawGraph().handTypes(of: key, world: world)
@@ -101,7 +104,7 @@ extension CombatLoopRuntime {
             let right = world.combatWeapon(of: key).handType
             let left = right.occupiesBothHands ? right
                 : world.combatLeftWeapon(of: key)?.handType
-                ?? (world.combatWearsShield(key) ? .shield : nil)
+                ?? world.combatLeftHandItem(of: key)
             return (right, left)
         }
 

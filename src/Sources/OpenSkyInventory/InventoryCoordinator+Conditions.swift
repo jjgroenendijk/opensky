@@ -36,10 +36,16 @@ extension InventoryCoordinator.ItemConditions {
                 value: definition?.value ?? 0
             )
         }
+        let inLeftHand = equipment.equipped(on: holder).filter {
+            equipment.occupancy(of: $0).hands.contains(.leftHand) && items.weapon($0) == nil
+        }
+        let holdsLeftArmor = inLeftHand.contains { items.definition($0)?.family == .armor }
         return ActorEquipmentFacts(
             rightWeapon: weapon(leftHand: false),
             leftWeapon: weapon(leftHand: true),
-            hasShield: coordinator.scriptItems.scriptEquippedShield(on: key).flatMap(\.self) != nil,
+            hasShield: holdsLeftArmor
+                || coordinator.scriptItems.scriptEquippedShield(on: key).flatMap(\.self) != nil,
+            hasTorch: inLeftHand.contains { items.definition($0)?.family == .light },
             items: equipped
         )
     }

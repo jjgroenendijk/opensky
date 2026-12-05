@@ -185,6 +185,7 @@ nonisolated public struct EquipmentCatalog: Sendable {
                 .flatMap { staticModels[$0.rawValue] }
             items[id] = entry
         }
+        items.merge(lightItems(in: loadOrder, skipped: &skipped)) { $1 }
         let ammunition = loadOrder.indexRecords(of: "AMMO", skipped: &skipped) {
             try Ammunition(record: $0, localized: $1)
         }
@@ -202,6 +203,24 @@ nonisolated public struct EquipmentCatalog: Sendable {
             unresolvedEquipTypes: unresolved,
             skippedRecords: skipped
         )
+    }
+
+    /// A carried light is a torch: it takes the left hand
+    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    private static func lightItems(
+        in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
+    ) -> [UInt32: EquippableItem] {
+        loadOrder.indexRecords(of: "LIGH", skipped: &skipped) {
+            try LightRecord(record: $0, localized: $1)
+        }
+        .filter { $0.value.flags.contains(.canBeCarried) }
+        .mapValues { _ in
+            EquippableItem(
+                occupancy: EquipmentOccupancy(hands: .leftHand),
+                modelPath: nil,
+                rating: 0
+            )
+        }
     }
 
     /// Each `STAT` model path, for the `WNAM` model of the player's weapon. A static that
