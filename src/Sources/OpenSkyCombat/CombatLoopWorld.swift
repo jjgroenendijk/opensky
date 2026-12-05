@@ -241,6 +241,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// The actors whose AI package holds the weapon drawn now.
     func combatPackageWeaponDrawnActors() -> Set<ReferenceKey>
 
+    /// The graph variable `name` of the actor, or nil when no running graph of it declares it.
+    func combatActorVariable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue?
+
     /// The graph's `IsAttackReady`, or nil when no running graph of the actor declares it.
     func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool?
 

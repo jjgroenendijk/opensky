@@ -346,6 +346,10 @@ extension CombatLoopWorldPart {
         shared.world.writeActorGraphVariable(value, named: name, on: actor)
     }
 
+    func combatActorVariable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
+        shared.world.actorGraphVariable(named: name, on: actor)
+    }
+
     func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {
         shared.world.actorGraphVariable(named: CombatGraphNames.isAttackReady, on: actor)?.boolValue
     }

@@ -119,6 +119,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var actorEvents: [(name: String, key: ReferenceKey)] = []
     /// NPCs with a running graph, which takes every event raised on them.
     public var graphActors: Set<ReferenceKey> = []
+    public var graphless: Set<ReferenceKey> = []
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
     /// Actors whose graph still plays its equip clip.
     public var equipping: Set<ReferenceKey> = []
@@ -440,6 +441,12 @@ extension FakeCombatWorld {
 
     public func combatIsChild(_ key: ReferenceKey) -> Bool {
         children.contains(key)
+    }
+
+    /// A fake actor has a graph with every variable at 0 until written, unless listed in `graphless`.
+    public func combatActorVariable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
+        guard !graphless.contains(actor) else { return nil }
+        return actorVariables[actor]?[name] ?? .int(0)
     }
 
     public func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {

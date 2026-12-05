@@ -66,6 +66,38 @@ struct CombatLoopWeaponDrawTests {
         #expect(world.actorVariables[Fixture.opponent]?[CombatGraphNames.leftHandType] == .int(0))
     }
 
+    @Test func aSheathedNPCReadsItsHandTypesWithoutAFight() {
+        let (runtime, world) = Fixture.session()
+        Fixture.run(runtime, seconds: 0.2)
+        let hands = world.actorVariables[Fixture.opponent]
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
+        #expect(
+            hands?[CombatGraphNames.rightHandType]
+                == world.combatWeapon(of: Fixture.opponent).handType.graphValue
+        )
+        #expect(hands?[CombatGraphNames.leftHandType] == CombatHandType.shield.graphValue)
+        // Writing the types does not draw: the drawn-hand variables stay unwritten.
+        #expect(hands?[CombatGraphNames.rightHandEquipped] == nil)
+    }
+
+    @Test func anEquipChangeOutsideACombatWritesTheNewNumberAtOnce() {
+        let (runtime, world) = Fixture.session()
+        Fixture.run(runtime, seconds: 0.2)
+        let bow = MeleeWeaponProfile(damage: 6, reach: 1, handType: .bow)
+        world.weapons[Fixture.opponent] = bow
+        Fixture.run(runtime, seconds: 0.2)
+        let hands = world.actorVariables[Fixture.opponent]
+        #expect(hands?[CombatGraphNames.rightHandType] == .int(7))
+        #expect(hands?[CombatGraphNames.leftHandType] == .int(7))
+    }
+
+    @Test func anActorWithoutAGraphGetsNoHandTypes() {
+        let (runtime, world) = Fixture.session()
+        world.graphless = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 0.2)
+        #expect(world.actorVariables[Fixture.opponent]?[CombatGraphNames.rightHandType] == nil)
+    }
+
     /// The graph's equip clip outlasts the draw timer; the actor holds its attack until it ends.
     @Test func aGraphStillEquippingHoldsTheDrawAndEveryAttack() {
         let (runtime, world) = Fixture.session()
