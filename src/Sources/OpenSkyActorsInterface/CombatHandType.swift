@@ -71,6 +71,17 @@ nonisolated public enum CombatHandType: Int32, Equatable, Sendable, CaseIterable
         }
     }
 
+    /// Whether a right hand that held this and now holds `new` is put away at once and not
+    /// drawn again: a physical weapon replaced by fists, a staff, a spell, or a torch
+    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    public func isPutAway(byRight new: Self) -> Bool {
+        switch self {
+        case .sword, .dagger, .axe, .mace, .greatsword, .battleaxe, .bow, .shield, .crossbow:
+            [.handToHand, .staff, .spell, .torch].contains(new)
+        default: false
+        }
+    }
+
     /// How the melee readout names it.
     var displayName: String {
         switch self {

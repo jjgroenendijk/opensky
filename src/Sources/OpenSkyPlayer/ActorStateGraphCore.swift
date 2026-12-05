@@ -18,6 +18,9 @@ nonisolated public struct ActorStateGraphInputs: Equatable, Sendable {
     /// The `iRightHandType` encoding (docs/engine/combat-graph-names.md).
     public var rightHandType: Int32 = 0
     public var leftHandType: Int32 = 0
+    /// The numbers of the last completed draw, which the drawn-hand variables keep.
+    public var heldRightHandType: Int32 = 0
+    public var heldLeftHandType: Int32 = 0
     /// The race has the `IsBeastRace` keyword.
     public var isBeastRace = false
     /// The player's weight, 0 (thin) to 100 (heavy).
@@ -142,8 +145,8 @@ nonisolated public enum ActorStateGraphCore: Sendable {
                 ActorStateGraphNames.combatStance,
                 .int(MountGraphNames.combatStanceValue(inputs.weaponDrawn))
             ),
-            (ActorStateGraphNames.rightHandEquipped, .int(drawn(inputs.rightHandType))),
-            (ActorStateGraphNames.leftHandEquipped, .int(drawn(inputs.leftHandType))),
+            (ActorStateGraphNames.rightHandEquipped, .int(drawn(inputs.heldRightHandType))),
+            (ActorStateGraphNames.leftHandEquipped, .int(drawn(inputs.heldLeftHandType))),
             (ActorStateGraphNames.isBeastRace, .bool(inputs.isBeastRace)),
             (ActorStateGraphNames.getUpType, .int(getUpType(swimming: inputs.swimming))),
             (

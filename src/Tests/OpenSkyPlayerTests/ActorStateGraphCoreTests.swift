@@ -165,6 +165,8 @@ struct ActorStateGraphCoreTests {
         var inputs = ActorStateGraphInputs()
         inputs.rightHandType = 1
         inputs.leftHandType = 10
+        inputs.heldRightHandType = 1
+        inputs.heldLeftHandType = 10
         inputs.isBeastRace = true
         inputs.swimming = true
         func writes() -> [String: BehaviorVariableValue] {
@@ -176,6 +178,9 @@ struct ActorStateGraphCoreTests {
         inputs.weaponDrawn = true
         #expect(writes()[ActorStateGraphNames.rightHandEquipped] == .int(1))
         #expect(writes()[ActorStateGraphNames.leftHandEquipped] == .int(10))
+        // An equipment change moves the type, not the drawn hands, until the next draw.
+        inputs.rightHandType = 4
+        #expect(writes()[ActorStateGraphNames.rightHandEquipped] == .int(1))
         #expect(writes()[ActorStateGraphNames.isBeastRace] == .bool(true))
         #expect(writes()[ActorStateGraphNames.getUpType] == .int(2))
         #expect(ActorStateGraphCore.getUpType(swimming: false) == 1)
