@@ -212,26 +212,17 @@ struct ArcheryRuntimeTests {
         #expect(world.consumed.isEmpty)
     }
 
-    @Test func theFullDrawFlagIsPublishedToTheGraph() {
-        let world = FakeProjectileWorld()
-        let runtime = Self.runtime(world: world)
-
-        runtime.handleGraphEvents([ArcheryGraphNames.arrowAttach])
-        #expect(world.variables[ArcheryGraphNames.isBowDrawn] == .bool(false))
-
-        runtime.handleGraphEvents([ArcheryGraphNames.bowDrawn])
-        #expect(world.variables[ArcheryGraphNames.isBowDrawn] == .bool(true))
-    }
-
-    @Test func cancellingADrawRaisesTheResetEvent() {
+    @Test func cancellingADrawRaisesNothingAndLeavesTheDraw() {
         let world = FakeProjectileWorld()
         let runtime = Self.runtime(world: world)
         runtime.acceptFrame(Self.held(true))
         runtime.handleGraphEvents([ArcheryGraphNames.arrowAttach])
+        let raisedBefore = world.raised
 
         runtime.cancelDraw()
 
-        #expect(world.raised.contains(ArcheryGraphNames.bowReset))
+        #expect(world.raised == raisedBefore)
+        #expect(runtime.state.phase == .idle)
         #expect(runtime.heldSeconds == 0)
     }
 

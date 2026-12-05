@@ -69,7 +69,6 @@ final class FakeProjectileWorld: ProjectileWorld {
 
     /// Enchanted hits the runtime handed out.
     private(set) var enchantedHits: [WeaponEnchantmentHit] = []
-    private(set) var variables: [String: BehaviorVariableValue] = [:]
     private var nextSpawnID: UInt64 = 1
 
     /// Stuck arrows still in the world, which is what the cap and the eviction
@@ -185,10 +184,6 @@ final class FakeProjectileWorld: ProjectileWorld {
     func raiseArcheryEvent(_ name: String) -> Bool {
         raised.append(name)
         return true
-    }
-
-    func writeArcheryVariable(_ value: BehaviorVariableValue, named name: String) {
-        variables[name] = value
     }
 
     private(set) var recovered: [ReferenceKey] = []

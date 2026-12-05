@@ -165,7 +165,6 @@ extension GapsGatherer {
             })
             let boundVariables = Set(
                 (CombatGraphNames.variables + CombatGraphNames.loopVariables
-                    + ArcheryGraphNames.variables
                     + LocomotionGraphNames.variables + LocomotionGraphNames.perspectiveVariables
                     + ActorStateGraphNames.inputs + ActorStateGraphNames.outputs
                     + ActorGraphState.allCases.map(\.variableName) + perkGraphVariables()

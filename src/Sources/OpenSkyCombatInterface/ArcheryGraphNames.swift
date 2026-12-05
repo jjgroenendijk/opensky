@@ -13,12 +13,12 @@ nonisolated public enum ArcheryGraphNames: Sendable {
     /// Loose. Shared with melee's held power attack, which is the same button
     /// coming back up.
     public static let attackRelease = CombatGraphNames.attackRelease
-    /// Abandon the draw without loosing — sheathing mid-pull, or a stagger.
+    /// The graph's own give-up-the-draw event. The engine never raises it.
     public static let bowReset = "bowReset"
 
     /// Every event the archery runtime raises, in the order the runtime raises
     /// edges in.
-    public static let raisedEvents = [bowAttackStart, crossbowAttackStart, attackRelease, bowReset]
+    public static let raisedEvents = [bowAttackStart, crossbowAttackStart, attackRelease]
 
     // MARK: - Events observed coming back out
 
@@ -44,14 +44,4 @@ nonisolated public enum ArcheryGraphNames: Sendable {
         arrowAttach, bowDrawn, arrowRelease, arrowDetach, bowReset, bowDraw, bowRelease,
         bowZoomStop
     ]
-
-    // MARK: - Variables
-
-    /// Whether the bow is at full draw. Bool, `0_master.hkx`.
-    public static let isBowDrawn = "bBowDrawn"
-
-    /// Every variable the archery runtime writes. The `iState_NPCBow*` integers are left
-    /// out, because their encoding is unknown and a guess would silently pick the wrong
-    /// set. No graph of the install reads `bowZoom` or `bowZoomAmt`.
-    public static let variables = [isBowDrawn]
 }

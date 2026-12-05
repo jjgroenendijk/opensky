@@ -3,7 +3,6 @@
 // `ReferenceSpawnState` spawn, so the seam returns a key and takes it back to
 // remove the arrow. See docs/engine/projectiles.md.
 
-public import OpenSkyBehavior
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -167,9 +166,6 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     ///   that could not be delivered becomes visible instead of assumed.
     @discardableResult
     func raiseArcheryEvent(_ name: String) -> Bool
-
-    /// Writes one census-named variable on the player's graph.
-    func writeArcheryVariable(_ value: BehaviorVariableValue, named name: String)
 
     @discardableResult
     func giveRecoveredArrow(_ ammunition: FormID, to target: ReferenceKey) -> Bool

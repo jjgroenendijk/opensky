@@ -130,9 +130,6 @@ struct ProjectileRealDataTests {
         for name in ArcheryGraphNames.raisedEvents + ArcheryGraphNames.observedEvents {
             bridge.raise(name)
         }
-        for name in ArcheryGraphNames.variables {
-            bridge.write(.bool(false), to: name)
-        }
 
         #expect(
             bridge.status.missingEvents.isEmpty,
