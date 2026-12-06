@@ -69,6 +69,8 @@ public final class CinematicCameraCoordinator {
     private var glide: KillCamGlide
     private var stageIndex = 0
     private var lastEye: SIMD3<Float>?
+    /// A shot change waits to be counted as a glide or a cut.
+    private var countsShotChange = false
     /// Frames the followed projectile has flown, and whether it came near the target.
     private var flightFrames = 0
     private var projectileNearTarget = false
@@ -237,18 +239,22 @@ public final class CinematicCameraCoordinator {
                 zoom: lastSelection.path?.record.zoom ?? 0,
                 shot: current.currentStage?.shot.record.properties, from: lastEye
             )
-            if lastEye != nil {
-                if glide.isGliding {
-                    shotGlides += 1
-                } else {
-                    shotCuts += 1
-                }
-            }
+            countsShotChange = lastEye != nil
         }
         guard let anchors = anchors(), let shotPose = current.pose(anchors: anchors) else {
             return nil
         }
         let eye = glide.eye(for: shotPose.eye, dt: realSeconds)
+        // Counted after the first glide frame, because the distance test can turn a glide
+        // into a cut there.
+        if countsShotChange {
+            countsShotChange = false
+            if glide.isGliding {
+                shotGlides += 1
+            } else {
+                shotCuts += 1
+            }
+        }
         let pose = CinematicCameraPose(
             eye: eye, lookAt: shotPose.lookAt + (eye - shotPose.eye),
             horizontalFieldOfView: shotPose.horizontalFieldOfView
@@ -320,6 +326,7 @@ public final class CinematicCameraCoordinator {
         shotSeconds = 0
         isRangedShot = false
         lastEye = nil
+        countsShotChange = false
     }
 
     @discardableResult
