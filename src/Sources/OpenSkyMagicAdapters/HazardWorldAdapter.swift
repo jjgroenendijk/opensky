@@ -26,6 +26,8 @@ public struct HazardWorldDependencies {
     public let gameSession: () -> GameSession?
     /// The wall clock, so a test can step the hazards by a known time.
     public let now: () -> Date
+    /// The flight profile of a `PROJ`, for a cell's `PGRE` trap runes.
+    public let projectileProfile: (ReferenceKey) -> ProjectileProfile?
 
     public init(
         hazards: @escaping () -> HazardCoordinator,
@@ -33,7 +35,8 @@ public struct HazardWorldDependencies {
         magic: @escaping () -> MagicCoordinator,
         spellHits: @escaping () -> any SpellHitApplying,
         gameSession: @escaping () -> GameSession?,
-        now: @escaping () -> Date
+        now: @escaping () -> Date,
+        projectileProfile: @escaping (ReferenceKey) -> ProjectileProfile? = { _ in nil }
     ) {
         self.hazards = hazards
         self.combat = combat
@@ -41,6 +44,7 @@ public struct HazardWorldDependencies {
         self.spellHits = spellHits
         self.gameSession = gameSession
         self.now = now
+        self.projectileProfile = projectileProfile
     }
 }
 
@@ -48,6 +52,10 @@ public struct HazardWorldDependencies {
 public final class HazardWorldAdapter {
     /// A long frame steps as this, so a stall does not stack several hits.
     static let longestStep: Float = 0.25
+    /// How far above a placed hazard its drop-to-ground ray starts.
+    static let groundRayLift: Float = 32
+    /// How far that ray reaches. OpenSky's value; the game's length is not known.
+    static let groundRayLength: Float = 4096
 
     private let dependencies: HazardWorldDependencies
     public private(set) var store: HazardStore?
@@ -78,9 +86,29 @@ public final class HazardWorldAdapter {
     func load(_ event: CellHazardEvent) {
         let placements = event.hazards.compactMap { hazard -> HazardPlacement? in
             guard let key = hazard.hazardKey, let spec = store?.spec(for: key) else { return nil }
-            return HazardPlacement(id: hazard.key, spec: spec, position: hazard.position)
+            let position = spec.dropsToGround ? grounded(hazard.position) : hazard.position
+            return HazardPlacement(id: hazard.key, spec: spec, position: position)
         }
         hazards.load(placements, in: event.location)
+        let runes = event.hazards.filter(\.isRune).compactMap { rune -> PlacedRuneSpec? in
+            guard let key = rune.hazardKey, let profile = dependencies.projectileProfile(key)
+            else { return nil }
+            return PlacedRuneSpec(
+                key: rune.key, profile: profile, position: rune.position, ownerFaction: rune.owner
+            )
+        }
+        dependencies.combat.archery?.projectiles.loadPlacedRunes(runes, in: event.location)
+    }
+
+    /// `HAZD` flag 0x10: a ray from 32 units above the hazard, straight down, moves it to
+    /// the hit point. Where the ray hits nothing, the hazard stays.
+    func grounded(_ position: SIMD3<Float>) -> SIMD3<Float> {
+        let start = position + SIMD3(0, 0, Self.groundRayLift)
+        guard let hit = dependencies.combat.sweepProjectile(ShapeSweepQuery.sphere(
+            center: start, radius: 0, direction: SIMD3(0, 0, -1),
+            maximumDistance: Self.groundRayLength
+        )) else { return position }
+        return start - SIMD3(0, 0, hit.distance)
     }
 
     /// Steps by wall-clock time, and not at all while a menu pauses the world.
@@ -121,6 +149,10 @@ extension HazardWorldAdapter: HazardWorld {
 
     public func applySpellHit(_ hit: SpellHit) -> SpellHitReport {
         dependencies.spellHits().applySpellHit(hit)
+    }
+
+    public func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool {
+        dependencies.magic().actor(actor, hasSpell: spell)
     }
 }
 

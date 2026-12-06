@@ -196,27 +196,32 @@ as `BladeTrapHit`, fire the same way when their ammo has a ballistic projectile.
 
 A `PHZD` places a `HAZD` hazard ([hazard records](../formats/hazards.md)). On the install 369 of
 the 394 `PHZD` records carry an `XESP` parent: they are trap effects that wait for their trap.
-A cell build keeps the enabled `PHZD` records of the cell. The hazard runtime holds them while
-the cell is live and replaces them when the cell is rebuilt.
+A cell build keeps the enabled `PHZD` and `PGRE` records of the cell. The hazard runtime holds
+the hazards while the cell is live and replaces them when the cell is rebuilt. A `PGRE` places a
+rune that waits on the ground until an actor walks over it.
 
 | `HAZD DATA` field | Use |
 | --- | --- |
-| Radius | An actor is inside when its capsule is within this distance |
-| Target interval | An actor is hit on entering, then once per interval while inside. At least 0.1 s |
+| Radius | A placed hazard reaches an actor whose feet are within this 3D distance. A spawned one tests the capsule |
+| Target interval | A placed hazard tests every actor inside once per interval, on one clock. A spawned one hits an actor on entering, then once per interval while inside. At least 0.1 s |
 | Lifetime | Only a spawned hazard expires. A placed one lasts while its cell is live and enabled |
 | Limit | The most spawned copies at once; the oldest goes first |
 | Flag 0x01 | Affects the player only |
 | Spell | Applied through the spell-hit path, sourced to the hazard |
 
-In the game a placed hazard has no time limit and counts toward no limit, so the lifetime row
-matches. Its other rules differ from OpenSky's: every target interval, while the cell is
-attached, the game gives the spell to every actor in high process within the radius by 3D
-distance to its position, and skips one that already has the spell. A temporary caster casts it,
-not the hazard, and `HAZD` flag `0x10` drops the hazard to the ground when its model first loads
-([hazard records](../formats/hazards.md#phzd-and-pgre)). OpenSky tests the capsule, hits on
-entering and then once per interval, and sources the hit to the hazard. A hit
-goes through the same path as a landed spell, so resistances, death, and the actor's health
-work as for any spell. Hazards step on world time and stop while a menu pauses the world.
+In the game a placed hazard has no time limit and counts toward no limit. Every target interval,
+while the cell is attached, the game gives the spell to every actor in high process within the
+radius by 3D distance to its position, and skips one that already has the spell. A temporary
+caster casts it, not the hazard, and `HAZD` flag `0x10` drops the hazard to the ground when its
+model first loads ([hazard records](../formats/hazards.md#phzd-and-pgre)).
+
+OpenSky follows these rules for a placed hazard. It runs the first test as soon as the hazard is
+placed. The hazard record stands in for the temporary caster, so a hit is sourced to the `HAZD`
+and not to the placed reference. Flag `0x10` puts the hazard on the ground below it, by a ray
+from 32 units above it down to 4096 units. A spawned hazard keeps the capsule test, hits on
+entering and then once per interval, and is sourced to itself. A hit goes through the same path
+as a landed spell, so resistances, death, and the actor's health work as for any spell. Hazards
+step on world time and stop while a menu pauses the world.
 
 ## Spawned hazards
 

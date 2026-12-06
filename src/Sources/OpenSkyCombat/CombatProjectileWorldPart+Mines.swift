@@ -25,6 +25,23 @@ extension CombatProjectileWorldPart {
             .map { MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule) }
     }
 
+    /// A placed rune reaches every living actor and the player, except the members of the
+    /// faction that owns it.
+    func placedMineTriggers(sparing faction: ReferenceKey?) -> [MeleeTarget] {
+        let world = shared.world
+        var triggers = world.residentActors()
+            .filter { !$0.isDead }
+            .filter { actor in faction.map { !world.isMember(actor.key, of: $0) } ?? true }
+            .map { MeleeTarget(key: $0.key, feet: $0.feet, capsule: $0.capsule) }
+        if
+            let player = world.playerAttacker,
+            faction.map({ !world.isMember(.player, of: $0) }) ?? true
+        {
+            triggers.append(MeleeTarget(key: .player, feet: player.feet, capsule: player.capsule))
+        }
+        return triggers
+    }
+
     /// The chance starts at 100 and goes through Calculate Mine Explode Chance.
     func playerSetsOffMine() -> Bool {
         let chance = shared.world.perks.perkModified(

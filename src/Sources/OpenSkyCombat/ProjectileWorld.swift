@@ -175,6 +175,9 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     func projectileIsSneakAttack(by shooter: ReferenceKey, on target: ReferenceKey) -> Bool
     /// The living actors hostile to `shooter` that can set off its mine.
     func mineTriggers(for shooter: ReferenceKey) -> [MeleeTarget]
+    /// The living actors that can set off a placed rune, the player among them, without
+    /// the members of `faction`.
+    func placedMineTriggers(sparing faction: ReferenceKey?) -> [MeleeTarget]
     /// The player's roll against a mine: true when the mine goes off for the player.
     func playerSetsOffMine() -> Bool
     /// True in an exterior cell, where a mine reaches farther.
@@ -193,6 +196,10 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
+
+    public func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
+        []
+    }
 
     public func showDefaultBlood(on _: ReferenceKey, at _: SIMD3<Float>, melee _: Bool) {}
 

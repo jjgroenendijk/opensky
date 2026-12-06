@@ -90,6 +90,11 @@ struct AgentAssistReadoutTests {
         readout.inFlight = 2
         readout.bouncing = 1
         readout.stuck = [.generated(9)]
+        readout.placedRunes = [PlacedRuneRow(
+            key: .generated(4),
+            position: [7, 8, 9],
+            burning: true
+        )]
         var landing = ProjectileReadout.Landing(outcome: "hitStatic", position: [1, 2, 3])
         landing.bounced = true
         landing.material = FormID(0x0001_0002)
@@ -109,6 +114,7 @@ struct AgentAssistReadoutTests {
 
         #expect(reply.value(atPath: "inFlight") == .init(2))
         #expect(reply.value(atPath: "bouncing") == .init(1))
+        #expect(reply.value(atPath: "placedRunes.0.burning") == .bool(true))
         #expect(reply.value(atPath: "landings.0.bounced") == .bool(true))
         #expect(reply.value(atPath: "landings.0.target") == .null)
         #expect(reply.value(atPath: "landings.0.spellTargets") == .null)

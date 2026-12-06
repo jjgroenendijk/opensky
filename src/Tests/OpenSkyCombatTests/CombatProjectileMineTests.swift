@@ -42,6 +42,37 @@ struct CombatProjectileMineTests {
         #expect(part.mineTriggers(for: Self.wolf).map(\.key) == [.player])
     }
 
+    /// A placed rune reaches every living actor and the player, but not its owner's faction.
+    @Test func aPlacedRuneSparesItsOwnersFaction() {
+        let world = FakeCoordinatorWorld()
+        let bandits = ReferenceKey.generated(50)
+        world.actors = [
+            CombatActorObservation(key: Self.wolf, feet: SIMD3(1, 0, 0)),
+            CombatActorObservation(key: Self.deer, feet: SIMD3(2, 0, 0)),
+            CombatActorObservation(key: Self.corpse, feet: SIMD3(3, 0, 0), isDead: true)
+        ]
+        world.factionMembers[bandits] = [Self.deer]
+        let part = Self.coordinator(world).projectileWorld
+        #expect(part.placedMineTriggers(sparing: bandits).map(\.key) == [Self.wolf, .player])
+        #expect(part.placedMineTriggers(sparing: nil).map(\.key) == [Self.wolf, Self.deer, .player])
+        world.factionMembers[bandits] = [.player]
+        #expect(!part.placedMineTriggers(sparing: bandits).map(\.key).contains(.player))
+    }
+
+    /// A mine tests the actors nearest first and the player last.
+    @Test func aMineTestsThePlayerLast() {
+        let order = MineTriggerOrder.order(
+            [
+                MeleeTarget(key: .player, feet: SIMD3(10, 0, 0)),
+                MeleeTarget(key: Self.wolf, feet: SIMD3(90, 0, 0)),
+                MeleeTarget(key: Self.deer, feet: SIMD3(40, 0, 0)),
+                MeleeTarget(key: Self.corpse, feet: SIMD3(400, 0, 0))
+            ],
+            around: .zero, within: 150, ignoresPlayer: false
+        )
+        #expect(order == [Self.deer, Self.wolf, .player])
+    }
+
     @Test func aZeroChanceNeverSetsTheMineOff() {
         let world = FakeCoordinatorWorld()
         world.perkFactors[.calculateMineExplodeChance] = 0

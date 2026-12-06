@@ -166,6 +166,10 @@ extension CombatWorldAdapter {
         actorFacts.hostility(of: key)
     }
 
+    public func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
+        (actorFacts.game.factions.runtime?.rank(of: key, in: faction) ?? -1) >= 0
+    }
+
     public func aggroRadius(of key: ReferenceKey) -> AggroRadius? {
         actorFacts.aggroRadius(of: key)
     }

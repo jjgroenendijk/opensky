@@ -70,6 +70,10 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var bouncedOff: ReferenceKey?
     /// The fuse of an alternate-trigger shot that waits for an actor to come near.
     public var fuse = MineFuse()
+    /// A `PGRE` rune a cell placed: it does not move, never expires, and has no shooter.
+    public var isPlaced = false
+    /// The faction that owns a placed rune; its members never set it off.
+    public var ownerFaction: ReferenceKey?
 
     /// Where the shot is now, which is what a readout draws.
     public var position: SIMD3<Float> {

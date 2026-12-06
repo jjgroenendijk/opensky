@@ -2,6 +2,7 @@
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `ProjectileRuntimePort`.
@@ -17,6 +18,7 @@ nonisolated public final class FakeProjectileRuntimePort: ProjectileRuntimePort 
     public var activateStuckResult: StuckProjectileUse?
     public var npcSpellAimCalls: [(point: SIMD3<Float>, concentration: Bool)] = []
     public var npcSpellAimResult: SIMD3<Float> = .zero
+    public var loadPlacedRunesCalls: [(runes: [PlacedRuneSpec], cell: CellSceneLocation)] = []
 
     public init() {}
 }
@@ -45,5 +47,9 @@ nonisolated extension FakeProjectileRuntimePort {
     public func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float> {
         npcSpellAimCalls.append((point: point, concentration: concentration))
         return npcSpellAimResult
+    }
+
+    public func loadPlacedRunes(_ runes: [PlacedRuneSpec], in cell: CellSceneLocation) {
+        loadPlacedRunesCalls.append((runes: runes, cell: cell))
     }
 }

@@ -117,6 +117,12 @@ extension AgentAssistReadout {
         return [
             "inFlight": .init(readout.inFlight), "bouncing": .init(readout.bouncing),
             "stuck": .array(readout.stuck.map { .string($0.description) }),
+            "placedRunes": .array(readout.placedRunes.map { rune in
+                [
+                    "ref": .string(rune.key.description), "position": .init(rune.position),
+                    "burning": .bool(rune.burning)
+                ]
+            }),
             "lastKillCamCheck": readout.lastKillCamCheck.map(killCamCheckJSON) ?? .null,
             "landings": .array(readout.landings.map { landing in
                 [

@@ -15,6 +15,14 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func hazardCandidates() -> [MeleeTarget]
     /// The spell as a payload sourced to the hazard, or nil when it cannot resolve.
     func hazardPayload(spell: ReferenceKey, hazard: ReferenceKey) -> SpellPayload?
+    /// Whether `actor` already carries an effect of `spell`.
+    func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
+}
+
+extension HazardWorld {
+    public func actor(_: ReferenceKey, hasSpell _: ReferenceKey) -> Bool {
+        false
+    }
 }
 
 /// The last hit one hazard landed.
@@ -53,11 +61,14 @@ public final class HazardCoordinator {
     /// Advances every hazard by `seconds` of world time and applies its hits.
     public func step(_ seconds: Float) {
         guard let world, !runtime.active.isEmpty else { return }
-        let hits = runtime.step(seconds, candidates: world.hazardCandidates())
+        let hits = runtime.step(
+            seconds, candidates: world.hazardCandidates(),
+            hasSpell: { world.actor($0, hasSpell: $1) }
+        )
         for hit in hits {
             guard
                 let spell = hit.spec.spell,
-                let payload = world.hazardPayload(spell: spell, hazard: hit.hazard)
+                let payload = world.hazardPayload(spell: spell, hazard: caster(of: hit))
             else {
                 unresolvedSpellTotal += 1
                 continue
@@ -73,6 +84,13 @@ public final class HazardCoordinator {
 }
 
 extension HazardCoordinator {
+    /// A placed hazard has no creator, so a temporary caster casts its spell: OpenSky names
+    /// the `HAZD` record, which no actor is, instead of the placed reference.
+    func caster(of hit: HazardHit) -> ReferenceKey {
+        guard case .placed = runtime.active[hit.hazard]?.source else { return hit.hazard }
+        return hit.spec.hazard
+    }
+
     /// The live hazards for the Traps section, by name.
     var hazardRows: [TrapHazardRow] {
         runtime.active.values

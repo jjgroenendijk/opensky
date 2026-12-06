@@ -20,6 +20,8 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
     /// How many spawned copies may exist at once. Zero means no limit.
     public let limit: UInt32
     public let affectsPlayerOnly: Bool
+    /// `HAZD` flag 0x10: a placed hazard moves down to the ground when it first loads.
+    public var dropsToGround = false
 
     public init(
         hazard: ReferenceKey,
@@ -54,6 +56,8 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public package(set) var cooldowns: [ReferenceKey: Float] = [:]
     /// Steps on which this hazard hit at least one actor.
     public package(set) var tickCount = 0
+    /// A placed hazard's seconds until its next test; at or below zero the next step tests.
+    public package(set) var intervalClock: Float = 0
 
     /// Only a spawned hazard expires: a placed one lives while its cell is resident
     /// and its enable state allows. OpenSky's reading of the lifetime field.

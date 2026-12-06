@@ -333,4 +333,22 @@ extension ProjectileRuntimeTests {
         profile.coneSpread = -10
         #expect(profile.coneRadius(travelled: 100) == 2)
     }
+
+    /// A placed rune waits with no speed, never expires, survives the oldest-shot trim, and
+    /// is replaced when its cell loads again.
+    @Test func aPlacedRuneWaitsWhereItWasPlaced() {
+        let world = FakeProjectileWorld()
+        let runtime = Self.runtime(world: world)
+        let rune = PlacedRuneSpec(
+            key: .generated(5), profile: Self.flatProfile(range: 10), position: SIMD3(5, 6, 7),
+            ownerFaction: nil
+        )
+        runtime.loadPlacedRunes([rune], in: Self.cell)
+        #expect(Self.advance(runtime, seconds: 2).isEmpty)
+        #expect(runtime.live.map(\.position) == [SIMD3(5, 6, 7)])
+        runtime.removeOldestLive(1)
+        #expect(runtime.live.count == 1)
+        runtime.loadPlacedRunes([rune, rune], in: Self.cell)
+        #expect(runtime.live.count == 2)
+    }
 }

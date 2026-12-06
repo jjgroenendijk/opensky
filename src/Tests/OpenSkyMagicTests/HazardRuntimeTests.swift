@@ -1,5 +1,5 @@
 // The hazard runtime over synthetic specs: radius, target interval, lifetime,
-// the player-only flag, the spawn limit, and cell unload.
+// the player-only flag, the spawn limit, cell unload, and the placed-hazard rule.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -41,9 +41,9 @@ struct HazardRuntimeTests {
         MeleeTarget(key: key, feet: SIMD3(x, 0, 0))
     }
 
-    @Test func anActorInsideIsHitOnEntryAndThenPerInterval() {
+    @Test func anActorInsideASpawnedHazardIsHitOnEntryAndThenPerInterval() {
         var runtime = HazardRuntime()
-        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .placed(Self.cell))
+        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .spawned)
         let inside = [Self.actor(.player, x: 50)]
         #expect(runtime.step(0.1, candidates: inside).first?.targets.map(\.key) == [.player])
         #expect(runtime.step(0.5, candidates: inside).isEmpty)
@@ -66,9 +66,9 @@ struct HazardRuntimeTests {
         #expect(runtime.step(0.1, candidates: [Self.actor(Self.npc, x: 200)]).isEmpty)
     }
 
-    @Test func leavingAndReturningHitsAgainAtOnce() {
+    @Test func leavingAndReturningASpawnedHazardHitsAgainAtOnce() {
         var runtime = HazardRuntime()
-        runtime.place(Self.spec(interval: 5), id: Self.id(1), at: .zero, source: .placed(Self.cell))
+        runtime.place(Self.spec(interval: 5), id: Self.id(1), at: .zero, source: .spawned)
         _ = runtime.step(0.1, candidates: [Self.actor(.player, x: 10)])
         _ = runtime.step(0.1, candidates: [])
         #expect(!runtime.step(0.1, candidates: [Self.actor(.player, x: 10)]).isEmpty)
@@ -115,6 +115,53 @@ struct HazardRuntimeTests {
         runtime.place(Self.spec(), id: Self.id(2), at: .zero, source: .spawned)
         runtime.removeAll(placedIn: Self.cell)
         #expect(Array(runtime.active.keys) == [Self.id(2)])
+    }
+
+    /// A placed hazard tests on one clock: every actor inside at each interval, wherever
+    /// it entered, and nobody between two tests.
+    @Test func aPlacedHazardTestsEveryoneInsideOncePerInterval() {
+        var runtime = HazardRuntime()
+        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .placed(Self.cell))
+        let player = [Self.actor(.player, x: 50)]
+        #expect(runtime.step(0.1, candidates: player).first?.targets.map(\.key) == [.player])
+        let both = player + [Self.actor(Self.npc, x: 20)]
+        #expect(runtime.step(0.5, candidates: both).isEmpty)
+        #expect(runtime.step(0.5, candidates: both).first?.targets.map(\.key) == [
+            Self.npc,
+            .player
+        ])
+    }
+
+    /// A placed hazard measures 3D distance to the feet, so an actor standing on a ledge
+    /// above it is out of reach even when the ground distance is small.
+    @Test func aPlacedHazardMeasuresThreeDimensionalDistance() {
+        var runtime = HazardRuntime()
+        runtime.place(Self.spec(radius: 100), id: Self.id(1), at: .zero, source: .placed(Self.cell))
+        let above = MeleeTarget(key: .player, feet: SIMD3(30, 0, 150))
+        #expect(runtime.step(0.1, candidates: [above]).isEmpty)
+    }
+
+    /// A target that already has the spell is skipped.
+    @Test func aPlacedHazardSkipsAnActorThatHasTheSpell() {
+        var runtime = HazardRuntime()
+        runtime.place(Self.spec(), id: Self.id(1), at: .zero, source: .placed(Self.cell))
+        let hits = runtime.step(
+            0.1, candidates: [Self.actor(.player, x: 10), Self.actor(Self.npc, x: 20)],
+            hasSpell: { actor, _ in actor == .player }
+        )
+        #expect(hits.first?.targets.map(\.key) == [Self.npc])
+    }
+
+    @MainActor
+    @Test func aPlacedHazardCastsThroughATemporaryCaster() {
+        let coordinator = HazardCoordinator()
+        coordinator.load(
+            [HazardPlacement(id: Self.id(1), spec: Self.spec(), position: .zero)], in: Self.cell
+        )
+        coordinator.spawn(HazardPlacement(id: Self.id(2), spec: Self.spec(), position: .zero))
+        let hit = { (id: ReferenceKey) in HazardHit(hazard: id, spec: Self.spec(), targets: []) }
+        #expect(coordinator.caster(of: hit(Self.id(1))) == Self.fire)
+        #expect(coordinator.caster(of: hit(Self.id(2))) == Self.id(2))
     }
 
     @Test func aZeroIntervalIsRaisedToTheMinimum() {
