@@ -117,61 +117,80 @@ struct AINPCMovementSteps {
     }
 
     func register(on streamer: any NPCMovementHooks) {
-        let worldState = hosts.worldState
-        streamer.onNPCMovementPersist = { [weak hosts] persistence in
-            worldState.set(persistence.transform, for: persistence.actor, in: persistence.cell)
-            hosts?.packages.movementSettled(actor: persistence.actor, reason: persistence.reason)
-            hosts?.followerCommands
-                .movementSettled(actor: persistence.actor, reason: persistence.reason)
-        }
+        CellHandoffs.register(on: streamer, hosts: hosts)
         streamer.npcStandingActors = { [weak hosts] in
             hosts.map { AIBumpsAdapter(game: $0).standingActors() } ?? []
         }
         registerBodyShapes(on: streamer)
         registerHeights(on: streamer)
         registerDoorChecks(on: streamer)
-        streamer.npcIsImmobile = { [weak hosts] actor in
-            hosts?.effectsWorld.race(of: actor)?.flags.contains(.immobile) ?? false
-        }
-        streamer.npcNeverOpensDoors = { [weak hosts] actor in
-            hosts?.effectsWorld.race(of: actor)?.flags.contains(.neverOpensDoors) ?? false
-        }
-        streamer.npcWater = { [weak hosts] actor in
-            guard let hosts, let race = hosts.effectsWorld.race(of: actor) else {
-                return .walksAndSwims
-            }
-            let phase = hosts.combat.loop?.phase(of: actor)
-            let package = hosts.packages.runtime?.currentPackage(for: actor)?.package
-            return ActorWaterRule.access(
-                race: race.flags,
-                packageAllowsSwimming: package?.general.flags.contains(.allowsSwimming) == true,
-                isFighting: phase?.isEngaged == true, isFleeing: phase == .fleeing
-            )
-        }
-        streamer.npcAvoidsRoads = { [weak hosts] actor in
-            hosts?.effectsWorld.race(of: actor)?.flags.contains(.avoidsRoads) ?? false
-        }
-        streamer.npcAngularTolerance = { [weak hosts] actor in
-            hosts?.effectsWorld.race(of: actor)?.details.properties?.angularTolerance
-        }
+        RaceRules.register(on: streamer, hosts: hosts)
         registerMovementTypes(on: streamer)
-        // A walker drawn by the cell it left would vanish when that cell unloads, so
-        // it moves into the cell it entered, and the cell it left drops it.
-        let cells: any NPCCellRebuilds = streamer.cellStreamer
-        streamer.onNPCCellHandoff = { [weak hosts, weak cells] persistence in
-            guard let cell = persistence.cell, let cells else { return }
-            let drawing = cells.cellLocation(of: persistence.actor)
-            hosts?.scripts.bridge?.relocate(persistence.actor, to: cell)
-            if let drawing, drawing != cell {
-                cells.requestRebuild(of: drawing)
+    }
+}
+
+extension AINPCMovementSteps {
+    /// The walk rules a race's flags and the current package set.
+    enum RaceRules {
+        static func register(on streamer: any NPCMovementHooks, hosts: any AIWorldHosts) {
+            streamer.npcIsImmobile = { [weak hosts] actor in
+                hosts?.effectsWorld.race(of: actor)?.flags.contains(.immobile) ?? false
+            }
+            streamer.npcNeverOpensDoors = { [weak hosts] actor in
+                hosts?.effectsWorld.race(of: actor)?.flags.contains(.neverOpensDoors) ?? false
+            }
+            streamer.npcWater = { [weak hosts] actor in
+                guard let hosts, let race = hosts.effectsWorld.race(of: actor) else {
+                    return .walksAndSwims
+                }
+                let phase = hosts.combat.loop?.phase(of: actor)
+                let package = hosts.packages.runtime?.currentPackage(for: actor)?.package
+                return ActorWaterRule.access(
+                    race: race.flags,
+                    packageAllowsSwimming: package?.general.flags.contains(.allowsSwimming) == true,
+                    isFighting: phase?.isEngaged == true, isFleeing: phase == .fleeing
+                )
+            }
+            streamer.npcAvoidsRoads = { [weak hosts] actor in
+                hosts?.effectsWorld.race(of: actor)?.flags.contains(.avoidsRoads) ?? false
+            }
+            streamer.npcAngularTolerance = { [weak hosts] actor in
+                hosts?.effectsWorld.race(of: actor)?.details.properties?.angularTolerance
             }
         }
-        streamer.onNPCLocomotionDrive = { [weak hosts] update in
-            hosts?.actorGraphWorld.drive(update)
-            hosts?.npcAnimation.drive(update)
-        }
-        streamer.onNPCLanding = { [weak hosts] actor, landing in
-            hosts?.combat.applyFall(height: landing.height, speed: landing.speed, to: actor)
+    }
+
+    /// Where a walk persists and settles, and how a walker moves between cells.
+    enum CellHandoffs {
+        static func register(on streamer: any NPCMovementHooks, hosts: any AIWorldHosts) {
+            let worldState = hosts.worldState
+            streamer.onNPCMovementPersist = { [weak hosts] persistence in
+                worldState.set(persistence.transform, for: persistence.actor, in: persistence.cell)
+                hosts?.packages.movementSettled(
+                    actor: persistence.actor,
+                    reason: persistence.reason
+                )
+                hosts?.followerCommands
+                    .movementSettled(actor: persistence.actor, reason: persistence.reason)
+            }
+            // A walker drawn by the cell it left would vanish when that cell unloads, so
+            // it moves into the cell it entered, and the cell it left drops it.
+            let cells: any NPCCellRebuilds = streamer.cellStreamer
+            streamer.onNPCCellHandoff = { [weak hosts, weak cells] persistence in
+                guard let cell = persistence.cell, let cells else { return }
+                let drawing = cells.cellLocation(of: persistence.actor)
+                hosts?.scripts.bridge?.relocate(persistence.actor, to: cell)
+                if let drawing, drawing != cell {
+                    cells.requestRebuild(of: drawing)
+                }
+            }
+            streamer.onNPCLocomotionDrive = { [weak hosts] update in
+                hosts?.actorGraphWorld.drive(update)
+                hosts?.npcAnimation.drive(update)
+            }
+            streamer.onNPCLanding = { [weak hosts] actor, landing in
+                hosts?.combat.applyFall(height: landing.height, speed: landing.speed, to: actor)
+            }
         }
     }
 }

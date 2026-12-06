@@ -48,8 +48,7 @@ extension AIWorldAdapter.Worlds {
     }
 
     public func offscreenStopwatch() -> () -> Double {
-        let watch = Stopwatch()
-        return { watch.milliseconds }
+        OffscreenReads(owner: self).offscreenStopwatch()
     }
 }
 
@@ -57,6 +56,11 @@ extension AIWorldAdapter.Worlds {
     /// Reads the offscreen timescale and an actor's process level.
     struct OffscreenReads {
         let owner: AIWorldAdapter.Worlds
+
+        func offscreenStopwatch() -> () -> Double {
+            let watch = Stopwatch()
+            return { watch.milliseconds }
+        }
 
         var offscreenTimescale: Float {
             let packageState = owner.packageState

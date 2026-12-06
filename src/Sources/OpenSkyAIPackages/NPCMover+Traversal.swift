@@ -19,23 +19,13 @@ extension NPCMover {
     /// does not flicker between swimming and wading at the edge.
     /// The surface to swim against, or nil to walk (`SwimRule.swims`).
     func swimSurface(_ water: WaterReading?) -> Float? {
-        SwimSurface(owner: self).swimSurface(water)
+        WalkReads(owner: self).swimSurface(water)
     }
 
     /// Near on the ground, and within one capsule height up or down. A patrol marker
     /// can float above the ground, and a waypoint on the floor above is not reached.
     func isReached(_ waypoint: SIMD3<Float>) -> Bool {
-        let feet = controller.feetPosition
-        let flatFeet = SIMD2(feet.x, feet.y)
-        let flatWaypoint = SIMD2(waypoint.x, waypoint.y)
-        // A swimmer floats over a waypoint on the bed below it.
-        guard isSwimming || abs(feet.z - waypoint.z) <= capsule.height else { return false }
-        return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
-            || NPCAvoidance.isTaken(
-                flatWaypoint, from: flatFeet,
-                within: (capsule.radius, NPCMover.waypointTolerance),
-                neighbours: neighbours
-            )
+        WalkReads(owner: self).isReached(waypoint)
     }
 
     /// Moves the actor along its ledge arc. The controller restarts at the landing.
@@ -60,29 +50,13 @@ extension NPCMover {
     /// A movement type's speeds grow with the actor's scale, its height, and its speed
     /// multiplier; worn weight then slows a run, but never below the walk.
     func speed(of gait: LocomotionGait) -> Float {
-        let speeds = movementSpeeds.speeds
-        let walk = speeds?.forwardWalk ?? configuration.walkSpeed.value
-        let base = switch gait {
-        case .swim: configuration.swimSpeed.value
-        case .run: speeds?.forwardRun ?? configuration.runSpeed.value
-        case .sprint: configuration.sprintSpeed.value
-        case .sneak: configuration.sneakSpeed.value
-        case .walk: walk
-        }
-        let size = scale * heightScale
-        let factor = (size > 0 && size.isFinite ? size : 1) * movementSpeeds.multiplier
-        guard gait == .run || gait == .sprint else { return base * factor }
-        return movementSpeeds.run(base * factor, walk: walk * factor)
+        WalkReads(owner: self).speed(of: gait)
     }
 
     /// The movement type's rotate in place speeds, blended as the speed is; a swim, or an
     /// actor without speeds, keeps the default rate.
     func movingTurnRate(gait: LocomotionGait) -> Float {
-        guard !isSwimming, let speeds = movementSpeeds.speeds else { return turnRate }
-        let running = gait == .run || gait == .sprint
-        let blend = walkRunBlend ?? (running ? 1 : 0)
-        let rate = speeds.turnRate(walkRunBlend: movementSpeeds.canRun ? blend : 0)
-        return rate > 0 && rate.isFinite ? rate : turnRate
+        WalkReads(owner: self).movingTurnRate(gait: gait)
     }
 
     mutating func stepPlan(frameTime: Float) -> NPCMoverStepPlan {
@@ -112,7 +86,7 @@ extension NPCMover {
         }
         let targetYaw = distance > 0 ? atan2f(delta.y, delta.x) : yaw
         guard let ramp = movementSpeeds.ramp, !isSwimming else {
-            rampedSpeed = speed
+            raceRamp.speed = speed
             let turnedYaw = NPCYawMath.turn(
                 from: yaw,
                 to: targetYaw,
@@ -132,41 +106,17 @@ extension NPCMover {
         target: (speed: Float, yaw: Float), ramp: MovementRamp, gait: LocomotionGait,
         frameTime: Float
     ) -> (speed: Float, yaw: Float) {
-        let deltaTime = max(frameTime, 0)
-        let maximumRate = movingTurnRate(gait: gait)
-        let turn = turnController.step(
-            error: remainder(target.yaw - yaw, 2 * Float.pi), maximumRate: maximumRate,
-            acceleration: AngleController.acceleration(
-                rate: turnController.rate, turnRate: maximumRate,
-                time: ramp.angularAccelerationTime
-            ),
-            deltaTime: deltaTime
+        raceRamp.step(
+            toward: target, from: yaw,
+            ramp: (ramp, (turn: movingTurnRate(gait: gait), run: speed(of: .run))),
+            frameTime: frameTime
         )
-        let heading = remainder(yaw + turn, 2 * Float.pi)
-        let reference = max(speed(of: .run), rampedSpeed)
-        let limits = VelocityRamp.Limits.race(
-            accelerationTime: ramp.accelerationTime, decelerationTime: ramp.decelerationTime,
-            reference: reference, turnRate: maximumRate
-        )
-        let velocity = VelocityRamp.step(
-            velocity: SIMD2(cos(yaw), sin(yaw)) * rampedSpeed,
-            wanted: SIMD2(cos(heading), sin(heading)) * target.speed,
-            limits: limits, deltaTime: deltaTime
-        )
-        rampedSpeed = simd_length(velocity)
-        return (rampedSpeed, heading)
     }
 
     mutating func startHopIfLedge() {
-        guard
-            path.ledgeCrossings.contains(where: { $0.waypointIndex == waypointIndex }),
-            path.waypoints.indices.contains(waypointIndex + 1)
-        else { return }
-        hop = NPCLedgeHop(
-            from: controller.feetPosition,
-            landing: path.waypoints[waypointIndex + 1],
-            speed: configuration.runSpeed.value
-        )
+        if let ledgeHop = WalkReads(owner: self).ledgeHop() {
+            hop = ledgeHop
+        }
     }
 
     /// Travel between cell lookups. Near the target every step looks, so the arrival
@@ -198,9 +148,111 @@ extension NPCMover {
 }
 
 extension NPCMover {
-    /// Finds the water surface a swimming actor follows.
-    struct SwimSurface {
+    /// What the walker reads from its own state: the water to swim, the floor, the speeds,
+    /// and whether a waypoint is reached.
+    struct WalkReads {
         let owner: NPCMover
+
+        /// The hop over a ledge that starts at the current waypoint, or nil.
+        func ledgeHop() -> NPCLedgeHop? {
+            let path = owner.path
+            let index = owner.waypointIndex
+            guard
+                path.ledgeCrossings.contains(where: { $0.waypointIndex == index }),
+                path.waypoints.indices.contains(index + 1)
+            else { return nil }
+            return NPCLedgeHop(
+                from: owner.controller.feetPosition,
+                landing: path.waypoints[index + 1],
+                speed: owner.configuration.runSpeed.value
+            )
+        }
+
+        /// The path search options of this walker, avoiding `zones`.
+        func pathOptions(avoiding zones: [NavigationAvoidZone]) -> NPCPathOptions {
+            NPCPathOptions(
+                opensDoors: owner.opensDoors, avoidsRoads: owner.avoidsRoads,
+                water: owner.water, doors: owner.doors, avoidZones: zones
+            )
+        }
+
+        /// A long body reads the floor under each end, so one search over its area serves
+        /// every read of the frame.
+        func staticFloorSampler(
+            world: NPCMovementWorld, travel: Float
+        ) -> WalkController.GroundSampler {
+            let statics = world.collisionQuery(for: owner.actor)
+            guard let longBody = owner.longBody else {
+                return staticFloorSampler(world: world, query: statics)
+            }
+            let shared = SharedCandidateSearch(statics)
+            shared.cover(
+                longBody.searchRegion(
+                    at: owner.controller.feetPosition,
+                    yaw: owner.yaw,
+                    travel: travel
+                )
+            )
+            return staticFloorSampler(world: world, query: shared.query)
+        }
+
+        func staticFloorSampler(
+            world: NPCMovementWorld, query: @escaping WalkController.CollisionQuery
+        ) -> WalkController.GroundSampler {
+            let legEnd = owner.path.waypoints.indices.contains(owner.waypointIndex)
+                ? owner.path.waypoints[owner.waypointIndex] : owner.legStart
+            return NPCStaticFloor(
+                capsule: owner.capsule, feetHeight: owner.controller.feetPosition.z,
+                step: owner.configuration.stepHeight.value, leg: (owner.legStart, legEnd)
+            ).sampler(world: world, query: query)
+        }
+
+        /// Near on the ground, and within one capsule height up or down. A patrol marker
+        /// can float above the ground, and a waypoint on the floor above is not reached.
+        func isReached(_ waypoint: SIMD3<Float>) -> Bool {
+            let feet = owner.controller.feetPosition
+            let flatFeet = SIMD2(feet.x, feet.y)
+            let flatWaypoint = SIMD2(waypoint.x, waypoint.y)
+            // A swimmer floats over a waypoint on the bed below it.
+            guard owner.isSwimming || abs(feet.z - waypoint.z) <= owner.capsule.height
+            else { return false }
+            return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
+                || NPCAvoidance.isTaken(
+                    flatWaypoint, from: flatFeet,
+                    within: (owner.capsule.radius, NPCMover.waypointTolerance),
+                    neighbours: owner.neighbours
+                )
+        }
+
+        /// A movement type's speeds grow with the actor's scale, its height, and its speed
+        /// multiplier; worn weight then slows a run, but never below the walk.
+        func speed(of gait: LocomotionGait) -> Float {
+            let speeds = owner.movementSpeeds.speeds
+            let walk = speeds?.forwardWalk ?? owner.configuration.walkSpeed.value
+            let base = switch gait {
+            case .swim: owner.configuration.swimSpeed.value
+            case .run: speeds?.forwardRun ?? owner.configuration.runSpeed.value
+            case .sprint: owner.configuration.sprintSpeed.value
+            case .sneak: owner.configuration.sneakSpeed.value
+            case .walk: walk
+            }
+            let size = owner.scale * owner.heightScale
+            let factor = (size > 0 && size.isFinite ? size : 1) * owner.movementSpeeds.multiplier
+            guard gait == .run || gait == .sprint else { return base * factor }
+            return owner.movementSpeeds.run(base * factor, walk: walk * factor)
+        }
+
+        /// The movement type's rotate in place speeds, blended as the speed is; a swim, or an
+        /// actor without speeds, keeps the default rate.
+        func movingTurnRate(gait: LocomotionGait) -> Float {
+            guard
+                !owner.isSwimming,
+                let speeds = owner.movementSpeeds.speeds else { return owner.turnRate }
+            let running = gait == .run || gait == .sprint
+            let blend = owner.walkRunBlend ?? (running ? 1 : 0)
+            let rate = speeds.turnRate(walkRunBlend: owner.movementSpeeds.canRun ? blend : 0)
+            return rate > 0 && rate.isFinite ? rate : owner.turnRate
+        }
 
         func swimSurface(_ water: WaterReading?) -> Float? {
             let capsule = owner.capsule

@@ -129,17 +129,7 @@ extension AIPackageActsAdapter {
     /// An actor whose combat override package runs is held out of the fight, so it
     /// still counts as fighting while it stays hostile.
     public func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
-        let loop = game.combat.loop
-        let observations = game.actorWorld.combatActors().map { actor in
-            let engaged = loop?.phase(of: actor.key)?.isEngaged == true
-            let held = game.packages.runtime?.source(for: actor.key) == .situation(.combat)
-                && game.combat.combatHostility(of: actor.key) == .hostile
-            return PackageSituationObservation(
-                key: actor.key, position: actor.feet, isDead: actor.isDead,
-                isFighting: !actor.isDead && (engaged || held)
-            )
-        }
-        return PackageSituationScan.situations(of: actors, observations: observations)
+        Situations(game: game).packageSituations(of: actors)
     }
 
     public func say(
@@ -237,5 +227,28 @@ extension AIPackageActsAdapter.Speech {
     func standDown(_ guardKey: ReferenceKey) -> PackageActionResult {
         _ = game.actorGraphWorld.graphs.raise(AIPackageActsAdapter.sheatheWeaponEvent, on: guardKey)
         return .done
+    }
+}
+
+extension AIPackageActsAdapter {
+    /// What each package actor's surroundings hold: the dead, and those who fight.
+    struct Situations {
+        let game: any AIPackageActsHost
+
+        /// An actor whose combat override package runs is held out of the fight, so it
+        /// still counts as fighting while it stays hostile.
+        func packageSituations(of actors: [ReferenceKey]) -> [ReferenceKey: PackageSituation] {
+            let loop = game.combat.loop
+            let observations = game.actorWorld.combatActors().map { actor in
+                let engaged = loop?.phase(of: actor.key)?.isEngaged == true
+                let held = game.packages.runtime?.source(for: actor.key) == .situation(.combat)
+                    && game.combat.combatHostility(of: actor.key) == .hostile
+                return PackageSituationObservation(
+                    key: actor.key, position: actor.feet, isDead: actor.isDead,
+                    isFighting: !actor.isDead && (engaged || held)
+                )
+            }
+            return PackageSituationScan.situations(of: actors, observations: observations)
+        }
     }
 }
