@@ -13,13 +13,19 @@ import simd
 extension Renderer {
     /// Writes this frame's motion uniforms and returns their GPU address.
     func writeMotionUniforms(_ frame: UpscaleFrame, slot: Int) -> UInt64 {
+        let now = currentWindClock
+        let before = frame.reset ? now : upscale.previousWindClock ?? now
         var uniforms = UpscaleMotionUniforms(
             inverseJitteredViewProjection: frame.jitteredViewProjection.inverse,
             viewProjection: frame.viewProjection,
             previousViewProjection: frame.reset
                 ? frame.viewProjection : upscale.previousViewProjection ?? frame.viewProjection,
             nearDepthLimit: areFirstPersonArmsVisible ? FirstPersonCamera.depthSlice : 0,
-            padding0: 0, padding1: 0, padding2: 0
+            padding0: 0, padding1: 0, padding2: 0,
+            previousTreeWind: before.treeWind,
+            previousGrassWind: before.grassWind,
+            previousAnimationTime: before.time,
+            padding3: 0
         )
         let buffer = upscale.resources.uniformBuffer
         let offset = UpscaleResources.uniformStride * slot
@@ -170,7 +176,7 @@ extension Renderer {
     }
 
     /// The last motion encoder hands its writes to the scaler's encoders.
-    private func endMotionEncoder(_ encoder: any MTL4RenderCommandEncoder) {
+    func endMotionEncoder(_ encoder: any MTL4RenderCommandEncoder) {
         encoder.barrier(
             afterStages: .fragment, beforeQueueStages: Self.upscaleStages,
             visibilityOptions: .device
@@ -178,7 +184,7 @@ extension Renderer {
         encoder.endEncoding()
     }
 
-    private static func objectMotionDescriptor(
+    static func objectMotionDescriptor(
         _ frame: UpscaleFrame,
         sceneDepth: any MTLTexture
     ) -> MTL4RenderPassDescriptor {

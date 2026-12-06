@@ -140,6 +140,9 @@ extension Renderer {
             streamedBinding(group.material.diffuse),
             index: TextureIndex.diffuse.rawValue
         )
+        recordGrassMotion(
+            group, uniformOffset: uniformOffset, base: upload.base, count: upload.written
+        )
         if
             encodeMeshGrassGroup(
                 group, instanceCount: upload.written, groupIndex: index, state: state

@@ -312,6 +312,7 @@ extension Renderer {
         }
         state.encoder.setCullMode(group.material.doubleSided ? .none : .back)
         drawVisible(group.mesh, visible, state: state)
+        recordWindMotion(group, visible: visible, uniformOffset: uniformOffset, state: state)
     }
 
     /// The group's surviving instances for the camera, or nil when none survive.

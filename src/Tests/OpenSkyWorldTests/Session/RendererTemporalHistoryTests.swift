@@ -1,5 +1,5 @@
-// The MetalFX temporal history through the real render loop: a still image stays still, and
-// only a loading screen or a cut starts the history over.
+// The MetalFX temporal history through the real render loop: a still image stays still, only
+// a loading screen or a cut starts the history over, and wind-moved vertices carry motion.
 
 import Foundation
 import Metal
@@ -106,5 +106,96 @@ struct RendererTemporalHistoryTests {
         _ = try Self.frame(renderer)
         #expect(renderer.upscale.historyResetCauses[.loadingScreen] == 2)
         #expect(renderer.upscale.historyResets == before + 2)
+    }
+
+    /// A tall pole that sways in the wind like a tree trunk, seen side on.
+    private static func swayingPole(device: any MTLDevice) throws -> Renderer {
+        let model = Model(
+            meshes: [DemoScene.boxMesh(halfWidth: 16, halfDepth: 16, height: 360)],
+            materials: [Material.fallback],
+            skippedShapeCount: 0
+        )
+        let texture = try OffscreenRendererFixture.solidTexture(device: device)
+        let pole = try RenderModel(device: device, model: model) { _, _ in texture }
+        let bounds = try #require(ModelBounds.containing(model: model))
+        var placement = RenderPlacement(
+            model: pole, transform: matrix_identity_float4x4,
+            bounds: bounds.transformed(by: matrix_identity_float4x4)
+        )
+        placement.treeMotion = TreeMotion(
+            sway: 3, swayFrequency: 0.5, leafAmplitude: 0, leafFrequency: 0
+        )
+        let scene = try RenderScene(merging: [
+            DemoScene.build(device: device), RenderScene(instances: [placement])
+        ])
+        let camera = SceneCamera(
+            eye: SIMD3(0, -900, 200), target: SIMD3(0, 0, 180),
+            sunDirection: DemoScene.sunDirection, sunColor: DemoScene.sunColor,
+            ambientColor: DemoScene.ambientColor
+        )
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: width, height: height, scene: scene, camera: camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        renderer.frameInput.wind = WindState(direction: SIMD2(1, 0), speed: 1, meanderRange: 0)
+        return renderer
+    }
+
+    /// Mean colour error over the pixels where the pole's two poses differ.
+    private static func meanError(
+        _ reference: TexturePixels, _ candidate: TexturePixels, where mask: [Bool]
+    ) -> Double {
+        var total = 0
+        var count = 0
+        for (index, inside) in mask.enumerated() where inside {
+            for channel in 0 ..< 3 {
+                total += abs(
+                    Int(reference.rgba[index * 4 + channel])
+                        - Int(candidate.rgba[index * 4 + channel])
+                )
+            }
+            count += 3
+        }
+        return count == 0 ? 0 : Double(total) / Double(count)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aSwayingTreeCarriesItsOwnMotion() async throws {
+        let device = try #require(OffscreenRendererFixture.device)
+        let renderer = try Self.swayingPole(device: device)
+        func time(_ step: Int) -> Float {
+            Float(step) / 60
+        }
+        func frame(_ step: Int) throws -> TexturePixels {
+            try TexturePixels(
+                width: Self.width, height: Self.height,
+                rgba: OffscreenRendererFixture.pixels(of: renderer.renderOffscreen(
+                    width: Self.width, height: Self.height, animationTime: time(step)
+                ))
+            )
+        }
+        let start = try frame(0)
+        let native = try frame(30)
+        let mask = (0 ..< Self.width * Self.height).map { pixel in
+            (0 ..< 3).contains {
+                abs(Int(start.rgba[pixel * 4 + $0]) - Int(native.rgba[pixel * 4 + $0])) > 8
+            }
+        }
+        #expect(mask.count { $0 } > 200, "the pole barely moved")
+        renderer.renderScale = .native
+        try await renderer.settleUpscaler(width: Self.width, height: Self.height)
+        func upscaledEnd(windMotion: Bool) throws -> TexturePixels {
+            renderer.upscale.objectMotionEnabled = windMotion
+            renderer.resetUpscaleHistory()
+            var last = native
+            for step in 0 ... 30 {
+                last = try frame(step)
+            }
+            return last
+        }
+        let withWind = try Self.meanError(native, upscaledEnd(windMotion: true), where: mask)
+        let cameraOnly = try Self.meanError(native, upscaledEnd(windMotion: false), where: mask)
+        #expect(withWind < cameraOnly, "wind motion \(withWind), camera only \(cameraOnly)")
+        #expect(withWind < 6, "mean error \(withWind) of 255 on the swaying pole")
     }
 }

@@ -74,6 +74,11 @@ typedef struct
     float padding0;
     float padding1;
     float padding2;
+    /// Last frame's tree wind, grass wind, and animation time, for wind-moved vertices.
+    vector_float4 previousTreeWind;
+    vector_float2 previousGrassWind;
+    float previousAnimationTime;
+    float padding3;
 } UpscaleMotionUniforms;
 
 typedef struct
