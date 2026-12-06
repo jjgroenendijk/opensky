@@ -27,7 +27,7 @@ nonisolated public struct ConsoleLineResult: Equatable, Sendable {
 }
 
 @MainActor
-public final class GameConsole {
+public final class GameConsole: AgentConsole {
     public static let entryLimit = 2000
     public static let historyLimit = 200
 

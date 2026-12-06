@@ -70,7 +70,7 @@ extension MagicCoordinator.WardShields {
         guard delta > 0, let effects = coordinator.effects else { return }
         for holder in holders {
             effects.values.restore(
-                at: SpellHitApplication.wardPowerActorValue,
+                at: WardPower.actorValue,
                 by: Self.wardRecoveryPerSecond * delta,
                 on: holder
             )
@@ -95,7 +95,7 @@ extension MagicCoordinator.WardShields {
         guard
             let holder = coordinator.world.actorValueHolder(for: key),
             let power = coordinator.effects?.values.value(
-                at: SpellHitApplication.wardPowerActorValue,
+                at: WardPower.actorValue,
                 on: holder
             )
         else { return .none }

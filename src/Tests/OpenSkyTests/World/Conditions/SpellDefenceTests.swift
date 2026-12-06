@@ -13,7 +13,7 @@ import simd
 import Testing
 
 extension SpellHitTests {
-    private static let ward = SpellHitApplication.wardPowerActorValue
+    private static let ward = WardPower.actorValue
     private static let absorbChance = SpellHitApplication.absorbChanceActorValue
 
     private func strike(

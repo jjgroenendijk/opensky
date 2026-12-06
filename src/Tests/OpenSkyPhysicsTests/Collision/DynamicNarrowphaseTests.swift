@@ -98,12 +98,12 @@ struct DynamicNarrowphaseTests {
         let small = DynamicBodyScene.cube(key: .generated(1), center: .zero, half: 4)
         let large = DynamicBodyScene.cube(key: .generated(2), center: .zero, half: 120)
         #expect(
-            DynamicBodySolver.sleepAngularSpeed(of: small)
-                > DynamicBodySolver.sleepAngularSpeed(of: large)
+            DynamicBody.sleepAngularSpeed(of: small)
+                > DynamicBody.sleepAngularSpeed(of: large)
         )
         #expect(
-            DynamicBodySolver.sleepAngularSpeed(of: small)
-                <= DynamicBodySolver.maximumSleepAngularSpeed
+            DynamicBody.sleepAngularSpeed(of: small)
+                <= DynamicBody.maximumSleepAngularSpeed
         )
     }
 

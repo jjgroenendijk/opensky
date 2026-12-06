@@ -83,7 +83,7 @@ nonisolated public struct ModelBase: Sendable {
     public let containerFlags: UInt8?
     /// CONT flag 0x01: open and close sounds play even when the model animates.
     public var containerAllowsSoundsWithAnimation: Bool {
-        Container.Flags(rawValue: containerFlags ?? 0).contains(.allowSoundsWhenAnimation)
+        ContainerFlags(rawValue: containerFlags ?? 0).contains(.allowSoundsWhenAnimation)
     }
 
     public let details: ModelBaseDetails

@@ -67,22 +67,8 @@ nonisolated public enum DynamicBodySolver: Sendable {
     /// Below this closing speed a contact is treated as resting and gets no
     /// bounce, whatever the body's restitution. Engine units per second.
     static let restitutionThreshold: Float = 120
-    /// Sleep thresholds and the step count under them. The angular one is per body: the
-    /// spin at which the collider's outer point moves at `sleepLinearSpeed`, because one
-    /// constant suits neither a cup nor a table.
-    static let sleepLinearSpeed: Float = 6
-    /// Ceiling on the derived angular threshold, so a body with an implausibly
-    /// small collider is not allowed to sleep while visibly spinning.
-    static let maximumSleepAngularSpeed: Float = 0.7
+    /// Steps under the sleep speeds of `DynamicBody` before a body sleeps.
     static let sleepStepCount = 60
-
-    /// The spin at which the farthest point of `body`'s collider moves at
-    /// `sleepLinearSpeed`.
-    static func sleepAngularSpeed(of body: DynamicBody) -> Float {
-        let radius = body.definition.boundingRadius
-        guard radius > Float.ulpOfOne else { return maximumSleepAngularSpeed }
-        return min(sleepLinearSpeed / radius, maximumSleepAngularSpeed)
-    }
 
     /// Advances every body one fixed step. Non-empty `joints` means one ragdoll: the joint
     /// solver runs after contacts in each substep. Bones touch only where `selfCollision`
@@ -288,8 +274,8 @@ nonisolated public enum DynamicBodySolver: Sendable {
     }
 
     private static func isQuiet(_ body: DynamicBody) -> Bool {
-        simd_length(body.linearVelocity) <= sleepLinearSpeed
-            && simd_length(body.angularVelocity) <= sleepAngularSpeed(of: body)
+        simd_length(body.linearVelocity) <= DynamicBody.sleepLinearSpeed
+            && simd_length(body.angularVelocity) <= DynamicBody.sleepAngularSpeed(of: body)
     }
 
     /// The bones of one ragdoll sleep and wake together, as one island of joined bodies: a
@@ -321,27 +307,6 @@ nonisolated public enum DynamicBodySolver: Sendable {
             bodies[index].linearVelocity = .zero
             bodies[index].angularVelocity = .zero
         }
-    }
-}
-
-/// A body's pose at one moment.
-nonisolated struct BodyPose: Equatable {
-    let position: SIMD3<Float>
-    let orientation: simd_quatf
-
-    init(_ body: DynamicBody) {
-        position = body.position
-        orientation = body.orientation
-    }
-
-    /// Whether `body` moved and turned less since this pose than the sleep speeds allow
-    /// over `seconds`.
-    func isNear(_ body: DynamicBody, within seconds: Float) -> Bool {
-        let distance = simd_length(body.position - position)
-        let turn = (body.orientation * orientation.inverse).normalized
-        let angle = 2 * acos(min(1, abs(turn.real)))
-        return distance <= DynamicBodySolver.sleepLinearSpeed * seconds
-            && angle <= DynamicBodySolver.sleepAngularSpeed(of: body) * seconds
     }
 }
 

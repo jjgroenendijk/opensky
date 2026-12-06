@@ -353,7 +353,7 @@ extension ActiveEffectRuntime {
     func accumulateRate(
         of value: ActiveEffectValue, in effect: ActiveEffect, on holder: ActorValueHolder
     ) -> Float {
-        guard value.index == SpellHitApplication.wardPowerActorValue else { return 1 }
+        guard value.index == WardPower.actorValue else { return 1 }
         let casterHolder = effect.caster.flatMap(holderResolver) ?? holder
         let skillIndex = effects.effect(key: effect.effect)?.effect.data?.magicSkill
         let skill = skillIndex
@@ -364,7 +364,7 @@ extension ActiveEffectRuntime {
 
     /// The magnitude; for Ward Power the actor's ward cap wins when above 0.
     func accumulateCap(of value: ActiveEffectValue, on holder: ActorValueHolder) -> Float {
-        guard value.index == SpellHitApplication.wardPowerActorValue else {
+        guard value.index == WardPower.actorValue else {
             return value.magnitude
         }
         let cap = wardCap(of: holder)
@@ -376,7 +376,7 @@ extension ActiveEffectRuntime {
         active(on: holder)
             .filter { !excluding.contains($0.sequence) && isWard($0) }
             .flatMap(\.values)
-            .filter { $0.index == SpellHitApplication.wardPowerActorValue }
+            .filter { $0.index == WardPower.actorValue }
             .map(\.magnitude)
             .max() ?? 0
     }
@@ -384,7 +384,7 @@ extension ActiveEffectRuntime {
     /// An Accumulate Magnitude effect on Ward Power.
     func isWard(_ effect: ActiveEffect) -> Bool {
         rule(of: effect) == .accumulate
-            && effect.values.contains { $0.index == SpellHitApplication.wardPowerActorValue }
+            && effect.values.contains { $0.index == WardPower.actorValue }
     }
 
     /// An Accumulate Magnitude effect without bit 30 applies its rate figure once, at the

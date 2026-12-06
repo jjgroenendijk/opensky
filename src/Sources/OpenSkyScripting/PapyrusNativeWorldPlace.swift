@@ -179,8 +179,7 @@ extension PapyrusNativeFunctions.WorldPlaceNatives {
     }
 
     static func position(of key: ReferenceKey, _ world: PapyrusWorldStateBridge) -> SIMD3<Float>? {
-        world.natives.perception.livePosition?(key) ?? world.referenceState(for: key)?.transform
-            .position
+        world.livePosition(of: key)
     }
 
     /// True unless both cells are known and lie in different worldspaces or interiors.
@@ -249,5 +248,12 @@ extension PapyrusNativeFunctions.WorldPlaceNatives {
             else { return failure(call, "\(name) needs another reference") }
             return body(call, bridge, key, other)
         })
+    }
+}
+
+extension PapyrusWorldStateBridge {
+    /// Where `key` stands now: the live actor first, then its stored reference state.
+    func livePosition(of key: ReferenceKey) -> SIMD3<Float>? {
+        natives.perception.livePosition?(key) ?? referenceState(for: key)?.transform.position
     }
 }
