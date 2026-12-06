@@ -48,6 +48,8 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case decal(reference: String, height: Float)
     /// Places a new reference of a base object at another reference, as `PlaceAtMe` does.
     case spawn(base: String, anchor: String)
+    /// Damages a destructible object through its stages, as `DamageObject` does.
+    case damage(reference: String, amount: Float)
     /// A sound event of the player at the player's feet, as `CreateDetectionEvent` makes.
     case detectionEvent(level: Float)
 
@@ -71,17 +73,27 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             try .activate(
                 reference: args.string("ref"), activator: args.optionalString("by") ?? "player"
             )
+        default: try parseObjectChange(name, args)
+        }
+    }
+
+    /// The changes that strike, damage, or place an object, and the detection event.
+    private static func parseObjectChange(
+        _ name: String, _ args: AgentArguments
+    ) throws(AgentFailure) -> Self? {
+        switch name {
         case "decal": try parseDecal(args)
+        case "damage": try parseDamage(args)
         case "spawn":
             try .spawn(base: args.string("base"), anchor: args.optionalString("at") ?? "player")
-        default: try parseDetectionEvent(name, args)
+        case "detectionevent": try parseDetectionEvent(args)
+        default: nil
         }
     }
 
     private static func parseDetectionEvent(
-        _ name: String, _ args: AgentArguments
-    ) throws(AgentFailure) -> Self? {
-        guard name == "detectionevent" else { return nil }
+        _ args: AgentArguments
+    ) throws(AgentFailure) -> Self {
         let level = try args.float("level")
         guard level >= 0 else {
             throw AgentFailure(.invalidArgument, "level must be 0 or more")
@@ -123,6 +135,12 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
             spell: args.string("spell"), reference: args.optionalString("ref") ?? "player",
             hands: hands, equipped: !args.bool("off", default: false)
         )
+    }
+
+    private static func parseDamage(_ args: AgentArguments) throws(AgentFailure) -> Self {
+        let amount = try args.float("amount")
+        guard amount.isFinite else { throw args.invalid("amount", "a finite number") }
+        return try .damage(reference: args.string("ref"), amount: amount)
     }
 
     private static func parseDecal(_ args: AgentArguments) throws(AgentFailure) -> Self {

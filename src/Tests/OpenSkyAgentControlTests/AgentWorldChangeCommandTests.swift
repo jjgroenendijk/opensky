@@ -58,6 +58,8 @@ struct AgentWorldChangeCommandTests {
     @Test func decalsAndSpawnsHaveDefaults() throws {
         #expect(try parse(["decal", "target"]) == .world(.decal(reference: "target", height: 100)))
         #expect(try parse(["spawn", "1A2B"]) == .world(.spawn(base: "1A2B", anchor: "player")))
+        #expect(try parse(["damage", "1A2B", "25"])
+            == .world(.damage(reference: "1A2B", amount: 25)))
         #expect(try parse(["spawn", "1A2B", "--at", "target"])
             == .world(.spawn(base: "1A2B", anchor: "target")))
         #expect(throws: (any Error).self) { try parse(["decal", "target", "--height", "-5"]) }
