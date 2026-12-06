@@ -10,7 +10,7 @@ public protocol ExplosionRuntimePort: AnyObject {
         origin: ExplosionOrigin
     ) -> ExplosionReport
     @discardableResult func throwDebris(
-        _ key: ReferenceKey, at position: SIMD3<Float>, force: Float, count: Int?
+        _ key: ReferenceKey, at position: SIMD3<Float>, scale: Float, count: Int
     ) -> Int
     func spec(itemLink id: FormID?) -> ExplosionSpec?
     func spec(for key: ReferenceKey) -> ExplosionSpec?

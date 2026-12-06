@@ -80,7 +80,7 @@ nonisolated public struct Debris: Equatable, Sendable {
     public struct Model: Equatable, Sendable {
         public let percentage: UInt8
         public let path: String
-        let hasCollision: Bool
+        public let hasCollision: Bool
         public var textureHashes: Data?
     }
 
@@ -113,11 +113,11 @@ nonisolated public struct Debris: Equatable, Sendable {
 }
 
 nonisolated extension Debris.Model {
-    /// DATA: uint8 percentage, zstring path, uint8 collision flag.
+    /// DATA: uint8 percentage, zstring path, uint8 collision flag. A missing flag is 0.
     init(_ reader: inout BinaryReader) throws {
         percentage = try reader.readUInt8()
         path = try reader.readZString()
-        hasCollision = try reader.readUInt8() != 0
+        hasCollision = reader.bytesRemaining >= 1 ? try reader.readUInt8() & 0x01 != 0 : false
         textureHashes = nil
     }
 }

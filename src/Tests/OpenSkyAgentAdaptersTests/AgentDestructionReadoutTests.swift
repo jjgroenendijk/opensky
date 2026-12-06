@@ -22,7 +22,7 @@ struct AgentDestructionReadoutTests {
         var report = ExplosionReport(
             name: "FireBlast", cause: .projectile, position: [1, 2, 3],
             damaged: [.generated(4): 12], soundsPlayed: 1, imageSpaceStrength: nil,
-            hazardPlaced: false, debrisThrown: 2
+            hazardPlaced: false
         )
         report.objectsDamaged = [.generated(5): 40]
         report.enchanted = [.generated(4)]
@@ -36,7 +36,7 @@ struct AgentDestructionReadoutTests {
 
         #expect(reply.value(atPath: "objects") == .array([]))
         #expect(reply.value(atPath: "explosions.0.name") == .string("FireBlast"))
-        #expect(reply.value(atPath: "explosions.0.debrisThrown") == .init(2))
+        #expect(reply.value(atPath: "debris") == .array([]))
         #expect(reply.value(atPath: "explosions.0.objectsDamaged") == .object([
             ReferenceKey.generated(5).description: .init(Float(40))
         ]))

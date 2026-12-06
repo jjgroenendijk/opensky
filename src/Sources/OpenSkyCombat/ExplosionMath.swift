@@ -1,5 +1,5 @@
 // The pure parts of an explosion: damage falloff over the radius, the strength
-// an image-space modifier plays at, and seeded weighted debris. See
+// an image-space modifier plays at, and the copies a debris spawn makes. See
 // docs/formats/explosions.md, section "Runtime".
 
 import Foundation
@@ -41,71 +41,104 @@ nonisolated public enum ExplosionFalloff {
     }
 }
 
+/// One debris spawn: the asked total, where it happens, the size factor, and the ground
+/// height below it, or nil when nothing is below.
+nonisolated struct DebrisSpawn {
+    let total: Int
+    let center: SIMD3<Float>
+    let scale: Float
+    let floor: Float?
+}
+
 nonisolated public enum DebrisSelection {
-    /// Seconds a piece stays before it is removed.
-    static let lifetime: Float = 6
+    /// Seconds a physics piece lives.
+    static let physicsLifetime: Float = 90
+    /// Seconds a physics piece fades out over at the end; an INI value, not in `Skyrim.esm`.
+    static let physicsFade: Float = 1
+    /// Seconds a particle piece lives, with no fade.
+    static let particleLifetime: Float = 10
+    /// A particle piece's size, times the spawn's size factor.
+    static let particleScale: Float = 10
     /// Units per second squared, roughly 9.8 m/s² at 70 units per meter.
     public static let gravity: Float = 686
-    /// Pieces one detonation throws.
-    static let pieceCount = 6
 
-    /// `count` models drawn by their DEBR percentage, with replacement. The same seed
-    /// draws the same models in the same order. A zero total weight draws evenly.
-    static func pick(_ models: [Debris.Model], count: Int, seed: UInt64) -> [Debris.Model] {
-        guard !models.isEmpty, count > 0 else { return [] }
-        var random = SplitMix64(seed: seed)
-        let weights = models.map { Double($0.percentage) }
-        let total = weights.reduce(0, +)
-        return (0 ..< count).map { _ in
-            let roll = Double(random.next() >> 11) / Double(1 << 53)
-            guard total > 0 else { return models[Int(roll * Double(models.count)) % models.count] }
-            var remaining = roll * total
-            for (model, weight) in zip(models, weights) {
-                remaining -= weight
-                if remaining < 0 {
-                    return model
-                }
-            }
-            return models[models.count - 1]
+    /// How many copies of each model one spawn of `total` makes, in record order: n =
+    /// percentage × total ÷ 100 rounded down, or one copy while the running sum is below
+    /// the total when n is 0. An entry with percentage 0 or no path is dropped.
+    static func counts(_ models: [Debris.Model], total: Int) -> [(
+        model: Debris.Model,
+        copies: Int
+    )] {
+        var sum = 0
+        return models.compactMap { model in
+            guard model.percentage > 0, !model.path.isEmpty else { return nil }
+            let share = Int(model.percentage) * max(total, 0) / 100
+            let copies = share >= 1 ? share : (sum < total ? 1 : 0)
+            sum += copies
+            return copies > 0 ? (model, copies) : nil
         }
     }
 
-    /// Throws the picked models outward and up from `center`, faster for a larger force.
-    static func launch(
+    /// The copies of one spawn, each facing a random direction. A physics piece is the
+    /// spawn's scale big and falls to its floor; a particle piece is 10 × the scale with a
+    /// random roll.
+    static func spawn(
         _ models: [Debris.Model],
-        from center: SIMD3<Float>,
-        force: Float,
-        seed: UInt64,
-        count: Int = pieceCount
+        _ spawn: DebrisSpawn,
+        seed: UInt64
     ) -> [DebrisPiece] {
-        var random = SplitMix64(seed: seed ^ 0xD3B5)
-        let speed = 300 + min(max(force.isFinite ? force : 0, 0), 2000) * 0.25
-        let pieces = max(count, 0)
-        return pick(models, count: pieces, seed: seed).enumerated().map { index, model in
-            let angle = 2 * Float.pi * (Float(index) + unit(&random)) / Float(max(pieces, 1))
-            let lift = 0.5 + 0.5 * unit(&random)
-            let direction = simd_normalize(SIMD3(cos(angle), sin(angle), lift))
-            let axis = simd_normalize(SIMD3(unit(&random), unit(&random), 1) - 0.5)
-            return DebrisPiece(
-                path: model.path,
-                position: center,
-                velocity: direction * speed,
-                spin: axis * (2 + 6 * unit(&random)),
-                lifetime: lifetime
-            )
+        var random = SplitMix64(seed: seed)
+        let factor = spawn.scale.isFinite && spawn.scale > 0 ? spawn.scale : 1
+        let center = spawn.center
+        let floor = spawn.floor
+        return counts(models, total: spawn.total).flatMap { entry in
+            (0 ..< entry.copies).map { _ in
+                let facing = facing(&random)
+                let physics = entry.model.hasCollision
+                let roll = simd_quatf(
+                    angle: 2 * Float.pi * unit(&random), axis: facing.act(SIMD3(0, 1, 0))
+                )
+                return DebrisPiece(
+                    path: entry.model.path,
+                    position: center,
+                    rotation: physics ? facing : roll * facing,
+                    scale: physics ? factor : factor * particleScale,
+                    isPhysics: physics,
+                    floor: physics ? floor : nil,
+                    lifetime: physics ? physicsLifetime : particleLifetime,
+                    fadeSeconds: physics ? physicsFade : 0
+                )
+            }
         }
     }
 
-    /// Moves every piece one step under gravity and drops the expired.
+    /// Moves every physics piece one step down under gravity until it reaches its floor, and
+    /// drops the expired.
     public static func step(_ pieces: [DebrisPiece], seconds: Float) -> [DebrisPiece] {
         let dt = seconds.isFinite ? max(seconds, 0) : 0
         return pieces.compactMap { piece in
             var piece = piece
             piece.age += dt
-            piece.velocity.z -= gravity * dt
-            piece.position += piece.velocity * dt
+            if piece.isPhysics, let floor = piece.floor, piece.position.z > floor {
+                piece.velocity.z -= gravity * dt
+                piece.position += piece.velocity * dt
+                if piece.position.z <= floor {
+                    piece.position.z = floor
+                    piece.velocity = .zero
+                }
+            }
             return piece.isExpired ? nil : piece
         }
+    }
+
+    /// A rotation from the model's forward axis (+Y) to a random unit direction: three random
+    /// numbers in -1...1, made unit length.
+    private static func facing(_ random: inout SplitMix64) -> simd_quatf {
+        var direction = SIMD3<Float>.zero
+        while simd_length_squared(direction) < 1e-6 {
+            direction = SIMD3(unit(&random), unit(&random), unit(&random)) * 2 - 1
+        }
+        return simd_quatf(from: SIMD3(0, 1, 0), to: simd_normalize(direction))
     }
 
     private static func unit(_ random: inout SplitMix64) -> Float {

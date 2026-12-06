@@ -364,3 +364,4 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Placed hazard first test | A placed hazard tests the actors inside as soon as it is placed, then once per target interval | [traps](traps.md#hazards) |
 | Placed hazard caster | The `HAZD` record stands in for the temporary caster of a placed hazard's spell | [traps](traps.md#hazards) |
 | Hazard ground ray | Flag `0x10` drops a hazard along a ray from 32 units above it down to 4096 units | [traps](traps.md#hazards) |
+| Debris ground reach | A physics debris piece falls to the ground within 4096 units below its spawn point, and stays there | [explosions](../formats/explosions.md#runtime) |
