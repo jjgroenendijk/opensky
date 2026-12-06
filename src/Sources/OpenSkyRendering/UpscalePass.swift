@@ -15,6 +15,10 @@ final class UpscaleResources {
     let staticMotion: any MTLRenderPipelineState
     let skinnedMotion: any MTLRenderPipelineState
     let composite: any MTLRenderPipelineState
+    /// Wind-moved trees and grass, drawn again with last frame's wind.
+    let treeMotion: any MTLRenderPipelineState
+    let treeMotionAlphaTested: any MTLRenderPipelineState
+    let grassMotion: any MTLRenderPipelineState
     /// Passes only where a moving surface is the visible one; writes no depth.
     let motionDepthState: any MTLDepthStencilState
     let uniformBuffer: any MTLBuffer
@@ -34,19 +38,12 @@ final class UpscaleResources {
             layout: MTLVertexDescriptor? = nil,
             format: MTLPixelFormat
         ) throws -> any MTLRenderPipelineState {
-            let vertex = MTL4LibraryFunctionDescriptor()
-            vertex.library = library
-            vertex.name = recipe.vertex
-            let fragment = MTL4LibraryFunctionDescriptor()
-            fragment.library = library
-            fragment.name = recipe.fragment
-            let descriptor = MTL4RenderPipelineDescriptor()
-            descriptor.label = recipe.fragment
-            descriptor.vertexFunctionDescriptor = vertex
-            descriptor.fragmentFunctionDescriptor = fragment
-            descriptor.vertexDescriptor = layout
-            descriptor.colorAttachments[0].pixelFormat = format
-            return try compiler.makeRenderPipelineState(descriptor: descriptor)
+            try Self.pipeline(
+                recipe,
+                layout: layout,
+                format: format,
+                source: (library, compiler)
+            )
         }
         cameraMotion = try make(
             ("textureReadbackVertex", "cameraMotionFragment"), format: Self.motionFormat
@@ -65,6 +62,18 @@ final class UpscaleResources {
             ("textureReadbackVertex", "upscaleCompositeFragment"),
             format: view.colorPixelFormat
         )
+        treeMotion = try make(
+            ("treeMotionVertex", "windMotionFragment"),
+            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        )
+        treeMotionAlphaTested = try make(
+            ("treeMotionVertex", "windMotionAlphaFragment"),
+            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        )
+        grassMotion = try make(
+            ("grassMotionVertex", "windMotionAlphaFragment"),
+            layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        )
         let depth = MTLDepthStencilDescriptor()
         depth.label = "MotionDepth"
         depth.depthCompareFunction = .lessEqual
@@ -82,6 +91,27 @@ final class UpscaleResources {
         spatialUnavailableReason = MTLFXSpatialScalerDescriptor.supportsMetal4FX(device)
             ? nil : "This GPU has no MetalFX spatial scaler"
         interpolatorUnavailableReason = FrameInterpolationSupport.unsupportedReason(device)
+    }
+
+    private static func pipeline(
+        _ recipe: (vertex: String, fragment: String),
+        layout: MTLVertexDescriptor?,
+        format: MTLPixelFormat,
+        source: (library: any MTLLibrary, compiler: PipelineCache)
+    ) throws -> any MTLRenderPipelineState {
+        let vertex = MTL4LibraryFunctionDescriptor()
+        vertex.library = source.library
+        vertex.name = recipe.vertex
+        let fragment = MTL4LibraryFunctionDescriptor()
+        fragment.library = source.library
+        fragment.name = recipe.fragment
+        let descriptor = MTL4RenderPipelineDescriptor()
+        descriptor.label = recipe.fragment
+        descriptor.vertexFunctionDescriptor = vertex
+        descriptor.fragmentFunctionDescriptor = fragment
+        descriptor.vertexDescriptor = layout
+        descriptor.colorAttachments[0].pixelFormat = format
+        return try source.compiler.makeRenderPipelineState(descriptor: descriptor)
     }
 }
 

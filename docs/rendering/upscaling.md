@@ -55,7 +55,8 @@ The steps of a temporal frame. A spatial frame skips the jitter and the motion p
 3. A motion pass writes a motion vector per pixel: where the pixel was in the last frame. A
    full-screen pass gets it from depth and the camera alone. A second pass redraws each
    moving object with this frame's and last frame's matrices (and bone poses for skinned
-   meshes), because camera motion alone would leave a moving object smeared.
+   meshes), because camera motion alone would leave a moving object smeared. A third pass
+   redraws the trees and grass the wind moves, with this frame's and last frame's wind.
 4. The scaler reads color, depth, and motion and writes the output-size color.
 5. A composite pass copies that into the frame target. The SWF menus and the UI then draw on
    top at full size, so text stays sharp.

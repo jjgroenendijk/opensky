@@ -35,8 +35,14 @@ public struct UpscaleState {
     var previousBonePrepared: Set<ObjectIdentifier> = []
     var motionInstances: any MTLBuffer?
     var motionInstanceCapacity = 0
-    /// Off leaves moving objects with camera motion only, so a test can see the pass work.
+    /// Off leaves moving objects and wind-moved vertices with camera motion only, so a test
+    /// can see those passes work.
     var objectMotionEnabled = true
+    /// Set while this frame's temporal path takes motion, so the scene records wind draws.
+    var collectsWindMotion = false
+    var windMotionDraws: [WindMotionDraw] = []
+    var grassMotionDraws: [GrassMotionDraw] = []
+    var previousWindClock: WindMotionClock?
     public var interpolation = FrameInterpolationState()
 
     init(resources: UpscaleResources) {
@@ -130,6 +136,9 @@ extension Renderer {
         view: float4x4
     ) -> UpscaleFrame? {
         upscale.interpolation.lastFrameInterpolated = false
+        upscale.collectsWindMotion = false
+        upscale.windMotionDraws.removeAll(keepingCapacity: true)
+        upscale.grassMotionDraws.removeAll(keepingCapacity: true)
         guard
             upscale.renderScale.isOn, upscale.unavailableReason == nil,
             let color = target.colorAttachments[0].texture,
@@ -139,6 +148,7 @@ extension Renderer {
             return nil
         }
         // The spatial scaler has no history to fill, so it gets the plain projection.
+        upscale.collectsWindMotion = targets.motion != nil
         let jitter = targets.kind == .temporal ? RenderScale.jitter(frame: upscale.frame) : .zero
         upscale.frame += 1
         let jittered = RenderScale.jittered(projection, by: jitter, inputSize: targets.inputSize)
@@ -193,7 +203,8 @@ extension Renderer {
             let uniforms = writeMotionUniforms(frame, slot: state.slot)
             guard
                 encodeCameraMotion(frame, sceneDepth: sceneDepth, uniforms: uniforms),
-                encodeObjectMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms)
+                encodeObjectMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms),
+                encodeWindMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms)
             else { return nil }
             encodeScaler(scaler, frame: frame, sceneDepth: sceneDepth)
             guard
@@ -274,6 +285,7 @@ extension Renderer {
         upscale.previousViewProjection = frame.viewProjection
         upscale.previousView = frameInput.view.viewMatrix()
         upscale.previousBonePrepared = frameBonePrepared
+        upscale.previousWindClock = currentWindClock
         upscale.pendingReset = nil
     }
 
@@ -343,6 +355,7 @@ extension Renderer {
         upscale.previousViewProjection = nil
         upscale.previousView = nil
         upscale.previousModels = [:]
+        upscale.previousWindClock = nil
         retireAllocations(old.allocations)
     }
 }

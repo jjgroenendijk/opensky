@@ -1,4 +1,4 @@
-#include "ShaderCommon.h"
+#include "GrassWind.h"
 
 // GRAS path: same material/lighting model as cutout static meshes, with one
 // placement per GPU instance. LAND tint is per instance. Weather wind bends
@@ -26,12 +26,7 @@ static GrassVertexOut grassVertexOut(
     constant GrassDrawUniforms &draw)
 {
     float4 world = instance.modelMatrix * float4(position, 1.0);
-    float height = saturate((position.z - draw.modelMinimumZ) * draw.inverseModelHeight);
-    float wavePeriod = max(instance.grassParameters.x, 0.1);
-    float phase = frame.animationTime / wavePeriod + instance.grassParameters.y;
-    float oscillation = sin(phase * 6.28318530718);
-    float bend = height * height * (72.0 + 24.0 * oscillation);
-    world.xy += frame.grassWind * bend;
+    world.xy += grassWindBend(position, instance, draw, frame.animationTime, frame.grassWind);
 
     GrassVertexOut out;
     out.position = frame.viewProjectionMatrix * world;
@@ -40,9 +35,7 @@ static GrassVertexOut grassVertexOut(
     out.worldPosition = world.xyz;
     out.texcoord = texcoord * draw.uvScale + draw.uvOffset;
     out.color = color * instance.instanceColor;
-    float fadeWidth = max(frame.grassFadeDistances.y - frame.grassFadeDistances.x, 1.0);
-    out.distanceFade = saturate(
-        (frame.grassFadeDistances.y - distance(world.xyz, frame.cameraPosition)) / fadeWidth);
+    out.distanceFade = grassDistanceFade(world.xyz, frame);
     return out;
 }
 
