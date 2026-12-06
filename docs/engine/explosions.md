@@ -164,7 +164,8 @@ The push is on the [impulses](impulses.md#explosions) page. Two more rules:
 ## What it leaves
 
 - **Placed object.** A new reference of the `EXPL` placed object is made at the explosion's
-  position and rotation, in the same cell, with the same owner.
+  position and rotation, in the same cell, with the same owner. A `DEBR` placed object becomes a
+  plain reference and throws no debris.
 - **Vertical offset.** When a magic effect places its explosion on an actor, the explosion's
   height is the actor's height times the `EXPL` vertical offset multiplier, above the actor's
   feet.

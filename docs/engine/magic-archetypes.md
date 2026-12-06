@@ -69,16 +69,24 @@ An effect that acts on no actor value still stores one value at index -1 (none) 
 - Accumulate Magnitude: "Grants up to `<MAG>` of a chosen actor value, but starts at 0 and
   increases over time." With `MGEF` flag bit 30 set, as on every vanilla ward, the value builds
   up on each update and is never applied all at once, even though wards also set Recover:
-  - Each update adds rate × frame time, after a start delay of 0. The running total is the
-    accumulated value, and it stops at a cap.
+  - Each update makes a step of rate × frame time, after a start delay of 0. The step is
+    checked against the actor's current value of the actor value, with every other change in
+    it, not against this effect's own total: when current + step is above the cap, the step
+    becomes cap - current, which can be negative. The step is applied and added to the effect's
+    running total, which can shrink and even go below 0.
   - For Ward Power the rate is (ward multiplier × the caster's skill + ward base) × magnitude.
     `Skyrim.esm` sets the multiplier to 0 and the base to 1.3 (`fMagicWardPowerMaxMult`,
     `fMagicWardPowerMaxBase`), so a magnitude 40 ward gains 52 per second and is full after
     about 0.77 s. For any other actor value the rate is a flat 1.0 per second.
   - The cap is the magnitude. For Ward Power, the actor's ward cap wins when it is above 0.
-    When a ward starts, the ward cap becomes the largest magnitude among the actor's active
-    wards. When the last ward ends, the cap goes back to none, and any damage left on Ward Power
-    is cleared.
+    The ward cap is set when a ward starts, to the largest magnitude among the actor's wards with
+    the new one, and when a ward ends, to the largest among the others; never on an update.
+    When the last ward ends, the cap goes back to none, and any damage left on Ward Power is
+    cleared.
+  - So two wards together stop at the cap, not at their sum: wards of 20 and 60 hold Ward Power
+    at 60, not 80. When the 60 ward ends it takes away only its own total. If what is left is
+    above 20, the next update of the 20 ward pulls Ward Power down to 20, and its own total
+    shrinks to match.
   - When the effect ends, only the accumulated total is taken away.
   - Without bit 30, the effect is applied in one step at the start at the rate figure (1.3 ×
     magnitude for a ward, with no cap). Nothing accumulates, so the end takes away 0 and the

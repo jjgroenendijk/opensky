@@ -115,10 +115,27 @@ bits pick how the camera moves from one shot to the next:
 
 | Value | Shot change |
 | --- | --- |
-| 0 | Glide: when the new camera position is more than 256 units from the old one, the camera moves there over 1.0 s. A shoot shot does not glide |
+| 0 | Glide: when the new camera position is more than `fVATSCameraDollyMin` units from the old one, the camera moves there over `fVATSCameraDollyTime` seconds. A shoot shot does not glide |
 | bit `0x01` | Hard cut at every shot change |
-| bit `0x02`, without `0x01` | A zoom shot glides over its own min time, or 1.0 s when that is 0 or less. Any other shot keeps the previous glide state |
+| bit `0x02`, without `0x01` | A zoom shot glides over its own min time, or `fVATSCameraDollyTime` when that is 0 or less, still only past the distance test. Any other shot keeps the previous glide state |
 | bit `0x80` | The path may be chosen with no shots ([shot selection](#shot-selection)) |
+
+The settings are built in at 256 units and 1.0 s, but `Skyrim.esm` sets `fVATSCameraDollyMin` to
+500000 and `fVATSCameraDollyTime` to 0.38 s, so in the vanilla game a glide almost never happens.
+
+A glide blends the position in a straight line, with no easing: t = time since the glide began ÷
+glide time, and position = start + t × (shot position - start). The start is the camera position
+on the new shot's first frame. The shot position is worked out again each frame, so a moving
+target is followed. The glide stops when t reaches 1, or on any frame when the distance from the
+start to the shot position is not above the threshold. The rotation is not blended: the new
+shot's rotation applies from its first frame. While a glide runs, world time runs at 0.0001; a
+radial blur of `fVATSCamTransRBStrengthCap` (0.5) × t for t up to 0.5, then × (1 - t), peaks
+mid-glide.
+
+"Keeps the previous glide state" means: every shot change resets the start position and time,
+but a non-zoom shot under `0x02` keeps the glide switch and the glide time. If a glide was still
+running at the change, the new shot glides again from the current position over the whole earlier
+glide time; if the earlier glide had ended, the new shot cuts.
 
 xEdit names value 1 "disable", but the path still runs; only the glide is off. On the masters
 129 paths have 0 and 64 have 1. The value-1 paths are the roots `PlayerDeath`, `DoVatsAtAll`,

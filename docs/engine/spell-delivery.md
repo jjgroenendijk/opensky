@@ -52,14 +52,18 @@ The range is in feet, at 22 world units a foot, and a range of 0 or less reaches
 Fire Rune, range 20, reaches 440 units.
 
 The player's aim ray starts at the casting hand's magic node, not the camera. It follows the
-character's heading and pitch: forward is (sin heading × cos pitch, cos heading × cos pitch,
--sin pitch). It collides as spells do. A hit actor gives that actor's feet position; any other hit
-gives the hit point, with no drop to the ground. The rune's projectile starts there, turned to
-match the casting hand. When the ray hits nothing, a target-location effect with a projectile,
-such as a rune, fails: no rune appears, the cast is interrupted, and the spell type's failure
-sound plays, with an empty message. Whether magicka is still spent is not known. Every 0.2 s the
-crosshair shows a valid target only when the ray hits static, terrain, or ground collision; this
-changes only the crosshair. An NPC aims at the location of its own target and ignores the range.
+character's own heading and pitch, not the camera's, in first and third person alike: forward is
+(sin heading × cos pitch, cos heading × cos pitch, -sin pitch). The heading also adds a yaw offset
+the game keeps for the player only. It collides as spells do. A hit actor gives that actor's feet
+position; any other hit gives the hit point, with no drop to the ground. The rune's projectile
+starts there, turned to match the casting hand. When the ray hits nothing, a target-location effect
+with a projectile, such as a rune, fails: no rune appears, the cast is interrupted, and the spell
+type's failure sound plays at the caster, with an empty message. The sound is the default object
+`MFSN` (Magic Fail Sound, `MAGFailSD`), or `SFSN` (`MAGFailShoutSD`) for a shout. A cast with too
+little magicka goes through the same failure step and plays the same sound. Whether magicka is still
+spent is not known. Every 0.2 s the crosshair shows a valid target only when the ray hits static,
+terrain, or ground collision; this changes only the crosshair. An NPC aims at the location of its
+own target and ignores the range.
 
 A spell whose effect carries the `MagicRune` keyword becomes a rune. UESP: a rune is "cast on a
 surface and triggered like a proximity mine". It waits at the point until an actor hostile to
@@ -67,7 +71,8 @@ its caster comes within the `explosionProximity` of the effect's `PROJ` (150 uni
 `RuneFireProjectile`). Then the nearest such actor takes every entry, bystanders inside an
 entry's area take theirs, and the `PROJ`'s explosion goes off at the rune, as a spell
 projectile's impact does. The player keeps at most `iMaxPlayerRunes` runes (1 in the install),
-after perks; a new one removes the oldest, and a rune whose reference is already gone goes first.
+after perk entry point 19 (Modify Max Placeable Mines), which no vanilla perk uses; a new one
+removes the oldest, and a rune whose reference is already gone goes first.
 UESP names no limit for NPCs, so OpenSky sets none.
 
 A rune arms `fMinesDelayMin` seconds after it lands. Outdoors its trigger radius is multiplied by
@@ -89,13 +94,13 @@ target actor. Five spells are concentration casts at a target actor, such as `He
 Other). Every delivery runs except a concentration cast at a target location, which none uses.
 
 Touch reach is `fCombatDistance`, 141 units in the install, the same reach an unarmed swing has. A
-touch spell lands on the actor the aim ray finds within that reach, at the moment of release. It does
-not wait for a contact frame of the casting animation, because OpenSky does not play one yet.
+touch spell lands on the actor the aim ray finds within that reach, at the moment of release. It
+does not wait for a contact frame of the casting animation, because OpenSky does not play one yet.
 
-What a delivery carries is fixed once, when the spell is cast: the spell, its plugin, the caster, the
-whole effect list, whether any entry is hostile, the `SPEL` "Ignore Resistance" flag, and the `PROJ`
-its `MGEF` names. A bow's damage follows the same rule. A spell in the air must apply the spell that
-was cast, not whatever the caster has readied when it lands.
+What a delivery carries is fixed once, when the spell is cast: the spell, its plugin, the caster,
+the whole effect list, whether any entry is hostile, the `SPEL` "Ignore Resistance" flag, and the
+`PROJ` its `MGEF` names. A bow's damage follows the same rule. A spell in the air must apply the
+spell that was cast, not whatever the caster has readied when it lands.
 
 ## Spell projectiles
 
@@ -133,9 +138,10 @@ does not test the world on every step. The game's rule for the ground below a co
 - The cone flies on in every case. The test only places ground marks and ripples.
 
 The cone is a sphere that grows as it flies: radius = `PROJ` collision radius + distance flown ×
-tan(`PROJ` cone spread). It is removed once the distance flown passes the `PROJ` range. Example: a
-flame cone 100 units above a stone floor leaves a scorch mark below it every 0.125 s; at 250 units
-above the floor it leaves none. How walls block the cone itself is not known.
+tan(`PROJ` cone spread in degrees); a spread of 0 or less does not grow. It is removed once the
+distance flown passes the `PROJ` range. Example: a flame cone 100 units above a stone floor leaves a
+scorch mark below it every 0.125 s; at 250 units above the floor it leaves none. How walls block the
+cone itself is not known.
 
 OpenSky instead looks 192 units ahead every 0.125 s and stops the cone at the first surface it
 notes there, so a cone passes through a thin object that appears between two looks. An actor in
@@ -211,8 +217,8 @@ small spark and a short light at the hit point.
 
 The struck actor is the direct target and gets every entry. Then every actor inside the widest area
 the spell carries is a bystander, and gets only the entries whose own area reaches it. Vanilla
-`Fireball` is built for this: an area damage entry beside a point stagger entry, so the blast damages
-everything nearby and staggers only what it hit.
+`Fireball` is built for this: an area damage entry beside a point stagger entry, so the blast
+damages everything nearby and staggers only what it hit.
 
 - The caster is never caught by its own spell.
 - Bystanders are ordered by distance and then by key, so the order is always the same.
@@ -231,8 +237,9 @@ uses 21.333 (128/6). OpenSky uses 128/6 for both, from its own 128-unit capsule 
 adult human. It is a setting, not a constant, so it can be corrected without changing the rule.
 
 The `PROJ`'s explosion detonates where a projectile, an area spell, or a rune goes off: its damage,
-sounds, model, image-space modifier, and placed object ([explosions](../formats/explosions.md#runtime)).
-The spell's own effects still reach actors through its `EFIT` area.
+sounds, model, image-space modifier, and placed object
+([explosions](../formats/explosions.md#runtime)). The spell's own effects still reach actors through
+its `EFIT` area.
 
 ## Resistances on a hit
 
@@ -241,10 +248,10 @@ damage of any offensive spell by the displayed percentage"
 (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). The `MGEF` Hostile flag is the record's word for
 "offensive". A restore or a fortify arrives unscaled, so a healing spell is not resisted.
 
-The multiplier is the one on the [actor values](actor-values.md#resistances) page: Resist
-Magic first, then the `MGEF`'s own resistance value, multiplied, with the 85% cap for the player
-only. A weakness is the same formula with a negative resistance: -30 points multiplies damage by 1.3.
-The `SPEL` flag xEdit calls "Ignore Resistance" skips the whole step.
+The multiplier is the one on the [actor values](actor-values.md#resistances) page: Resist Magic
+first, then the `MGEF`'s own resistance value, multiplied, with the 85% cap for the player only. A
+weakness is the same formula with a negative resistance: -30 points multiplies damage by 1.3. The
+`SPEL` flag xEdit calls "Ignore Resistance" skips the whole step.
 
 Every scaled entry records the effect, the target, the resistance value, the base magnitude, and the
 multiplier.
@@ -254,33 +261,32 @@ multiplier.
 Before resistance, each target runs three defences.
 
 1. A wall. A bystander that a straight line from the impact to its middle does not reach takes
-   nothing, so a fireball does not burn through stone. The actor the spell struck is never asked. The
-   `SPEL` flag "Area Effect Ignores Line of Sight" skips this step.
-2. A ward. A hostile spell from another actor goes into the target's Ward Power (actor value 63)
-   instead of its body, when the target faces the caster within 45 degrees either side. UESP:
-   "the angle of protection is pretty generous (around 90 degrees)"
-   (<https://en.uesp.net/wiki/Skyrim:Ward>). The ward loses the spell's summed hostile magnitude. A
-   spell stronger than the ward breaks it, and still does no damage: the holder is staggered and its
-   casts end. The ward perk entry point Mod Ward Magicka Absorption Pct (71) gives back that share
-   of what the ward held as magicka; vanilla `wardAbsorb` sets it to 0.25.
-3. Absorption. Absorb Chance (actor value 83) is a percent chance to negate the spell and gain
-   magicka equal to its base cost (<https://en.uesp.net/wiki/Skyrim_Mod:Actor_Value_Indices>). A
-   spell the target cast on itself is never absorbed, and the `SPEL` flag "Disallow Absorb/Reflect"
-   turns it off.
-   Both vanilla sources raise that one value. The Atronach Stone's ability holds it at 50. A
-   Breton's Dragonskin is the greater power `PowerBretonAbsorbSpell` (`Skyrim.esm:0AA022`). Its one
-   effect, `RaceBretonAbsorbSpellChance` (`0E40C6`), is a Peak Value Modifier on Absorb Chance with
-   Recover set, magnitude 50 for 60 seconds. UESP: "a 50% chance to fully block a hostile spell"
-   (<https://en.uesp.net/wiki/Skyrim:Dragonskin>).
+nothing, so a fireball does not burn through stone. The actor the spell struck is never asked. The
+`SPEL` flag "Area Effect Ignores Line of Sight" skips this step. 2. A ward. A hostile spell from
+another actor goes into the target's Ward Power (actor value 63)    instead of its body, when the
+target faces the caster within 45 degrees either side. UESP:    "the angle of protection is pretty
+generous (around 90 degrees)"    (<https://en.uesp.net/wiki/Skyrim:Ward>). The ward loses the
+spell's summed hostile magnitude. A    spell stronger than the ward breaks it, and still does no
+damage: the holder is staggered and its    casts end. The ward perk entry point Mod Ward Magicka
+Absorption Pct (71) gives back that share    of what the ward held as magicka; vanilla `wardAbsorb`
+sets it to 0.25. 3. Absorption. Absorb Chance (actor value 83) is a percent chance to negate the
+spell and gain    magicka equal to its base cost
+(<https://en.uesp.net/wiki/Skyrim_Mod:Actor_Value_Indices>). A    spell the target cast on itself is
+never absorbed, and the `SPEL` flag "Disallow Absorb/Reflect"    turns it off.    Both vanilla
+sources raise that one value. The Atronach Stone's ability holds it at 50. A    Breton's Dragonskin
+is the greater power `PowerBretonAbsorbSpell` (`Skyrim.esm:0AA022`). Its one    effect,
+`RaceBretonAbsorbSpellChance` (`0E40C6`), is a Peak Value Modifier on Absorb Chance with    Recover
+set, magnitude 50 for 60 seconds. UESP: "a 50% chance to fully block a hostile spell"
+(<https://en.uesp.net/wiki/Skyrim:Dragonskin>).
 
 UESP says "Spell Absorption is calculated before Magic Resistance", which fixes the order against
 resistance. That a ward comes before absorption is OpenSky's choice; no source orders the two.
 
 Ward Power regenerates at 40 points a second, which refills a lesser ward in about a second, as UESP
 describes it charging. The rate and the break stagger strength are OpenSky's choices. `IsWardState`
-answers 1 while Ward Power is above 0 and 2 for one second after a break. Those values are taken from
-the statuses of the Papyrus `OnWardHit` event, because the condition's own Creation Kit page gives
-none. Treat them as unconfirmed.
+answers 1 while Ward Power is above 0 and 2 for one second after a break. Those values are taken
+from the statuses of the Papyrus `OnWardHit` event, because the condition's own Creation Kit page
+gives none. Treat them as unconfirmed.
 
 Skyrim has no spell reflect. Reflect Damage (actor value 163) reflects melee damage only, so the
 "Reflect" in the `SPEL` flag's name has nothing to switch off in the vanilla game.
@@ -291,9 +297,9 @@ A landed spell reports to the [combat loop](combat.md) as an arrow does: the tar
 angered, put in the fight, and staggered. Death is unchanged: the effect moves health, and the death
 component answers when it reaches zero.
 
-Only a hostile spell angers. Every arrow does. Healing a follower at range must not start a fight with
-them. A projectile that ended in the air angers nobody, because it reached nobody.
+Only a hostile spell angers. Every arrow does. Healing a follower at range must not start a fight
+with them. A projectile that ended in the air angers nobody, because it reached nobody.
 
-A spell hit also raises `OnHit` on the target's scripts, with the `PROJ` named. `akSource` is `None`,
-not the spell: the event carries a form ID, and a cast spell is identified by a load-order key that
-a raw form ID cannot represent.
+A spell hit also raises `OnHit` on the target's scripts, with the `PROJ` named. `akSource` is
+`None`, not the spell: the event carries a form ID, and a cast spell is identified by a load-order
+key that a raw form ID cannot represent.

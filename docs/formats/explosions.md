@@ -64,12 +64,35 @@ Each `DATA` field is one model: a uint8 percentage, a zstring path, and a uint8 
 (0x01 has collision). A `MODT` right after it holds that model's texture hashes. The game drops
 an entry whose percentage is 0 or whose path is empty. A missing flag byte counts as 0.
 
-Each piece spawns percentage × the asked total ÷ 100 times, at least once while the total
-allows, in a random direction. With flag `0x01` a piece is physics debris: it collides and
-bounces, the game caps how many exist at once, and it fades out at the end, with a timer of 90.
-Without it, a piece is a particle object for show: no collision, 10 × the given speed, and a
-timer of 10. The timers are most likely seconds. On the masters 29 pieces have the flag and 21
-do not.
+Only two things throw `DEBR` pieces: a destruction stage, with its `DSTD` debris count as the
+asked total, and a body part that explodes, with its explodable debris count. An explosion never
+does ([destruction](../engine/papyrus-destruction.md#in-the-game)).
+
+Pieces are handled in record order. Each gets n = percentage × total ÷ 100, rounded down, and a
+running sum of the copies given so far is kept:
+
+- With n of 1 or more, the piece spawns n times, whatever the sum is, and n is added to it.
+- With n of 0, the piece spawns once only while the sum is below the total, and 1 is added.
+  Otherwise it is skipped.
+
+So the copies can add up to more than the total. Examples: total 6 and three pieces at 10% gives
+one copy of each. Total 2 and three pieces at 10% gives 1, 1, then none. Total 6 with a piece at
+100% then one at 10% gives 6, then none.
+
+Each copy faces a random direction: three random numbers from -1 to 1, made unit length, so the
+whole sphere. The spawn also takes a size factor: the reference's scale for a destruction stage,
+or the actor's scale × the body part's debris scale.
+
+- With flag `0x01` a piece is physics debris. The direction sets only its heading and pitch. It
+  starts with no speed and no spin, falls under physics, and tumbles when it lands. Its size is
+  the factor. It lives 90 s and fades out over the last 1.0 s (an INI value, not in
+  `Skyrim.esm`). The game caps some physics debris at 25 (also an INI value), removing the oldest,
+  but `DEBR` pieces are not entered in that list, so the cap does not limit them.
+- Without the flag a piece is a particle object for show: no collision and no speed. It faces
+  the direction with a random roll about it, its size is 10 × the factor, and it is removed at
+  10 s with no fade. It spawns only in a loaded, attached cell.
+
+On the masters 29 pieces have the flag and 21 do not.
 
 ## Runtime
 
@@ -107,4 +130,5 @@ Simplifications:
   counted and skipped.
 
 Pieces fly outward and up, fall under gravity (686 units/s²), spin, and are removed after 6 s. They
-have no collision.
+have no collision. In the game an explosion throws no `DEBR` pieces, and the force plays no part
+in debris.
