@@ -21,6 +21,7 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     var downs: [(ReferenceKey, SIMD3<Float>)] = []
     var damage: [ReferenceKey: Float] = [:]
     var splashes: [SplashEvent] = []
+    var ripples: [SIMD3<Float>] = []
 
     func impulseBodies() -> [ImpulseBody] {
         bodies
@@ -105,6 +106,10 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     }
 
     func showExplosionModel(_: String, at _: SIMD3<Float>) {}
+
+    func showWaterRipple(at position: SIMD3<Float>, strength _: Float) {
+        ripples.append(position)
+    }
 }
 
 @MainActor

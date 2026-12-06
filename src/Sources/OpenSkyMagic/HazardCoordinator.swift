@@ -19,12 +19,6 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
 }
 
-extension HazardWorld {
-    public func actor(_: ReferenceKey, hasSpell _: ReferenceKey) -> Bool {
-        false
-    }
-}
-
 /// The last hit one hazard landed.
 nonisolated public struct HazardHitRecord: Equatable, Sendable {
     public let targets: [ReferenceKey]

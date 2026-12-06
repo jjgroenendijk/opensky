@@ -32,6 +32,8 @@ final class FakeProjectileWorld: ProjectileWorld {
     )
     var targets: [MeleeTarget] = []
     var wall: Wall?
+    /// The height of a flat ground that only a downward ray meets.
+    var floor: Float?
     /// A shield deflects every arrow: no damage lands.
     var deflects = false
     /// How many arrows the fake quiver holds. Zero makes `consumeArrow` fail,
@@ -119,10 +121,22 @@ final class FakeProjectileWorld: ProjectileWorld {
         targets
     }
 
+    func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
+        []
+    }
+
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        guard let wall else { return nil }
         let direction = query.normalizedDirection
-        guard direction.x != 0 else { return nil }
+        if let floor, direction.z < 0, direction.x == 0, direction.y == 0 {
+            let distance = query.first.z - floor
+            guard distance >= 0, distance <= query.maximumDistance else { return nil }
+            return ShapeSweepHit(
+                reference: FormID(0x0003_0000), distance: distance,
+                position: query.first - SIMD3(0, 0, distance), normal: SIMD3(0, 0, 1),
+                startsOverlapping: false, material: nil
+            )
+        }
+        guard let wall, direction.x != 0 else { return nil }
         let distance = (wall.x - query.first.x) / direction.x
         guard distance >= 0, distance <= query.maximumDistance else { return nil }
         return ShapeSweepHit(

@@ -37,6 +37,11 @@ struct CombatWorldFactsTests {
         #expect(runtime.restoreKindByOnCalls.isEmpty)
     }
 
+    /// With no faction runtime nobody belongs to a faction, so a placed rune spares nobody.
+    @Test func withoutAFactionRuntimeNobodyIsAMember() {
+        #expect(!adapter.isMember(Self.foe, of: .plugin(name: "base.esm", objectID: 0x30)))
+    }
+
     @Test func withoutARaceBareHandsUseTheDefaultImpacts() {
         #expect(adapter.unarmedImpactDataSet(of: Self.foe) == nil)
     }

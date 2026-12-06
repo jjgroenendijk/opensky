@@ -334,6 +334,21 @@ extension ProjectileRuntimeTests {
         #expect(profile.coneRadius(travelled: 100) == 2)
     }
 
+    /// A cone looks down at the ground as it flies, and flies on. With no impact set,
+    /// the ground mark plays nothing.
+    @Test func aConeLooksDownAtTheGroundAndFliesOn() {
+        let world = FakeProjectileWorld()
+        world.floor = -100
+        let runtime = Self.runtime(world: world)
+        var profile = Self.flatProfile()
+        profile.isCone = true
+        runtime.fire(Self.shot(profile: profile))
+
+        #expect(Self.advance(runtime, seconds: 0.5).isEmpty)
+        #expect(world.impacts.isEmpty)
+        #expect(runtime.live.count == 1)
+    }
+
     /// A placed rune waits with no speed, never expires, survives the oldest-shot trim, and
     /// is replaced when its cell loads again.
     @Test func aPlacedRuneWaitsWhereItWasPlaced() {

@@ -235,4 +235,8 @@ private final class ProbeHazardWorld: HazardWorld {
         hits.append(hit)
         return SpellHitReport(targetCount: hit.targets.count, entryCount: hit.payload.entries.count)
     }
+
+    func actor(_: ReferenceKey, hasSpell _: ReferenceKey) -> Bool {
+        false
+    }
 }

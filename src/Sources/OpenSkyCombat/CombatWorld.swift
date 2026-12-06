@@ -283,10 +283,6 @@ extension CombatWorld {
         nil
     }
 
-    public func isMember(_: ReferenceKey, of _: ReferenceKey) -> Bool {
-        false
-    }
-
     public var playerRuns: Bool {
         false
     }

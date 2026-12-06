@@ -94,6 +94,10 @@ extension CombatAcceptanceChain: MeleeCombatWorld {
 // MARK: - Archery
 
 extension CombatAcceptanceChain: ProjectileWorld {
+    func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
+        []
+    }
+
     var projectileIsOutdoors: Bool {
         false
     }
