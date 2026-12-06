@@ -87,10 +87,14 @@ extension AgentChangesAdapter {
         }
     }
 
-    /// A base form or a reference by load-order FormID, loaded or not.
+    /// A base form or a reference by load-order FormID, loaded or not. A spawned
+    /// reference's `FF` FormID names its generated key, as `formJSON` writes it.
     private func form(_ text: String) throws(AgentFailure) -> ReferenceKey {
         guard let formID = FormID(hexText: text) else {
             throw AgentFailure(.invalidArgument, "'\(text)' is not a hex FormID")
+        }
+        if let spawned = SpawnedReferenceIdentity.key(for: formID) {
+            return spawned
         }
         guard let key = try bridge.referenceKey(forFormID: formID) else {
             throw AgentFailure(.notFound, "no form \(AgentJSON.formID(formID.rawValue))")
