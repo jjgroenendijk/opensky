@@ -102,6 +102,19 @@ struct AgentChangesTests {
         }
     }
 
+    @Test func damageGoesThroughTheDestructionStages() throws {
+        bridge.damageDestructibleResult = true
+        bridge.destructionHealthLeftResult = 75
+        let damaged = try result(.damage(reference: "B8780", amount: 25))
+        #expect(bridge.damageDestructibleCalls.map(\.amount) == [25])
+        #expect(bridge.damageDestructibleCalls.map(\.forced) == [true])
+        #expect(damaged["healthLeft"] == .init(Float(75)))
+        bridge.damageDestructibleResult = false
+        #expect(throws: AgentFailure.self) {
+            try world.perform(.world(.damage(reference: "B8780", amount: 25)))
+        }
+    }
+
     @Test func aReleaseNeedsAPlayingSound() throws {
         let loop = try PlayingLoopSession()
         let id = loop.id

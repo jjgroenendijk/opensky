@@ -85,6 +85,13 @@ nonisolated extension AgentCommandCatalog {
             options: [value("at", "ref", "Where to place it. Default: player.")]
         ),
         command(
+            "debug.damage", "Damage a destructible object, as ObjectReference.DamageObject does.",
+            positionals: [
+                requiredText("ref", anyRefHelp),
+                required("amount", "The damage, a finite number.")
+            ]
+        ),
+        command(
             "debug.detectionevent",
             "Make a sound event of the player at the player's feet, for detection.",
             positionals: [required(

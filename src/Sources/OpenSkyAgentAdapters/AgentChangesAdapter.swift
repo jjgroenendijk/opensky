@@ -49,7 +49,7 @@ extension AgentChangesAdapter {
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
-        case .release, .grab, .decal, .spawn, .detectionEvent: try performOther(change)
+        case .release, .grab, .decal, .spawn, .damage, .detectionEvent: try performOther(change)
         }
     }
 
@@ -60,6 +60,7 @@ extension AgentChangesAdapter {
         case let .decal(reference, height):
             try AgentSkinDecal(hub: hub, game: game).placeDecal(on: reference, height: height)
         case let .spawn(base, anchor): try spawn(base, at: anchor)
+        case let .damage(reference, amount): try damage(reference, amount: amount)
         case let .detectionEvent(level): try makeDetectionEvent(level)
         default: throw AgentFailure(.unsupported, "this change has no handler")
         }
@@ -206,6 +207,18 @@ extension AgentChangesAdapter {
         try bridge.write(lock.erased, for: key)
         return try [
             "ref": formJSON(key), "locked": .bool(locked), "level": .init(Int(lock.level))
+        ]
+    }
+
+    /// Forced, as the native is, so the Ignore External Damage flag does not refuse it.
+    private func damage(_ text: String, amount: Float) throws(AgentFailure) -> AgentJSON {
+        let key = try reference(text)
+        guard try bridge.damageDestructible(key, amount: amount, forced: true) else {
+            throw AgentFailure(.notFound, "\(text) has no destruction data")
+        }
+        return try [
+            "ref": formJSON(key),
+            "healthLeft": bridge.destructionHealthLeft(of: key).map { .init($0) } ?? .null
         ]
     }
 
