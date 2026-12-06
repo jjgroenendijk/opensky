@@ -58,13 +58,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     /// The cell it was fired in, which is where a stick lands.
     public let location: CellSceneLocation?
     public var state: ProjectileFlightState
-    /// A cone's travel at which the last look ahead found the world; nil while clear.
-    public var coneStop: Float?
-    /// The reference and material that look ahead found.
-    public var coneWall: FormID?
-    public var coneWallMaterial: FormID?
-    /// The flight age of a cone's next look ahead.
-    public var nextConeLook: Float = 0
+    /// Seconds a cone has counted toward its next look at the ground below it.
+    public var coneClock: Float = 0
     /// A crossbow bolt, which sticks less deep than an arrow.
     public var isBolt = false
     /// The player shot it in first person, so its weapon plays the `XNAM` fire sound.
@@ -89,11 +84,7 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
         launchPosition: SIMD3<Float>,
         launchDirection: SIMD3<Float>,
         location: CellSceneLocation?,
-        state: ProjectileFlightState,
-        coneStop: Float? = nil,
-        coneWall: FormID? = nil,
-        coneWallMaterial: FormID? = nil,
-        nextConeLook: Float = 0
+        state: ProjectileFlightState
     ) {
         self.id = id
         self.shooter = shooter
@@ -103,10 +94,6 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
         self.launchDirection = launchDirection
         self.location = location
         self.state = state
-        self.coneStop = coneStop
-        self.coneWall = coneWall
-        self.coneWallMaterial = coneWallMaterial
-        self.nextConeLook = nextConeLook
     }
 }
 

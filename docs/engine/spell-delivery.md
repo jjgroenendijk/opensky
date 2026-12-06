@@ -65,6 +65,9 @@ spent is not known. Every 0.2 s the crosshair shows a valid target only when the
 terrain, or ground collision; this changes only the crosshair. An NPC aims at the location of its
 own target and ignores the range.
 
+OpenSky aims the player's ray along the camera's direction from the casting hand, because the
+player character turns with the camera.
+
 A spell whose effect carries the `MagicRune` keyword becomes a rune. UESP: a rune is "cast on a
 surface and triggered like a proximity mine". It waits at the point until an actor hostile to
 its caster comes within the `explosionProximity` of the effect's `PROJ` (150 units for
@@ -143,9 +146,8 @@ distance flown passes the `PROJ` range. Example: a flame cone 100 units above a 
 scorch mark below it every 0.125 s; at 250 units above the floor it leaves none. How walls block the
 cone itself is not known.
 
-OpenSky instead looks 192 units ahead every 0.125 s and stops the cone at the first surface it
-notes there, so a cone passes through a thin object that appears between two looks. An actor in
-the way is still hit first.
+OpenSky follows this rule. A ripple's size becomes a water ring whose strength is the size ÷ 100,
+at most 1.
 
 There is no aim assist. Vanilla nudges a cast toward a target, and OpenSky aims exactly where the
 camera points, as it does for arrows. The game's rule is in [combat assist](combat-assist.md).

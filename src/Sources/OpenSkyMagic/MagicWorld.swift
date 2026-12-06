@@ -41,6 +41,10 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
     func fireSpellProjectile(_ payload: SpellPayload) -> Bool
     /// What `caster`'s aim ray reaches, out to `range`.
     func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
+    /// Where a target-location cast lands: the player's ray starts at the casting hand.
+    func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim
+    /// The load-order `SNDR` of a failed cast: `MFSN`, or `SFSN` for a shout.
+    func castFailSound(shout: Bool) -> FormID?
     /// Living actors hostile to `key` within `radius` world units of it.
     func cloakTargets(around key: ReferenceKey, radius: Float) -> [ReferenceKey]
     /// Pushes `targets` away from `source` by the impact force of `payload`'s `PROJ`,
@@ -121,6 +125,14 @@ public protocol MagicWorld: AnyObject, SkillUseReporting, MagicArchetypeWorld {
 }
 
 extension MagicWorld {
+    public func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
+        aimedSpellTarget(within: range, for: caster)
+    }
+
+    public func castFailSound(shout _: Bool) -> FormID? {
+        nil
+    }
+
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
 

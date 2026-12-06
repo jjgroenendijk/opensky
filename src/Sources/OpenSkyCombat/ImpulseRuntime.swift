@@ -45,6 +45,8 @@ public protocol ImpulseWorld: ImpulseBodyWorld {
     @discardableResult
     func applyPhysicsDamage(_ amount: Float, to actor: ReferenceKey) -> Bool
     func showSplash(_ splash: SplashEvent)
+    /// Starts a ring on the water at `position`; `strength` runs 0 to 1.
+    func showWaterRipple(at position: SIMD3<Float>, strength: Float)
     /// The actors and bodies that stand in water this frame, at the surface.
     func waterContacts(_ contacts: [WaterSample])
     /// Plays the sound of a loose body hitting something.
@@ -62,6 +64,7 @@ extension ImpulseWorld {
     }
 
     public func waterContacts(_: [WaterSample]) {}
+    public func showWaterRipple(at _: SIMD3<Float>, strength _: Float) {}
     public func playCollision(_: BodyCollision) {}
 }
 

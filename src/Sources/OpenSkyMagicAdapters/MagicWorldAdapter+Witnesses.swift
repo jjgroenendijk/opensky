@@ -69,6 +69,14 @@ extension MagicWorldAdapter {
         spellDelivery.aimedSpellTarget(within: range, for: caster)
     }
 
+    public func aimedLocationTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
+        spellDelivery.aimedSpellTarget(within: range, for: caster, fromHand: true)
+    }
+
+    public func castFailSound(shout: Bool) -> FormID? {
+        spellDelivery.castFailSound(shout: shout)
+    }
+
     public func shoutCooldown(recovery: Float, multiplier: Float) -> Float {
         ShoutCore.cooldown(recovery: recovery, multiplier: multiplier)
     }

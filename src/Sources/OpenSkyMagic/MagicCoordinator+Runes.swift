@@ -14,7 +14,11 @@ extension MagicCoordinator.RunePlacement {
         _ payload: SpellPayload, spell: ResolvedSpell, caster: ActorValueHolder
     ) -> Int {
         let reach = targetLocationReach(of: spell, caster: caster.key)
-        var aim = coordinator.world.aimedSpellTarget(within: reach, for: caster.key)
+        var aim = coordinator.world.aimedLocationTarget(within: reach, for: caster.key)
+        guard aim.hitSomething || payload.projectile == nil else {
+            failCast(spell, caster: caster)
+            return 0
+        }
         if
             spell.snapsToNavmesh,
             let snapped = coordinator.world.navmeshPoint(
@@ -42,7 +46,8 @@ extension MagicCoordinator.RunePlacement {
             coordinator.runeState.runes = RuneCore.placing(
                 rune,
                 in: coordinator.runeState.runes,
-                settings: coordinator.rules.runes
+                settings: coordinator.rules.runes,
+                playerLimit: playerRuneLimit()
             )
             return 0
         }
@@ -123,6 +128,15 @@ extension MagicCoordinator.RunePlacement {
             + "\(state.detonatedRunes) went off"
     }
 
+    /// `iMaxPlayerRunes` through perk entry point 19, Modify Max Placeable Mines.
+    private func playerRuneLimit() -> Float {
+        coordinator.world.perkModified(
+            Float(coordinator.rules.runes.maximumPlayerRunes), at: .modMaxPlaceableMines,
+            on: .player, subjects: PerkEvaluationSubjects(owner: .player),
+            seams: ConditionContext()
+        )
+    }
+
     /// The player's roll against Calculate Mine Explode Chance, from 100.
     private func playerSetsOffMine() -> Bool {
         let chance = coordinator.world.perkModified(
@@ -147,6 +161,16 @@ extension MagicCoordinator.RunePlacement {
         }
         coordinator.runeState.detonatedRunes += 1
         coordinator.pendingCommands.append(.detonateRune(rune.payload, at: rune.position))
+    }
+
+    /// A target-location cast with a projectile whose ray hit nothing: no rune, the cast
+    /// ends, and the failure sound plays at the caster, with an empty message.
+    private func failCast(_ spell: ResolvedSpell, caster: ActorValueHolder) {
+        coordinator.caster?.interruptCasts(on: caster)
+        let shout = spell.spellType == .voice
+        if let sound = coordinator.world.castFailSound(shout: shout) {
+            coordinator.pendingCommands.append(.itemUseSound(sound, actor: caster.key))
+        }
     }
 
     /// `SPIT` range through entry point 88, as Rune Master's "five times farther".

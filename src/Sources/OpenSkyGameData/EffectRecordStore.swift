@@ -35,6 +35,9 @@ nonisolated public struct EffectRecordStore: Sendable {
     public let fastHeartbeat: ReferenceKey?
     /// The default object `IMID`, the blur behind the Tween, inventory, and magic menus.
     public let menuModifier: ReferenceKey?
+    /// The default objects `MFSN` and `SFSN`: the sound of a failed cast, and of a failed shout.
+    public let magicFailSound: ReferenceKey?
+    public let shoutFailSound: ReferenceKey?
 
     public init(index: RecordIndex) {
         imageSpaces = Self.store(index, "IMGS") { try ImageSpace(record: $0.record) }
@@ -64,6 +67,8 @@ nonisolated public struct EffectRecordStore: Sendable {
         slowHeartbeat = defaults.object(tag: "HSSD").map(ReferenceKey.init(resolved:))
         fastHeartbeat = defaults.object(tag: "HFSD").map(ReferenceKey.init(resolved:))
         menuModifier = defaults.object(tag: "IMID").map(ReferenceKey.init(resolved:))
+        magicFailSound = defaults.object(tag: "MFSN").map(ReferenceKey.init(resolved:))
+        shoutFailSound = defaults.object(tag: "SFSN").map(ReferenceKey.init(resolved:))
     }
 
     public init(plugins: [(name: String, file: ESMFile)]) {

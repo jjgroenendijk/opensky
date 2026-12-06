@@ -358,3 +358,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Towing horse and actors | A horse that tows a cart meets other actors as solid upright capsules from 64 units below to 256 above its feet, and does not steer round them | [opening cart ride](opening-cart-ride.md#tullius-at-the-gate) |
 | Body radii timing | The range gate adds both radii at every combat step, not only after the first equipment choice | [attack data](attack-data.md) |
 | Stalled NPC shot | A shot whose graph has not loosed it 20 s after its draw started is dropped, so the archer can attack again | [archery](archery.md#npc-archers) |
+| Cone ripple strength | A cone's water ripple of size s is a ring of strength s ÷ 100, at most 1 | [spell delivery](spell-delivery.md) |
+| Rune aim direction | A rune is aimed along the camera's direction from the casting hand, not the character's heading and pitch | [spell delivery](spell-delivery.md) |
+| Cone and walls | A cone or flame projectile hits only actors as it flies and passes through walls | [spell delivery](spell-delivery.md) |
