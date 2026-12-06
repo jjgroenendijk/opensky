@@ -27,18 +27,36 @@ extension ProjectileRuntime {
         }
     }
 
-    /// The first actor the growing sphere touches on this step. A cone never stops at a wall.
-    func coneImpact(
-        of projectile: LiveProjectile, from previous: SIMD3<Float>, targets: [MeleeTarget]
-    ) -> ProjectileImpact? {
-        ProjectileImpactQuery.firstActor(
-            along: ProjectileStep(
-                from: previous, to: projectile.position,
-                radius: projectile.profile.coneRadius(travelled: projectile.state.travelled)
-            ),
-            targets: targets,
-            shooter: projectile.shooter
+    /// Every actor the growing sphere touches on this step for the first time, nearest
+    /// first, that a clear line from the launch point reaches. Each actor is handled once,
+    /// even when the line is blocked. A cone never stops: walls block only the line.
+    func coneHits(
+        of projectile: inout LiveProjectile, from previous: SIMD3<Float>
+    ) -> [ProjectileImpact] {
+        guard let world else { return [] }
+        let step = ProjectileStep(
+            from: previous, to: projectile.position,
+            radius: projectile.profile.coneRadius(travelled: projectile.state.travelled)
         )
+        var remaining = world.projectileTargets().filter {
+            !projectile.coneHandled.contains($0.key)
+        }
+        var hits: [ProjectileImpact] = []
+        while
+            let impact = ProjectileImpactQuery.firstActor(
+                along: step, targets: remaining, shooter: projectile.shooter
+            ),
+            let key = impact.target,
+            let target = remaining.first(where: { $0.key == key })
+        {
+            remaining.removeAll { $0.key == key }
+            projectile.coneHandled.insert(key)
+            let line = ConeLine(from: projectile.launchPosition, contact: impact.position)
+            if line.reaches(target, sweep: { world.sweepProjectile($0) }) {
+                hits.append(impact)
+            }
+        }
+        return hits
     }
 
     private func groundMark(below projectile: LiveProjectile) -> ConeGroundMark? {
@@ -141,5 +159,31 @@ nonisolated enum ConeGroundTest {
     /// The ring strength of a ripple of `size`; a full-size ring is strength 1.
     static func rippleStrength(size: Float) -> Float {
         size.isFinite ? min(max(size / rippleScale, 0), 1) : 0
+    }
+}
+
+/// The clear-line test of a cone's hit: rays from the launch point to the contact point,
+/// then to the target's middle, then to its top. One clear ray is enough. Only collision
+/// that belongs to a placed object blocks a ray. See docs/engine/spell-delivery.md.
+nonisolated struct ConeLine {
+    let from: SIMD3<Float>
+    let contact: SIMD3<Float>
+
+    func reaches(_ target: MeleeTarget, sweep: (ShapeSweepQuery) -> ShapeSweepHit?) -> Bool {
+        let height = target.capsule.height
+        let points = [
+            contact,
+            target.feet + SIMD3(0, 0, height / 2),
+            target.feet + SIMD3(0, 0, height)
+        ]
+        return points.contains { point in
+            let offset = point - from
+            let length = simd_length(offset)
+            guard length > 1 else { return true }
+            let hit = sweep(ShapeSweepQuery.sphere(
+                center: from, radius: 0, direction: offset / length, maximumDistance: length
+            ))
+            return hit.map { $0.reference == FormID(0) } ?? true
+        }
     }
 }
