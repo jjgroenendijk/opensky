@@ -23,7 +23,7 @@ extension Renderer {
             guard newValue != upscale.interpolation.enabled else { return }
             upscale.interpolation.enabled = newValue
             upscale.interpolation.creationFailure = nil
-            upscale.resetPending = true
+            upscale.pendingReset = .settings
         }
     }
 

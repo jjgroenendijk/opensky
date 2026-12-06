@@ -446,8 +446,8 @@ extension Renderer {
         emittanceRegions = scene.emittanceRegions
         gpuCull.isCurrent = false
         rayTracedShadows.isCurrent = false
-        // A new cell shows other surfaces; old frames would ghost over them.
-        upscale.resetPending = true
+        // No history reset: cells stream in every few frames, and each reset showed one raw,
+        // jittered frame. MetalFX rejects new surfaces per pixel from depth and motion.
         mergeInstanceDeltas()
         pruneGrassMeshlets(keeping: scene.grass)
         pointLightPicks.removeAll(keepingCapacity: true)

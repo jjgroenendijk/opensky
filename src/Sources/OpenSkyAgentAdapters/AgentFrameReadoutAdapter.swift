@@ -107,6 +107,7 @@ extension AgentFrameReadoutAdapter {
             "gpuMS": stats.gpuMS.map(AgentJSON.number) ?? .null,
             "memoryMB": MemoryFootprint.physFootprintMB().map(AgentJSON.number) ?? .null,
             "interpolation": interpolationState(),
+            "upscale": Self.upscaleState(game.renderControls.renderPerformanceSnapshot?.upscaling),
             "terrainLOD": terrainLODState(),
             "largeReferences": .init(game.streamer.largeReferenceCount),
             "fullLODReferences": .init(game.streamer.fullLODReferenceCount),
@@ -188,6 +189,28 @@ extension AgentFrameReadoutAdapter {
             "brighteningGain": .init(curve.gain),
             "brighteningExponent": .init(curve.exponent),
             "darkeningFactor": .init(curve.typicalFactor)
+        ]
+    }
+
+    /// The temporal path and why its history started over, so a still-image check can
+    /// tell a reset from flicker.
+    public static func upscaleState(_ status: UpscaleStatus?) -> AgentJSON {
+        guard let status else { return .null }
+        let method = switch (status.inputSize, status.outputSize, status.upscaler) {
+        case (nil, _, _), (_, nil, _): "off"
+        case (_, _, .temporal): "temporal"
+        case (_, _, .spatial): "spatial"
+        }
+        var causes: [String: AgentJSON] = [:]
+        for cause in UpscaleResetCause.allCases {
+            causes[cause.rawValue] = .init(status.historyResetCauses[cause] ?? 0)
+        }
+        return [
+            "method": .string(method),
+            "inputSize": status.inputSize.map { .string("\($0.x) x \($0.y)") } ?? .null,
+            "outputSize": status.outputSize.map { .string("\($0.x) x \($0.y)") } ?? .null,
+            "historyResets": .init(status.historyResets),
+            "historyResetCauses": .object(causes)
         ]
     }
 
