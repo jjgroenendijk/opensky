@@ -42,7 +42,7 @@ public final class AgentCommandRouter {
     /// Set by `quit`; the host quits once the reply is written.
     public private(set) var quitRequested = false
     /// The developer console; its commands work with no game running.
-    public weak var console: GameConsole?
+    public weak var console: (any AgentConsole)?
 
     /// True once per `quit` request, so the app terminates once.
     public func consumeQuitRequest() -> Bool {

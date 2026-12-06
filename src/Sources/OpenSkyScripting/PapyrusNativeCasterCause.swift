@@ -72,7 +72,7 @@ extension PapyrusWorldStateBridge {
         runState.lastActorCauseSerial &+= 1
         runState.actorCauses[key] = PapyrusActorCause(
             actor: actor,
-            position: PapyrusNativeFunctions.WorldPlaceNatives.position(of: actor, self) ?? .zero,
+            position: livePosition(of: actor) ?? .zero,
             serial: runState.lastActorCauseSerial
         )
     }

@@ -213,7 +213,7 @@ public struct SpellHitDefences {
             return .blockedByWall
         }
         let values = runtime.values
-        let held = values.value(at: SpellHitApplication.wardPowerActorValue, on: holder) ?? 0
+        let held = values.value(at: WardPower.actorValue, on: holder) ?? 0
         let ward = min(held, wardPowerCap(holder))
         // UESP: "self-applying spells ... will not be absorbed".
         guard payload.isHostile, payload.caster != target.key else {
@@ -226,7 +226,7 @@ public struct SpellHitDefences {
             let taken = min(ward, damage)
             // Power above the cap never blocks, so a capped ward breaks with it gone.
             let spent = damage > ward ? held : taken
-            values.damage(at: SpellHitApplication.wardPowerActorValue, by: spent, on: holder)
+            values.damage(at: WardPower.actorValue, by: spent, on: holder)
             let magicka = taken * max(0, wardMagickaShare(target.key))
             if magicka > 0 {
                 values.restore(at: SpellHitApplication.magickaActorValue, by: magicka, on: holder)
@@ -254,8 +254,6 @@ nonisolated public enum SpellDefenceOutcome: Equatable, Sendable {
 }
 
 extension SpellHitApplication {
-    /// Ward Power, which a ward effect accumulates while held.
-    public static let wardPowerActorValue: Int32 = 63
     /// Absorb Chance, in percent.
     static let absorbChanceActorValue: Int32 = 83
     static let magickaActorValue: Int32 = 25

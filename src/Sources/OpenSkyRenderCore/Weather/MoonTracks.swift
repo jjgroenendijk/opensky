@@ -94,7 +94,7 @@ nonisolated public struct MoonTracks: Equatable, Sendable {
                 continue
             }
             var track = tracks[moon] ?? MoonTrack()
-            track.advance(hour: CelestialSky.wrapHour(time.hour), speed: tuning.speed)
+            track.advance(hour: HourOfDay.wrap(time.hour), speed: tuning.speed)
             track.updatePhase(
                 day: day, phaseLengthDays: timing.phaseLengthDays, tuning: tuning,
                 sky: (swapsAtOnce, starsHidden)

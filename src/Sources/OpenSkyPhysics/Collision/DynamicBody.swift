@@ -484,3 +484,41 @@ nonisolated public struct DynamicBody: Sendable {
         }
     }
 }
+
+nonisolated extension DynamicBody {
+    /// Sleep speeds. The angular one is per body: the spin at which the collider's outer
+    /// point moves at `sleepLinearSpeed`, because one constant suits neither a cup nor a table.
+    static let sleepLinearSpeed: Float = 6
+    /// Ceiling on the derived angular threshold, so a body with an implausibly
+    /// small collider is not allowed to sleep while visibly spinning.
+    static let maximumSleepAngularSpeed: Float = 0.7
+
+    /// The spin at which the farthest point of `body`'s collider moves at
+    /// `sleepLinearSpeed`.
+    static func sleepAngularSpeed(of body: DynamicBody) -> Float {
+        let radius = body.definition.boundingRadius
+        guard radius > Float.ulpOfOne else { return maximumSleepAngularSpeed }
+        return min(sleepLinearSpeed / radius, maximumSleepAngularSpeed)
+    }
+}
+
+/// A body's pose at one moment.
+nonisolated struct BodyPose: Equatable {
+    let position: SIMD3<Float>
+    let orientation: simd_quatf
+
+    init(_ body: DynamicBody) {
+        position = body.position
+        orientation = body.orientation
+    }
+
+    /// Whether `body` moved and turned less since this pose than the sleep speeds allow
+    /// over `seconds`.
+    func isNear(_ body: DynamicBody, within seconds: Float) -> Bool {
+        let distance = simd_length(body.position - position)
+        let turn = (body.orientation * orientation.inverse).normalized
+        let angle = 2 * acos(min(1, abs(turn.real)))
+        return distance <= DynamicBody.sleepLinearSpeed * seconds
+            && angle <= DynamicBody.sleepAngularSpeed(of: body) * seconds
+    }
+}

@@ -29,7 +29,7 @@ extension ActiveEffectRuntime {
     /// When the last ward ends, the damage left on Ward Power is cleared.
     func clearWardPowerDamage(on holder: ActorValueHolder) {
         values.restore(
-            at: SpellHitApplication.wardPowerActorValue, by: .greatestFiniteMagnitude, on: holder
+            at: WardPower.actorValue, by: .greatestFiniteMagnitude, on: holder
         )
     }
 

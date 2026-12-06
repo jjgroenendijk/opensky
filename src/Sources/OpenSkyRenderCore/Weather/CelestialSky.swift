@@ -97,7 +97,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
         moonTracks: MoonTracks? = nil
     ) -> CelestialSky {
         let daysPassed = time.daysPassed
-        let hour = wrapHour(time.hour)
+        let hour = HourOfDay.wrap(time.hour)
         let path = SunPath(hour: hour, timing: climate?.timing, settings: settings)
         let sun = simd_normalize(path.disc)
         // Without running tracks the moons stand as on the first update of a new sky.
@@ -206,7 +206,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
 
     /// 0 by day, 1 by night, with linear fades in the evening and the morning.
     static func auroraFade(hour: Float, settings: SkySettings) -> Float {
-        let hour = wrapHour(hour)
+        let hour = HourOfDay.wrap(hour)
         if let time = progress(hour, settings.auroraFadeInStart, settings.auroraFadeIn) {
             return time
         }
@@ -218,16 +218,10 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
 
     /// How far `hour` is through [start, end), wrapping at midnight; nil outside it.
     static func progress(_ hour: Float, _ start: Float, _ end: Float) -> Float? {
-        let length = wrapHour(end - start)
+        let length = HourOfDay.wrap(end - start)
         guard length > 0 else { return nil }
-        let into = wrapHour(hour - start)
+        let into = HourOfDay.wrap(hour - start)
         return into < length ? into / length : nil
-    }
-
-    static func wrapHour(_ hour: Float) -> Float {
-        guard hour.isFinite else { return 0 }
-        let wrapped = hour.truncatingRemainder(dividingBy: 24)
-        return wrapped < 0 ? wrapped + 24 : wrapped
     }
 }
 
@@ -262,7 +256,7 @@ nonisolated struct SunPath {
         if isDay {
             return 1 - 2 * (hour - start) / day
         }
-        return 2 * CelestialSky.wrapHour(hour - end) / (24 - day) - 1
+        return 2 * HourOfDay.wrap(hour - end) / (24 - day) - 1
     }
 
     var disc: SIMD3<Float> {

@@ -246,62 +246,64 @@ extension MapQuestsAdapter {
     }
 }
 
-/// Whether the player may pass a door now: its owner, its lock, the player's keys and
-/// lockpicks. The player's items are read once per plan.
-@MainActor
-private struct DoorPassCheck {
-    let adapter: MapQuestsAdapter
-    let lookup: PlacedRecordLookup
-    private var inventory: InventoryConditionResolution?
-    private let factions: ActorFactionState?
-    private let playerLevel: Int
+extension MapQuestsAdapter {
+    /// Whether the player may pass a door now: its owner, its lock, the player's keys and
+    /// lockpicks. The player's items are read once per plan.
+    @MainActor
+    private struct DoorPassCheck {
+        let adapter: MapQuestsAdapter
+        let lookup: PlacedRecordLookup
+        private var inventory: InventoryConditionResolution?
+        private let factions: ActorFactionState?
+        private let playerLevel: Int
 
-    init(adapter: MapQuestsAdapter, lookup: PlacedRecordLookup) {
-        self.adapter = adapter
-        self.lookup = lookup
-        factions = adapter.game.factions.memberships(of: .player)
-        playerLevel = adapter.game.progression.leveling?.level ?? 1
-    }
-
-    mutating func state(of door: TeleportDoorRecord?) -> QuestRouteDoorState {
-        guard let door else { return QuestRouteDoorState(isEnabled: false, mayPass: false) }
-        let world = adapter.game.worldState
-        var lock = ReferenceLockState.resolve(
-            baseline: door.reference.lock,
-            delta: world.component(ReferenceLockState.self, for: door.key)
-        )
-        if let stored = door.reference.lock, stored.level.rawValue == lock?.level {
-            lock?.level = QuestRouteDoorState.lockLevel(
-                stored.level.rawValue, isLeveled: stored.isLeveled, playerLevel: playerLevel
-            )
+        init(adapter: MapQuestsAdapter, lookup: PlacedRecordLookup) {
+            self.adapter = adapter
+            self.lookup = lookup
+            factions = adapter.game.factions.memberships(of: .player)
+            playerLevel = adapter.game.progression.leveling?.level ?? 1
         }
-        return QuestRouteDoorState(
-            isEnabled: world.component(ReferenceEnableState.self, for: door.key)?.isEnabled
-                ?? !door.reference.isInitiallyDisabled,
-            isInaccessible: door.reference.isInaccessible,
-            isOwnedByPlayer: isOwnedByPlayer(door),
-            lock: lock
-        ) { item in
-            switch item {
-            case let .key(key): carried(key)
-            case .lockpick: adapter.game.menuRecords?.lockpickItem.map { carried($0) } ?? false
+
+        mutating func state(of door: TeleportDoorRecord?) -> QuestRouteDoorState {
+            guard let door else { return QuestRouteDoorState(isEnabled: false, mayPass: false) }
+            let world = adapter.game.worldState
+            var lock = ReferenceLockState.resolve(
+                baseline: door.reference.lock,
+                delta: world.component(ReferenceLockState.self, for: door.key)
+            )
+            if let stored = door.reference.lock, stored.level.rawValue == lock?.level {
+                lock?.level = QuestRouteDoorState.lockLevel(
+                    stored.level.rawValue, isLeveled: stored.isLeveled, playerLevel: playerLevel
+                )
+            }
+            return QuestRouteDoorState(
+                isEnabled: world.component(ReferenceEnableState.self, for: door.key)?.isEnabled
+                    ?? !door.reference.isInitiallyDisabled,
+                isInaccessible: door.reference.isInaccessible,
+                isOwnedByPlayer: isOwnedByPlayer(door),
+                lock: lock
+            ) { item in
+                switch item {
+                case let .key(key): carried(key)
+                case .lockpick: adapter.game.menuRecords?.lockpickItem.map { carried($0) } ?? false
+                }
             }
         }
-    }
 
-    /// The player owns the door or its cell, or is in the owning faction with the rank.
-    private func isOwnedByPlayer(_ door: TeleportDoorRecord) -> Bool {
-        guard let owner = lookup.owner(of: door) else { return false }
-        if owner.isPlayer {
-            return true
+        /// The player owns the door or its cell, or is in the owning faction with the rank.
+        private func isOwnedByPlayer(_ door: TeleportDoorRecord) -> Bool {
+            guard let owner = lookup.owner(of: door) else { return false }
+            if owner.isPlayer {
+                return true
+            }
+            guard let rank = factions?.rank(in: owner.owner) else { return false }
+            return Int32(rank) >= owner.requiredRank ?? 0
         }
-        guard let rank = factions?.rank(in: owner.owner) else { return false }
-        return Int32(rank) >= owner.requiredRank ?? 0
-    }
 
-    private mutating func carried(_ item: FormID) -> Bool {
-        let items = inventory ?? adapter.game.runtimeState.conditionContext().inventory
-        inventory = items
-        return (items.count(of: item, in: .player) ?? 0) > 0
+        private mutating func carried(_ item: FormID) -> Bool {
+            let items = inventory ?? adapter.game.runtimeState.conditionContext().inventory
+            inventory = items
+            return (items.count(of: item, in: .player) ?? 0) > 0
+        }
     }
 }

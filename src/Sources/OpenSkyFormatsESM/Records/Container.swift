@@ -23,19 +23,21 @@ nonisolated public struct ContainerEntry: Equatable, Sendable {
     let condition: Float?
 }
 
-nonisolated public struct Container: Sendable {
-    public struct Flags: OptionSet, Equatable, Sendable {
-        public let rawValue: UInt8
+nonisolated public struct ContainerFlags: OptionSet, Equatable, Sendable {
+    public let rawValue: UInt8
 
-        public init(rawValue: UInt8) {
-            self.rawValue = rawValue
-        }
-
-        /// Play the open/close sounds even though the model has an animation.
-        static let allowSoundsWhenAnimation = Flags(rawValue: 0x01)
-        public static let respawns = Flags(rawValue: 0x02)
-        public static let showOwner = Flags(rawValue: 0x04)
+    public init(rawValue: UInt8) {
+        self.rawValue = rawValue
     }
+
+    /// Play the open/close sounds even though the model has an animation.
+    static let allowSoundsWhenAnimation = ContainerFlags(rawValue: 0x01)
+    public static let respawns = ContainerFlags(rawValue: 0x02)
+    public static let showOwner = ContainerFlags(rawValue: 0x04)
+}
+
+nonisolated public struct Container: Sendable {
+    public typealias Flags = ContainerFlags
 
     /// The shared MSTT/TREE/FURN/ACTI/CONT/DOOR decode — name, model, sounds.
     public let base: ModelBase
