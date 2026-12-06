@@ -123,8 +123,9 @@ every application, so moving the beam off a target stops applying to it while th
 and costing.
 
 A `PROJ` of type flame or cone, such as the one of `Flames`, `FrostSpray`, or the Unrelenting Force
-shout, meets the world in another way. It hits actors on every step, as any projectile does. It
-does not test the world on every step. The game's rule for the ground below a cone:
+shout, meets the world in another way. On every step it handles each object its sphere overlaps,
+and each object only once per cone. It does not stop at walls. The rules for what it hits are in
+[cones and walls](#cones-and-walls). The game's rule for the ground below a cone:
 
 - Each frame the cone adds the frame time to a counter. When the counter reaches
   `fConeProjectileEnvironmentTimer` (0.125 s in `Skyrim.esm`; 0.1 built in), it goes back to 0, so
@@ -143,11 +144,42 @@ does not test the world on every step. The game's rule for the ground below a co
 The cone is a sphere that grows as it flies: radius = `PROJ` collision radius + distance flown ×
 tan(`PROJ` cone spread in degrees); a spread of 0 or less does not grow. It is removed once the
 distance flown passes the `PROJ` range. Example: a flame cone 100 units above a stone floor leaves a
-scorch mark below it every 0.125 s; at 250 units above the floor it leaves none. How walls block the
-cone itself is not known.
+scorch mark below it every 0.125 s; at 250 units above the floor it leaves none.
 
 OpenSky follows this rule. A ripple's size becomes a water ring whose strength is the size ÷ 100,
 at most 1.
+
+### Cones and walls
+
+On each step the cone goes through every object its sphere overlaps. It handles each object at most
+once per cone:
+
+- An actor is hit, once, when a clear line reaches it (below).
+- A movable physics object, such as loose clutter, is pushed with a force that depends on the angle.
+  This also needs a clear line.
+- A non-actor object that a spell can target gets the spell, after the same clear-line test.
+- A trigger volume, a trap gas volume, and some objects with special collision get a hit event
+  and nothing more.
+- Static geometry, such as a wall, a floor, a rock, or a tree, does nothing. The cone does not
+  stop, is not removed, and does not explode. It flies on through the wall until it passes its
+  range. No ray is cast ahead of the cone.
+
+The clear line starts at the cone's launch point. That point is taken once, when the cone is fired,
+not from the cone's place now and not from the caster's place now. The game casts up to three rays:
+
+1. to the point where the sphere touches the target;
+2. if that ray is blocked and the target is an actor: to the actor's position raised by half its
+   height;
+3. if that ray is blocked too: to the actor's position raised by its full height, its top.
+
+One clear ray is enough. A ray meets only static, animated static, tree, prop, terrain, and ground
+collision. Actors, clutter, debris, and water never block it. A hit blocks the ray only when it
+belongs to a placed object that is neither the caster nor the target; collision that no placed
+object owns does not block. No `PROJ` flag changes any of this.
+
+Example: a Flames cone fired at two bandits, one in the open and one fully behind a wall, burns
+the first. It flies through the wall, but no ray reaches the second bandit, so the second is not
+hit. A bandit whose head shows over the wall is hit, because the third ray reaches its top.
 
 There is no aim assist. Vanilla nudges a cast toward a target, and OpenSky aims exactly where the
 camera points, as it does for arrows. The game's rule is in [combat assist](combat-assist.md).

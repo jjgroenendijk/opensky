@@ -131,7 +131,12 @@ flowchart TD
     F -- no --> H[No radial blur]
 ```
 
-- **Radial blur.** The centre is the `DNAM` centre, 0.5 and 0.5 (the screen centre) in the
+- **Radial blur.** Each frame the active radial blur with the highest strength wins and gives
+  all its values: strength, ramps, start points, and centre. A blur with the same strength as the
+  one already chosen does not replace it. Besides the modifiers, two other sources enter this
+  contest: a console command's global radial blur, and the kill cam's own blur, which always
+  enters with strength 0 ([the zoom byte](../formats/camera-records.md#the-zoom-byte)). The
+  centre of a modifier's blur is the `DNAM` centre, 0.5 and 0.5 (the screen centre) in the
   vanilla records. With the use-target flag the centre is the target's place on screen, or
   the screen centre when there is no target. For a pixel at distance `d` from the centre, in
   screen units with no aspect correction:
