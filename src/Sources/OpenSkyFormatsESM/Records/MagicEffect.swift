@@ -34,6 +34,9 @@ nonisolated public struct MagicEffectFlags: OptionSet, Equatable, Sendable {
     public static let painless = Self(rawValue: 1 << 26)
     public static let noHitEffect = Self(rawValue: 1 << 27)
     public static let noDeathDispel = Self(rawValue: 1 << 28)
+    /// Unnamed bit 30: an Accumulate Magnitude effect builds its value up each update
+    /// instead of applying it at once, as on every vanilla ward.
+    public static let accumulatesOverTime = Self(rawValue: 1 << 30)
 }
 
 nonisolated public struct MagicEffectSound: Equatable, Sendable {

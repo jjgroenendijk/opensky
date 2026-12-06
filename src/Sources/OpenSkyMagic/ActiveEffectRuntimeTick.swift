@@ -8,6 +8,31 @@ public import OpenSkyGameData
 import OpenSkyMagicInterface
 
 extension ActiveEffectRuntime {
+    /// Whether the held value starts at zero and grows on each tick.
+    func grows(_ application: MagicEffectApplication) -> Bool {
+        application.rule == .accumulate && application.mode != .constant
+            && buildsOverTime(application.effect)
+    }
+
+    /// An Accumulate Magnitude effect without `MGEF` bit 30, applied in one step.
+    func appliesAtOnce(_ application: MagicEffectApplication) -> Bool {
+        application.rule == .accumulate && application.mode != .constant
+            && !buildsOverTime(application.effect)
+    }
+
+    /// Whether `doomed` holds the actor's last ward.
+    func endsLastWard(_ doomed: [ActiveEffect], on holder: ActorValueHolder) -> Bool {
+        doomed.contains { isWard($0) }
+            && wardCap(of: holder, excluding: Set(doomed.map(\.sequence))) == 0
+    }
+
+    /// When the last ward ends, the damage left on Ward Power is cleared.
+    func clearWardPowerDamage(on holder: ActorValueHolder) {
+        values.restore(
+            at: SpellHitApplication.wardPowerActorValue, by: .greatestFiniteMagnitude, on: holder
+        )
+    }
+
     // MARK: - Ticking
 
     /// Advances every effect on `holders` one fixed step, in `ReferenceKey` order.
@@ -72,7 +97,7 @@ extension ActiveEffectRuntime {
                     advanced.append(moved.paying(moved.unpaidSeconds))
                     continue
                 }
-                advanced.append(accumulate(pay(moved, on: holder), on: holder))
+                advanced.append(accumulate(pay(moved, on: holder), on: holder, seconds: seconds))
             }
             var updated = state.replacing(advanced)
             let expired = updated.expired

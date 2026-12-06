@@ -56,11 +56,6 @@ nonisolated public struct MagicWorldAction: Equatable, Sendable {
 }
 
 extension ActiveEffectRuntime {
-    /// Ward strength "charges up" over "a period of time of about one second"
-    /// (<https://en.uesp.net/wiki/Skyrim:Ward>). UESP says "about", so this is an
-    /// estimate.
-    static let accumulateSeconds: Float = 1
-
     /// The rule of the MGEF a stored effect applies.
     public func rule(of effect: ActiveEffect) -> MagicArchetypeRule? {
         effects.effect(key: effect.effect)?.effect.data
@@ -317,14 +312,26 @@ extension ActiveEffectRuntime {
         return action
     }
 
-    /// Grows each Accumulate Magnitude effect's held value toward its magnitude.
-    func accumulate(_ effect: ActiveEffect, on holder: ActorValueHolder) -> ActiveEffect {
-        guard rule(of: effect) == .accumulate, !effect.isConstant else { return effect }
-        let share = min(1, effect.elapsed / Self.accumulateSeconds)
+    /// Steps each Accumulate Magnitude effect's held value by its rate over `seconds`. The
+    /// step is checked against the actor's current value, not the effect's own total, so a
+    /// value above the cap comes down to it. Only an effect with `MGEF` bit 30 builds up.
+    func accumulate(
+        _ effect: ActiveEffect, on holder: ActorValueHolder, seconds: Float
+    ) -> ActiveEffect {
+        guard
+            rule(of: effect) == .accumulate, !effect.isConstant,
+            buildsOverTime(effect.effect), seconds > 0
+        else { return effect }
         var owned: [Int32: Float] = [:]
-        for value in effect.values {
-            let wanted = value.magnitude * share
-            let change = wanted - value.applied
+        for value in effect.values where ActorValueIdentity.isVanilla(index: value.index) {
+            let rate = accumulateRate(of: value, in: effect, on: holder)
+            var change = rate * seconds
+            if effect.isDetrimental {
+                change = -change
+            } else if let current = values.value(at: value.index, on: holder) {
+                change = min(change, accumulateCap(of: value, on: holder) - current)
+            }
+            let wanted = value.applied + change
             guard change != 0, values.addModifier(
                 change,
                 to: .temporary,
@@ -335,6 +342,60 @@ extension ActiveEffectRuntime {
             owned[value.index] = wanted
         }
         return owned.isEmpty ? effect : effect.owningModifiers(owned)
+    }
+
+    /// Whether the MGEF has bit 30, so its Accumulate Magnitude value builds up over time.
+    func buildsOverTime(_ effect: ReferenceKey) -> Bool {
+        effects.effect(key: effect)?.effect.data?.flags.contains(.accumulatesOverTime) ?? false
+    }
+
+    /// Per second: the ward rate for Ward Power, a flat 1.0 for any other actor value.
+    func accumulateRate(
+        of value: ActiveEffectValue, in effect: ActiveEffect, on holder: ActorValueHolder
+    ) -> Float {
+        guard value.index == SpellHitApplication.wardPowerActorValue else { return 1 }
+        let casterHolder = effect.caster.flatMap(holderResolver) ?? holder
+        let skillIndex = effects.effect(key: effect.effect)?.effect.data?.magicSkill
+        let skill = skillIndex
+            .flatMap { ActorValueIdentity.isSkill(index: $0) ? $0 : nil }
+            .flatMap { values.value(at: $0, on: casterHolder) } ?? 0
+        return world.wardBuildRate(magnitude: value.magnitude, skill: skill)
+    }
+
+    /// The magnitude; for Ward Power the actor's ward cap wins when above 0.
+    func accumulateCap(of value: ActiveEffectValue, on holder: ActorValueHolder) -> Float {
+        guard value.index == SpellHitApplication.wardPowerActorValue else {
+            return value.magnitude
+        }
+        let cap = wardCap(of: holder)
+        return cap > 0 ? cap : value.magnitude
+    }
+
+    /// The largest magnitude among `holder`'s active wards, or 0 with none.
+    public func wardCap(of holder: ActorValueHolder, excluding: Set<UInt64> = []) -> Float {
+        active(on: holder)
+            .filter { !excluding.contains($0.sequence) && isWard($0) }
+            .flatMap(\.values)
+            .filter { $0.index == SpellHitApplication.wardPowerActorValue }
+            .map(\.magnitude)
+            .max() ?? 0
+    }
+
+    /// An Accumulate Magnitude effect on Ward Power.
+    func isWard(_ effect: ActiveEffect) -> Bool {
+        rule(of: effect) == .accumulate
+            && effect.values.contains { $0.index == SpellHitApplication.wardPowerActorValue }
+    }
+
+    /// An Accumulate Magnitude effect without bit 30 applies its rate figure once, at the
+    /// start, owning nothing: the end takes away 0 and the bonus stays.
+    func applyAccumulateAtOnce(_ effect: ActiveEffect, on target: ActorValueHolder) {
+        for value in effect.values where ActorValueIdentity.isVanilla(index: value.index) {
+            let rate = accumulateRate(of: value, in: effect, on: target)
+            values.addModifier(
+                effect.isDetrimental ? -rate : rate, to: .temporary, at: value.index, on: target
+            )
+        }
     }
 }
 
