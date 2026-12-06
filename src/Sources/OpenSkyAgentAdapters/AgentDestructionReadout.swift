@@ -36,7 +36,8 @@ struct AgentDestructionReadout {
             "debris": .array(game.combat.explosions.debris.map { piece in
                 [
                     "path": .string(piece.path), "physics": .bool(piece.isPhysics),
-                    "scale": .init(piece.scale), "position": .init(piece.position)
+                    "scale": .init(piece.scale), "position": .init(piece.position),
+                    "opacity": .init(piece.opacity)
                 ]
             }),
             "runes": .array(game.magic.runeMarkers.map { rune in

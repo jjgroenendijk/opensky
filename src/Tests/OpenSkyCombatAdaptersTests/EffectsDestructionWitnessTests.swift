@@ -1,5 +1,6 @@
 // The effects world forwards a blast's sight line, objects, object damage, and placed
-// object, and a body's destruction damage; runes show their projectile's look.
+// object, and a body's destruction damage; runes show their projectile's look, and debris
+// draws faded over the end of its life.
 
 import Foundation
 @testable import OpenSkyCombatAdapters
@@ -9,6 +10,7 @@ import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
+import OpenSkyRendering
 import OpenSkySessionTesting
 import simd
 import Testing
@@ -111,5 +113,18 @@ struct EffectsDestructionWitnessTests {
         ]
         #expect(adapter.frameLooks.extraModels().isEmpty)
         #expect(adapter.projectileAndFlashLights().isEmpty)
+    }
+
+    /// A physics piece halfway through its last-second fade draws half faded.
+    @Test func aFadingDebrisPieceDrawsHalfFaded() {
+        var piece = DebrisPiece(
+            path: "shard.nif", position: .zero, rotation: simd_quatf(ix: 0, iy: 0, iz: 0, r: 1),
+            scale: 1, isPhysics: true, floor: nil, lifetime: 90, fadeSeconds: 1
+        )
+        piece.age = 89.5
+        host.fakeCombat.explosions.debris = [piece]
+        let models = adapter.frameLooks.extraModels()
+        #expect(models.map(\.path) == ["shard.nif"])
+        #expect(abs((models.first?.fadeOut ?? 0) - 0.5) < 0.001)
     }
 }

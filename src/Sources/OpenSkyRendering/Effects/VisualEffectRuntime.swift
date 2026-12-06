@@ -83,6 +83,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public let transform: float4x4
     /// The live effect it draws for, so its particle systems persist across frames.
     public let instanceID: Int?
+    /// See `RenderPlacement.fadeOut`.
+    public var fadeOut: Float = 0
 
     public init(path: String, transform: float4x4, instanceID: Int? = nil) {
         self.path = path
