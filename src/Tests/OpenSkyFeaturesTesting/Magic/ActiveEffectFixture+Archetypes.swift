@@ -32,6 +32,8 @@ extension ActiveEffectFixture {
         public static let summonedActor: UInt32 = 0x44
         public static let light: UInt32 = 0x45
         public static let disarm: UInt32 = 0x46
+        /// A ward without `MGEF` bit 30, which applies at once.
+        public static let wardAtOnce: UInt32 = 0x47
         /// `Ward Power` in the vanilla actor-value table.
         public static let wardPower: Int32 = 63
     }
@@ -76,6 +78,10 @@ extension ActiveEffectFixture {
             ),
             ArchetypeSpec(
                 formID: Archetype.wardAccumulate, editorID: "Ward",
+                flags: [.recover, .accumulatesOverTime], archetype: 32, value: Archetype.wardPower
+            ),
+            ArchetypeSpec(
+                formID: Archetype.wardAtOnce, editorID: "WardAtOnce",
                 flags: [.recover], archetype: 32, value: Archetype.wardPower
             ),
             ArchetypeSpec(formID: Archetype.stagger, editorID: "Stagger", flags: [], archetype: 33),

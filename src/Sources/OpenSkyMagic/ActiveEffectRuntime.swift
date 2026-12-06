@@ -63,6 +63,8 @@ public struct ActiveEffectRuntime {
 
     /// The game settings that scale a Value and Parts magnitude.
     public var valueAndParts = MagicValueAndPartsScale()
+    /// The game settings for wards and the world, such as how fast a ward builds up.
+    public var world = MagicWorldSettings.vanilla
     /// The spell-side `CTDA` list of the entry a stored effect came from, which is
     /// checked again every second. Nil when the source is not known here.
     var entryConditions: (ActiveEffect) -> ConditionList? = { _ in nil }
@@ -292,6 +294,8 @@ public struct ActiveEffectRuntime {
         effect.wasDualCast = self.application.isDualCast
         if suspended {
             effect = effect.suspended(true)
+        } else if appliesAtOnce(application) {
+            applyAccumulateAtOnce(effect, on: target)
         } else if application.mode.ownsModifierSlot, !grows(application) {
             effect = effect.owningModifiers(claim(effect, on: target))
         }
@@ -301,11 +305,6 @@ public struct ActiveEffectRuntime {
         }
         tally.noteApplied()
         return effect
-    }
-
-    /// Whether the held value starts at zero and grows on each tick.
-    func grows(_ application: MagicEffectApplication) -> Bool {
-        application.rule == .accumulate && application.mode != .constant
     }
 
     /// Adds each of `effect`'s values to the temporary modifier slot, reporting
@@ -326,6 +325,12 @@ public struct ActiveEffectRuntime {
     /// primary's current value drops with its maximum but stays at least 1
     /// (<https://en.uesp.net/wiki/Skyrim:Fortify_Health>), so expiry never kills.
     public mutating func release(_ doomed: [ActiveEffect], on holder: ActorValueHolder) {
+        let endsLastWard = endsLastWard(doomed, on: holder)
+        defer {
+            if endsLastWard {
+                clearWardPowerDamage(on: holder)
+            }
+        }
         for effect in doomed {
             if let action = worldAction(.ended, of: effect, on: holder) {
                 worldActions.append(action)

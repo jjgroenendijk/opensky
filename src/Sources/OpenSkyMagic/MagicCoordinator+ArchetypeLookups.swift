@@ -1,7 +1,7 @@
 // The questions the active-effect runtime asks the world, set up once at load: what kind of
 // source an effect came from, and which actors are undead.
 
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
@@ -27,6 +27,7 @@ extension MagicCoordinator.ArchetypeLookups {
                 coordinator?.weaponArchetypes.worldRefusal(archetype, on: holder)
             }
             runtime.valueAndParts = coordinator.holdSettings.valueAndParts
+            runtime.world = coordinator.rules.world
         }
     }
 

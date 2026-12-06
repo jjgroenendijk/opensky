@@ -80,19 +80,11 @@ extension MagicCoordinator.WardShields {
             .filter { $0.value > 0 }
     }
 
-    /// The most ward power `holder` may use: a share of its strongest running ward.
+    /// The most ward power `holder` may use: the magnitude of its strongest running ward.
     func wardPowerCap(of holder: ActorValueHolder) -> Float {
         guard let effects = coordinator.effects else { return .infinity }
-        let strongest = effects.active(on: holder)
-            .filter { effects.rule(of: $0) == .accumulate }
-            .flatMap(\.values)
-            .filter { $0.index == SpellHitApplication.wardPowerActorValue }
-            .map(\.magnitude)
-            .max()
-        guard let strongest else { return .infinity }
-        let skill = ActorValueIdentity.index(named: "Restoration")
-            .flatMap { effects.values.value(at: $0, on: holder) } ?? 0
-        return coordinator.rules.world.wardPowerCap(strongest: strongest, skill: skill)
+        let cap = effects.wardCap(of: holder)
+        return cap > 0 ? cap : .infinity
     }
 
     /// The ward state of `key` as `IsWardState` reads it.

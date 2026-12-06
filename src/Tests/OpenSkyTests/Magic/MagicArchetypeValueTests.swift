@@ -88,18 +88,92 @@ struct MagicArchetypeValueTests {
         #expect(runtime.values.current(of: .player).health == 60)
     }
 
-    /// Accumulate Magnitude "starts at 0 and increases over time".
-    @Test func accumulateGrowsToItsMagnitude() throws {
+    /// A ward builds at 1.3 × magnitude per second, so magnitude 40 gains 52 a second
+    /// and is full after about 0.77 s, then stops at its magnitude.
+    @Test func wardBuildsAtTheWardRateUpToItsMagnitude() throws {
         var runtime = try runtime()
         ActiveEffectFixture.apply(
             &runtime, [entry(Archetype.wardAccumulate, magnitude: 40, duration: 5)]
         )
         #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 0)
-        step(&runtime, seconds: 1)
-        let grown = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
-        #expect(abs(grown - 40) < 0.01)
-        step(&runtime, seconds: 4)
+        step(&runtime, steps: 30)
+        let half = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(half - 26) < 0.01)
+        step(&runtime, steps: 16)
+        let full = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(full - 39.87) < 0.01)
+        step(&runtime, steps: 1)
+        #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 40)
+        // The ward lasts 5 s; after it ends, its Ward Power goes back.
+        step(&runtime, seconds: 5)
         #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 0)
+    }
+
+    /// Two wards stop at the ward cap, the largest magnitude among them, not at their sum.
+    /// When the strong one ends, the weak one builds back to its own magnitude.
+    @Test func twoWardsStopAtTheStrongestMagnitude() throws {
+        var runtime = try runtime()
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAccumulate, magnitude: 20, duration: 5)]
+        )
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAccumulate, magnitude: 60, duration: 2)]
+        )
+        #expect(runtime.wardCap(of: .player) == 60)
+        step(&runtime, seconds: 1)
+        let both = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(both - 60) < 0.01)
+        step(&runtime, seconds: 2)
+        #expect(runtime.wardCap(of: .player) == 20)
+        let weak = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(weak - 20) < 0.01)
+    }
+
+    /// The step is checked against the current value, so another change that lifts Ward
+    /// Power above the cap is pulled back down, and the ward's own total goes below 0.
+    @Test func aWardPullsAValueAboveItsCapDown() throws {
+        var runtime = try runtime()
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAccumulate, magnitude: 20, duration: 5)]
+        )
+        step(&runtime, seconds: 1)
+        runtime.values.addModifier(30, to: .temporary, at: Archetype.wardPower, on: .player)
+        step(&runtime, steps: 1)
+        let held = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(held - 20) < 0.01)
+        let ward = try #require(runtime.active(on: .player).first?.values.first?.applied)
+        #expect(abs(ward + 10) < 0.01)
+    }
+
+    /// The last ward to end clears any damage left on Ward Power.
+    @Test func theLastWardClearsWardPowerDamage() throws {
+        var runtime = try runtime()
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAccumulate, magnitude: 40, duration: 2)]
+        )
+        step(&runtime, seconds: 1)
+        runtime.values.damage(at: Archetype.wardPower, by: 15, on: .player)
+        #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 25)
+        step(&runtime, seconds: 1)
+        #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 0)
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAccumulate, magnitude: 40, duration: 2)]
+        )
+        step(&runtime, seconds: 1)
+        #expect(runtime.values.value(at: Archetype.wardPower, on: .player) == 40)
+    }
+
+    /// Without bit 30 the rate figure applies at once, and the end takes away nothing.
+    @Test func aWardWithoutBit30AppliesAtOnceAndStays() throws {
+        var runtime = try runtime()
+        ActiveEffectFixture.apply(
+            &runtime, [entry(Archetype.wardAtOnce, magnitude: 40, duration: 1)]
+        )
+        let held = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(held - 52) < 0.01)
+        step(&runtime, seconds: 2)
+        let after = try #require(runtime.values.value(at: Archetype.wardPower, on: .player))
+        #expect(abs(after - 52) < 0.01)
     }
 
     // MARK: - Helpers
@@ -110,6 +184,14 @@ struct MagicArchetypeValueTests {
         over holders: [ActorValueHolder] = [.player]
     ) {
         let steps = Int((Double(seconds) / ActiveEffectRuntime.fixedStepSeconds).rounded())
+        step(&runtime, steps: steps, over: holders)
+    }
+
+    private func step(
+        _ runtime: inout ActiveEffectRuntime,
+        steps: Int,
+        over holders: [ActorValueHolder] = [.player]
+    ) {
         for _ in 0 ..< steps {
             runtime.step(over: holders)
         }

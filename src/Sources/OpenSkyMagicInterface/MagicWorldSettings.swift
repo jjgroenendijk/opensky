@@ -1,4 +1,4 @@
-// Game settings for how magic meets the world: the absorb visual, the ward cap, and
+// Game settings for how magic meets the world: the absorb visual, the ward build-up, and
 // where a cone projectile stops. See docs/engine/magic-archetypes.md and
 // docs/engine/spell-delivery.md.
 
@@ -8,8 +8,8 @@ public import OpenSkyGameData
 nonisolated public struct MagicWorldSettings: Equatable, Sendable {
     /// `fMagicAbsorbVisualTimer`: seconds an instant Absorb hit keeps its visual.
     public var absorbVisualSeconds: Float = 2.5
-    /// `fMagicWardPowerMaxBase` and `fMagicWardPowerMaxMult`: the most ward power an
-    /// actor holds, as a share of its strongest ward (`wardPowerCap`).
+    /// `fMagicWardPowerMaxBase` and `fMagicWardPowerMaxMult`: how fast a ward builds up
+    /// (`wardBuildRate`).
     public var wardPowerMaxBase: Float = 1.3
     public var wardPowerMaxMult: Float = 0
     /// `fConeProjectileEnvironmentDistance`: how far ahead a cone looks for a wall, units.
@@ -31,12 +31,11 @@ nonisolated public struct MagicWorldSettings: Equatable, Sendable {
         return settings
     }
 
-    /// The ward power cap: `strongest * (base + mult * skill)`, where `strongest` is the
-    /// largest running ward magnitude and `skill` the holder's Restoration. No source gives
-    /// the form; the names say a maximum with a base and a multiplier.
-    public func wardPowerCap(strongest: Float, skill: Float) -> Float {
+    /// Ward Power a ward gains per second: (mult × the caster's skill + base) × magnitude.
+    /// With the `Skyrim.esm` values a magnitude 40 ward gains 52 per second.
+    public func wardBuildRate(magnitude: Float, skill: Float) -> Float {
         let share = wardPowerMaxBase + wardPowerMaxMult * (skill.isFinite ? max(0, skill) : 0)
-        guard strongest.isFinite, share.isFinite else { return .infinity }
-        return max(0, strongest * share)
+        guard magnitude.isFinite, share.isFinite else { return 0 }
+        return max(0, magnitude * share)
     }
 }
