@@ -227,8 +227,10 @@ final class EffectsFrameLooks {
 
     /// Debris pieces and the models of spawned hazards, drawn beside the effects.
     func extraModels() -> [VisualEffectModel] {
-        let debris = explosions.debris.map {
-            VisualEffectModel(path: $0.path, transform: $0.transform)
+        let debris = explosions.debris.map { piece in
+            var model = VisualEffectModel(path: piece.path, transform: piece.transform)
+            model.fadeOut = 1 - piece.opacity
+            return model
         }
         let hazards = game.hazards.runtime.active.values
             .filter { $0.source == .spawned }

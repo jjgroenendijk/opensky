@@ -136,5 +136,6 @@ Simplifications:
 
 OpenSky's debris has no collision: a physics piece falls under gravity (686 units/s²) until it
 reaches the ground below its spawn point (within 4096 units), and stays there. It does not
-tumble. Its fade is worked out, but the renderer does not draw it yet, so the piece shows fully
-until it is removed.
+tumble. It draws the fade as a screen-door dissolve, the pattern a distant object fades out with:
+at half opacity half of the piece's pixels are dropped. The game blends the piece's material
+alpha instead, so the fade has the same timing but a dotted look.

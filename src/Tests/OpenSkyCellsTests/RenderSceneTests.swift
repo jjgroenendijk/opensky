@@ -104,6 +104,25 @@ struct RenderSceneTests {
         #expect(scene.opaque[0].instances[0].normalMatrix == MatrixMath.normalMatrix(expected))
     }
 
+    /// A placement's own fade reaches its draws and stays when a body moves them.
+    @Test(.enabled(if: Self.hasDevice)) func aPlacementFadeReachesItsDraws() throws {
+        let device = try #require(Self.device)
+        let model = Model(
+            meshes: [Self.mesh(slot: 0, transform: matrix_identity_float4x4)],
+            materials: [Self.material()],
+            skippedShapeCount: 0
+        )
+        let shared = try Self.texture(device: device)
+        let render = try RenderModel(device: device, model: model) { _, _ in shared }
+        var placement = RenderPlacement(model: render, transform: matrix_identity_float4x4)
+        placement.fadeOut = 0.25
+        let scene = RenderScene(instances: [placement])
+
+        let drawn = scene.opaque[0].instances[0]
+        #expect(drawn.fadeOut == 0.25)
+        #expect(drawn.moved(by: MatrixMath.translation(SIMD3(1, 0, 0))).fadeOut == 0.25)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func placedWaterMeshDrawsInTheWaterPass() throws {
         let device = try #require(Self.device)
         let model = Model(

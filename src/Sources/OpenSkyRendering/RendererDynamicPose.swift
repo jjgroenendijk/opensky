@@ -12,7 +12,7 @@ nonisolated extension DrawInstance {
     /// bounds is still drawn.
     func moved(by delta: float4x4) -> DrawInstance {
         let matrix = delta * modelMatrix
-        return DrawInstance(
+        var moved = DrawInstance(
             modelMatrix: matrix,
             normalMatrix: MatrixMath.normalMatrix(matrix),
             bounds: bounds?.transformed(by: delta),
@@ -23,6 +23,8 @@ nonisolated extension DrawInstance {
             layer: layer,
             owner: owner
         )
+        moved.fadeOut = fadeOut
+        return moved
     }
 }
 
@@ -37,13 +39,15 @@ extension Renderer {
         return instance.moved(by: delta)
     }
 
-    /// How far `instance`'s reference has faded out this frame.
+    /// How far `instance` has faded out this frame: its reference fade or its own.
     func fadeOut(of instance: DrawInstance) -> Float {
         let fades = frameInput.instancePoses.fades
         guard instance.referenceFormID != 0, !fades.isEmpty || !actorCameraFadeOuts.isEmpty
-        else { return 0 }
+        else { return min(max(instance.fadeOut, 0), 1) }
         let faded = max(
-            fades[instance.referenceFormID] ?? 0, actorCameraFadeOuts[instance.referenceFormID] ?? 0
+            fades[instance.referenceFormID] ?? 0,
+            actorCameraFadeOuts[instance.referenceFormID] ?? 0,
+            instance.fadeOut
         )
         return min(max(faded, 0), 1)
     }

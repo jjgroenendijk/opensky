@@ -1,5 +1,5 @@
-// `state destruction` lists the newest explosions, the placed runes, and whether a kill
-// cam plays; a session without a script bridge lists no objects.
+// `state destruction` lists the newest explosions, the fading debris, the placed runes, and
+// whether a kill cam plays; a session without a script bridge lists no objects.
 
 import Foundation
 import OpenSkyAgentAdapters
@@ -8,6 +8,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 @testable import OpenSkyMagicInterface
 import OpenSkySessionTesting
+import simd
 import Testing
 
 @MainActor
@@ -27,6 +28,12 @@ struct AgentDestructionReadoutTests {
         report.objectsDamaged = [.generated(5): 40]
         report.enchanted = [.generated(4)]
         host.fakeCombat.explosions.reports = [report]
+        var piece = DebrisPiece(
+            path: "Ice.nif", position: [0, 0, 0], rotation: simd_quatf(angle: 0, axis: [0, 0, 1]),
+            scale: 1, isPhysics: true, floor: 0, lifetime: 90, fadeSeconds: 1
+        )
+        piece.age = 89.5
+        host.fakeCombat.explosions.debris = [piece]
         host.fakeMagic.runeMarkers = [RuneMarker(position: [4, 5, 6], projectile: nil, isLit: true)]
         host.fakeCinematicCamera.isPlaying = true
         host.fakeCinematicCamera.playedCount = 2
@@ -38,7 +45,7 @@ struct AgentDestructionReadoutTests {
 
         #expect(reply.value(atPath: "objects") == .array([]))
         #expect(reply.value(atPath: "explosions.0.name") == .string("FireBlast"))
-        #expect(reply.value(atPath: "debris") == .array([]))
+        #expect(reply.value(atPath: "debris.0.opacity") == .init(Float(0.5)))
         #expect(reply.value(atPath: "explosions.0.objectsDamaged") == .object([
             ReferenceKey.generated(5).description: .init(Float(40))
         ]))

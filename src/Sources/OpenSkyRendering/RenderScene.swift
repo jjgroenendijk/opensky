@@ -76,6 +76,9 @@ nonisolated public struct RenderPlacement: Sendable {
     public var emittance: EmittanceSource?
     /// A TREE's wind motion.
     public var treeMotion: TreeMotion?
+    /// How far a placement that fades on its own clock, such as debris, has faded: 0 whole,
+    /// 1 gone. The scene pass dissolves it with the distance fade's screen-door pattern.
+    public var fadeOut: Float = 0
 
     public init(
         model: RenderModel,
@@ -129,6 +132,8 @@ nonisolated public struct DrawInstance: Sendable {
     var emittance: EmittanceSource?
     /// See `RenderPlacement.treeMotion`.
     var treeMotion: TreeMotion?
+    /// See `RenderPlacement.fadeOut`.
+    var fadeOut: Float = 0
 
     /// The `InstanceTransform.instanceColor` of a static, with this frame's region colours.
     func instanceColor(regions: [UInt32: SIMD3<Float>]) -> SIMD4<Float> {
@@ -363,6 +368,7 @@ nonisolated public struct RenderScene: Sendable {
         )
         instance.emittance = placement.emittance
         instance.treeMotion = placement.treeMotion
+        instance.fadeOut = placement.fadeOut
         return instance
     }
 

@@ -63,12 +63,14 @@ final class EffectModelDrawing {
     private func placement(_ model: VisualEffectModel) -> RenderPlacement? {
         guard let meshes, !failedModels.contains(model.path) else { return nil }
         do {
-            return try RenderPlacement(
+            var placement = try RenderPlacement(
                 model: meshes.model(path: model.path),
                 transform: model.transform,
                 castsShadows: false,
                 layer: .particles
             )
+            placement.fadeOut = model.fadeOut
+            return placement
         } catch {
             failedModels.insert(model.path)
             return nil
