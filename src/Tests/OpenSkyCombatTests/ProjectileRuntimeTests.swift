@@ -213,9 +213,8 @@ struct ProjectileRuntimeTests {
         #expect(world.sounds.count == world.impacts.count)
     }
 
-    /// A cone meets the world only through its look ahead, which finds the wall before
-    /// the spray reaches it, so the spray stops on the wall and no step jumps past it.
-    @Test func aConeStopsAtTheWallItsLookAheadFinds() {
+    /// A cone tests only actors as it flies, so it flies on past a wall.
+    @Test func aConeFliesOnPastAWall() {
         let world = FakeProjectileWorld()
         world.wall = FakeProjectileWorld.Wall(x: 500, reference: FormID(0x0002_0000))
         let runtime = Self.runtime(world: world)
@@ -223,11 +222,8 @@ struct ProjectileRuntimeTests {
         profile.isCone = true
         runtime.fire(Self.shot(profile: profile))
 
-        let traces = Self.advance(runtime, seconds: 2)
-
-        #expect(traces.first?.outcome == .hitStatic)
-        let end = traces.first?.endPosition ?? SIMD3()
-        #expect(abs(end.x - 500) < 0.01)
+        #expect(Self.advance(runtime, seconds: 1).isEmpty)
+        #expect((runtime.live.first?.position.x ?? 0) > 500)
     }
 
     /// An actor standing behind a wall is not hit: the nearer touch wins.
@@ -325,5 +321,16 @@ struct ProjectileRuntimeTests {
         }
 
         #expect(simd_distance(impact(frameTime: 1.0 / 60), impact(frameTime: 1.0 / 240)) < 0.001)
+    }
+}
+
+extension ProjectileRuntimeTests {
+    /// A cone grows by tan(spread in degrees) per unit flown; a spread of 0 or less does not.
+    @Test func aConeGrowsByItsSpreadInDegrees() {
+        var profile = Self.flatProfile()
+        profile.coneSpread = 45
+        #expect(abs(profile.coneRadius(travelled: 100) - 102) < 0.001)
+        profile.coneSpread = -10
+        #expect(profile.coneRadius(travelled: 100) == 2)
     }
 }

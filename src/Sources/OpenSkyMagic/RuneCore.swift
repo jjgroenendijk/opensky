@@ -72,22 +72,28 @@ nonisolated enum RuneCore {
     /// How far a Snap to Navmesh cast moves its aim point to reach the navmesh.
     static let navmeshSnapRadius: Float = 32
 
-    /// A target-location spell's reach in world units. [WARNING] `SPIT` range is read as
-    /// feet here: Fire Rune's range is 20, and 20 world units would be at the caster's feet.
+    /// A range of 0 or less reaches this far, world units.
+    static let unboundedReach: Float = 5000
+
+    /// A target-location spell's reach in world units: the `SPIT` range in feet.
+    /// Fire Rune, range 20, reaches 440 units.
     static func reach(range: Float, settings: MagicAreaSettings = .documentedDefaults)
         -> Float
     {
-        max(0, range) * max(0, settings.worldUnitsPerAreaUnit)
+        guard range.isFinite, range > 0 else { return unboundedReach }
+        return range * max(0, settings.worldUnitsPerAreaUnit)
     }
 
-    /// `runes` with `rune` added. Past the player's limit the oldest player rune goes.
-    /// UESP names no limit for NPCs, so theirs is not capped.
+    /// `runes` with `rune` added. Past the player's limit, `iMaxPlayerRunes` after perk
+    /// entry point 19, the oldest player rune goes. UESP names no limit for NPCs.
     static func placing(
-        _ rune: PlacedRune, in runes: [PlacedRune], settings: RuneSettings
+        _ rune: PlacedRune, in runes: [PlacedRune], settings: RuneSettings,
+        playerLimit: Float? = nil
     ) -> [PlacedRune] {
         var placed = runes + [rune]
         guard rune.payload.caster == .player else { return placed }
-        let limit = max(1, settings.maximumPlayerRunes)
+        let raw = playerLimit ?? Float(settings.maximumPlayerRunes)
+        let limit = max(1, raw.isFinite ? Int(raw) : settings.maximumPlayerRunes)
         while placed.count(where: { $0.payload.caster == .player }) > limit {
             guard let oldest = placed.firstIndex(where: { $0.payload.caster == .player }) else {
                 break

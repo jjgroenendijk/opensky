@@ -73,6 +73,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
     /// DATA lifetime in seconds, the hard cap beside `range`. Zero where the
     /// record sets none.
     public let lifetime: Float
+    /// DATA +0x44 — how fast a cone or flame projectile widens as it flies.
+    public let coneSpread: Float
     /// DATA — SNDR played while in flight; nil when unset or null.
     public let sound: FormID?
     /// DATA — SNDR played when the projectile is disabled; nil when unset.
@@ -160,6 +162,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         impactForce = data.impactForce
         collisionRadius = data.collisionRadius
         lifetime = data.lifetime
+        coneSpread = data.coneSpread
         sound = data.sound
         disableSound = data.disableSound
         explosion = data.explosion
@@ -200,6 +203,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         self.impactForce = impactForce
         self.collisionRadius = collisionRadius
         self.lifetime = lifetime
+        coneSpread = 0
         self.sound = sound
         disableSound = nil
         self.explosion = explosion
@@ -234,6 +238,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
         var impactForce: Float = 0
         var collisionRadius: Float = 0
         var lifetime: Float = 0
+        var coneSpread: Float = 0
         var sound: FormID?
         var disableSound: FormID?
         var explosion: FormID?
@@ -276,8 +281,9 @@ nonisolated public struct Projectile: Equatable, Sendable {
             // 0x38 countdown sound.
             reader.seek(to: 0x3C)
             disableSound = try Self.link(&reader)
-            // 0x40 default weapon source, 0x44 cone spread.
-            reader.seek(to: 0x48)
+            // 0x40 default weapon source.
+            reader.seek(to: 0x44)
+            coneSpread = try reader.readFloat32()
             collisionRadius = try reader.readFloat32()
             lifetime = try reader.readFloat32()
             guard size >= 0x5C else { return }

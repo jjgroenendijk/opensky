@@ -92,6 +92,15 @@ final class FakeMagicWorld: MagicWorld {
         return aim
     }
 
+    /// The sound a failed cast plays; `failSoundShouts` records each ask.
+    var failSound: FormID?
+    private(set) var failSoundShouts: [Bool] = []
+
+    func castFailSound(shout: Bool) -> FormID? {
+        failSoundShouts.append(shout)
+        return failSound
+    }
+
     func conditionText(
         of function: UInt16,
         parameter _: UInt32,

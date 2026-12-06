@@ -182,6 +182,10 @@ extension EffectsBodyImpulsesAdapter {
     public func showSplash(_ splash: SplashEvent) {
         splashesAndActors.showSplash(splash)
     }
+
+    public func showWaterRipple(at position: SIMD3<Float>, strength: Float) {
+        game.renderer?.addWaterRipple(at: position, strength: strength)
+    }
 }
 
 extension EffectsBodyImpulsesAdapter {

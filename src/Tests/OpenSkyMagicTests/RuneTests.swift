@@ -79,6 +79,14 @@ struct RuneTests {
         #expect(runes.map(\.payload.caster) == [Self.victim, .player])
     }
 
+    /// Perk entry point 19 raises the player's limit.
+    @Test func aRaisedLimitKeepsMoreOfThePlayersRunes() {
+        var runes = RuneCore.placing(Self.rune(at: 0), in: [], settings: .vanilla, playerLimit: 2)
+        runes = RuneCore.placing(Self.rune(at: 100), in: runes, settings: .vanilla, playerLimit: 2)
+        runes = RuneCore.placing(Self.rune(at: 200), in: runes, settings: .vanilla, playerLimit: 2)
+        #expect(runes.map(\.position.x) == [100, 200])
+    }
+
     @Test func theNearestActorInsideTheProximitySetsItOff() {
         let rune = Self.rune(at: 0)
         let other = ReferenceKey.plugin(name: "base.esm", objectID: 0x901)
@@ -89,11 +97,11 @@ struct RuneTests {
         #expect(RuneCore.trigger(of: rune, among: [far, near, caster])?.key == Self.victim)
     }
 
-    /// Fire Rune's range is 20; read as feet it is about 427 world units.
+    /// Fire Rune's range is 20 feet, 440 world units at 22 a foot; 0 or less reaches 5000.
     @Test func theRangeIsReadAsFeet() {
-        let perFoot = MagicAreaSettings.documentedDefaults.worldUnitsPerAreaUnit
-        #expect(RuneCore.reach(range: 20) == 20 * perFoot)
-        #expect(RuneCore.reach(range: -1) == 0)
+        #expect(RuneCore.reach(range: 20) == 440)
+        #expect(RuneCore.reach(range: 0) == 5000)
+        #expect(RuneCore.reach(range: -1) == 5000)
     }
 
     @Test func aRuneArmsAfterTheDelayAndOnlyTheSettingLetsItsCasterSetItOff() {

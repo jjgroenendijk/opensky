@@ -30,8 +30,10 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var explosionTimer: Float = 0
     /// PROJ DATA impact force, in Havok units: how hard a hit pushes a loose body.
     public var impactForce: Float = 0
-    /// A flame or cone PROJ: a spray that a wall stops through a look ahead, not a body.
+    /// A flame or cone PROJ: a growing sphere that tests the ground below it on a timer.
     public var isCone = false
+    /// PROJ cone spread, degrees: how fast a cone's sphere grows with the distance flown.
+    public var coneSpread: Float = 0
     /// PROJ DATA type, which the kill cam paths test; nil in a synthetic profile.
     public var kind: Projectile.Kind?
     /// What the player sees of it (docs/engine/spell-delivery.md#what-a-projectile-shows).
@@ -71,6 +73,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
         )
         impactForce = Self.clean(record.impactForce)
         isCone = record.kind == .flame || record.kind == .cone
+        coneSpread = Self.clean(record.coneSpread)
         kind = record.kind
         correctsCombatAim = !record.flags.contains(.disableCombatAimCorrection)
         activation = ProjectileActivation(record: record)
@@ -82,6 +85,17 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
             explosionTimer = Self.clean(record.explosionTimer)
         }
     }
+
+    /// A cone's radius after flying `travelled` units: the collision radius plus
+    /// travelled × tan(cone spread). See docs/engine/spell-delivery.md.
+    public func coneRadius(travelled: Float) -> Float {
+        let spread = min(max(coneSpread, 0) * .pi / 180, Self.widestConeSpread)
+        let grown = max(travelled, 0) * tan(spread)
+        return collisionRadius + (grown.isFinite ? grown : 0)
+    }
+
+    /// Just under 90 degrees, where the tangent would run off to infinity.
+    static let widestConeSpread: Float = .pi / 2 - 0.01
 
     /// The gravity factor an NPC's aim plans with: a lobber plans for full world gravity.
     public var aimGravityFactor: Float {

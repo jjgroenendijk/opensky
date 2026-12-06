@@ -285,12 +285,11 @@ nonisolated public struct SpellHitReport: Equatable, Sendable {
 /// The area conversion, as a setting rather than a constant. See the file
 /// comment for why the number is uncertain and what would settle it.
 nonisolated public struct MagicAreaSettings: Equatable, Sendable {
-    /// World units one authored area unit spans. EFIT's area is in feet.
+    /// World units one authored area unit spans. EFIT's area and a target-location
+    /// range are in feet, at 22 units a foot (docs/engine/spell-delivery.md).
     public var worldUnitsPerAreaUnit: Float
 
-    public static let documentedDefaults = MagicAreaSettings(
-        worldUnitsPerAreaUnit: PlayerCapsule.standard.height / 6
-    )
+    public static let documentedDefaults = MagicAreaSettings(worldUnitsPerAreaUnit: 22)
 
     /// The radius an EFIT area covers, world units. Zero for a point effect.
     public func radius(ofArea area: UInt32) -> Float {

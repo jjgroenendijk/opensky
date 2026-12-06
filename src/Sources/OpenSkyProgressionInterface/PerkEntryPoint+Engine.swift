@@ -73,6 +73,7 @@ nonisolated extension PerkEntryPoint {
     public static let modBowZoom = PerkEntryPoint(rawValue: 20)
     public static let modSpellRangeTargetLoc = PerkEntryPoint(rawValue: 88)
     public static let calculateMineExplodeChance = PerkEntryPoint(rawValue: 3)
+    public static let modMaxPlaceableMines = PerkEntryPoint(rawValue: 19)
     public static let modCommandedActorLimit = PerkEntryPoint(rawValue: 68)
     public static let applyReanimateSpell = PerkEntryPoint(rawValue: 53)
     public static let activate = PerkEntryPoint(rawValue: 14)
@@ -104,6 +105,6 @@ nonisolated extension PerkEntryPoint {
         modSoulPctCapturedToWeapon,
         modEnchantmentPower, modAppliedEnchantmentsAllowed, modSoulGemEnchanting, modShoutOK,
         modPlayerMagicSlowdown, modSpellRangeTargetLoc, modCommandedActorLimit, modBowZoom,
-        applyReanimateSpell, activate, allowMountActor
+        applyReanimateSpell, activate, allowMountActor, modMaxPlaceableMines
     ]
 }

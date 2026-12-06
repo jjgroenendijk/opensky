@@ -77,6 +77,32 @@ struct MagicCoordinatorPartTests {
         #expect(world.navmeshPoint(near: .zero, within: RuneCore.navmeshSnapRadius) == nil)
     }
 
+    /// A location spell with a projectile whose aim hits nothing fails: nothing lands, and
+    /// the failure sound plays at the caster.
+    @Test func aLocationSpellWithAProjectileFailsWhenTheAimHitsNothing() throws {
+        let world = FakeMagicWorld()
+        world.failSound = FormID(0x77)
+        let coordinator = try MagicCoordinatorTests.castingWired(world)
+        let firebolt = SpellbookFixture.key(SpellbookFixture.Spell.firebolt)
+        let spell = try #require(coordinator.caster?.spellbook.spells.spell(key: firebolt))
+        let base = Self.payload()
+        let payload = SpellPayload(
+            spell: base.spell, sourcePlugin: base.sourcePlugin, caster: .player,
+            entries: [], isHostile: true, ignoresResistance: false,
+            projectile: FormID(0x88), name: "Fire Rune"
+        )
+        #expect(coordinator.casterBridge
+            .deliverToLocation(payload, spell: spell, caster: .player) == 0)
+        #expect(coordinator.pendingCommands == [.itemUseSound(FormID(0x77), actor: .player)])
+        #expect(world.failSoundShouts == [false])
+        #expect(coordinator.runeState.runes.isEmpty)
+
+        world.aim.hitSomething = true
+        coordinator.pendingCommands = []
+        _ = coordinator.casterBridge.deliverToLocation(payload, spell: spell, caster: .player)
+        #expect(!coordinator.pendingCommands.contains(.itemUseSound(FormID(0x77), actor: .player)))
+    }
+
     /// Cure Disease and Cure Poison read the source's kind.
     @Test func archetypeLookupsSortTheEffectSources() throws {
         let coordinator = try MagicCoordinatorTests.castingWired(FakeMagicWorld())

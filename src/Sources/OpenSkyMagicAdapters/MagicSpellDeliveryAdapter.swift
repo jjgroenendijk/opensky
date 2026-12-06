@@ -51,13 +51,16 @@ extension MagicSpellDeliveryAdapter {
     /// The player casts from the camera, an NPC from its eye. Range zero
     /// bounds nothing, and the projectile ceiling applies; past it UESP says
     /// a shot "will phase through targets without doing any damage".
-    public func aimedSpellTarget(within range: Float, for caster: ReferenceKey) -> SpellAim {
+    public func aimedSpellTarget(
+        within range: Float, for caster: ReferenceKey, fromHand: Bool = false
+    ) -> SpellAim {
         let reach = castReach(within: range)
         let origin: SIMD3<Float>
         let direction: SIMD3<Float>
         if caster == .player {
             guard let gameSession = game.gameSession else { return .none }
-            origin = gameSession.freeFlyCamera.position
+            origin = fromHand ? playerHand(feet: gameSession.walkController.feetPosition)
+                : gameSession.freeFlyCamera.position
             direction = ProjectileFlight.normalized(gameSession.freeFlyCamera.forward)
         } else {
             guard let eye = actorCastOrigin(of: caster) else { return .none }
@@ -72,11 +75,34 @@ extension MagicSpellDeliveryAdapter {
             shooter: caster,
             sweep: { combat.sweepProjectile($0) }
         )
-        return SpellAim(
+        var aim = SpellAim(
             target: impact?.target,
-            position: impact?.position ?? origin + direction * reach,
+            position: impact.map { hit in
+                // A target-location cast lands at a hit actor's feet.
+                let actor = fromHand ? hit.target : nil
+                return actor.flatMap { key in candidates.first { $0.key == key }?.feet }
+                    ?? hit.position
+            } ?? origin + direction * reach,
             candidates: candidates
         )
+        aim.hitSomething = impact != nil
+        return aim
+    }
+
+    /// The load-order `SNDR` of a failed cast: `MFSN`, or `SFSN` for a shout.
+    public func castFailSound(shout: Bool) -> FormID? {
+        let records = game.effectsWorld.effects.records
+        return (shout ? records.shoutFailSound : records.magicFailSound)
+            .flatMap(records.loadOrderFormID)
+    }
+
+    /// The player's casting hand. OpenSky aims along the camera from there, because the
+    /// player character turns with the camera.
+    private func playerHand(feet: SIMD3<Float>) -> SIMD3<Float> {
+        MagicCastNode.launch(
+            bones: game.effectsWorld.effectBones(of: .player), aimsFromNode: false,
+            feet: feet, height: PlayerCapsule.standard.height
+        ).origin
     }
 
     /// How far a cast of SPIT range `range` reaches in this session.

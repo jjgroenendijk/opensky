@@ -106,6 +106,8 @@ nonisolated public struct SpellAim: Equatable, Sendable {
     public let position: SIMD3<Float>
     /// Every actor a landed spell could catch, for the area rule.
     public let candidates: [MeleeTarget]
+    /// The ray hit an actor or the world, rather than ending at the range.
+    public var hitSomething = false
 
     public init(
         target: ReferenceKey? = nil,

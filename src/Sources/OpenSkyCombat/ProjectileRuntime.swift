@@ -196,7 +196,7 @@ public final class ProjectileRuntime {
                 projectile.state, profile: projectile.profile, dt: dt
             )
             if projectile.profile.isCone {
-                lookAhead(&projectile)
+                lookDown(&projectile, dt: dt)
             }
             if let impact = impact(of: projectile, from: previous) {
                 finished.append(resolve(projectile, impact: impact))
