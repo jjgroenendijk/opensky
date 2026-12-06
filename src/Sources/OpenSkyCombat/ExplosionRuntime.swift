@@ -1,5 +1,5 @@
 // Detonates explosions: damage with falloff, both sounds, the image-space
-// modifier at the viewer's strength, a placed hazard, and thrown debris. One
+// modifier at the viewer's strength, and a placed hazard. One
 // entry point serves projectiles, area spells, and agent control.
 // See docs/formats/explosions.md, section "Runtime".
 
@@ -23,6 +23,8 @@ public final class ExplosionRuntime {
     static let unitsFlag: UInt32 = 0x01
     /// `fBSUnitsPerFoot`.
     static let unitsPerFoot: Float = 22
+    /// How far below its spawn point a physics debris piece looks for the ground.
+    static let groundReach: Float = 4096
 
     public weak let world: (any ExplosionWorld)?
     /// The load-order effect records. Empty without game data.
@@ -98,12 +100,12 @@ public final class ExplosionRuntime {
         push(spec, radius: radius, at: position, source: origin.struck)
         let strength = startImageSpace(spec, at: position)
         let swapped = startImageSpaceSwap(spec, at: position)
-        let (hazard, thrown) = place(spec, at: position)
+        let hazard = placeHazard(spec, at: position)
         let objectPlaced = placeObject(spec, at: position, origin: origin)
         var report = ExplosionReport(
             name: spec.name, cause: cause, position: position, damaged: damaged,
             soundsPlayed: world == nil ? 0 : spec.sounds.count, imageSpaceStrength: strength,
-            hazardPlaced: hazard, debrisThrown: thrown
+            hazardPlaced: hazard
         )
         report.swapApplied = swapped
         report.shielded = shielded
@@ -117,16 +119,20 @@ public final class ExplosionRuntime {
         return report
     }
 
-    /// Throws pieces of one DEBR record at `position`: the blast's six, or `count`.
+    /// Spawns the copies of one DEBR record at `position` for an asked total of `count`,
+    /// each `scale` big. Returns how many copies it made.
     @discardableResult
     public func throwDebris(
-        _ key: ReferenceKey, at position: SIMD3<Float>, force: Float, count: Int? = nil
+        _ key: ReferenceKey, at position: SIMD3<Float>, scale: Float, count: Int
     ) -> Int {
         guard let record = records.debris.record(key)?.record else { return 0 }
         seed &+= 1
-        let pieces = DebrisSelection.launch(
-            record.models, from: position, force: force, seed: seed,
-            count: count ?? DebrisSelection.pieceCount
+        let below = position - SIMD3(0, 0, Self.groundReach)
+        let floor = world?.explosionObstruction(from: position, to: below).map { position.z - $0 }
+        let pieces = DebrisSelection.spawn(
+            record.models,
+            DebrisSpawn(total: count, center: position, scale: scale, floor: floor),
+            seed: seed
         )
         debris += pieces
         return pieces.count
@@ -200,17 +206,9 @@ public final class ExplosionRuntime {
         return true
     }
 
-    private func place(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> (Bool, Int) {
-        switch spec.placement {
-        case let .hazard(key):
-            (world?.placeExplosionHazard(key, at: position) ?? false, 0)
-        case let .debris(key):
-            (false, throwDebris(key, at: position, force: spec.force))
-        case .other:
-            (false, 0)
-        case nil:
-            (false, 0)
-        }
+    private func placeHazard(_ spec: ExplosionSpec, at position: SIMD3<Float>) -> Bool {
+        guard case let .hazard(key) = spec.placement else { return false }
+        return world?.placeExplosionHazard(key, at: position) ?? false
     }
 
     /// From the blast center to the nearest point of the target's capsule axis.
@@ -236,7 +234,6 @@ public final class ExplosionRuntime {
             let type = records.recordType(placed).map { "\($0)" } ?? "?"
             return switch type {
             case "HAZD": ExplosionPlacement.hazard(placed)
-            case "DEBR": ExplosionPlacement.debris(placed)
             default: ExplosionPlacement.other(placed, type: type)
             }
         }

@@ -243,26 +243,16 @@ struct ExplosionRuntimeTests {
         #expect(!runtime.detonate(ignoring, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
     }
 
-    @Test func aDebrisPlacementThrowsPiecesThatFallAndExpire() throws {
+    /// An explosion whose placed object is a DEBR throws nothing; the DEBR is placed as a
+    /// plain reference.
+    @Test func anExplosionThrowsNoDebris() throws {
         let world = FakeExplosionWorld()
         let runtime = try Self.runtime(world: world)
         let spec = try #require(runtime.spec(for: Self.key(0x910)))
-        let report = runtime.detonate(spec, at: .zero, cause: .debug)
-        #expect(report.debrisThrown == DebrisSelection.pieceCount)
-        let startZ = runtime.debris.map(\.velocity.z)
-        runtime.advance(0.5)
-        #expect(zip(runtime.debris.map(\.velocity.z), startZ).allSatisfy { $0 < $1 })
-        runtime.advance(DebrisSelection.lifetime)
+        #expect(spec.placement == .other(Self.key(0x911), type: "DEBR"))
+        runtime.detonate(spec, at: .zero, cause: .debug)
         #expect(runtime.debris.isEmpty)
         withExtendedLifetime(world) {}
-    }
-
-    @Test func debrisSelectionIsSeededAndWeighted() throws {
-        let models = try Self.records().debris.records.first?.record.models ?? []
-        let first = DebrisSelection.pick(models, count: 200, seed: 7)
-        #expect(first == DebrisSelection.pick(models, count: 200, seed: 7))
-        let heavy = first.filter { $0.path == "rock01.nif" }.count
-        #expect(heavy > 100 && heavy < 180)
     }
 
     @Test func aTimedProjectileDetonatesInTheAir() throws {
@@ -379,7 +369,7 @@ struct ExplosionReadoutTests {
         let report = ExplosionReport(
             name: "Blast", cause: .debug, position: .zero, damaged: [.player: 12.5],
             soundsPlayed: 1,
-            imageSpaceStrength: 0.5, hazardPlaced: true, debrisThrown: 0
+            imageSpaceStrength: 0.5, hazardPlaced: true
         )
         let hazard = TrapHazardRow(
             name: "Fire", remainingLifetime: 4, lastHitTargets: 1, lastHitEffects: 1,

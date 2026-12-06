@@ -33,9 +33,6 @@ public struct DestructionBurns {
 
 /// Part of `EffectsWorldAdapter`, over its own narrow host.
 public struct EffectsDestructionAdapter {
-    /// The debris pieces fly out as from a small blast.
-    static let debrisForce: Float = 100
-
     public let game: any EffectsDestructionHost
 
     public init(game: any EffectsDestructionHost) {
@@ -90,7 +87,7 @@ public struct EffectsDestructionAdapter {
         for stage in change.stages {
             if let debris = stage.debris, stage.debrisCount > 0 {
                 explosions.throwDebris(
-                    debris, at: position, force: Self.debrisForce, count: stage.debrisCount
+                    debris, at: position, scale: transform.scale, count: stage.debrisCount
                 )
             }
             if let explosion = stage.explosion, let spec = explosions.spec(for: explosion) {

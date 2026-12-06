@@ -144,7 +144,6 @@ nonisolated public struct ExplosionReport: Equatable, Sendable {
     /// The modifier strength at the viewer, or nil when none started.
     public let imageSpaceStrength: Float?
     public let hazardPlaced: Bool
-    public let debrisThrown: Int
     /// Whether the fixed swap modifier started.
     public var swapApplied = false
     /// Actors in the radius a wall kept the blast from.
@@ -163,8 +162,7 @@ nonisolated public struct ExplosionReport: Equatable, Sendable {
         damaged: [ReferenceKey: Float],
         soundsPlayed: Int,
         imageSpaceStrength: Float?,
-        hazardPlaced: Bool,
-        debrisThrown: Int
+        hazardPlaced: Bool
     ) {
         self.name = name
         self.cause = cause
@@ -173,7 +171,6 @@ nonisolated public struct ExplosionReport: Equatable, Sendable {
         self.soundsPlayed = soundsPlayed
         self.imageSpaceStrength = imageSpaceStrength
         self.hazardPlaced = hazardPlaced
-        self.debrisThrown = debrisThrown
     }
 }
 
@@ -201,7 +198,6 @@ nonisolated public struct ExplosionImageSpaceSwap: Equatable, Sendable {
 /// What an explosion leaves behind through its placed-object link.
 nonisolated public enum ExplosionPlacement: Equatable, Sendable {
     case hazard(ReferenceKey)
-    case debris(ReferenceKey)
-    /// Any other base form. Logged and skipped.
+    /// Any other base form, such as a `DEBR`, placed as a plain reference.
     case other(ReferenceKey, type: String)
 }

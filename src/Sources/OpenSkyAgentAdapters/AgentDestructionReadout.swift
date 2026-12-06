@@ -1,5 +1,6 @@
 // `state destruction`: the destructible objects near the player, the newest explosions,
-// the placed runes, and whether a kill cam plays. docs/engine/papyrus-destruction.md,
+// the live debris, the placed runes, and whether a kill cam plays.
+// docs/engine/papyrus-destruction.md,
 // explosions.md, kill-cam.md.
 
 import OpenSkyAgentControl
@@ -32,6 +33,12 @@ struct AgentDestructionReadout {
         [
             "objects": .array(objects()),
             "explosions": .array(game.combat.explosions.reports.map(explosion)),
+            "debris": .array(game.combat.explosions.debris.map { piece in
+                [
+                    "path": .string(piece.path), "physics": .bool(piece.isPhysics),
+                    "scale": .init(piece.scale), "position": .init(piece.position)
+                ]
+            }),
             "runes": .array(game.magic.runeMarkers.map { rune in
                 [
                     "position": .init(rune.position),
@@ -80,7 +87,7 @@ struct AgentDestructionReadout {
             "shielded": .array(report.shielded.map { .string($0.description) }),
             "enchanted": .array(report.enchanted.map { .string($0.description) }),
             "objectsDamaged": keyed(report.objectsDamaged),
-            "objectPlaced": .bool(report.objectPlaced), "debrisThrown": .init(report.debrisThrown)
+            "objectPlaced": .bool(report.objectPlaced)
         ]
     }
 }

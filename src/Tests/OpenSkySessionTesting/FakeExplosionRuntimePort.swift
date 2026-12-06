@@ -42,14 +42,14 @@ extension FakeExplosionRuntimePort {
     nonisolated public struct ThrowDebrisCall: CustomStringConvertible {
         public let key: ReferenceKey
         public let position: SIMD3<Float>
-        public let force: Float
-        public let count: Int?
+        public let scale: Float
+        public let count: Int
 
         public var description: String {
             [
                 "key: " + String(describing: key),
                 "position: " + String(describing: position),
-                "force: " + String(describing: force),
+                "scale: " + String(describing: scale),
                 "count: " + String(describing: count)
             ].joined(separator: ", ")
         }
@@ -78,12 +78,12 @@ nonisolated extension FakeExplosionRuntimePort {
 
     @discardableResult
     public func throwDebris(
-        _ key: ReferenceKey, at position: SIMD3<Float>, force: Float, count: Int?
+        _ key: ReferenceKey, at position: SIMD3<Float>, scale: Float, count: Int
     ) -> Int {
         throwDebrisCalls.append(ThrowDebrisCall(
             key: key,
             position: position,
-            force: force,
+            scale: scale,
             count: count
         ))
         return throwDebrisResult

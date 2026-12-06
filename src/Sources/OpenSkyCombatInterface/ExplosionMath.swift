@@ -4,27 +4,35 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 public import simd
 
-/// One thrown debris model, flying ballistically until its time runs out.
+/// One debris copy. A physics piece falls to the ground below it and fades out at the
+/// end; a particle piece stays where it spawned. See docs/formats/explosions.md#debr.
 nonisolated public struct DebrisPiece: Equatable, Sendable {
     public let path: String
     public var position: SIMD3<Float>
-    public var velocity: SIMD3<Float>
-    /// Rotation axis times radians per second.
-    public let spin: SIMD3<Float>
+    public var velocity: SIMD3<Float> = .zero
+    public let rotation: simd_quatf
+    public let scale: Float
+    public let isPhysics: Bool
+    /// The ground height a physics piece stops at, or nil when nothing is below it.
+    public let floor: Float?
     public var age: Float = 0
     public let lifetime: Float
+    /// Seconds a physics piece fades out over at the end of its life.
+    public let fadeSeconds: Float
 
     public var isExpired: Bool {
         age >= lifetime
     }
 
-    /// The model matrix at the current age: spun about its axis, then placed.
+    /// 1 while it shows fully, falling to 0 over the fade at the end of its life.
+    public var opacity: Float {
+        guard fadeSeconds > 0 else { return 1 }
+        return min(max((lifetime - age) / fadeSeconds, 0), 1)
+    }
+
+    /// The model matrix: scaled, turned to face its direction, then placed.
     public var transform: float4x4 {
-        let rate = simd_length(spin)
-        var matrix = matrix_identity_float4x4
-        if rate > 0 {
-            matrix = float4x4(simd_quatf(angle: rate * age, axis: spin / rate))
-        }
+        var matrix = float4x4(rotation) * float4x4(diagonal: SIMD4(scale, scale, scale, 1))
         matrix.columns.3 = SIMD4(position, 1)
         return matrix
     }
@@ -32,16 +40,20 @@ nonisolated public struct DebrisPiece: Equatable, Sendable {
     public init(
         path: String,
         position: SIMD3<Float>,
-        velocity: SIMD3<Float>,
-        spin: SIMD3<Float>,
-        age: Float = 0,
-        lifetime: Float
+        rotation: simd_quatf,
+        scale: Float,
+        isPhysics: Bool,
+        floor: Float?,
+        lifetime: Float,
+        fadeSeconds: Float
     ) {
         self.path = path
         self.position = position
-        self.velocity = velocity
-        self.spin = spin
-        self.age = age
+        self.rotation = rotation
+        self.scale = scale
+        self.isPhysics = isPhysics
+        self.floor = floor
         self.lifetime = lifetime
+        self.fadeSeconds = fadeSeconds
     }
 }

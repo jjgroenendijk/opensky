@@ -109,8 +109,8 @@ The game's own rules, and where OpenSky differs from them, are on the
 5. Casts the `EITM` enchantment on every actor it reached, from the shooter
    ([explosions in the game](../engine/explosions.md#damage)).
 6. Places the placed object at the center, with the explosion's rotation: a `HAZD` spawns a
-   hazard, a `DEBR` throws debris, and a `PROJ` is launched as one projectile along that
-   rotation, with no shooter.
+   hazard and a `PROJ` is launched as one projectile along that rotation, with no shooter. A
+   `DEBR` becomes a plain reference and throws no pieces, as in the game.
 7. Lights the blast with the `DATA` light for the same 2 s, fading out linearly.
 8. Plays the `DATA` impact data set at the center, as an impact on the ground with no
    material: its model, decal, and sound.
@@ -121,7 +121,6 @@ proximity distance. Such a projectile leaves no stuck arrow.
 
 Simplifications:
 
-- Force does not push actors or loose objects. It only sets the debris launch speed.
 - The spawn projectile is not used. The game resolves its FormID at load and never reads it
   again, so it changes nothing there either.
 - The light's 2 s and its fade, and the impact on no material, are OpenSky's choices.
@@ -129,6 +128,7 @@ Simplifications:
   once, and another type 23 times. None is a `DEBR`. Placed objects of other types are
   counted and skipped.
 
-Pieces fly outward and up, fall under gravity (686 units/s²), spin, and are removed after 6 s. They
-have no collision. In the game an explosion throws no `DEBR` pieces, and the force plays no part
-in debris.
+OpenSky's debris has no collision: a physics piece falls under gravity (686 units/s²) until it
+reaches the ground below its spawn point (within 4096 units), and stays there. It does not
+tumble. Its fade is worked out, but the renderer does not draw it yet, so the piece shows fully
+until it is removed.

@@ -48,7 +48,7 @@ struct EffectsDestructionStageTests {
         explosions.specForResult = ExplosionSpec(name: "Blast", damage: 10, radius: 100)
         explosions.detonateResult = ExplosionReport(
             name: "Blast", cause: .script, position: .zero, damaged: [:], soundsPlayed: 0,
-            imageSpaceStrength: nil, hazardPlaced: false, debrisThrown: 0
+            imageSpaceStrength: nil, hazardPlaced: false
         )
         bridge.referenceStateResult = try Self.placedState()
         bridge.takeDestructionChangesResult = [DestructionStageChange(

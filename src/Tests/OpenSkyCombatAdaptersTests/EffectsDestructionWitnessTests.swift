@@ -95,7 +95,7 @@ struct EffectsDestructionWitnessTests {
         fake.specForResult = ExplosionSpec(name: "Blast", damage: 10, radius: 100)
         fake.detonateResult = ExplosionReport(
             name: "Blast", cause: .spell, position: .zero, damaged: [:], soundsPlayed: 0,
-            imageSpaceStrength: nil, hazardPlaced: false, debrisThrown: 0
+            imageSpaceStrength: nil, hazardPlaced: false
         )
         host.fakeCombat.projectileTargetsResult = [MeleeTarget(
             key: Self.actor,
