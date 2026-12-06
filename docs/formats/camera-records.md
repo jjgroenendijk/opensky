@@ -128,9 +128,17 @@ glide time, and position = start + t × (shot position - start). The start is th
 on the new shot's first frame. The shot position is worked out again each frame, so a moving
 target is followed. The glide stops when t reaches 1, or on any frame when the distance from the
 start to the shot position is not above the threshold. The rotation is not blended: the new
-shot's rotation applies from its first frame. While a glide runs, world time runs at 0.0001; a
-radial blur of `fVATSCamTransRBStrengthCap` (0.5) × t for t up to 0.5, then × (1 - t), peaks
-mid-glide.
+shot's rotation applies from its first frame. While a glide runs, world time runs at 0.0001.
+
+The glide draws no blur, though the game sets one up. When kill-cam playback starts, the game
+makes a radial blur of its own that lasts until playback ends. It is centred on the screen, its
+start is `fVATSCamTransRBStart` (0.5 in `Skyrim.esm`), and its ramp up, ramp down, and down start
+are 0. On every frame of a shot the game works out a value, `fVATSCamTransRBStrengthCap` (0.5) ×
+t for t up to 0.5, then × (1 - t). Here t is the glide progress: it goes back to 0 at each shot
+change and keeps its last value after a glide ends. That value only decides whether the blur
+takes part in the frame's [radial blur contest](../rendering/image-space.md#blur-effects). The
+strength the blur enters with stays 0, so it never wins and nothing is drawn. A modifier's own
+radial blur during a kill cam shows as usual.
 
 "Keeps the previous glide state" means: every shot change resets the start position and time,
 but a non-zoom shot under `0x02` keeps the glide switch and the glide time. If a glide was still

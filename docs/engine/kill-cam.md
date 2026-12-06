@@ -107,7 +107,8 @@ A shot plays in stages, one per `CAMS` action group (shoot, fly, hit, zoom).
   `Exit` path, is such a shot, so a walk that ends on an `Exit` path plays no kill cam.
 - At a shot change the camera glides or cuts as the path's zoom byte says
   ([the zoom byte](../formats/camera-records.md#the-zoom-byte)). While it glides, the world runs
-  at 0.0001. OpenSky does not draw the radial blur of a glide.
+  at 0.0001. The game draws no radial blur during a glide
+  ([the zoom byte](../formats/camera-records.md#the-zoom-byte)), and nor does OpenSky.
 - The camera runs at real time while the world runs slower. The world scale is the global
   time multiplier times the slower of the player and target multipliers, clamped to
   0.01...1. OpenSky has one world clock, so it cannot slow the player and the target by

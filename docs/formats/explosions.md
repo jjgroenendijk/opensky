@@ -85,9 +85,15 @@ or the actor's scale × the body part's debris scale.
 
 - With flag `0x01` a piece is physics debris. The direction sets only its heading and pitch. It
   starts with no speed and no spin, falls under physics, and tumbles when it lands. Its size is
-  the factor. It lives 90 s and fades out over the last 1.0 s (an INI value, not in
-  `Skyrim.esm`). The game caps some physics debris at 25 (also an INI value), removing the oldest,
-  but `DEBR` pieces are not entered in that list, so the cap does not limit them.
+  the factor. It lives 90 s and fades out over the last 1.0 s. The game caps some physics debris
+  at 25, removing the oldest, but `DEBR` pieces are not entered in that list, so the cap does not
+  limit them. The 1.0 s and the 25 are built-in game settings that no master file sets.
+- The fade is linear: over the last second the piece's opacity is its remaining life ÷ 1.0, so it
+  falls in a straight line from 1 to 0. The game sets it as the alpha of the material of every
+  mesh of the piece. It only lowers alpha, so a material that is already more transparent keeps
+  its value. A mesh that shares its material gets its own copy first, so other pieces do not
+  fade with it. The fade does not change the piece's size. Example: 89.5 s after it spawns, a
+  piece draws at half opacity.
 - Without the flag a piece is a particle object for show: no collision and no speed. It faces
   the direction with a random roll about it, its size is 10 × the factor, and it is removed at
   10 s with no fade. It spawns only in a loaded, attached cell.
