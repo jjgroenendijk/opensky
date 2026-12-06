@@ -1,19 +1,28 @@
 ---
 type: Subsystem
-title: Temporal anti-aliasing in the game
-description: How Skyrim SE jitters the camera and blends a frame with its history - the jitter
-  table, the luma-only history, the history weights, the resets, and where the pass sits in the
-  frame.
-tags: [rendering, anti-aliasing, taa]
+title: Anti-aliasing and upscaling in the game and in OpenSky
+description: How Skyrim SE smooths edges and scales the frame - FXAA, temporal anti-aliasing
+  with its jitter table, luma-only history, weights, and resets, and dynamic resolution - and how
+  OpenSky does the same work with MetalFX.
+tags: [rendering, anti-aliasing, taa, metalfx]
 ---
 
-# Temporal anti-aliasing in the game
+# Anti-aliasing and upscaling in the game and in OpenSky
 
-Skyrim SE smooths edges with temporal anti-aliasing (TAA): each frame moves the camera by a part
-of a pixel, the jitter, and blends the new frame with the frames before it, the history. The
-Medium, High, and Ultra presets turn TAA on and FXAA off; the Low preset turns FXAA on and TAA
-off. Both can run at once, FXAA first. OpenSky's own path is MetalFX
-([upscaling](upscaling.md)); this page holds the game's rules to compare it with.
+Skyrim SE smooths edges in two ways. FXAA (fast approximate anti-aliasing) blurs stair-step edges
+in one frame. Temporal anti-aliasing (TAA) moves the camera by a part of a pixel each frame, the
+jitter, and blends the new frame with the frames before it, the history. The Medium, High, and
+Ultra presets turn TAA on and FXAA off; the Low preset turns FXAA on and TAA off. Both can run at
+once, FXAA first.
+
+| Part | The game | OpenSky |
+| --- | --- | --- |
+| FXAA | `[Display] bFXAAEnabled`, before TAA | The same option and rule, before the upscaler ([post effects](post-effects.md#fxaa)) |
+| TAA | `[Display] bUseTAA`, with the rules on this page | The MetalFX temporal scaler at full size ([how OpenSky does it](#how-opensky-does-it)) |
+| Smaller scene size | Dynamic resolution, off by default; a resize to the screen after TAA | A fixed render scale of 50 to 100%, rebuilt by a MetalFX scaler ([upscaling](upscaling.md)) |
+
+Dynamic resolution and why OpenSky leaves it out are on the
+[graphics options](../engine/graphics-options.md#picture-features-opensky-leaves-out) page.
 
 ## Jitter
 
@@ -39,40 +48,71 @@ still. The jitter does not stop in a pause or a menu while the world still draws
 
 ## The blend
 
-The game keeps no colour history. Between frames it keeps, per pixel:
+The game keeps no colour history. The input is the 8-bit target the tone mapping writes, in gamma
+values, and every luma and threshold below works on those values. Between frames it keeps, per
+pixel, in an 8-bit target, so each value is rounded to steps of 1/255:
 
 - the history luma, with luma `(R + 2G + B) / 4`;
 - a thin-feature count;
-- the pixel's speed: its motion in pixels divided by 128, kept within 0 ... 1.
+- the pixel's speed: the length of its motion in texture units, times the target width, divided by
+  128, kept within 0 ... 1. Both axes count in width units.
 
 Each pixel then runs these steps:
 
-1. **Motion.** The motion vector comes from the nearest surface of the 3×3 pixels around it, by
-   depth. The history is read bilinearly where the pixel was last frame.
-2. **Unjitter.** The current colour is a 4-tap tent filter of the centre pixel and the three
-   pixels on the side the jitter points to. Each tap weighs `max(0, 1 − |distance in pixels|)`
-   per axis; this is plain bilinear weighting.
-3. **History colour from luma.** Among the 9 current pixels, take the one with the smallest luma
-   at or above the history luma and the one with the largest luma below it. The history luma is
-   clamped into that range, and the history colour is the blend of the two colours at that luma.
-   Two lumas within 0.01 of each other blend half and half. So the history colour always comes
-   from the current 3×3 pixels.
-4. **Reject.** A previous position outside the screen, or a pixel of an effect mask above 0.1,
-   uses the current pixel alone.
-5. **Speed change.** With `Δ` the change of the stored speed, `a = max(0, 1 − 20Δ)` and
+1. **Motion.** The motion vector comes from the nearest surface of the 3×3 pixels around it: the
+   smallest depth value, with near at 0. A tie keeps the centre. The history is read with a
+   linear filter and no mips where the pixel was last frame: the current position plus the
+   motion, in texture units. The 9 current pixels, the motion, and the depth are read with a
+   point filter.
+2. **Unjitter.** The unjittered colour is a bilinear sample of the centre and the three pixels on
+   the side the image was moved: the right column for a positive x jitter, and the row above for a
+   positive y jitter, because clip-space y points up. With `p` the jitter in pixels on one axis,
+   the neighbour weighs `|p|` and the centre `1 − |p|`; the four weights are their products.
+3. **History colour from luma.** Among the 9 raw current pixels, not unjittered values, take the
+   darkest one with a luma at or above the history luma, the high end, and the brightest one
+   below it, the low end. The
+   history luma is clamped into the range of the 9, and the history colour is the blend of the two
+   ends at that luma, `t = (history − low) / (high − low)`. Ends within 0.01 of each other blend
+   half and half. A missing end takes the pixel that exists. A tie keeps the pixel tested first:
+   the centre, the row neighbour on the unjitter side, the column neighbour on that side, the
+   diagonal on that side, the opposite row and column neighbours, then the other diagonals. So
+   the history colour always comes from the current 3×3 pixels.
+4. **Reject.** A previous position at or below 0, or at or above 1, on either axis, or an effect
+   mask whose second channel is above 0.1, rejects the history: the stored speed counts as 0, the
+   history luma becomes the centre luma, and the unjittered colour and the history colour become
+   the raw centre. The thin-feature count still comes from the history. Where the 3×3 is inside
+   the water mask, all but the diagonal opposite the unjitter side, and the effect mask's first
+   channel is at most 0.1, the output is the current colour with no blend and no sharpen. Its
+   luma, the count, and the speed are stored as usual.
+5. **Speed change.** With `Δ = |new speed − stored speed|`, `a = max(0, 1 − 20Δ)` and
    `b = max(0, 1 − 100Δ)`. They reach 0 at about 6.4 and 1.3 pixels of change. The current colour
-   moves from the unjittered colour toward the raw centre pixel by `a`.
-6. **Weight.** The history weight `w` goes from 0.8 at rest to 0.5 at 128 pixels or more of
-   motion per frame, then is at most `a`. The thin-feature count times `b` pushes it toward 0.99.
-   The result is `current + w × (history − current)`, kept within 0 ... 1. At rest that is 80%
-   history and 20% current.
-7. **Sharpen.** The result moves 0.21 away from the unjittered colour, then 0.21 back toward it.
-8. **Store.** The new history luma blends the same way with `w`. A change below 0.01 stores the
-   current luma instead.
+   is `unjittered + a × (centre − unjittered)`. So at rest the raw, jittered centre pixel enters
+   the blend.
+6. **Weight.** `w = lerp(min(a, lerp(0.8, 0.5, speed)), 0.99, count × b)`, with this frame's
+   updated count. The result is `current + w × (history colour − current)`, kept within 0 ... 1.
+   At rest that is 80% history and 20% current.
+7. **Sharpen.** With `u` the unjittered colour: `s = r + 0.21 × (r − u)`, kept within 0 ... 1,
+   then `s + 0.21 × (u − s)`, kept within 0 ... 1. Together that is about `0.956 r + 0.044 u`.
+8. **Store.** `d = w × (history luma used − centre luma)`, with the raw centre's luma and the
+   clamped history luma. If `|d| < 0.01` the centre luma is stored, else the centre luma plus `d`.
+   The stored luma is then multiplied by `1 −` the effect mask's second channel and kept within
+   0 ... 1. At `w = 0.8`, a history luma within 0.0125 of the centre luma is replaced by this
+   frame's jittered centre luma.
 
-A pixel is thin when fewer than 4 of its 8 neighbours have a luma within 0.2 of its own. The count
-is `0.95 × last + 0.25 × thin`, kept within 0 ... 1. From 0.9025 the history luma is no longer
-clamped. So a still, thin, high-contrast detail holds its history much harder than 0.8.
+A pixel is thin when fewer than 4 of its 8 neighbours have a luma strictly within 0.2 of its own.
+The count is `0.95 × last + 0.25 × thin`, kept within 0 ... 1, and the game stores `count × b`, so
+a speed change cuts the stored count too. From a new count of 0.9025, before the multiply by
+`b`, the history luma is no longer clamped: a
+missing end of step 3 then takes a stand-in white (luma and colour 1.001) or black (−0.001), and
+the blend may reach past the 9 pixels. So a still, thin, high-contrast detail holds its history
+much harder than 0.8.
+
+At rest the history gives only a luma. The output colour comes from the current jittered 3×3
+alone, so the game's own image still changes a little from frame to frame at edges: about 20% of
+the jitter's change in the centre pixel goes straight to the screen.
+
+The constants 0.5, 0.8, 0.21, and the tap scale 1 are fixed in the program. The game's INI keys
+with the same defaults are never read; only a debug console command changes them.
 
 Example: a still edge pixel whose history luma is 0.6, with neighbours of luma 0.4 and 0.7, keeps
 the luma 0.6 and gets a colour two thirds of the way from the 0.4 neighbour to the 0.7 one.
@@ -94,8 +134,31 @@ per pixel, in the steps above. Objects drawn inside a menu keep their own histor
    until after TAA. That is the default.
 5. Upscaling from the dynamic-resolution size to the screen size, when the two differ.
 
-## Where OpenSky differs
+## How OpenSky does it
 
-- OpenSky hands the jitter, motion, and history to MetalFX, which keeps a colour history and
-  resets it on a camera cut. On a still image the edges change from frame to frame, while the
-  game's luma history with its thin-feature hold keeps them still.
+OpenSky does not run the game's TAA rules. It hands TAA to the MetalFX temporal scaler, which
+Apple ships with macOS. `bUseTAA` with the render scale off picks that scaler at 100%: the scene
+draws at full size, and the scaler only anti-aliases. A render scale below 100% uses the same
+scaler, which then also upscales. The inputs it takes, and their signs, are on the
+[upscaling](upscaling.md#conventions) page.
+
+The two paths differ in these ways:
+
+- **History.** MetalFX keeps a full colour history. The game keeps only a luma, so 20% of its
+  jittered centre pixel reaches the screen each frame. A still image therefore holds steadier in
+  OpenSky than in the game. OpenSky keeps MetalFX for that reason, and because the scaler is part
+  of the system.
+- **Jitter.** The same Halton table, bases 2 and 3, eight entries. OpenSky's first frame uses
+  entry 1, the game's entry 2.
+- **Motion.** OpenSky writes a motion vector for the camera, for each moving object, for skinned
+  meshes by their bone poses, and for tree and grass vertices that the wind moves. The wind pass
+  draws them again with last frame's wind, so a swaying branch does not smear.
+- **Resets.** Like the game, a loading screen resets the history, and cells that stream in do
+  not. MetalFX also resets on a camera cut, a move of more than 1024 units or a turn of more than
+  60 degrees in one frame, because its colour history would show a ghost of the old view. A
+  change of render scale, scaler, frame interpolation, or window size resets it too.
+  `openskycli game state frame` lists each reset by cause under `upscale`.
+- **Masks.** OpenSky has no effect mask or water mask. MetalFX can take a reactive mask, which
+  marks pixels whose history it should trust less; OpenSky passes none yet.
+- **Order.** The scaler runs after the scene and its image-space pass and before the menus and
+  the HUD. So depth of field and the blurs run before it, where the game runs them after TAA.
