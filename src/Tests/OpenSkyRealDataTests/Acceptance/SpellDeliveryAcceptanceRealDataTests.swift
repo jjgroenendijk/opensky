@@ -40,6 +40,10 @@ struct SpellDeliveryAcceptanceRealDataTests {
     /// effect runtime exactly as `GameViewController` does.
     @MainActor
     private final class AcceptanceWorld: CasterWorld, ProjectileWorld {
+        func placedMineTriggers(sparing _: ReferenceKey?) -> [MeleeTarget] {
+            []
+        }
+
         var projectileIsOutdoors: Bool {
             false
         }

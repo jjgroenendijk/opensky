@@ -64,7 +64,6 @@ extension ImpulseWorld {
     }
 
     public func waterContacts(_: [WaterSample]) {}
-    public func showWaterRipple(at _: SIMD3<Float>, strength _: Float) {}
     public func playCollision(_: BodyCollision) {}
 }
 

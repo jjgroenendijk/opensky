@@ -15,7 +15,7 @@ nonisolated public struct CellHazard: Equatable, Sendable {
     public let position: SIMD3<Float>
     public let enableParent: EnableParent?
     /// A `PGRE` trap rune rather than a `PHZD` hazard.
-    public var isRune = false
+    public var isRune: Bool
     /// `XOWN`, else the cell's owner. A rune spares the members of an owning faction.
     public var owner: ReferenceKey?
 }
@@ -58,9 +58,9 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
                 key: key,
                 hazardKey: ReferenceKey.resolve(placed.base, using: owner.formIDResolver),
                 position: placed.placement.position,
-                enableParent: placed.enableParent
+                enableParent: placed.enableParent,
+                isRune: placed.recordType == "PGRE"
             )
-            hazard.isRune = placed.recordType == "PGRE"
             hazard.owner = (placed.owner ?? cell.cell.owner)
                 .flatMap { ReferenceKey.resolve($0, using: owner.formIDResolver) }
             return hazard

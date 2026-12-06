@@ -129,10 +129,6 @@ extension MagicWorld {
         aimedSpellTarget(within: range, for: caster)
     }
 
-    public func castFailSound(shout _: Bool) -> FormID? {
-        nil
-    }
-
     /// A session with no pickpocketing has no catch to forget.
     public func forgetPickpocketCatch(of _: ReferenceKey) {}
 
