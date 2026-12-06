@@ -10,7 +10,7 @@ nonisolated public enum SubtitleKind: Sendable {
 /// How far the speaker of a line stands, and whether its `INFO` forces a subtitle.
 nonisolated public struct SubtitlePlacement: Equatable, Sendable {
     /// `fMaxSubtitleDistance:Interface`. The INI can change it; OpenSky reads no `Skyrim.ini`.
-    public static let maximumDistance: Float = 1250
+    static let maximumDistance: Float = 1250
     /// A line with no known distance, such as one in the player's own conversation.
     public static let near = Self(distance: nil, forced: false)
 

@@ -71,16 +71,16 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     /// The raised guard's kind, for the readout.
-    public var guardKind: String? {
+    var guardKind: String? {
         phase == .blocking ? blockLoop.raised?.kind.rawValue : nil
     }
 
     /// Guards raised and bashes started by the block loop since construction.
-    public var loopGuardCount: Int {
+    var loopGuardCount: Int {
         blockLoop.guardCount
     }
 
-    public var bashCount: Int {
+    var bashCount: Int {
         blockLoop.bashCount
     }
 

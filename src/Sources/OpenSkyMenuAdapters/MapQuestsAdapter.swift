@@ -43,7 +43,7 @@ public struct MapQuestsAdapter {
     let game: any MapQuestsHost
     let routes: QuestRouteCache
 
-    public init(game: any MapQuestsHost, routes: QuestRouteCache = QuestRouteCache()) {
+    init(game: any MapQuestsHost, routes: QuestRouteCache = QuestRouteCache()) {
         self.game = game
         self.routes = routes
     }
@@ -57,7 +57,7 @@ extension MapQuestsAdapter {
 
     /// Each target in another space is routed from `player` and points at the route's
     /// first door.
-    public func questTargets(from player: SIMD3<Float>?) -> [QuestTargetMarker] {
+    func questTargets(from player: SIMD3<Float>?) -> [QuestTargetMarker] {
         guard let runtime = game.journal.runtime else { return [] }
         let requests = runtime.trackedQuests().flatMap { quest in
             guard let state = attempt({ try runtime.state(of: quest.formID) }) else {

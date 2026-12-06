@@ -17,7 +17,7 @@ nonisolated public struct LocalMapCamera: Equatable, Sendable {
     public static let openingZoom: Float = 0.5
     /// How far above the bounds' top the eye sits. Without perspective the height changes
     /// nothing in the image; OpenSky keeps the eye close so distance fades leave the scene.
-    public static let eyeClearance: Float = 1000
+    static let eyeClearance: Float = 1000
 
     /// The bounds' corners on the ground, after the interior margin.
     public let minimum: SIMD2<Float>

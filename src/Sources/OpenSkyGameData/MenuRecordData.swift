@@ -302,7 +302,7 @@ nonisolated extension MenuRecordData {
 
     /// The worldspace whose map a player in `editorID` sees. WhiterunWorld sets the
     /// `PNAM` map flag, so it shows Tamriel's map.
-    public func mapWorldspace(of editorID: String) -> Worldspace? {
+    func mapWorldspace(of editorID: String) -> Worldspace? {
         guard let world = worldspaces[editorID] else { return nil }
         let byID = Dictionary(worldspaces.values.map { ($0.formID.rawValue, $0) }) { _, new in new }
         return world.source(of: .useMapData, in: byID)

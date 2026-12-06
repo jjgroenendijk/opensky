@@ -13,7 +13,7 @@ nonisolated public struct RecordFieldReads: Sendable, Equatable {
     /// Each field the list knows, and whether engine code reads it.
     public let fields: [String: Bool]
 
-    public init(fields: [String: Bool]) {
+    init(fields: [String: Bool]) {
         self.fields = fields
     }
 

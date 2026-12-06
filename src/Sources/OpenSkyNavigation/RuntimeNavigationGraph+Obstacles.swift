@@ -23,7 +23,7 @@ nonisolated extension RuntimeNavigationGraph {
     }
 
     /// The triangles `door` flags, in triangle order.
-    public func obstacleTriangles(of door: FormID) -> [NavigationTriangleID] {
+    func obstacleTriangles(of door: FormID) -> [NavigationTriangleID] {
         obstacles.byTriangle.compactMap { node, list in
             list.contains { $0.door == door } ? node : nil
         }.sorted()

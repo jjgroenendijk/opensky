@@ -40,7 +40,7 @@ extension NodeControllerCoordinator {
     }
 
     /// The sequence a script plays on the reference, for the agent's state read.
-    public func scriptedSequence(of reference: UInt32) -> String? {
+    func scriptedSequence(of reference: UInt32) -> String? {
         running[reference]?.scripted?.sequence.name
     }
 

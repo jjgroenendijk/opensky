@@ -159,11 +159,11 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     /// The path move under way, for the readout.
-    public var pathMoveKind: String? {
+    var pathMoveKind: String? {
         paths.move?.kind.rawValue
     }
 
-    public var pathMoveCount: Int {
+    var pathMoveCount: Int {
         paths.startedCount
     }
 }

@@ -27,7 +27,7 @@ nonisolated public struct RecordValueReads: Sendable, Equatable {
     /// Each enum case keyed `Type.case`, and whether engine code names it.
     public let cases: [String: Bool]
 
-    public init(flagTypes: [String: [UInt64: Bit]], cases: [String: Bool]) {
+    init(flagTypes: [String: [UInt64: Bit]], cases: [String: Bool]) {
         self.flagTypes = flagTypes
         self.cases = cases
     }

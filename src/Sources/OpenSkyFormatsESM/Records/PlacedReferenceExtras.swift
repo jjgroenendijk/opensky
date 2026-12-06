@@ -16,10 +16,10 @@ nonisolated public struct LockLevel: RawRepresentable, Hashable, Sendable {
 
     /// The levels the Creation Kit writes.
     public static let novice = LockLevel(rawValue: 1)
-    public static let apprentice = LockLevel(rawValue: 25)
+    static let apprentice = LockLevel(rawValue: 25)
     public static let adept = LockLevel(rawValue: 50)
-    public static let expert = LockLevel(rawValue: 75)
-    public static let master = LockLevel(rawValue: 100)
+    static let expert = LockLevel(rawValue: 75)
+    static let master = LockLevel(rawValue: 100)
     public static let requiresKey = LockLevel(rawValue: 255)
 }
 

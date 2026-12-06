@@ -61,12 +61,12 @@ nonisolated extension CombatBehaviorMachine {
     }
 
     /// The close-range move under way, for the readout.
-    public var closeMoveKind: String? {
+    var closeMoveKind: String? {
         pathMoveKind ?? flankLoop.move?.kind.rawValue ?? closeMoves.move?.kind.rawValue
     }
 
     /// Close-range moves started since construction.
-    public var closeMoveCount: Int {
+    var closeMoveCount: Int {
         closeMoves.startedCount + pathMoveCount + flankLoop.startedCount
     }
 }

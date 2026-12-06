@@ -136,7 +136,7 @@ nonisolated extension SceneActor {
         public static let deathPause = Behavior(rawValue: 0x01)
         public static let deathEnd = Behavior(rawValue: 0x02)
         /// What an actor with no `DNAM` gets: death ends, combat ends, dialogue pauses.
-        public static let standard: Behavior = [.deathEnd, .combatEnd, .dialoguePause]
+        static let standard: Behavior = [.deathEnd, .combatEnd, .dialoguePause]
         public static let combatPause = Behavior(rawValue: 0x04)
         public static let combatEnd = Behavior(rawValue: 0x08)
         public static let dialoguePause = Behavior(rawValue: 0x10)
