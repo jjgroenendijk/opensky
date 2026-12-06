@@ -109,6 +109,8 @@ struct AgentChangesTests {
         #expect(bridge.damageDestructibleCalls.map(\.amount) == [25])
         #expect(bridge.damageDestructibleCalls.map(\.forced) == [true])
         #expect(damaged["healthLeft"] == .init(Float(75)))
+        _ = try result(.damage(reference: "FF00005C", amount: 5))
+        #expect(bridge.damageDestructibleCalls.last?.key == .generated(0x5C))
         bridge.damageDestructibleResult = false
         #expect(throws: AgentFailure.self) {
             try world.perform(.world(.damage(reference: "B8780", amount: 25)))
