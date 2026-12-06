@@ -9,7 +9,7 @@ import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
-extension ProjectileRuntime {
+extension ProjectileLandings {
     /// Whether a landed arrow bounces instead of sticking. A hit on an actor that took
     /// no damage was deflected by a shield.
     func bounces(
@@ -17,7 +17,7 @@ extension ProjectileRuntime {
         landing: ProjectilePayloadLanding.Report
     ) -> Bool {
         guard projectile.payload.arrow != nil else { return false }
-        guard impact.isActor else { return !arrows.holds(material: impact.material) }
+        guard impact.isActor else { return !owner.arrows.holds(material: impact.material) }
         return landing.keptArrow == nil
     }
 
@@ -27,7 +27,8 @@ extension ProjectileRuntime {
         var bounced = projectile
         bounced.hasBounced = true
         bounced.bouncedOff = impact.target
-        let share = arrows.bounceSpeedShare.isFinite ? max(0, arrows.bounceSpeedShare) : 0
+        let share = owner.arrows.bounceSpeedShare
+            .isFinite ? max(0, owner.arrows.bounceSpeedShare) : 0
         let speed = simd_length(projectile.state.velocity) > 0 ? share : 0
         var state = ProjectileFlight.launch(
             from: impact.position + direction * Self.bounceClearance,
@@ -36,14 +37,14 @@ extension ProjectileRuntime {
         state.travelled = projectile.state.travelled
         state.age = projectile.state.age
         bounced.state = state
-        pendingBounces.append(bounced)
+        owner.pendingBounces.append(bounced)
     }
 
     /// A bounced arrow's next landing: it lies where it came down, and an actor it
     /// falls on keeps nothing.
     func settle(_ projectile: LiveProjectile, at impact: ProjectileImpact) -> ProjectileTrace {
         let lies = !impact.isActor && stick(projectile, at: impact, lying: true)
-        return record(
+        return owner.record(
             projectile, outcome: impact.isActor ? .hitActor : .hitStatic,
             at: impact.position, impact: impact, stuck: lies
         )

@@ -9,11 +9,7 @@ import OpenSkyGameData
 import OpenSkyPerceptionInterface
 import simd
 
-extension CombatLoopRuntime {
-    public func aggroZone(of key: ReferenceKey) -> AggroZone? {
-        aggroWatches[key]?.zone
-    }
-
+extension CombatFightJoining {
     /// Warns or provokes each actor whose aggro radius the player, a teammate of the
     /// player, or a stranger NPC is inside. An actor whose target left sheathes again.
     func watchAggroRadii(
@@ -21,7 +17,7 @@ extension CombatLoopRuntime {
         hostility: inout [ReferenceKey: ActorHostility],
         world: any CombatLoopWorld
     ) {
-        AggroWatches(owner: self).watchAggroRadii(
+        AggroWatches(owner: owner).watchAggroRadii(
             actors,
             hostility: &hostility,
             world: world
@@ -37,7 +33,7 @@ struct AggroTarget {
     var isPlayerSide = true
 }
 
-extension CombatLoopRuntime {
+extension CombatFightJoining {
     /// After its target leaves, a warning actor keeps its head on it this long.
     static let aggroLookSeconds: Float = 5
 
@@ -99,7 +95,7 @@ extension CombatLoopRuntime {
                 world.lookCombatActor(
                     key,
                     at: watch.target,
-                    seconds: CombatLoopRuntime.aggroLookSeconds
+                    seconds: CombatFightJoining.aggroLookSeconds
                 )
             }
             owner.aggroWatches = live
@@ -129,7 +125,7 @@ extension CombatLoopRuntime {
             guard hand == .bow || hand == .crossbow else { return target.feet }
             return world.combatAimPoint(
                 of: actor, at: target.feet,
-                velocity: owner.targetTracks[target.key]?.velocity ?? .zero
+                velocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero
             ) ?? target.feet
         }
 
@@ -188,5 +184,11 @@ extension CombatLoopRuntime {
             else { return false }
             return (world.combatReaction(of: key, toward: target.key) ?? .ally) >= .neutral
         }
+    }
+}
+
+extension CombatLoopRuntime {
+    public func aggroZone(of key: ReferenceKey) -> AggroZone? {
+        aggroWatches[key]?.zone
     }
 }

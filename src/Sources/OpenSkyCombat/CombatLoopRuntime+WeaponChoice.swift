@@ -7,7 +7,7 @@ import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
 
-extension CombatLoopRuntime {
+extension CombatWeaponReadiness {
     /// One fixed step of every fighter's weapon choice. A swap puts the held weapon away
     /// first; the new one is equipped once it is away, and the draw step draws it.
     func stepWeaponChoices(world: any CombatLoopWorld) {
@@ -15,21 +15,23 @@ extension CombatLoopRuntime {
             world.combatActors().map { ($0.key, $0) }, uniquingKeysWith: { first, _ in first }
         )
         let player = world.combatPlayer
-        for key in weaponChoices.keys.sorted() where targets[key] == nil || actors[key] == nil {
-            weaponChoices[key] = nil
+        for key in owner.weaponChoices.keys.sorted()
+            where owner.targets[key] == nil || actors[key] == nil
+        {
+            owner.weaponChoices[key] = nil
         }
-        for (key, targetKey) in targets.sorted(by: { $0.key < $1.key }) where key != .player {
+        for (key, targetKey) in owner.targets.sorted(by: { $0.key < $1.key }) where key != .player {
             guard
                 let actor = actors[key], !actor.isDead,
-                activity(of: key) != .notFighting
+                owner.activity(of: key) != .notFighting
             else {
-                weaponChoices[key] = nil
+                owner.weaponChoices[key] = nil
                 continue
             }
-            var clock = weaponChoices[key] ?? CombatWeaponClock()
-            defer { weaponChoices[key] = clock }
+            var clock = owner.weaponChoices[key] ?? CombatWeaponClock()
+            defer { owner.weaponChoices[key] = clock }
             if let item = clock.pending {
-                if drawState(of: key) == .sheathed {
+                if owner.drawState(of: key) == .sheathed {
                     clock.pending = nil
                     if world.equipCombatWeapon(item, on: key) {
                         clock.held = 0
@@ -38,12 +40,12 @@ extension CombatLoopRuntime {
                 }
                 continue
             }
-            guard clock.advance(by: Self.fixedStepSeconds) else { continue }
+            guard clock.advance(by: CombatLoopRuntime.fixedStepSeconds) else { continue }
             let target: (feet: SIMD3<Float>, radius: Float)? = targetKey == player.key
                 ? (player.feet, player.capsule.radius * player.scale)
                 : actors[targetKey].map { ($0.feet, $0.capsule.radius * $0.scale) }
             guard let target else { continue }
-            let style = styleTuning(of: key) ?? .neutral
+            let style = owner.styleTuning(of: key) ?? .neutral
             let options = world.combatCarriedWeapons(of: key).map {
                 weaponOption($0, of: actor, style: style)
             }
@@ -54,7 +56,7 @@ extension CombatLoopRuntime {
                 ),
                 !best.isEquipped
             else { continue }
-            if drawState(of: key) == .sheathed {
+            if owner.drawState(of: key) == .sheathed {
                 if world.equipCombatWeapon(best.item, on: key) {
                     clock.held = 0
                     WeaponDrawGraph().writeHandTypes(of: key, world: world)
@@ -74,7 +76,7 @@ extension CombatLoopRuntime {
             range = (archery.minimum, archery.longest)
         } else {
             let reach = MeleeSwing.reach(
-                weapon: weapon.profile, settings: settings, actorScale: actor.scale,
+                weapon: weapon.profile, settings: owner.settings, actorScale: actor.scale,
                 unarmedReach: actor.unarmedReach
             )
             range = (0, reach + CombatWeaponChoice.meleeRangeSlack)

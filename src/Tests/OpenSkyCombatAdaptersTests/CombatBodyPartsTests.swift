@@ -2,6 +2,7 @@
 // hit point. Rules: docs/formats/body-parts.md#in-the-game.
 
 import Foundation
+import OpenSkyCombat
 import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
@@ -120,7 +121,7 @@ struct CombatBodyPartsTests {
             height: 0,
             normal: SIMD3(0, 0, 1)
         )
-        let hit = try #require(combat.groundHit(
+        let hit = try #require(combat.movement.groundHit(
             from: SIMD3(0, 0, 40), along: SIMD3(0, 0, -1), within: 512
         ))
         #expect(abs(hit.position.z) < 0.1)

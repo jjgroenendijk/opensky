@@ -16,6 +16,36 @@ extension CombatImpactEffectsAdapter {
     public func struckBodyPart(
         of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
     ) -> StruckBodyPart? {
+        BodyPartHits(owner: self).struckBodyPart(of: target, at: point, from: attacker)
+    }
+
+    /// An AI archer's arrow leaves the `Weapon` node its bow hangs from
+    /// (docs/formats/item-records.md).
+    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+        let bones = game.effectsWorld.effectBones(of: key)
+        guard
+            let node = bones[ActorAttachmentBone.drawnWeapon]
+            ?? bones.first(where: {
+                $0.key.caseInsensitiveCompare(ActorAttachmentBone.drawnWeapon) == .orderedSame
+            })?.value
+        else { return nil }
+        return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
+    }
+}
+
+extension CombatImpactEffectsAdapter {
+    /// The body part a hit struck, from the race's body part data and the pose.
+    struct BodyPartHits {
+        let owner: CombatImpactEffectsAdapter
+    }
+}
+
+extension CombatImpactEffectsAdapter.BodyPartHits {
+    /// The part a hit at `point` struck. With no point the line from the attacker's torso
+    /// decides: the part nearest that torso.
+    func struckBodyPart(
+        of target: ReferenceKey, at point: SIMD3<Float>?, from attacker: ReferenceKey?
+    ) -> StruckBodyPart? {
         guard let resolved = bodyParts(of: target) else { return nil }
         let placed = placements(of: target, parts: resolved.record)
         guard
@@ -24,7 +54,7 @@ extension CombatImpactEffectsAdapter {
             let part = placed.first(where: { $0.placement.partType == hit.partType })?.part,
             let node = part.nodeName, let data = part.nodeData
         else { return nil }
-        let records = game.effects.records
+        let records = owner.game.effects.records
         let bloodSet = records.resolve(
             data.severableImpactDataSet,
             fromPlugin: resolved.sourcePlugin
@@ -44,7 +74,7 @@ extension CombatImpactEffectsAdapter {
         of key: ReferenceKey, parts: BodyPartData
     ) -> [(placement: BodyPartPlacement, part: BodyPart)] {
         let bones = Dictionary(
-            game.effectsWorld.effectBones(of: key).map { ($0.key.lowercased(), $0.value) },
+            owner.game.effectsWorld.effectBones(of: key).map { ($0.key.lowercased(), $0.value) },
             uniquingKeysWith: { first, _ in first }
         )
         var seen: Set<UInt8> = []
@@ -63,19 +93,6 @@ extension CombatImpactEffectsAdapter {
         }
     }
 
-    /// An AI archer's arrow leaves the `Weapon` node its bow hangs from
-    /// (docs/formats/item-records.md).
-    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
-        let bones = game.effectsWorld.effectBones(of: key)
-        guard
-            let node = bones[ActorAttachmentBone.drawnWeapon]
-            ?? bones.first(where: {
-                $0.key.caseInsensitiveCompare(ActorAttachmentBone.drawnWeapon) == .orderedSame
-            })?.value
-        else { return nil }
-        return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
-    }
-
     private func torso(of key: ReferenceKey) -> SIMD3<Float>? {
         if
             let parts = bodyParts(of: key)?.record,
@@ -85,7 +102,7 @@ extension CombatImpactEffectsAdapter {
             return torso.placement.position
         }
         // Without a torso part, the middle of the posed bones stands in.
-        let bones = game.effectsWorld.effectBones(of: key).values
+        let bones = owner.game.effectsWorld.effectBones(of: key).values
         guard !bones.isEmpty else { return nil }
         let sum = bones.reduce(SIMD3<Float>.zero) {
             $0 + SIMD3($1.columns.3.x, $1.columns.3.y, $1.columns.3.z)
@@ -95,12 +112,12 @@ extension CombatImpactEffectsAdapter {
 
     private func bodyParts(of key: ReferenceKey) -> ResolvedRecord<BodyPartData>? {
         guard
-            let race = game.menuWorld.race(of: key),
-            let resolver = game.combatRecords?.actorValueBaselines?.resolver,
+            let race = owner.game.menuWorld.race(of: key),
+            let resolver = owner.game.combatRecords?.actorValueBaselines?.resolver,
             let record = resolver.races[race.rawValue]
         else { return nil }
         let plugin = resolver.pluginName
-        return game.combatRecords?.presentationRecords?.bodyParts
+        return owner.game.combatRecords?.presentationRecords?.bodyParts
             .resolve(record.details.bodyPartData, fromPlugin: plugin)
     }
 }

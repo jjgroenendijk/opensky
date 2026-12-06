@@ -60,22 +60,24 @@ class CombatSharedPart {
     /// answers false.
     @discardableResult
     func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool {
-        guard let target, target != .player else { return shared.world.raisePlayerGraphEvent(name) }
-        return shared.world.raiseActorGraphEvent(name, on: target)
+        guard
+            let target,
+            target != .player else { return shared.world.movement.raisePlayerGraphEvent(name) }
+        return shared.world.movement.raiseActorGraphEvent(name, on: target)
     }
 
     func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {
-        shared.world.writePlayerGraphVariable(value, named: name)
+        shared.world.movement.writePlayerGraphVariable(value, named: name)
     }
 
     func writeCombatVariable(
         _ value: BehaviorVariableValue, named name: String, on target: ReferenceKey?
     ) {
         guard let target, target != .player else {
-            shared.world.writePlayerGraphVariable(value, named: name)
+            shared.world.movement.writePlayerGraphVariable(value, named: name)
             return
         }
-        shared.world.writeActorGraphVariable(value, named: name, on: target)
+        shared.world.movement.writeActorGraphVariable(value, named: name, on: target)
     }
 
     func impactMaterial(of target: ReferenceKey) -> FormID? {

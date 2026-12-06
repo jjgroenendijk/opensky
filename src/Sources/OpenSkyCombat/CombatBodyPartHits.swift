@@ -74,7 +74,7 @@ extension CombatShared {
             from point: SIMD3<Float>, along ray: SIMD3<Float>
         ) -> TerrainRayHit? {
             let reach = BodyPartHitRules.bloodSprayReach
-            let swept = shared.world.sweep(.sphere(
+            let swept = shared.world.movement.sweep(.sphere(
                 center: point, radius: 1, direction: ray, maximumDistance: reach
             )).flatMap { hit in
                 hit.startsOverlapping ? nil
@@ -84,7 +84,7 @@ extension CombatShared {
                         distance: hit.distance
                     )
             }
-            let ground = shared.world.groundHit(from: point, along: ray, within: reach)
+            let ground = shared.world.movement.groundHit(from: point, along: ray, within: reach)
             return [swept, ground].compactMap(\.self).min { $0.distance < $1.distance }
         }
 

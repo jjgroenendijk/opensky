@@ -31,13 +31,13 @@ struct CombatLoopKillMoveTests {
         let (runtime, world) = Self.spacedSession()
         #expect(runtime.phase(of: Fixture.opponent) == .windup)
         #expect(world.killMoveAttempts.isEmpty)
-        #expect(runtime.killMoveSeekers[Fixture.opponent] == .player)
+        #expect(runtime.swings.killMoveSeekers[Fixture.opponent] == .player)
         world.playsKillMoves = true
         world.place(Fixture.opponent, at: Fixture.closeFeet)
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)
         #expect(world.killMoveAttempts.map(\.actor) == [Fixture.opponent])
         #expect(world.killMoveAttempts.map(\.target) == [.player])
-        #expect(runtime.killMoveSeekers.isEmpty)
+        #expect(runtime.swings.killMoveSeekers.isEmpty)
         #expect(runtime.phase(of: Fixture.opponent) != .windup)
     }
 
@@ -46,14 +46,14 @@ struct CombatLoopKillMoveTests {
         world.place(Fixture.opponent, at: Fixture.closeFeet)
         Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 3)
         #expect(world.killMoveAttempts.count == 1)
-        #expect(runtime.killMoveSeekers.isEmpty)
+        #expect(runtime.swings.killMoveSeekers.isEmpty)
     }
 
     @Test func theSeekingEndsWithTheWindUp() {
         let (runtime, world) = Self.spacedSession()
         Fixture.run(runtime, seconds: CombatBehaviorSettings.standard.windupSeconds + 0.1)
         #expect(world.killMoveAttempts.isEmpty)
-        #expect(runtime.killMoveSeekers.isEmpty)
+        #expect(runtime.swings.killMoveSeekers.isEmpty)
     }
 
     /// Steps for at most five seconds until the opponent is in `phase`.

@@ -114,7 +114,7 @@ struct CombatBehaviorMachineTests {
         while elapsed < 4.5 {
             let step = machine.step(seconds: Fixture.step, inputs: inputs)
             starts += step.startedAttack ? 1 : 0
-            sawNextAttack = sawNextAttack || machine.actionFacts.attackState == .nextAttack
+            sawNextAttack = sawNextAttack || ActorActionFacts(machine).attackState == .nextAttack
             elapsed += Fixture.step
         }
         #expect(sawNextAttack)

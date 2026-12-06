@@ -89,8 +89,8 @@ extension CombatCoordinator {
             let shared = owner.shared
             var readout = CombatAssistReadout()
             if let loop = shared.loop {
-                readout.tracks = loop.attackTracks.keys.sorted().compactMap { key in
-                    loop.attackTracks[key].map {
+                readout.tracks = loop.swings.attackTracks.keys.sorted().compactMap { key in
+                    loop.swings.attackTracks[key].map {
                         .init(
                             attacker: key,
                             target: $0.target,
@@ -99,8 +99,8 @@ extension CombatCoordinator {
                         )
                     }
                 }
-                readout.attackPicks = loop.pickedAttacks.keys.sorted().compactMap { key in
-                    loop.pickedAttacks[key].map {
+                readout.attackPicks = loop.swings.pickedAttacks.keys.sorted().compactMap { key in
+                    loop.swings.pickedAttacks[key].map {
                         .init(
                             attacker: key, event: $0.event, isPowerAttack: $0.isPowerAttack,
                             knockdown: $0.data.knockdown

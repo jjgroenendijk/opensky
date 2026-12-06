@@ -103,7 +103,7 @@ struct CombatFrameSteps {
         hit.isMelee = false
         hit.isPlayerTarget = target == .player
         let reaction = HitReactionRule.reaction(
-            hit, roll: loop.staggerRandom.percent(), settings: loop.staggers
+            hit, roll: loop.staggerRandom.percent(), settings: loop.tuning.staggers
         )
         shared.note(HitReactionReport(
             attacker: attacker, target: target, hit: hit, reaction: reaction
@@ -111,22 +111,22 @@ struct CombatFrameSteps {
         guard let magnitude = reaction.staggerMagnitude else { return nil }
         let world = shared.world
         guard target != .player else {
-            world.writePlayerGraphVariable(
+            world.movement.writePlayerGraphVariable(
                 .real(magnitude), named: CombatGraphNames.staggerMagnitude
             )
-            world.writePlayerGraphVariable(
+            world.movement.writePlayerGraphVariable(
                 .real(hit.facts.direction), named: CombatGraphNames.staggerDirection
             )
-            world.raisePlayerGraphEvent(CombatGraphNames.staggerStart)
+            world.movement.raisePlayerGraphEvent(CombatGraphNames.staggerStart)
             return target
         }
-        world.writeActorGraphVariable(
+        world.movement.writeActorGraphVariable(
             .real(magnitude), named: CombatGraphNames.staggerMagnitude, on: target
         )
-        world.writeActorGraphVariable(
+        world.movement.writeActorGraphVariable(
             .real(hit.facts.direction), named: CombatGraphNames.staggerDirection, on: target
         )
-        _ = world.raiseActorGraphEvent(CombatGraphNames.staggerStart, on: target)
+        _ = world.movement.raiseActorGraphEvent(CombatGraphNames.staggerStart, on: target)
         return target
     }
 

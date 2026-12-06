@@ -91,7 +91,7 @@ public final class RagdollCoordinator {
         let recoveries = recoverFromBleedout(delta: delta)
         applyPlacedDeaths(runtime: runtime)
         let murders = killZeroHealthActors(runtime: runtime)
-        removeExcessDead(runtime: runtime)
+        RagdollDeathEffects(owner: self).removeExcessDead(runtime: runtime)
         for key in runtime.pendingHandOffs.sorted() {
             runtime.handleGraphEvents(events, on: key)
         }
@@ -102,7 +102,7 @@ public final class RagdollCoordinator {
         runtime.motor = controls.powered.map(RagdollMotor.init)
         runtime.contactEvent = controls.contactEvent
         runtime.advance(by: delta)
-        advanceSeveredHeads(by: delta)
+        RagdollDeathEffects(owner: self).advanceSeveredHeads(by: delta)
         return recoveries + murders + advanceKnockdowns(delta: delta, runtime: runtime)
     }
 
@@ -111,7 +111,7 @@ public final class RagdollCoordinator {
     public func publishPoses() -> [RagdollCommand] {
         guard let runtime else { return [] }
         var commands: [RagdollCommand] = []
-        let heads = severedHeadPoses()
+        let heads = RagdollDeathEffects(owner: self).severedHeadPoses()
         if !heads.isEmpty || hasPublishedHeads {
             commands.append(.publishSeveredHeads(heads))
             hasPublishedHeads = !heads.isEmpty
@@ -155,9 +155,12 @@ public final class RagdollCoordinator {
     /// The dead player's body falls as an NPC's does, pushed by the killing hit.
     public func dropPlayerBody() {
         guard let runtime else { return }
-        if let hit = recentHit(on: .player), let feet = world.playerFeetPosition {
+        if
+            let hit = RagdollDeathEffects(owner: self).recentHit(on: .player),
+            let feet = world.playerFeetPosition
+        {
             let resident = RagdollResident(key: .player, position: feet)
-            deathImpulses[.player] = impulse(of: hit, on: resident)
+            deathImpulses[.player] = RagdollDeathEffects(owner: self).impulse(of: hit, on: resident)
         }
         runtime.startFall(of: .player)
     }
@@ -189,7 +192,7 @@ public final class RagdollCoordinator {
                 murders += kneelBelowThreshold(key)
                 continue
             }
-            let hit = recentHit(on: key)
+            let hit = RagdollDeathEffects(owner: self).recentHit(on: key)
             switch world.zeroHealthOutcome(of: key, killer: hit?.attacker) {
             case .deferred:
                 continue
@@ -201,10 +204,11 @@ public final class RagdollCoordinator {
             case .dies:
                 bleedout.remove(key)
             }
-            deathImpulses[key] = hit.map { impulse(of: $0, on: resident) }
+            let deathEffects = RagdollDeathEffects(owner: self)
+            deathImpulses[key] = hit.map { deathEffects.impulse(of: $0, on: resident) }
             guard runtime.noteZeroHealth(of: key, killer: hit?.attacker) else { continue }
             murders.append(.reportMurder(key))
-            applyDeathEffects(of: hit, to: key)
+            deathEffects.applyDeathEffects(of: hit, to: key)
         }
         return murders
     }
@@ -217,7 +221,10 @@ public final class RagdollCoordinator {
             // A healthy actor skips the threshold lookup, which reads its records.
             fraction < 1,
             fraction <= world.bleedoutThreshold(of: key) ?? deathSettings.bleedoutThreshold,
-            world.zeroHealthOutcome(of: key, killer: recentHit(on: key)?.attacker) == .bleedsOut,
+            world.zeroHealthOutcome(
+                of: key,
+                killer: RagdollDeathEffects(owner: self).recentHit(on: key)?.attacker
+            ) == .bleedsOut,
             bleedout.enter(key)
         else { return [] }
         return [.enterBleedout(key)]
@@ -370,4 +377,10 @@ enum RagdollDefinitionLoading {
             )
         }
     }
+}
+
+/// What a death leaves besides the fall: the killing hit's push, the dropped weapon, a
+/// severed head, and the removal of old bodies.
+struct RagdollDeathEffects {
+    let owner: RagdollCoordinator
 }

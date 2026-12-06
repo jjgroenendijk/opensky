@@ -6,7 +6,7 @@ import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import simd
 
-extension CombatLoopRuntime {
+extension CombatFightJoining {
     /// How far an actor looks for an ally in a fight. OpenSky's value; the wiki names
     /// no range.
     static let assistRadius: Float = 2048
@@ -18,22 +18,22 @@ extension CombatLoopRuntime {
         hostility: inout [ReferenceKey: ActorHostility],
         world: any CombatLoopWorld
     ) {
-        allyWatchPairs = []
-        let fighting = actors.filter { !$0.isDead && behaviors[$0.key]?.isEngaged == true }
+        owner.allyWatchPairs = []
+        let fighting = actors.filter { !$0.isDead && owner.behaviors[$0.key]?.isEngaged == true }
         guard !fighting.isEmpty else { return }
         let player = world.combatPlayer.key
         for actor in actors {
             guard
-                !actor.isDead, actor.key != player, commanders[actor.key] == nil,
+                !actor.isDead, actor.key != player, owner.commanders[actor.key] == nil,
                 hostility[actor.key] == .neutral,
-                behaviors[actor.key]?.isEngaged != true
+                owner.behaviors[actor.key]?.isEngaged != true
             else { continue }
             let near = fighting.filter { other in
                 other.key != actor.key
                     && simd_distance(other.feet, actor.feet) <= Self.assistRadius
             }
             for other in near {
-                allyWatchPairs.insert(CombatFoePair(observer: actor.key, target: other.key))
+                owner.allyWatchPairs.insert(CombatFoePair(observer: actor.key, target: other.key))
             }
             let ally = near.first { other in
                 world.combatAwareness(of: actor.key, toward: other.key).isDetected
@@ -49,17 +49,17 @@ extension CombatLoopRuntime {
         hostility: inout [ReferenceKey: ActorHostility], world: any CombatLoopWorld
     ) {
         if fightsPlayerSide(ally) {
-            joinFight(helper, assisting: ally)
+            owner.joinFight(helper, assisting: ally)
             hostility[helper] = .hostile
         } else if
-            let foe = targets[ally], npcAssists[helper] == nil,
+            let foe = owner.targets[ally], owner.npcAssists[helper] == nil,
             !helps(helper, foe, world: world)
         {
             // The ally fights an NPC: the helper takes that NPC on, not the player.
             // One that would help that NPC too stays out.
-            npcAssists[helper] = foe
-            joinedGroups[helper] = ally
-            record(.assisted(helper, ally: ally))
+            owner.npcAssists[helper] = foe
+            owner.joinedGroups[helper] = ally
+            owner.record(.assisted(helper, ally: ally))
         }
     }
 }

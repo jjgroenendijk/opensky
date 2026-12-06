@@ -4,17 +4,13 @@
 // See docs/engine/combat.md and docs/engine/coordinators.md.
 
 public import OpenSkyActorsInterface
-public import OpenSkyBehavior
 public import OpenSkyCombatInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
-public import OpenSkyPhysics
 public import OpenSkyProgressionInterface
-public import OpenSkyRenderCore
-public import OpenSkyWorldState
 import simd
 
 /// What one actor could cast, before `CombatCore` filters it.
@@ -114,8 +110,6 @@ public protocol CombatWorld: AnyObject {
     func residentActor(key: ReferenceKey) -> CombatActorObservation?
     /// The actor the readout's hostility control acts on.
     func selectedActor() -> ReferenceKey?
-    /// The cell `key` stands in, where its arrows stick. Nil outside a streamed world.
-    func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
     /// The numbers of `key`'s resolved CSTY combat style, or nil when it has none.
     func combatStyle(of key: ReferenceKey) -> CombatStyleTuning?
     /// True while the fight is in an interior cell, which shortens a flee.
@@ -138,8 +132,6 @@ public protocol CombatWorld: AnyObject {
     func damageStamina(by amount: Float, of key: ReferenceKey)
     /// Holds the player's stamina regeneration for `fBowZoomStaminaRegenDelay`.
     func pauseBowZoomStamina()
-    /// A landed health hit, kept for the death effects of the actor it may kill.
-    func recordHealthHit(_ hit: CombatHitRecord, on key: ReferenceKey)
     /// The part of `target`'s body part data that a hit struck: the part nearest
     /// `point`, or, with no point, the part nearest the attacker's torso.
     func struckBodyPart(
@@ -163,15 +155,6 @@ public protocol CombatWorld: AnyObject {
     func releaseCast(by key: ReferenceKey) -> Bool
     func cancelCast(by key: ReferenceKey)
 
-    @discardableResult
-    func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool
-    /// The same with a pace; nil picks the gait by the length of each leg.
-    @discardableResult
-    func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
-    /// Turns `key` in place to face `point`.
-    func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
-    /// Holds `key`'s head on `target` for `seconds`, or until changed when nil.
-    func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
     /// Whether `key`'s race flies (`RACE` flag 0x80).
     func actorFlies(_ key: ReferenceKey) -> Bool
     /// Whether `key`'s race is a child race (`RACE` flag Child).
@@ -179,22 +162,7 @@ public protocol CombatWorld: AnyObject {
     /// `key` shouts the word spell `spell` along its facing. True when it went off.
     @discardableResult
     func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool
-    func stopActor(_ key: ReferenceKey)
-    func resumePackage(for key: ReferenceKey)
 
-    /// Raises `name` on the player's behavior graph. Returns true when the
-    /// graph declares the event.
-    @discardableResult
-    func raisePlayerGraphEvent(_ name: String) -> Bool
-    func writePlayerGraphVariable(_ value: BehaviorVariableValue, named name: String)
-    /// Raises `name` on an NPC's running graph. False when it runs none or lacks the event.
-    @discardableResult
-    func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool
-    /// One variable of an NPC's running graph, or nil when it runs none or lacks the name.
-    func actorGraphVariable(named name: String, on key: ReferenceKey) -> BehaviorVariableValue?
-    func writeActorGraphVariable(
-        _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
-    )
     @discardableResult
     func playReaction(_ clip: CombatActorClip, on key: ReferenceKey) -> Bool
     /// The MATT an actor's body counts as when struck: its race's `NAM4`.
@@ -202,34 +170,8 @@ public protocol CombatWorld: AnyObject {
     /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.
     func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID?
 
-    func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit?
-    /// Where a ray first meets the land, which the static sweep does not hold.
-    func groundHit(
-        from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
-    ) -> TerrainRayHit?
-    func residentCells() -> Set<CellSceneLocation>
-    /// Spawns a stuck arrow. Nil when the store refused it.
-    func spawn(_ reference: ReferenceSpawnState, in location: CellSceneLocation) -> ReferenceKey?
-    /// The resident destructible objects within `radius` of `center`, by their origin.
-    func destructibleObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
-    /// Deals `amount` of hit damage to a destructible object. False when it is not one.
-    @discardableResult
-    func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool
-    /// The key of the resident placed object `reference`, or nil.
-    func destructibleKey(reference: FormID) -> ReferenceKey?
-
-    /// Ragdoll and dynamic-body counts. The projectile fields stay zero.
-    var bodyTransients: CombatTransientCounts { get }
-    /// Trims ragdolls and awake bodies, and returns how many of each went.
-    func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts
-    /// True while `key`'s current AI package has the Ignore Combat flag.
-    func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
-    /// The actors whose AI package holds the weapon drawn now.
-    func packageWeaponDrawnActors() -> Set<ReferenceKey>
     /// Where `key`'s bow launches an arrow: its posed `Weapon` node, nil without a pose.
     func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>?
-    /// True while `key` lies knocked down or gets up.
-    func isKnockedDown(_ key: ReferenceKey) -> Bool
     /// `key`'s level, or nil when it has no actor values.
     func level(of key: ReferenceKey) -> Int?
     /// The health `spell` takes from the actor it lands on, before resistance.
@@ -276,6 +218,8 @@ public protocol CombatWorld: AnyObject {
     func attackTravel(of key: ReferenceKey, right: CombatHandType, left: CombatHandType) -> Float
     /// The forward (Y) half size of `key`'s bounds before scale, or nil without bounds.
     func forwardHalfSize(of key: ReferenceKey) -> Float?
+    /// How the fighters move and look, and what their graphs and bodies do.
+    var movement: any CombatActorMotion { get }
 }
 
 extension CombatWorld {
@@ -412,24 +356,6 @@ extension CombatWorld {
         false
     }
 
-    @discardableResult
-    public func raiseActorGraphEvent(_: String, on _: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func writeActorGraphVariable(
-        _: BehaviorVariableValue, named _: String, on _: ReferenceKey
-    ) {}
-
-    @discardableResult
-    public func moveActor(
-        _ key: ReferenceKey, to point: SIMD3<Float>, pace _: CombatPace?
-    ) -> Bool {
-        moveActor(key, to: point)
-    }
-
-    public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
-
     public func actorFlies(_: ReferenceKey) -> Bool {
         false
     }
@@ -441,22 +367,6 @@ extension CombatWorld {
     @discardableResult
     public func shout(_: ReferenceKey, by _: ReferenceKey) -> Bool {
         false
-    }
-
-    public func destructibleObjects(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
-        []
-    }
-
-    public func damageDestructible(_: ReferenceKey, amount _: Float) -> Bool {
-        false
-    }
-
-    public func destructibleKey(reference _: FormID) -> ReferenceKey? {
-        nil
-    }
-
-    public func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
-        nil
     }
 
     /// A search of the whole list, for a session without a lookup by key.
@@ -482,20 +392,8 @@ extension CombatWorld {
         false
     }
 
-    public func packageIgnoresCombat(_: ReferenceKey) -> Bool {
-        false
-    }
-
-    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
-        []
-    }
-
     public func weaponLaunchPoint(of _: ReferenceKey) -> SIMD3<Float>? {
         nil
-    }
-
-    public func isKnockedDown(_: ReferenceKey) -> Bool {
-        false
     }
 
     public func aggroRadius(of _: ReferenceKey) -> AggroRadius? {
@@ -520,8 +418,6 @@ extension CombatWorld {
 
     public func pauseBowZoomStamina() {}
 
-    public func recordHealthHit(_: CombatHitRecord, on _: ReferenceKey) {}
-
     /// A session with no perks owns none.
     public func ownsPerk(editorID _: String, on _: ReferenceKey) -> Bool {
         false
@@ -532,5 +428,11 @@ extension CombatWorld {
     /// A world with no race records: hits keep their weapon's impact set.
     public func unarmedImpactDataSet(of _: ReferenceKey) -> FormID? {
         nil
+    }
+}
+
+extension CombatWorld where Self: CombatActorMotion {
+    public var movement: any CombatActorMotion {
+        self
     }
 }

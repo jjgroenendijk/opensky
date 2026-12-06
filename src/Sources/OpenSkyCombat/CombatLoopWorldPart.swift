@@ -67,8 +67,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     /// A package that ignores combat, a knockdown, or a kill move holds the actor out of
     /// the fight.
     func combatIgnoredByPackage(_ key: ReferenceKey) -> Bool {
-        shared.world.packageIgnoresCombat(key) || shared.world.isKnockedDown(key) || shared.world
-            .isInKillMove(key)
+        WorldReads(owner: self).combatIgnoredByPackage(key)
     }
 
     /// `Confidence` is actor value 1 (UESP "Actor Value Indices").
@@ -89,11 +88,11 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     static let assistanceIndex: Int32 = 5
 
     func combatBlock(of key: ReferenceKey) -> MeleeBlockKind? {
-        shared.strikes.meleeBlock(of: key)
+        WorldReads(owner: self).combatBlock(of: key)
     }
 
     func combatWearsShield(_ key: ReferenceKey) -> Bool {
-        shared.strikes.shieldRating(of: key) != nil
+        WorldReads(owner: self).combatWearsShield(key)
     }
 
     func combatLeftHandItem(of key: ReferenceKey) -> CombatHandType? {
@@ -101,36 +100,33 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatShieldRating(of key: ReferenceKey) -> Float? {
-        shared.strikes.shieldRating(of: key)
+        WorldReads(owner: self).combatShieldRating(of: key)
     }
 
     func combatPlayerMelee() -> CombatPlayerMelee? {
-        guard let melee = shared.melee else { return nil }
-        return CombatPlayerMelee(
-            phase: melee.state.attackPhase, kind: melee.strikeKind, weapon: melee.weapon
-        )
+        WorldReads(owner: self).combatPlayerMelee()
     }
 
     /// The same blocker's term the player's swing resolves, so both directions
     /// reduce a blow through one implementation.
     func combatBlockMultiplier(of key: ReferenceKey) -> Float {
-        shared.perks.blockMultiplier(of: key)
+        WorldReads(owner: self).combatBlockMultiplier(of: key)
     }
 
     func applyCombatBlockStamina(_ damage: MeleeDamageResult, to blocker: ReferenceKey) {
-        shared.strikes.applyBlockStamina(damage, to: blocker)
+        WorldReads(owner: self).applyCombatBlockStamina(damage, to: blocker)
     }
 
     func combatStrike(_ blow: CombatBlow, on target: ReferenceKey) -> WeaponStrike {
-        shared.strikes.strike(blow, on: target)
+        WorldReads(owner: self).combatStrike(blow, on: target)
     }
 
     func applyCombatHitSpell(_ blow: CombatBlow, on target: ReferenceKey) {
-        shared.perks.applyPerkHitSpell(blow, on: target)
+        WorldReads(owner: self).applyCombatHitSpell(blow, on: target)
     }
 
     func applyCombatSwingSpell(_ blow: CombatBlow, at target: ReferenceKey) {
-        shared.perks.applyPerkSwingSpell(blow, at: target)
+        WorldReads(owner: self).applyCombatSwingSpell(blow, at: target)
     }
 
     func combatHitFacts(
@@ -146,15 +142,17 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatStamina(of key: ReferenceKey) -> Float? {
-        guard let index = ActorValueIdentity.index(named: "Stamina") else { return nil }
-        return shared.world.actorValues(of: key)?(index)
+        WorldReads(owner: self).combatStamina(of: key)
     }
 
     func knockDownCombatTarget(
         _ target: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
     ) {
-        shared.explosions.impulses?.world?.knockDown(
-            target, from: source, magnitude: magnitude, staggerMult: staggerMult
+        WorldReads(owner: self).knockDownCombatTarget(
+            target,
+            from: source,
+            magnitude: magnitude,
+            staggerMult: staggerMult
         )
     }
 
@@ -182,8 +180,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatHealthFraction(of key: ReferenceKey) -> Float {
-        guard let health = shared.world.health(of: key) else { return 1 }
-        return CombatCore.healthFraction(current: health.current, maximum: health.maximum)
+        WorldReads(owner: self).combatHealthFraction(of: key)
     }
 
     func combatHealth(of key: ReferenceKey) -> Float {
@@ -196,7 +193,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
     /// The weapon in `key`'s right hand, with its tempering; unarmed without one.
     func combatWeapon(of key: ReferenceKey) -> MeleeWeaponProfile {
-        ActorReads(owner: self).handWeapon(of: key, \.right) ?? .unarmed
+        WorldReads(owner: self).combatWeapon(of: key)
     }
 
     func combatLeftWeapon(of key: ReferenceKey) -> MeleeWeaponProfile? {
@@ -208,7 +205,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool {
-        shared.world.gearReads.equipWeapon(item, on: key)
+        WorldReads(owner: self).equipCombatWeapon(item, on: key)
     }
 
     func combatAttackTravel(
@@ -218,10 +215,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatBodyRadius(of key: ReferenceKey) -> Float {
-        AttackTravel.radius(
-            forwardHalfSize: shared.world.forwardHalfSize(of: key),
-            scale: combatActor(key: key)?.scale ?? 1
-        )
+        WorldReads(owner: self).combatBodyRadius(of: key)
     }
 
     func combatStyle(of key: ReferenceKey) -> CombatStyleTuning? {
@@ -233,15 +227,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatCasting(of key: ReferenceKey) -> CombatCastingProfile {
-        guard
-            shared.allowsActorCasting,
-            let facts = shared.world.castingFacts(of: key) else { return .none }
-        guard shared.scriptSpellWaits[key] != nil else { return CombatCore.castingProfile(facts) }
-        return CombatCore.castingProfile(CombatCastingFacts(
-            magicka: facts.magicka,
-            spells: facts.spells.filter { $0.option.scriptDelay == nil },
-            shouts: facts.shouts
-        ))
+        WorldReads(owner: self).combatCasting(of: key)
     }
 
     /// A shout takes no hand, so there is nothing to ready.
@@ -267,30 +253,30 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
     @discardableResult
     func moveCombatActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
-        shared.world.moveActor(key, to: point)
+        WorldReads(owner: self).moveCombatActor(key, to: point)
     }
 
     @discardableResult
     func moveCombatActor(
         _ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?
     ) -> Bool {
-        shared.world.moveActor(key, to: point, pace: pace)
+        WorldReads(owner: self).moveCombatActor(key, to: point, pace: pace)
     }
 
     func turnCombatActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
-        shared.world.faceActor(key, toward: point)
+        WorldReads(owner: self).turnCombatActor(key, toward: point)
     }
 
     func lookCombatActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
-        shared.world.lookActor(key, at: target, seconds: seconds)
+        WorldReads(owner: self).lookCombatActor(key, at: target, seconds: seconds)
     }
 
     func stopCombatMovement(of key: ReferenceKey) {
-        shared.world.stopActor(key)
+        WorldReads(owner: self).stopCombatMovement(of: key)
     }
 
     func resumeCombatPackage(for key: ReferenceKey) {
-        shared.world.resumePackage(for: key)
+        WorldReads(owner: self).resumeCombatPackage(for: key)
     }
 
     /// Single-clip playback, because NPCs carry no behavior graph.
@@ -317,7 +303,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     }
 
     func combatBlockSkill(of key: ReferenceKey) -> Float {
-        shared.strikes.combatBlockSkill(of: key)
+        WorldReads(owner: self).combatBlockSkill(of: key)
     }
 
     func startCombatKillMove(
@@ -329,11 +315,11 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
 extension CombatLoopWorldPart {
     func combatDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
-        shared.world.destructibleObjects(within: radius, of: center)
+        WorldReads(owner: self).combatDestructibles(within: radius, of: center)
     }
 
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float) {
-        shared.world.damageDestructible(object, amount: amount)
+        WorldReads(owner: self).damageCombatDestructible(object, amount: amount)
     }
 
     func combatFlies(_ key: ReferenceKey) -> Bool {
@@ -347,15 +333,15 @@ extension CombatLoopWorldPart {
     func writeCombatActorVariable(
         _ value: BehaviorVariableValue, named name: String, on actor: ReferenceKey
     ) {
-        shared.world.writeActorGraphVariable(value, named: name, on: actor)
+        WorldReads(owner: self).writeCombatActorVariable(value, named: name, on: actor)
     }
 
     func combatActorVariable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
-        shared.world.actorGraphVariable(named: name, on: actor)
+        WorldReads(owner: self).combatActorVariable(named: name, on: actor)
     }
 
     func combatGraphIsAttackReady(_ actor: ReferenceKey) -> Bool? {
-        shared.world.actorGraphVariable(named: CombatGraphNames.isAttackReady, on: actor)?.boolValue
+        WorldReads(owner: self).combatGraphIsAttackReady(actor)
     }
 
     func combatIsInKillMove(_ actor: ReferenceKey) -> Bool {
@@ -363,12 +349,11 @@ extension CombatLoopWorldPart {
     }
 
     func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
-        shared.world.packageWeaponDrawnActors()
+        WorldReads(owner: self).combatPackageWeaponDrawnActors()
     }
 
     func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
-        shared.world.actorGraphVariable(named: CombatGraphNames.isEquipping, on: actor)?
-            .boolValue ?? false
+        WorldReads(owner: self).combatGraphIsEquipping(actor)
     }
 
     func combatReaction(toPlayerOf key: ReferenceKey) -> ActorReaction? {

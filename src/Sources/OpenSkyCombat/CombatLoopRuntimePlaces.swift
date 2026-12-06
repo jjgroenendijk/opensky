@@ -8,7 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
 
-extension CombatLoopRuntime.BehaviorDrive {
+extension CombatLoopRuntime.BehaviorInputReads {
     /// Fills the place of a styled fighter. Arcs of fighters that left the fight or turned
     /// to another target are freed first.
     func fillPlaceInputs(
@@ -48,7 +48,6 @@ extension CombatLoopRuntime.BehaviorDrive {
 extension CombatLoopRuntime {
     /// The bearing, in degrees, of the place `key` holds around its target.
     func placeDegrees(of key: ReferenceKey) -> Float? {
-        guard let target = targets[key], let arc = places[target]?.arcs[key] else { return nil }
-        return arc.centre * 180 / .pi
+        MachineSetup(owner: self).placeDegrees(of: key)
     }
 }

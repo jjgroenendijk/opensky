@@ -84,14 +84,13 @@ nonisolated extension CombatBehaviorPhase {
     }
 }
 
-nonisolated extension CombatBehaviorMachine {
+nonisolated extension ActorActionFacts {
     /// The phase's facts, with `GetAttackState` 4 while a chained swing waits.
-    public var actionFacts: ActorActionFacts {
-        var facts = phase.actionFacts
-        if phase == .recovery, chainsNextAttack {
-            facts.attackState = .nextAttack
+    public init(_ machine: CombatBehaviorMachine) {
+        self = machine.phase.actionFacts
+        if machine.phase == .recovery, machine.chainsNextAttack {
+            attackState = .nextAttack
         }
-        return facts
     }
 }
 

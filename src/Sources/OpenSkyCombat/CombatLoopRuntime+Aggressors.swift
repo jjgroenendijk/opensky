@@ -5,60 +5,55 @@ import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 
-extension CombatLoopRuntime {
-    /// The NPC pairs perception tracks.
-    public var watchedPairs: Set<CombatFoePair> {
-        foePairs.union(allyWatchPairs)
-    }
-
+extension CombatFightJoining {
     /// Marks `key`, which has just entered combat, when it started the fight. One that
     /// joins an ally takes the ally's mark. One the player struck did not start it.
     func noteEnteredCombat(_ key: ReferenceKey, provoked: Bool, world: any CombatLoopWorld) {
-        guard markJudged.insert(key).inserted else { return }
-        if let ally = joinedGroups.removeValue(forKey: key) {
-            if aggressors.contains(ally) {
-                aggressors.insert(key)
+        guard owner.markJudged.insert(key).inserted else { return }
+        if let ally = owner.joinedGroups.removeValue(forKey: key) {
+            if owner.aggressors.contains(ally) {
+                owner.aggressors.insert(key)
             }
             return
         }
-        if isForcedOntoPlayer(key) {
+        if owner.isForcedOntoPlayer(key) {
             if !world.combatIsGuard(key) {
-                aggressors.insert(key)
+                owner.aggressors.insert(key)
             }
             return
         }
-        guard !provoked, let target = targets[key] else { return }
+        guard !provoked, let target = owner.targets[key] else { return }
         let started = target == world.combatPlayer.key
             ? world.combatIsHostile(key, toward: target)
             && !world.combatAttacksPlayerOnSightForCrimes(key)
-            : !aggressors.contains(target) && !world.combatIsHostile(target, toward: key)
+            : !owner.aggressors.contains(target) && !world.combatIsHostile(target, toward: key)
         if started {
-            aggressors.insert(key)
+            owner.aggressors.insert(key)
         }
     }
 
     /// Drops `key`'s mark when its fight ends.
     func forgetMark(of key: ReferenceKey) {
-        aggressors.remove(key)
-        markJudged.remove(key)
-        joinedGroups.removeValue(forKey: key)
+        owner.aggressors.remove(key)
+        owner.markJudged.remove(key)
+        owner.joinedGroups.removeValue(forKey: key)
     }
 
     /// Whether `helper` joins `ally`'s fight on `ally`'s side.
     func helps(_ helper: ReferenceKey, _ ally: ReferenceKey, world: any CombatLoopWorld) -> Bool {
-        HelpRules(owner: self).helps(helper, ally, world: world)
+        HelpRules(owner: owner).helps(helper, ally, world: world)
     }
 
     /// The help rule's facts for the fight as it is now.
     func helpView(world: any CombatLoopWorld) -> CombatHelpView {
         CombatHelpView(
             world: world,
-            aggressors: aggressors,
-            fighters: Array(behaviors.keys),
-            commander: { [commanders] in commanders[$0] },
-            isEngaged: { [behaviors] in behaviors[$0]?.isEngaged == true },
-            combatTarget: { self.combatTarget(of: $0) },
-            hostileToPlayer: { self.hostility(of: $0) == .hostile }
+            aggressors: owner.aggressors,
+            fighters: Array(owner.behaviors.keys),
+            commander: { [commanders = owner.commanders] in commanders[$0] },
+            isEngaged: { [behaviors = owner.behaviors] in behaviors[$0]?.isEngaged == true },
+            combatTarget: { owner.combatTarget(of: $0) },
+            hostileToPlayer: { owner.hostility(of: $0) == .hostile }
         )
     }
 }
@@ -135,7 +130,7 @@ struct CombatHelpView: CombatHelpFacts {
     }
 }
 
-extension CombatLoopRuntime {
+extension CombatFightJoining {
     /// Decides whether one actor helps another in a fight.
     struct HelpRules {
         let owner: CombatLoopRuntime
@@ -145,7 +140,18 @@ extension CombatLoopRuntime {
             _ ally: ReferenceKey,
             world: any CombatLoopWorld
         ) -> Bool {
-            CombatHelpRule.helps(helper, ally, facts: owner.helpView(world: world))
+            CombatHelpRule.helps(
+                helper,
+                ally,
+                facts: CombatFightJoining(owner: owner).helpView(world: world)
+            )
         }
+    }
+}
+
+extension CombatLoopRuntime {
+    /// The NPC pairs perception tracks.
+    public var watchedPairs: Set<CombatFoePair> {
+        foePairs.union(allyWatchPairs)
     }
 }

@@ -37,29 +37,21 @@ public final class CombatLoopRuntime: CombatControlling {
     static let damageFlashSeconds: Float = 0.35
 
     public let settings: CombatSettings
-    /// Ceilings on everything the fight spawns.
-    var limits = CombatTransientLimits.standard
     /// The cadence, block, flee and search numbers every machine runs on.
     public var behaviorSettings = CombatBehaviorSettings.standard
-    /// The Block experience of a blow the player blocks.
-    var skillUses = MeleeSkillUseSettings.vanilla
-    /// Stagger strength and chance of an NPC blow.
-    public var staggers = StaggerSettings.vanilla
+    /// The game settings each fight rule reads, apart from the machines' own.
+    public var tuning = CombatLoopTuning()
     /// The player's blows on friends and allies, which turn hostile only past a count.
     var friendlyFire = FriendlyFire()
     /// Seconds of fixed steps run, the friendly fire clock.
     private(set) var stepSeconds: Double = 0
     /// Flee distances and the ally follow radius.
     public var combatAI = CombatAISettings.vanilla
-    /// The bash reach and bash damage ranges an NPC's bash uses.
-    var powerAttacks = PowerAttackSettings.vanilla
     /// Whether the advance, range, healing, shout, and flight settings reach the machines.
     /// Off keeps OpenSky's own numbers, which the older behaviour tests pin.
     public var applyingGameSettings = false
     /// Seeded, so a fight replays; drawn from only for the `iStaggerAttackChance` roll.
     var staggerRandom = ConditionRandom()
-    /// The `fCombatDodge*` numbers a fighter sidesteps a threat by.
-    public var danger = DangerSettings.vanilla
     /// Seeded like the stagger roll; drawn from for the sample time, the chance, and the side.
     var dangerRandom = ConditionRandom(seed: 0xD0D6_E000)
     /// Attackers whose blocked blow made them recoil, until their machine leaves the phase.
@@ -72,12 +64,11 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// Each fighter's watch on the threat list.
     public internal(set) var dangerWatches: [ReferenceKey: CombatDangerWatch] = [:]
-    /// Each target's feet at the last two steps, for an archer's lead.
-    var targetTracks: [ReferenceKey: TargetTrack] = [:]
-    /// Each archer's drawn shot that waits for the target to enter the firing arc.
-    var firingHolds: [ReferenceKey: RangedFiringHold] = [:]
-    /// Each archer's shot that its graph plays.
-    var graphShots: [ReferenceKey: NPCGraphShot] = [:]
+
+    /// Each archer's target track, held shot, and graph shot.
+    var archers = NPCArcherState()
+    /// Each NPC's picked attack, the attack it keeps facing through, and its kill move seek.
+    public internal(set) var swings = NPCSwingState()
 
     public private(set) var state = CombatLoopState.calm
     /// One machine per actor that is fighting or has fought, keyed by actor.
@@ -113,17 +104,10 @@ public final class CombatLoopRuntime: CombatControlling {
     public internal(set) var targets: [ReferenceKey: ReferenceKey] = [:]
     /// The hand of each actor's swing in progress, and how many swings it started.
     public internal(set) var strikes: [ReferenceKey: NPCStrikes] = [:]
-    /// The NPCs whose killing swing started out of reach, with the target each closes on.
-    /// A kill move can still start until the swing's wind-up ends.
-    public internal(set) var killMoveSeekers: [ReferenceKey: ReferenceKey] = [:]
-    /// The attack each NPC's pick chose for its swing in progress.
-    public internal(set) var pickedAttacks: [ReferenceKey: NPCAttack] = [:]
     /// The places booked around each target, keyed by target.
     var places: [ReferenceKey: CombatPlaceBook] = [:]
     /// When each NPC last started each attack event, lowercased, on the step clock.
     var attackUses: [ReferenceKey: [String: Double]] = [:]
-    /// The NPCs that keep facing their target through a melee attack.
-    public internal(set) var attackTracks: [ReferenceKey: CombatAttackTrack] = [:]
     /// Allies walking back to their commander, with the point each walks to.
     public internal(set) var following: [ReferenceKey: SIMD3<Float>] = [:]
     /// The actors that warn the player by their aggro radius.
@@ -202,7 +186,7 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// What `key`'s combat mind is doing, as the condition functions read it.
     public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
-        behaviors[key]?.actionFacts
+        behaviors[key].map(ActorActionFacts.init)
     }
 
     /// What `key` is blocking with, or nil when its guard is down. The answer
@@ -214,7 +198,10 @@ public final class CombatLoopRuntime: CombatControlling {
     /// The player's combat state as `GetCombatState` and `IsInCombat` read it: it fights
     /// while an actor fights it or its allies.
     public var isPlayerInCombat: Bool {
-        behaviors.contains { $0.value.phase.isEngaged && fightsPlayerSide($0.key) }
+        behaviors
+            .contains {
+                $0.value.phase.isEngaged && CombatFightJoining(owner: self).fightsPlayerSide($0.key)
+            }
     }
 
     /// The player has no machine: it fights while an actor fights it or its allies, and
@@ -224,7 +211,8 @@ public final class CombatLoopRuntime: CombatControlling {
             guard let phase = behaviors[key]?.phase, phase.isEngaged else { return .notFighting }
             return phase == .searching ? .searching : .fighting
         }
-        let engaged = behaviors.lazy.filter { self.fightsPlayerSide($0.key) }
+        let engaged = behaviors.lazy
+            .filter { CombatFightJoining(owner: self).fightsPlayerSide($0.key) }
             .map(\.value.phase).filter(\.isEngaged)
         if engaged.contains(where: { $0 != .searching }) {
             return .fighting
@@ -312,20 +300,7 @@ public final class CombatLoopRuntime: CombatControlling {
 
     /// A new machine for `key`, with its combat style folded into the settings.
     public func makeMachine(for key: ReferenceKey) -> CombatBehaviorMachine {
-        let tuning = styleTuning(of: key)
-        var tuned = behaviorSettings.tuned(by: tuning)
-        if world?.combatWearsShield(key) == false {
-            tuned.blockChance *= max(0, combatAI.blockChanceWeaponMult)
-            tuned.blockLoop?.blockChance *= max(0, combatAI.blockChanceWeaponMult)
-        }
-        return CombatBehaviorMachine(
-            settings: combatAI.applyingFlee(
-                to: applyingGameSettings ? combatAI
-                    .applyingRanges(to: tuned, tuning: tuning) : tuned,
-                interior: world?.combatInInterior ?? false
-            ),
-            seed: CombatBehaviorMachine.seed(for: key)
-        )
+        MachineSetup(owner: self).makeMachine(for: key)
     }
 
     /// `key`'s resolved combat style, or nil when it has none.
@@ -366,21 +341,21 @@ public final class CombatLoopRuntime: CombatControlling {
     /// Forgets one machine outright, for an actor that is no longer resident.
     public func retireBehavior(of key: ReferenceKey) {
         behaviors.removeValue(forKey: key)
-        killMoveSeekers.removeValue(forKey: key)
+        swings.killMoveSeekers.removeValue(forKey: key)
         forcedTargets.removeValue(forKey: key)
         provoked.remove(key)
         targets.removeValue(forKey: key)
         strikes.removeValue(forKey: key)
-        attackTracks.removeValue(forKey: key)
-        pickedAttacks.removeValue(forKey: key)
+        swings.attackTracks.removeValue(forKey: key)
+        swings.pickedAttacks.removeValue(forKey: key)
         attackUses.removeValue(forKey: key)
         dangerWatches.removeValue(forKey: key)
-        firingHolds.removeValue(forKey: key)
-        graphShots.removeValue(forKey: key)
+        archers.firingHolds.removeValue(forKey: key)
+        archers.graphShots.removeValue(forKey: key)
         recoilers.remove(key)
         following.removeValue(forKey: key)
         weaponChoices.removeValue(forKey: key)
-        forgetMark(of: key)
+        CombatFightJoining(owner: self).forgetMark(of: key)
     }
 
     public func record(_ outcome: CombatLoopOutcome) {
@@ -395,16 +370,18 @@ public final class CombatLoopRuntime: CombatControlling {
         guard let world else { return }
         stepSeconds += Double(Self.fixedStepSeconds)
         let hostility = driveBehaviors(world: world)
-        stepWeaponChoices(world: world)
-        stepHandTypes(world: world)
-        stepWeaponDraws(world: world)
+        CombatWeaponReadiness(owner: self).stepWeaponChoices(world: world)
+        CombatWeaponReadiness(owner: self).stepHandTypes(world: world)
+        CombatWeaponReadiness(owner: self).stepWeaponDraws(world: world)
         state = CombatLoopState.derive(
             actors: world.combatActors(),
             hostility: { [weak world] key in
                 hostility[key] ?? world?.combatHostility(of: key) ?? .neutral
             },
             phase: { [weak self] key in
-                guard let self, fightsPlayerSide(key) else { return nil }
+                guard
+                    let self,
+                    CombatFightJoining(owner: self).fightsPlayerSide(key) else { return nil }
                 return behaviors[key]?.phase
             },
             playerFeet: world.combatPlayer.feet
@@ -524,9 +501,13 @@ extension CombatLoopRuntime {
             let step = machine.step(seconds: CombatLoopRuntime.fixedStepSeconds, inputs: inputs)
             owner.behaviors[key] = machine
             if !wasEngaged, machine.isEngaged, let world = owner.world {
-                owner.noteEnteredCombat(key, provoked: owner.provoked.contains(key), world: world)
+                CombatFightJoining(owner: owner).noteEnteredCombat(
+                    key,
+                    provoked: owner.provoked.contains(key),
+                    world: world
+                )
             } else if wasEngaged, !machine.isEngaged {
-                owner.forgetMark(of: key)
+                CombatFightJoining(owner: owner).forgetMark(of: key)
             }
             if machine.isEngaged, inputs.awareness.isDetected {
                 owner.provoked.remove(key)
@@ -539,7 +520,7 @@ extension CombatLoopRuntime {
         func endFight(of key: ReferenceKey, world: any CombatLoopWorld) {
             owner.forcedTargets.removeValue(forKey: key)
             owner.provoked.remove(key)
-            owner.forgetMark(of: key)
+            CombatFightJoining(owner: owner).forgetMark(of: key)
             guard owner.behaviors[key] != nil else { return }
             if owner.behaviors[key]?.pendingCast != nil {
                 world.cancelCombatCast(by: key)
@@ -550,8 +531,8 @@ extension CombatLoopRuntime {
         }
 
         func enforceLimits(world: any CombatLoopWorld) {
-            guard owner.limits.needsTrim(world.combatTransients) else { return }
-            let removed = world.trimCombatTransients(to: owner.limits)
+            guard owner.tuning.limits.needsTrim(world.combatTransients) else { return }
+            let removed = world.trimCombatTransients(to: owner.tuning.limits)
             owner.trimmedTransients = CombatTransientCounts(
                 liveProjectiles: owner.trimmedTransients.liveProjectiles + removed.liveProjectiles,
                 stuckProjectiles: owner.trimmedTransients.stuckProjectiles + removed
@@ -582,4 +563,15 @@ extension CombatLoopRuntime {
             owner.world?.playCombatClip(.stagger, on: key)
         }
     }
+}
+
+/// Each NPC fighter's weapon: when it draws, which one it chooses, and the hand type its
+/// graph reads.
+struct CombatWeaponReadiness {
+    let owner: CombatLoopRuntime
+}
+
+/// How actors join a fight: aggro radii, foe scans, assistance, and the aggressor marks.
+struct CombatFightJoining {
+    let owner: CombatLoopRuntime
 }

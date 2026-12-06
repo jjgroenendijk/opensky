@@ -1,6 +1,7 @@
 // The combat world moves actors, drives their graphs, and plays impacts through its ports.
 
 import OpenSkyBehavior
+import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
@@ -20,19 +21,19 @@ struct CombatMotionTests {
     private static let foe = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
 
     @Test func aPackageOrDisabledAIKeepsAnActorOutOfCombat() {
-        #expect(!adapter.packageIgnoresCombat(Self.foe))
+        #expect(!adapter.movement.packageIgnoresCombat(Self.foe))
         host.fakeAiWorld.isAIDisabledResult = true
-        #expect(adapter.packageIgnoresCombat(Self.foe))
+        #expect(adapter.movement.packageIgnoresCombat(Self.foe))
         host.fakeAiWorld.isAIDisabledResult = false
         host.fakePackages.ignoresCombatResult = true
-        #expect(adapter.packageIgnoresCombat(Self.foe))
+        #expect(adapter.movement.packageIgnoresCombat(Self.foe))
     }
 
     @Test func aPackageHoldsTheWeaponDrawnUnlessAIIsOff() {
         host.fakePackages.weaponDrawnActorsResult = [Self.foe]
-        #expect(adapter.packageWeaponDrawnActors() == [Self.foe])
+        #expect(adapter.movement.packageWeaponDrawnActors() == [Self.foe])
         host.fakeAiWorld.isAIDisabledResult = true
-        #expect(adapter.packageWeaponDrawnActors().isEmpty)
+        #expect(adapter.movement.packageWeaponDrawnActors().isEmpty)
     }
 
     /// `BoundArrowPROJ` sets only Can Be Disabled: a use of a stuck one takes nothing.
@@ -64,17 +65,17 @@ struct CombatMotionTests {
 
     @Test func movesGoThroughTheStreamer() {
         host.fakeStreamer.actors.moveActorResult = .started
-        #expect(adapter.moveActor(Self.foe, to: SIMD3(1, 2, 3)))
-        #expect(adapter.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: nil))
-        #expect(adapter.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: .run))
-        #expect(adapter.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: .fastWalk))
+        #expect(adapter.movement.moveActor(Self.foe, to: SIMD3(1, 2, 3)))
+        #expect(adapter.movement.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: nil))
+        #expect(adapter.movement.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: .run))
+        #expect(adapter.movement.moveActor(Self.foe, to: SIMD3(1, 2, 3), pace: .fastWalk))
         #expect(host.fakeStreamer.actors.moveActorCalls.count == 4)
-        adapter.faceActor(Self.foe, toward: .zero)
-        adapter.lookActor(Self.foe, at: .player, seconds: 5)
+        adapter.movement.faceActor(Self.foe, toward: .zero)
+        adapter.movement.lookActor(Self.foe, at: .player, seconds: 5)
         #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.target) == [.player])
         #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.seconds) == [5])
-        adapter.stopActor(Self.foe)
-        adapter.resumePackage(for: Self.foe)
+        adapter.movement.stopActor(Self.foe)
+        adapter.movement.resumePackage(for: Self.foe)
         #expect(host.fakeStreamer.actors.faceActorCalls.map(\.actor) == [Self.foe])
         #expect(host.fakeStreamer.actors.stopActorCalls == [Self.foe])
         #expect(host.fakePackages.resumeCalls == [Self.foe])
@@ -82,20 +83,21 @@ struct CombatMotionTests {
 
     @Test func actorGraphEventsAndVariablesReachTheGraphs() {
         host.fakeActorGraphs.raiseResult = true
-        #expect(adapter.raiseActorGraphEvent("staggerStart", on: Self.foe))
-        adapter.writeActorGraphVariable(.real(1), named: "staggerMagnitude", on: Self.foe)
+        #expect(adapter.movement.raiseActorGraphEvent("staggerStart", on: Self.foe))
+        adapter.movement.writeActorGraphVariable(.real(1), named: "staggerMagnitude", on: Self.foe)
         #expect(host.fakeActorGraphs.raiseCalls.map(\.event) == ["staggerStart"])
         #expect(host.fakeActorGraphs.setVariableCalls.map(\.name) == ["staggerMagnitude"])
         host.fakeActorGraphs.variableResult = .bool(true)
-        #expect(adapter.actorGraphVariable(named: "IsAttackReady", on: Self.foe) == .bool(true))
+        #expect(adapter.movement
+            .actorGraphVariable(named: "IsAttackReady", on: Self.foe) == .bool(true))
         #expect(adapter.motion
             .actorGraphVariable(named: "IsEquipping", on: Self.foe) == .bool(true))
         #expect(host.fakeActorGraphs.variableCalls.map(\.name) == ["IsAttackReady", "IsEquipping"])
     }
 
     @Test func withoutASessionThePlayerGraphIsUntouched() {
-        #expect(!adapter.raisePlayerGraphEvent("attackStart"))
-        adapter.writePlayerGraphVariable(.bool(true), named: "IsAttacking")
+        #expect(!adapter.movement.raisePlayerGraphEvent("attackStart"))
+        adapter.movement.writePlayerGraphVariable(.bool(true), named: "IsAttacking")
     }
 
     @Test func aStuckArrowIsHeldInPlace() {
@@ -104,7 +106,7 @@ struct CombatMotionTests {
             placement: PlacedReference.Placement(position: .zero, rotation: .zero)
         )
         host.fakeWorldState.allocateGeneratedKeyResult = .generated(7)
-        #expect(adapter.spawn(arrow, in: arrow.location) == .generated(7))
+        #expect(adapter.movement.spawn(arrow, in: arrow.location) == .generated(7))
         let motion = host.fakeWorldState.setCalls.compactMap {
             $0.component as? ReferenceMotionType
         }

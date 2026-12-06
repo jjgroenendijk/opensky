@@ -2,7 +2,7 @@ import OpenSkyActorPresentation
 public import OpenSkyActorsInterface
 import OpenSkyAIPackages
 import OpenSkyAudio
-public import OpenSkyBehavior
+import OpenSkyBehavior
 import OpenSkyCamera
 import OpenSkyCells
 public import OpenSkyCombat
@@ -23,19 +23,23 @@ import OpenSkyPerceptionInterface
 public import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyProgressionInterface
-public import OpenSkyRenderCore
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
 import OpenSkyWorldInterface
-public import OpenSkyWorldState
+import OpenSkyWorldState
 import simd
 
 extension CombatWorldAdapter: CombatWorld {}
 
 /// Witnesses that forward to the narrow parts of `CombatWorldAdapter`.
 extension CombatWorldAdapter {
+    public var movement: any CombatActorMotion {
+        motion
+    }
+
     public func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
         WitnessReads(owner: self).castingFacts(of: key)
     }
@@ -64,7 +68,7 @@ extension CombatWorldAdapter {
     }
 
     public func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
-        impactEffects.raceDetails(of: actor)?.impactDataSet
+        WitnessReads(owner: self).unarmedImpactDataSet(of: actor)
     }
 
     public func actorFlies(_ actor: ReferenceKey) -> Bool {
@@ -167,7 +171,7 @@ extension CombatWorldAdapter {
     }
 
     public func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
-        (actorFacts.game.factions.runtime?.rank(of: key, in: faction) ?? -1) >= 0
+        WitnessReads(owner: self).isMember(key, of: faction)
     }
 
     public func aggroRadius(of key: ReferenceKey) -> AggroRadius? {
@@ -216,7 +220,7 @@ extension CombatWorldAdapter {
 
     @discardableResult
     public func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool {
-        actorFacts.damageHealth(by: amount, of: key, stages: frames.hosts.scripts.bridge)
+        WitnessReads(owner: self).damageHealth(by: amount, of: key)
     }
 
     public func ownsPerk(editorID: String, on key: ReferenceKey) -> Bool {
@@ -251,14 +255,6 @@ extension CombatWorldAdapter {
         actorFacts.isHostile(observer, toward: target)
     }
 
-    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
-        motion.packageWeaponDrawnActors()
-    }
-
-    public func packageIgnoresCombat(_ key: ReferenceKey) -> Bool {
-        motion.packageIgnoresCombat(key)
-    }
-
     public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
         impactEffects.weaponLaunchPoint(of: key)
     }
@@ -279,70 +275,6 @@ extension CombatWorldAdapter {
 
     public func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {
         reports.attacksPlayerOnSightForCrimes(key)
-    }
-
-    public func isKnockedDown(_ key: ReferenceKey) -> Bool {
-        motion.isKnockedDown(key)
-    }
-
-    @discardableResult
-    public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
-        motion.moveActor(key, to: point)
-    }
-
-    @discardableResult
-    public func moveActor(
-        _ key: ReferenceKey,
-        to point: SIMD3<Float>,
-        pace: CombatPace?
-    ) -> Bool {
-        motion.moveActor(key, to: point, pace: pace)
-    }
-
-    public func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
-        motion.faceActor(key, toward: point)
-    }
-
-    public func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
-        motion.game.headTracking.setLookTarget(target, for: key, seconds: seconds)
-    }
-
-    public func stopActor(_ key: ReferenceKey) {
-        motion.stopActor(key)
-    }
-
-    public func resumePackage(for key: ReferenceKey) {
-        motion.resumePackage(for: key)
-    }
-
-    @discardableResult
-    public func raisePlayerGraphEvent(_ name: String) -> Bool {
-        motion.raisePlayerGraphEvent(name)
-    }
-
-    public func writePlayerGraphVariable(_ value: BehaviorVariableValue, named name: String) {
-        motion.writePlayerGraphVariable(value, named: name)
-    }
-
-    @discardableResult
-    public func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool {
-        motion.raiseActorGraphEvent(name, on: key)
-    }
-
-    public func actorGraphVariable(
-        named name: String, on key: ReferenceKey
-    ) -> BehaviorVariableValue? {
-        motion.actorGraphVariable(named: name, on: key)
-    }
-
-    public func writeActorGraphVariable(
-        _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
-    ) {
-        motion.writeActorGraphVariable(value, named: name, on: key)
-    }
-
-    public func recordHealthHit(_ hit: CombatHitRecord, on key: ReferenceKey) {
-        motion.recordHealthHit(hit, on: key)
     }
 
     public func struckBodyPart(
@@ -367,61 +299,6 @@ extension CombatWorldAdapter {
         WitnessReads(owner: self).impact(dataSetEditorID: dataSetEditorID, material: material)
     }
 
-    public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {
-        motion.playImpact(impact, at: position)
-    }
-
-    public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>, gain: Float) {
-        motion.playImpact(impact, at: position, gain: gain)
-    }
-
-    public func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        motion.sweep(query)
-    }
-
-    public func groundHit(
-        from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
-    ) -> TerrainRayHit? {
-        motion.groundHit(from: point, along: direction, within: reach)
-    }
-
-    public func residentCells() -> Set<CellSceneLocation> {
-        motion.residentCells()
-    }
-
-    public func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {
-        motion.cellLocation(of: key)
-    }
-
-    public func spawn(
-        _ reference: ReferenceSpawnState,
-        in location: CellSceneLocation
-    ) -> ReferenceKey? {
-        motion.spawn(reference, in: location)
-    }
-
-    public func destructibleObjects(within radius: Float, of center: SIMD3<Float>)
-        -> [MeleeTarget]
-    {
-        motion.destructibleObjects(within: radius, of: center)
-    }
-
-    public func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
-        motion.damageDestructible(object, amount: amount)
-    }
-
-    public func destructibleKey(reference: FormID) -> ReferenceKey? {
-        motion.destructibleKey(reference: reference)
-    }
-
-    public var bodyTransients: CombatTransientCounts {
-        motion.bodyTransients
-    }
-
-    public func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts {
-        motion.trimBodyTransients(to: limits)
-    }
-
     public func run(_ commands: [CombatCommand]) {
         outcomes.run(commands)
     }
@@ -431,6 +308,22 @@ extension CombatWorldAdapter {
     /// Reads casting, awareness, crime and impact facts for combat.
     struct WitnessReads {
         let owner: CombatWorldAdapter
+
+        func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool {
+            owner.actorFacts.damageHealth(
+                by: amount,
+                of: key,
+                stages: owner.frames.hosts.scripts.bridge
+            )
+        }
+
+        func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
+            (owner.actorFacts.game.factions.runtime?.rank(of: key, in: faction) ?? -1) >= 0
+        }
+
+        func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID? {
+            owner.impactEffects.raceDetails(of: actor)?.impactDataSet
+        }
 
         func castingFacts(of key: ReferenceKey) -> CombatCastingFacts? {
             CombatSpellCastsAdapter.CastingFactsReads(game: owner.spellCasts.game)
@@ -470,5 +363,19 @@ extension CombatWorldAdapter {
             else { return nil }
             return impacts.resolve(dataSet: set, material: material)
         }
+    }
+}
+
+extension CombatWorldAdapter {
+    public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {
+        motion.playImpact(impact, at: position)
+    }
+
+    public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>, gain: Float) {
+        motion.playImpact(impact, at: position, gain: gain)
+    }
+
+    public func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
+        motion.sweep(query)
     }
 }

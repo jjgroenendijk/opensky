@@ -229,7 +229,7 @@ struct CombatLoopDisengageTests {
 
     @Test func everyPopulationIsBroughtBackInsideItsCeiling() {
         let (runtime, world) = Fixture.session()
-        runtime.limits = CombatTransientLimits(
+        runtime.tuning.limits = CombatTransientLimits(
             liveProjectiles: 1, stuckProjectiles: 1, activeRagdolls: 1, awakeBodies: 1
         )
         world.transients = CombatTransientCounts(

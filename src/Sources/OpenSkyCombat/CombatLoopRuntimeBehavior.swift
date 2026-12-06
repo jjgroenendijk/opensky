@@ -31,7 +31,7 @@ extension CombatLoopRuntime {
         target: MeleeTarget,
         world: any CombatLoopWorld
     ) {
-        BehaviorDrive(owner: self).drive(
+        BehaviorStrikes(owner: self).drive(
             actor: actor,
             influence: influence,
             target: target,
@@ -70,6 +70,16 @@ private struct TargetChoices {
 }
 
 extension CombatLoopRuntime {
+    /// What one fighter knows this step: its blocks, bash, place, reach, and picked attack.
+    struct BehaviorInputReads {
+        let owner: CombatLoopRuntime
+    }
+
+    /// One fighter's step acted out: its movement, casts, swings, kill moves, and blows.
+    struct BehaviorStrikes {
+        let owner: CombatLoopRuntime
+    }
+
     /// Drives each fighter's behaviour: targets, inputs, movement, and swings.
     struct BehaviorDrive {
         let owner: CombatLoopRuntime
@@ -89,10 +99,11 @@ extension CombatLoopRuntime {
             }
             // An actor whose package ignores combat still enters it, and keeps its
             // behaviour; only the drive waits (docs/engine/package-schedules.md).
-            owner.watchAggroRadii(actors, hostility: &hostility, world: world)
-            owner.recruitAssistants(among: actors, hostility: &hostility, world: world)
-            owner.scanFoes(actors, world: world)
-            let foes = owner.actorFoes(among: actors, world: world)
+            let joining = CombatFightJoining(owner: owner)
+            joining.watchAggroRadii(actors, hostility: &hostility, world: world)
+            joining.recruitAssistants(among: actors, hostility: &hostility, world: world)
+            joining.scanFoes(actors, world: world)
+            let foes = joining.actorFoes(among: actors, world: world)
             let candidates = actors
                 .filter { actor in
                     guard
@@ -114,10 +125,10 @@ extension CombatLoopRuntime {
             for actor in driven {
                 let influence = influences[actor.key] ?? .none
                 var choices = TargetChoices(allies: allies, foe: foes[actor.key])
+                let unseen = owner.engagesWithoutPerceiving(actor.key)
+                    && !owner.retaliating.contains(actor.key)
                 choices.fightsPlayer = hostility[actor.key] == .hostile || influence.isFrenzied
-                    ||
-                    (owner.engagesWithoutPerceiving(actor.key) && !owner.retaliating
-                        .contains(actor.key))
+                    || unseen
                 let picked = target(of: actor, player: player, choices: choices, world: world)
                 owner.drive(
                     actor: actor, influence: influence,
@@ -285,24 +296,32 @@ extension CombatLoopRuntime {
                     ?? CombatBehaviorSettings.standard.reachSlack
                 inputs.reach = range.preferred + slack
             }
-            inputs.facingError = facingError(of: actor, toward: target.feet)
+            inputs.facingError = BehaviorStrikes(owner: owner).facingError(
+                of: actor,
+                toward: target.feet
+            )
             inputs.flies = world.combatFlies(actor.key)
             inputs.canChain = reach.weapon.handType.isOneHandedMelee
             // A shot its graph still plays holds the next attack, as the game waits for the
             // attack state to return to 0.
             inputs.weaponOut = owner.drawState(of: actor.key) == .drawn
                 && world.combatGraphIsAttackReady(actor.key) ?? true
-                && owner.graphShots[actor.key] == nil
+                && owner.archers.graphShots[actor.key] == nil
             inputs.targetIsStaggered = owner.behaviors[target.key]?.phase == .staggered
             inputs.actorRadius = actor.capsule.radius * actor.scale
-            inputs.targetVelocity = owner.targetTracks[target.key]?.velocity ?? .zero
+            inputs.targetVelocity = owner.archers.targetTracks[target.key]?.velocity ?? .zero
             let player = world.combatPlayer
             inputs.targetIsPlayer = target.key == player.key
             inputs.targetYaw = inputs.targetIsPlayer ? player.facing
                 : world.combatActor(key: target.key)?.yaw
-            fillBlockInputs(&inputs, of: fight, reach: reach, world: world)
+            BehaviorInputReads(owner: owner).fillBlockInputs(
+                &inputs,
+                of: fight,
+                reach: reach,
+                world: world
+            )
             if !reach.shoots {
-                fillPlaceInputs(&inputs, of: fight)
+                BehaviorInputReads(owner: owner).fillPlaceInputs(&inputs, of: fight)
             }
             return inputs
         }

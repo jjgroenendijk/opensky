@@ -84,7 +84,7 @@ struct NPCAttackLandingTests {
         CombatLoopFixture.engage(runtime, world)
         func chosen() -> Bool {
             attack == nil ? runtime.behaviors[CombatLoopFixture.opponent]?.phase == .windup
-                : runtime.pickedAttacks[CombatLoopFixture.opponent] != nil
+                : runtime.swings.pickedAttacks[CombatLoopFixture.opponent] != nil
         }
         var elapsed: Float = 0
         while !chosen(), elapsed < 10 {

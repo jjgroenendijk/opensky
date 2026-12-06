@@ -29,16 +29,8 @@ nonisolated extension CombatBehaviorMachine {
         var step = unchanged()
         step.command = command(.approach(advancePoint(inputs)))
         step.booksPlace = placeGoal(inputs)?.bearing
-        step.pace = approachPace(inputs)
+        step.pace = settings.approachPace(inputs)
         return step
-    }
-
-    func approachPace(_ inputs: CombatBehaviorInputs) -> CombatPace {
-        CombatApproachRule.pace(
-            distance: inputs.distance, inner: settings.backOffRadius + inputs.reach,
-            outer: settings.walkRadius + inputs.reach,
-            slowdownDistance: settings.slowdownDistance
-        )
     }
 
     /// A heal when hurt below the threshold, else a shout when one is ready and reaches.
@@ -116,5 +108,16 @@ nonisolated extension CombatBehaviorMachine {
             step.command = command(.approach(point))
         }
         return step
+    }
+}
+
+nonisolated extension CombatBehaviorSettings {
+    /// How fast an actor closes in at its distance and reach.
+    func approachPace(_ inputs: CombatBehaviorInputs) -> CombatPace {
+        CombatApproachRule.pace(
+            distance: inputs.distance, inner: backOffRadius + inputs.reach,
+            outer: walkRadius + inputs.reach,
+            slowdownDistance: slowdownDistance
+        )
     }
 }

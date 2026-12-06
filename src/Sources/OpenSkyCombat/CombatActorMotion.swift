@@ -1,0 +1,116 @@
+public import OpenSkyBehavior
+public import OpenSkyCombatInterface
+public import OpenSkyFormatsESM
+public import OpenSkyGameData
+public import OpenSkyPhysics
+public import OpenSkyRenderCore
+public import OpenSkyWorldState
+import simd
+
+/// How the fighters move and look, what their graphs and bodies do, and the world they
+/// strike. `CombatWorld.movement` answers it.
+public protocol CombatActorMotion {
+    /// The cell `key` stands in, where its arrows stick. Nil outside a streamed world.
+    func cellLocation(of key: ReferenceKey) -> CellSceneLocation?
+    /// A landed health hit, kept for the death effects of the actor it may kill.
+    func recordHealthHit(_ hit: CombatHitRecord, on key: ReferenceKey)
+    @discardableResult
+    func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool
+    /// The same with a pace; nil picks the gait by the length of each leg.
+    @discardableResult
+    func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>, pace: CombatPace?) -> Bool
+    /// Turns `key` in place to face `point`.
+    func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>)
+    /// Holds `key`'s head on `target` for `seconds`, or until changed when nil.
+    func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?)
+    func stopActor(_ key: ReferenceKey)
+    func resumePackage(for key: ReferenceKey)
+    /// Raises `name` on the player's behavior graph. Returns true when the
+    /// graph declares the event.
+    @discardableResult
+    func raisePlayerGraphEvent(_ name: String) -> Bool
+    func writePlayerGraphVariable(_ value: BehaviorVariableValue, named name: String)
+    /// Raises `name` on an NPC's running graph. False when it runs none or lacks the event.
+    @discardableResult
+    func raiseActorGraphEvent(_ name: String, on key: ReferenceKey) -> Bool
+    /// One variable of an NPC's running graph, or nil when it runs none or lacks the name.
+    func actorGraphVariable(named name: String, on key: ReferenceKey) -> BehaviorVariableValue?
+    func writeActorGraphVariable(
+        _ value: BehaviorVariableValue, named name: String, on key: ReferenceKey
+    )
+    func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit?
+    /// Where a ray first meets the land, which the static sweep does not hold.
+    func groundHit(
+        from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
+    ) -> TerrainRayHit?
+    func residentCells() -> Set<CellSceneLocation>
+    /// Spawns a stuck arrow. Nil when the store refused it.
+    func spawn(_ reference: ReferenceSpawnState, in location: CellSceneLocation) -> ReferenceKey?
+    /// The resident destructible objects within `radius` of `center`, by their origin.
+    func destructibleObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
+    /// Deals `amount` of hit damage to a destructible object. False when it is not one.
+    @discardableResult
+    func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool
+    /// The key of the resident placed object `reference`, or nil.
+    func destructibleKey(reference: FormID) -> ReferenceKey?
+    /// Ragdoll and dynamic-body counts. The projectile fields stay zero.
+    var bodyTransients: CombatTransientCounts { get }
+    /// Trims ragdolls and awake bodies, and returns how many of each went.
+    func trimBodyTransients(to limits: CombatTransientLimits) -> CombatTransientCounts
+    /// True while `key`'s current AI package has the Ignore Combat flag.
+    func packageIgnoresCombat(_ key: ReferenceKey) -> Bool
+    /// The actors whose AI package holds the weapon drawn now.
+    func packageWeaponDrawnActors() -> Set<ReferenceKey>
+    /// True while `key` lies knocked down or gets up.
+    func isKnockedDown(_ key: ReferenceKey) -> Bool
+}
+
+extension CombatActorMotion {
+    @discardableResult
+    public func raiseActorGraphEvent(_: String, on _: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func writeActorGraphVariable(
+        _: BehaviorVariableValue, named _: String, on _: ReferenceKey
+    ) {}
+
+    @discardableResult
+    public func moveActor(
+        _ key: ReferenceKey, to point: SIMD3<Float>, pace _: CombatPace?
+    ) -> Bool {
+        moveActor(key, to: point)
+    }
+
+    public func faceActor(_: ReferenceKey, toward _: SIMD3<Float>) {}
+
+    public func destructibleObjects(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
+        []
+    }
+
+    public func damageDestructible(_: ReferenceKey, amount _: Float) -> Bool {
+        false
+    }
+
+    public func destructibleKey(reference _: FormID) -> ReferenceKey? {
+        nil
+    }
+
+    public func cellLocation(of _: ReferenceKey) -> CellSceneLocation? {
+        nil
+    }
+
+    public func packageIgnoresCombat(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
+        []
+    }
+
+    public func isKnockedDown(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func recordHealthHit(_: CombatHitRecord, on _: ReferenceKey) {}
+}

@@ -29,7 +29,7 @@ struct AggroRadiusLookTests {
         world.player = MeleeAttacker(key: .player, feet: SIMD3(-5000, 0, 0), facing: 0)
         Fixture.run(runtime, seconds: 0.5)
         #expect(world.looks[Fixture.opponent] == AggroLook(
-            target: .player, seconds: CombatLoopRuntime.aggroLookSeconds
+            target: .player, seconds: CombatFightJoining.aggroLookSeconds
         ))
     }
 

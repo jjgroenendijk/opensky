@@ -21,7 +21,7 @@ private enum KillMoveStart {
     case declined
 }
 
-extension CombatLoopRuntime.BehaviorDrive {
+extension CombatLoopRuntime.BehaviorStrikes {
     func drive(
         actor: CombatActorObservation,
         influence: ActorMagicInfluence,
@@ -35,18 +35,19 @@ extension CombatLoopRuntime.BehaviorDrive {
         let left = shoots ? nil : world.combatLeftWeapon(of: actor.key)
         let reachWeapon = owner.strikes[actor.key]?.weapon(right: right, left: left) ?? right
         track(target)
-        var inputs = behaviorInputs(
+        let reads = CombatLoopRuntime.BehaviorInputReads(owner: owner)
+        var inputs = CombatLoopRuntime.BehaviorDrive(owner: owner).behaviorInputs(
             of: (actor, target), influence: influence,
             reach: (weapon: reachWeapon, shoots: shoots), world: world
         )
         inputs.holdsTwoWeapons = left != nil && right.handType.isOneHandedMelee
         if !shoots {
-            addMeleeGate(
+            reads.addMeleeGate(
                 to: &inputs, of: (actor.key, target.key), weapons: (right, left), world: world
             )
         }
         let step = owner.stepBehavior(of: actor.key, inputs: inputs)
-        bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
+        reads.bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
         let bashing = owner.behaviors[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
             : swing(of: actor.key, started: step, right: right, left: left)
@@ -58,7 +59,7 @@ extension CombatLoopRuntime.BehaviorDrive {
             attack: (step.startedAttack && !shoots, inputs.reach), world: world
         )
         if step.startedBash {
-            startBash(by: actor, at: target, world: world)
+            reads.startBash(by: actor, at: target, world: world)
         } else if step.startedAttack, startSwing(swing, by: actor, at: target, world: world) {
             owner.parkBehavior(of: actor.key)
             return
@@ -72,7 +73,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         }
         resolveCast(step, actor: actor.key, world: world)
         if influence.isEthereal {
-            owner.firingHolds[actor.key] = nil
+            owner.archers.firingHolds[actor.key] = nil
         } else {
             land(
                 (swing: swing, bow: shoots ? right : nil), of: (actor, target),
@@ -91,27 +92,11 @@ extension CombatLoopRuntime.BehaviorDrive {
     /// and the age of a shot its graph plays.
     private func note(_ actor: ReferenceKey, fighting target: ReferenceKey) {
         owner.targets[actor] = target
-        owner.graphShots[actor] = owner.graphShots[actor]?
+        owner.archers.graphShots[actor] = owner.archers.graphShots[actor]?
             .aged(by: CombatLoopRuntime.fixedStepSeconds)
         if owner.behaviors[actor]?.phase != .staggered {
             owner.recoilers.remove(actor)
         }
-    }
-
-    /// The attack travel and the two body radii the melee range gate adds.
-    private func addMeleeGate(
-        to inputs: inout CombatBehaviorInputs,
-        of pair: (actor: ReferenceKey, target: ReferenceKey),
-        weapons: (right: MeleeWeaponProfile, left: MeleeWeaponProfile?),
-        world: any CombatLoopWorld
-    ) {
-        let leftHand = weapons.left?.handType
-            ?? (world.combatWearsShield(pair.actor) ? .shield : .handToHand)
-        inputs.attackTravel = world.combatAttackTravel(
-            of: pair.actor, right: weapons.right.handType, left: leftHand
-        )
-        inputs.bodyRadii = world.combatBodyRadius(of: pair.actor)
-            + world.combatBodyRadius(of: pair.target)
     }
 
     /// At contact a melee swing strikes, and an archer's drawn shot is held until it may fire.
@@ -122,7 +107,7 @@ extension CombatLoopRuntime.BehaviorDrive {
     ) {
         let (actor, target) = pair
         guard let bow = blow.bow else {
-            owner.firingHolds[actor.key] = nil
+            owner.archers.firingHolds[actor.key] = nil
             guard contact else { return }
             for swung in blow.swing.weapons {
                 resolveContact(actor: actor, weapon: swung, target: target, world: world)
@@ -130,7 +115,7 @@ extension CombatLoopRuntime.BehaviorDrive {
             return
         }
         if contact {
-            owner.firingHolds[actor.key] = RangedFiringHold()
+            owner.archers.firingHolds[actor.key] = RangedFiringHold()
         }
         holdFire(of: actor, at: target, bow: bow, world: world)
     }
@@ -140,9 +125,9 @@ extension CombatLoopRuntime.BehaviorDrive {
         of actor: CombatActorObservation, at target: MeleeTarget,
         bow: MeleeWeaponProfile, world: any CombatLoopWorld
     ) {
-        guard var hold = owner.firingHolds[actor.key] else { return }
+        guard var hold = owner.archers.firingHolds[actor.key] else { return }
         // The hold counts from the graph's full draw.
-        if owner.graphShots[actor.key]?.isDrawn == false {
+        if owner.archers.graphShots[actor.key]?.isDrawn == false {
             world.turnCombatActor(actor.key, toward: target.feet)
             return
         }
@@ -153,21 +138,21 @@ extension CombatLoopRuntime.BehaviorDrive {
         )
         switch decision {
         case .hold:
-            owner.firingHolds[actor.key] = hold
+            owner.archers.firingHolds[actor.key] = hold
             world.turnCombatActor(actor.key, toward: target.feet)
         case .giveUp:
             // The interrupt reaches no bow state, so the archer keeps its draw.
-            owner.firingHolds[actor.key] = RangedFiringHold()
+            owner.archers.firingHolds[actor.key] = RangedFiringHold()
         case .fire:
-            owner.firingHolds[actor.key] = nil
+            owner.archers.firingHolds[actor.key] = nil
             let shot = CombatArrowShot(
                 shooter: actor, target: target,
-                targetVelocity: owner.targetTracks[target.key]?.velocity ?? .zero,
+                targetVelocity: owner.archers.targetTracks[target.key]?.velocity ?? .zero,
                 bow: bow
             )
             world.raiseCombatEvent(ArcheryGraphNames.attackRelease, on: actor.key)
-            if owner.graphShots[actor.key] != nil {
-                owner.graphShots[actor.key]?.loosing = shot
+            if owner.archers.graphShots[actor.key] != nil {
+                owner.archers.graphShots[actor.key]?.loosing = shot
             } else {
                 world.fireCombatArrow(shot)
             }
@@ -182,30 +167,30 @@ extension CombatLoopRuntime.BehaviorDrive {
     ) {
         let reach = attack.reach
         if attack.started {
-            owner.attackTracks[actor.key] = CombatAttackTrack(
+            owner.swings.attackTracks[actor.key] = CombatAttackTrack(
                 target: target.key,
                 aim: target.feet
             )
         }
         guard
-            var track = owner.attackTracks[actor.key], track.target == target.key,
+            var track = owner.swings.attackTracks[actor.key], track.target == target.key,
             owner.behaviors[actor.key]?.phase.isMeleeAttack == true
         else {
-            owner.attackTracks[actor.key] = nil
+            owner.swings.attackTracks[actor.key] = nil
             return
         }
         let aim = track.advance(
             by: CombatLoopRuntime.fixedStepSeconds, targetFeet: target.feet,
             distance: simd_distance(actor.feet, target.feet), reach: reach
         )
-        owner.attackTracks[actor.key] = track
+        owner.swings.attackTracks[actor.key] = track
         world.turnCombatActor(actor.key, toward: aim)
     }
 
     /// Notes where `target` stands this step; a second actor in the same step reads the
     /// same two points.
     func track(_ target: MeleeTarget) {
-        var track = owner.targetTracks[target.key] ?? TargetTrack(
+        var track = owner.archers.targetTracks[target.key] ?? TargetTrack(
             feet: target.feet,
             step: owner.stepSeconds
         )
@@ -214,7 +199,7 @@ extension CombatLoopRuntime.BehaviorDrive {
             step: owner.stepSeconds,
             seconds: CombatLoopRuntime.fixedStepSeconds
         )
-        owner.targetTracks[target.key] = track
+        owner.archers.targetTracks[target.key] = track
     }
 
     /// The casting half of one step: only when to begin, release or cancel. The caster
@@ -268,7 +253,11 @@ extension CombatLoopRuntime.BehaviorDrive {
         world: any CombatLoopWorld
     ) {
         strikeObjects(actor: actor, weapon: weapon, toward: target.feet, world: world)
-        guard reaches(actor: actor, weapon: weapon, target: target) else { return }
+        guard CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
+            actor: actor,
+            weapon: weapon,
+            target: target
+        ) else { return }
         apply(from: actor, weapon: weapon, to: target.key, world: world)
     }
 
@@ -329,7 +318,12 @@ extension CombatLoopRuntime.BehaviorDrive {
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld
     ) -> Bool {
-        let attack = pickAttack(for: swing, by: actor, at: target, world: world)
+        let attack = CombatLoopRuntime.BehaviorInputReads(owner: owner).pickAttack(
+            for: swing,
+            by: actor,
+            at: target,
+            world: world
+        )
         // A shot draws through the graph's bow states; the reaction clip is a punch.
         if swing.shoots {
             let crossbow = swing.weapons.first?.handType == .crossbow
@@ -337,12 +331,12 @@ extension CombatLoopRuntime.BehaviorDrive {
                 crossbow ? ArcheryGraphNames.crossbowAttackStart : ArcheryGraphNames.bowAttackStart,
                 on: actor.key
             )
-            owner.graphShots[actor.key] = drawing ? NPCGraphShot() : nil
+            owner.archers.graphShots[actor.key] = drawing ? NPCGraphShot() : nil
             return false
         }
         switch startsKillMove(actor: actor, swing: swing, target: target, world: world) {
         case .started: return true
-        case .outOfReach: owner.killMoveSeekers[actor.key] = target.key
+        case .outOfReach: owner.swings.killMoveSeekers[actor.key] = target.key
         case .declined: break
         }
         world.playCombatClip(swing.hand == .left ? .leftAttack : .attack, on: actor.key)
@@ -362,17 +356,17 @@ extension CombatLoopRuntime.BehaviorDrive {
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld
     ) -> Bool {
-        guard owner.killMoveSeekers[actor.key] != nil else { return false }
+        guard owner.swings.killMoveSeekers[actor.key] != nil else { return false }
         guard
-            owner.killMoveSeekers[actor.key] == target.key,
+            owner.swings.killMoveSeekers[actor.key] == target.key,
             owner.behaviors[actor.key]?.phase == .windup
         else {
-            owner.killMoveSeekers[actor.key] = nil
+            owner.swings.killMoveSeekers[actor.key] = nil
             return false
         }
         let attempt = startsKillMove(actor: actor, swing: swing, target: target, world: world)
         if attempt != .outOfReach {
-            owner.killMoveSeekers[actor.key] = nil
+            owner.swings.killMoveSeekers[actor.key] = nil
         }
         return attempt == .started
     }
@@ -383,8 +377,12 @@ extension CombatLoopRuntime.BehaviorDrive {
         world: any CombatLoopWorld
     ) -> KillMoveStart {
         guard let first = swing.weapons.first else { return .declined }
-        guard reaches(actor: actor, weapon: first, target: target) else { return .outOfReach }
-        let attack = owner.pickedAttacks[actor.key]
+        guard CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
+            actor: actor,
+            weapon: first,
+            target: target
+        ) else { return .outOfReach }
+        let attack = owner.swings.pickedAttacks[actor.key]
         let damage = swing.weapons.reduce(0) {
             $0 + landing(world).appliedDamage(
                 by: actor.key, weapon: $1, on: target.key, attack: attack
@@ -397,31 +395,6 @@ extension CombatLoopRuntime.BehaviorDrive {
         return started ? .started : .declined
     }
 
-    func reaches(
-        actor: CombatActorObservation, weapon: MeleeWeaponProfile, target: MeleeTarget
-    ) -> Bool {
-        let settings = owner.settings
-        let direction = owner.facing(from: actor.feet, toward: target.feet, fallback: actor.yaw)
-        // A swing without attack data uses the default 35 degree strike angle.
-        let attack = owner.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties()
-        guard
-            NPCAttackPick.isInCone(
-                attack, heading: actor.yaw, directionToTarget: direction, mult: 1
-            ) else { return false }
-        let volume = MeleeSwing.volume(
-            feet: actor.feet,
-            capsule: actor.capsule,
-            facing: direction,
-            reach: owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
-                : MeleeSwing.reach(
-                    weapon: weapon, settings: settings, actorScale: actor.scale,
-                    unarmedReach: actor.unarmedReach
-                )
-        )
-        return !MeleeHitDetector.hits(swing: volume, targets: [target], attacker: actor.key)
-            .isEmpty
-    }
-
     /// One landed blow. On the player it also plays the hit reaction, can recoil the
     /// attacker, and joins the trace.
     func apply(
@@ -432,7 +405,10 @@ extension CombatLoopRuntime.BehaviorDrive {
     ) {
         guard
             let reaction = landing(world).land(
-                from: (actor.key, actor.feet), weapon: (weapon, owner.pickedAttacks[actor.key]),
+                from: (actor.key, actor.feet), weapon: (
+                    weapon,
+                    owner.swings.pickedAttacks[actor.key]
+                ),
                 to: target, random: &owner.staggerRandom
             )
         else { return }
@@ -446,10 +422,10 @@ extension CombatLoopRuntime.BehaviorDrive {
     func landing(_ world: any CombatLoopWorld) -> CombatNPCBlowLanding {
         let settings = owner.settings
         var landing = CombatNPCBlowLanding(
-            world: world, settings: settings, skillUses: owner.skillUses,
-            staggers: owner.staggers
+            world: world, settings: settings, skillUses: owner.tuning.skillUses,
+            staggers: owner.tuning.staggers
         )
-        landing.powerAttacks = owner.powerAttacks
+        landing.powerAttacks = owner.tuning.powerAttacks
         return landing
     }
 

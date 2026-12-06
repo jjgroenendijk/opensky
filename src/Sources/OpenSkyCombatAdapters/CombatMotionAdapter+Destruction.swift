@@ -18,7 +18,7 @@ extension CombatMotionAdapter {
 
     /// A weapon hit is external damage, so Ignore External Damage holds it.
     public func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
-        game.scripts.bridge?.damageDestructible(object, amount: amount, forced: false) ?? false
+        DestructibleReads(owner: self).damageDestructible(object, amount: amount)
     }
 
     public func destructibleKey(reference: FormID) -> ReferenceKey? {
@@ -54,5 +54,13 @@ extension CombatMotionAdapter {
                 return MeleeTarget(key: entry.key, feet: position)
             }
         }
+    }
+}
+
+extension CombatMotionAdapter.DestructibleReads {
+    /// A weapon hit is external damage, so Ignore External Damage holds it.
+    func damageDestructible(_ object: ReferenceKey, amount: Float) -> Bool {
+        owner.game.scripts.bridge?
+            .damageDestructible(object, amount: amount, forced: false) ?? false
     }
 }

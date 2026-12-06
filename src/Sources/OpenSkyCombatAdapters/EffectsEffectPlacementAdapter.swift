@@ -120,21 +120,7 @@ extension EffectsEffectPlacementAdapter {
     public func detonateEffectExplosion(
         _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
     ) {
-        let combat = game.combat
-        guard
-            let spec = combat.explosions.spec(for: explosion),
-            let body = actor == .player
-            ? MeleeTarget(
-                key: .player, feet: combat.meleeAttacker.feet,
-                capsule: combat.meleeAttacker.capsule
-            )
-            : combat.projectileTargets().first(where: { $0.key == actor })
-        else { return }
-        let lift = body.capsule.height * spec.verticalOffset
-        combat.explosions.detonate(
-            spec, at: body.feet + SIMD3(0, 0, lift), cause: .spell,
-            origin: ExplosionOrigin(shooter: caster)
-        )
+        ActorBlasts(owner: self).detonate(explosion, onActor: actor, from: caster)
     }
 
     /// An actor's model looks along +Y, and a heading turns it clockwise.
@@ -188,5 +174,34 @@ extension EffectsEffectPlacementAdapter {
             )
             state.heartbeatSound = 0
         }
+    }
+}
+
+extension EffectsEffectPlacementAdapter {
+    /// Explosions that go off on an actor's body.
+    struct ActorBlasts {
+        let owner: EffectsEffectPlacementAdapter
+    }
+}
+
+extension EffectsEffectPlacementAdapter.ActorBlasts {
+    func detonate(
+        _ explosion: ReferenceKey, onActor actor: ReferenceKey, from caster: ReferenceKey
+    ) {
+        let combat = owner.game.combat
+        guard
+            let spec = combat.explosions.spec(for: explosion),
+            let body = actor == .player
+            ? MeleeTarget(
+                key: .player, feet: combat.meleeAttacker.feet,
+                capsule: combat.meleeAttacker.capsule
+            )
+            : combat.projectileTargets().first(where: { $0.key == actor })
+        else { return }
+        let lift = body.capsule.height * spec.verticalOffset
+        combat.explosions.detonate(
+            spec, at: body.feet + SIMD3(0, 0, lift), cause: .spell,
+            origin: ExplosionOrigin(shooter: caster)
+        )
     }
 }

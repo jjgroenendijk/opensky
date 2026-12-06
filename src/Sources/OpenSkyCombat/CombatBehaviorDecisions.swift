@@ -113,7 +113,8 @@ nonisolated extension CombatBehaviorInputs {
     }
 }
 
-nonisolated extension CombatBehaviorMachine {
+/// The seed of each actor's behaviour machine.
+nonisolated public enum CombatBehaviorSeed {
     /// A stable per-actor seed.
     ///
     /// Folded from the key's own spelling rather than from `hashValue`, because

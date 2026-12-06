@@ -38,7 +38,7 @@ extension CombatLoopRuntime {
             }
             watch.untilSample -= step
             guard watch.untilSample <= 0 else { return false }
-            let range = owner.danger.sampleSeconds
+            let range = owner.tuning.danger.sampleSeconds
             watch.untilSample = range.lowerBound
                 + (range.upperBound - range.lowerBound) * Float(owner.dangerRandom.percent()) / 100
             let threats = world.combatDangerThreats().filter {
@@ -56,17 +56,17 @@ extension CombatLoopRuntime {
             watch.score = DangerRule.aheadScore(
                 threats,
                 for: fighter,
-                seconds: owner.danger.anticipateTime
+                seconds: owner.tuning.danger.anticipateTime
             )
             guard watch.score > 0 else { return false }
-            let chance = owner.danger
+            let chance = owner.tuning.danger
                 .chance(style: world.combatStyle(of: actor.key)?.avoidThreatChance
                     ?? CombatStyleTuning.neutral.avoidThreatChance)
             guard Float(owner.dangerRandom.percent()) < chance * 100 else { return false }
             let coin = owner.dangerRandom.percent() < 50
             let reaches: (SIMD3<Float>) -> Bool = { world.moveCombatActor(actor.key, to: $0) }
             let found = DangerRule.dodge(
-                from: threats, for: fighter, settings: (owner.danger, coin), reaches: reaches
+                from: threats, for: fighter, settings: (owner.tuning.danger, coin), reaches: reaches
             )
             guard let found else { return false }
             watch.dodge = found

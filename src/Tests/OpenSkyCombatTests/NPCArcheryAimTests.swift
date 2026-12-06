@@ -112,13 +112,13 @@ struct NPCArcheryAimTests {
         let archer = CombatActorObservation(key: CombatLoopFixture.opponent, feet: .zero)
         let behind = MeleeTarget(key: .player, feet: SIMD3(-1000, 0, 0))
         let bow = MeleeWeaponProfile(damage: 8, reach: 1, handType: .bow)
-        runtime.firingHolds[archer.key] = RangedFiringHold()
-        let drive = CombatLoopRuntime.BehaviorDrive(owner: runtime)
+        runtime.archers.firingHolds[archer.key] = RangedFiringHold()
+        let drive = CombatLoopRuntime.BehaviorStrikes(owner: runtime)
         let steps = Int(RangedFiringHold.maximumHold / CombatLoopRuntime.fixedStepSeconds) + 2
         for _ in 0 ..< steps {
             drive.holdFire(of: archer, at: behind, bow: bow, world: world)
         }
-        #expect(runtime.firingHolds[archer.key] != nil)
+        #expect(runtime.archers.firingHolds[archer.key] != nil)
         #expect(world.arrowShots.isEmpty)
         #expect(world.actorEvents.isEmpty)
     }

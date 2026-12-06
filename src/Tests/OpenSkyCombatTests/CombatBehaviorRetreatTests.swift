@@ -166,10 +166,10 @@ struct CombatBehaviorRetreatTests {
         // The seeds are the two the first two generated references produce, so
         // this is the real spread rather than an arbitrary pair.
         var first = CombatBehaviorMachine(
-            settings: Fixture.settings, seed: CombatBehaviorMachine.seed(for: .generated(1))
+            settings: Fixture.settings, seed: CombatBehaviorSeed.seed(for: .generated(1))
         )
         var second = CombatBehaviorMachine(
-            settings: Fixture.settings, seed: CombatBehaviorMachine.seed(for: .generated(2))
+            settings: Fixture.settings, seed: CombatBehaviorSeed.seed(for: .generated(2))
         )
         Fixture.run(&first, seconds: 30, inputs: Fixture.inputs())
         Fixture.run(&second, seconds: 30, inputs: Fixture.inputs())
@@ -180,7 +180,7 @@ struct CombatBehaviorRetreatTests {
         // Spelled out rather than compared to itself: a `hashValue`-derived
         // seed would pass a same-process comparison and still differ between
         // two runs of the suite.
-        #expect(CombatBehaviorMachine.seed(for: .player) == 17_106_172_437_061_548_856)
+        #expect(CombatBehaviorSeed.seed(for: .player) == 17_106_172_437_061_548_856)
     }
 
     @Test func aZeroOrNonFiniteStepAdvancesNothing() {

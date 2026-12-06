@@ -34,7 +34,7 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
     }
 
     func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        shared.world.sweep(query)
+        shared.world.movement.sweep(query)
     }
 
     /// A shot no wielder fired, such as a dart trap's, takes no perks or sneak bonus.
@@ -100,7 +100,7 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
             ),
             count: 1
         )
-        guard let key = shared.world.spawn(spawn, in: arrow.location) else { return nil }
+        guard let key = shared.world.movement.spawn(spawn, in: arrow.location) else { return nil }
         shared.stuckKeys.insert(key)
         return key
     }
@@ -111,7 +111,7 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
     }
 
     func residentProjectileCells() -> Set<CellSceneLocation> {
-        shared.world.residentCells()
+        shared.world.movement.residentCells()
     }
 
     @discardableResult

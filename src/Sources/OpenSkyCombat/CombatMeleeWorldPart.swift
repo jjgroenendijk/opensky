@@ -30,11 +30,11 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
     }
 
     func meleeDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
-        shared.world.destructibleObjects(within: radius, of: center)
+        shared.world.movement.destructibleObjects(within: radius, of: center)
     }
 
     func damageMeleeDestructible(_ object: ReferenceKey, amount: Float) {
-        shared.world.damageDestructible(object, amount: amount)
+        shared.world.movement.damageDestructible(object, amount: amount)
     }
 
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind? {
