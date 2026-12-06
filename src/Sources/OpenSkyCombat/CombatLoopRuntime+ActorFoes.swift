@@ -10,7 +10,7 @@ import OpenSkyGameData
 import OpenSkyPhysics
 import simd
 
-extension CombatLoopRuntime {
+extension CombatFightJoining {
     /// After each detection pass the next comes a random 1 to 2 seconds later
     /// (docs/engine/combat.md#npc-foes). The game waits 2.5 to 5 seconds in a complex
     /// scene; OpenSky has no such test yet.
@@ -22,8 +22,8 @@ extension CombatLoopRuntime {
     /// Whether `key` fights the player or the player's allies, or is one of those allies.
     /// An actor with no target yet counts, as a foe of the player.
     func fightsPlayerSide(_ key: ReferenceKey) -> Bool {
-        guard let target = targets[key], commanders[key] != .player else { return true }
-        return target == .player || commanders[target] == .player
+        guard let target = owner.targets[key], owner.commanders[key] != .player else { return true }
+        return target == .player || owner.commanders[target] == .player
     }
 
     /// Each living NPC finds, on its own detection pass, the NPCs within the range that it
@@ -31,20 +31,20 @@ extension CombatLoopRuntime {
     func scanFoes(_ actors: [CombatActorObservation], world: any CombatLoopWorld) {
         let player = world.combatPlayer.key
         let living = actors.filter {
-            !$0.isDead && $0.key != player && commanders[$0.key] != player
+            !$0.isDead && $0.key != player && owner.commanders[$0.key] != player
         }
         let keys = Set(living.map(\.key))
         for observer in living {
-            let wait = (foeScanWaits[observer.key] ?? 0) - Self.fixedStepSeconds
+            let wait = (owner.foeScanWaits[observer.key] ?? 0) - CombatLoopRuntime.fixedStepSeconds
             guard wait <= 0 else {
-                foeScanWaits[observer.key] = wait
+                owner.foeScanWaits[observer.key] = wait
                 continue
             }
             let range = Self.foeScanSeconds
-            let unit = Float(foeScanRandom.next() % 1001) / 1000
-            foeScanWaits[observer.key] = range
+            let unit = Float(owner.foeScanRandom.next() % 1001) / 1000
+            owner.foeScanWaits[observer.key] = range
                 .lowerBound + (range.upperBound - range.lowerBound) * unit
-            scannedFoes[observer.key] = Set(living.compactMap { target in
+            owner.scannedFoes[observer.key] = Set(living.compactMap { target in
                 guard
                     target.key != observer.key,
                     simd_distance(observer.feet, target.feet) <= Self.foeScanRange,
@@ -53,13 +53,14 @@ extension CombatLoopRuntime {
                 return CombatFoePair(observer: observer.key, target: target.key)
             })
         }
-        foeScanWaits = foeScanWaits.filter { keys.contains($0.key) }
-        scannedFoes = scannedFoes.filter { keys.contains($0.key) }
-        aggroFoePairs = aggroFoePairs.filter {
+        owner.foeScanWaits = owner.foeScanWaits.filter { keys.contains($0.key) }
+        owner.scannedFoes = owner.scannedFoes.filter { keys.contains($0.key) }
+        owner.aggroFoePairs = owner.aggroFoePairs.filter {
             keys.contains($0.observer) && keys.contains($0.target)
         }
-        let scanned = scannedFoes.values.reduce(into: Set<CombatFoePair>()) { $0.formUnion($1) }
-        foePairs = scanned.filter { keys.contains($0.target) }.union(aggroFoePairs)
+        let scanned = owner.scannedFoes.values
+            .reduce(into: Set<CombatFoePair>()) { $0.formUnion($1) }
+        owner.foePairs = scanned.filter { keys.contains($0.target) }.union(owner.aggroFoePairs)
     }
 
     /// The NPC each actor fights: the nearest one it attacks on sight and has detected,
@@ -68,7 +69,7 @@ extension CombatLoopRuntime {
     func actorFoes(
         among actors: [CombatActorObservation], world: any CombatLoopWorld
     ) -> [ReferenceKey: MeleeTarget] {
-        FoeScan(owner: self).actorFoes(among: actors, world: world)
+        FoeScan(owner: owner).actorFoes(among: actors, world: world)
     }
 }
 
@@ -88,7 +89,7 @@ extension ActorReaction {
     }
 }
 
-extension CombatLoopRuntime {
+extension CombatFightJoining {
     /// Finds the foes each actor fights among the observed actors.
     struct FoeScan {
         let owner: CombatLoopRuntime

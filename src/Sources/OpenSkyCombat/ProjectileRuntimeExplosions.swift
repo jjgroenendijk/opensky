@@ -10,7 +10,7 @@ import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
-extension ProjectileRuntime {
+extension ProjectileAreaHits {
     /// `fMineExteriorRadiusMult`: a mine outdoors reaches this much farther.
     static let exteriorMineReach: Float = 1.6
 
@@ -25,8 +25,8 @@ extension ProjectileRuntime {
         let timerFired = profile.explosionTimer > 0 && projectile.state.age >= profile
             .explosionTimer
         let reach = profile.explosionProximity
-            * (world?.projectileIsOutdoors == true ? Self.exteriorMineReach : 1)
-        if reach > 0, !projectile.fuse.isBurning, let world {
+            * (owner.world?.projectileIsOutdoors == true ? Self.exteriorMineReach : 1)
+        if reach > 0, !projectile.fuse.isBurning, let world = owner.world {
             let candidates = projectile.isPlaced
                 ? world.placedMineTriggers(sparing: projectile.ownerFaction)
                 : world.mineTriggers(for: projectile.shooter)

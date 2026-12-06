@@ -49,7 +49,7 @@ extension CombatShared {
                 let hit = CombatHitRecord(
                     damage: scaled, kind: kind, attacker: attacker, canSever: canSever
                 )
-                shared.world.recordHealthHit(hit, on: target)
+                shared.world.movement.recordHealthHit(hit, on: target)
                 if let part {
                     BodyPartHits(shared: shared).land(hit, on: part, target: target, at: point)
                 }
@@ -159,7 +159,7 @@ extension CombatShared {
             let damage = fallDamage(height: height, speed: speed, to: actor)
             if damage > 0 {
                 _ = shared.world.damageHealth(by: damage, of: actor)
-                shared.world.recordHealthHit(
+                shared.world.movement.recordHealthHit(
                     CombatHitRecord(damage: damage, kind: .other),
                     on: actor
                 )

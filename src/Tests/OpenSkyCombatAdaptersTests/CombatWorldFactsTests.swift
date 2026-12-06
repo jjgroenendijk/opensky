@@ -133,7 +133,7 @@ struct CombatWorldFactsTests {
         #expect(adapter.gearReads.leftHand(of: Self.foe) == nil)
         #expect(adapter.gearReads.playerCarriedItems().isEmpty)
         #expect(adapter.gearReads.carriedItems(of: Self.foe).isEmpty)
-        #expect(adapter.cellLocation(of: Self.foe) == nil)
+        #expect(adapter.movement.cellLocation(of: Self.foe) == nil)
         #expect(!adapter.gearReads.addItem(FormID(0x500), count: 1, to: Self.foe))
         #expect(!adapter.gearReads.equipWeapon(FormID(0x500), on: Self.foe))
         #expect(!adapter.gearReads.removeOneFromPlayer(FormID(0x500)))

@@ -156,10 +156,7 @@ extension CombatMotionAdapter {
     public func groundHit(
         from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
     ) -> TerrainRayHit? {
-        let collision = game.streamer.collision
-        return TerrainRayMarch.firstHit(from: point, along: direction, within: reach) {
-            collision.sampleTerrain(at: $0)
-        }
+        SessionReads(owner: self).groundHit(from: point, along: direction, within: reach)
     }
 
     public func cellLocation(of key: ReferenceKey) -> CellSceneLocation? {
@@ -188,7 +185,7 @@ extension CombatMotionAdapter {
 
     /// Dropping the whole delta, as `WorldItemRuntime.removeFromWorld` does,
     /// leaves nothing of a spawned object in the next save.
-    var bodyTransients: CombatTransientCounts {
+    public var bodyTransients: CombatTransientCounts {
         CombatTransientCounts(
             activeRagdolls: game.ragdoll.runtime?.world.ragdollCount ?? 0,
             awakeBodies: game.streamer.dynamicBodies.activeBodyCount
@@ -237,6 +234,35 @@ extension CombatMotionAdapter {
 extension CombatMotionAdapter {
     /// The running package's `CNAM`, which overrides the actor's own combat style.
     public func packageCombatStyle(of key: ReferenceKey) -> FormID? {
-        game.packages.runtime?.currentPackage(for: key)?.package.details.combatStyle
+        SessionReads(owner: self).packageCombatStyle(of: key)
+    }
+}
+
+extension CombatMotionAdapter: CombatActorMotion {
+    public func lookActor(_ key: ReferenceKey, at target: ReferenceKey?, seconds: Float?) {
+        game.headTracking.setLookTarget(target, for: key, seconds: seconds)
+    }
+}
+
+extension CombatMotionAdapter {
+    /// Where a ray meets the land, and the combat style of an actor's package.
+    struct SessionReads {
+        let owner: CombatMotionAdapter
+    }
+}
+
+extension CombatMotionAdapter.SessionReads {
+    func groundHit(
+        from point: SIMD3<Float>, along direction: SIMD3<Float>, within reach: Float
+    ) -> TerrainRayHit? {
+        let collision = owner.game.streamer.collision
+        return TerrainRayMarch.firstHit(from: point, along: direction, within: reach) {
+            collision.sampleTerrain(at: $0)
+        }
+    }
+
+    /// The running package's `CNAM`, which overrides the actor's own combat style.
+    func packageCombatStyle(of key: ReferenceKey) -> FormID? {
+        owner.game.packages.runtime?.currentPackage(for: key)?.package.details.combatStyle
     }
 }

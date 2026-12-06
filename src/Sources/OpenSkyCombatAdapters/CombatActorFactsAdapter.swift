@@ -178,35 +178,7 @@ extension CombatActorFactsAdapter {
         by amount: Float, of key: ReferenceKey,
         stages bridge: (any PapyrusWorldStateBridgePort)? = nil
     ) -> Bool {
-        guard
-            let runtime = game.actorValues.runtime,
-            let holder = game.actorWorld.actorValueHolder(for: key)
-        else { return false }
-        let kept = key == .player ? game.ragdoll.playerDeath.incomingDamageMult : 1
-        runtime.damage(.health, by: amount * kept, on: holder)
-        if amount > 0 {
-            holdAtDestructionStage(key, holder: holder, runtime: runtime, bridge: bridge)
-        }
-        return true
-    }
-
-    /// An actor with `DEST` stages checks them after each hit, against base Health.
-    private func holdAtDestructionStage(
-        _ key: ReferenceKey, holder: ActorValueHolder, runtime: some ActorValueRuntimePort,
-        bridge: (any PapyrusWorldStateBridgePort)?
-    ) {
-        guard
-            let bridge,
-            let index = ActorValueIdentity.index(named: "Health"),
-            let base = runtime.baseValue(at: index, on: holder)
-        else { return }
-        let health = runtime.current(of: holder).health
-        if
-            let floor = bridge.reachActorDestructionStages(key, health: health, baseHealth: base),
-            floor > health
-        {
-            runtime.restore(.health, by: floor - health, on: holder)
-        }
+        HealthDamage(owner: self).damageHealth(by: amount, of: key, stages: bridge)
     }
 
     public func baseActorValue(at index: Int32, of key: ReferenceKey) -> Float? {
@@ -226,19 +198,11 @@ extension CombatActorFactsAdapter {
     }
 
     public func ownsPerk(editorID: String, on key: ReferenceKey) -> Bool {
-        guard
-            let perk = game.perks.runtime?.perks.perk(editorID: editorID),
-            let owned = game.perks.ownership(of: key)
-        else { return false }
-        return owned.contains(ReferenceKey(resolved: perk.id))
+        PerkOwnership(owner: self).ownsPerk(editorID: editorID, on: key)
     }
 
     public func ownsPerkEntry(at entryPoint: PerkEntryPoint, on key: ReferenceKey) -> Bool {
-        guard let store = game.perks.runtime?.perks, let owned = game.perks.ownership(of: key)
-        else { return false }
-        return owned.contains { perk in
-            store.perk(key: perk)?.effects.contains { $0.effect.entryPoint == entryPoint } ?? false
-        }
+        PerkOwnership(owner: self).ownsPerkEntry(at: entryPoint, on: key)
     }
 
     public func damageStamina(by amount: Float, of key: ReferenceKey) {
@@ -351,6 +315,77 @@ extension CombatActorFactsAdapter {
             let game = owner.game
             let gait = game.gameSession?.locomotion.status.gait
             return gait == .run || gait == .sprint
+        }
+    }
+}
+
+extension CombatActorFactsAdapter {
+    /// Which perks and perk entries an actor owns.
+    struct PerkOwnership {
+        let owner: CombatActorFactsAdapter
+    }
+}
+
+extension CombatActorFactsAdapter.PerkOwnership {
+    func ownsPerk(editorID: String, on key: ReferenceKey) -> Bool {
+        guard
+            let perk = owner.game.perks.runtime?.perks.perk(editorID: editorID),
+            let owned = owner.game.perks.ownership(of: key)
+        else { return false }
+        return owned.contains(ReferenceKey(resolved: perk.id))
+    }
+
+    func ownsPerkEntry(at entryPoint: PerkEntryPoint, on key: ReferenceKey) -> Bool {
+        guard
+            let store = owner.game.perks.runtime?.perks,
+            let owned = owner.game.perks.ownership(of: key)
+        else { return false }
+        return owned.contains { perk in
+            store.perk(key: perk)?.effects.contains { $0.effect.entryPoint == entryPoint } ?? false
+        }
+    }
+}
+
+extension CombatActorFactsAdapter {
+    /// Health damage, held at the actor's destruction stages.
+    struct HealthDamage {
+        let owner: CombatActorFactsAdapter
+    }
+}
+
+extension CombatActorFactsAdapter.HealthDamage {
+    func damageHealth(
+        by amount: Float, of key: ReferenceKey,
+        stages bridge: (any PapyrusWorldStateBridgePort)? = nil
+    ) -> Bool {
+        guard
+            let runtime = owner.game.actorValues.runtime,
+            let holder = owner.game.actorWorld.actorValueHolder(for: key)
+        else { return false }
+        let kept = key == .player ? owner.game.ragdoll.playerDeath.incomingDamageMult : 1
+        runtime.damage(.health, by: amount * kept, on: holder)
+        if amount > 0 {
+            holdAtDestructionStage(key, holder: holder, runtime: runtime, bridge: bridge)
+        }
+        return true
+    }
+
+    /// An actor with `DEST` stages checks them after each hit, against base Health.
+    private func holdAtDestructionStage(
+        _ key: ReferenceKey, holder: ActorValueHolder, runtime: some ActorValueRuntimePort,
+        bridge: (any PapyrusWorldStateBridgePort)?
+    ) {
+        guard
+            let bridge,
+            let index = ActorValueIdentity.index(named: "Health"),
+            let base = runtime.baseValue(at: index, on: holder)
+        else { return }
+        let health = runtime.current(of: holder).health
+        if
+            let floor = bridge.reachActorDestructionStages(key, health: health, baseHealth: base),
+            floor > health
+        {
+            runtime.restore(.health, by: floor - health, on: holder)
         }
     }
 }

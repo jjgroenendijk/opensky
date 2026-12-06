@@ -115,7 +115,7 @@ nonisolated extension CombatBehaviorMachine {
         step.command = command(closeMoves.startReposition(
             to: goal.point, now: phaseSeconds, inputs: inputs, settings: close
         ))
-        step.pace = approachPace(inputs)
+        step.pace = settings.approachPace(inputs)
         return step
     }
 

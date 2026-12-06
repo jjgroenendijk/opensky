@@ -23,7 +23,7 @@ extension CombatProjectileWorldPart {
         let offset = end - start
         let length = simd_length(offset)
         guard length > 1 else { return true }
-        return shared.world.sweep(.sphere(
+        return shared.world.movement.sweep(.sphere(
             center: start, radius: 1, direction: offset / length, maximumDistance: length
         )) == nil
     }

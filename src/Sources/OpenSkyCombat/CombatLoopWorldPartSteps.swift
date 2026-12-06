@@ -59,7 +59,7 @@ extension CombatLoopWorldPart {
         }
 
         var combatTransients: CombatTransientCounts {
-            var counts = shared.world.bodyTransients
+            var counts = shared.world.movement.bodyTransients
             counts.liveProjectiles = shared.archery?.projectiles.live.count ?? 0
             counts.stuckProjectiles = shared.archery?.projectiles.stuck.count ?? 0
             return counts
@@ -69,10 +69,12 @@ extension CombatLoopWorldPart {
         func trimCombatTransients(to limits: CombatTransientLimits) -> CombatTransientCounts {
             var removed = CombatTransientCounts()
             if let projectiles = shared.archery?.projectiles {
-                removed.liveProjectiles = projectiles.trimLive(to: limits.liveProjectiles)
-                removed.stuckProjectiles = projectiles.trimStuck(to: limits.stuckProjectiles)
+                removed.liveProjectiles = ProjectileLandings(owner: projectiles)
+                    .trimLive(to: limits.liveProjectiles)
+                removed.stuckProjectiles = ProjectileLandings(owner: projectiles)
+                    .trimStuck(to: limits.stuckProjectiles)
             }
-            let bodies = shared.world.trimBodyTransients(to: limits)
+            let bodies = shared.world.movement.trimBodyTransients(to: limits)
             removed.activeRagdolls = bodies.activeRagdolls
             removed.awakeBodies = bodies.awakeBodies
             return removed
@@ -89,12 +91,12 @@ extension CombatLoopWorldPart {
 
         func makeRuntime(_ data: CombatSessionData) -> CombatLoopRuntime {
             let runtime = CombatLoopRuntime(settings: data.combat, world: owner)
-            runtime.skillUses = data.skillUses
-            runtime.staggers = data.staggers
-            runtime.danger = data.danger
+            runtime.tuning.skillUses = data.skillUses
+            runtime.tuning.staggers = data.staggers
+            runtime.tuning.danger = data.danger
             runtime.friendlyFire = CombatLoopRuntime.FriendlyFire(settings: data.friendlyFire)
             runtime.combatAI = data.combatAI
-            runtime.powerAttacks = data.powerAttacks
+            runtime.tuning.powerAttacks = data.powerAttacks
             runtime.applyingGameSettings = shared.appliesCombatGameSettings
             return runtime
         }

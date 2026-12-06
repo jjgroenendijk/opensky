@@ -219,7 +219,7 @@ struct CombatLoopRuntimeTests {
 
     @Test func aLandedBlowWritesTheStaggerMagnitudeBeforeItsEvent() {
         let (runtime, world) = Fixture.session(weaponDamage: 7, stagger: 1)
-        runtime.staggers.attackChance = 100
+        runtime.tuning.staggers.attackChance = 100
         Fixture.engage(runtime, world)
 
         Fixture.run(runtime, seconds: Fixture.cycleSeconds)

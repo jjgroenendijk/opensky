@@ -11,16 +11,16 @@ import OpenSkyMagicInterface
 import OpenSkyPhysics
 import simd
 
-extension ProjectileRuntime {
+extension ProjectileAreaHits {
     /// Runs the cone's ground clock, and tests the ground below it when it is due.
     func lookDown(_ projectile: inout LiveProjectile, dt: Float) {
         let mark = ConeGroundTest.advance(
-            &projectile.coneClock, by: dt, settings: magicWorld
+            &projectile.coneClock, by: dt, settings: owner.magicWorld
         ) ? groundMark(below: projectile) : nil
         switch mark {
         case let .ground(impact): playConeMark(impact, of: projectile)
         case let .ripple(position, size):
-            explosions?.impulses?.world?.showWaterRipple(
+            owner.explosions?.impulses?.world?.showWaterRipple(
                 at: position, strength: ConeGroundTest.rippleStrength(size: size)
             )
         case nil: return
@@ -33,7 +33,7 @@ extension ProjectileRuntime {
     func coneHits(
         of projectile: inout LiveProjectile, from previous: SIMD3<Float>
     ) -> [ProjectileImpact] {
-        guard let world else { return [] }
+        guard let world = owner.world else { return [] }
         let step = ProjectileStep(
             from: previous, to: projectile.position,
             radius: projectile.profile.coneRadius(travelled: projectile.state.travelled)
@@ -60,28 +60,28 @@ extension ProjectileRuntime {
     }
 
     private func groundMark(below projectile: LiveProjectile) -> ConeGroundMark? {
-        guard let world else { return nil }
+        guard let world = owner.world else { return nil }
         let center = projectile.position
         let radius = projectile.profile.coneRadius(travelled: projectile.state.travelled)
-        let length = ConeGroundTest.rayLength(settings: magicWorld, radius: radius)
+        let length = ConeGroundTest.rayLength(settings: owner.magicWorld, radius: radius)
         guard length > 0 else { return nil }
         let hit = world.sweepProjectile(
             ShapeSweepQuery.sphere(
                 center: center, radius: 0, direction: SIMD3(0, 0, -1), maximumDistance: length
             )
         )
-        let water = explosions?.impulses?.world?.waterHeight(at: SIMD2(center.x, center.y))
+        let water = owner.explosions?.impulses?.world?.waterHeight(at: SIMD2(center.x, center.y))
         return ConeGroundTest.mark(
             ConeLook(center: center, radius: radius),
             ground: hit.map {
                 ConeGround(distance: $0.distance, reference: $0.reference, material: $0.material)
             },
-            waterHeight: water, settings: magicWorld
+            waterHeight: water, settings: owner.magicWorld
         )
     }
 
     private func playConeMark(_ impact: ProjectileImpact, of projectile: LiveProjectile) {
-        guard let world, let impacts else { return }
+        guard let world = owner.world, let impacts = owner.impacts else { return }
         let material = impact.material
         let resolved = projectile.payload.spell?.impactDataSet.flatMap {
             impacts.resolve(dataSet: $0, material: material)

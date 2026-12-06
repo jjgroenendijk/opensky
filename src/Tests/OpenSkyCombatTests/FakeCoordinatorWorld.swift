@@ -17,7 +17,7 @@ import OpenSkyRenderCore
 import simd
 
 @MainActor
-final class FakeCoordinatorWorld: CombatWorld, CombatReporting, CombatPerkReads,
+final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReporting, CombatPerkReads,
     CombatGearReads
 {
     var actors: [CombatActorObservation] = []

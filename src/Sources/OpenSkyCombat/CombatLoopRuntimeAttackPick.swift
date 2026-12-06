@@ -7,7 +7,7 @@ import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyPhysics
 
-extension CombatLoopRuntime.BehaviorDrive {
+extension CombatLoopRuntime.BehaviorInputReads {
     /// Picks `actor`'s attack for a swing that starts now and notes when it started. An
     /// actor with no attack list, or with no attack that may start, swings plainly.
     @discardableResult
@@ -15,7 +15,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         for swing: NPCSwing, bash: Bool = false, by actor: CombatActorObservation,
         at target: MeleeTarget, world: any CombatLoopWorld
     ) -> NPCAttack? {
-        owner.pickedAttacks[actor.key] = nil
+        owner.swings.pickedAttacks[actor.key] = nil
         guard !swing.shoots else { return nil }
         let list = world.combatAttacks(of: actor.key)
         guard !list.isEmpty else { return nil }
@@ -36,7 +36,7 @@ extension CombatLoopRuntime.BehaviorDrive {
                 list, situation: situation, aim: (actor.yaw, direction), roll: { owner.unitRoll() }
             )
         else { return nil }
-        owner.pickedAttacks[actor.key] = attack
+        owner.swings.pickedAttacks[actor.key] = attack
         if attack.isDualWield, swing.hand == .right {
             owner.strikes[actor.key]?.swingBoth()
         }

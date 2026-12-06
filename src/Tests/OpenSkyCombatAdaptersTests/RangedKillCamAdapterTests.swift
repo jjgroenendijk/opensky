@@ -3,6 +3,7 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
@@ -65,8 +66,8 @@ struct RangedKillCamAdapterTests {
 
     @Test func aWorldWithoutAScriptBridgeHasNoObjectsToDamage() {
         let adapter = CombatWorldAdapter(game: host)
-        #expect(adapter.destructibleObjects(within: 100, of: .zero).isEmpty)
-        #expect(!adapter.damageDestructible(Self.foe, amount: 5))
-        #expect(adapter.destructibleKey(reference: FormID(0x20)) == nil)
+        #expect(adapter.movement.destructibleObjects(within: 100, of: .zero).isEmpty)
+        #expect(!adapter.movement.damageDestructible(Self.foe, amount: 5))
+        #expect(adapter.movement.destructibleKey(reference: FormID(0x20)) == nil)
     }
 }

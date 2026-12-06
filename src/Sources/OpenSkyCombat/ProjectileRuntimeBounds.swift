@@ -8,13 +8,13 @@ import OpenSkyCombatInterface
 import OpenSkyGameData
 import OpenSkyPhysics
 
-extension ProjectileRuntime {
+extension ProjectileLandings {
     /// Whether the projectile has run out of range or lifetime. Range is the shorter
     /// of the PROJ `range` and GMST `fVisibleNavmeshMoveDist`; past the latter a shot
     /// does no damage (UESP). A zero value bounds nothing.
     func expiry(of projectile: LiveProjectile) -> ProjectileOutcome? {
         guard !projectile.isPlaced else { return nil }
-        let limits = [projectile.profile.range, settings.visibleMoveDistance.value]
+        let limits = [projectile.profile.range, owner.settings.visibleMoveDistance.value]
             .filter { $0 > 0 }
         if let range = limits.min(), projectile.state.travelled >= range {
             return .outOfRange
@@ -31,13 +31,13 @@ extension ProjectileRuntime {
     /// Returns the count.
     @discardableResult
     func trimLive(to limit: Int) -> Int {
-        let flying = live.filter { !$0.isPlaced }
+        let flying = owner.live.filter { !$0.isPlaced }
         let excess = flying.count - max(0, limit)
         guard excess > 0 else { return 0 }
         for projectile in flying.prefix(excess) {
-            record(projectile, outcome: .cancelled, at: projectile.position, impact: nil)
+            owner.record(projectile, outcome: .cancelled, at: projectile.position, impact: nil)
         }
-        removeOldestLive(excess)
+        owner.removeOldestLive(excess)
         return excess
     }
 
@@ -48,9 +48,9 @@ extension ProjectileRuntime {
     /// - Returns: how many were removed.
     @discardableResult
     func trimStuck(to limit: Int) -> Int {
-        let excess = stuck.count - max(0, limit)
+        let excess = owner.stuck.count - max(0, limit)
         guard excess > 0 else { return 0 }
-        removeStuckArrows(Array(stuck.indices.prefix(excess)))
+        owner.removeStuckArrows(Array(owner.stuck.indices.prefix(excess)))
         return excess
     }
 }

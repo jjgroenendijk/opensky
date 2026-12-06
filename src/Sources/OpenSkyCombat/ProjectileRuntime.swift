@@ -39,15 +39,15 @@ public final class ProjectileRuntime {
     /// Arrows that bounced this step, which fly on from the next one.
     var pendingBounces: [LiveProjectile] = []
     /// Projectiles in the air, in id order.
-    public private(set) var live: [LiveProjectile] = []
+    public internal(set) var live: [LiveProjectile] = []
     /// The most recent finished shots, oldest first.
     public private(set) var trace: [ProjectileTrace] = []
     /// Arrows standing in the world, oldest first, with the key each was
     /// spawned under.
     public internal(set) var stuck: [(arrow: StuckProjectile, key: ReferenceKey?)] = []
-    public private(set) var firedCount = 0
+    public internal(set) var firedCount = 0
     /// The auto-aim target of the player's last shot, or nil when it had none.
-    public private(set) var lastAutoAim: ProjectileAimPick?
+    public internal(set) var lastAutoAim: ProjectileAimPick?
     private(set) var impactCount = 0
 
     /// Resolves the IPCT chain for a landed arrow. Nil in a synthetic session,
@@ -59,7 +59,7 @@ public final class ProjectileRuntime {
     /// `private(set)` rather than `private` so the satellite files can read it.
     /// Weak, because the world owns this runtime.
     public private(set) weak var world: (any ProjectileWorld)?
-    private var nextID = 1
+    var nextID = 1
     private var accumulatedTime: Float = 0
 
     init(settings: ArcherySettings, world: (any ProjectileWorld)? = nil) {
@@ -83,57 +83,7 @@ public final class ProjectileRuntime {
     /// an NPC's spell. The flight, impact query, and bounds are the same.
     @discardableResult
     public func fire(_ shot: ProjectileShot, from shooter: ProjectileShooter) -> LiveProjectile? {
-        guard let world, shot.profile.isFlyable else { return nil }
-        if let ammunition = shot.consumedAmmunition, !world.consumeArrow(ammunition) {
-            return nil
-        }
-        // The archery tilt-up angle compensates for a bow's arrow drop, so it
-        // applies to a bow's shot and to nothing else; a spell leaves straight
-        // down the aim ray.
-        let tilt = shot.usesArcheryTilt
-            ? settings.tiltUpAngle(firstPerson: shooter.isFirstPerson, bolt: shot.isBolt).value
-            : 0
-        var direction = ProjectileFlight.aimDirection(
-            cameraForward: shooter.aim, tiltDegrees: tilt
-        )
-        let pick = shooter.key == .player ? world.projectileAutoAim(from: shooter) : nil
-        if shooter.key == .player {
-            lastAutoAim = pick
-        }
-        if let pick {
-            direction = ProjectileAutoAim.turned(
-                direction, toward: pick.target.centre - shooter.origin,
-                atMost: ProjectileAutoAim.largestTurn(
-                    spellWithFreeAim: shot.payload.arrow == nil && pick.rightHandIsFree,
-                    firstPerson: shooter.isFirstPerson
-                )
-            )
-        }
-        var projectile = LiveProjectile(
-            id: nextID,
-            shooter: shooter.key,
-            profile: shot.flightProfile,
-            payload: shot.payload,
-            launchPosition: shooter.origin,
-            launchDirection: direction,
-            location: shooter.location,
-            state: ProjectileFlight.launch(
-                from: shooter.origin,
-                along: direction,
-                profile: shot.flightProfile,
-                speedScale: shot.speedScale
-            )
-        )
-        projectile.isBolt = shot.isBolt
-        projectile.firedInFirstPerson = shooter.key == .player && shooter.isFirstPerson
-        if shooter.key == .player {
-            turnForKillCam(&projectile, shot: shot, aimTarget: pick?.target.key)
-        }
-        nextID += 1
-        firedCount += 1
-        live.append(projectile)
-        world.projectileLaunched(projectile)
-        return projectile
+        Firing(owner: self).fire(shot, from: shooter)
     }
 
     // MARK: - Simulation
@@ -144,7 +94,7 @@ public final class ProjectileRuntime {
     @discardableResult
     public func advance(by frameTime: Float) -> [ProjectileTrace] {
         evictUnloadedStuckArrows()
-        ageAttachedArrows(by: frameTime)
+        ProjectileLandings(owner: self).ageAttachedArrows(by: frameTime)
         guard !live.isEmpty else {
             accumulatedTime = 0
             return []
@@ -215,19 +165,23 @@ public final class ProjectileRuntime {
                 )
             }
             if projectile.profile.isCone {
-                lookDown(&projectile, dt: dt)
-                finished += coneHits(of: &projectile, from: previous).map {
-                    resolve(projectile, impact: $0)
-                }
+                ProjectileAreaHits(owner: self).lookDown(&projectile, dt: dt)
+                finished += ProjectileAreaHits(owner: self)
+                    .coneHits(of: &projectile, from: previous).map {
+                        resolve(projectile, impact: $0)
+                    }
             } else if !projectile.isPlaced, let impact = impact(of: projectile, from: previous) {
                 finished.append(resolve(projectile, impact: impact))
                 continue
             }
-            if let detonation = alternateDetonation(of: &projectile, dt: dt) {
+            if let detonation = ProjectileAreaHits(owner: self).alternateDetonation(
+                of: &projectile,
+                dt: dt
+            ) {
                 finished.append(resolve(projectile, impact: detonation, detonated: true))
                 continue
             }
-            if let outcome = expiry(of: projectile) {
+            if let outcome = ProjectileLandings(owner: self).expiry(of: projectile) {
                 finished.append(
                     record(projectile, outcome: outcome, at: projectile.position, impact: nil)
                 )
@@ -245,17 +199,7 @@ public final class ProjectileRuntime {
         of projectile: LiveProjectile,
         from previous: SIMD3<Float>
     ) -> ProjectileImpact? {
-        guard let world else { return nil }
-        return ProjectileImpactQuery.first(
-            step: ProjectileStep(
-                from: previous,
-                to: projectile.state.position,
-                radius: projectile.profile.collisionRadius
-            ),
-            targets: world.projectileTargets(),
-            shooter: projectile.bouncedOff ?? projectile.shooter,
-            sweep: { world.sweepProjectile($0) }
-        )
+        Firing(owner: self).impact(of: projectile, from: previous)
     }
 
     /// Damage or effects, impact sound and stick for one landed projectile.
@@ -266,19 +210,31 @@ public final class ProjectileRuntime {
     ) -> ProjectileTrace {
         impactCount += 1
         if projectile.hasBounced {
-            return settle(projectile, at: impact)
+            return ProjectileLandings(owner: self).settle(projectile, at: impact)
         }
         let landing = ProjectilePayloadLanding(
             world: world, areaSettings: areaSettings, impacts: impacts, explosions: explosions
         ).land(projectile, impact: impact)
         if let world, let kept = landing.keptArrow {
-            recoverArrow(kept.arrow, from: projectile.shooter, into: kept.target, world: world)
+            ProjectileLandings(owner: self).recoverArrow(
+                kept.arrow,
+                from: projectile.shooter,
+                into: kept.target,
+                world: world
+            )
         }
-        let bounces = !detonated && bounces(projectile, at: impact, landing: landing)
+        let bounces = !detonated && ProjectileLandings(owner: self).bounces(
+            projectile,
+            at: impact,
+            landing: landing
+        )
         if bounces {
-            bounce(projectile, off: impact)
+            ProjectileLandings(owner: self).bounce(projectile, off: impact)
         }
-        let didStick = !detonated && !bounces && stick(projectile, at: impact)
+        let didStick = !detonated && !bounces && ProjectileLandings(owner: self).stick(
+            projectile,
+            at: impact
+        )
         var trace = record(
             projectile,
             outcome: detonated ? .detonated : (impact.isActor ? .hitActor : .hitStatic),
@@ -332,4 +288,15 @@ public final class ProjectileRuntime {
         }
         return entry
     }
+}
+
+/// What a landed or deflected projectile does next: it sticks, bounces, or ages out.
+struct ProjectileLandings {
+    let owner: ProjectileRuntime
+}
+
+/// The projectiles that hit an area: cones that grow as they fly, and explosions set off
+/// in the air.
+struct ProjectileAreaHits {
+    let owner: ProjectileRuntime
 }

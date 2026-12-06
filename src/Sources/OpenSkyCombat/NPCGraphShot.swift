@@ -44,9 +44,9 @@ extension CombatLoopRuntime {
     /// Hands one event an NPC's graph fired to that actor's shot. An arrow the shot
     /// was waiting on leaves now.
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
-        guard actor != .player, var shot = graphShots[actor] else { return }
+        guard actor != .player, var shot = archers.graphShots[actor] else { return }
         let leaving = shot.hear(event)
-        graphShots[actor] = leaving == nil ? shot : nil
+        archers.graphShots[actor] = leaving == nil ? shot : nil
         if let leaving {
             world?.fireCombatArrow(leaving)
         }

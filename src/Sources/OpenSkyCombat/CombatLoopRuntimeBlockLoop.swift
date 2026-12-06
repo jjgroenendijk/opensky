@@ -8,7 +8,7 @@ import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
 
-extension CombatLoopRuntime.BehaviorDrive {
+extension CombatLoopRuntime.BehaviorInputReads {
     /// Fills what the block loop reads. A bow blocks and bashes with nothing here, because
     /// an archer runs no block loop; bare hands bash nothing and block only with a shield.
     func fillBlockInputs(
@@ -29,7 +29,7 @@ extension CombatLoopRuntime.BehaviorDrive {
 
     /// A bash reaches `fCombatBashReach` whatever the weapon.
     func bashReach(of actor: CombatActorObservation) -> Float {
-        max(0, owner.powerAttacks.bashReach) * actor.scale
+        max(0, owner.tuning.powerAttacks.bashReach) * actor.scale
     }
 
     /// Picks the bash the machine started. No pick sends the machine back; a pick says the
@@ -77,7 +77,7 @@ extension CombatLoopRuntime.BehaviorDrive {
         }
         let phase = owner.behaviors[target.key]?.phase
         actions.attack = phase == .windup ? .draw : phase == .contact ? .swing : .none
-        let picked = owner.pickedAttacks[target.key]
+        let picked = owner.swings.pickedAttacks[target.key]
         actions.isPowerAttack = picked?.isPowerAttack ?? false
         actions.strikeAngleDegrees = picked?.data.strikeAngle ?? CombatTargetActions.hitConeDegrees
         let weapon = world.combatWeapon(of: target.key)
@@ -92,5 +92,46 @@ extension CombatLoopRuntime.BehaviorDrive {
         MeleeSwing.reach(
             weapon: weapon, settings: owner.settings, actorScale: scale, unarmedReach: unarmed
         )
+    }
+
+    /// The attack travel and the two body radii the melee range gate adds.
+    func addMeleeGate(
+        to inputs: inout CombatBehaviorInputs,
+        of pair: (actor: ReferenceKey, target: ReferenceKey),
+        weapons: (right: MeleeWeaponProfile, left: MeleeWeaponProfile?),
+        world: any CombatLoopWorld
+    ) {
+        let leftHand = weapons.left?.handType
+            ?? (world.combatWearsShield(pair.actor) ? .shield : .handToHand)
+        inputs.attackTravel = world.combatAttackTravel(
+            of: pair.actor, right: weapons.right.handType, left: leftHand
+        )
+        inputs.bodyRadii = world.combatBodyRadius(of: pair.actor)
+            + world.combatBodyRadius(of: pair.target)
+    }
+
+    func reaches(
+        actor: CombatActorObservation, weapon: MeleeWeaponProfile, target: MeleeTarget
+    ) -> Bool {
+        let settings = owner.settings
+        let direction = owner.facing(from: actor.feet, toward: target.feet, fallback: actor.yaw)
+        // A swing without attack data uses the default 35 degree strike angle.
+        let attack = owner.swings.pickedAttacks[actor.key]?.data ?? RaceAttack.Properties()
+        guard
+            NPCAttackPick.isInCone(
+                attack, heading: actor.yaw, directionToTarget: direction, mult: 1
+            ) else { return false }
+        let volume = MeleeSwing.volume(
+            feet: actor.feet,
+            capsule: actor.capsule,
+            facing: direction,
+            reach: owner.behaviors[actor.key]?.isBashing == true ? bashReach(of: actor)
+                : MeleeSwing.reach(
+                    weapon: weapon, settings: settings, actorScale: actor.scale,
+                    unarmedReach: actor.unarmedReach
+                )
+        )
+        return !MeleeHitDetector.hits(swing: volume, targets: [target], attacker: actor.key)
+            .isEmpty
     }
 }

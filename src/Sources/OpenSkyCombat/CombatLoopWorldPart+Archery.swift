@@ -144,7 +144,7 @@ extension CombatLoopWorldPart {
             fired.tiltsUp = false
             let shooter = ProjectileShooter(
                 key: key, origin: origin, aim: direction, isFirstPerson: false,
-                location: owner.shared.world.cellLocation(of: key)
+                location: owner.shared.world.movement.cellLocation(of: key)
             )
             return archery.projectiles.fire(fired, from: shooter) != nil
         }

@@ -7,13 +7,7 @@ import OpenSkyBehavior
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 
-extension CombatLoopRuntime {
-    /// Where the weapon of the NPC `key` is. Nil for the player, whose melee state
-    /// tracks its own draw.
-    public func drawState(of key: ReferenceKey) -> WeaponDrawState? {
-        key == .player ? nil : weaponDraws[key]?.state ?? .sheathed
-    }
-
+extension CombatWeaponReadiness {
     /// Keeps each resident NPC's `iRightHandType` and `iLeftHandType` equal to what its hands
     /// hold, sheathed or drawn: a new graph, a loaded 3D, and an equipment change all show as
     /// a difference from the graph's own value (docs/engine/actor-state-graph.md#drawn-hands).
@@ -43,26 +37,27 @@ extension CombatLoopRuntime {
     /// end, because a sheathe would pull the graph out of the paired clip.
     func stepWeaponDraws(world: any CombatLoopWorld) {
         let byPackage = world.combatPackageWeaponDrawnActors()
-        let keys = Set(behaviors.keys).union(weaponDraws.keys).union(byPackage)
+        let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
             guard world.combatActor(key: key)?.isDead != true else {
-                if weaponDraws.removeValue(forKey: key) != nil {
+                if owner.weaponDraws.removeValue(forKey: key) != nil {
                     WeaponDrawGraph().writeDrawnHands(of: key, drawn: false, world: world)
                 }
                 continue
             }
             // A weapon swap waits for the held weapon to be put away first.
-            let swapping = weaponChoices[key]?.pending != nil && !world.combatIsInKillMove(key)
-            let wantsDrawn = !swapping && (activity(of: key) != .notFighting
+            let swapping = owner.weaponChoices[key]?.pending != nil && !world
+                .combatIsInKillMove(key)
+            let wantsDrawn = !swapping && (owner.activity(of: key) != .notFighting
                 || world.combatIsInKillMove(key) || byPackage.contains(key))
-            var draw = weaponDraws[key] ?? NPCWeaponDraw()
+            var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             draw.advance(
-                wantsDrawn: wantsDrawn, by: Self.fixedStepSeconds,
+                wantsDrawn: wantsDrawn, by: CombatLoopRuntime.fixedStepSeconds,
                 graphEquipping: draw.state == .drawing && world.combatGraphIsEquipping(key)
             )
-            weaponDraws[key] = draw.state == .sheathed && !wantsDrawn ? nil : draw
+            owner.weaponDraws[key] = draw.state == .sheathed && !wantsDrawn ? nil : draw
             WeaponDrawGraph().tellGraph(
                 of: key,
                 drawGoing: (before, draw.state),
@@ -72,7 +67,7 @@ extension CombatLoopRuntime {
     }
 }
 
-extension CombatLoopRuntime {
+extension CombatWeaponReadiness {
     /// Tells an actor's graph to draw or sheathe its weapon, and which hands are out once
     /// the draw or the sheathe completes
     /// (docs/engine/actor-state-graph.md#inputs-the-engine-writes).
@@ -134,5 +129,13 @@ extension CombatLoopRuntime {
                 world.writeCombatActorVariable(value, named: name, on: key)
             }
         }
+    }
+}
+
+extension CombatLoopRuntime {
+    /// Where the weapon of the NPC `key` is. Nil for the player, whose melee state
+    /// tracks its own draw.
+    public func drawState(of key: ReferenceKey) -> WeaponDrawState? {
+        key == .player ? nil : weaponDraws[key]?.state ?? .sheathed
     }
 }
