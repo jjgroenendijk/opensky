@@ -245,6 +245,8 @@ public protocol CombatWorld: AnyObject {
         -> CombatCrimeStanding
     /// Whether `key` polices a crime faction as a guard.
     func isGuard(_ key: ReferenceKey) -> Bool
+    /// Whether `key` belongs to `faction` at rank 0 or more.
+    func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool
     /// Whether `key` attacks the player on sight for the player's crimes.
     func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool
     /// `key`'s aggro radius from its AI data, or nil when the behaviour is off.
@@ -279,6 +281,10 @@ public protocol CombatWorld: AnyObject {
 extension CombatWorld {
     public var playerViewFOVYRadians: Float? {
         nil
+    }
+
+    public func isMember(_: ReferenceKey, of _: ReferenceKey) -> Bool {
+        false
     }
 
     public var playerRuns: Bool {

@@ -35,7 +35,7 @@ nonisolated public struct Hazard: Equatable, Sendable {
             flags & 0x08 != 0
         }
 
-        var dropsToGround: Bool {
+        public var dropsToGround: Bool {
             flags & 0x10 != 0
         }
 

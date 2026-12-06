@@ -75,6 +75,21 @@ nonisolated public struct ProjectileReadout: Equatable, Sendable {
     /// The newest finished shots, oldest first.
     public var landings: [Landing] = []
     public var lastKillCamCheck: KillCamCheck?
+    /// The `PGRE` trap runes a cell placed, still waiting.
+    public var placedRunes: [PlacedRuneRow] = []
 
     public init() {}
+}
+
+/// One waiting `PGRE` rune: its reference, where it waits, and whether its fuse burns.
+nonisolated public struct PlacedRuneRow: Equatable, Sendable {
+    public let key: ReferenceKey
+    public let position: SIMD3<Float>
+    public let burning: Bool
+
+    public init(key: ReferenceKey, position: SIMD3<Float>, burning: Bool) {
+        self.key = key
+        self.position = position
+        self.burning = burning
+    }
 }

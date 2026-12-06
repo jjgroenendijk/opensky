@@ -1,5 +1,6 @@
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
+public import OpenSkyGameData
 
 /// What the world adapters use of `ProjectileRuntime`.
 public protocol ProjectileRuntimePort: AnyObject {
@@ -13,4 +14,6 @@ public protocol ProjectileRuntimePort: AnyObject {
     @discardableResult func removeArrows(stuckIn host: FormID) -> Int
     func activateStuck(_ key: ReferenceKey) -> StuckProjectileUse?
     func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float>
+    /// Replaces the `PGRE` trap runes of `cell`.
+    func loadPlacedRunes(_ runes: [PlacedRuneSpec], in cell: CellSceneLocation)
 }

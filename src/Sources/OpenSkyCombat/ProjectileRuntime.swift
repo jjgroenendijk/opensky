@@ -176,11 +176,26 @@ public final class ProjectileRuntime {
         removeStuckArrows(Array(stuck.indices))
     }
 
+    /// Replaces the placed runes of `cell` with `runes`, for
+    /// `ProjectileRuntimePlacedRunes.swift`, which builds them.
+    func replacePlacedRunes(
+        in cell: CellSceneLocation,
+        with runes: (inout Int) -> [LiveProjectile]
+    ) {
+        live.removeAll { $0.isPlaced && $0.location == cell }
+        live += runes(&nextID)
+    }
+
     /// Drops the first `count` live projectiles without recording anything.
     /// Internal for `ProjectileRuntimeBounds.swift`, which records them itself
     /// before calling this; `live` stays `private(set)` so nothing else can.
     func removeOldestLive(_ count: Int) {
-        live.removeFirst(min(max(0, count), live.count))
+        var left = max(0, count)
+        live.removeAll { projectile in
+            guard left > 0, !projectile.isPlaced else { return false }
+            left -= 1
+            return true
+        }
     }
 
     // MARK: - Private
@@ -192,13 +207,17 @@ public final class ProjectileRuntime {
         var finished: [ProjectileTrace] = []
         for var projectile in live {
             let previous = projectile.state.position
-            projectile.state = ProjectileFlight.step(
-                projectile.state, profile: projectile.profile, dt: dt
-            )
+            if projectile.isPlaced {
+                projectile.state.age += dt
+            } else {
+                projectile.state = ProjectileFlight.step(
+                    projectile.state, profile: projectile.profile, dt: dt
+                )
+            }
             if projectile.profile.isCone {
                 lookDown(&projectile, dt: dt)
             }
-            if let impact = impact(of: projectile, from: previous) {
+            if !projectile.isPlaced, let impact = impact(of: projectile, from: previous) {
                 finished.append(resolve(projectile, impact: impact))
                 continue
             }
@@ -238,22 +257,6 @@ public final class ProjectileRuntime {
             shooter: projectile.bouncedOff ?? projectile.shooter,
             sweep: { world.sweepProjectile($0) }
         )
-    }
-
-    /// Whether the projectile has run out of range or lifetime. Range is the shorter
-    /// of the PROJ `range` and GMST `fVisibleNavmeshMoveDist`; past the latter a shot
-    /// does no damage (UESP). A zero value bounds nothing.
-    private func expiry(of projectile: LiveProjectile) -> ProjectileOutcome? {
-        let limits = [projectile.profile.range, settings.visibleMoveDistance.value]
-            .filter { $0 > 0 }
-        if let range = limits.min(), projectile.state.travelled >= range {
-            return .outOfRange
-        }
-        let lifetime = projectile.profile.lifetime
-        if lifetime > 0, projectile.state.age >= lifetime {
-            return .expired
-        }
-        return nil
     }
 
     /// Damage or effects, impact sound and stick for one landed projectile.

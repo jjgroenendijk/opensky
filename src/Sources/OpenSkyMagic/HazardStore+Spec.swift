@@ -12,7 +12,7 @@ nonisolated extension HazardStore {
             let record = hazards.record(ResolvedFormID(plugin: name, objectID: objectID)),
             let properties = record.record.properties
         else { return nil }
-        return HazardSpec(
+        var spec = HazardSpec(
             hazard: key,
             name: record.record.editorID ?? key.description,
             spell: links(of: record).spell.map { ReferenceKey(resolved: $0.target) },
@@ -22,6 +22,8 @@ nonisolated extension HazardStore {
             limit: properties.limit,
             affectsPlayerOnly: properties.affectsPlayerOnly
         )
+        spec.dropsToGround = properties.dropsToGround
+        return spec
     }
 
     /// The `MODL` path of `key`, drawn where a spawned hazard sits.

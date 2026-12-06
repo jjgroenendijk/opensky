@@ -91,6 +91,9 @@ extension ProjectileRuntime {
             readout.inFlight = owner.live.count
             readout.bouncing = owner.live.count(where: \.hasBounced)
             readout.stuck = owner.stuck.compactMap(\.key)
+            readout.placedRunes = owner.live.filter(\.isPlaced).map {
+                PlacedRuneRow(key: $0.shooter, position: $0.position, burning: $0.fuse.isBurning)
+            }
             readout.landings = owner.trace.map { entry in
                 var landing = ProjectileReadout.Landing(
                     outcome: entry.outcome.rawValue, position: entry.endPosition

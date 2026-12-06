@@ -7,6 +7,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
 public import OpenSkyPhysics
+import simd
 
 /// One hazard hitting the actors in its radius this step.
 nonisolated public struct HazardHit: Equatable, Sendable {
@@ -49,11 +50,16 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
     }
 
     /// Ages every hazard by `seconds` and returns who each one hits, in id order.
-    /// An actor is hit on entering the radius and then once per target interval.
+    /// A spawned hazard hits an actor on entering its radius and then once per target
+    /// interval. A placed one tests every target interval: each actor within the radius by
+    /// 3D distance to its feet, unless `hasSpell` says it already has the spell.
     public mutating func step(
         _ seconds: Float,
         candidates: [MeleeTarget],
-        player: ReferenceKey = .player
+        player: ReferenceKey = .player,
+        hasSpell: @escaping (_ actor: ReferenceKey, _ spell: ReferenceKey) -> Bool = { _, _ in
+            false
+        }
     ) -> [HazardHit] {
         guard seconds > 0, seconds.isFinite else { return [] }
         var hits: [HazardHit] = []
@@ -64,12 +70,23 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
                 remove(id)
                 continue
             }
-            let targets = Self.targets(
-                of: &hazard,
-                seconds: seconds,
-                candidates: candidates,
-                player: player
-            )
+            let targets = if case .placed = hazard.source {
+                Self.placedTargets(
+                    of: &hazard, seconds: seconds,
+                    among: PlacedHazardCandidates(
+                        actors: candidates,
+                        player: player,
+                        hasSpell: hasSpell
+                    )
+                )
+            } else {
+                Self.targets(
+                    of: &hazard,
+                    seconds: seconds,
+                    candidates: candidates,
+                    player: player
+                )
+            }
             if !targets.isEmpty {
                 hazard.tickCount += 1
                 hits.append(HazardHit(hazard: id, spec: hazard.spec, targets: targets))
@@ -77,6 +94,23 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
             active[id] = hazard
         }
         return hits
+    }
+
+    /// The game's rule for a placed hazard: one clock for the hazard, not one per actor.
+    private static func placedTargets(
+        of hazard: inout ActiveHazard, seconds: Float, among candidates: PlacedHazardCandidates
+    ) -> [SpellHitTarget] {
+        hazard.intervalClock -= seconds
+        guard hazard.intervalClock <= 0 else { return [] }
+        hazard.intervalClock = hazard.spec.targetInterval
+        let spell = hazard.spec.spell
+        return candidates.actors
+            .filter { !hazard.spec.affectsPlayerOnly || $0.key == candidates.player }
+            .filter { actor in spell.map { !candidates.hasSpell(actor.key, $0) } ?? true }
+            .map { (key: $0.key, distance: simd_distance(hazard.position, $0.feet)) }
+            .filter { $0.distance <= hazard.spec.radius }
+            .sorted { ($0.distance, $0.key) < ($1.distance, $1.key) }
+            .map { SpellHitTarget(key: $0.key, distance: $0.distance) }
     }
 
     private static func targets(
@@ -106,4 +140,11 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
         hazard.cooldowns = cooldowns
         return targets
     }
+}
+
+/// The actors a placed hazard tests, and which of them already have a spell.
+nonisolated private struct PlacedHazardCandidates {
+    let actors: [MeleeTarget]
+    let player: ReferenceKey
+    let hasSpell: (_ actor: ReferenceKey, _ spell: ReferenceKey) -> Bool
 }

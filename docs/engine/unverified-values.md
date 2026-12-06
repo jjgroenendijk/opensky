@@ -361,3 +361,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Cone ripple strength | A cone's water ripple of size s is a ring of strength s ÷ 100, at most 1 | [spell delivery](spell-delivery.md) |
 | Rune aim direction | A rune is aimed along the camera's direction from the casting hand, not the character's heading and pitch | [spell delivery](spell-delivery.md) |
 | Cone and walls | A cone or flame projectile hits only actors as it flies and passes through walls | [spell delivery](spell-delivery.md) |
+| Placed hazard first test | A placed hazard tests the actors inside as soon as it is placed, then once per target interval | [traps](traps.md#hazards) |
+| Placed hazard caster | The `HAZD` record stands in for the temporary caster of a placed hazard's spell | [traps](traps.md#hazards) |
+| Hazard ground ray | Flag `0x10` drops a hazard along a ray from 32 units above it down to 4096 units | [traps](traps.md#hazards) |

@@ -279,7 +279,11 @@ extension GameSessionScopeFactories {
                 magic: { [unowned scope] in scope.magic },
                 spellHits: { [unowned scope] in scope.magicWorld },
                 gameSession: { [unowned scope] in scope.gameSession },
-                now: { Date() }
+                now: { Date() },
+                projectileProfile: { [unowned scope] key in
+                    scope.effects.records.loadOrderFormID(key)
+                        .flatMap { scope.combat.items?.projectileProfile($0) }
+                }
             ),
             stage: scope.stage
         )

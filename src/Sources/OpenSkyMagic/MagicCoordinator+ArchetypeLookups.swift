@@ -59,3 +59,12 @@ extension MagicCoordinator.ArchetypeLookups {
     /// The keyword Turn Undead requires on its target.
     static let undeadKeyword = "ActorTypeUndead"
 }
+
+extension MagicCoordinator {
+    /// Whether `key` carries an effect that `spell` applied, as a placed hazard asks before
+    /// it casts again.
+    public func actor(_ key: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool {
+        guard let effects, let holder = world.actorValueHolder(for: key) else { return false }
+        return effects.active(on: holder).contains { $0.source.record == spell }
+    }
+}

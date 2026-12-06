@@ -26,6 +26,8 @@ final class FakeCoordinatorWorld: CombatWorld, CombatReporting, CombatPerkReads,
     var playerViewAspect: Float?
     var playerMount: ReferenceKey?
     var hostilities: [ReferenceKey: ActorHostility] = [:]
+    /// The members of each faction.
+    var factionMembers: [ReferenceKey: Set<ReferenceKey>] = [:]
     var values: [ReferenceKey: [Int32: Float]] = [:]
     var perkMultipliers: [ReferenceKey: Float] = [:]
     /// Every actor's perks at an entry point: `value * factor + addend`.
@@ -346,4 +348,10 @@ struct LimbDamageCall {
     let key: ReferenceKey
     let index: Int32
     let amount: Float
+}
+
+extension FakeCoordinatorWorld {
+    func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
+        factionMembers[faction]?.contains(key) ?? false
+    }
 }
