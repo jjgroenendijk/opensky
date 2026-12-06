@@ -5,10 +5,12 @@ import Foundation
 import Metal
 import MetalKit
 import OpenSkyEngineTesting
+import OpenSkyRenderCore
 @testable import OpenSkyRendering
 import OpenSkyTagsTesting
 @testable import OpenSkyWorld
 import OpenSkyWorldFixtures
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 import Testing
 
@@ -32,6 +34,8 @@ struct RendererWallClockTests {
         let clock = ManualWallClock(now: 100)
         let gameSession = try makeSession(clock: clock)
         gameSession.clockSteps.gameClock = GameClock(totalGameSeconds: 0)
+        // Smoothing averages one step with its starting history; this test checks the scale.
+        gameSession.gameTime.frameClock.smoothing = nil
 
         gameSession.clockSteps.advanceGameClockFromWallClock()
         clock.advance(by: 0.05)
