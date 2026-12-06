@@ -21,9 +21,14 @@ public struct UpscaleState {
     /// The scaler build for the latest request no targets matched.
     var scalerBuild: UpscaleScalerBuild?
     var frame = 0
-    var resetPending = true
-    /// History resets since launch: scene swaps, camera cuts, and size changes.
-    var historyResets = 0
+    /// Why the next frame starts its history over; nil keeps it.
+    var pendingReset: UpscaleResetCause? = .targets
+    /// History resets since launch, by cause.
+    var historyResetCauses: [UpscaleResetCause: Int] = [:]
+    var historyResets: Int {
+        historyResetCauses.values.reduce(0, +)
+    }
+
     var previousViewProjection: float4x4?
     var previousView: float4x4?
     var previousModels: [MotionKey: float4x4] = [:]
@@ -59,11 +64,13 @@ public struct UpscaleState {
     }
 
     public var status: UpscaleStatus {
-        UpscaleStatus(
+        var status = UpscaleStatus(
             inputSize: targets?.inputSize, outputSize: targets?.outputSize,
             upscaler: upscaler, historyResets: historyResets, unavailableReason: unavailableReason,
             buildingScaler: isBuildingScaler
         )
+        status.historyResetCauses = historyResetCauses
+        return status
     }
 }
 
@@ -96,7 +103,7 @@ extension Renderer {
             guard newValue != upscale.renderScale else { return }
             upscale.renderScale = newValue
             upscale.creationFailure = nil
-            upscale.resetPending = true
+            upscale.pendingReset = .settings
         }
     }
 
@@ -106,13 +113,13 @@ extension Renderer {
             guard newValue != upscale.upscaler else { return }
             upscale.upscaler = newValue
             upscale.creationFailure = nil
-            upscale.resetPending = true
+            upscale.pendingReset = .settings
         }
     }
 
     /// Drops the upscaler's history, so the next frame shows nothing from earlier ones.
     func resetUpscaleHistory() {
-        upscale.resetPending = true
+        upscale.pendingReset = .requested
     }
 
     /// Prepares this frame's targets and jitter; nil draws at full size.
@@ -135,10 +142,11 @@ extension Renderer {
         let jitter = targets.kind == .temporal ? RenderScale.jitter(frame: upscale.frame) : .zero
         upscale.frame += 1
         let jittered = RenderScale.jittered(projection, by: jitter, inputSize: targets.inputSize)
-        let reset = upscale.resetPending || isCameraCut(view: view)
-        if reset {
-            upscale.historyResets += 1
+        let cause = upscale.pendingReset ?? (isCameraCut(view: view) ? .cameraCut : nil)
+        if let cause {
+            upscale.historyResetCauses[cause, default: 0] += 1
         }
+        let reset = cause != nil
         return UpscaleFrame(
             targets: targets,
             jitter: jitter,
@@ -266,7 +274,7 @@ extension Renderer {
         upscale.previousViewProjection = frame.viewProjection
         upscale.previousView = frameInput.view.viewMatrix()
         upscale.previousBonePrepared = frameBonePrepared
-        upscale.resetPending = false
+        upscale.pendingReset = nil
     }
 
     static func upscaleCompositeDescriptor(
@@ -323,7 +331,7 @@ extension Renderer {
             return nil
         }
         upscale.targets = targets
-        upscale.resetPending = true
+        upscale.pendingReset = .targets
         residencySet.addAllocations(targets.allocations)
         residencySet.commit()
         return targets

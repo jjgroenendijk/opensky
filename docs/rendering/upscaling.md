@@ -93,11 +93,15 @@ the frame draws at full size until it lands. A stuck service leaves the game at 
 
 ## History resets
 
-The scaler forgets its history when the scene swaps, the output size changes, the render
-scale changes, or the camera cuts. A cut is a move of more than 1024 units or a turn of more
-than 60 degrees in one frame. Without a reset, the first frames after a cut would show a ghost
-of the old view. The game's own TAA resets only at a loading screen
-([temporal anti-aliasing in the game](temporal-aa.md)).
+The scaler forgets its history when a loading screen opens or closes, the output size changes,
+the render scale, scaler, or frame interpolation changes, or the camera cuts. A cut is a move of
+more than 1024 units or a turn of more than 60 degrees in one frame. Without a reset, the first
+frames after a cut would show a ghost of the old view.
+
+Cells, LOD, and grass that stream in do not reset it. They change the scene every few frames, and
+each reset showed one raw, jittered frame, which looked like flickering grain. MetalFX rejects a
+new surface per pixel from its depth and motion. The game's own TAA also resets only at a loading
+screen ([anti-aliasing in the game](temporal-aa.md#resets)).
 
 ## Limits
 

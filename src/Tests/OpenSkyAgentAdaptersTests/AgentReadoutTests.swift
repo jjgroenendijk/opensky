@@ -20,6 +20,7 @@ import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
 import OpenSkyRenderCore
+import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -60,6 +61,24 @@ struct AgentReadoutTests {
         #expect(object(layer)["layer"] == .init(1))
         #expect(object(layer)["velocity"] == .init(SIMD2<Float>(0.01, -0.02)))
         #expect(object(layer)["offset"] == .init(drift.offset(layer: 1)))
+    }
+
+    @Test func theUpscaleStateNamesTheMethodAndEachResetCause() {
+        var status = UpscaleStatus(
+            inputSize: SIMD2(1280, 720), outputSize: SIMD2(1280, 720), historyResets: 3
+        )
+        status.historyResetCauses = [.loadingScreen: 2, .cameraCut: 1]
+        let state = object(AgentFrameReadoutAdapter.upscaleState(status))
+        #expect(state["method"] == .string("temporal"))
+        #expect(state["inputSize"] == .string("1280 x 720"))
+        #expect(state["historyResets"] == .init(3))
+        let causes = object(state["historyResetCauses"] ?? .null)
+        #expect(causes["loadingScreen"] == .init(2))
+        #expect(causes["cameraCut"] == .init(1))
+        #expect(causes["settings"] == .init(0))
+        let off = object(AgentFrameReadoutAdapter.upscaleState(UpscaleStatus(upscaler: .spatial)))
+        #expect(off["method"] == .string("off"))
+        #expect(AgentFrameReadoutAdapter.upscaleState(nil) == .null)
     }
 
     @Test func theStoryStateCountsEachEventAndListsTheNewest() throws {

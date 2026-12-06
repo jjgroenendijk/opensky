@@ -19,14 +19,30 @@ nonisolated public struct RenderPerformanceSnapshot: Equatable, Sendable {
     public init() {}
 }
 
+/// Why the temporal history started over.
+nonisolated public enum UpscaleResetCause: String, CaseIterable, Sendable {
+    /// The render scale, upscaler, or frame interpolation changed.
+    case settings
+    /// New targets: the first frame, or a new window size.
+    case targets
+    /// A loading screen opened or closed, the only reset the game makes.
+    case loadingScreen
+    /// The camera jumped or turned too far in one frame.
+    case cameraCut
+    /// A caller asked for it, such as a test.
+    case requested
+}
+
 /// What MetalFX upscaling did in the last frame.
 nonisolated public struct UpscaleStatus: Equatable, Sendable {
     /// Nil while upscaling is off.
     public var inputSize: SIMD2<Int>?
     public var outputSize: SIMD2<Int>?
-    /// History resets since launch: scene swaps, camera cuts, and size changes.
+    /// History resets since launch: loading screens, camera cuts, and setting or size changes.
     public var upscaler = UpscalerKind.temporal
     public var historyResets = 0
+    /// The resets of `historyResets`, by cause.
+    public var historyResetCauses: [UpscaleResetCause: Int] = [:]
     /// Why this GPU cannot upscale; nil when it can.
     public var unavailableReason: String?
     /// MetalFX is still building the scaler, so the scene draws at full size.

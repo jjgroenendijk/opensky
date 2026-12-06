@@ -66,6 +66,9 @@ extension Renderer {
         }
         effects.loadingCoverCamera = cover?.camera
         effects.loadingCoverImageSpace = cover?.imageSpace
+        if (next == nil) != (effects.loadingCover == nil) {
+            upscale.pendingReset = .loadingScreen
+        }
         let retiring = effects.loadingCover?.residencyAllocations ?? []
         effects.loadingCover = next
         if let next {
