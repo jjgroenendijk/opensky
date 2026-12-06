@@ -12,7 +12,6 @@ public protocol IdlePort: AnyObject {
         target: ReferenceKey?,
         ignoringConditions: Bool
     ) -> IdleReport?
-    func actionEvent(_ action: String, for actor: ReferenceKey, target: ReferenceKey?) -> String?
     func actionClips(
         _ action: String, for actor: ReferenceKey, target: ReferenceKey?,
         variables: [String: Float]

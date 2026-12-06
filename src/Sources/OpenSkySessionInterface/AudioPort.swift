@@ -25,10 +25,6 @@ public protocol AudioPort: AnyObject {
 
 /// The default arguments a protocol requirement cannot carry.
 extension AudioPort {
-    public func speak(_ paths: [String], speaker: ReferenceKey) {
-        speak(paths, speaker: speaker, options: .standard, finished: nil)
-    }
-
     public func speak(_ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions) {
         speak(paths, speaker: speaker, options: options, finished: nil)
     }

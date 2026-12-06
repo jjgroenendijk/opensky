@@ -91,7 +91,7 @@ public final class MeleeCombatRuntime {
     /// The right hand the graph drew. A different hand while drawn sheathes first, then
     /// draws: the graph picks its weapon behaviour only on the equip event, and
     /// `Magic_Behavior_State` ignores `WeapEquip`.
-    private var drawnHands: DrawnHands?
+    private var drawnRightHand: CombatHandType?
     /// The hands of the last draw request. The graph's drawn-hand variables keep these
     /// numbers until the next completed draw or sheathe, however the equipment changes
     /// (docs/engine/actor-state-graph.md#drawn-hands).
@@ -190,7 +190,7 @@ public final class MeleeCombatRuntime {
         pendingAttack = false
         pendingToggle = false
         redraw = nil
-        drawnHands = nil
+        drawnRightHand = nil
         pendingPower = false
         queuedOutcome = nil
         hold.reset()
@@ -224,11 +224,11 @@ public final class MeleeCombatRuntime {
             redraw = nil
             raiseEquipEvents(sheathing: state.drawState.isWeaponInHand, world: world)
         } else if
-            state.drawState == .drawn, let drawnHands,
-            drawnHands.right != weapon.handType
+            state.drawState == .drawn, let drawnRightHand,
+            drawnRightHand != weapon.handType
         {
             // A weapon swapped for fists, a staff, a spell, or a torch stays away.
-            redraw = drawnHands.right.isPutAway(byRight: weapon.handType)
+            redraw = drawnRightHand.isPutAway(byRight: weapon.handType)
                 ? nil : .sheathing
             raiseEquipEvents(sheathing: true, world: world)
         } else if redraw == .unequipped, state.drawState == .sheathed {
@@ -264,7 +264,7 @@ public final class MeleeCombatRuntime {
             sheathing ? CombatGraphNames.weaponSheathe : CombatGraphNames.weaponDraw,
             on: nil
         )
-        drawnHands = sheathing ? nil : DrawnHands(right: weapon.handType, left: offHand)
+        drawnRightHand = sheathing ? nil : weapon.handType
         if !sheathing {
             heldRightHand = weapon.handType
             heldLeftHand = offHand
@@ -375,11 +375,6 @@ public final class MeleeCombatRuntime {
         }
         return record
     }
-}
-
-private struct DrawnHands: Equatable {
-    let right: CombatHandType
-    let left: CombatHandType
 }
 
 private enum RedrawPhase: Equatable {

@@ -99,8 +99,9 @@ Settings:
 - `retain_hashable_properties: true`. A stored property of a `Hashable` type is read by
   the synthesized `==` and `hash(into:)`, which the index does not show. Example: the
   fields of a dictionary key such as `AmbienceKey`. A key that is only compared, such as
-  a `RevisionCache` key, is `Hashable` too, so that this setting covers it. Without it,
-  Periphery reports the fields as assigned but never read.
+  a `RevisionCache` key, is `Hashable` too, so that this setting covers it. So is a test
+  fixture whose fields only `Mirror` reads, such as the record field census fixtures.
+  Without it, Periphery reports the fields as assigned but never read.
 - `retain_encodable_properties: true`. A benchmark result is written as JSON. The
   synthesized `encode(to:)` reads every field, and the index does not show that.
 - `retain_assign_only_property_types`. A property of one of these types only keeps an
@@ -108,6 +109,8 @@ Settings:
   - `FFmpegCodecResources` holds ffmpeg objects until `deinit` frees them.
   - `NSWindowController` is the app delegate's only strong reference to the main window's
     controller.
+  - `ConsoleWindowController` is the agent control host's only strong reference to the
+    developer console window, built at start so `console open` finds it.
   - `AcceptanceWorld`, `SceneCrimeWorld`, `SceneReferences`, `FakeWorldReferences`,
     `PapyrusWorldFixture.Session` and `CraftingSessionTests.FakeConditions` are test
     fixtures. The runtime under test holds them

@@ -42,18 +42,6 @@ public protocol SpellbookAccess {
     func unequip(_ hand: SpellHand, on holder: ActorValueHolder) -> ReferenceKey?
 }
 
-extension SpellbookAccess {
-    /// Readies `spell` in `hand` with no inventory to clear the hand in.
-    @discardableResult
-    public func equip(
-        _ spell: ReferenceKey,
-        in hand: SpellHand,
-        on holder: ActorValueHolder
-    ) throws -> SpellEquipChange {
-        try equip(spell, in: hand, on: holder, inventory: nil)
-    }
-}
-
 /// Casting a spell on behalf of a script.
 @MainActor
 public protocol SpellCasting: AnyObject {

@@ -36,7 +36,6 @@ public protocol DialogueWorldHost: AnyObject, SendableMetatype {
     var dialogueMenu: any DialogueMenuPort { get }
     var localizedStringsLoader: (() -> LocalizedStrings)? { get }
     var mountWorld: any MountWorldPort { get }
-    var player: any PlayerPort { get }
     var runtimeState: any RuntimeStatePort { get }
     var scripts: any ScriptPort { get }
 }

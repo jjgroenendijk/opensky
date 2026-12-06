@@ -36,7 +36,7 @@ final class FakeRagdollSessionWorld: RagdollSessionWorld {
     var playerFeetPosition: SIMD3<Float>? = .zero
     var acceptsCorpseSearch = true
     private(set) var searchedCorpses: [ReferenceKey] = []
-    struct LootSound: Equatable {
+    struct LootSound: Hashable {
         let key: ReferenceKey
         let closing: Bool
     }

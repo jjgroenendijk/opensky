@@ -117,7 +117,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
             starsAxis: axisLength > 1e-6 ? settings.starsRotateAxis / axisLength : SIMD3(0, 0, 1),
             // Negative turn: a star on the east horizon climbs, as the sun does.
             starsAngle: -2 * .pi * (rotation - rotation.rounded(.down)),
-            moons: moons(climate: climate, tracks: moonTracks ?? fresh, settings),
+            moons: moons(tracks: moonTracks ?? fresh, settings),
             auroras: auroras(
                 weathers, hour: hour, sunBearing: atan2(sun.y, sun.x), settings: settings
             ),
@@ -139,9 +139,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
         return source
     }
 
-    private static func moons(
-        climate: Climate?, tracks: MoonTracks, _ settings: SkySettings
-    ) -> [MoonState] {
+    private static func moons(tracks: MoonTracks, _ settings: SkySettings) -> [MoonState] {
         let distance = max(abs(settings.sunXExtreme), 1)
         let tunings: [(Moon, MoonSettings)] = [
             (.masser, settings.masser),

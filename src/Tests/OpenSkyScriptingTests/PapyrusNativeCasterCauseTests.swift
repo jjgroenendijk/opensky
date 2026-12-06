@@ -14,7 +14,7 @@ private final class FakeController: PapyrusControllerBridge {
     var usingGamepad = true
     var shakes: [Shake] = []
 
-    struct Shake {
+    struct Shake: Hashable {
         let small: Float
         let big: Float
         let duration: Float
@@ -81,7 +81,6 @@ struct PapyrusNativeCasterCauseTests {
             kind: .staticFunction, scriptName: "Game", functionName: "ShakeController",
             receiver: nil, arguments: [.float(0.25), .float(0.75), .float(2)], returnType: .none
         ))
-        #expect(controller.shakes.count == 1)
-        #expect(controller.shakes.first?.big == 0.75)
+        #expect(controller.shakes == [FakeController.Shake(small: 0.25, big: 0.75, duration: 2)])
     }
 }

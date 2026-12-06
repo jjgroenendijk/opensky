@@ -60,10 +60,6 @@ extension GameSession {
         dialogueCameraSteps.playerEyePosition
     }
 
-    public var isCinematicCameraEngaged: Bool {
-        cinematicSteps.isCinematicCameraEngaged
-    }
-
     public func setCinematicCamera(
         _ pose: CinematicCameraPose?,
         shakeOffset: SIMD3<Float> = .zero

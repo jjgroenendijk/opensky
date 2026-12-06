@@ -160,11 +160,6 @@ nonisolated public struct DragonFlightState: Equatable, Sendable {
         simd_length(SIMD2(speed, verticalSpeed))
     }
 
-    /// Up or down share of the move direction, -1 to 1.
-    public var moveDirectionZ: Float {
-        movementDirection.z
-    }
-
     /// The unit vector of the current velocity: `speed` along the yaw and `verticalSpeed` up.
     /// Zero at rest.
     public var movementDirection: SIMD3<Float> {

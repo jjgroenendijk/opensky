@@ -16,8 +16,6 @@ nonisolated public struct LocationEnableLists: Equatable, Sendable {
     /// `LCEP` and `ACEP` of every location, by the child reference.
     public private(set) var parents: [ReferenceKey: Parent] = [:]
 
-    public static let empty = LocationEnableLists()
-
     init(initiallyDisabled: Set<ReferenceKey> = [], parents: [ReferenceKey: Parent] = [:]) {
         self.initiallyDisabled = initiallyDisabled
         self.parents = parents

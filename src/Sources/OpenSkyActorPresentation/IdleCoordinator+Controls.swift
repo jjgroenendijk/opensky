@@ -24,18 +24,6 @@ extension IdleCoordinator {
         sessions[actor]?.marker != nil
     }
 
-    /// The event the idle tree under `action` picks for the actor, testing `target` as
-    /// the Target. Nil when no idle passes or no tree is loaded.
-    public func actionEvent(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
-    ) -> String? {
-        guard let store else { return nil }
-        let roots = store.roots(underAction: action)
-        guard !roots.isEmpty else { return nil }
-        return selector(for: actor, target: target).select(roots: roots).chosen?
-            .record.animationEvent
-    }
-
     /// The event of every passing idle under `action`, depth first, with the root travel it
     /// starts: its clips blended by `variables` when there are some, else its first clip's.
     /// A travel is nil while the plan loads, or when the clip has none.

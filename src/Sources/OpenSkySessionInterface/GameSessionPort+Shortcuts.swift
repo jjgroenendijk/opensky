@@ -50,11 +50,6 @@ extension GameSessionPort {
         sky.imageSpaceLinks
     }
 
-    public var cinematicCameraState: RendererCinematicCameraState {
-        get { rigs.cinematicCameraState }
-        set { rigs.cinematicCameraState = newValue }
-    }
-
     public var firstPersonArmsEnabled: Bool {
         get { rigs.firstPersonArmsEnabled }
         set { rigs.firstPersonArmsEnabled = newValue }

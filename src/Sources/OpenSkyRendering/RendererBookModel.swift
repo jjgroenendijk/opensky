@@ -70,10 +70,6 @@ extension Renderer {
         retireAllocations(retiring)
     }
 
-    public var isBookModelShown: Bool {
-        effects.bookModel.rig != nil
-    }
-
     /// The book's own lights, in the book scene.
     public var bookModelLights: [RenderPointLight] {
         get { effects.bookModel.lights }
