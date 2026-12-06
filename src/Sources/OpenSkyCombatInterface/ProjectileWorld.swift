@@ -60,6 +60,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var state: ProjectileFlightState
     /// Seconds a cone has counted toward its next look at the ground below it.
     public var coneClock: Float = 0
+    /// The actors a cone has already handled; each is hit at most once.
+    public var coneHandled: Set<ReferenceKey> = []
     /// A crossbow bolt, which sticks less deep than an arrow.
     public var isBolt = false
     /// The player shot it in first person, so its weapon plays the `XNAM` fire sound.

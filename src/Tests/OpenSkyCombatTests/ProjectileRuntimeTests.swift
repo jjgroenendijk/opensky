@@ -18,18 +18,18 @@ struct ProjectileRuntimeTests {
 
     /// A flat, fast shot: no gravity, so the impact point is exactly on the
     /// aim ray and a test can name it.
-    private static func flatProfile(range: Float = 4000) -> ProjectileProfile {
+    static func flatProfile(range: Float = 4000) -> ProjectileProfile {
         ProjectileProfile(speed: 1000, gravityFactor: 0, range: range, collisionRadius: 2)
     }
 
-    private static func runtime(
+    static func runtime(
         world: FakeProjectileWorld,
         settings: ArcherySettings = .synthetic
     ) -> ProjectileRuntime {
         ProjectileRuntime(settings: settings, world: world)
     }
 
-    private static func shot(
+    static func shot(
         profile: ProjectileProfile,
         damage: Float = 15,
         ammunition: FormID? = arrow
@@ -47,7 +47,7 @@ struct ProjectileRuntimeTests {
     /// Runs `seconds` of simulation in one-frame chunks a 60 Hz display would
     /// deliver, which is what makes the accumulator do its job.
     @discardableResult
-    private static func advance(
+    static func advance(
         _ runtime: ProjectileRuntime,
         seconds: Float
     ) -> [ProjectileTrace] {

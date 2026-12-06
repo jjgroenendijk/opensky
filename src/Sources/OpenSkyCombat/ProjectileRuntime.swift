@@ -216,8 +216,10 @@ public final class ProjectileRuntime {
             }
             if projectile.profile.isCone {
                 lookDown(&projectile, dt: dt)
-            }
-            if !projectile.isPlaced, let impact = impact(of: projectile, from: previous) {
+                finished += coneHits(of: &projectile, from: previous).map {
+                    resolve(projectile, impact: $0)
+                }
+            } else if !projectile.isPlaced, let impact = impact(of: projectile, from: previous) {
                 finished.append(resolve(projectile, impact: impact))
                 continue
             }
@@ -244,9 +246,6 @@ public final class ProjectileRuntime {
         from previous: SIMD3<Float>
     ) -> ProjectileImpact? {
         guard let world else { return nil }
-        if projectile.profile.isCone {
-            return coneImpact(of: projectile, from: previous, targets: world.projectileTargets())
-        }
         return ProjectileImpactQuery.first(
             step: ProjectileStep(
                 from: previous,

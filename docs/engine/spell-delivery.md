@@ -181,6 +181,11 @@ Example: a Flames cone fired at two bandits, one in the open and one fully behin
 the first. It flies through the wall, but no ray reaches the second bandit, so the second is not
 hit. A bandit whose head shows over the wall is hit, because the third ray reaches its top.
 
+OpenSky follows the actor rule: each actor is hit once, the cone flies on, and a hit needs one of
+the three clear rays. Its line test uses the static collision of placed objects, and the land
+does not block. OpenSky does not yet push movable objects with a cone or apply a cone's spell to
+objects that are not actors.
+
 There is no aim assist. Vanilla nudges a cast toward a target, and OpenSky aims exactly where the
 camera points, as it does for arrows. The game's rule is in [combat assist](combat-assist.md).
 
