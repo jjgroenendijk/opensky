@@ -59,10 +59,7 @@ extension NPCMover {
         guard
             let replacement = world.newPath(
                 from: controller.feetPosition, to: path.target, radius: capsule.radius,
-                options: NPCPathOptions(
-                    opensDoors: opensDoors, avoidsRoads: avoidsRoads, water: water, doors: doors,
-                    avoidZones: zones
-                )
+                options: WalkReads(owner: self).pathOptions(avoiding: zones)
             )
         else { return false }
         path = replacement

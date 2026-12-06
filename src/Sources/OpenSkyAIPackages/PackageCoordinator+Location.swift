@@ -23,8 +23,39 @@ extension PackageCoordinator {
     /// another type. Its first location input gives a place and a radius; a reference
     /// or object target is not matched yet (docs/engine/detection.md#ambush-packages).
     public func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
+        Placement(owner: self).ambushArea(of: actor)
+    }
+}
+
+extension PackageCoordinator {
+    /// Runs the placement a new game or a rest asked for. An actor that fights, talks,
+    /// rides, follows a command, or runs a scene's package keeps its place.
+    func placeAtPackagePlaces() {
+        Placement(owner: self).placeAtPackagePlaces()
+    }
+
+    /// An actor of a cell that just loaded starts at its package's place, as an actor
+    /// that rises to the loaded level does in the game (docs/engine/unloaded-actors.md).
+    func placeArrivals(_ arrived: [ReferenceKey], clock: GameClock) {
+        Placement(owner: self).placeArrivals(arrived, clock: clock)
+    }
+}
+
+extension PackageCoordinator {
+    /// Where packages put actors: the area an ambush waits for, and the places a new game,
+    /// a rest, or a loaded cell starts actors at.
+    struct Placement {
+        let owner: PackageCoordinator
+    }
+}
+
+extension PackageCoordinator.Placement {
+    /// Whom the actor's running Ambush package waits for, or nil when its package has
+    /// another type. Its first location input gives a place and a radius; a reference
+    /// or object target is not matched yet (docs/engine/detection.md#ambush-packages).
+    func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea? {
         guard
-            let world, let package = runtime?.currentPackage(for: actor),
+            let world = owner.world, let package = owner.runtime?.currentPackage(for: actor),
             package.package.general.isAmbush
         else { return nil }
         let values = PackageOverrideExecution(package: package).values
@@ -42,21 +73,19 @@ extension PackageCoordinator {
         }
         return .everyone
     }
-}
 
-extension PackageCoordinator {
     /// Runs the placement a new game or a rest asked for. An actor that fights, talks,
     /// rides, follows a command, or runs a scene's package keeps its place.
     func placeAtPackagePlaces() {
         guard
-            placementDue, let world, let clock = world.packageClock,
+            owner.placementDue, let world = owner.world, let clock = world.packageClock,
             let offscreenWorld = world as? any OffscreenScheduleWorld
         else { return }
-        placementDue = false
-        offscreen.aliasStacks = world.packageAliasStacks()
-        offscreen.place(
+        owner.placementDue = false
+        owner.offscreen.aliasStacks = world.packageAliasStacks()
+        owner.offscreen.place(
             offscreenWorld.offscreenActors().filter { !isBusy($0.key, world: world) },
-            world: offscreenWorld, clock: clock, context: conditionContext(clock: clock)
+            world: offscreenWorld, clock: clock, context: owner.conditionContext(clock: clock)
         )
     }
 
@@ -64,22 +93,24 @@ extension PackageCoordinator {
     /// that rises to the loaded level does in the game (docs/engine/unloaded-actors.md).
     func placeArrivals(_ arrived: [ReferenceKey], clock: GameClock) {
         guard
-            !arrived.isEmpty, let world,
+            !arrived.isEmpty, let world = owner.world,
             let offscreenWorld = world as? any OffscreenScheduleWorld
         else { return }
         let actors = arrived.filter { !isBusy($0, world: world) }
             .compactMap { offscreenWorld.offscreenArrival($0) }
         guard !actors.isEmpty else { return }
-        offscreen.place(
-            actors, world: offscreenWorld, clock: clock, context: conditionContext(clock: clock)
+        owner.offscreen.place(
+            actors, world: offscreenWorld, clock: clock,
+            context: owner.conditionContext(clock: clock)
         )
     }
 
     private func isBusy(_ actor: ReferenceKey, world: any PackageWorld) -> Bool {
         guard actor != .player else { return true }
-        guard registeredActors[actor] != nil else { return false }
-        return commandedActors.contains(actor) || mounts[actor] != nil
-            || runtime?.isSuspended(actor) == true || runtime?.override(for: actor) != nil
+        guard owner.registeredActors[actor] != nil else { return false }
+        return owner.commandedActors.contains(actor) || owner.mounts[actor] != nil
+            || owner.runtime?.isSuspended(actor) == true || owner.runtime?
+            .override(for: actor) != nil
             || world.packageActorActivity(actor) != .free
     }
 }

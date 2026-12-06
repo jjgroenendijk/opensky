@@ -13,22 +13,13 @@ extension NPCMover {
     func staticFloorSampler(
         world: NPCMovementWorld, travel: Float
     ) -> WalkController.GroundSampler {
-        let statics = world.collisionQuery(for: actor)
-        guard let longBody else { return staticFloorSampler(world: world, query: statics) }
-        let shared = SharedCandidateSearch(statics)
-        shared.cover(longBody.searchRegion(at: controller.feetPosition, yaw: yaw, travel: travel))
-        return staticFloorSampler(world: world, query: shared.query)
+        WalkReads(owner: self).staticFloorSampler(world: world, travel: travel)
     }
 
     func staticFloorSampler(
         world: NPCMovementWorld, query: @escaping WalkController.CollisionQuery
     ) -> WalkController.GroundSampler {
-        let legEnd = path.waypoints.indices.contains(waypointIndex)
-            ? path.waypoints[waypointIndex] : legStart
-        return NPCStaticFloor(
-            capsule: capsule, feetHeight: controller.feetPosition.z,
-            step: configuration.stepHeight.value, leg: (legStart, legEnd)
-        ).sampler(world: world, query: query)
+        WalkReads(owner: self).staticFloorSampler(world: world, query: query)
     }
 }
 

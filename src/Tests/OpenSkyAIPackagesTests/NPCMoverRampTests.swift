@@ -49,7 +49,7 @@ struct NPCMoverRampTests {
         let first = mover.stepPlan(frameTime: 0.05)
         #expect(abs(first.yaw - start) > 0)
         #expect(abs(first.yaw) > 0.01)
-        #expect(mover.turnController.rate != 0)
+        #expect(mover.raceRamp.turnController.rate != 0)
     }
 
     @Test func aTiltingRaceLeansAtOnceWhenPlacedThenPartOfTheWay() {

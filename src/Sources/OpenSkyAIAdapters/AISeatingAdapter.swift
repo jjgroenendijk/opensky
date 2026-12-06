@@ -103,6 +103,11 @@ extension AISeatingAdapter {
 }
 
 extension AISeatingAdapter {
+    /// The seat `actor` sits in, or nil.
+    func actorSeat(_ actor: ReferenceKey) -> PackageSeat? {
+        game.furniture.occupancies[actor]?.seat
+    }
+
     public func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]? {
         let streamer = game.streamer
         guard

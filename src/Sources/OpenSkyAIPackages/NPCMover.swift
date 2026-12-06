@@ -29,10 +29,8 @@ public struct NPCMover {
     /// How fast the actor may turn, in radians per second. The movement runtime sets it
     /// from `fActorDefaultTurningSpeed`; this start value is that setting's vanilla value.
     public var turnRate: Float = .pi * 2
-    /// The flat speed the race's ramp has reached, in units a second.
-    public internal(set) var rampedSpeed: Float = 0
-    /// The heading controller the race's angular acceleration drives.
-    public internal(set) var turnController = AngleController()
+    /// The race's turn and speed ramps.
+    public internal(set) var raceRamp = NPCRaceRamp()
     /// The body's lean to the ground, for a race with a tilt flag.
     public internal(set) var tilt = GroundTilt()
     /// False until the first tilt, which applies at once.

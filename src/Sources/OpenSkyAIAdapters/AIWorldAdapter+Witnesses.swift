@@ -79,7 +79,7 @@ extension AIWorldAdapter {
         }
 
         public func packageActorSeat(_ actor: ReferenceKey) -> PackageSeat? {
-            seating.game.furniture.occupancies[actor]?.seat
+            seating.actorSeat(actor)
         }
 
         public func furnitureSeats(of furniture: ReferenceKey) -> [FurnitureSeat]? {
