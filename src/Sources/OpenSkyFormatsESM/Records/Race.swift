@@ -111,8 +111,6 @@ nonisolated public struct Race: Sendable {
         public static let tiltsLeftRight = Flags(rawValue: 0x0000_0010)
         /// The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED`.
         public static let bodyAvoidsControllers = Flags(rawValue: 0x0004_0000)
-        /// A non-player actor gets the proxy character controller: dragons.
-        public static let usesProxyController = Flags(rawValue: 0x0100_0000)
         public static let noBloodSpray = Flags(rawValue: 0x0000_2000)
         public static let noBloodDecal = Flags(rawValue: 0x0000_4000)
         /// The behaviour graph also drives the look, and the actor looks along its path.

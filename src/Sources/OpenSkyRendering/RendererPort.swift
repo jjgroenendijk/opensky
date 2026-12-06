@@ -63,7 +63,6 @@ public protocol RendererPort: AnyObject {
         paper: (any MTLTexture)?, textRect: SIMD4<Float>
     ) throws -> BookPageTargets
     func setBookModel(_ rig: (any RenderRig)?, pages: BookPageTargets?) throws
-    var isBookModelShown: Bool { get }
     var bookModelLights: [RenderPointLight] { get set }
     var bookModelCamera: BookModelCamera? { get set }
     func drawBookPage(_ index: Int)

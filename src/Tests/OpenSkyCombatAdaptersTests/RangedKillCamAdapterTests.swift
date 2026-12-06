@@ -24,7 +24,6 @@ struct RangedKillCamAdapterTests {
     /// and clears only a shot the kill cam put on the view itself.
     @Test func anEmptyFrameClearsOnlyTheKillCamsOwnShot() {
         let session = FakeGameSessionPort()
-        session.isCinematicCameraEngaged = true
         host.gameSession = session
         let cinematic = cinematic
         let none = CinematicFrame(pose: nil, shake: .zero, timeScale: 1)

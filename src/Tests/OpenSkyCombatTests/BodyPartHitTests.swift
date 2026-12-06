@@ -83,6 +83,7 @@ struct BodyPartHitTests {
             10, to: Self.target, attacker: nil, kind: .ranged, at: SIMD3(0, 0, 120)
         )
         #expect(world.damage.last?.amount == 20)
+        #expect(world.limbDamage.map(\.key) == [Self.target])
         #expect(world.limbDamage.map(\.index) == [25])
         #expect(world.limbDamage.first?.amount == 200)
         coordinator.shared.damage.applyHealthDamage(10, to: Self.target, attacker: nil)

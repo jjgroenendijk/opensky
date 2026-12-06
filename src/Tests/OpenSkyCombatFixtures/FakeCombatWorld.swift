@@ -503,7 +503,7 @@ extension FakeCombatWorld {
 }
 
 /// One head-look call the fake recorded.
-public struct AggroLook: Equatable, Sendable {
+public struct AggroLook: Hashable, Sendable {
     public let target: ReferenceKey?
     public let seconds: Float?
 

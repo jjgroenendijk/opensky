@@ -12,10 +12,6 @@ import OpenSkyWorldInterface
 import simd
 
 extension GameSession.CinematicSteps {
-    var isCinematicCameraEngaged: Bool {
-        session.rigs.cinematicCameraState.pose != nil
-    }
-
     /// Sets this frame's shot pose and shake. Called every frame while either runs.
     public func setCinematicCamera(
         _ pose: CinematicCameraPose?,

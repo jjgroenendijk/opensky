@@ -478,10 +478,4 @@ nonisolated public struct CombatPlayerMelee: Equatable, Sendable {
     public var phase: MeleeAttackPhase
     public var kind: MeleeStrikeKind
     public var weapon: MeleeWeaponProfile
-
-    public init(phase: MeleeAttackPhase, kind: MeleeStrikeKind, weapon: MeleeWeaponProfile) {
-        self.phase = phase
-        self.kind = kind
-        self.weapon = weapon
-    }
 }

@@ -113,13 +113,11 @@ nonisolated public struct RaceAttack: Equatable, Sendable {
             self.rawValue = rawValue
         }
 
-        public static let ignoreWeapon = Flags(rawValue: 0x1)
         public static let bash = Flags(rawValue: 0x2)
         public static let powerAttack = Flags(rawValue: 0x4)
         public static let leftHand = Flags(rawValue: 0x8)
         /// The hit test does not turn the cone by the attack angle.
         public static let rotating = Flags(rawValue: 0x10)
-        public static let overrideData = Flags(rawValue: 0x8000_0000)
     }
 
     nonisolated public struct Properties: Equatable, Sendable {

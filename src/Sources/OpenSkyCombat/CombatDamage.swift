@@ -46,10 +46,9 @@ extension CombatShared {
                 shared.playerStruckTarget = target
             }
             if landed {
-                var hit = CombatHitRecord(
+                let hit = CombatHitRecord(
                     damage: scaled, kind: kind, attacker: attacker, canSever: canSever
                 )
-                hit.struckPart = part
                 shared.world.recordHealthHit(hit, on: target)
                 if let part {
                     BodyPartHits(shared: shared).land(hit, on: part, target: target, at: point)

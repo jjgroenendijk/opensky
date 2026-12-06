@@ -36,7 +36,6 @@ public protocol GameSessionPort: AnyObject {
     var imageSpace: ImageSpaceState { get set }
     var instancePoses: RenderInstancePoses { get set }
     var actorCameraBodies: [ActorCameraFade.Candidate] { get set }
-    var isCinematicCameraEngaged: Bool { get }
     var lastScriptUpdateMS: Double { get set }
     var lastSimulationMS: Double { get set }
     var locomotion: LocomotionBridge { get }

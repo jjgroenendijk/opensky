@@ -2,13 +2,11 @@
 
 public import OpenSkyRenderCore
 public import OpenSkySessionInterface
-public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `SessionRigsPort`.
 nonisolated public final class FakeSessionRigsPort: SessionRigsPort {
     public typealias PlayerFirstPersonRig = FakePlayerFirstPersonRigPort
     public typealias PlayerBody = FakePlayerBodyPort
-    public var cinematicCameraStateValue: RendererCinematicCameraState?
     public var firstPersonArmsEnabled = false
     public var firstPersonCameraValue: FirstPersonCamera?
     public var playerBody: PlayerBody?
@@ -18,15 +16,6 @@ nonisolated public final class FakeSessionRigsPort: SessionRigsPort {
 }
 
 nonisolated extension FakeSessionRigsPort {
-    public var cinematicCameraState: RendererCinematicCameraState {
-        get {
-            guard let cinematicCameraStateValue
-            else { preconditionFailure("FakeSessionRigsPort.cinematicCameraState is unset") }
-            return cinematicCameraStateValue
-        }
-        set { cinematicCameraStateValue = newValue }
-    }
-
     public var firstPersonCamera: FirstPersonCamera {
         get {
             guard let firstPersonCameraValue

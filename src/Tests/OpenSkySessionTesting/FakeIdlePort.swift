@@ -11,8 +11,6 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeIdlePort: IdlePort {
     public var fireIdleCalls: [FireIdleCall] = []
     public var fireIdleResult: IdleReport?
-    public var actionEventCalls: [ActionEventCall] = []
-    public var actionEventResult: String?
     public var actionClipsCalls: [ActionClipsCall] = []
     public var actionClipsResult: [(event: String, travel: IdleClipTravel?)] = []
     public var addDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
@@ -77,20 +75,6 @@ extension FakeIdlePort {
         }
     }
 
-    nonisolated public struct ActionEventCall: CustomStringConvertible {
-        public let action: String
-        public let actor: ReferenceKey
-        public let target: ReferenceKey?
-
-        public var description: String {
-            [
-                "action: " + String(describing: action),
-                "actor: " + String(describing: actor),
-                "target: " + String(describing: target)
-            ].joined(separator: ", ")
-        }
-    }
-
     nonisolated public struct ActionClipsCall: CustomStringConvertible {
         public let action: String
         public let actor: ReferenceKey
@@ -139,15 +123,6 @@ nonisolated extension FakeIdlePort {
             ignoringConditions: ignoringConditions
         ))
         return fireIdleResult
-    }
-
-    public func actionEvent(
-        _ action: String,
-        for actor: ReferenceKey,
-        target: ReferenceKey?
-    ) -> String? {
-        actionEventCalls.append(ActionEventCall(action: action, actor: actor, target: target))
-        return actionEventResult
     }
 
     public func actionClips(

@@ -6,8 +6,6 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `SubtitlePort`.
 nonisolated public final class FakeSubtitlePort: SubtitlePort {
     public var applyCalls: [SubtitleSettings] = []
-    public var sayCalls: [SayCall] = []
-    public var sayResult = false
     public var sayAroundCalls: [SayAroundCall] = []
     public var sayAroundResult = false
     public var settingsValue: SubtitleSettings?
@@ -17,22 +15,6 @@ nonisolated public final class FakeSubtitlePort: SubtitlePort {
 }
 
 extension FakeSubtitlePort {
-    nonisolated public struct SayCall: CustomStringConvertible {
-        public let text: String
-        public let kind: SubtitleKind
-        public let seconds: Double
-        public let now: Double
-
-        public var description: String {
-            [
-                "text: " + String(describing: text),
-                "kind: " + String(describing: kind),
-                "seconds: " + String(describing: seconds),
-                "now: " + String(describing: now)
-            ].joined(separator: ", ")
-        }
-    }
-
     nonisolated public struct SayAroundCall: CustomStringConvertible {
         public let text: String
         public let placement: SubtitlePlacement
@@ -53,17 +35,6 @@ extension FakeSubtitlePort {
 nonisolated extension FakeSubtitlePort {
     public func apply(_ settings: SubtitleSettings) {
         applyCalls.append(settings)
-    }
-
-    @discardableResult
-    public func say(
-        _ text: String,
-        kind: SubtitleKind,
-        seconds: Double,
-        now: Double
-    ) -> Bool {
-        sayCalls.append(SayCall(text: text, kind: kind, seconds: seconds, now: now))
-        return sayResult
     }
 
     @discardableResult

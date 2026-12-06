@@ -7,28 +7,29 @@ import OpenSkyFormatsCore
 import OpenSkyTagsTesting
 import Testing
 
-/// Internal, not private: reflection names a private type by an unknown context.
+/// Internal, not private: reflection names a private type by an unknown context. Hashable, so
+/// the unused-code scan keeps the fields only reflection reads.
 enum ValueCensusFixture {
-    struct Flags: OptionSet {
+    struct Flags: OptionSet, Hashable {
         let rawValue: UInt16
         static let worn = Flags(rawValue: 0x8)
         static let heavy = Flags(rawValue: 0x10)
     }
 
-    enum Kind {
+    enum Kind: Hashable {
         case light
         case plate
         case unknown(raw: UInt8)
     }
 
-    enum Shown: CustomStringConvertible {
+    enum Shown: Hashable, CustomStringConvertible {
         case hidden
         var description: String {
             "hidden"
         }
     }
 
-    struct Armor {
+    struct Armor: Hashable {
         let flags: Flags
         let kind: Kind?
         let kinds: [Kind]

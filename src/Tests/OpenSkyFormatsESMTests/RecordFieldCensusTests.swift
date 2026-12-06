@@ -7,19 +7,20 @@ import OpenSkyFormatsCore
 import OpenSkyTagsTesting
 import Testing
 
-/// Internal, not private: reflection names a private type by an unknown context.
+/// Internal, not private: reflection names a private type by an unknown context. Hashable, so
+/// the unused-code scan keeps the fields only reflection reads.
 enum FieldCensusFixture {
-    struct Sound: Equatable {
+    struct Sound: Hashable {
         let formID: UInt32
         let volume: Float
     }
 
-    enum Shape {
+    enum Shape: Hashable {
         case box(Sound)
         case none
     }
 
-    struct Door {
+    struct Door: Hashable {
         let name: String
         let open: Sound?
         let close: Sound?

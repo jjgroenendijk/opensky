@@ -77,7 +77,6 @@ final class PairedIdleWorld: IdleWorld {
 struct PairedAnimationTests {
     private static let killer = ReferenceKey.plugin(name: "skyrim.esm", objectID: 1)
     private static let victim = ReferenceKey.plugin(name: "skyrim.esm", objectID: 2)
-    private static let player = ReferenceKey.player
 
     private static func play(_ event: String = "pa_KillMoveC") -> PairedAnimationPlay {
         PairedAnimationPlay(
