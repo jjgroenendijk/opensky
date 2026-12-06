@@ -48,6 +48,8 @@ struct AgentDestructionReadout {
             }),
             "killCamPlaying": .bool(game.cinematicCamera.isPlaying),
             "killCamsPlayed": .init(game.cinematicCamera.playedCount),
+            "killCamGlides": .init(game.cinematicCamera.shotGlides),
+            "killCamCuts": .init(game.cinematicCamera.shotCuts),
             "killCamOutcome": game.cinematicCamera.lastOutcome.map { .string($0) } ?? .null
         ]
     }

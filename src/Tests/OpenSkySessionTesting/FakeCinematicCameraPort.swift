@@ -8,6 +8,8 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeCinematicCameraPort: CinematicCameraPort {
     public var isPlaying = false
     public var playedCount = 0
+    public var shotGlides = 0
+    public var shotCuts = 0
     public var lastOutcome: String?
     public var playKillCamCalls: [PlayKillCamCall] = []
     public var playKillCamResult = false

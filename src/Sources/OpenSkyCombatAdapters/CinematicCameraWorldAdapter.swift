@@ -205,7 +205,8 @@ struct CinematicAnchorReads {
         return CinematicAnchor(
             position: actor.feet,
             yaw: actor.yaw,
-            focusHeight: CinematicAnchor.chestHeight * actor.scale
+            focusHeight: CinematicAnchor.chestHeight * actor.scale,
+            height: actor.capsule.height
         )
     }
 }

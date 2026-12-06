@@ -21,6 +21,8 @@ nonisolated public struct CameraPathTrace: Equatable, Sendable {
         case notReached
         /// Its conditions passed, but it has no shots and no child has any.
         case noShots
+        /// It was chosen, but its own data rules it out, so no camera plays.
+        case invalid(String)
     }
 
     let editorID: String?
@@ -35,6 +37,8 @@ nonisolated public struct CameraShotSelection: Sendable {
     /// One seeded pick per stage, in CAMS action order: shoot, fly, hit.
     public let sequence: [ResolvedRecord<CameraShot>]
     public let trace: [CameraPathTrace]
+    /// Why the chosen path plays nothing, or nil when it plays its sequence.
+    public var rejection: String?
 
     /// The first shot to play.
     var chosen: ResolvedRecord<CameraShot>? {
@@ -86,6 +90,19 @@ nonisolated public struct CameraShotSelector {
             guard let path = walk.chosen else { continue }
             traces += roots.dropFirst(index + 1).flatMap { notReached($0, depth: 0) }
             let candidates = shots(path)
+            if let rejection = Self.rejection(of: path.record, shots: candidates) {
+                if let last = traces.lastIndex(where: { $0.verdict == .chosen }) {
+                    let old = traces[last]
+                    traces[last] = CameraPathTrace(
+                        editorID: old.editorID, depth: old.depth, verdict: .invalid(rejection)
+                    )
+                }
+                var selection = CameraShotSelection(
+                    path: path, candidates: candidates, sequence: [], trace: traces
+                )
+                selection.rejection = rejection
+                return selection
+            }
             return CameraShotSelection(
                 path: path,
                 candidates: candidates,
@@ -108,6 +125,18 @@ nonisolated public struct CameraShotSelector {
             .map(\.value)
     }
 
+    /// Why a chosen path plays nothing: bit 0x80 with shots, a shot with no time, or bit
+    /// 0x80 with no shots, which ends the kill camera.
+    static func rejection(of path: CameraPath, shots: [ResolvedRecord<CameraShot>]) -> String? {
+        if !path.requiresShots {
+            return shots.isEmpty ? "it ends the kill cam" : "it has bit 0x80 and shots"
+        }
+        let timeless = shots.contains {
+            $0.record.properties.map { $0.maxTime == 0 && $0.minTime == 0 } ?? false
+        }
+        return timeless ? "a shot has no max or min time" : nil
+    }
+
     /// A seeded pick through `ConditionRandom`, so a test repeats.
     public func select(random generator: inout ConditionRandom) -> CameraShotSelection {
         select { count in count > 0 ? Int(generator.next() % UInt64(count)) : 0 }
@@ -118,8 +147,8 @@ nonisolated public struct CameraShotSelector {
         let trace: [CameraPathTrace]
     }
 
-    /// A passing path hands over to its first child that yields shots, and
-    /// offers its own shots only when no child does.
+    /// A passing path hands over to its first child that is a candidate, and is one
+    /// itself only when no child is: it has shots, or bit 0x80.
     private func walk(_ node: ResolvedRecord<CameraPath>, depth: Int) -> Walk {
         let below = children(node.id)
         let skipped = below.flatMap { notReached($0, depth: depth + 1) }
@@ -136,7 +165,7 @@ nonisolated public struct CameraShotSelector {
                 return Walk(chosen: chosen, trace: [trace(node, depth, .passed)] + childTraces)
             }
         }
-        guard !shots(node).isEmpty else {
+        guard !shots(node).isEmpty || !node.record.requiresShots else {
             return Walk(chosen: nil, trace: [trace(node, depth, .noShots)] + childTraces)
         }
         return Walk(chosen: node, trace: [trace(node, depth, .chosen)] + childTraces)

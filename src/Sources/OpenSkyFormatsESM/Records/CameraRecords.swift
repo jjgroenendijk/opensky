@@ -20,8 +20,10 @@ nonisolated public struct CameraShot: Equatable, Sendable {
         public let timeMultipliers: SIMD3<Float>?
         public let maxTime: Float?
         public let minTime: Float?
-        let targetPercentBetweenActors: Float?
-        let nearTargetDistance: Float?
+        /// Above 0, the camera aims this share of the way from the attacker to the target.
+        public let targetPercentBetweenActors: Float?
+        /// Above 0, the shot ends once the followed projectile comes this close to the target.
+        public let nearTargetDistance: Float?
 
         init(_ reader: inout BinaryReader) throws {
             action = try reader.readUInt32()
@@ -64,14 +66,15 @@ nonisolated public struct CameraPath: Equatable, Sendable {
     /// ANAM: the parent path and the previous sibling.
     public let parent: FormID?
     public let previousSibling: FormID?
-    /// DATA: 0 default, 1 disable, 2 shot list; 0x80 set means the path needs no shots.
+    /// DATA: the low two bits pick how the camera moves between shots; 0x80 set means
+    /// the path may be chosen with no shots.
     public let zoom: UInt8?
     /// SNAM, CAMS records in order.
     public let shots: [FormID]
     public let skipped: FieldTally
 
     /// True when the zoom value says the path must have camera shots.
-    var requiresShots: Bool {
+    public var requiresShots: Bool {
         (zoom ?? 0) & 0x80 == 0
     }
 

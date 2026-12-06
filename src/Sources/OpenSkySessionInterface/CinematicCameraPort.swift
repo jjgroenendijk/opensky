@@ -5,6 +5,9 @@ public import OpenSkyWorldInterface
 public protocol CinematicCameraPort: AnyObject {
     var isPlaying: Bool { get }
     var playedCount: Int { get }
+    /// Shot changes that glided, and those that cut.
+    var shotGlides: Int { get }
+    var shotCuts: Int { get }
     /// Why the last kill cam played or did not.
     var lastOutcome: String? { get }
     @discardableResult func playKillCam(

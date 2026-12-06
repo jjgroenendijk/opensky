@@ -143,11 +143,40 @@ struct RangedKillCamCoordinatorTests {
         #expect(camera.killCamWasDecided(for: Self.target))
     }
 
-    @Test func theLimitsAreTwentySecondsOrSixWhileAlive() {
-        #expect(!RangedKillCamLimits.ends(elapsed: 5.9, targetIsDead: false))
-        #expect(RangedKillCamLimits.ends(elapsed: 6, targetIsDead: false))
-        #expect(!RangedKillCamLimits.ends(elapsed: 19.9, targetIsDead: true))
-        #expect(RangedKillCamLimits.ends(elapsed: 20, targetIsDead: true))
+    @Test func theLimitsAreTheTotalOrSixWhileAlive() {
+        #expect(!KillCamLimits.ends(elapsed: 5.9, total: 20, isRanged: true, targetIsDead: false))
+        #expect(KillCamLimits.ends(elapsed: 6, total: 20, isRanged: true, targetIsDead: false))
+        #expect(!KillCamLimits.ends(elapsed: 6, total: 20, isRanged: false, targetIsDead: false))
+        #expect(!KillCamLimits.ends(elapsed: 19.9, total: 20, isRanged: true, targetIsDead: true))
+        #expect(KillCamLimits.ends(elapsed: 20, total: 20, isRanged: true, targetIsDead: true))
+    }
+
+    /// The followed arrow marks itself near the target from its second frame, and a shot
+    /// with a near distance then ends once its min time has passed.
+    @Test func aNearArrowEndsAShotWithANearDistance() throws {
+        let shot = Fixture.recordBytes("CAMS", formID: 0x30, fields: [
+            ("DATA", Fixture.u32(1, 1, 2, 0) + Fixture.f32(1, 1, 0.5, 0, 0.1, 0, 200))
+        ])
+        let next = Fixture.recordBytes("CAMS", formID: 0x31, fields: [
+            ("DATA", Fixture.u32(2, 2, 2, 0) + Fixture.f32(1, 1, 0.5, 5, 1, 0, 0))
+        ])
+        let path = Fixture.recordBytes("CPTH", formID: 0x40, fields: [
+            ("EDID", Fixture.zstring("Arrows")), ("ANAM", Fixture.u32(0, 0)),
+            ("DATA", Fixture.u8(1)), ("SNAM", Fixture.u32(0x30)), ("SNAM", Fixture.u32(0x31))
+        ])
+        let world = try Self.world()
+        world.cameraPaths = try CameraPathStore(plugins: [
+            ("Base.esm", Fixture.plugin(records: [shot, next, path]))
+        ])
+        let camera = CinematicCameraCoordinator(world: world)
+        camera.playRangedKillCam(projectile: 7, target: Self.target)
+        world.projectiles[7] = CinematicAnchor(position: SIMD3(800, 0, 96), yaw: 0)
+        _ = camera.tick(realSeconds: 0.05)
+        #expect(camera.player?.stageIndex == 0)
+        _ = camera.tick(realSeconds: 0.06)
+        #expect(camera.player?.stageIndex == 1)
+        #expect(camera.shotCuts == 1)
+        #expect(camera.shotGlides == 0)
     }
 
     @Test func zeroActorMultipliersFallBackToSixAndOne() {

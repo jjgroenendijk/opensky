@@ -24,6 +24,9 @@ nonisolated public struct KillCamSettings: Equatable, Sendable {
     var playerOdds: Float = 1
     /// Vanilla plays a kill cam only on the last enemy; off allows every kill.
     public var lastEnemyOnly = true
+    /// fVATSCameraDollyMin and fVATSCameraDollyTime, at their built-in values.
+    public var glideMinimumDistance: Float = 256
+    public var glideSeconds: Float = 1
 
     public init() {}
 
@@ -36,6 +39,8 @@ nonisolated public struct KillCamSettings: Equatable, Sendable {
     public static func resolve(store: GameSettingStore) -> Self {
         var settings = Self()
         store.read("fKillCamBaseOdds", into: &settings, \.baseOdds)
+        store.read("fVATSCameraDollyMin", into: &settings, \.glideMinimumDistance)
+        store.read("fVATSCameraDollyTime", into: &settings, \.glideSeconds)
         return settings
     }
 }

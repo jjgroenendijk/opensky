@@ -93,7 +93,8 @@ struct CinematicCameraCoordinatorTests {
 
         let first = camera.tick(realSeconds: 0.1)
         #expect(first.timeScale == 0.5)
-        #expect(first.pose?.lookAt.x == 300)
+        // Both shots aim halfway between the actors.
+        #expect(first.pose?.lookAt.x == 150)
 
         let last = camera.tick(realSeconds: CinematicShotPlayer.fallbackStageSeconds * 2)
         #expect(!camera.isPlaying)

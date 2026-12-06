@@ -108,4 +108,60 @@ struct CameraShotSelectorTests {
                 == selector.select(random: &second).sequence.map(\.id)
         )
     }
+
+    private static func timedShot(_ formID: UInt32, maxTime: Float, minTime: Float) -> Data {
+        let data = Fixture.u32(0, 0, 2, 0) + Fixture.f32(1, 1, 1, maxTime, minTime, 0)
+        return Fixture.recordBytes("CAMS", formID: formID, fields: [("DATA", data)])
+    }
+
+    private static func zoomPath(
+        _ formID: UInt32,
+        parent: UInt32,
+        zoom: UInt8,
+        shots: [UInt32]
+    ) -> Data {
+        var fields: [(String, Data)] = [
+            ("EDID", Fixture.zstring("Path\(formID)")), ("ANAM", Fixture.u32(parent, 0)),
+            ("DATA", Fixture.u8(zoom))
+        ]
+        fields += shots.map { ("SNAM", Fixture.u32($0)) }
+        return Fixture.recordBytes("CPTH", formID: formID, fields: fields)
+    }
+
+    private static func select(_ records: [Data]) throws -> CameraShotSelection {
+        let store = try CameraPathStore(plugins: [("Base.esm", Fixture.plugin(records: records))])
+        return CameraShotSelector(store: store, check: { _ in nil }).select { _ in 0 }
+    }
+
+    /// A child with bit 0x80 and no shots is a candidate before its parent, and ends the
+    /// kill cam with nothing to play.
+    @Test func aPathWithBit80AndNoShotsEndsTheKillCam() throws {
+        let selection = try Self.select([
+            Self.timedShot(0x30, maxTime: 2, minTime: 1),
+            Self.zoomPath(0x40, parent: 0, zoom: 0, shots: [0x30]),
+            Self.zoomPath(0x41, parent: 0x40, zoom: 0x80, shots: [])
+        ])
+        #expect(selection.path?.id == Self.id(0x41))
+        #expect(selection.sequence.isEmpty)
+        #expect(selection.rejection == "it ends the kill cam")
+    }
+
+    @Test func aPathWithBit80AndShotsIsRejected() throws {
+        let selection = try Self.select([
+            Self.timedShot(0x30, maxTime: 2, minTime: 1),
+            Self.zoomPath(0x40, parent: 0, zoom: 0x80, shots: [0x30])
+        ])
+        #expect(selection.sequence.isEmpty)
+        #expect(selection.trace.map(\.verdict) == [.invalid("it has bit 0x80 and shots")])
+    }
+
+    @Test func aPathWithATimelessShotIsRejected() throws {
+        let selection = try Self.select([
+            Self.timedShot(0x30, maxTime: 2, minTime: 1),
+            Self.timedShot(0x31, maxTime: 0, minTime: 0),
+            Self.zoomPath(0x40, parent: 0, zoom: 1, shots: [0x30, 0x31])
+        ])
+        #expect(selection.sequence.isEmpty)
+        #expect(selection.rejection == "a shot has no max or min time")
+    }
 }
