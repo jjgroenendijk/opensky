@@ -17,10 +17,11 @@ struct CinematicShotPlayerTests {
         flags: UInt32 = 0x02,
         multipliers: SIMD3<Float> = [1, 1, 0.1],
         maxTime: Float = 2,
-        minTime: Float = 1
+        minTime: Float = 1,
+        percent: Float = 0
     ) throws -> ResolvedRecord<CameraShot> {
         let data = Fixture.u32(action, 0, 2, flags)
-            + Fixture.f32(multipliers.x, multipliers.y, multipliers.z, maxTime, minTime, 50)
+            + Fixture.f32(multipliers.x, multipliers.y, multipliers.z, maxTime, minTime, percent)
         let record = try CameraShot(record: Fixture.record("CAMS", fields: [("DATA", data)]))
         return ResolvedRecord(
             id: ResolvedFormID(plugin: "Base.esm", objectID: 0x30), record: record,
@@ -88,5 +89,18 @@ struct CinematicShotPlayerTests {
         let pose = try #require(player.pose(anchors: anchors))
         #expect(simd_distance(pose.eye, [160, -60, 110]) < 0.01)
         #expect(pose.lookAt == [0, 500, 96])
+    }
+
+    /// A target percent above 0 aims that share of the way between the actors' middles.
+    @Test func aTargetPercentAimsBetweenTheActors() throws {
+        let player = try CinematicShotPlayer(stages: [CinematicStage(
+            shot: Self.shot(percent: 25), track: nil
+        )])
+        let anchors = CinematicAnchors(
+            attacker: CinematicAnchor(position: [0, 0, 0], yaw: 0),
+            target: CinematicAnchor(position: [400, 0, 0], yaw: 0, height: 200)
+        )
+        let pose = try #require(player.pose(anchors: anchors))
+        #expect(pose.lookAt == [100, 0, 64 + (100 - 64) * 0.25])
     }
 }

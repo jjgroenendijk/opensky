@@ -41,21 +41,11 @@ extension CinematicCameraWorld {
     }
 }
 
-/// The time limits of a kill cam that follows a projectile.
-nonisolated public enum RangedKillCamLimits {
-    public static let longestSeconds = 20.0
-    /// While the target still lives, as when the shot misses after all.
-    public static let longestWhileAliveSeconds = 6.0
-
-    /// Whether a shot `elapsed` real seconds old must end.
-    public static func ends(elapsed: Double, targetIsDead: Bool) -> Bool {
-        elapsed >= longestSeconds || (!targetIsDead && elapsed >= longestWhileAliveSeconds)
-    }
-}
-
 public final class CinematicCameraCoordinator {
     /// The longest real step one frame advances a shot by, so a stall does not skip it.
     public static let longestFrameSeconds = 0.1
+    /// A shot with a target percent ends when the camera comes this close to its aim point.
+    static let aimReachedDistance: Float = 25
     public let settings: KillCamSettings
     public private(set) var player: CinematicShotPlayer?
     public private(set) var attacker: ReferenceKey?
@@ -66,18 +56,41 @@ public final class CinematicCameraCoordinator {
     public private(set) var shake: CameraShake?
     public private(set) var time: Double = 0
     public private(set) var playedCount = 0
+    /// Shot changes since launch that glided, and those that cut.
+    public private(set) var shotGlides = 0
+    public private(set) var shotCuts = 0
     /// The projectile a ranged kill cam follows, until its impact.
     public private(set) var projectile: Int?
     /// Targets whose kill cam was decided at a release, so their death starts no second one.
     public private(set) var rangedTargets: Set<ReferenceKey> = []
     private var shotSeconds: Double = 0
+    private var totalSeconds = KillCamLimits.fallbackSeconds
     private var isRangedShot = false
+    private var glide: KillCamGlide
+    private var stageIndex = 0
+    private var lastEye: SIMD3<Float>?
+    /// Frames the followed projectile has flown, and whether it came near the target.
+    private var flightFrames = 0
+    private var projectileNearTarget = false
     private var random = ConditionRandom()
     weak let world: (any CinematicCameraWorld)?
 
     public init(world: any CinematicCameraWorld, settings: KillCamSettings = KillCamSettings()) {
         self.world = world
         self.settings = settings
+        glide = Self.glide(settings)
+    }
+
+    private static func glide(_ settings: KillCamSettings) -> KillCamGlide {
+        KillCamGlide(
+            minimumDistance: settings.glideMinimumDistance,
+            defaultSeconds: Double(settings.glideSeconds)
+        )
+    }
+
+    /// Whether the camera is gliding between two shots.
+    public var isGliding: Bool {
+        isPlaying && glide.isGliding
     }
 
     public var isPlaying: Bool {
@@ -116,14 +129,21 @@ public final class CinematicCameraCoordinator {
         }.filter { $0.duration > 0 }
         guard !stages.isEmpty else {
             return note(lastSelection.path.map {
-                "the path \($0.record.editorID ?? "?") asks for no kill cam"
+                "the path \($0.record.editorID ?? "?") plays no kill cam: "
+                    + (lastSelection.rejection ?? "it has no shot to play")
             } ?? "no camera path passed its conditions")
         }
         self.attacker = attacker
         self.target = target
         projectile = nil
         shotSeconds = 0
+        totalSeconds = KillCamLimits.total(of: stages.map(\.shot))
         isRangedShot = false
+        glide = Self.glide(settings)
+        stageIndex = 0
+        lastEye = nil
+        flightFrames = 0
+        projectileNearTarget = false
         player = CinematicShotPlayer(stages: stages)
         playedCount += 1
         startStageEffects()
@@ -184,32 +204,85 @@ public final class CinematicCameraCoordinator {
         time += max(0, realSeconds)
         var pose: CinematicCameraPose?
         if var current = player, !current.isFinished {
-            let before = current.stageIndex
             current.advance(realSeconds: realSeconds)
             shotSeconds += max(0, realSeconds)
-            if let id = projectile, world?.cinematicProjectileAnchor(id) == nil {
-                // The impact is resolved: the fly stage ends and the camera leaves the shot.
-                projectile = nil
-                current.endStageEarly()
-            }
+            followProjectile(&current)
             player = current
-            if current.isFinished || rangedShotEnds() {
+            if current.isFinished || killCamEnds() {
                 finish()
             } else {
-                if current.stageIndex != before {
-                    startStageEffects()
-                }
-                pose = anchors().flatMap { current.pose(anchors: $0) }
+                pose = framePose(&current, realSeconds: realSeconds)
+                player = current
             }
         }
         if let active = shake, active.isFinished(at: time) {
             shake = nil
         }
+        let timeScale = isGliding ? KillCamGlide.worldTimeScale : player?.worldTimeScale ?? 1
         return CinematicFrame(
             pose: pose,
             shake: shake?.offset(at: time) ?? .zero,
-            timeScale: isPlaying ? player?.worldTimeScale ?? 1 : 1
+            timeScale: isPlaying ? timeScale : 1
         )
+    }
+
+    /// The shot's pose, moved along the glide, and the early end at the aim point.
+    private func framePose(
+        _ current: inout CinematicShotPlayer, realSeconds: Double
+    ) -> CinematicCameraPose? {
+        if current.stageIndex != stageIndex {
+            stageIndex = current.stageIndex
+            startStageEffects()
+            glide.shotChanged(
+                zoom: lastSelection.path?.record.zoom ?? 0,
+                shot: current.currentStage?.shot.record.properties, from: lastEye
+            )
+            if lastEye != nil {
+                if glide.isGliding {
+                    shotGlides += 1
+                } else {
+                    shotCuts += 1
+                }
+            }
+        }
+        guard let anchors = anchors(), let shotPose = current.pose(anchors: anchors) else {
+            return nil
+        }
+        let eye = glide.eye(for: shotPose.eye, dt: realSeconds)
+        let pose = CinematicCameraPose(
+            eye: eye, lookAt: shotPose.lookAt + (eye - shotPose.eye),
+            horizontalFieldOfView: shotPose.horizontalFieldOfView
+        )
+        lastEye = eye
+        if
+            let aim = current.currentStage?.aimPoint(anchors: anchors),
+            simd_distance(eye, aim) < Self.aimReachedDistance
+        {
+            current.endStageEarly()
+        }
+        return pose
+    }
+
+    /// Marks the followed projectile once it comes near the target, from its second frame
+    /// of flight, and ends a shot with a near distance once it is marked. A projectile whose
+    /// impact is resolved is no longer followed.
+    private func followProjectile(_ current: inout CinematicShotPlayer) {
+        guard let id = projectile else { return }
+        guard let shot = world?.cinematicProjectileAnchor(id) else {
+            projectile = nil
+            return
+        }
+        flightFrames += 1
+        if
+            flightFrames >= 2, let distance = current.currentStage?.nearTargetDistance,
+            let aim = target.flatMap({ world?.cinematicAnchor(of: $0) })?.focus,
+            simd_distance(shot.position, aim) < distance
+        {
+            projectileNearTarget = true
+        }
+        if projectileNearTarget, current.currentStage?.nearTargetDistance != nil {
+            current.endStageEarly()
+        }
     }
 
     private func anchors() -> CinematicAnchors? {
@@ -223,10 +296,10 @@ public final class CinematicCameraCoordinator {
         )
     }
 
-    private func rangedShotEnds() -> Bool {
-        guard isRangedShot, let target else { return false }
-        return RangedKillCamLimits.ends(
-            elapsed: shotSeconds, targetIsDead: world?.cinematicTargetIsDead(target) ?? true
+    private func killCamEnds() -> Bool {
+        KillCamLimits.ends(
+            elapsed: shotSeconds, total: totalSeconds, isRanged: isRangedShot,
+            targetIsDead: target.map { world?.cinematicTargetIsDead($0) ?? true } ?? true
         )
     }
 
@@ -246,6 +319,7 @@ public final class CinematicCameraCoordinator {
         projectile = nil
         shotSeconds = 0
         isRangedShot = false
+        lastEye = nil
     }
 
     @discardableResult

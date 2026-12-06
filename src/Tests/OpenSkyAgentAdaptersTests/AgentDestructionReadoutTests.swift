@@ -30,6 +30,8 @@ struct AgentDestructionReadoutTests {
         host.fakeMagic.runeMarkers = [RuneMarker(position: [4, 5, 6], projectile: nil, isLit: true)]
         host.fakeCinematicCamera.isPlaying = true
         host.fakeCinematicCamera.playedCount = 2
+        host.fakeCinematicCamera.shotGlides = 3
+        host.fakeCinematicCamera.shotCuts = 1
         host.fakeCinematicCamera.lastOutcome = "a kill cam already plays"
 
         let reply = try world.query(.destruction)
@@ -46,6 +48,8 @@ struct AgentDestructionReadoutTests {
         #expect(reply.value(atPath: "runes.0.lit") == .bool(true))
         #expect(reply.value(atPath: "killCamPlaying") == .bool(true))
         #expect(reply.value(atPath: "killCamsPlayed") == .init(2))
+        #expect(reply.value(atPath: "killCamGlides") == .init(3))
+        #expect(reply.value(atPath: "killCamCuts") == .init(1))
         #expect(reply.value(atPath: "killCamOutcome") == .string("a kill cam already plays"))
     }
 }

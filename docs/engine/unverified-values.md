@@ -365,3 +365,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Placed hazard caster | The `HAZD` record stands in for the temporary caster of a placed hazard's spell | [traps](traps.md#hazards) |
 | Hazard ground ray | Flag `0x10` drops a hazard along a ray from 32 units above it down to 4096 units | [traps](traps.md#hazards) |
 | Debris ground reach | A physics debris piece falls to the ground within 4096 units below its spawn point, and stays there | [explosions](../formats/explosions.md#runtime) |
+| Kill cam actor middle | An actor's middle, for a shot's target percent, is half its capsule height above its feet | [kill cam](kill-cam.md#playing-a-shot) |
+| Kill cam near target point | The near target distance is measured to the target's chest, not to a chosen body part | [kill cam](kill-cam.md#playing-a-shot) |
+| Kill cam early end | A shot that ends early, at its aim point or near the target, still plays its min time | [kill cam](kill-cam.md#playing-a-shot) |

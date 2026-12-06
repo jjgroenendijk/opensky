@@ -142,8 +142,6 @@ nonisolated private let vatsSettings = [
     "fActionPointsVATSMeleeMult",
     "fExplodeLimbRemovalDelayVATS",
     "fVATSCameraCutAwayDistance",
-    "fVATSCameraDollyMin",
-    "fVATSCameraDollyTime",
     "fVATSCamTransRBStart",
     "fVATSCamTransRBStrengthCap",
     "fVATSDamageToWeaponMult",

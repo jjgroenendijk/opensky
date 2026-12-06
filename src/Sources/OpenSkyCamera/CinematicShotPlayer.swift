@@ -16,18 +16,31 @@ nonisolated public struct CinematicAnchor: Equatable, Sendable {
     public var yaw: Float
     /// Height of the point the camera looks at, such as the chest.
     public var focusHeight: Float
+    /// The actor's height, for the point halfway up it.
+    public var height: Float
 
     /// The chest of an actor of scale 1, in units above its feet.
     public static let chestHeight: Float = 96
+    /// An actor of scale 1, the standard capsule's height.
+    public static let standingHeight: Float = 128
 
-    public init(position: SIMD3<Float>, yaw: Float, focusHeight: Float = chestHeight) {
+    public init(
+        position: SIMD3<Float>, yaw: Float, focusHeight: Float = chestHeight,
+        height: Float = standingHeight
+    ) {
         self.position = position
         self.yaw = yaw
         self.focusHeight = focusHeight
+        self.height = height
     }
 
     public var focus: SIMD3<Float> {
         position + SIMD3(0, 0, focusHeight)
+    }
+
+    /// The point halfway up the actor.
+    public var middle: SIMD3<Float> {
+        position + SIMD3(0, 0, height / 2)
     }
 }
 
@@ -88,6 +101,23 @@ nonisolated public struct CinematicStage: Sendable {
 
     var timeScale: Float {
         CinematicTimeScale.worldScale(shot.record.properties?.timeMultipliers)
+    }
+
+    /// The point a target percent above 0 aims at: that share of the way from the
+    /// attacker's middle to the target's. Nil at 0 or less.
+    public func aimPoint(anchors: CinematicAnchors) -> SIMD3<Float>? {
+        guard
+            let percent = shot.record.properties?.targetPercentBetweenActors,
+            percent.isFinite, percent > 0
+        else { return nil }
+        let from = anchors.attacker.middle
+        let to = (anchors.target ?? anchors.attacker).middle
+        return from + (to - from) * percent * 0.01
+    }
+
+    /// Above 0, the 3D distance to the target at which the followed projectile ends the shot.
+    public var nearTargetDistance: Float? {
+        shot.record.properties?.nearTargetDistance.flatMap { $0 > 0 ? $0 : nil }
     }
 }
 
@@ -150,8 +180,8 @@ nonisolated public struct CinematicShotPlayer: Sendable {
         }
     }
 
-    /// The stage's event happened, such as the arrow hitting during the fly
-    /// stage. The stage ends once its minimum time has passed.
+    /// The stage's event happened, such as the camera reaching its aim point or the arrow
+    /// nearing the target. The stage ends once its minimum time has passed.
     mutating func endStageEarly() {
         guard let stage = currentStage, stageTime >= stage.minimum else { return }
         nextStage()
@@ -168,7 +198,8 @@ nonisolated public struct CinematicShotPlayer: Sendable {
         let eye = origin.position + turn.act(offset)
         let view = stage.track?.fieldOfView?.horizontalFieldOfView(at: localTime)
         guard !stage.rotationFollowsTarget, let track = stage.track else {
-            return CinematicCameraPose(eye: eye, lookAt: target.focus, horizontalFieldOfView: view)
+            let lookAt = stage.aimPoint(anchors: anchors) ?? target.focus
+            return CinematicCameraPose(eye: eye, lookAt: lookAt, horizontalFieldOfView: view)
         }
         // A Gamebryo camera looks down its local +X axis.
         let forward = (turn * track.rotation(at: localTime)).act([1, 0, 0])

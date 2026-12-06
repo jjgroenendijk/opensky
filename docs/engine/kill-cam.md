@@ -79,9 +79,15 @@ During the shot:
   the projectile, with a global time of 0.33, a max time of 5 s, and a min time of 0.05 s.
 - A shot's player and target time multipliers of 0 or less fall back to 6 for the player and 1 for
   the target.
-- The shot ends at 20 seconds at most, or 6 seconds while the target is not dead yet.
+- The kill cam runs for the sum of its shots' max times, or 20 s when that is about 0
+  ([shot selection](../formats/camera-records.md#shot-selection)). A ranged one also ends at
+  6 seconds while the target is not dead yet.
 - The projectile turns toward the target by up to 15 degrees, aimed to make up for gravity.
-- The camera stops following the projectile when its impact is resolved.
+- From its second frame of flight, the projectile is marked once it comes within a shot's near
+  target distance of the target. A shot with a near target distance then ends
+  ([CAMS](../formats/camera-records.md#cams)).
+- The camera stops following the projectile when its impact is resolved. The shot goes on,
+  framed on the target.
 
 ## Playing a shot
 
@@ -92,11 +98,16 @@ A shot plays in stages, one per `CAMS` action group (shoot, fly, hit, zoom).
   actor's heading and adds the actor's position. The track layout is on the
   [NIF](../formats/nif.md#camera-animation) page.
 - With `CAMS` flag 0x02, or with no track, the camera looks at the chest of the shot's target
-  actor. Otherwise it looks down the track's own +X axis, the Gamebryo camera forward axis.
+  actor, or at the target-percent point between the actors when that is above 0. The shot then
+  ends early when the eye comes within 25 units of that point. Otherwise the camera looks down
+  the track's own +X axis, the Gamebryo camera forward axis.
 - A stage lasts as long as its track: stop time minus start time. `CAMS` max time caps it,
   and min time is a floor. A shot with no track and no max time lasts 1.5 seconds. A shot whose
-  min and max times are both 0 has no length: `ExitPlaybackCamHolder`, the only shot of every
+  min and max times are both 0 rules its path out: `ExitPlaybackCamHolder`, the only shot of every
   `Exit` path, is such a shot, so a walk that ends on an `Exit` path plays no kill cam.
+- At a shot change the camera glides or cuts as the path's zoom byte says
+  ([the zoom byte](../formats/camera-records.md#the-zoom-byte)). While it glides, the world runs
+  at 0.0001. OpenSky does not draw the radial blur of a glide.
 - The camera runs at real time while the world runs slower. The world scale is the global
   time multiplier times the slower of the player and target multipliers, clamped to
   0.01...1. OpenSky has one world clock, so it cannot slow the player and the target by
@@ -136,4 +147,7 @@ The shake adds to whatever pose is active: the player camera, the dialogue camer
 kill cam. `Game.ForceFirstPerson` and `Game.ForceThirdPerson` set the camera mode directly.
 
 OpenSky's choice: the shot looks at a point 96 units above the actor's feet, times its scale,
-and one frame steps the shot by at most 0.1 s, so a stall does not skip a stage.
+and one frame steps the shot by at most 0.1 s, so a stall does not skip a stage. An actor's
+middle, for the target percent, is half its capsule height above its feet. The near target
+distance is measured to the target's chest, not to a chosen body part. An early end, at the aim
+point or near the target, still waits for the shot's min time.
