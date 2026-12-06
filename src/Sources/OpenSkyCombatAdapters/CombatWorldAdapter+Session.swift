@@ -14,7 +14,7 @@ import OpenSkyDialogueInterface
 import OpenSkyEffects
 import OpenSkyFactionsInterface
 import OpenSkyFormatsCore
-public import OpenSkyFormatsESM
+import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
@@ -27,7 +27,7 @@ import OpenSkyRendering
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 public import OpenSkyWorld
-public import OpenSkyWorldInterface
+import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension CombatWorldAdapter {
@@ -67,7 +67,7 @@ extension CombatFrameSteps {
 }
 
 extension CombatWorldAdapter {
-    public func stuckProjectileRefusal(for reference: FormID) -> ActivationRefusal? {
+    func stuckProjectileRefusal(for reference: FormID) -> ActivationRefusal? {
         frames.stuckProjectileRefusal(for: reference)
     }
 }

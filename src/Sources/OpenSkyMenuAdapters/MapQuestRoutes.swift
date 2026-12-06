@@ -19,7 +19,7 @@ import simd
 
 /// The door table and the routes planned since the player last changed place.
 @MainActor
-public final class QuestRouteCache {
+final class QuestRouteCache {
     struct Key: Hashable {
         let anchor: ReferenceKey
         let space: PlacedSpace
@@ -37,7 +37,7 @@ public final class QuestRouteCache {
     /// The route out to each map worldspace, planned since the player last changed place.
     var exits: [String: SIMD3<Float>?] = [:]
 
-    public init() {}
+    init() {}
 }
 
 extension MapQuestsAdapter {

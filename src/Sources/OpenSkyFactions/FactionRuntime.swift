@@ -209,7 +209,7 @@ public struct FactionRuntime: FactionAccess {
     /// Seeds nothing, so an actor nobody has seeded yet answers from an empty
     /// membership list. Callers that want the authored run to count seed first,
     /// which `decide(_:toward:)` does for them.
-    public func decision(
+    func decision(
         _ observer: ActorValueHolder,
         toward target: ActorValueHolder
     ) -> HostilityDecision {
@@ -220,7 +220,7 @@ public struct FactionRuntime: FactionAccess {
     /// never-asked-about actor answers from what it was authored as rather than
     /// from nothing.
     @discardableResult
-    public mutating func decide(
+    mutating func decide(
         _ observer: ActorValueHolder,
         toward target: ActorValueHolder
     ) -> HostilityDecision {

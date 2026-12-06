@@ -169,7 +169,7 @@ nonisolated public enum ActorValueIdentity: Sendable {
     /// Index of the actor value a record spells `name`: `index(named:)` plus
     /// `recordNameAliases`. Separate so condition and Papyrus lookups keep the
     /// table's own vocabulary.
-    public static func index(recordName name: String) -> Int32? {
+    static func index(recordName name: String) -> Int32? {
         if let index = index(named: name) {
             return index
         }

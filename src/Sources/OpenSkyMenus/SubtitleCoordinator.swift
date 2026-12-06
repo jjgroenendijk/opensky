@@ -36,7 +36,7 @@ public final class SubtitleCoordinator {
     /// Shows the line for `seconds` when the setting for its kind is on, its speaker is
     /// near enough, and no line that outranks it still shows.
     @discardableResult
-    public func say(_ text: String, kind: SubtitleKind, seconds: Double, now: Double) -> Bool {
+    func say(_ text: String, kind: SubtitleKind, seconds: Double, now: Double) -> Bool {
         show(Line(text: text, kind: kind, placement: .near), seconds: seconds, now: now)
     }
 

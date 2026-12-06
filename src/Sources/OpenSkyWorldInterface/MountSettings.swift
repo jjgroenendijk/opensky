@@ -4,7 +4,7 @@ public import OpenSkyGameData
 nonisolated public struct MountSettings: Equatable, Sendable {
     /// The fastest a ridden mount without a movement type turns. OpenSky's value: the
     /// game reads the turn rate from the movement type.
-    public var turnDegreesPerSecond: Float = 45
+    var turnDegreesPerSecond: Float = 45
     /// `fMountedMaxLookingDown`: how far, in degrees, a horse rider may look down.
     public var maximumLookDownDegrees: Float = 40
     /// `fFlyingMountedMaxLookingDown`: how far, in degrees, a dragon rider may look down.

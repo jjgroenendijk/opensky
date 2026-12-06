@@ -19,7 +19,7 @@ nonisolated public struct AttackClipData: Sendable {
 
 nonisolated public enum AttackTravel {
     /// The radius of a body whose bounds have no forward size.
-    public static let defaultRadius: Float = 16
+    static let defaultRadius: Float = 16
     /// The clip annotation an attack's travel is read at.
     static let hitFrame = "HitFrame"
 
@@ -51,7 +51,7 @@ nonisolated public enum AttackTravel {
     }
 
     /// A body's radius: the forward half size of its bounds times its scale.
-    public static func radius(forwardHalfSize: Float?, scale: Float) -> Float {
+    static func radius(forwardHalfSize: Float?, scale: Float) -> Float {
         guard let forwardHalfSize, forwardHalfSize > 0 else { return defaultRadius * scale }
         return forwardHalfSize * scale
     }

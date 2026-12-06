@@ -43,7 +43,7 @@ nonisolated public struct DoorOwner: Equatable, Sendable {
     public let requiredRank: Int32?
 
     /// The player's own `NPC_` base, which owns the player's houses.
-    public static let playerBase = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x7)
+    static let playerBase = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x7)
 
     public init(owner: ReferenceKey, requiredRank: Int32?) {
         self.owner = owner

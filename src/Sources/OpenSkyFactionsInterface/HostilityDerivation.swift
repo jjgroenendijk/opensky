@@ -40,7 +40,7 @@ nonisolated public struct HostilityDerivation: Sendable {
     /// The reaction alone, for a caller that wants what the records say without
     /// the aggression table over it — a condition function asking
     /// `GetFactionReaction`, or a readout explaining a decision.
-    public func reaction(
+    func reaction(
         of observer: ActorSocialProfile,
         toward target: ActorSocialProfile
     ) -> ActorReaction {

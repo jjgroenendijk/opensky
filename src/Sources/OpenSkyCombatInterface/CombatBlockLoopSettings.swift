@@ -40,7 +40,7 @@ nonisolated public struct CombatBlockLoopSettings: Equatable, Sendable {
     /// A block attack starts within both radii plus this share of the target's reach.
     public var blockAttackReachMult: Float = 1.5
 
-    public init() {}
+    init() {}
 
     /// The loop of a style with these `CSGD` offensive and defensive values.
     public init(offensive: Float, defensive: Float, bash: CombatBashTargetMults) {
