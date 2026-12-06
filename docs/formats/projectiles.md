@@ -34,7 +34,7 @@ UESP and xEdit agree on every member. Vanilla writes 92 bytes:
 | 0x38 | FormID | countdown sound (`SNDR`) |
 | 0x3C | FormID | disable sound (`SNDR`) |
 | 0x40 | FormID | default weapon (`WEAP`) |
-| 0x44 | float32 | cone spread |
+| 0x44 | float32 | cone spread, degrees; 0 or less means the cone does not grow |
 | 0x48 | float32 | collision radius |
 | 0x4C | float32 | lifetime, seconds |
 | 0x50 | float32 | relaunch interval |

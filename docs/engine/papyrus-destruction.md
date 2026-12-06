@@ -74,7 +74,10 @@ On a new stage:
 3. For each stage passed, in order:
    - disable: the reference is disabled; a projectile is removed instead;
    - destroy: the reference is marked destroyed;
-   - debris: the stage's debris count of pieces appear at the reference;
+   - debris: the stage's debris count is the asked total, shared out by the `DEBR` percentages
+     ([DEBR](../formats/explosions.md#debr)). The full total appears at each debris marker node of
+     the model whose damage-stage window holds the new stage, and at the reference's position only
+     when the model has none. The pieces' size follows the reference's scale;
    - explosion: the stage's explosion goes off at the centre of the reference's bounds, moved by a
      random amount within the bound radius. Its source is the reference, or for a projectile, the
      shooter and the weapon.
