@@ -92,6 +92,9 @@ struct UpscaleFrame {
     let jitter: SIMD2<Float>
     let jitteredViewProjection: float4x4
     let viewProjection: float4x4
+    /// The projection the scene's depth was drawn with, so a pass that rebuilds positions
+    /// from that depth lands on the same points.
+    let jitteredProjection: float4x4
     let reset: Bool
     /// Where the interpolated frame goes; nil builds none.
     let interpolatedTarget: MTL4RenderPassDescriptor?
@@ -163,6 +166,7 @@ extension Renderer {
             jitteredViewProjection: jittered * view,
             viewProjection: projection * view,
             reset: reset,
+            jitteredProjection: jittered,
             interpolatedTarget: targets.interpolation == nil ? nil : interpolatedTarget
         )
     }
