@@ -182,8 +182,6 @@ struct InventoryWorldAdapterTests {
         host.fakeStreamer.referenceEntryFormIDResult = try InventoryAdapterFixture.referenceEntry()
         #expect(adapter.perkActivateLabel(for: Self.item) == nil)
         #expect(host.fakePerks.choicesCalls.map(\.entryPoint) == [.setActivateLabel])
-        host.fakePerkActivation.promptLabelResult = "Harvest"
-        #expect(adapter.perkActivateLabel(for: Self.item) == "Harvest")
     }
 
     @Test func aTargetTakesTheRuntimeLabel() {

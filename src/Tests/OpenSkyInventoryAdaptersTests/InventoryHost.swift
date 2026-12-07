@@ -32,7 +32,6 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
     let fakeMenuScreens = FakeMenuScreensPort()
     let fakeMessages = FakeMessageCoordinatorPort()
     let fakePerception = FakePerceptionPort()
-    let fakePerkActivation = FakePerkActivationPort()
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
     let fakeProgression = FakeProgressionPort()
@@ -122,10 +121,6 @@ final class InventoryHost: InventoryWorldHost, InventoryReadoutsHost, InventoryP
 
     var perception: any PerceptionPort {
         fakePerception
-    }
-
-    var perkActivation: any PerkActivationPort {
-        fakePerkActivation
     }
 
     var perks: any PerkPort {

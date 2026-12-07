@@ -388,9 +388,10 @@ extension GameSessionScopeBuild {
         )
         scope.streamer.update(
             cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
-            interactionRay: Self.interactionRay(
-                of: gameSession, reach: scope.followerCommandWorld.pickReach
-            ),
+            // While activation is disabled the game runs no pick and clears the target
+            // (docs/engine/interaction.md#in-the-game).
+            interactionRay: scope.playerControlLocks.disabled.contains(.activate) ? nil
+                : Self.interactionRay(of: gameSession, reach: scope.followerCommandWorld.pickReach),
             activate: activate,
             playerCapsule: playerCollision(in: scope).controllerCollides
                 ? Self.playerCapsule(of: gameSession) : nil,

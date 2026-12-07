@@ -46,7 +46,8 @@ public final class FollowerCommandWorldAdapter {
     public let tasksHost: any FollowerCommandTasksHost
 
     public var tasks: FollowerCommandTasksAdapter {
-        FollowerCommandTasksAdapter(game: tasksHost
+        FollowerCommandTasksAdapter(
+            game: tasksHost
         )
     }
 
@@ -127,12 +128,15 @@ public final class FollowerCommandWorldAdapter {
     /// The crosshair while command mode runs, and once more as it ends to put the normal
     /// words back. Nil while command mode stays off.
     public func crosshair(
-        for target: InteractionTarget?, texts: GameSettingTexts<FollowerCommandText>
+        for target: @autoclosure () -> InteractionTarget?,
+        texts: GameSettingTexts<FollowerCommandText>
     ) -> (target: InteractionTarget?, prompt: String?)? {
         let commands = game.followerCommands
         let choosing = commands.isChoosing
         defer { wasChoosing = choosing }
         guard choosing || wasChoosing else { return nil }
+        // The labelled target costs perk checks, so it is built only while choosing.
+        let target = target()
         guard choosing, let follower = commands.phase.follower else { return (target, nil) }
         guard let target else {
             return (nil, checks.groundTarget() == nil ? nil : texts[.waitHere])
