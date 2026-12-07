@@ -80,6 +80,6 @@ struct WorldAudioSoundDirectorAnimationTests {
         let director = director(engine: engine, loops: false)
         #expect(!director.playAnimationSound(editorID: "TestOther", source: source, at: .zero))
         #expect(engine.sources.isEmpty)
-        #expect(director.lastSFXError == "no SNDR TestOther")
+        #expect(director.lastSFXError == "no sound named TestOther")
     }
 }

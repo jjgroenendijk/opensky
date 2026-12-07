@@ -54,10 +54,10 @@ or an object's placed position. A source that is not loaded does nothing.
 
 | Event | Payload | Action |
 | --- | --- | --- |
-| `SoundPlay` | `SNDR` editor ID | Plays the sound at the source |
-| `SoundPlayAt` | `SNDR` editor ID, then a node name | Plays the sound at that bone of the source: an actor's skeleton bone, or a bone of an object graph, such as a trap's blade |
-| `SoundStop` | `SNDR` editor ID, maybe a node name | Ends that source's loop of the sound |
-| `SoundRelease` | `SNDR` editor ID, maybe a node name | Lets that loop finish its current pass, then end |
+| `SoundPlay` | Sound name (`SNDR` or `SOUN` editor ID) | Plays the sound at the source |
+| `SoundPlayAt` | Sound name (`SNDR` or `SOUN` editor ID), then a node name | Plays the sound at that bone of the source: an actor's skeleton bone, or a bone of an object graph, such as a trap's blade |
+| `SoundStop` | Sound name (`SNDR` or `SOUN` editor ID), maybe a node name | Ends that source's loop of the sound |
+| `SoundRelease` | Sound name (`SNDR` or `SOUN` editor ID), maybe a node name | Lets that loop finish its current pass, then end |
 | `SoundAnimationEnd` | any | Ends every loop the source started through these events |
 | `enum_idle`, `enum_aware`, `enum_attack`, `enum_hit`, `enum_death`, `enum_weapon`, `enum_movement`, `enum_awake` | none | Plays the actor's sound type of that name ([creature sounds](actor-sounds.md#sound-types)) |
 | `CameraShake` | Strength, such as `0.3` | Shakes the camera; a far source shakes it less |

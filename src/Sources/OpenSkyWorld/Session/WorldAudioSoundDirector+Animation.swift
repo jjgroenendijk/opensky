@@ -1,4 +1,4 @@
-// Sounds a clip annotation names by `SNDR` editor ID (`SoundPlay.<editor ID>`). A looping
+// Sounds a clip annotation names by `SNDR` or `SOUN` editor ID (`SoundPlay.<editor ID>`). A looping
 // descriptor keeps playing until the same source sends `SoundStop` for it.
 // See docs/engine/animation-events.md.
 
@@ -15,13 +15,13 @@ struct AnimationSoundKey: Hashable {
 }
 
 extension WorldAudioSoundDirector {
-    /// Plays the descriptor at `position`. False when no `SNDR` has the editor ID.
+    /// Plays the named sound at `position`. False when no sound has the name.
     @discardableResult
     public func playAnimationSound(
         editorID: String, source: ReferenceKey, at position: SIMD3<Float>
     ) -> Bool {
         guard let descriptor = descriptor(editorID: editorID) else {
-            lastSFXError = "no SNDR \(editorID)"
+            lastSFXError = "no sound named \(editorID)"
             return false
         }
         guard sfxEnabled, engine.isRunning else { return true }
@@ -85,18 +85,9 @@ extension WorldAudioSoundDirector {
         }
     }
 
+    /// The descriptor a sound name plays, through an `SNDR` or a `SOUN` editor ID.
     private func descriptor(editorID: String) -> SoundDescriptor? {
-        guard let soundStore else { return nil }
-        if soundIDsByEditorID == nil {
-            var ids: [String: FormID] = [:]
-            for descriptor in soundStore.descriptors.values {
-                if let key = descriptor.editorID?.lowercased(), ids[key] == nil {
-                    ids[key] = descriptor.formID
-                }
-            }
-            soundIDsByEditorID = ids
-        }
-        return soundIDsByEditorID?[editorID.lowercased()].flatMap(soundStore.descriptor)
+        soundStore?.resolve(named: editorID)?.descriptor
     }
 
     static func loops(_ descriptor: SoundDescriptor) -> Bool {

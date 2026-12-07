@@ -102,7 +102,7 @@ struct SoundRecordTests {
         #expect(marker.descriptor == nil)
     }
 
-    @Test func wrongRecordTypesThrow() throws {
+    @Test func wrongRecordTypesThrow() {
         #expect(throws: ESMError.self) {
             _ = try SoundDescriptor(record: ESMFixture.parseRecord(
                 ESMFixture.record("SOUN", data: Data())
@@ -140,7 +140,11 @@ struct SoundRecordTests {
         )
         let soundFields = ESMFixture.field("SDSC", uint32(0x200))
         let store = try soundStore(
-            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptorFields),
+            descriptors: ESMFixture.record(
+                "SNDR",
+                formID: 0x200,
+                data: ESMFixture.soundDescriptorType + descriptorFields
+            ),
             sounds: ESMFixture.record("SOUN", formID: 0x300, data: soundFields)
         )
 
@@ -165,7 +169,11 @@ struct SoundRecordTests {
         let track = "\\Data\\Sound\\FX\\SeparatorLed.wav"
         let descriptor = ESMFixture.field("ANAM", ESMFixture.zstring(track))
         let store = try soundStore(
-            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptor),
+            descriptors: ESMFixture.record(
+                "SNDR",
+                formID: 0x200,
+                data: ESMFixture.soundDescriptorType + descriptor
+            ),
             sounds: Data()
         )
 
@@ -205,47 +213,6 @@ struct SoundRecordTests {
         }
     }
 
-    /// Only the standard type builds a descriptor (docs/formats/sound.md#sndr).
-    @Test func anUnknownOrMissingTypeBuildsNoDescriptor() throws {
-        let track = ESMFixture.field("ANAM", ESMFixture.zstring("fx\\a.wav"))
-        for fields in [
-            track,
-            ESMFixture.field("CNAM", uint32(3)) + track,
-            ESMFixture.field("CNAM", Data(count: 3)) + track
-        ] {
-            #expect(throws: ESMError.self) {
-                _ = try SoundDescriptor(record: ESMFixture.parseRecord(
-                    ESMFixture.record("SNDR", data: fields)
-                ))
-            }
-        }
-        let store = try soundStore(
-            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: track),
-            sounds: ESMFixture.record("SOUN", formID: 0x300, data: ESMFixture.field(
-                "SDSC", uint32(0x200)
-            ))
-        )
-        #expect(store.descriptor(FormID(0x200)) == nil)
-        #expect(store.skippedRecords.count(of: "SNDR") == 1)
-        #expect(throws: SoundResolveError.descriptorNotFound(FormID(0x200), sound: FormID(0x300))) {
-            _ = try store.resolve(sound: FormID(0x300))
-        }
-    }
-
-    @Test func fieldsBeforeTheTypeAreIgnored() throws {
-        let fields = ESMFixture.field("EDID", ESMFixture.zstring("Early"))
-            + ESMFixture.field("GNAM", uint32(0x100))
-            + ESMFixture.field("ANAM", ESMFixture.zstring("fx\\early.wav"))
-            + ESMFixture.soundDescriptorType
-            + ESMFixture.field("ANAM", ESMFixture.zstring("fx\\late.wav"))
-        let descriptor = try SoundDescriptor(record: ESMFixture.parseRecord(
-            ESMFixture.record("SNDR", data: fields)
-        ))
-        #expect(descriptor.editorID == "Early")
-        #expect(descriptor.category == nil)
-        #expect(descriptor.tracks == ["fx\\late.wav"])
-    }
-
     @Test func countsAMalformedDescriptor() throws {
         let store = try soundStore(
             descriptors: ESMFixture.malformedRecord("SNDR", formID: 0x300),
@@ -256,7 +223,7 @@ struct SoundRecordTests {
         #expect(store.skippedRecords.total == 1)
     }
 
-    private func soundStore(
+    func soundStore(
         descriptors: Data,
         sounds: Data,
         categories: Data = Data()
@@ -268,7 +235,7 @@ struct SoundRecordTests {
         return try SoundRecordStore(file: ESMFile(data: plugin))
     }
 
-    private func uint32(_ value: UInt32) -> Data {
+    func uint32(_ value: UInt32) -> Data {
         var data = Data()
         data.appendUInt32(value)
         return data
