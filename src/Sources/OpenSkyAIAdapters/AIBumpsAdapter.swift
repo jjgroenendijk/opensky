@@ -74,7 +74,7 @@ extension AIBumpsAdapter {
         for command in game.packages.advanceBumps(contacts, now: game.storyWorld.sceneSeconds) {
             switch command {
             case let .speak(actor): game.storyWorld.sayOwnLine(.bump, speaker: actor)
-            case let .move(actor, goal): _ = game.streamer.moveActor(actor, to: goal)
+            case let .move(actor, goal): _ = game.streamer.actors.moveActor(actor, to: goal)
             }
         }
     }

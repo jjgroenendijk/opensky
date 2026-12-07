@@ -130,28 +130,7 @@ extension IdleCoordinator {
         target: ReferenceKey? = nil,
         adjust: ((inout ConditionContext) -> Void)? = nil
     ) -> IdleSelector {
-        var base: ConditionContext?
-        let project = graphProject(of: actor)
-        let check: IdleSelector.Check = { [weak self] idle in
-            // A tree such as `ActionActivate` mixes idles of several graphs, like a lever's.
-            if let project, !IdleCore.idle(behaviorFile: idle.fileName, belongsTo: project) {
-                return "behavior graph"
-            }
-            var context = base ?? self?.conditionContext(for: actor) ?? ConditionContext()
-            if base == nil, let target {
-                context.target = target
-            }
-            if base == nil {
-                adjust?(&context)
-            }
-            base = context
-            context.functions = self?.conditionFunctions ?? .empty
-            return IdleConditionChecks.firstFailingFunction(in: idle.conditions, context: context)
-        }
-        guard let store else {
-            return IdleSelector(children: { _ in [] }, check: check)
-        }
-        return IdleSelector(store: store, check: check)
+        Selection.selector(self, for: actor, target: target, adjust: adjust)
     }
 
     /// The project folder of the actor's graph, read from its skeleton path:

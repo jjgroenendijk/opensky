@@ -39,18 +39,13 @@ extension ActiveEffectRuntime {
         fromPlugin pluginName: String,
         scaling: ([MagicItemEffect], ReferenceKey) -> [MagicItemEffect] = { entries, _ in entries }
     ) throws -> MagicItemConsumeOutcome {
-        let (holder, target) = use
-        let (kind, entries) = try inventory.takeMagicItem(item, from: holder)
-        let source = ActiveEffectSource(
-            kind: kind, record: effects.sourceKey(of: item, fallbackPlugin: pluginName)
+        try Consuming.consume(
+            &self,
+            item,
+            use: use,
+            from: (inventory: inventory, plugin: pluginName),
+            scaling: scaling
         )
-        let stored = apply(
-            scaling(entries, source.record),
-            fromPlugin: pluginName,
-            source: source,
-            on: target
-        )
-        return MagicItemConsumeOutcome(kind: kind, entryCount: entries.count, stored: stored)
     }
 }
 
@@ -77,5 +72,34 @@ extension InventoryAccess {
         }
         try remove(item, count: 1, from: holder)
         return (use.kind, use.effects)
+    }
+}
+
+extension ActiveEffectRuntime {
+    /// Takes a potion or an ingredient and applies its effects.
+    enum Consuming {}
+}
+
+extension ActiveEffectRuntime.Consuming {
+    static func consume(
+        _ owner: inout ActiveEffectRuntime,
+        _ item: FormID,
+        use: (from: InventoryHolder, on: ActorValueHolder),
+        from stock: (inventory: any InventoryAccess, plugin: String),
+        scaling: ([MagicItemEffect], ReferenceKey) -> [MagicItemEffect] = { entries, _ in entries }
+    ) throws -> MagicItemConsumeOutcome {
+        let (holder, target) = use
+        let (inventory, pluginName) = stock
+        let (kind, entries) = try inventory.takeMagicItem(item, from: holder)
+        let source = ActiveEffectSource(
+            kind: kind, record: owner.effects.sourceKey(of: item, fallbackPlugin: pluginName)
+        )
+        let stored = owner.apply(
+            scaling(entries, source.record),
+            fromPlugin: pluginName,
+            source: source,
+            on: target
+        )
+        return MagicItemConsumeOutcome(kind: kind, entryCount: entries.count, stored: stored)
     }
 }

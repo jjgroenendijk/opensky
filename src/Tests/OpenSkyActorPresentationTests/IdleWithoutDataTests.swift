@@ -39,4 +39,13 @@ struct IdleWithoutDataTests {
             kills: true
         ))
     }
+
+    @Test func withoutGameDataTheSelectorPassesNoIdle() {
+        let idles = IdleCoordinator(world: nil, data: nil)
+        let actor = ReferenceKey.plugin(name: "test.esm", objectID: 0x20)
+        let selector = IdleCoordinator.Selection.selector(
+            idles, for: actor, target: nil, adjust: nil
+        )
+        #expect(selector.passing(roots: []).isEmpty)
+    }
 }

@@ -31,7 +31,7 @@ extension ScriptNodeBindingsAdapter {
                 let point = self.game.scripts.bridge?.referenceState(for: target)?.transform
                     .position
             else { return false }
-            let started = streamer.moveActor(
+            let started = streamer.actors.moveActor(
                 actor, to: point, direct: false, gait: ScriptPathWaits.gait(forSpeed: speed),
                 runSlowdown: nil, walkRunBlend: speed
             )

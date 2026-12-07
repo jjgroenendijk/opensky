@@ -289,7 +289,7 @@ nonisolated public final class ItemDefinitionStore {
     /// The armour type of a worn piece — heavy, light or clothing — or nil when
     /// the item is not armour or its record carries no BOD2 body template.
     public func armorType(_ id: FormID) -> ArmorType? {
-        armor[id.rawValue]?.bodyTemplate?.armorType
+        ValueReads(owner: self).armorType(id)
     }
 
     /// The SPEL a spell tome teaches, or nil. The link is plugin-relative and raw;

@@ -93,7 +93,7 @@ extension AIPackageMovesAdapter {
         if game.furniture.isLeavingSeat(actor) {
             return .busy
         }
-        let result = game.streamer.moveActor(
+        let result = game.streamer.actors.moveActor(
             actor, to: move.point, direct: move.direct, gait: move.gait,
             runSlowdown: game.packages.followRunSlowdown(for: actor),
             walkRunBlend: move.walkRunBlend

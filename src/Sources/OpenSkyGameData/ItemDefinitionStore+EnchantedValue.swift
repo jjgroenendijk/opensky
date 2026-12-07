@@ -38,7 +38,20 @@ nonisolated extension ItemDefinitionStore {
     public func enchantedValue(
         of definition: ItemDefinition, settings: EnchantedValueSettings = .vanilla
     ) -> Int32 {
-        guard let enchantment = enchantment(of: definition) else { return definition.value }
+        ValueReads(owner: self).enchantedValue(of: definition, settings: settings)
+    }
+}
+
+extension ItemDefinitionStore {
+    /// An item's value with its enchantment and its armour type.
+    nonisolated struct ValueReads {
+        let owner: ItemDefinitionStore
+    }
+}
+
+nonisolated extension ItemDefinitionStore.ValueReads {
+    func enchantedValue(of definition: ItemDefinition, settings: EnchantedValueSettings) -> Int32 {
+        guard let enchantment = owner.enchantment(of: definition) else { return definition.value }
         let cost = enchantment.cost.isManual
             ? Float(enchantment.cost.cost) : enchantment.cost.autoCalculated
         let added: Float = switch definition.family {
@@ -53,5 +66,9 @@ nonisolated extension ItemDefinitionStore {
         guard added.isFinite, added > 0 else { return definition.value }
         let total = Float(definition.value) + added.rounded(.down)
         return Int32(clamping: Int(min(total, Float(Int32.max))))
+    }
+
+    func armorType(_ id: FormID) -> ArmorType? {
+        owner.armor[id.rawValue]?.bodyTemplate?.armorType
     }
 }

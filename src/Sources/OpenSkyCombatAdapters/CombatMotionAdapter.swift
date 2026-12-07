@@ -68,7 +68,7 @@ extension CombatMotionAdapter {
 
     @discardableResult
     public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
-        game.streamer.moveActor(key, to: point) == .started
+        game.streamer.actors.moveActor(key, to: point) == .started
     }
 
     @discardableResult
@@ -77,10 +77,10 @@ extension CombatMotionAdapter {
         to point: SIMD3<Float>,
         pace: CombatPace?
     ) -> Bool {
-        guard let pace else { return game.streamer.moveActor(key, to: point) == .started }
+        guard let pace else { return game.streamer.actors.moveActor(key, to: point) == .started }
         // A whole level needs no blend: the gait alone gives the walk or the run speed.
         let blend = pace == .walk || pace == .run ? nil : pace.walkRunBlend
-        return game.streamer.moveActor(
+        return game.streamer.actors.moveActor(
             key, to: point, direct: false, gait: pace.runs ? .run : .walk, walkRunBlend: blend
         ) == .started
     }
