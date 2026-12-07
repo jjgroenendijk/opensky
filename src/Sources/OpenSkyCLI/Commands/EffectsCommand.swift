@@ -99,7 +99,7 @@ enum EffectsCommand {
                 "\($0.minimumDistance)-\($0.maximumDistance) \($0.curve)"
             } ?? "-"
             print(
-                "SOPM \(model.editorID ?? "?") type \(model.type.map(String.init) ?? "-") "
+                "SOPM \(model.editorID ?? "?") type \(model.type) "
                     + "flags \(model.flags.map(String.init) ?? "-") "
                     + "reverb \(model.reverbSendPercent.map(String.init) ?? "-") "
                     + "attenuation \(curve)"

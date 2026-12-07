@@ -63,7 +63,8 @@ extension WorldAudioPlayback {
         let resolved = pending.resolved
         do {
             let asset = try result.get()
-            let profile = resolved.outputModel.flatMap { director.outputModels?($0) }
+            let profile = resolved.outputModel.flatMap { director.outputModels?($0) }?
+                .playing(channelCount: asset.channelCount)
             var request = AudioPlayRequest(
                 name: resolved.path,
                 category: resolved.category,

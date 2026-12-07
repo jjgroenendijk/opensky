@@ -3,6 +3,7 @@
 
 import Foundation
 @testable import OpenSkyAudio
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import Testing
@@ -62,14 +63,11 @@ struct SoundOutputReverbTests {
     }
 
     @Test func typeOneRoutesFlatAndTheFlagEnablesTheCurve() throws {
-        let flat = try #require(try OutputModelProfile(model: Self.outputModel(type: 1, flags: 0)))
+        let flat = try OutputModelProfile(model: Self.outputModel(type: 1, flags: 0))
         #expect(flat.routing == .nonPositional)
         #expect(flat.attenuation == nil)
         #expect(flat.reverbSend == 0.25)
-        let spatial = try #require(try OutputModelProfile(model: Self.outputModel(
-            type: 0,
-            flags: 1
-        )))
+        let spatial = try OutputModelProfile(model: Self.outputModel(type: 0, flags: 1))
         #expect(spatial.routing == .positional)
         #expect(spatial.attenuation != nil)
     }
@@ -150,5 +148,71 @@ struct SoundOutputReverbTests {
         #expect(abs(leftOnly.gain - 0.8) < 1e-5)
         #expect(leftOnly.pan == -1)
         #expect(SpeakerFold(matrix: []) == nil)
+    }
+
+    /// The four vanilla models with old fields: FNAM attenuates, SNAM holds the stereo
+    /// rows (docs/formats/sound-output-reverb.md#sopm).
+    @Test func oldFieldsSetTheFlagsReverbAndStereoRows() throws {
+        let left: [UInt8] = [100, 0, 0, 0, 100, 0, 100, 0]
+        let right: [UInt8] = [0, 100, 0, 0, 0, 100, 0, 100]
+        let model = try SoundOutputModel(record: Fixture.record("SOPM", fields: [
+            ("FNAM", Fixture.u32(1)), ("MNAM", Fixture.u32(1)), ("CNAM", Fixture.u32(2)),
+            ("SNAM", Data(left + right)),
+            ("ANAM", Fixture.u32(0) + Fixture.f32(200, 5000) + Fixture.u8(100, 75, 50, 25, 0, 0))
+        ]))
+        #expect(model.flags == 1)
+        #expect(model.reverbSendPercent == 50)
+        #expect(model.channelMatrix == [SoundOutputModel.defaultMatrix[0], left, right])
+        #expect(model.skipped.isEmpty)
+        let profile = OutputModelProfile(model: model)
+        #expect(profile.attenuation != nil)
+        #expect(profile.reverbSend == 0.5)
+        #expect(profile.playing(channelCount: 1).speakers?.gain == 1)
+        #expect(profile.playing(channelCount: 2).speakers?.pan == 0)
+        #expect(profile.playing(channelCount: 6).speakers == .silent)
+    }
+
+    @Test func oneSNAMRowFillsMonoAndOtherCountsKeepTheDefaults() throws {
+        func matrix(_ snam: Data) throws -> [[UInt8]] {
+            try SoundOutputModel(record: Fixture.record("SOPM", fields: [("SNAM", snam)]))
+                .channelMatrix
+        }
+        let row: [UInt8] = [0, 100, 0, 0, 0, 0, 0, 0]
+        let defaults = SoundOutputModel.defaultMatrix
+        #expect(try matrix(Data(row)) == [row, defaults[1], defaults[2]])
+        #expect(try matrix(Data(row + row + row)) == defaults)
+        #expect(try matrix(Data(count: 7)).isEmpty)
+    }
+
+    @Test func theLaterOfTheOldAndNewFieldsWins() throws {
+        let onam = Data(repeating: 10, count: 24)
+        let model = try SoundOutputModel(record: Fixture.record("SOPM", fields: [
+            ("NAM1", Fixture.u8(2, 0, 0, 30)), ("FNAM", Fixture.u32(1)),
+            ("ONAM", onam), ("SNAM", Data(count: 24))
+        ]))
+        #expect(model.flags == 1)
+        #expect(model.reverbSendPercent == 50)
+        #expect(model.channelMatrix == SoundOutputModel.defaultMatrix)
+        #expect(model.type == 0)
+        let newer = try SoundOutputModel(record: Fixture.record("SOPM", fields: [
+            ("FNAM", Fixture.u32(1)), ("NAM1", Fixture.u8(2, 0, 0, 30))
+        ]))
+        #expect(newer.flags == 2)
+        #expect(newer.reverbSendPercent == 30)
+    }
+
+    @Test func aShortANAMKeepsTheDefaultParts() throws {
+        let model = try SoundOutputModel(record: Fixture.record("SOPM", fields: [
+            ("ANAM", Fixture.u32(0) + Fixture.f32(300))
+        ]))
+        let attenuation = try #require(model.attenuation)
+        #expect(attenuation.minimumDistance == 300)
+        #expect(attenuation.maximumDistance == 4000)
+        #expect(attenuation.curve == [100, 50, 20, 5, 0])
+    }
+
+    @Test func aSpeakerModelWithNoMatrixIsSilent() throws {
+        let model = try Self.outputModel(type: 1, flags: 0)
+        #expect(OutputModelProfile(model: model).speakers == .silent)
     }
 }

@@ -53,7 +53,7 @@ nonisolated public struct OutputModelProfile: Equatable, Sendable {
     /// The share of the voice sent to the room reverb, 0...1.
     public let reverbSend: Float
     /// A speaker output model's matrix folded to stereo; nil plays at full gain, centred.
-    public let speakers: SpeakerFold?
+    public private(set) var speakers: SpeakerFold?
     /// `NAM1` flag 0x02: the descriptor's rumble send reaches the controller.
     public let allowsRumble: Bool
 
@@ -71,17 +71,29 @@ nonisolated public struct OutputModelProfile: Equatable, Sendable {
         self.speakers = speakers
     }
 
-    /// Nil for a model with no type, which leaves the channel-count rule in charge.
-    public init?(model: SoundOutputModel) {
-        guard let type = model.type else { return nil }
+    /// A model with no `MNAM` is type 0, so every model decides the routing.
+    public init(model: SoundOutputModel) {
         let attenuates = (model.flags ?? 0) & 0x01 != 0
         self.init(
-            routing: type == 1 ? .nonPositional : .positional,
+            routing: model.type == 1 ? .nonPositional : .positional,
             attenuation: attenuates ? AttenuationCurve(model.attenuation) : nil,
             reverbSend: Float(model.reverbSendPercent ?? 0) / 100,
-            speakers: type == 1 ? SpeakerFold(matrix: model.channelMatrix) : nil,
+            speakers: model.type == 1 ? SpeakerFold.playing(model.channelMatrix) : nil,
             allowsRumble: (model.flags ?? 0) & 0x02 != 0
         )
+        speakerMatrix = model.type == 1 ? model.channelMatrix : nil
+    }
+
+    /// The speaker output matrix, kept so a stereo file can fold its own rows.
+    private var speakerMatrix: [[UInt8]]?
+
+    /// This profile for a file with `channelCount` channels: a stereo file plays the
+    /// stereo rows of the speaker matrix.
+    public func playing(channelCount: Int) -> OutputModelProfile {
+        guard let speakerMatrix else { return self }
+        var profile = self
+        profile.speakers = SpeakerFold.playing(speakerMatrix, channelCount: channelCount)
+        return profile
     }
 }
 
@@ -93,6 +105,21 @@ nonisolated public struct SpeakerFold: Equatable, Sendable {
     public let gain: Float
     /// -1 is all left, 1 all right.
     public let pan: Float
+
+    /// Silent, as the game plays a speaker output model with no matrix, or a file of
+    /// more than two channels.
+    public static let silent = SpeakerFold(gain: 0, pan: 0)
+
+    init(gain: Float, pan: Float) {
+        self.gain = gain
+        self.pan = pan
+    }
+
+    /// The fold a speaker output model plays `channelCount` channels with.
+    static func playing(_ matrix: [[UInt8]], channelCount: Int = 1) -> SpeakerFold {
+        guard channelCount <= 2 else { return .silent }
+        return SpeakerFold(matrix: matrix, channelCount: channelCount) ?? .silent
+    }
 
     /// Nil for a matrix that is not 3 rows of 8 levels. The rows are mono, stereo left,
     /// and stereo right. A mono file reads the first row, a stereo file the other two.
