@@ -6,6 +6,7 @@ public import OpenSkyWorldInterface
 public protocol WorldMusicDirectorPort: AnyObject {
     var readout: MusicReadout { get }
     @discardableResult func addScriptedMusic(_ id: FormID) -> MusicRefusal?
+    @discardableResult func addInterfaceMusic(named name: String) -> Bool
     func handleMusicContext(_ context: MusicContext)
     @discardableResult func playDiscoveryMusic(markerType: UInt8) -> MusicRefusal?
     @discardableResult func playSpecialMusic(_ kind: SpecialMusic) -> MusicRefusal?
