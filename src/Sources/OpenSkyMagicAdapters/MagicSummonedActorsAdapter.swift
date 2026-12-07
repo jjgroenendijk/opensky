@@ -95,16 +95,6 @@ extension MagicSummonedActorsAdapter {
         game.combat.combatActor(key: key)?.isDead ?? false
     }
 
-    /// The nearest free navmesh spot to the aim point in front of a self-cast summon's
-    /// caster. Without a navmesh there, the summon stops short of the first wall a
-    /// sphere of its radius meets on the way.
-    private func ahead(
-        of caster: ReferenceKey, at feet: SIMD3<Float>, base: FormID,
-        radii: (search: Float, largeActor: Float)
-    ) -> SIMD3<Float> {
-        Summoning(owner: self).ahead(of: caster, at: feet, base: base, radii: radii)
-    }
-
     /// No wall within `radius` of the spot, tested by a short upward sweep of a sphere
     /// of that radius resting on the spot.
     private func hasClearance(_ spot: SIMD3<Float>, radius: Float) -> Bool {
