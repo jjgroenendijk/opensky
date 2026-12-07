@@ -1,10 +1,9 @@
-// Plays an interface sound by the editor ID of its `SNDR` descriptor, such as
+// Plays an interface sound by the editor ID of its `SNDR` or `SOUN` record, such as
 // `UIMenuOK`. The menu movies' `PlaySound` calls and lockpicking use it.
 
 import Foundation
 import OpenSkyAudio
 import OpenSkyCells
-import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkySessionInterface
@@ -41,8 +40,6 @@ final class MenuSoundPlayer {
     static let okSound = "UIMenuOK"
 
     private let dependencies: MenuSoundDependencies
-    /// Lowercased SNDR editor ID -> FormID, built on the first sound.
-    private var soundIDs: [String: FormID]?
 
     init(_ dependencies: MenuSoundDependencies) {
         self.dependencies = dependencies
@@ -55,9 +52,7 @@ final class MenuSoundPlayer {
             let gameSession = dependencies.gameSession(),
             let engine = gameSession.worldAudio, engine.isRunning,
             let assets = dependencies.audio.assets,
-            let sounds = dependencies.worldData()?.soundStore,
-            let formID = soundID(editorID, in: sounds),
-            let resolved = try? sounds.resolveAny(formID),
+            let resolved = dependencies.worldData()?.soundStore?.resolve(named: editorID),
             let path = engine.filePicker.path(for: resolved)
         else { return }
         let request = AudioPlayRequest(
@@ -69,18 +64,5 @@ final class MenuSoundPlayer {
         assets.request(path) { result in
             _ = try? engine.playPositional(asset: result.get(), request: request)
         }
-    }
-
-    private func soundID(_ editorID: String, in sounds: SoundRecordStore) -> FormID? {
-        if soundIDs == nil {
-            var ids: [String: FormID] = [:]
-            for descriptor in sounds.descriptors.values {
-                if let key = descriptor.editorID?.lowercased(), ids[key] == nil {
-                    ids[key] = descriptor.formID
-                }
-            }
-            soundIDs = ids
-        }
-        return soundIDs?[editorID.lowercased()]
     }
 }

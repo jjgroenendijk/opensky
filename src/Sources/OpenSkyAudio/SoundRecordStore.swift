@@ -24,6 +24,9 @@ nonisolated public final class SoundRecordStore {
     public let categories: [UInt32: SoundCategory]
     /// The categories the default objects give a rule, such as the menu pause.
     public let categoryRoles: [SoundCategoryRole: FormID]
+    /// Lowercased `SNDR` and `SOUN` editor IDs, the names the game plays sounds by
+    /// (docs/formats/sound.md#soun). A descriptor keeps a name a marker shares.
+    let soundNames: [String: FormID]
     public let skippedRecords: SkippedRecords
 
     public convenience init(file: ESMFile) {
@@ -42,6 +45,27 @@ nonisolated public final class SoundRecordStore {
         }
         categoryRoles = SoundCategoryRole.roles(in: loadOrder, skipped: &skipped)
         skippedRecords = skipped
+        soundNames = Self.names(descriptors.values.map { ($0.editorID, $0.formID) })
+            .merging(Self.names(sounds.values.map { ($0.editorID, $0.formID) })) { kept, _ in
+                kept
+            }
+    }
+
+    /// The sound the game plays for `name`: a descriptor, or a marker's descriptor.
+    public func resolve(named name: String) -> ResolvedSound? {
+        soundNames[name.lowercased()].flatMap { id in attempt { try resolveAny(id) } }
+    }
+
+    /// The lowest FormID keeps a name two records share, so the table does not depend
+    /// on dictionary order.
+    private static func names(_ records: [(String?, FormID)]) -> [String: FormID] {
+        var names: [String: FormID] = [:]
+        for (editorID, formID) in records {
+            guard let key = editorID?.lowercased() else { continue }
+            if let kept = names[key], kept.rawValue <= formID.rawValue { continue }
+            names[key] = formID
+        }
+        return names
     }
 
     public func sound(_ id: FormID) -> SoundMarker? {

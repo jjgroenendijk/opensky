@@ -47,8 +47,6 @@ public final class WorldAudioSoundDirector {
     public internal(set) var actorLoops: [ActorLoop: SIMD3<Float>] = [:]
     /// The sound types of the actors the last loop update saw, for their `enum_` events.
     var actorSoundTypes: [ReferenceKey: ActorSounds] = [:]
-    /// Lowercased SNDR editor ID -> FormID, built on the first animation sound.
-    var soundIDsByEditorID: [String: FormID]?
     /// The sounds scripts play, by their Papyrus instance ID.
     var scriptSounds = ScriptSoundInstances()
     /// Script sounds whose file failed to load since the last retire.
