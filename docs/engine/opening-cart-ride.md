@@ -40,9 +40,10 @@ condition holds runs.
 
 Every patrol uses the template `PatrolStaticPathing` (`0001722F`), with a point radius of 50 units.
 Its four Bool inputs are false, false, false, true: not repeatable, not started at the nearest
-marker, no horse riding, and static pathing. So each patrol walks its markers once, as one smoothed
-path from where the horse stands ([static-pathing patrols](static-pathing-patrols.md)). It ends only
-at the last marker, and the horse stands there until a later stage picks a new patrol.
+marker (an input static pathing ignores anyway), no horse riding, and static pathing. So each
+patrol walks its markers once, as one smoothed path from where the horse stands
+([static-pathing patrols](static-pathing-patrols.md)). It ends only at the last marker, and the
+horse stands there until a later stage picks a new patrol.
 
 Patrol1 runs at fast walk, 173.84 units a second, and has no Must Complete flag (horse 1 flags
 `0x00103008`). Patrol2 and later run at walk, 125.11 units a second. The race `CartHorseRace` walks,

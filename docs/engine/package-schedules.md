@@ -129,7 +129,7 @@ input names of the vanilla templates.
 | Procedure | Behavior |
 | --- | --- |
 | Travel, FollowTo | Move to the target, then finish |
-| Patrol | Move to the start marker, then along its linked references, then finish |
+| Patrol | Move to the start marker, then along its linked references, then finish. With static pathing, one path from where the actor stands, with no navmesh leg |
 | Orbit | Walk eight points round a circle between the two radii, as a patrol |
 | Hover | Move to the place, raised by the height input, then finish |
 | Wander | Pick seeded random points in a radius, wait 1 second, repeat |
@@ -323,15 +323,17 @@ An alias package runs its machine, as a scene package does. A patrol's start mar
 single-reference input (`PTDA`): a reference, or a reference alias of the quest. The path is the
 start marker, then each unkeyed linked reference (`XLKR`) after it, until the chain ends or comes
 back to a marker it already passed. OpenSky reads the markers from the plugins, so a path can go
-through cells that are not loaded.
+through cells that are not loaded. A plain patrol whose chain comes back ends at that marker.
 
 The patrol template's four Bool inputs are "Repeatable?", "Start At Nearest?", "Ride Horse if
 Possible?", and "Static Pathing?". A repeatable patrol walks from its last marker back to its first
 and goes on. Each lap ends the package: the end fragment and `OnPackageEnd` run, and a scene action
 that waits for the package is done. The actor keeps walking for as long as it holds the package,
 which is the Creation Kit wiki's note on `OnPackageEnd`. A one-marker patrol has no lap and ends.
-"Start At Nearest?" starts the walk at the marker nearest the actor. A repeatable patrol walks the
-markers it skipped on the way round. A plain one drops them.
+"Start At Nearest?" starts the walk at the marker nearest the actor, by horizontal distance among
+the markers in the actor's worldspace. A repeatable patrol walks the markers it skipped on the way
+round. A plain one drops them. A static-pathing patrol ignores this input
+([static-pathing patrols](static-pathing-patrols.md#the-path)).
 
 The `MQ101` cart horse patrols are not repeatable and use static pathing, so a cart stops only at
 the last marker of each patrol. Their routes, and the gate triggers that move them on, are in

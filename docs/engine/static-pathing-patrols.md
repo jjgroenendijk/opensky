@@ -18,6 +18,16 @@ When the patrol starts, the game builds one path. It starts where the walker sta
 through the start marker, and then through every linked marker to the last one. There is no
 request per leg, and no navmesh search at any time.
 
+- The marker list is made once: the start marker, then each linked reference without a keyword,
+  in order. It stops when there is no next link, or when the next link is already in the list. A
+  chain that loops back, on a patrol that is not repeatable, adds the marker where it loops once
+  more at the end, so the walk ends back at it.
+- No point is dropped or merged. A walker that already stands past the start marker walks back
+  to it first. There is no distance limit, and no navmesh leg to the start marker: the first leg
+  is a smooth line, even through a building.
+- The input "Start At Nearest" has no effect here. The path always uses the whole list from the
+  first marker.
+
 The path is a smooth curve through the points. At each point, the curve's direction is half the
 vector from the point before to the point after. The first and last points use their one
 neighbour. So the line bends a little near each marker.
@@ -26,14 +36,23 @@ Example: a horse stands at (22580, -79865), and its markers are A (21406, -79363
 B (20853, -79361). At A, the curve's direction is half of B minus the start:
 ((20853 - 22580) / 2, (-79361 + 79865) / 2) = (-863.5, 252).
 
+Example of a walk back: cart horse 2 ends its first patrol at (21519, -79370). Its next start
+marker is at (22580, -79865), about 1,170 units back, and the marker after it at (21406, -79363).
+The direction at the horse is ((22580 - 21519) / 2, (-79865 + 79370) / 2) = (530.5, -247.5), back
+toward the start marker. At the start marker it is ((21406 - 21519) / 2, (-79363 + 79370) / 2) =
+(-56.5, 3.5), so the curve turns back almost sharply there. The horse turns in place, walks back
+to the start marker, and turns again.
+
 ## Following the curve
 
 The walker does not walk from marker to marker. Each update it steers toward a point on the curve
 a little ahead of it:
 
-1. Closest point. The follower keeps the point on the curve closest to the walker. It searches
-   forward only, refining each segment about 10 times. It moves on to the next segment while the
-   best distance is at least 10 units and still falls. It never goes back along the curve.
+1. Closest point. The follower keeps a place on the curve and moves it forward only. Each update
+   it searches from that place, in the current segment first, testing about 10 chords per
+   segment. It goes on to later segments while the best 3D distance so far is 10 units or more,
+   past segments that are further away too, up to the end of the curve. The nearest point wins,
+   and a tie goes to the later segment. Height counts in the distance.
 2. Target. The target lies further along the curve than the closest point, by the walker's
    horizontal distance d from the curve. A walker held in place does not push the target on.
 3. Direction. With R the walker's radius, w = clamp(d / (2R), 0, 1). The wanted direction is
@@ -55,8 +74,12 @@ place until it is within 5 degrees. Then it walks. A walker moves only along its
 at its movement type's rotate speed ([NPC path following](navigation.md#npc-path-following)), so a
 horse cannot step sideways.
 
-A walker more than 5R from the curve gets an off-path result. What the patrol does with it was not
-traced.
+A walker more than 5R from the curve gets an off-path result. A static path ignores every such
+report, so it changes nothing.
+
+A walker that stands near a later part of the curve can jump there: if it gets 10 or more units
+off its own part, for example at the sharp turn of a walk back or after a push, a nearer point on
+a later segment wins. This is a side effect of the search rule, not a rule to avoid walking back.
 
 A static patrol runs at any AI process level. A walker whose 3D is not loaded, or that is not in
 full AI mode, is placed along the curve without collision.
@@ -119,8 +142,14 @@ stateDiagram-v2
 - A repeatable patrol builds a new path from where the walker stands, through all markers again.
 - Once it has sent its path, the patrol does not ask again. If something replaces or cancels that
   movement, the patrol stays idle until the package starts again.
-- The patrol starts only when the walker has an active movement controller and the start marker
-  is in the same worldspace or interior as the walker.
+- If the path fails, the patrol is neither done nor sent again, the same as when it is replaced.
+  The follower fails a path only at its end, and only for a path marked that way. Being held
+  never fails it.
+- The patrol starts only when the walker has an active movement controller. For a rider, the
+  mount's controller is used. The first marker must be in the same cell as the walker when both
+  are interiors, and in the same worldspace when both are exteriors. When one is an interior and
+  the other an exterior, no path is built. The check runs again every update, so such a patrol
+  never finishes. A start marker that cannot be found fails the patrol.
 
 A Must Complete package without a duration is not let go by the 15 s pick timer while its tree is
 not done ([when to pick again](package-schedules.md#when-to-pick-again)). So a horse on such a
@@ -129,7 +158,8 @@ at once.
 
 ## A horse that tows a cart
 
-Steering, the stuck check, and path failure treat a towing horse like any other walker. The cart
+Steering, the stuck check, path building, and path failure treat a towing horse like any other
+walker. Nothing in the patrol reads the cart. The cart
 never slows or blocks its own horse: the hitch pulls the cart behind a helper that follows the
 horse's spine, and no force acts back on the horse ([cart tow rig](cart-tow-rig.md)).
 
@@ -147,8 +177,8 @@ package drives it, walks the same curve with its own capsule.
 
 - [WARNING] The 128-unit spacing of the points along the curve is OpenSky's choice. The game's
   path follower reads the curve itself.
-- [WARNING] OpenSky moves the closest point on to the next segment when it reaches the end of its
-  segment, too. The game moves on only while the walker is at least 10 units off the curve.
+- [WARNING] OpenSky stops the closest-point search at the first later segment that is further
+  away. The game searches every remaining segment while the walker is 10 or more units off.
 - [WARNING] The end sphere radius as a long body's radius in the blend is OpenSky's choice.
 - [WARNING] OpenSky has no off-path check at 5 radii.
 - [WARNING] A walk that OpenSky cannot start, for example because every mover slot is taken,
