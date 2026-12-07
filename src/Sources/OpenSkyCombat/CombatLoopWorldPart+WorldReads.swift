@@ -62,7 +62,8 @@ extension CombatLoopWorldPart {
         func knockDownCombatTarget(
             _ target: ReferenceKey, from source: SIMD3<Float>, magnitude: Float, staggerMult: Float
         ) {
-            owner.shared.explosions.impulses?.world?.knockDown(
+            let explosions = owner.shared.explosions
+            explosions.impulses?.world?.knockDown(
                 target, from: source, magnitude: magnitude, staggerMult: staggerMult
             )
         }

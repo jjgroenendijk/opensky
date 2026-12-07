@@ -125,7 +125,8 @@ extension AudioWorldAdapter.EngineStart {
                 $0.state.attackPhase.isAttacking && $0.strikeKind.isPowerAttack
             } ?? false
             let sound = levels.motors(powerAttack: power)
-            let shake = owner.game.gameSession?.audio.controllerShakeMotors ?? .silent
+            let session = owner.game.gameSession
+            let shake = session?.audio.controllerShakeMotors ?? .silent
             owner.game.controllerRumble.follow(SoundRumble(
                 small: max(sound.small, shake.small), big: max(sound.big, shake.big)
             ))

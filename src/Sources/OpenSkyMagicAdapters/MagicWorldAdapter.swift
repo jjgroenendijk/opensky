@@ -303,6 +303,7 @@ extension MagicWorldAdapter.SpellReports {
     }
 
     func noteSpellCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
-        owner.game.scripts.runtime?.queueSpellCast(spell, by: caster)
+        let scripts = owner.game.scripts
+        scripts.runtime?.queueSpellCast(spell, by: caster)
     }
 }
