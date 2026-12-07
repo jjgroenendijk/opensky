@@ -44,6 +44,8 @@ extension AudioWorldAdapter {
         streamer.events.onAmbienceContextChanged = { [weak game = self.game] context in
             game?.audio.soundDirector?.handleAmbienceContext(context)
         }
+        registerPlacedLights(stage: stage)
+        registerWaterSound(stage: stage)
         streamer.events.onMusicContextChanged = { [weak game = self.game] context in
             game?.audio.musicDirector?.handleMusicContext(context)
         }

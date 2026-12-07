@@ -24,9 +24,9 @@ struct StreamerEventPhaseTests {
     /// The leveled rolls freeze after the reset and before the scripts read inventories.
     @Test func cellResetPreparesBeforeTheScriptsAttachAndQueuesAfter() {
         #expect(CellAttachStep.allCases == [
-            .resetPrepare, .leveledRolls, .scripts, .resetEnqueue, .agentEvents
+            .resetPrepare, .leveledRolls, .scripts, .resetEnqueue, .audio, .agentEvents
         ])
-        #expect(CellDetachStep.allCases == [.scripts, .reset, .agentEvents])
+        #expect(CellDetachStep.allCases == [.scripts, .reset, .audio, .agentEvents])
     }
 
     @Test func theRefusalStepsAndTheTriggerStepsKeepTheirOrder() {

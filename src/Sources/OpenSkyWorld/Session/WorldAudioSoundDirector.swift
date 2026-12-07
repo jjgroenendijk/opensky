@@ -51,6 +51,16 @@ public final class WorldAudioSoundDirector {
     var scriptSounds = ScriptSoundInstances()
     /// Script sounds whose file failed to load since the last retire.
     var failedScriptSounds: Set<Int32> = []
+    /// The descriptor each placed reference plays, and the request and source behind it.
+    public internal(set) var placedSounds: [ReferenceKey: FormID] = [:]
+    var placedSoundTokens: [ReferenceKey: Int] = [:]
+    var placedSoundSourceIDs: [ReferenceKey: Int] = [:]
+    /// The water ambience around the listener.
+    var water = WaterAmbience()
+    /// The reach of a descriptor: its output model's maximum distance.
+    lazy var soundRadius: (SoundDescriptor) -> Float? = { [outputModels] descriptor in
+        descriptor.outputModel.flatMap { outputModels?($0) }?.attenuation?.maximumDistance
+    }
 
     /// SFX on use-key activation. Off by default until the user enables audio;
     /// the control writes back here.

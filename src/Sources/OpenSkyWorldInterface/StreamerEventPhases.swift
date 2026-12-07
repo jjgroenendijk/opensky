@@ -22,6 +22,8 @@ public enum CellAttachStep: Int, FramePhase {
     case scripts
     /// The reset events queue after the scripts attached.
     case resetEnqueue
+    /// The cell's placed sounds, such as its lights' loops.
+    case audio
     case agentEvents
 }
 
@@ -29,6 +31,7 @@ public enum CellAttachStep: Int, FramePhase {
 public enum CellDetachStep: Int, FramePhase {
     case scripts
     case reset
+    case audio
     case agentEvents
 }
 

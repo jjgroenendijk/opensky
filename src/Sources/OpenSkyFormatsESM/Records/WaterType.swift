@@ -101,7 +101,8 @@ nonisolated public struct WaterDetails: Equatable, Sendable {
     /// MNAM — material ID xEdit marks unused, kept raw.
     let unusedMaterialID: Data?
     let material: FormID?
-    let openSound: FormID?
+    /// SNAM — the open sound, the water ambience around the listener.
+    public let openSound: FormID?
     let spell: FormID?
     public let imageSpace: FormID?
     /// DATA — damage per second.

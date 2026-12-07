@@ -53,11 +53,7 @@ extension GameSession.AudioSteps {
         // `sources`, which is how the playlist knows to advance.
         defer { session.audio.musicDirector?.tick(deltaTime: deltaTime) }
         defer { session.audio.soundDirector?.tickAmbience(deltaTime: deltaTime) }
-        defer {
-            session.audio.soundDirector?.updateActorLoops(
-                session.audio.actorSoundSources?() ?? [], listener: session.freeFlyCamera.position
-            )
-        }
+        defer { updateWorldSounds(deltaTime: deltaTime) }
         defer { routeFootstepEvents() }
         worldAudio.updateListener(
             worldPosition: session.freeFlyCamera.position,
@@ -69,6 +65,18 @@ extension GameSession.AudioSteps {
             deltaTime: deltaTime,
             purgeRadius: session.loadedGridRadius + 1
         )
+    }
+
+    /// The sounds that follow the world each frame: actor loops, the water ambience, and
+    /// placed references' sounds.
+    private func updateWorldSounds(deltaTime: Float) {
+        guard let director = session.audio.soundDirector else { return }
+        let listener = session.freeFlyCamera.position
+        director.updateActorLoops(session.audio.actorSoundSources?() ?? [], listener: listener)
+        director.updateWaterSound(
+            session.audio.waterSoundInputs?(listener), deltaTime: deltaTime
+        )
+        director.updatePlacedSounds(session.audio.placedSoundSources?() ?? [])
     }
 
     /// Steps the music on the wall clock while the world is paused, so the level-up

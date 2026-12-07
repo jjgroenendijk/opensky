@@ -34,6 +34,7 @@ public protocol AudioWorldHost: AnyObject, SendableMetatype {
     var gameSession: (any GameSessionPort)? { get }
     var runtimeStateWorld: any RuntimeStateWorldPort { get }
     var sessionRecords: (any SessionRecordsPort)? { get }
+    var worldState: any WorldStateStorePort { get }
     /// Hands the started engine and directors to the session, which owns them.
     func takeStartedAudio(_ audio: StartedAudio)
 }
@@ -55,6 +56,8 @@ public final class AudioWorldAdapter {
     public let game: any AudioWorldHost
 
     let hosts: any AudioWorldHosts
+    /// The lights of each attached cell that name a sound.
+    let placedLights = PlacedLightSounds()
 
     public var listener: AudioListenerAdapter {
         AudioListenerAdapter(game: hosts)
