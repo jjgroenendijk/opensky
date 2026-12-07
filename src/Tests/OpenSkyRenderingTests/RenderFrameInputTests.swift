@@ -16,8 +16,11 @@ struct RenderFrameInputTests {
         poses.npcDeltas[2] = matrix_identity_float4x4
         poses.vehiclePoses[3] = matrix_identity_float4x4
         poses.scriptedPoses[4] = matrix_identity_float4x4
+        let afterScripted = poses.revision
+        poses.unscaledVehicleRiders = [3]
         #expect(afterDynamic != start)
         #expect(poses.revision != afterDynamic)
+        #expect(poses.revision != afterScripted)
     }
 
     @Test

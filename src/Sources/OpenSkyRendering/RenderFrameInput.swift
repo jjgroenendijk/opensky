@@ -94,6 +94,11 @@ public struct RenderInstancePoses {
     }
 
     /// Where scripted moves (`TranslateTo`) have carried references, as placements without scale.
+    /// Riders in `vehiclePoses` that draw at scale 1, not at their built scale.
+    public var unscaledVehicleRiders: Set<UInt32> = [] {
+        didSet { revision = revisions.next() }
+    }
+
     public var scriptedPoses: [UInt32: float4x4] = [:] {
         didSet { revision = revisions.next() }
     }

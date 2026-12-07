@@ -98,8 +98,9 @@ extension VehicleWorldAdapter: VehicleWorld {
     public func run(_ commands: [VehicleCommand]) {
         for command in commands {
             switch command {
-            case let .publishVehiclePoses(poses): game.gameSession?.instancePoses
-                .vehiclePoses = poses
+            case let .publishVehiclePoses(poses, unscaled):
+                game.gameSession?.instancePoses.unscaledVehicleRiders = unscaled
+                game.gameSession?.instancePoses.vehiclePoses = poses
             case let .publishCarriedPoses(poses): game.streamer.publishCarriedPoses(poses)
             case let .publishLinks(linked):
                 game.streamer.publishVehicleLinks(linked)

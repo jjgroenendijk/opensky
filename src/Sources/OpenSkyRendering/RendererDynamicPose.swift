@@ -68,17 +68,24 @@ extension Renderer {
         var moving = input.npcDeltas.isEmpty
             ? input.dynamicDeltas
             : input.dynamicDeltas.merging(input.npcDeltas) { _, npc in npc }
-        for poses in [input.vehiclePoses, input.scriptedPoses] where !poses.isEmpty {
-            moving.merge(deltas(from: poses)) { _, posed in posed }
+        let sources: [(poses: [UInt32: float4x4], unscaled: Set<UInt32>)] = [
+            (input.vehiclePoses, input.unscaledVehicleRiders), (input.scriptedPoses, [])
+        ]
+        for (poses, unscaled) in sources where !poses.isEmpty {
+            moving.merge(deltas(from: poses, unscaled: unscaled)) { _, posed in posed }
         }
         instanceDeltas = moving
     }
 
     /// A rebuilt cell bakes a newer placement, so the delta follows the current scene.
-    private func deltas(from poses: [UInt32: float4x4]) -> [UInt32: float4x4] {
+    /// An `unscaled` reference draws at the pose's own scale of 1.
+    private func deltas(
+        from poses: [UInt32: float4x4], unscaled: Set<UInt32>
+    ) -> [UInt32: float4x4] {
         poses.reduce(into: [:]) { deltas, entry in
             guard let built = scene.referencePlacements[entry.key] else { return }
-            deltas[entry.key] = entry.value * Self.rigid(built).inverse
+            let base = unscaled.contains(entry.key) ? built : Self.rigid(built)
+            deltas[entry.key] = entry.value * base.inverse
         }
     }
 
