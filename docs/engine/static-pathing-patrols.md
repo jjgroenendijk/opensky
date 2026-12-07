@@ -1,0 +1,100 @@
+---
+type: Subsystem
+title: Static-pathing patrols
+description: How a Patrol package with "Static Pathing?" set walks - one smoothed path through all its markers, no navmesh, no stuck or blocked rules, full collision - and when such a patrol ends and the next package takes over.
+tags: [engine, ai, packages, navigation]
+---
+
+# Static-pathing patrols
+
+A Patrol package has a Bool input "Static Pathing?", the last of its six inputs by the `BNAM`
+names of the vanilla template `PatrolStaticPathing` (`0001722F`). When it is true, the patrol
+does not search the navmesh. The opening's cart horses use it
+([opening cart ride](opening-cart-ride.md)).
+
+## The path
+
+When the patrol starts, the game builds one path. It starts where the walker stands, goes
+through the start marker, and then through every linked marker to the last one. There is no
+request per leg, and no navmesh search at any time.
+
+The path is a smooth curve through the points. At each point, the curve's direction is half the
+vector from the point before to the point after. The first and last points use their one
+neighbour. So the line bends a little near each marker.
+
+Example: a horse stands at (22580, -79865), and its markers are A (21406, -79363) and
+B (20853, -79361). At A, the curve's direction is half of B minus the start:
+((20853 - 22580) / 2, (-79361 + 79865) / 2) = (-863.5, 252).
+
+## What the walk leaves out
+
+A walker on this path moves with a smaller set of movement parts than a navmesh walk
+([blocked walks](navigation.md#blocked-walks)):
+
+| Part | On a static path |
+| --- | --- |
+| Path following, stairs help, turning, speed control | Yes |
+| Stuck check, with its avoid zone | No |
+| Actor avoidance: zones round standing actors, steering round actors, the 1 s blocked limit | No |
+| The warp fallback after repeated failures ([a walk whose path fails](navigation.md#a-walk-whose-path-fails)) | No |
+| The check that keeps a walker on the navmesh | No |
+| The check that keeps a walker inside the loaded area | No |
+| Avoid boxes | No |
+
+The path request is also marked to ignore all actors. So:
+
+- The path never fails because the walker is stuck or blocked.
+- No avoid zone is made, ahead of the walker or round actors.
+- No new path is planned, before or after a blockage.
+- No "movement blocked" event is raised.
+- The walker keeps pushing along the same curve for as long as something holds it.
+
+## What it collides with
+
+Static pathing changes only how the walk is planned. The walker keeps its normal character body,
+with gravity, steps, and slopes. It meets static walls and buildings, rocks, trees, the terrain,
+other actors' character bodies, and other carts. A rock on the line stops the walker; it does not
+pass through or climb over it. Its own character body holds it on the ground. Nothing pins it to
+the line's height.
+
+## When the patrol ends
+
+```mermaid
+stateDiagram-v2
+    [*] --> Walking: package starts, path built from the walker's place
+    Walking --> Walking: blocked, keeps pushing
+    Walking --> Done: path follower reaches the end of the whole path
+    Done --> Walking: repeatable, new path from where it stands
+    Done --> NextPackage: next pick
+    Walking --> Idle: movement replaced or cancelled
+    Idle --> Walking: package starts again
+```
+
+- The patrol is done only when the path follower reaches the end of the whole path. The patrol
+  radius plays no part, so a walker held short of the last marker never finishes.
+- It does not stop at the markers between.
+- A repeatable patrol builds a new path from where the walker stands, through all markers again.
+- Once it has sent its path, the patrol does not ask again. If something replaces or cancels that
+  movement, the patrol stays idle until the package starts again.
+- The patrol starts only when the walker has an active movement controller and the start marker
+  is in the same worldspace or interior as the walker.
+
+A Must Complete package without a duration is not let go by the 15 s pick timer while its tree is
+not done ([when to pick again](package-schedules.md#when-to-pick-again)). So a horse on such a
+patrol changes package only when it reaches the end. Its tree-end pick then picks the next package
+at once.
+
+## A horse that tows a cart
+
+Steering, the stuck check, and path failure treat a towing horse like any other walker. The cart
+never slows or blocks its own horse: the hitch pulls the cart behind a helper that follows the
+horse's spine, and no force acts back on the horse ([cart tow rig](cart-tow-rig.md)).
+
+## In OpenSky
+
+- [WARNING] OpenSky walks each leg as its own straight line, from marker to marker, and counts a
+  marker as reached within the patrol radius.
+- [WARNING] A straight leg in OpenSky ignores static collision. It stands on a static floor only
+  within a step of its feet and of the leg's line. The game's walker collides with everything.
+- [WARNING] When a straight leg in OpenSky is blocked for 2 s, it plans a navmesh path round an
+  avoid zone and follows it. The game plans no path and keeps pushing.

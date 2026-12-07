@@ -67,6 +67,11 @@ shapes. The number of pieces is only a detail of the tree.
 The split matters: without it, a capsule step tests a whole building mesh. A test drive over a
 farm cost about ten times more physics time without the split.
 
+In the game, a broad phase first pairs bodies by their bounding boxes. Each static mesh is a
+compressed triangle mesh inside its own bounding volume tree, and each cell's land is built into
+such a tree too. A moving body is tested only against the triangles whose boxes overlap its box,
+never against a whole shape.
+
 There is one tree per cell, not one for the world. A query searches every loaded cell's tree, so
 a capsule can touch both sides of a cell border. Inside an interior, only the interior is
 searched.

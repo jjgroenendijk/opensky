@@ -40,8 +40,9 @@ condition holds runs.
 
 Every patrol uses the template `PatrolStaticPathing` (`0001722F`), with a point radius of 50 units.
 Its four Bool inputs are false, false, false, true: not repeatable, not started at the nearest
-marker, no horse riding, and static pathing. So each patrol walks its markers once and ends at the
-last one, and the horse stands there until a later stage picks a new patrol.
+marker, no horse riding, and static pathing. So each patrol walks its markers once, as one smoothed
+path from where the horse stands ([static-pathing patrols](static-pathing-patrols.md)). It ends only
+at the last marker, and the horse stands there until a later stage picks a new patrol.
 
 Patrol1 runs at fast walk, 173.84 units a second, and has no Must Complete flag (horse 1 flags
 `0x00103008`). Patrol2 and later run at walk, 125.11 units a second. The race `CartHorseRace` walks,
@@ -66,6 +67,24 @@ starts at `000BF474` for horse 1 and `000BF472` for horse 2. The end fragment of
 Both carts are sent to the same end marker: `000BB976` from stage 20, and `000BB97B` from stage
 22. The data never sends one cart on ahead of the other. The second cart stops behind the first
 only because the first cart is in its way.
+
+### When each horse switches
+
+Setting a stage asks no horse to pick. Stage 22's fragment only enables a sound marker. So each
+cart horse moves from Patrol2 to Patrol3 at its own next pick, and each horse has its own 15 s
+timer ([when to pick again](package-schedules.md#when-to-pick-again)). Patrol2 has Must Complete
+and no duration, so the timer does not change the package while the patrol is not done:
+
+- A horse that already stands at Patrol2's last marker changes at its next regular pick: 0 to
+  15 real seconds after stage 22, or at a whole game-hour change if that comes first.
+- A horse still on its Patrol2 path changes only when it reaches the last marker. Its tree-end pick
+  then takes Patrol3 at once.
+
+Both horses end Patrol2 at `000BB976`. So horse 2 cannot finish Patrol2 until cart 1 has left, and
+horse 1 leaves only at its own timer pick. The stage 20 fragment asked both horses to pick, so
+their timers started together, but a timer starts again whenever a Patrol2 tree ends, so the two
+drift apart. Two horses that both stand at their ends switch up to 15 real seconds apart. A horse
+pushing against a cart that blocks its end switches only after that cart moves on.
 
 ## The gate triggers
 
@@ -135,9 +154,10 @@ The cart horses change on their next AI update.
 
 The order holds because actor bodies block each other. Each actor's character body collides with
 every other character body, so the first cart horse cannot drive through Tullius's standing horse,
-and the cart's own bodies collide with actors too. The cart horse's path treats a standing actor as
-a circle it may go round at a cost, and after 1 s of being blocked it counts as blocked. On the road
-at the gate the cart waits behind Tullius until his patrol rides him on toward the stage 22 box.
+and the cart's own bodies collide with actors too. The cart horse's static patrol makes no zone
+round a standing actor, has no blocked limit, and never fails
+([static-pathing patrols](static-pathing-patrols.md)). On the road at the gate the cart horse pushes
+behind Tullius until his patrol rides him on toward the stage 22 box.
 Nothing makes the cart horse wait on purpose.
 
 | Package | Flags | Speed | Other inputs |
