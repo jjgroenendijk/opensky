@@ -101,10 +101,12 @@ extension AudioWorldAdapter: AudioWorld {
         music: WorldMusicDirector,
         footsteps: WorldAudioFootstepDirector
     ) {
-        EngineStart.start(
-            self,
-            audio: StartedAudio(engine: engine, sounds: sounds, music: music, footsteps: footsteps)
+        game.takeStartedAudio(
+            StartedAudio(engine: engine, sounds: sounds, music: music, footsteps: footsteps)
         )
+        applySoundMix(to: engine)
+        EngineStart.wire(self)
+        footsteps.onImpact = EngineStart.impacts(self)
     }
 }
 
@@ -114,11 +116,8 @@ extension AudioWorldAdapter {
 }
 
 extension AudioWorldAdapter.EngineStart {
-    static func start(_ owner: AudioWorldAdapter, audio: StartedAudio) {
-        let engine = audio.engine
-        let footsteps = audio.footsteps
-        owner.game.takeStartedAudio(audio)
-        owner.applySoundMix(to: engine)
+    /// The rumble and mix reads the session asks for once audio runs.
+    static func wire(_ owner: AudioWorldAdapter) {
         owner.game.gameSession?.soundRumble = { [weak owner] levels in
             guard let owner else { return }
             let melee = owner.game.combat.melee
@@ -133,8 +132,12 @@ extension AudioWorldAdapter.EngineStart {
         }
         owner.game.gameSession?
             .soundMixInputs = { [weak owner] in owner?.mix.soundMixInputs() ?? SoundMixInputs() }
+    }
+
+    /// Each footstep impact shows its effect and decal on the ground.
+    static func impacts(_ owner: AudioWorldAdapter) -> (Impact, SIMD3<Float>) -> Void {
         let store = owner.footstepStore
-        footsteps.onImpact = { [weak game = owner.game] impact, position in
+        return { [weak game = owner.game] impact, position in
             game?.effects.showImpact(
                 impact, decal: store?.decal(of: impact), at: position, on: .ground
             )

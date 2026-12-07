@@ -74,7 +74,7 @@ final class InventoryInteractions {
     }
 
     func registerInventoryWorldItems(stage: SessionStage) {
-        WorldItems.registerInventoryWorldItems(self, stage: stage)
+        WorldItems.registerInventoryWorldItems(self, on: stage.streamer.events.onInteraction)
     }
 
     /// The use key on one target: a book, a bed, a seat, or a corpse first, then the
@@ -169,9 +169,10 @@ extension InventoryInteractions {
 
 extension InventoryInteractions.WorldItems {
     static func registerInventoryWorldItems(
-        _ owner: InventoryInteractions, stage: SessionStage
+        _ owner: InventoryInteractions,
+        on interactions: FrameSchedule<InteractionStep, InteractionEvent>
     ) {
-        stage.streamer.events.onInteraction.register(.worldItems) { [weak owner] event in
+        interactions.register(.worldItems) { [weak owner] event in
             owner?.use(event.target.interaction)
         }
     }

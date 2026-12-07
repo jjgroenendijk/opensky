@@ -212,4 +212,12 @@ struct InventoryWorldAdapterTests {
         adapter.playItemSound(FormID(0x51), at: SIMD3(1, 2, 3))
         #expect(director.forcePlaySoundCalls.map(\.formID) == [FormID(0x51)])
     }
+
+    @Test func theUseKeyOnWorldItemsRegistersOnce() {
+        let interactions = FrameSchedule<InteractionStep, InteractionEvent>()
+        InventoryInteractions.WorldItems.registerInventoryWorldItems(
+            adapter.interactions, on: interactions
+        )
+        #expect(interactions.registeredPhases == [.worldItems])
+    }
 }

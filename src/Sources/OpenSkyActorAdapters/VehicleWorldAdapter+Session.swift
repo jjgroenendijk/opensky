@@ -31,7 +31,9 @@ extension VehicleWorldAdapter {
 
     private func registerVehicles(stage: SessionStage) {
         let gameSession = stage.gameSession
-        WheelTick(owner: self).registerVehicleWheels(stage: stage)
+        if let wheels = WheelTick(owner: self).wheelLoader() {
+            gameSession.assetDrains.register(.vehicleWheels) { _ in wheels.drain() }
+        }
         gameSession.worldTick.register(.vehicles) { [weak self, weak gameSession] delta in
             guard let self else { return }
             run(vehicles.advance(dt: delta))
@@ -53,15 +55,15 @@ extension VehicleWorldAdapter {
 }
 
 extension VehicleWorldAdapter.WheelTick {
-    func registerVehicleWheels(stage: SessionStage) {
-        let gameSession = stage.gameSession
+    /// The loader of wheel contacts, or nil without the game files.
+    func wheelLoader() -> AssetLoader<String, [SIMD2<Float>]>? {
         guard let files = owner.game.actorRecords?.scriptFileSystem else {
-            return
+            return nil
         }
         let wheels = AssetLoader<String, [SIMD2<Float>]> { path in
             try VehicleWheels.contacts(in: NIFFile(data: files.contents(forPath: path)))
         }
         owner.wheelContacts.wheels = wheels
-        gameSession.assetDrains.register(.vehicleWheels) { _ in wheels.drain() }
+        return wheels
     }
 }

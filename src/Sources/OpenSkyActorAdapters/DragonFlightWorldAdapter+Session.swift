@@ -26,7 +26,7 @@ extension DragonFlightWorldAdapter {
     ) {
         self.init(game: game)
         guard let stage else { return }
-        FlightSetup.registerDragonFlight(self, stage: stage)
+        stage.gameSession.worldTick.register(.dragonFlight, FlightSetup.flightStep(self))
     }
 }
 
@@ -38,11 +38,9 @@ extension DragonFlightWorldAdapter {
 }
 
 extension DragonFlightWorldAdapter.FlightSetup {
-    static func registerDragonFlight(
-        _ owner: DragonFlightWorldAdapter, stage: SessionStage
-    ) {
-        let gameSession = stage.gameSession
-        gameSession.worldTick.register(.dragonFlight) { [weak owner] delta in
+    /// The world tick step that moves every flying dragon.
+    static func flightStep(_ owner: DragonFlightWorldAdapter) -> (Float) -> Void {
+        { [weak owner] delta in
             owner?.game.dragonFlight.tick(deltaTime: delta)
         }
     }
