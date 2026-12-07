@@ -61,6 +61,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](navigation.md) |
 | Static-pathing patrol | Points every 128 units along the curve; a walk that cannot start is sent again | [static-pathing patrols](static-pathing-patrols.md#in-opensky) |
+| Long body pivot | A capsule of radius 18 under the centre, up to the body capsule, with the probe height as its step height | [character shapes](character-shapes.md#long-bodies) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](package-schedules.md) |
 | Package steps in one call | 16 deep per actor; a deeper result waits for the next tick | [package schedules](package-schedules.md#procedure-tree) |
@@ -307,7 +308,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](dynamic-narrowphase.md#warm-starting) |
 | Swim settle | A rising swimmer stops at the 10-unit rest depth; above it, gravity pulls the float point back down | [walk mode](walk-mode.md#gaits-jump-and-swim) |
 | Walk step height | 36 units, though the game has none; the plank stairs of Riften have risers of up to 33.2 units | [walk mode](walk-mode.md#settings) |
-| Long body end lift | End spheres ride 32 units, the walk step height, above the feet | [character shapes](character-shapes.md#long-bodies) |
 | Swim breadcrumb trail | A point every 128 units, the last 64 kept; joined within 1,024 units, serves targets within 512 of its end | [navigation](navigation.md#swimming-after-the-player) |
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](spellcasting.md#reading-a-tome) |
 | Alchemy craft button | Shown with two or more chosen ingredients, whether or not they share an effect | [crafting](crafting.md#buttons-and-questions) |
@@ -329,7 +329,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Dodge move speed | 370 units a second times the move of a sidestep for every actor | [danger avoidance](danger-avoidance.md#in-opensky) |
 | Avoid Threat Chance default | 0.2 for a combat style that leaves the value out | [danger avoidance](danger-avoidance.md#in-opensky) |
 | Auto-aim window axis | The window is measured against the screen height on both axes | [combat assist](combat-assist.md#in-opensky) |
-| Long body end lift | The end spheres of a long body ride one step height above the ground | [character shapes](character-shapes.md#long-bodies) |
 | Aggro warning line | An actor that warns by its aggro radius says a line of the Trespass subtype | [combat behavior](aggro-radius.md) |
 | NPC weapon draw time | An NPC takes 0.5 s to draw and 0.5 s to sheathe; the game times both by the clips. A graph that reports `IsEquipping` holds the draw at most 2 s longer | [condition functions](condition-functions-world.md#combat-actions) |
 | Follower command busy wait | A follower that cannot start its walk is asked again for 10 s, then the order ends | [follower commands](follower-commands.md) |

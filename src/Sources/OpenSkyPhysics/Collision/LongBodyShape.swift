@@ -1,7 +1,8 @@
-// A character longer than it is tall, such as a horse: two end spheres beside its upright
-// capsule, sized from the skeleton's `BBX` bound. See docs/engine/character-shapes.md.
+// A character longer than it is tall, such as a horse: a body capsule and two end spheres,
+// sized from the skeleton's `BBX` bound. See docs/engine/character-shapes.md.
 
 import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 import simd
 
 nonisolated extension PlayerCapsule {
@@ -29,9 +30,9 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
     public let bodyRadius: Float
     public let bodyHeight: Float
     public let bodyHalfLength: Float
-    /// The ends ride this far above the ground, so an obstacle the walk steps over does not
-    /// stop them.
-    public var stepHeight: Float = 0
+    /// The height of the game's step probe above the feet: an edge below it is a step, so
+    /// the ends ride this far above the ground (docs/engine/ground-and-water-contact.md#steps).
+    public let stepLift: Float
 
     /// The half size the game uses for a skeleton without a `BBX` bound.
     public static let missingBoundHalfExtents = SIMD3<Float>(repeating: 25)
@@ -39,9 +40,13 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
     /// Ends sit this far inside the long capsule's segment ends.
     public static let endInset: Float = 8
 
+    /// The game's step height at scale 1.
+    public static let gameStepHeight: Float = 31
+
     /// Nil for an upright body, and for a long one thick enough for one capsule.
     public init?(halfExtents: SIMD3<Float>, scale: Float = 1) {
-        let size = halfExtents * (scale > 0 && scale.isFinite ? scale : 1)
+        let factor: Float = scale > 0 && scale.isFinite ? scale : 1
+        let size = halfExtents * factor
         let long = max(size.x, size.y)
         guard long > size.z, size.min() > 0 else { return nil }
         let other = min(size.x, size.y)
@@ -54,6 +59,18 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
         bodyRadius = radius
         bodyHeight = thickest - radius + thickest
         bodyHalfLength = max(long - radius, 0)
+        stepLift = radius + Self.gameStepHeight * factor
+    }
+
+    /// The thin capsule under the centre that walks the ground for a long body: as tall
+    /// as the gap below the body capsule, so the body itself meets what is higher.
+    public var pivotCapsule: PlayerCapsule {
+        let standard = PlayerCapsule.standard
+        let height = max(bodyHeight - bodyRadius, 1)
+        return PlayerCapsule(
+            radius: min(standard.radius, bodyRadius), height: height,
+            eyeHeight: height * standard.eyeHeight / standard.height
+        )
     }
 
     private func axis(yaw: Float) -> SIMD2<Float> {
@@ -115,14 +132,16 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
             let floor = ground(here) ?? start.z
             let rise = (ground(here + displacement) ?? start.z) - floor
             return (
-                start: SIMD3(here.x, here.y, floor + stepHeight),
+                start: SIMD3(here.x, here.y, floor + stepLift),
                 move: move + SIMD3(0, 0, rise)
             )
         }
         let balls = bodyBallFeet(at: feet, yaw: yaw)
         // One search for the whole body: each part then tests only the shapes found here.
-        let shapes = query(partBounds(ends.flatMap { [$0.start, $0.start + $0.move] }
-                + balls.flatMap { [$0, $0 + move] }))
+        let shapes = query(partBounds(
+            ends.flatMap { [$0.start, $0.start + $0.move] }
+                + balls.flatMap { [$0, $0 + move] }
+        ))
         let nearby: CapsuleWorldCollider.CandidateQuery = { bounds in
             shapes.filter { $0.bounds.overlaps(bounds) }
         }
@@ -161,10 +180,13 @@ nonisolated public struct LongBodyShape: Equatable, Sendable {
         query: CapsuleWorldCollider.CandidateQuery
     ) -> LongBodyPush {
         let resting = collider.move(from: start, displacement: .zero, query: query).position
-        let moved = collider.move(from: resting, displacement: move, query: query).position
+        let result = collider.move(from: resting, displacement: move, query: query)
+        let moved = result.position
         var push = LongBodyPush()
         push.resting = resting - start
         push.added = SIMD2(moved.x - resting.x - move.x, moved.y - resting.y - move.y)
+        push.reference = result.contacts.filter { abs($0.normal.z) < 0.7 }
+            .max { $0.depth < $1.depth }?.reference
         return push
     }
 }
@@ -178,6 +200,8 @@ nonisolated public struct LongBodyPush: Equatable, Sendable {
     }
 
     public var part: Part?
+    /// The placed reference of the wall the part touched, when it has one.
+    public var reference: FormID?
     public var resting = SIMD3<Float>.zero
     public var added = SIMD2<Float>.zero
 

@@ -66,14 +66,24 @@ A long body has no upright capsule. The three capsules are the whole shape:
 
 An upright body's capsule never turns or tilts.
 
-OpenSky differs from this in one way:
+In OpenSky a long body walks with three parts:
 
-- [WARNING] OpenSky keeps an upright capsule under a long body for the ground, the steps, and the
-  slopes, and adds the body capsule and the two end capsules. Each end rides one step height
-  above the ground under it. Each step, the three parts slide with the planned move, and the
-  largest push back changes the move. The body capsule is a row of balls of its radius, no more
-  than one radius apart. Each part first rests where the collision pushes it out, and the move
-  starts there.
+- A thin pivot capsule under the centre walks the ground. Its radius is the human 18 units, and it
+  reaches up to the underside of the body capsule, 105.4 units for a horse. Its step height is
+  the long body's step probe height, body radius + 31 × scale, 62.8 units for a horse.
+- Each end sphere rides that same probe height above the ground under it, so an edge below the
+  probe does not stop it, and a higher one does.
+- The body capsule is a row of balls of its radius, no more than one radius apart.
+
+Each step, the ends and the body balls slide with the planned move, and the largest push back
+changes the move. Each part first rests where the collision pushes it out, and the move starts
+there.
+
+- [WARNING] The pivot capsule is OpenSky's own. The game has no shape under the centre: its end
+  spheres carry the body, and the body pitches with the ground.
+- [WARNING] OpenSky rides an end over every edge below the probe height. The game also lets a
+  `MATT` stair material make a higher edge a step, and never makes a step of a body that is not a
+  rigid body.
 
 So an escort horse stops with its nose at the prisoner cart instead of walking its head through
 it, and a low beam its legs pass under stops its back. The cart's bodies are on the props layer,

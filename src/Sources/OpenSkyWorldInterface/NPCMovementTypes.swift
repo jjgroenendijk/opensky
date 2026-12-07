@@ -76,6 +76,9 @@ nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
             + " speed \(speed) steps \(steps) yaw \(yaw)"
         if let part = bodyPush?.part, let resting = bodyPush?.resting {
             text += " part \(part) resting \(resting)"
+            if let reference = bodyPush?.reference {
+                text += " against \(reference)"
+            }
         }
         if let hold {
             text += " held by \(hold)"

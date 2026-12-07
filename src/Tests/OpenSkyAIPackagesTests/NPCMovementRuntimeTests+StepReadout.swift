@@ -65,4 +65,21 @@ extension NPCMovementRuntimeTests {
         #expect(stopped)
         #expect(runtime.readouts().first?.commands?.stops == 1)
     }
+
+    /// The readout names the part of a long body that a wall pushed back, the wall's
+    /// reference, and what held the walk.
+    @Test
+    func aWalkStepNamesWhatHeldIt() {
+        var step = NPCMoveStepReadout(speed: 100, yaw: 0)
+        var push = LongBodyPush()
+        push.part = .end(0)
+        push.reference = FormID(0x900)
+        step.note(push)
+        step.hold = .shape(FormID(0x900))
+        #expect(step.text.contains("part end(0)"))
+        #expect(step.text.contains("against \(FormID(0x900))"))
+        #expect(step.text.contains("held by shape of \(FormID(0x900))"))
+        let holds: [WalkHold] = [.edge, .steepTerrain, .shape(nil)]
+        #expect(holds.map(\.description) == ["edge", "steep terrain", "shape without a reference"])
+    }
 }

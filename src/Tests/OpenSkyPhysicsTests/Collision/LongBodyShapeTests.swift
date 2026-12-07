@@ -98,11 +98,12 @@ struct LongBodyShapeTests {
         #expect(simd_length(correction) < 0.5, "correction \(correction)")
     }
 
-    /// A skeever's nose meets a 20-unit kerb. The walk steps over it, so the ends must too;
-    /// a wall taller than a step still stops them.
+    /// A skeever's nose meets a 20-unit kerb, below its step probe at 15.23 + 31 units: a
+    /// step, which the end rides over. An 80-unit wall still stops it.
     @Test
-    func anEndPassesWhatTheWalkStepsOver() throws {
-        var shape = try #require(LongBodyShape(halfExtents: SIMD3(15.23, 62.27, 28.42)))
+    func anEndPassesAnEdgeBelowTheStepProbe() throws {
+        let shape = try #require(LongBodyShape(halfExtents: SIMD3(15.23, 62.27, 28.42)))
+        #expect(abs(shape.stepLift - 46.23) < 0.01)
         let reach = shape.endOffset + shape.endRadius
         let kerb = DynamicBodyScene.box(
             center: SIMD3(reach + 51, 0, 10), half: SIMD3(50, 200, 10)
@@ -116,11 +117,37 @@ struct LongBodyShapeTests {
                 query: DynamicBodyScene.candidateQuery([box])
             )
         }
-        let stopped = push(kerb)
-        #expect(stopped.added.x < -3.9 && stopped.part == .end(0), "push \(stopped)")
-        shape.stepHeight = 32
         #expect(simd_length(push(kerb).added) < 0.01)
         #expect(push(wall).added.x < -3.9)
+    }
+
+    /// A horse's step probe sits 31.82 + 31 = 62.8 units up: a 50-unit rock is a step for
+    /// its ends, and a 130-unit rock a wall (docs/engine/ground-and-water-contact.md#steps).
+    @Test
+    func aHorseStepsOverARockBelowItsProbe() throws {
+        let shape = try #require(LongBodyShape(halfExtents: Self.horse))
+        #expect(abs(shape.stepLift - 62.82) < 0.01)
+        let reach = shape.endOffset + shape.endRadius
+        func push(height: Float) -> LongBodyPush {
+            let rock = DynamicBodyScene.box(
+                center: SIMD3(0, reach + 51, height / 2), half: SIMD3(200, 50, height / 2)
+            )
+            return shape.largestPush(
+                pose: (.zero, .pi / 2), displacement: SIMD2(0, 5), ground: { _ in 0 },
+                query: DynamicBodyScene.candidateQuery([rock])
+            )
+        }
+        #expect(simd_length(push(height: 50).added) < 0.01)
+        #expect(push(height: 130).added.y < -3.9)
+    }
+
+    /// The pivot under a horse is the human radius and reaches up to the body capsule.
+    @Test
+    func aHorsePivotReachesUpToItsBody() throws {
+        let shape = try #require(LongBodyShape(halfExtents: Self.horse))
+        let pivot = shape.pivotCapsule
+        #expect(pivot.radius == PlayerCapsule.standard.radius)
+        #expect(abs(pivot.height - (shape.bodyHeight - shape.bodyRadius)) < 0.01)
     }
 
     /// After a turn the tail of a skeever's back sits 3 units inside the wall behind it.
