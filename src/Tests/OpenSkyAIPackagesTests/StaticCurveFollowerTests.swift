@@ -46,6 +46,34 @@ struct StaticCurveFollowerTests {
         #expect(steer.direction.x > 0.99, "it heads back to the curve, not along an old segment")
     }
 
+    /// A curve that runs out and turns back close beside itself, as after a walk back to a
+    /// start marker behind the walker.
+    private static let hairpin = [SIMD2<Float>(0, 0), SIMD2(200, 0), SIMD2(0, 15)]
+
+    @Test
+    func aWalkerWithinTenUnitsKeepsItsSegment() {
+        var follower = StaticCurveFollower(points: Self.hairpin, radius: 50)
+        _ = follower.steer(from: SIMD2(50, 8))
+        #expect(follower.segment == 0, "the way back is nearer, but 8 units is under 10")
+    }
+
+    @Test
+    func aWalkerTenUnitsOffTakesANearerLaterSegment() {
+        var follower = StaticCurveFollower(points: Self.hairpin, radius: 50)
+        _ = follower.steer(from: SIMD2(50, 11))
+        #expect(follower.segment == 1)
+        _ = follower.steer(from: SIMD2(50, 0))
+        #expect(follower.segment == 1, "it never goes back")
+    }
+
+    @Test
+    func theClosestPointNeverGoesBackInsideItsSegment() {
+        var follower = StaticCurveFollower(points: Self.line, radius: 50)
+        _ = follower.steer(from: SIMD2(80, 0))
+        let steer = follower.steer(from: SIMD2(20, 0))
+        #expect(abs(steer.distance - 60) < 0.001)
+    }
+
     @Test
     func pastTheEndItAimsAtTheLastPoint() {
         var follower = StaticCurveFollower(points: Self.line, radius: 50)
