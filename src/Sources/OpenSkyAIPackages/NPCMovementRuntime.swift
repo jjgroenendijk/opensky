@@ -257,10 +257,14 @@ public struct NPCMovementRuntime {
             guard let mover = movers[key] else { return nil }
             let feet = mover.controller.feetPosition
             let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
-            return NPCNeighbour(
+            var neighbour = NPCNeighbour(
                 key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
                 speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
             )
+            neighbour.longBody = mover.longBody.map {
+                NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
+            }
+            return neighbour
         }
         let walkers = Set(movers.keys)
         return walking + world.standingActors().filter { !walkers.contains($0.key) }
