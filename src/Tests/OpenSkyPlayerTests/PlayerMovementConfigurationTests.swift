@@ -24,4 +24,14 @@ struct PlayerMovementConfigurationTests {
         #expect(configuration.stepHeight.value == 36)
         #expect(configuration.stepHeight.source.contains("no confirmed"))
     }
+
+    @Test
+    func steppingChangesOnlyTheStepHeight() {
+        let base = PlayerMovementConfiguration.synthetic
+        let long = base.stepping(MovementSetting(value: 62.8, source: "test"))
+        #expect(long.stepHeight.value == 62.8)
+        #expect(long.walkSpeed == base.walkSpeed && long.runSpeed == base.runSpeed)
+        #expect(long.sprintSpeed == base.sprintSpeed && long.swimSpeed == base.swimSpeed)
+        #expect(long.jumpTakeoffSpeed == base.jumpTakeoffSpeed)
+    }
 }

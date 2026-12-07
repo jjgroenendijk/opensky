@@ -50,14 +50,21 @@ extension CellNPCMovers {
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
         let size = standing.scale * height
+        let longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
+        var configuration = streamer.actors.npcMovementConfiguration
+        if let longBody {
+            configuration = configuration.stepping(MovementSetting(
+                value: longBody.stepLift, source: "long body step probe height"
+            ))
+        }
         var start = NPCMoveStart(
             actor: actor,
             formID: entry.formID,
             placement: standing.placement,
             scale: standing.scale,
-            capsule: bounds.flatMap { .upright(halfExtents: $0, scale: size) }
-                ?? .standard,
-            configuration: streamer.actors.npcMovementConfiguration,
+            capsule: longBody?.pivotCapsule
+                ?? bounds.flatMap { .upright(halfExtents: $0, scale: size) } ?? .standard,
+            configuration: configuration,
             path: path,
             followsStaticPath: staticVia != nil,
             gait: gait
@@ -68,7 +75,7 @@ extension CellNPCMovers {
         start.doors = query.doors
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
-        start.longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
+        start.longBody = longBody
         start.heightScale = height
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .moverCapReached

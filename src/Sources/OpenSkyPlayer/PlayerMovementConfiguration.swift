@@ -70,6 +70,18 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         return actors
     }
 
+    /// The same tuning with another step height, for a body with its own step limit.
+    public func stepping(_ height: MovementSetting) -> PlayerMovementConfiguration {
+        var copy = PlayerMovementConfiguration(
+            walkSpeed: walkSpeed, runSpeed: runSpeed, stepHeight: height,
+            sprintSpeed: sprintSpeed, sneakSpeed: sneakSpeed, swimSpeed: swimSpeed,
+            jumpTakeoffSpeed: jumpTakeoffSpeed, travelSpeed: travelSpeed
+        )
+        copy.walkingTypeSpeeds = walkingTypeSpeeds
+        copy.sneakingTypeSpeeds = sneakingTypeSpeeds
+        return copy
+    }
+
     /// The share of `gait`'s forward speed a move along `local` keeps, x to the right and
     /// y forward. Sprint and swim have one speed in every direction.
     public func directionShare(of gait: LocomotionGait, along local: SIMD2<Float>) -> Float {

@@ -118,7 +118,7 @@ nonisolated public struct TalkBodyPart: Equatable, Sendable {
             ))
         }
         let endLift = SIMD3<Float>(0, 0, shape.endRadius)
-        for end in shape.endFeet(at: feet, yaw: yaw, lift: shape.stepHeight) {
+        for end in shape.endFeet(at: feet, yaw: yaw, lift: 0) {
             parts.append(TalkBodyPart(
                 first: end + endLift, second: end + endLift, radius: shape.endRadius
             ))
