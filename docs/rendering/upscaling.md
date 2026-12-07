@@ -57,8 +57,12 @@ The steps of a temporal frame. A spatial frame skips the jitter and the motion p
    moving object with this frame's and last frame's matrices (and bone poses for skinned
    meshes), because camera motion alone would leave a moving object smeared. A third pass
    redraws the trees and grass the wind moves, with this frame's and last frame's wind.
-4. The scaler reads color, depth, and motion and writes the output-size color.
-5. A composite pass copies that into the frame target. The SWF menus and the UI then draw on
+4. While the animation clock runs, a mask pass writes the reactive mask: a value from 0 to 1
+   per pixel that tells MetalFX to trust this frame over its history. Water and blended
+   surfaces get 1, and each particle draws again with its cover (see Reactive mask).
+5. The scaler reads color, depth, motion, and the mask, and writes the output-size color.
+6. The thin-feature hold blends still pixels with last frame's result (see The hold).
+7. A composite pass copies that into the frame target. The SWF menus and the UI then draw on
    top at full size, so text stays sharp.
 
 ## Conventions
@@ -74,6 +78,60 @@ in `RendererUpscaleTests`. The other choices lost 2 to 8 dB of peak signal-to-no
 | Motion | Last frame's texture position minus this frame's, in texture units |
 | Motion scale | The input size, so MetalFX reads the motion in pixels |
 | Depth | Not reversed: near is 0, far is 1 |
+
+The scene's depth is drawn with the jittered projection. So every pass that rebuilds a position
+from that depth, such as ambient occlusion, indirect light, and the image-space composite, uses
+the jittered projection too, and last frame's jittered one for its history. With the plain
+projection, the rebuilt positions and history lookups move with the jitter each frame.
+
+## Reactive mask
+
+Some pixels change without a motion vector: a particle moves across a still background, and
+water, waterfalls, and foam animate their textures in place. MetalFX would blend their old look
+into the frame, as a trail or a smear. The reactive mask, an `r8Unorm` texture at the input
+size, marks them:
+
+- Water, and the shapes of the blended list, set a stencil bit in the scene pass. A full-screen
+  draw that passes only where the bit is set writes 1. The game's TAA does the same: inside its
+  water mask it shows the current colour with no blend ([anti-aliasing in the game](temporal-aa.md#the-blend)).
+- Each particle and ribbon of the scene pass draws again with the scene depth, writing its
+  alpha. An additive particle writes its brightness times its alpha, because the dark part of
+  its card adds nothing to the frame. The mask keeps the largest value per pixel.
+
+In a pause the animation clock stands still, so these surfaces do not change. The mask then stays
+empty, and the hold treats them like any other still pixel.
+
+## The hold
+
+MetalFX lets part of the jitter through on a still image: a thin or high-contrast detail moves
+on and off a pixel, and the pixel changes from frame to frame. The hold runs the game's TAA weight
+on the scaler's output, in a compute pass at the output size:
+
+- A pixel is thin when fewer than 4 of its 8 neighbours have a luma within 0.2 of its own. The
+  count is `0.95 × last + 0.25 × thin`, kept within 0 ... 1, as in the game. The luma is the
+  game's `(R + 2G + B) / 4` on gamma values.
+- The history is first clamped into the range of the 3×3 output pixels. The game skips the
+  clamp above a count of 0.9025. Here that kept a moving pole's colour on the ground it left.
+- `change` rises from 0 to 1 as the largest step of one gamma channel between the clamped
+  history and the output grows from 0.02 to 0.08. The jitter moves a pixel by about 0.03, and a
+  larger step is a real change, such as a moving shadow. The game has no such term.
+- The weight is `lerp(0.8, 0.99, count) × still × (1 − change)`, and the result is
+  `output + weight × (history − output)`.
+- `still` falls from 1 to 0 as the pixel's motion grows to 0.125 output pixels. It is 0 on the
+  reactive mask's surfaces while the clock runs, and falls with the mask's value for a particle.
+  The game lets `still` fall over 1.28 pixels, because its TAA is the only blend. Here MetalFX
+  has already blended a moving pixel with its history, and a second blend left a trail behind
+  a moving crate and a swaying tree.
+
+The history is the hold's result of last frame, read where the pixel was. Its alpha keeps the
+count times `still`, as the game stores the count times its speed factor. Measured in Whiterun,
+paused, at 1580 x 848: 0.17 to 0.23% of the pixels changed by more than 8/255 between frames
+without the hold, and 0.045 to 0.072% with it, at 100% and at 85%.
+
+On the benchmark tour at 1920 x 1080 with the scaler at 100%, the hold added 1.7 ms on average to
+the `upscale` pass and the reactive mask took 0.26 ms. The hold reads five textures and writes one
+per output pixel, about 30 bytes, so its cost follows the output size and the memory speed. A
+threadgroup tile that converts each pixel's luma once in place of nine times measured no faster.
 
 ## Building the scaler
 
@@ -94,10 +152,10 @@ the frame draws at full size until it lands. A stuck service leaves the game at 
 
 ## History resets
 
-The scaler forgets its history when a loading screen opens or closes, the output size changes,
-the render scale, scaler, or frame interpolation changes, or the camera cuts. A cut is a move of
-more than 1024 units or a turn of more than 60 degrees in one frame. Without a reset, the first
-frames after a cut would show a ghost of the old view.
+The scaler and the hold forget their history when a loading screen opens or closes, the output
+size changes, the render scale, scaler, or frame interpolation changes, or the camera cuts. A cut
+is a move of more than 1024 units or a turn of more than 60 degrees in one frame. Without a reset,
+the first frames after a cut would show a ghost of the old view.
 
 Cells, LOD, and grass that stream in do not reset it. They change the scene every few frames, and
 each reset showed one raw, jittered frame, which looked like flickering grain. MetalFX rejects a
@@ -106,9 +164,8 @@ screen ([anti-aliasing in the game](temporal-aa.md#resets)).
 
 ## Limits
 
-- A moving shadow on still ground lags a little: the ground pixel has no motion, so the
-  scaler blends in the old shadow for a few frames. A reactive mask could fix it.
-- Particles and other blended effects draw before the scaler and have no motion of their own.
+- A moving shadow on still ground has no motion and is in no mask. The scaler keeps the old
+  shadow within its own clamp for a few frames; the hold lets go once the step passes 0.08.
 - A GPU without the chosen MetalFX scaler draws at full size. So does a size MetalFX refuses.
 - The spatial scaler rejects an sRGB input with a non-sRGB output, so its output uses the
   scene's color format. The temporal scaler writes 16-bit float.

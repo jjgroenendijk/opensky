@@ -209,6 +209,9 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Lightning bolt between sequences | A sequence that leaves the generation unset keeps the bolt, its tree, and its track values; at most 2,048 quads per bolt tree | [particles](../rendering/particles.md#lightning) |
 | Ribbon texture direction | U along the band for strips | [particles](../rendering/particles.md#ribbons) |
 | Particle sequence switch | A played sequence restarts the controllers it feeds from 0; others keep the default sequence's keys | [particles](../rendering/particles.md#sequences) |
+| Thin-feature hold stillness | The weight falls to 0 as a pixel's motion grows to 0.125 output pixels, because MetalFX already blends a moving pixel | [upscaling](../rendering/upscaling.md#the-hold) |
+| Thin-feature hold change | The history gives way as a gamma channel steps from 0.02 to 0.08, and is always clamped to the 3×3 | [upscaling](../rendering/upscaling.md#the-hold) |
+| Reactive mask cover | A particle writes its alpha; an additive one its brightness times its alpha | [upscaling](../rendering/upscaling.md#reactive-mask) |
 | Rain streak shape | Length over width from the `SPGD` size Y over X, 1 to 16, with the square's area | [precipitation](../rendering/precipitation.md#streaks) |
 | Strip particle order | One band through the particles in birth order | [particles](../rendering/particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](../rendering/particles.md#mesh-particles) |

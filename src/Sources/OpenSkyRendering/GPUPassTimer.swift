@@ -17,7 +17,9 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case world
     /// The image space composite, when it needs its own encoder.
     case imageSpace
-    /// Motion vectors, the scaler, and the interpolated frame.
+    /// The temporal scaler's reactive mask: the held-out surfaces and the particles.
+    case reactiveMask
+    /// Motion vectors, the scaler, the thin-feature hold, and the interpolated frame.
     case upscale
     /// What draws after the last split: screen blood, the HUD, and the UI.
     case overlays

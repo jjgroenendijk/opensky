@@ -155,6 +155,25 @@ fragment float4 particleFragment(PARTICLE_FRAGMENT_ARGUMENTS)
         in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
 }
 
+// MetalFX's reactive mask: a particle moves without a motion vector of its own, so the
+// share of the pixel it covers tells the scaler to trust this frame over its history. An
+// additive particle covers by its brightness, as a dark corner of its card adds nothing.
+fragment float4 particleReactiveFragment(PARTICLE_FRAGMENT_ARGUMENTS)
+{
+    float4 colour = particleColor(
+        in, frame, effect, pointLights, sourceMap, palette, sceneDepth, auxiliary, trilinear);
+    bool adds = effect.lighting.y > 0.5;
+    float cover = adds ? saturate(max(colour.r, max(colour.g, colour.b))) * colour.a : colour.a;
+    return float4(cover);
+}
+
+// Water and the blended surfaces animate without motion vectors. The stencil test keeps
+// only their pixels, which take this frame alone, as the game's TAA does inside its water mask.
+fragment float4 heldOutReactiveFragment()
+{
+    return float4(1.0);
+}
+
 // The alpha mode mixes stored gamma-space values, as the game does
 // (docs/rendering/image-space.md#blending). A float target keeps each thin card's step.
 fragment float4 particleFragmentGammaMix(PARTICLE_FRAGMENT_ARGUMENTS, float4 behind [[color(0)]])

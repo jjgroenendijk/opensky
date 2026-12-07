@@ -38,9 +38,11 @@ public struct UpscaleState {
     /// Off leaves moving objects and wind-moved vertices with camera motion only, so a test
     /// can see those passes work.
     var objectMotionEnabled = true
-    /// Set while this frame's temporal path takes motion, so the scene records wind draws.
-    var collectsWindMotion = false
+    /// Set while this frame's temporal path takes motion, so the scene records the wind
+    /// draws and the particle draws of the reactive mask.
+    var collectsMotionDraws = false
     var windMotionDraws: [WindMotionDraw] = []
+    var reactiveDraws: [ReactiveParticleDraw] = []
     var grassMotionDraws: [GrassMotionDraw] = []
     var previousWindClock: WindMotionClock?
     public var interpolation = FrameInterpolationState()
@@ -90,11 +92,11 @@ struct MotionKey: Hashable {
 struct UpscaleFrame {
     let targets: UpscaleTargets
     let jitter: SIMD2<Float>
-    let jitteredViewProjection: float4x4
-    let viewProjection: float4x4
     /// The projection the scene's depth was drawn with, so a pass that rebuilds positions
     /// from that depth lands on the same points.
     let jitteredProjection: float4x4
+    let jitteredViewProjection: float4x4
+    let viewProjection: float4x4
     let reset: Bool
     /// Where the interpolated frame goes; nil builds none.
     let interpolatedTarget: MTL4RenderPassDescriptor?
@@ -139,9 +141,10 @@ extension Renderer {
         view: float4x4
     ) -> UpscaleFrame? {
         upscale.interpolation.lastFrameInterpolated = false
-        upscale.collectsWindMotion = false
+        upscale.collectsMotionDraws = false
         upscale.windMotionDraws.removeAll(keepingCapacity: true)
         upscale.grassMotionDraws.removeAll(keepingCapacity: true)
+        upscale.reactiveDraws.removeAll(keepingCapacity: true)
         guard
             upscale.renderScale.isOn, upscale.unavailableReason == nil,
             let color = target.colorAttachments[0].texture,
@@ -151,7 +154,7 @@ extension Renderer {
             return nil
         }
         // The spatial scaler has no history to fill, so it gets the plain projection.
-        upscale.collectsWindMotion = targets.motion != nil
+        upscale.collectsMotionDraws = targets.motion != nil
         let jitter = targets.kind == .temporal ? RenderScale.jitter(frame: upscale.frame) : .zero
         upscale.frame += 1
         let jittered = RenderScale.jittered(projection, by: jitter, inputSize: targets.inputSize)
@@ -163,10 +166,10 @@ extension Renderer {
         return UpscaleFrame(
             targets: targets,
             jitter: jitter,
+            jitteredProjection: jittered,
             jitteredViewProjection: jittered * view,
             viewProjection: projection * view,
             reset: reset,
-            jitteredProjection: jittered,
             interpolatedTarget: targets.interpolation == nil ? nil : interpolatedTarget
         )
     }
@@ -187,7 +190,8 @@ extension Renderer {
         descriptor.depthAttachment.storeAction = .store
         descriptor.stencilAttachment.texture = frame.targets.depth
         descriptor.stencilAttachment.loadAction = .clear
-        descriptor.stencilAttachment.storeAction = .dontCare
+        // The thin-feature hold reads the held-out bit.
+        descriptor.stencilAttachment.storeAction = .store
         return descriptor
     }
 
@@ -200,9 +204,12 @@ extension Renderer {
         frameOffset: Int
     ) -> ScenePassState? {
         let (target, sceneDepth) = output
+        var shown = frame.targets.output
         switch frame.targets.scaler {
         case let .temporal(scaler):
             state.encoder.endEncoding()
+            markScenePassSegment(next: .reactiveMask)
+            guard encodeReactiveMask(frame, sceneDepth: sceneDepth) else { return nil }
             markScenePassSegment(next: .upscale)
             let uniforms = writeMotionUniforms(frame, slot: state.slot)
             guard
@@ -211,6 +218,12 @@ extension Renderer {
                 encodeWindMotion(frame, sceneDepth: sceneDepth, state: state, uniforms: uniforms)
             else { return nil }
             encodeScaler(scaler, frame: frame, sceneDepth: sceneDepth)
+            guard let held = encodeThinFeatureHold(
+                frame,
+                sceneDepth: sceneDepth,
+                uniforms: uniforms
+            ) else { return nil }
+            shown = held
             guard
                 encodeInterpolatedFrame(
                     frame, sceneDepth: sceneDepth, state: state, frameOffset: frameOffset
@@ -236,7 +249,7 @@ extension Renderer {
             )
         else { return nil }
         encoder.label = "Upscale Composite"
-        encodeComposite(frame.targets.output, encoder: encoder, frameOffset: frameOffset)
+        encodeComposite(shown, encoder: encoder, frameOffset: frameOffset)
         finishUpscaleFrame(frame)
         var next = ScenePassState(encoder: encoder, slot: state.slot, frustum: state.frustum)
         next.drawCursor = state.drawCursor
@@ -255,6 +268,7 @@ extension Renderer {
         scaler.colorTexture = frame.targets.color
         scaler.depthTexture = sceneDepth
         scaler.motionTexture = frame.targets.motion
+        scaler.reactiveMaskTexture = frame.targets.reactive
         scaler.outputTexture = frame.targets.output
         scaler.inputContentWidth = input.x
         scaler.inputContentHeight = input.y

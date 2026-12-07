@@ -183,7 +183,8 @@ Per scene the result holds:
   | `opaque` | The main pass up to the scene depth copy: sky, opaque geometry, decals, grass |
   | `world` | Water, blended geometry, refraction, and particles |
   | `imageSpace` | The image space composite, when it needs its own encoder |
-  | `upscale` | Motion vectors, the scaler, and the interpolated frame |
+  | `reactiveMask` | The temporal scaler's reactive mask: the held-out surfaces and the particles |
+  | `upscale` | Motion vectors, the scaler, the thin-feature hold, and the interpolated frame |
   | `overlays` | Screen blood, the HUD, and the UI after upscaling |
 
   A pass whose split does not happen in a frame adds its time to the pass before it. Without

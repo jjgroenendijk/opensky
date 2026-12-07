@@ -71,8 +71,10 @@ typedef struct
     matrix_float4x4 previousViewProjection;
     /// Depth below this is the first-person arms, which move with the camera.
     float nearDepthLimit;
-    float padding0;
-    float padding1;
+    /// 1 on a frame that starts the upscaler's history over, else 0.
+    float resetsHistory;
+    /// 1 while the animation clock runs, so water and effects change without motion.
+    float surfacesAnimate;
     float padding2;
     /// Last frame's tree wind, grass wind, and animation time, for wind-moved vertices.
     vector_float4 previousTreeWind;
@@ -80,6 +82,26 @@ typedef struct
     float previousAnimationTime;
     float padding3;
 } UpscaleMotionUniforms;
+
+/// The bits a scene draw sets in the stencil. The SWF clip counts use the bits below them.
+typedef NS_ENUM(EnumBackingType, StencilBit)
+{
+    /// Water and blended surfaces, which the thin-feature hold leaves alone.
+    StencilBitHeldOut = 0x40,
+    /// A skinned mesh, which keeps skin decals on the body.
+    StencilBitSkin = 0x80,
+};
+
+/// The textures of the thin-feature hold after the temporal scaler, in its own table.
+typedef NS_ENUM(EnumBackingType, ThinHoldTextureIndex)
+{
+    ThinHoldTextureIndexScaled = 0,
+    ThinHoldTextureIndexHistory = 1,
+    ThinHoldTextureIndexMotion = 2,
+    ThinHoldTextureIndexStencil = 3,
+    ThinHoldTextureIndexReactive = 4,
+    ThinHoldTextureIndexOutput = 5,
+};
 
 typedef struct
 {

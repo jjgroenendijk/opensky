@@ -61,6 +61,8 @@ nonisolated struct UpscaleScalers {
         descriptor.depthTextureFormat = .depth32Float_stencil8
         descriptor.motionTextureFormat = UpscaleResources.motionFormat
         descriptor.outputTextureFormat = UpscaleResources.outputFormat
+        descriptor.isReactiveMaskTextureEnabled = true
+        descriptor.reactiveMaskTextureFormat = UpscaleResources.reactiveFormat
         descriptor.inputWidth = request.input.x
         descriptor.inputHeight = request.input.y
         descriptor.outputWidth = request.output.x
