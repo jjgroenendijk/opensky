@@ -73,6 +73,32 @@ struct SWFRuntimePropertyTests {
         #expect(abs(AS2Fixture.number(width) - 60) < 0.001)
     }
 
+    /// CLIK's scroll bar reads `_rotation`, sets 0 to size itself, and writes the angle
+    /// back. `cos(-90°)` leaves a tiny negative x scale, which must not read as a mirror.
+    @Test func aRotationRoundTripKeepsTheScaleSign() throws {
+        let (runtime, panel) = try startedPanel()
+        #expect(runtime.setDisplayProperty(.rotation, of: panel, to: .number(-90)))
+        #expect(runtime.setDisplayProperty(.rotation, of: panel, to: .number(0)))
+        #expect(runtime.setDisplayProperty(.rotation, of: panel, to: .number(-90)))
+        #expect(runtime.setDisplayProperty(.width, of: panel, to: .number(30)))
+        let scale = AS2Fixture.number(runtime.displayProperty(.scaleX, of: panel))
+        #expect(scale > 0)
+        #expect(abs(AS2Fixture.number(runtime.displayProperty(.rotation, of: panel)) + 90) < 0.001)
+        // The x basis still points down the screen, so the clip is not mirrored.
+        #expect(panel.matrix.rotateSkew0 < 0)
+    }
+
+    /// A mirrored clip reads a negative scale and no rotation, so writing its
+    /// rotation back keeps the mirror.
+    @Test func aMirrorReadsAsANegativeScaleNotARotation() throws {
+        let (runtime, panel) = try startedPanel()
+        #expect(runtime.setDisplayProperty(.scaleX, of: panel, to: .number(-100)))
+        #expect(runtime.displayProperty(.scaleX, of: panel) == .number(-100))
+        #expect(runtime.displayProperty(.rotation, of: panel) == .number(0))
+        #expect(runtime.setDisplayProperty(.rotation, of: panel, to: .number(0)))
+        #expect(panel.matrix.scaleX == -1)
+    }
+
     @Test func alphaIsAPercentageOfTheColorTransformMultiplier() throws {
         let (runtime, panel) = try startedPanel()
         #expect(runtime.displayProperty(.alpha, of: panel) == .number(100))

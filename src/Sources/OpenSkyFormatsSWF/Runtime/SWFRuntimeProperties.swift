@@ -119,25 +119,33 @@ nonisolated extension SWFMovieRuntime {
 
 /// The matrix decomposition Flash's `_xscale`, `_yscale`, and `_rotation` read and write.
 nonisolated extension SWFMatrix {
-    /// Length of the matrix's x basis vector, signed by `ScaleX`.
+    /// Length of the matrix's x basis vector, negative for a mirror without rotation.
     var horizontalScale: Float {
         let length = (scaleX * scaleX + rotateSkew0 * rotateSkew0)
             .squareRoot()
-        return scaleX < 0 ? -length : length
+        return Self.mirrors(scaleX, rotateSkew0) ? -length : length
     }
 
-    /// Length of the matrix's y basis vector, signed by `ScaleY`.
+    /// Length of the matrix's y basis vector, negative for a mirror without rotation.
     var verticalScale: Float {
         let length = (rotateSkew1 * rotateSkew1 + scaleY * scaleY)
             .squareRoot()
-        return scaleY < 0 ? -length : length
+        return Self.mirrors(scaleY, rotateSkew1) ? -length : length
     }
 
+    /// The angle of the x basis, read through its mirror, so a mirrored clip reads 0.
     var rotationDegrees: Float {
         guard scaleX != 0 || rotateSkew0 != 0 else {
             return 0
         }
-        return atan2(rotateSkew0, scaleX) * 180 / .pi
+        let sign: Float = Self.mirrors(scaleX, rotateSkew0) ? -1 : 1
+        return atan2(sign * rotateSkew0, sign * scaleX) * 180 / .pi
+    }
+
+    /// A basis that points backwards along its own axis is a mirror. A rotated one is not,
+    /// even when the rotation leaves a tiny negative scale, as `cos(-90°)` does in floats.
+    private static func mirrors(_ scale: Float, _ skew: Float) -> Bool {
+        scale < 0 && abs(skew) <= abs(scale) * 1e-4
     }
 
     mutating func setHorizontalScale(_ scale: Float) {
