@@ -109,7 +109,8 @@ Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fla
 - Must Complete: the package stays picked until its procedure tree ends, whatever the
   schedule and conditions say. A package with a duration is also let go when its duration ends.
   A scene package still takes over. A tree that never ends, such as a sandbox, keeps a package
-  without a duration for good.
+  without a duration for good. The 15 s pick timer does not let it go either while its tree is not
+  done.
 - Once Per Day: the game records the game day on which the package ran, and does not pick it
   again on that day. A package without a duration has run when its procedure completes. A
   package with a duration has run when its time is over. The day changes at midnight, so a
@@ -174,15 +175,10 @@ Where OpenSky differs from the game:
   open spec. OpenSky reads them from how the vanilla templates use them: 10 furniture,
   11 weapon, 15 food, 26 bed, 27 chair. This is an inference, not a confirmed table.
 
-A patrol walks each leg as a straight line when its "Static Pathing?" input is true, and on
-the navmesh otherwise. A straight leg ignores static walls, so a rock or a fallen log on the
-authored line does not stop it. It still stands on a static floor, such as a road or a bridge,
-when the floor is within a step of its feet and within a step of the leg's line between its two
-markers. The second limit matters where the line passes through a rock: without it, the rock's
-ledges lift the walker a step at a time onto the rock's top. On the opening ride, both cart horses
-climbed onto a rock arch above the road this way and stopped. This is a guess at the game's
-behavior, not a confirmed rule. That input is the last of the Patrol procedure's six inputs, by the
-`BNAM` names in the vanilla `PatrolStaticPathing` template. The opening's cart horses use it.
+A patrol whose "Static Pathing?" input is true does not use the navmesh. It walks one smoothed
+path through all its markers, with full collision and no stuck or blocked rules
+([static-pathing patrols](static-pathing-patrols.md)). That input is the last of the Patrol
+procedure's six inputs, by the `BNAM` names in the vanilla `PatrolStaticPathing` template.
 
 A package whose "Ride Horse if possible?" input is true rides the actor's horse, when the actor
 has one ([vehicles](vehicles.md#riders)). The horse then walks the package, and its
@@ -336,8 +332,9 @@ which is the Creation Kit wiki's note on `OnPackageEnd`. A one-marker patrol has
 "Start At Nearest?" starts the walk at the marker nearest the actor. A repeatable patrol walks the
 markers it skipped on the way round. A plain one drops them.
 
-The `MQ101` cart horse patrols are not repeatable, so the carts stop at the end of each leg. Their
-routes, and the gate triggers that move them on, are in [opening cart ride](opening-cart-ride.md).
+The `MQ101` cart horse patrols are not repeatable and use static pathing, so a cart stops only at
+the last marker of each patrol. Their routes, and the gate triggers that move them on, are in
+[opening cart ride](opening-cart-ride.md).
 
 ## When a walk ends
 

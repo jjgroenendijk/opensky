@@ -115,7 +115,9 @@ placed deep inside a shelf climbs out over several steps instead of being launch
 
 ### Sleep
 
-Three rules, each fixed a body that never slept:
+These are OpenSky's own rules. The game's sleep rule for a towed cart is not known
+([cart tow rig](cart-tow-rig.md#what-the-code-adds)). Three rules, each fixed a body that never
+slept:
 
 - The angular limit is per body: the spin at which the collider's outer point moves at the linear
   sleep speed. One angular speed does not mean the same motion for a bowl and a table.

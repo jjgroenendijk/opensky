@@ -54,8 +54,14 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
   3.5 times gravity, so the wheels grip the ground.
 - Small damping on `FrontBar`.
 - A helper body: a small sphere, radius 4, that follows the horse's `HorseSpine2` bone every frame.
-  It is driven by the animation, not by forces.
-- The whole cart joins the horse's collision group, so the horse and the cart do not collide.
+  It is driven by the animation, not by forces. It is in the horse's collision group, on the
+  "biped without controller" layer.
+- The whole cart joins the horse's collision group, so the horse and the cart do not collide. The
+  cart's own bodies (carriage, `FrontBar`, and wheels) do not collide with each other either. The
+  joints do not turn this collision off; the shared group does.
+- The cart still collides with other carts, other actors' character bodies, and other horses'
+  helper spheres. It does not collide with ragdoll bodies, because the props layer does not meet
+  the biped layer.
 - The hitch: a joint from `FrontBar` to the helper. Its point on `FrontBar` is the tip of the
   shafts, about 210 units ahead of and 49 units above the turntable. The tip may slide about 52
   units along an axis close to vertical. It cannot move sideways or forward and back from the
@@ -63,6 +69,10 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
 
 When the horse stops, the helper stops, and the hitch holds the shaft tip. No brake acts. The
 cart loses its speed to wheel friction and damping.
+
+Nothing keeps the cart awake on purpose, and nothing puts it to sleep on purpose, so the physics
+engine's normal sleep rule applies. A walking horse moves the helper, and that, or contact from a
+moving body, wakes the cart. Whether a standing horse's helper lets the cart sleep is not known.
 
 ## The harness and the shafts
 

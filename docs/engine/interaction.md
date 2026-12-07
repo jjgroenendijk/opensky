@@ -124,8 +124,14 @@ references have no collision, so the cast cannot reach them. Dead actors are val
 - The reach is the same as for any object: 180 units, or 500 for an "extra large" target race.
 
 The target is picked again in each player update, every frame, not only after the view moves.
-While some menus are open the update is skipped and the old target stays. The HUD hears only
-when the target or the telekinesis target changes.
+The "Filter Activation" test runs on each hit the pick considers. While a pausing menu is open
+the update is skipped, and the old target and prompt stay. The HUD hears only when the target or
+the telekinesis target changes.
+
+While the activate control is disabled, as by a script during the opening cart ride, the pick does
+not run. Each update clears it: no activate target, no telekinesis target, no position. The same
+happens when the camera is not in first or third person. So no prompt shows while activation is
+off.
 
 ### In OpenSky
 
@@ -335,6 +341,38 @@ How a spawned object is named, built, and saved is on the [runtime state](runtim
 page.
 
 ## HUD
+
+### In the game
+
+The prompt text is not rebuilt every frame. A "crosshair changed" mark is set by: a new activate
+or telekinesis target, the follower "Wait Here" display turning on or off, a door unlocked, an
+actor dying (with a kill move or not), an object grabbed or released or let go by telekinesis,
+the dialogue view closing, a HUD reset, and a few other player state changes. The next update
+rebuilds the text and clears the mark:
+
+```mermaid
+flowchart TD
+    A{Activation disabled?} -- yes --> B[Empty prompt]
+    A -- no --> C{Filter Activation refuses the target?}
+    C -- yes --> B
+    C -- no --> D[Target's action word, such as Ride]
+    D --> E{Set Activate Label gives text?}
+    E -- yes --> F[That text replaces the word]
+    E -- no --> G[Keep the word]
+    F --> H{Telekinesis target only?}
+    G --> H
+    H -- yes --> I[The name alone]
+    H -- no --> J[Word and name]
+```
+
+While activation is disabled the mark is set in every update, so the empty prompt is sent every
+frame. "Activate" perk entries do not change the prompt. They are worked out only when the player
+presses activate, to build the "What would you like to do?" choice. Adding a perk, or a perk
+condition changing, does not rebuild the prompt while the target stays the same. Only "Filter
+Activation", which runs in the pick, can: when it starts or stops refusing the object, the pick
+result changes.
+
+### In OpenSky
 
 The vanilla `hudmenu.swf` bridge listens for target changes. It only stores the new target. The
 renderer applies the prompt, compass marker, and heading together between frames.
