@@ -14,7 +14,7 @@ import simd
 nonisolated public struct WaterBuild {
     public let item: WaterDrawItem
     public let height: Float
-    /// The `WATR` the cell uses, its own or the worldspace's.
+    /// The `WATR` the cell uses: its own, the worldspace's, or `DefaultWater`.
     public var waterType: FormID?
 }
 
@@ -64,7 +64,10 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         }
         guard let height, height.isFinite else { return nil }
 
-        let waterType = found.cell.waterType ?? worldWater.type
+        let waterType = WaterType.cellWaterType(
+            own: found.cell.waterType,
+            worldspace: worldWater.type
+        )
         let look = resolvedWaterLook(for: waterType)
         guard let mesh = sharedWaterPlane() else { return nil }
 
@@ -129,14 +132,16 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         let transform = MatrixMath.translation(origin) * float4x4(diagonal: SIMD4(
             size.x / TerrainMeshBuilder.cellSize, size.y / TerrainMeshBuilder.cellSize, 1, 1
         ))
+        let waterType = WaterType.cellWaterType(own: found.cell.waterType, worldspace: nil)
         return WaterBuild(
             item: WaterDrawItem(
                 mesh: mesh,
                 modelMatrix: transform,
-                look: resolvedWaterLook(for: found.cell.waterType),
+                look: resolvedWaterLook(for: waterType),
                 bounds: ModelBounds(min: origin, max: origin + SIMD3(size, 0))
             ),
-            height: height
+            height: height,
+            waterType: waterType
         )
     }
 
