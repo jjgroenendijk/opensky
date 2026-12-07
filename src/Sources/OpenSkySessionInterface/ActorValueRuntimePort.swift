@@ -4,6 +4,7 @@ public import OpenSkyGameData
 /// What the world adapters use of `ActorValueRuntime`.
 public protocol ActorValueRuntimePort: ActorValueAccess {
     func setGodMode(_ isOn: Bool)
+    var godMode: Bool { get }
     func baseValue(at index: Int32, on holder: ActorValueHolder) -> Float?
     func baseline(of holder: ActorValueHolder) -> ActorValueBaseline
     var baselines: ActorValueBaselineResolver { get }

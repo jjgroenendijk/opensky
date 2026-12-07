@@ -307,7 +307,7 @@ struct ActorBreathStep {
     let game: any ActorWorldHost
 
     /// Drowning costs health once the breath runs out; the `Water Breathing` actor value
-    /// above 0 keeps the breath full.
+    /// above 0 and god mode keep the breath full.
     func advanceBreath(delta: Float, gameSession: GameSession) {
         guard delta > 0 else { return }
         let runtime = game.actorValues.runtime
@@ -321,9 +321,11 @@ struct ActorBreathStep {
         let waterBreathing = ActorValueIdentity.index(named: "Water Breathing")
             .flatMap { runtime?.value(at: $0, on: .player) }
             .map { $0 > 0 } ?? false
+        let baseHealth = ActorValueIdentity.index(named: "Health")
+            .flatMap { runtime?.baseValue(at: $0, on: .player) } ?? 0
         let damage = gameSession.motion.breath.advance(
-            seconds: delta, submerged: submerged, waterBreathing: waterBreathing,
-            maximumHealth: runtime?.maximums(of: .player).health ?? 0
+            seconds: delta, submerged: submerged,
+            keepsBreath: waterBreathing || runtime?.godMode == true, baseHealth: baseHealth
         )
         if damage > 0 {
             game.combat.applyHealthDamage(damage, to: .player, attacker: nil)
