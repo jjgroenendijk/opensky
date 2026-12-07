@@ -11,11 +11,13 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
     let radius: Float
     /// The segment, from `points[segment]` to the next point, that holds the closest point.
     private(set) var segment = 0
+    /// The closest point's fraction along `segment`; it never moves back.
+    private(set) var along: Float = 0
 
     /// Below this distance from the curve the walker follows the curve's direction alone.
     static let onCurve: Float = 0.1
-    /// The closest point moves on to the next segment only while it is at least this far.
-    static let advanceDistance: Float = 10
+    /// From this distance on, the search runs over every later segment.
+    static let searchAllDistance: Float = 10
     /// How far along the curve the fallback chord reaches.
     static let chordLength: Float = 10
 
@@ -36,16 +38,21 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
             let toEnd = (points.last ?? feet) - feet
             return Steer(direction: Self.unit(toEnd), distance: simd_length(toEnd))
         }
-        var closest = Self.closest(on: segment, of: points, to: feet)
-        while segment + 2 < points.count {
-            let next = Self.closest(on: segment + 1, of: points, to: feet)
-            let passedEnd = closest.along >= 1
-            let improves = next.distance < closest.distance
-            guard passedEnd || (improves && closest.distance >= Self.advanceDistance)
-            else { break }
+        var closest = Self.closest(on: segment, from: along, of: points, to: feet)
+        while closest.along >= 1, segment + 2 < points.count {
             segment += 1
-            closest = next
+            closest = Self.closest(on: segment, from: 0, of: points, to: feet)
         }
+        if closest.distance >= Self.searchAllDistance {
+            for later in segment + 1 ..< points.count - 1 {
+                let candidate = Self.closest(on: later, from: 0, of: points, to: feet)
+                if candidate.distance <= closest.distance {
+                    segment = later
+                    closest = candidate
+                }
+            }
+        }
+        along = closest.along
         let distance = closest.distance
         let tangent = Self.unit(points[segment + 1] - points[segment])
         let last = points[points.count - 1]
@@ -98,13 +105,13 @@ nonisolated struct StaticCurveFollower: Equatable, Sendable {
     }
 
     private static func closest(
-        on segment: Int, of points: [SIMD2<Float>], to feet: SIMD2<Float>
+        on segment: Int, from first: Float, of points: [SIMD2<Float>], to feet: SIMD2<Float>
     ) -> CurvePoint {
         let start = points[segment]
         let span = points[segment + 1] - start
         let lengthSquared = simd_length_squared(span)
         let along = lengthSquared > 0
-            ? min(max(simd_dot(feet - start, span) / lengthSquared, 0), 1) : 1
+            ? min(max(simd_dot(feet - start, span) / lengthSquared, first), 1) : 1
         let point = start + span * along
         return CurvePoint(point: point, along: along, distance: simd_distance(point, feet))
     }

@@ -177,8 +177,8 @@ package drives it, walks the same curve with its own capsule.
 
 - [WARNING] The 128-unit spacing of the points along the curve is OpenSky's choice. The game's
   path follower reads the curve itself.
-- [WARNING] OpenSky stops the closest-point search at the first later segment that is further
-  away. The game searches every remaining segment while the walker is 10 or more units off.
+- [WARNING] OpenSky measures the closest-point distance on the ground plane. The game's distance
+  is 3D, so a height difference counts toward the 10 units.
 - [WARNING] The end sphere radius as a long body's radius in the blend is OpenSky's choice.
 - [WARNING] OpenSky has no off-path check at 5 radii.
 - [WARNING] A walk that OpenSky cannot start, for example because every mover slot is taken,
