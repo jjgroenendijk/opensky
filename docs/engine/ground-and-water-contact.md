@@ -36,7 +36,9 @@ with the steep surface turns that fall into a slide down along it. There is no s
 speed. The character is not stopped at the edge of a steep face; it walks into it and slides
 back.
 
-The body also leans with the ground it stands on, by at most 47 degrees forward or back.
+A race with the Tilt Front/Back flag (`RACE` `DATA` flag `0x8`) leans its body with the ground
+it stands on, by at most 47 degrees forward or back. Tilt Left/Right (`0x10`) adds a sideways
+lean. `CartHorseRace` has Tilt Front/Back; humanoid races have neither, so they stay upright.
 
 ## Staying on the ground
 
@@ -55,9 +57,48 @@ collision move the body up or down.
 
 ## Steps
 
-The game has no step height. The capsule's round bottom rides up over a stair riser or the
-edge of a plank, pushed by ordinary collision. An edge low enough for the curve to climb is
-climbed; a higher one stops the body like a wall.
+The step height is 31 units times the actor's scale. It is a fixed value in the program, not a
+game setting. An upright body uses the larger of that and 0.75 times its capsule radius.
+
+A contact flatter than the slope limit is ground. Every contact steeper than 47 degrees goes
+through the step rule:
+
+```mermaid
+flowchart TD
+    C[Contact steeper than 47 degrees] --> R{Object is a rigid body?}
+    R -- no --> W[Wall]
+    R -- yes --> S{Material has the Stair flag?}
+    S -- yes --> T[Step]
+    S -- no --> H{Contact too high?}
+    H -- yes --> W
+    H -- no --> P{Probe ahead hits the same object?}
+    P -- no --> T
+    P -- yes, stair material --> T
+    P -- yes, other material --> W
+```
+
+- The Stair flag is a flag on the `MATT` material record.
+- The probe is a short horizontal cast against that one object only.
+  - For an upright body, it starts on the capsule's axis, 31 units above the feet. It reaches
+    the capsule radius plus about 33.5 units.
+  - For a long body ([character shapes](character-shapes.md#long-bodies)), it starts at the tip of
+    the end nearer the contact, at the feet plus the body radius plus 31. For a horse that is 62.8
+    units up, and the cast is about 65 units long.
+- A contact is too high in two cases.
+  - For an upright body, a contact more than 41.3 units above the feet is never a step when its
+    normal points away from the body.
+  - For a long body, a contact more than the body radius plus 41.3 above the feet is never a
+    step. For a horse, that is 73.1 units.
+- A step is climbed through its normal. The game keeps the normal's horizontal part, sets its up
+  part to 1, and makes it unit length again. So the body meets the edge as a 45-degree ramp and
+  rides up it.
+- A wall pushes the body only along the wall's normal. The rest of the move stays, so the body
+  slides along the wall. A steep face gives no support.
+
+Example: a horse's end sphere, of radius 52.7, rolls over an edge up to about 16.8 units high by
+its round shape alone. A 25-unit kerb is steeper than 47 degrees where the sphere touches it.
+Then the probe at 62.8 units passes over the kerb and hits nothing, so the kerb is a step. A
+70-unit rock is hit by the probe, so the rock is a wall, and the horse slides along it.
 
 When one update takes longer than 0.05 seconds and the character moves at 25 units per second
 or more, the update is split into 2 equal moves, each with half the velocity and half the

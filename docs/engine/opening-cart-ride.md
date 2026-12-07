@@ -144,7 +144,11 @@ General Tullius rides ahead of the carts. His hold package `MQ101TulliusHoldPosi
 equal to 0 and `MQ101` below stage 20) keeps him within 50 units of `00046796`, at the start of the
 ride. His patrol `MQ101TulliusPatrol1` (stage 15 up to 20) then rides the carts' road and ends at
 `000F7B4C` (21519, -79370), inside the stage 20 box, so his own horse sets stage 20 and stands
-there, on the carts' line.
+there, on the carts' line. It uses the template `PatrolStaticPathing` at fast walk, with flags
+`0x200C`: Must Complete, Maintain Speed At Goal, and Preferred Speed. It starts at `000B9DF7` with
+radius 50. Its inputs are Repeatable false, Start At Nearest false, Ride Horse true, and Static
+Pathing true. The game reads the inputs by their place, 0 to 5, and the last one picks static
+pathing.
 
 From stage 20 his patrol `MQ101TulliusPatrol3` holds instead. The stage 20 fragment does not ask
 Tullius to pick, and a stage change alone makes no actor pick
@@ -165,8 +169,9 @@ Nothing makes the cart horse wait on purpose.
 | `MQ101TulliusPatrol3` | Preferred speed, and bit `0x1000` | Walk | Ride Horse If Possible and Static Pathing on |
 | `MQ101CartHorse1Patrol2` and the other cart patrols | Must Complete, Maintain Speed At Goal, Preferred Speed, Ignore Combat | Walk | Static Pathing on |
 
-Whether the rider's package alone drives a ridden horse, and whether that horse paths on the
-navmesh or moves straight, is not known.
+The rider's package drives a ridden horse. With static pathing on, the horse follows the static
+curve ([following the curve](static-pathing-patrols.md#following-the-curve)) with its own long body
+([character shapes](character-shapes.md#long-bodies)). The static branch never reads Ride Horse.
 
 In OpenSky, as in the game, actor bodies are solid to every walker
 ([navigation](navigation.md#blocked-walks)). A horse that tows a cart does not meet the actors on or

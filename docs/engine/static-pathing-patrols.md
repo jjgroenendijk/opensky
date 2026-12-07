@@ -26,6 +26,41 @@ Example: a horse stands at (22580, -79865), and its markers are A (21406, -79363
 B (20853, -79361). At A, the curve's direction is half of B minus the start:
 ((20853 - 22580) / 2, (-79361 + 79865) / 2) = (-863.5, 252).
 
+## Following the curve
+
+The walker does not walk from marker to marker. Each update it steers toward a point on the curve
+a little ahead of it:
+
+1. Closest point. The follower keeps the point on the curve closest to the walker. It searches
+   forward only, refining each segment about 10 times. It moves on to the next segment while the
+   best distance is at least 10 units and still falls. It never goes back along the curve.
+2. Target. The target lies further along the curve than the closest point, by the walker's
+   horizontal distance d from the curve. A walker held in place does not push the target on.
+3. Direction. With R the walker's radius, w = clamp(d / (2R), 0, 1). The wanted direction is
+   w times the unit vector to the target, plus (1 − w) times the curve's own direction there.
+   - For d up to 0.1 the curve's direction alone is used.
+   - When the curve's direction is near zero or points away from the target, the chord to a point
+     10 units further along is used instead.
+   - At the end of the curve, the walker aims at the last point.
+
+So a walker on the curve follows its direction, and a walker pushed off it turns back toward it,
+more strongly the further off it is.
+
+Example: a horse of radius 52.7 that a rock pushed 50 units off the curve has w = 50 / 105.4 =
+0.47. It aims at a point 50 units ahead along the curve with almost half its direction, and keeps
+the rest along the curve.
+
+At the start, a walker that faces 15 degrees or more away from the wanted direction first turns in
+place until it is within 5 degrees. Then it walks. A walker moves only along its facing and turns
+at its movement type's rotate speed ([NPC path following](navigation.md#npc-path-following)), so a
+horse cannot step sideways.
+
+A walker more than 5R from the curve gets an off-path result. What the patrol does with it was not
+traced.
+
+A static patrol runs at any AI process level. A walker whose 3D is not loaded, or that is not in
+full AI mode, is placed along the curve without collision.
+
 ## What the walk leaves out
 
 A walker on this path moves with a smaller set of movement parts than a navmesh walk
@@ -51,11 +86,19 @@ The path request is also marked to ignore all actors. So:
 
 ## What it collides with
 
-Static pathing changes only how the walk is planned. The walker keeps its normal character body,
-with gravity, steps, and slopes. It meets static walls and buildings, rocks, trees, the terrain,
-other actors' character bodies, and other carts. A rock on the line stops the walker; it does not
-pass through or climb over it. Its own character body holds it on the ground. Nothing pins it to
-the line's height.
+Static pathing changes only how the walk is planned. A loaded walker in full AI mode keeps its
+normal character body, with gravity, steps, and slopes. Nothing skips collision. It meets static
+walls and buildings, rocks, trees, the terrain, other actors' character bodies, and other carts.
+Its own character body holds it on the ground. Nothing pins it to the line's height.
+
+What a rock on the line does depends on its height ([steps](ground-and-water-contact.md#steps)):
+
+- An edge the body's round bottom rolls over is passed. For a horse's end sphere that is up to
+  about 16.8 units.
+- A higher edge that the step probe passes over is a step. The walker rides up it as a 45-degree
+  ramp. For a horse that is an edge below the probe at 62.8 units.
+- A higher rock is a wall. The walker slides along it, and the curve follower turns it back
+  toward the line. A rock that blocks the whole way holds the walker, and it keeps pushing.
 
 ## When the patrol ends
 
