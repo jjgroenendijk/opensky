@@ -46,8 +46,15 @@ nonisolated public protocol SharedPoseAnimation: RenderAnimation {
     ) -> Int
     /// Tells the actor the frame's clock before its pose applies, for state that trails.
     func advanceClock(to time: Float)
+    /// The sphere around the last applied pose in the actor's placement space, which the
+    /// draw passes cull the actor by. Nil keeps the bounds the build gave it.
+    var poseBound: BoundingSphere? { get }
 }
 
 nonisolated extension SharedPoseAnimation {
     public func advanceClock(to _: Float) {}
+
+    public var poseBound: BoundingSphere? {
+        nil
+    }
 }

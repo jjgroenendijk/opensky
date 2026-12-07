@@ -115,6 +115,9 @@ nonisolated public struct MeshSkinning: Sendable {
     public let skinToBoneMatrices: [float4x4]
     /// The dismember partitions over `Mesh.indices`; empty for a plain skin instance.
     public let bodyParts: [MeshBodyPart]
+    /// Each bone's bounding sphere in that bone's space: centre in xyz, radius in w.
+    /// Empty when the skin carries none.
+    public let boneSpheres: [SIMD4<Float>]
 
     public init(
         weights: [SIMD4<Float>],
@@ -123,9 +126,11 @@ nonisolated public struct MeshSkinning: Sendable {
         boneNames: [String] = [],
         rootParentToSkin: float4x4 = matrix_identity_float4x4,
         skinToBoneMatrices: [float4x4] = [],
-        bodyParts: [MeshBodyPart] = []
+        bodyParts: [MeshBodyPart] = [],
+        boneSpheres: [SIMD4<Float>] = []
     ) {
         self.bodyParts = bodyParts
+        self.boneSpheres = boneSpheres
         self.weights = weights
         self.boneIndices = boneIndices
         self.bindPoseMatrices = bindPoseMatrices

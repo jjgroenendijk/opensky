@@ -34,7 +34,7 @@ nonisolated extension MeshSkinning {
         MeshSkinning(
             weights: weights, boneIndices: boneIndices, bindPoseMatrices: bindPoseMatrices,
             boneNames: boneNames, rootParentToSkin: rootParentToSkin,
-            skinToBoneMatrices: skinToBoneMatrices, bodyParts: parts
+            skinToBoneMatrices: skinToBoneMatrices, bodyParts: parts, boneSpheres: boneSpheres
         )
     }
 }

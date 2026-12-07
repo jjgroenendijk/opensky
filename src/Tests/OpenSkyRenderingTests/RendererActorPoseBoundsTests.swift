@@ -1,0 +1,67 @@
+// An actor is culled by the sphere around its posed bones, placed where the actor is drawn
+// now (docs/rendering/actor-culling.md).
+// Needs Metal 4.
+
+import Metal
+import OpenSkyEngineTesting
+@testable import OpenSkyFormatsCore
+@testable import OpenSkyRendering
+import OpenSkyRenderResources
+import OpenSkyTagsTesting
+import simd
+import Testing
+
+@Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
+@MainActor
+struct RendererActorPoseBoundsTests {
+    private static let size = 64
+    private static let reference: UInt32 = 0x0000_0300
+    /// The actor's placement, scaled as a tall NPC is.
+    private static let placement = MatrixMath.placement(
+        position: SIMD3(500, 0, 0), rotation: .zero, scale: 1.5
+    )
+    private static let cube = ModelBounds(min: SIMD3(repeating: -40), max: SIMD3(repeating: 40))
+
+    private static func makeRenderer() throws -> Renderer {
+        let device = try #require(OffscreenRendererFixture.device)
+        let model = Model(
+            meshes: [DemoScene.boxMesh(halfWidth: 20, halfDepth: 20, height: 40)],
+            materials: [Material.fallback],
+            skippedShapeCount: 0
+        )
+        let texture = try OffscreenRendererFixture.solidTexture(device: device)
+        let render = try RenderModel(device: device, model: model) { _, _ in texture }
+        let scene = RenderScene(instances: [RenderPlacement(
+            model: render,
+            transform: placement,
+            bounds: cube.transformed(by: placement),
+            referenceFormID: reference,
+            layer: .actors
+        )])
+        return try OffscreenRendererFixture.makeRenderer(
+            device: device, width: size, height: size, scene: scene,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+    }
+
+    private static func instance(of renderer: Renderer) throws -> DrawInstance {
+        try #require(renderer.scene.opaque.first?.instances.first)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aPosedActorIsCulledByItsBoneSphere() throws {
+        let renderer = try Self.makeRenderer()
+        let instance = try Self.instance(of: renderer)
+        #expect(renderer.drawn(instance).bounds == Self.cube.transformed(by: Self.placement))
+
+        let seated = BoundingSphere(center: SIMD3(-33.5, -199.6, 138.8), radius: 60)
+        renderer.actorPoseBounds = [Self.reference: seated]
+        #expect(renderer.drawn(instance).bounds == seated.transformed(by: Self.placement).box)
+
+        let carried = MatrixMath.translation(SIMD3(0, 1000, 0))
+        renderer.frameInput.instancePoses.vehiclePoses = [Self.reference: carried]
+        renderer.mergeInstanceDeltas()
+        let live = try #require(renderer.instanceDeltas[Self.reference]) * Self.placement
+        #expect(renderer.drawn(instance).bounds == seated.transformed(by: live).box)
+    }
+}

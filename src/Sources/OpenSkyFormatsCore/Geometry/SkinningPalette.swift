@@ -16,6 +16,9 @@ nonisolated public struct SkinningPalette: Sendable {
     /// The verified NIF bind palette, and the fallback for any bone the pose
     /// does not name.
     public let bindPoseMatrices: [float4x4]
+    /// Each bone's bounding sphere in skin space, so a palette matrix places it: centre
+    /// in xyz, radius in w. Empty when the skin carries none.
+    public let boneSpheres: [SIMD4<Float>]
 
     /// One composed pose: the palette to upload, and how many of its bones the
     /// pose actually named.
@@ -28,12 +31,43 @@ nonisolated public struct SkinningPalette: Sendable {
         boneNames: [String],
         rootParentToSkin: float4x4,
         skinToBoneMatrices: [float4x4],
-        bindPoseMatrices: [float4x4]
+        bindPoseMatrices: [float4x4],
+        boneSpheres: [SIMD4<Float>] = []
     ) {
         self.boneNames = boneNames
         self.rootParentToSkin = rootParentToSkin
         self.skinToBoneMatrices = skinToBoneMatrices
         self.bindPoseMatrices = bindPoseMatrices
+        self.boneSpheres = boneSpheres.count == skinToBoneMatrices.count
+            ? zip(boneSpheres, skinToBoneMatrices).map(Self.skinSpaceSphere)
+            : []
+    }
+
+    /// A bone-space sphere moved into skin space, where `palette[i]` = `rootParentToSkin *
+    /// currentBone[i] * skinToBone[i]` places it as `rootParentToSkin * currentBone[i]` would.
+    private static func skinSpaceSphere(
+        _ sphere: SIMD4<Float>,
+        skinToBone: float4x4
+    ) -> SIMD4<Float> {
+        let center = skinToBone.inverse * SIMD4(sphere.x, sphere.y, sphere.z, 1)
+        let scale = BoundingSphere.largestScale(of: skinToBone)
+        return SIMD4(center.x, center.y, center.z, scale > 0 ? sphere.w / scale : sphere.w)
+    }
+
+    /// The posed bone spheres merged in bone order, in the space the skinned vertices land
+    /// in before the mesh's own transform. Nil without bone spheres.
+    public func bound(of matrices: [float4x4]) -> BoundingSphere? {
+        guard !boneSpheres.isEmpty, matrices.count == boneSpheres.count else { return nil }
+        var merged: BoundingSphere?
+        for (sphere, matrix) in zip(boneSpheres, matrices) {
+            let posed = BoundingSphere(
+                center: SIMD3(sphere.x, sphere.y, sphere.z),
+                radius: sphere.w
+            )
+            .transformed(by: matrix)
+            merged = merged.map { $0.merged(with: posed) } ?? posed
+        }
+        return merged
     }
 
     /// Nil for a mesh that carries no runtime-pose metadata: a synthetic or
@@ -49,7 +83,8 @@ nonisolated public struct SkinningPalette: Sendable {
             boneNames: skinning.boneNames,
             rootParentToSkin: skinning.rootParentToSkin,
             skinToBoneMatrices: skinning.skinToBoneMatrices,
-            bindPoseMatrices: skinning.bindPoseMatrices
+            bindPoseMatrices: skinning.bindPoseMatrices,
+            boneSpheres: skinning.boneSpheres
         )
     }
 

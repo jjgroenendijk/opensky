@@ -180,6 +180,8 @@ public final class Renderer: NSObject {
     public var dialogueCameraOverlayEnabled = false
     /// The input's pose maps in one, so a drawn instance costs one lookup.
     var instanceDeltas: [UInt32: float4x4] = [:]
+    /// Each posed actor's sphere this frame in its placement space, which it is culled by.
+    var actorPoseBounds: [UInt32: BoundingSphere] = [:]
     /// What the last adopted input held, so a change re-projects or re-merges once.
     var adoptedFOVYRadians = FirstPersonCamera.defaultFOVYRadians
     var adoptedOrthographicWidth: Float?

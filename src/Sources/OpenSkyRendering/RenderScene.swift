@@ -113,7 +113,7 @@ nonisolated public struct DrawInstance: Sendable {
     /// World-space AABB for frustum culling. Model-level bounds pushed
     /// through the instance transform — shared by every mesh of the
     /// instance, so conservative per mesh. nil -> never culled.
-    let bounds: ModelBounds?
+    var bounds: ModelBounds?
     let castsShadows: Bool
     let receivesPointLights: Bool
     let receivesShadows: Bool

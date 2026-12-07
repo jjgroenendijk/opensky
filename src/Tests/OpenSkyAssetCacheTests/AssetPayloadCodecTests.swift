@@ -22,7 +22,8 @@ struct AssetPayloadCodecTests {
             boneNames: ["NPC Root [Root]", "NPC Spine"],
             rootParentToSkin: MatrixMath.translation(SIMD3(0, 0, 9)),
             skinToBoneMatrices: [matrix_identity_float4x4],
-            bodyParts: [MeshBodyPart(bodyPart: 32, indices: 0 ..< 3)]
+            bodyParts: [MeshBodyPart(bodyPart: 32, indices: 0 ..< 3)],
+            boneSpheres: [SIMD4(1, 2, 3, 40), SIMD4(0, 0, 0, 5)]
         )
         let mesh = Mesh(
             name: "Body", transform: MatrixMath.translation(SIMD3(4, 5, 6)),
@@ -103,6 +104,7 @@ struct AssetPayloadCodecTests {
             #expect(left.skinning?.rootParentToSkin == right.skinning?.rootParentToSkin)
             #expect(left.skinning?.skinToBoneMatrices == right.skinning?.skinToBoneMatrices)
             #expect(left.skinning?.bodyParts == right.skinning?.bodyParts)
+            #expect(left.skinning?.boneSpheres == right.skinning?.boneSpheres)
         }
     }
 

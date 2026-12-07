@@ -379,6 +379,13 @@ nonisolated public final class RenderMesh: Sendable {
         return boneMatrices.withLock { palette.pose(pose, through: indices, into: &$0) }
     }
 
+    /// The skin's posed bone spheres merged, before `localTransform`; nil for a mesh
+    /// without a skin or without bone spheres. See docs/rendering/actor-culling.md.
+    public var posedBound: BoundingSphere? {
+        guard let palette = skinningPalette, !palette.boneSpheres.isEmpty else { return nil }
+        return boneMatrices.withLock { palette.bound(of: $0) }
+    }
+
     /// Restores verified NIF bind matrices for actor-animation A/B. Returns
     /// palette size so live inspection can prove resident skinning work ran.
     @discardableResult
