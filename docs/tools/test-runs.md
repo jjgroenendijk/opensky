@@ -136,6 +136,13 @@ output, the failures, and the per-test durations stay in the bundle.
 A failed run prints each failing test with its failure message, read from the bundle by
 `tools/xcresult_summary.py`, so the cause shows without a second command.
 
+When the test build fails, `xcodebuild` prints `** TEST BUILD FAILED **` and then still runs the
+test bundles of the last good build. Those bundles were built against the old code, so they can
+crash in many tests, for example after a struct gained a field. The result bundle holds those runs
+and not the compile errors. So `tools/xcodebuild.sh` looks for that line in the transcript first.
+When it is there, the run prints the compile errors from the transcript, shows no test results,
+and fails.
+
 `xcodebuild` builds every buildable in a scheme's Test action before it looks at `-only-testing`, so
 a selector never saves building a bundle. A plan does, because the plan decides what is built.
 `T=...` adds `-only-testing` on top of the target's plan. `T` takes a comma list, for example
