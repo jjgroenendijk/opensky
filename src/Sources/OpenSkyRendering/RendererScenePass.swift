@@ -451,7 +451,7 @@ extension Renderer {
         )
         let frustum = Frustum(viewProjection: projection * view)
         passTimer?.beginMainPass()
-        planSceneDepthCopy(projection: projection)
+        planSceneDepthCopy(projection: upscaleFrame?.jitteredProjection ?? projection)
         let frameOffset = updateFrameUniforms(
             slot: slot,
             viewProjection: upscaleFrame?.jitteredViewProjection ?? projection * view
