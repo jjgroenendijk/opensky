@@ -30,6 +30,6 @@ jobs:
           gh cache list --limit 1000 --json id,key,ref --jq '.[] | "\(.id) \(.ref) \(.key)"' |
             while read -r id ref key; do
               [ "$ref" = refs/heads/main ] && continue
-              printf '%s\n' "$open" | grep -qxF "$ref" && continue
+              grep -qxF "$ref" <<<"$open" && continue
               gh cache delete "$id" >/dev/null && echo "[INFO] deleted cache $key ($ref)"
             done
