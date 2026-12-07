@@ -100,7 +100,7 @@ struct TriggerVolumeWalkTests {
         }
         streamer.events.onTriggerTransition
             .register(.scripts) { [weak bridge = session.bridge] event in
-                bridge?.handleTriggerTransition(event)
+                bridge?.triggers.handleTriggerTransition(event)
             }
     }
 

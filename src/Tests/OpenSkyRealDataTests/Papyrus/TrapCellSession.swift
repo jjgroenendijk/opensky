@@ -103,12 +103,12 @@ final class TrapCellSession {
     func cross(_ entry: RuntimeReferenceEntry, script: String, label: String) -> Crossing {
         let journal = worldState.journalEntries.count
         let before = state(of: entry.key, script: script)
-        let queued = bridge.handleTriggerTransition(
+        let queued = bridge.triggers.handleTriggerTransition(
             TriggerTransitionEvent(reference: entry.key, phase: .enter)
         )
         drain()
         let inside = state(of: entry.key, script: script)
-        bridge.handleTriggerTransition(TriggerTransitionEvent(
+        bridge.triggers.handleTriggerTransition(TriggerTransitionEvent(
             reference: entry.key,
             phase: .leave
         ))

@@ -9,18 +9,12 @@ import simd
 
 extension MapWorldAdapter {
     public var exteriorWorldspace: String? {
-        game.streamer.isInterior ? nil : game.streamer.worldspaceEditorID
+        calls.exteriorWorldspace
     }
 
     public var lastExteriorPlace: LastExteriorPlace? {
-        get { game.worldState.component(LastExteriorPlace.self, for: .player) }
-        set {
-            if let newValue {
-                game.worldState.set(newValue, for: .player)
-            } else {
-                game.worldState.reset(.lastExteriorPlace, for: .player)
-            }
-        }
+        get { calls.lastExteriorPlace }
+        set { calls.setLastExteriorPlace(newValue) }
     }
 
     public var mapPlayerPosition: SIMD3<Float>? {
@@ -37,18 +31,6 @@ extension MapWorldAdapter {
 
     /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`.
     func onMap(_ place: LastExteriorPlace, map: String) -> SIMD3<Float> {
-        guard
-            place.worldspace != map,
-            let offset = records?.worldspaces[place.worldspace]?.details.mapOffset
-        else { return place.position }
-        return Self.parentPosition(of: place.position, offset: offset)
-    }
-
-    /// Position ÷ scale + offset; a scale that is not above 0 counts as 1.
-    static func parentPosition(
-        of position: SIMD3<Float>, offset: WorldspaceMapOffset
-    ) -> SIMD3<Float> {
-        let scale = offset.scale.isFinite && offset.scale > 0 ? offset.scale : 1
-        return position / scale + offset.offset
+        HostCalls.onMap(place, map: map, worldspaces: records?.worldspaces ?? [:])
     }
 }

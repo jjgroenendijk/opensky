@@ -72,7 +72,7 @@ extension GameSessionScopeFactories {
             menuMode: scope.menuMode,
             movies: scope.swfMovies,
             hud: scope.hud,
-            world: scope.menuWorld,
+            world: scope.menuWorld.skillsRace,
             morphCounts: scope.worldData
                 .map { FaceMorphCounts.resolve(store: $0.gameSettings) } ?? .vanilla
         )

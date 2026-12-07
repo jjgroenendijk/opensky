@@ -158,14 +158,14 @@ public final class CellStreamer {
     public var navigationDoorObstacles: [NavigationDoorObstacle] = [] {
         didSet {
             guard navigationDoorObstacles != oldValue else { return }
-            navigationState.graph.setDoorObstacles(navigationDoorObstacles)
+            navigation.setDoorObstacles(navigationDoorObstacles)
         }
     }
 
     /// Every navmesh of the load order; a path plans its route over them first.
     public var navmeshRoutes: NavmeshRouteMap? {
-        get { navigationState.graph.routes }
-        set { navigationState.graph.routes = newValue }
+        get { navigation.routes }
+        set { navigation.routes = newValue }
     }
 
     /// Simulated rigid bodies, reconciled against residency each frame.

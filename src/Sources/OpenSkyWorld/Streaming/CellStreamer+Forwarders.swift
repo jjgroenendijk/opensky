@@ -144,7 +144,7 @@ extension CellStreamer {
     public func navmeshSpots(
         near point: SIMD3<Float>, within radius: Float, largeActor: Bool
     ) -> [SIMD3<Float>] {
-        navigationState.graph.spots(near: point, within: radius, largeActor: largeActor)
+        navigation.spots(near: point, within: radius, largeActor: largeActor)
     }
 
     public var onDoorTransitionStarted: ((DoorFade) -> Void)? {

@@ -111,7 +111,7 @@ struct QuestAcceptanceChain {
             return .returned(.none)
         }
         streamer.events.onInteraction.register(.scripts) { [weak bridge = session.bridge] event in
-            bridge?.handleInteraction(event)
+            bridge?.activations.handleInteraction(event)
         }
         integrateCell()
     }

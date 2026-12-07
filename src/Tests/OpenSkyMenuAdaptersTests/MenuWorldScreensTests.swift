@@ -27,9 +27,9 @@ struct MenuWorldScreensTests {
 
     @Test func audioSettingsReachTheAudioPort() {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
-        menus.applyAudioEnabled(false)
-        menus.applyMasterVolume(0.5)
-        menus.applyCategoryVolume(0.2, soundCategoryEditorID: "no such category")
+        menus.settingsApply.applyAudioEnabled(false)
+        menus.settingsApply.applyMasterVolume(0.5)
+        menus.settingsApply.applyCategoryVolume(0.2, soundCategoryEditorID: "no such category")
         #expect(!host.fakeAudio.audioEnabled)
         #expect(host.fakeAudio.audioMasterVolume == 0.5)
         #expect(host.fakeAudio.setAudioVolumeCalls.isEmpty)
@@ -37,7 +37,7 @@ struct MenuWorldScreensTests {
 
     @Test func aSkillsMenuQuestionGoesToTheMessageBox() {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
-        menus.askSkillsMenuQuestion("Unlock this perk?", buttons: ["Yes", "No"]) { _ in }
+        menus.skillsRace.askSkillsMenuQuestion("Unlock this perk?", buttons: ["Yes", "No"]) { _ in }
         #expect(host.fakeMessages.presentChoicesCalls.map(\.text) == ["Unlock this perk?"])
         #expect(host.fakeMessages.presentChoicesCalls.map(\.buttons) == [["Yes", "No"]])
     }

@@ -13,8 +13,8 @@ import OpenSkyMagicInterface
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
 import OpenSkyPlayer
-import OpenSkyProgressionInterface
-import OpenSkyRenderCore
+public import OpenSkyProgressionInterface
+public import OpenSkyRenderCore
 public import OpenSkyRendering
 import OpenSkySaveInterface
 import OpenSkyScriptingInterface
@@ -41,22 +41,27 @@ public protocol MenuWorldSkillsRaceHost: MenuInputConsumer, SendableMetatype {
 }
 
 /// Part of `MenuWorldAdapter`, over its own narrow host.
-public struct MenuWorldSkillsRaceAdapter {
+public final class MenuWorldSkillsRaceAdapter: RaceMenuWorld, SkillsMenuWorld {
     public let game: any MenuWorldSkillsRaceHost
     let state: MenuPartState
+
+    init(game: any MenuWorldSkillsRaceHost, state: MenuPartState) {
+        self.game = game
+        self.state = state
+    }
 }
 
 extension MenuWorldSkillsRaceAdapter {
     /// Nil until leveling is wired, so the menu does not open on an empty card.
-    var skillsMenuSource: (any SkillsMenuSource)? {
+    public var skillsMenuSource: (any SkillsMenuSource)? {
         game.progression.leveling == nil ? nil : game.progression
     }
 
-    var menuInputConsumer: (any MenuInputConsumer)? {
+    public var menuInputConsumer: (any MenuInputConsumer)? {
         game
     }
 
-    var isPlayerInBeastForm: Bool {
+    public var isPlayerInBeastForm: Bool {
         game.playerBeastForm.isBeast
     }
 
@@ -64,13 +69,13 @@ extension MenuWorldSkillsRaceAdapter {
         game.audio.musicDirector?.playSpecialMusic(.levelUp)
     }
 
-    func askSkillsMenuQuestion(
+    public func askSkillsMenuQuestion(
         _ text: String, buttons: [String], answer: @escaping (Int) -> Void
     ) {
         game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
     }
 
-    var skillsMenuTexts: GameSettingTexts<SkillsMenuText> {
+    public var skillsMenuTexts: GameSettingTexts<SkillsMenuText> {
         game.mapWorld.settingTexts()
     }
 
@@ -81,12 +86,12 @@ extension MenuWorldSkillsRaceAdapter {
         return state.perkSky
     }
 
-    var perkSkySettings: PerkSkySettings {
+    public var perkSkySettings: PerkSkySettings {
         let values = game.mapWorld.records?.statsSettings ?? [:]
         return PerkSkySettings { values[$0] }
     }
 
-    var renderer: (any RendererPort)? {
+    public var renderer: (any RendererPort)? {
         game.renderer
     }
 
@@ -100,24 +105,24 @@ extension MenuWorldSkillsRaceAdapter {
         game.swfMovies.fileSystem
     }
 
-    var viewCamera: FreeFlyCamera? {
+    public var viewCamera: FreeFlyCamera? {
         game.gameSession?.freeFlyCamera
     }
 
-    var uiScene: UIScene {
+    public var uiScene: UIScene {
         get { game.gameSession?.uiScene ?? .empty }
-        nonmutating set { game.gameSession?.uiScene = newValue }
+        set { game.gameSession?.uiScene = newValue }
     }
 
     public var playerIdentity: PlayerIdentityState? {
         game.worldState.component(PlayerIdentityState.self, for: .player) ?? recordIdentity
     }
 
-    var playableRaces: [RaceChoice] {
+    public var playableRaces: [RaceChoice] {
         races.playableRaces
     }
 
-    var raceMenuLabels: RaceMenuLabels {
+    public var raceMenuLabels: RaceMenuLabels {
         races.raceMenuLabels
     }
 
@@ -148,7 +153,7 @@ extension MenuWorldSkillsRaceAdapter {
         races.identityRecords
     }
 
-    var recordIdentity: PlayerIdentityState? {
+    public var recordIdentity: PlayerIdentityState? {
         races.recordIdentity
     }
 

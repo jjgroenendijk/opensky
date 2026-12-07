@@ -95,11 +95,10 @@ struct MagicItemConsumptionTests {
         try harness.inventory.add(potion, count: 2, to: .player)
         effects.values.damage(.health, by: 40, on: .player)
 
-        let outcome = try effects.consume(
-            potion,
+        let outcome = try MagicItemConsumption.consume(
+            potion, into: &effects,
             use: (.player, .player),
-            inventory: harness.inventory,
-            fromPlugin: ActiveEffectFixture.pluginName
+            from: (inventory: harness.inventory, plugin: ActiveEffectFixture.pluginName)
         )
         #expect(outcome.kind == .potion)
         #expect(outcome.entryCount == 1)
@@ -116,11 +115,10 @@ struct MagicItemConsumptionTests {
         try harness.inventory.add(ingredient, count: 1, to: .player)
         effects.values.damage(.health, by: 20, on: .player)
 
-        let outcome = try effects.consume(
-            ingredient,
+        let outcome = try MagicItemConsumption.consume(
+            ingredient, into: &effects,
             use: (.player, .player),
-            inventory: harness.inventory,
-            fromPlugin: ActiveEffectFixture.pluginName
+            from: (inventory: harness.inventory, plugin: ActiveEffectFixture.pluginName)
         )
         #expect(outcome.kind == .ingredient)
         #expect(outcome.entryCount == 1)
@@ -136,11 +134,10 @@ struct MagicItemConsumptionTests {
         var effects = harness.effects
         try harness.inventory.add(sword, count: 1, to: .player)
         #expect(throws: MagicItemConsumeError.notConsumable(sword)) {
-            try effects.consume(
-                sword,
+            try MagicItemConsumption.consume(
+                sword, into: &effects,
                 use: (.player, .player),
-                inventory: harness.inventory,
-                fromPlugin: ActiveEffectFixture.pluginName
+                from: (inventory: harness.inventory, plugin: ActiveEffectFixture.pluginName)
             )
         }
         #expect(harness.inventory.count(of: sword, in: .player) == 1)
@@ -151,11 +148,10 @@ struct MagicItemConsumptionTests {
         let harness = try harness()
         var effects = harness.effects
         #expect(throws: MagicItemConsumeError.noneCarried(potion)) {
-            try effects.consume(
-                potion,
+            try MagicItemConsumption.consume(
+                potion, into: &effects,
                 use: (.player, .player),
-                inventory: harness.inventory,
-                fromPlugin: ActiveEffectFixture.pluginName
+                from: (inventory: harness.inventory, plugin: ActiveEffectFixture.pluginName)
             )
         }
         #expect(effects.values.current(of: .player).health == 100)
@@ -191,11 +187,10 @@ struct MagicItemConsumptionTests {
         )
         try inventory.add(laterPotion, count: 1, to: .player)
 
-        let outcome = try effects.consume(
-            laterPotion,
+        let outcome = try MagicItemConsumption.consume(
+            laterPotion, into: &effects,
             use: (.player, .player),
-            inventory: inventory,
-            fromPlugin: ActiveEffectFixture.pluginName
+            from: (inventory: inventory, plugin: ActiveEffectFixture.pluginName)
         )
         #expect(outcome.stored.map(\.source.record) == [
             .plugin(name: "later.esp", objectID: 0x700)

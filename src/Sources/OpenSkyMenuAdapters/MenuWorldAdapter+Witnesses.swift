@@ -13,9 +13,9 @@ import OpenSkyMagicInterface
 public import OpenSkyMenus
 public import OpenSkyMenusInterface
 import OpenSkyPlayer
-public import OpenSkyProgressionInterface
+import OpenSkyProgressionInterface
 public import OpenSkyQuestsInterface
-public import OpenSkyRenderCore
+import OpenSkyRenderCore
 public import OpenSkyRendering
 public import OpenSkySaveInterface
 import OpenSkyScriptingInterface
@@ -26,66 +26,8 @@ import OpenSkyWorldState
 
 /// Witnesses that forward to the narrow parts of `MenuWorldAdapter`.
 extension MenuWorldAdapter {
-    public func applyAudioEnabled(_ enabled: Bool) {
-        settingsApply.applyAudioEnabled(enabled)
-    }
-
-    public func applyMasterVolume(_ volume: Float) {
-        settingsApply.applyMasterVolume(volume)
-    }
-
-    public func applyCategoryVolume(_ volume: Float, soundCategoryEditorID: String) {
-        settingsApply.applyCategoryVolume(volume, soundCategoryEditorID: soundCategoryEditorID)
-    }
-
-    public func applyLook(sensitivity: Float, inverted: Bool) {
-        settingsApply.applyLook(sensitivity: sensitivity, inverted: inverted)
-    }
-
-    public func applyHUD(_ hud: PlayerHUDSettings) {
-        settingsApply.applyHUD(hud)
-    }
-
-    public func applyDifficulty(index: Int) {
-        settingsApply.applyDifficulty(index: index)
-    }
-
-    public func applyBindings(_ bindings: InputBindings) {
-        settingsApply.applyBindings(bindings)
-    }
-
-    public var skillsMenuSource: (any SkillsMenuSource)? {
-        skillsRace.skillsMenuSource
-    }
-
     public var menuInputConsumer: (any MenuInputConsumer)? {
         skillsRace.menuInputConsumer
-    }
-
-    public var isPlayerInBeastForm: Bool {
-        skillsRace.isPlayerInBeastForm
-    }
-
-    public func playLevelUpMusic() {
-        skillsRace.playLevelUpMusic()
-    }
-
-    public func askSkillsMenuQuestion(
-        _ text: String, buttons: [String], answer: @escaping (Int) -> Void
-    ) {
-        skillsRace.askSkillsMenuQuestion(text, buttons: buttons, answer: answer)
-    }
-
-    public var skillsMenuTexts: GameSettingTexts<SkillsMenuText> {
-        skillsRace.skillsMenuTexts
-    }
-
-    public var perkSkySource: PerkSkySource? {
-        skillsRace.perkSkySource
-    }
-
-    public var perkSkySettings: PerkSkySettings {
-        skillsRace.perkSkySettings
     }
 
     public var renderer: (any RendererPort)? {
@@ -100,41 +42,8 @@ extension MenuWorldAdapter {
         skillsRace.titleSettings
     }
 
-    public var viewCamera: FreeFlyCamera? {
-        skillsRace.viewCamera
-    }
-
-    public var uiScene: UIScene {
-        get { skillsRace.uiScene }
-        set { skillsRace.uiScene = newValue }
-    }
-
     public var playerIdentity: PlayerIdentityState? {
         skillsRace.playerIdentity
-    }
-
-    public var playableRaces: [RaceChoice] {
-        skillsRace.playableRaces
-    }
-
-    public var raceMenuLabels: RaceMenuLabels {
-        skillsRace.raceMenuLabels
-    }
-
-    public func raceMenuOptions(race: FormID, isFemale: Bool) -> RaceMenuOptions {
-        skillsRace.raceMenuOptions(race: race, isFemale: isFemale)
-    }
-
-    public func applyPlayerIdentity(_ identity: PlayerIdentityState) {
-        skillsRace.applyPlayerIdentity(identity)
-    }
-
-    public func racePresets(race: FormID, isFemale: Bool) -> [RacePreset] {
-        skillsRace.racePresets(race: race, isFemale: isFemale)
-    }
-
-    public func raceMenuClosed() {
-        skillsRace.raceMenuClosed()
     }
 
     public func startNewGame(at start: NewGameStart) {

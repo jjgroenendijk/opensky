@@ -9,34 +9,6 @@ extension IdleCoordinator {
     /// The `source` of the report a paired idle leaves.
     public static let pairedSource = "paired"
 
-    /// The lead's graph takes the idle's event and the partner's graph the partner event.
-    /// Each state reads its own half of the clip, so the partner then moves to the lead's
-    /// root, where both halves meet.
-    @discardableResult
-    func firePaired(_ play: PairedAnimationPlay, trace: [IdleCandidateTrace]) -> IdleReport {
-        let (lead, partner) = (play.lead, play.partner)
-        endPairs(involving: lead)
-        endPairs(involving: partner)
-        guard world?.raiseIdleEvent(play.event, state: nil, on: lead) == true else {
-            return record(IdleReport(
-                actor: lead, source: Self.pairedSource, trace: trace, chosen: play.idle,
-                plan: nil, seconds: 0, failure: "the lead's graph did not take \(play.event)"
-            ))
-        }
-        let partnerEvent = PairedAnimationCore.partnerEvent(of: play.event)
-        var started = play
-        started.partnerStart = world?.pairedActorPose(of: partner)
-        started.partnerTookEvent = world?.raiseIdleEvent(partnerEvent, state: nil, on: partner)
-            == true
-        pairs.append(started)
-        return record(IdleReport(
-            actor: lead, source: Self.pairedSource, trace: trace, chosen: play.idle, plan: nil,
-            seconds: PairedAnimationCore.maximumSeconds,
-            failure: started.partnerTookEvent
-                ? nil : "the partner's graph did not take \(partnerEvent)"
-        ))
-    }
-
     /// The pair `actor` plays a half of, or nil.
     public func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay? {
         pairs.first { $0.involves(actor) }
@@ -111,5 +83,47 @@ extension IdleCoordinator {
                 host.pairs[index].isAtMark = PairedAnimationCore.reachesMark(after: seconds, rule)
             }
         }
+    }
+}
+
+extension IdleCoordinator {
+    /// Starts a paired idle on both actors.
+    struct PairedStart {
+        let owner: IdleCoordinator
+    }
+}
+
+extension IdleCoordinator.PairedStart {
+    /// The lead's graph takes the idle's event and the partner's graph the partner event.
+    /// Each state reads its own half of the clip, so the partner then moves to the lead's
+    /// root, where both halves meet.
+    @discardableResult
+    func fire(_ play: PairedAnimationPlay, trace: [IdleCandidateTrace]) -> IdleReport {
+        let (lead, partner) = (play.lead, play.partner)
+        owner.endPairs(involving: lead)
+        owner.endPairs(involving: partner)
+        guard owner.world?.raiseIdleEvent(play.event, state: nil, on: lead) == true else {
+            return owner.record(IdleReport(
+                actor: lead, source: IdleCoordinator.pairedSource, trace: trace, chosen: play.idle,
+                plan: nil, seconds: 0, failure: "the lead's graph did not take \(play.event)"
+            ))
+        }
+        let partnerEvent = PairedAnimationCore.partnerEvent(of: play.event)
+        var started = play
+        started.partnerStart = owner.world?.pairedActorPose(of: partner)
+        started.partnerTookEvent = owner.world?.raiseIdleEvent(
+            partnerEvent,
+            state: nil,
+            on: partner
+        )
+            == true
+        owner.pairs.append(started)
+        return owner.record(IdleReport(
+            actor: lead, source: IdleCoordinator.pairedSource, trace: trace, chosen: play.idle,
+            plan: nil,
+            seconds: PairedAnimationCore.maximumSeconds,
+            failure: started.partnerTookEvent
+                ? nil : "the partner's graph did not take \(partnerEvent)"
+        ))
     }
 }

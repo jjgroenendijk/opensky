@@ -43,7 +43,15 @@ struct MapPlayerMarkerTests {
         let position = SIMD3<Float>(100, 200, 0)
         let halved = WorldspaceMapOffset(scale: 2, offset: SIMD3(10, 20, 30))
         let broken = WorldspaceMapOffset(scale: 0, offset: SIMD3(10, 20, 30))
-        #expect(MapWorldAdapter.parentPosition(of: position, offset: halved) == SIMD3(60, 120, 30))
-        #expect(MapWorldAdapter.parentPosition(of: position, offset: broken) == SIMD3(110, 220, 30))
+        #expect(MapWorldAdapter.HostCalls.parentPosition(of: position, offset: halved) == SIMD3(
+            60,
+            120,
+            30
+        ))
+        #expect(MapWorldAdapter.HostCalls.parentPosition(of: position, offset: broken) == SIMD3(
+            110,
+            220,
+            30
+        ))
     }
 }
