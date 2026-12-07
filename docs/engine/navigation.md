@@ -280,8 +280,8 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
   request also gets `fDefaultStaticAvoidNodeRadius` (32). A cart is not an actor, so a horse
   on a navmesh path behind a cart meets this check.
 
-None of the three checks, and no failure count, runs for a Patrol with static pathing. It has only
-an off-path check at 5 walker radii ([static-pathing patrols](static-pathing-patrols.md)).
+No check and no failure count runs for a Patrol with static pathing. It even ignores its
+off-path report at 5 walker radii ([static-pathing patrols](static-pathing-patrols.md)).
 
 None of the three runs within about half the walker's radius of the path's end. A search that
 finds no route also fails the path, unless its partial path is used ([search](#search)). A walk
