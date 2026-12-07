@@ -2,38 +2,34 @@
 // and which ground near it lies under water. See docs/formats/water.md#water-sound.
 
 import OpenSkyAudio
-import OpenSkyCells
 import OpenSkyFormatsESM
 import OpenSkyGameData
-import OpenSkyPhysics
-import OpenSkyRenderCore
 import OpenSkySessionInterface
 import OpenSkyWorld
+
+/// What the water sound reads from the resident cells, each nil where nothing is loaded.
+struct WaterSoundReads {
+    var isExterior: () -> Bool?
+    /// The water type of the water column at a point.
+    var waterType: (SIMD2<Float>) -> FormID?
+    var surface: (SIMD2<Float>) -> Float?
+    var ground: (SIMD2<Float>) -> Float?
+}
 
 extension AudioWorldAdapter {
     /// The `WATR` `FNAM` bit that adds copy A of the open sound.
     static let waterFirstCopyFlag: UInt8 = 0x04
 
-    func registerWaterSound(stage: SessionStage) {
-        let streamer = stage.streamer
-        stage.gameSession.audio.waterSoundInputs = { [weak self, weak streamer] listener in
-            guard let self, let streamer else { return nil }
-            return waterSoundFrame(listener: listener, streamer: streamer)
-        }
-    }
-
-    func waterSoundFrame(listener: SIMD3<Float>, streamer: CellStreamer) -> WaterSoundFrame {
-        let collision = streamer.collision
-        let reading = collision.water(at: SIMD3(
-            listener.x, listener.y, CellSceneComposition.anyHeight
-        ))
+    /// Nil while no cells are loaded.
+    func waterSoundFrame(listener: SIMD3<Float>, reads: WaterSoundReads) -> WaterSoundFrame? {
+        guard let isExterior = reads.isExterior() else { return nil }
         return WaterSoundFrame(
-            listener: listener, isExterior: !streamer.isInterior,
-            water: reading?.waterType.flatMap(openSound(ofWater:)),
+            listener: listener, isExterior: isExterior,
+            water: reads.waterType(SIMD2(listener.x, listener.y)).flatMap(openSound(ofWater:)),
             wetGround: { point in
                 guard
-                    let surface = collision.sampleWaterHeight(at: point),
-                    let ground = collision.sampleTerrain(at: point)?.height,
+                    let surface = reads.surface(point),
+                    let ground = reads.ground(point),
                     ground <= surface
                 else { return nil }
                 return ground

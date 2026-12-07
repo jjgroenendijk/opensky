@@ -62,6 +62,16 @@ struct AudioCoordinatorTests {
         return (audio, world)
     }
 
+    /// A category's menu value waits for the engine; before it starts nothing changes.
+    @Test
+    func aCategoryMenuValueWaitsForTheEngine() {
+        let (audio, world) = Self.makeCoordinator()
+        defer { withExtendedLifetime(world) {} }
+        audio.setCategoryMenuValue(0.5, categoryKey: "AudioCategoryMUS")
+        #expect(audio.engine == nil)
+        #expect(audio.audioMasterVolume == 1)
+    }
+
     @Test
     func musicPickerReadsTheFileSystemOnce() async {
         let (audio, world) = Self.makeCoordinator()

@@ -1,6 +1,7 @@
 // The sound category mix over a synthetic SNCT tree shaped like the vanilla one.
 // See docs/engine/sound-mix.md.
 
+import AVFoundation
 import OpenSkyAudio
 import OpenSkyFormatsESM
 import Testing
@@ -61,6 +62,19 @@ struct SoundCategoryMixTests {
         #expect(abs(mix.level(of: Self.submerged).gain - 0.45) < 0.0001)
         #expect(abs(mix.level(of: Self.voice).gain - 0.9) < 0.0001)
         #expect(mix.menuValues.count == 2)
+    }
+
+    /// A menu value set before the mix is installed still applies once it is.
+    @MainActor
+    @Test func theEngineKeepsMenuValuesForAMixInstalledLater() throws {
+        let format = try #require(AVAudioFormat(standardFormatWithSampleRate: 44100, channels: 2))
+        let engine = WorldAudioEngine(manualRenderingFormat: format)
+        engine.setMenuValue(0.5, categoryKey: "music")
+        engine.soundMix = Self.mix()
+        let gain = try #require(engine.soundMix?.level(of: Self.music).gain)
+        #expect(abs(gain - 0.315) < 0.0001)
+        engine.setMenuValue(.nan, categoryKey: "music")
+        #expect(abs((engine.soundMix?.level(of: Self.music).gain ?? 0) - 0.63) < 0.0001)
     }
 
     @Test func aMenuFadesThenPausesTheFadeCategory() {

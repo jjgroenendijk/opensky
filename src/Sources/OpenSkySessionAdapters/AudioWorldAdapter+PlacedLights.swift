@@ -24,21 +24,6 @@ final class PlacedLightSounds {
 }
 
 extension AudioWorldAdapter {
-    func registerPlacedLights(stage: SessionStage) {
-        let streamer = stage.streamer
-        streamer.events.onCellAttached.register(.audio) { [weak self] attachment in
-            guard let self, let location = attachment.scene.location else { return }
-            placedLights.byCell[location] = lightSounds(in: attachment.scene.references)
-        }
-        streamer.events.onCellDetached.register(.audio) { [weak self] location in
-            self?.placedLights.byCell[location] = nil
-        }
-        stage.gameSession.audio.placedSoundSources = { [weak self, weak streamer] in
-            guard let self, let streamer else { return [] }
-            return placedSoundSources(streamer: streamer)
-        }
-    }
-
     /// The placed lights of one cell whose record names a sound.
     func lightSounds(in references: RuntimeReferenceIndex) -> [PlacedLightSound] {
         let records = game.effects.records
@@ -56,11 +41,13 @@ extension AudioWorldAdapter {
     }
 
     /// The light sounds that play this frame: those of lights neither disabled nor deleted.
-    func placedSoundSources(streamer: CellStreamer) -> [PlacedSoundSource] {
+    func placedSoundSources(
+        referenceEntry: @escaping (FormID) -> RuntimeReferenceEntry?
+    ) -> [PlacedSoundSource] {
         let world = game.worldState
         let enable = EnableParentResolver(
             delta: { world.delta(for: $0) },
-            parent: { streamer.referenceEntry(formID: $0) }
+            parent: referenceEntry
         )
         return placedLights.byCell.values.joined().compactMap { light in
             let state = world.resolvedState(for: light.entry)

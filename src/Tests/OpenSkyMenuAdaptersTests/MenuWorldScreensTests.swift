@@ -3,9 +3,11 @@ import Foundation
 // The menu world applies settings and script menu calls; the screens and loading parts read state.
 
 import OpenSkyAgentControl
+import OpenSkyAudio
 import OpenSkyCombatInterface
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyLaunch
 import OpenSkyLoading
@@ -33,6 +35,35 @@ struct MenuWorldScreensTests {
         #expect(!host.fakeAudio.audioEnabled)
         #expect(host.fakeAudio.audioMasterVolume == 0.5)
         #expect(host.fakeAudio.setCategoryMenuValueCalls.map(\.categoryKey) == ["AudioCategoryMUS"])
+    }
+
+    /// The audio page lists the loaded categories that show in the menu, by their `FULL`.
+    @Test func theAudioPageListsTheMenuCategories() throws {
+        var flags = Data()
+        flags.appendUInt32(2)
+        var unam = Data()
+        unam.appendUInt16(0x7FFF)
+        let category = ESMFixture.record(
+            "SNCT",
+            formID: 0x300,
+            data: ESMFixture.field("EDID", ESMFixture.zstring("Bells"))
+                + ESMFixture.field("FULL", ESMFixture.zstring("$Bells"))
+                + ESMFixture.field("FNAM", flags) + ESMFixture.field("UNAM", unam)
+        )
+        let records = FakeMenuRecords()
+        records.soundStore = try SoundRecordStore(file: ESMFile(
+            data: ESMFixture.tes4() + ESMFixture.topGroup("SNCT", contents: category)
+        ))
+        host.menuRecords = records
+        host.localizedStringsLoader = {
+            LocalizedStrings(vfs: InMemoryFileSource(files: [:]), pluginName: "Base.esm")
+        }
+        let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
+        let rows = menus.settingsApply.audioMenuCategories
+        #expect(rows.map(\.key) == ["Bells"])
+        #expect(rows.map(\.title) == ["$Bells"])
+        host.menuRecords = nil
+        #expect(menus.settingsApply.audioMenuCategories.isEmpty)
     }
 
     @Test func aSkillsMenuQuestionGoesToTheMessageBox() {

@@ -35,6 +35,19 @@ struct WorldAudioFrameSoundsTests {
         #expect(director.placedSounds.isEmpty)
     }
 
+    /// A sound reaches as far as its output model's maximum distance; one with no model
+    /// has no reach, so the water sound samples nothing for it.
+    @Test func aSoundWithoutAnOutputModelHasNoReach() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let store = Fixture.makeSoundStore(
+            soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["fx/river.xwm"], outputModel: 0xDDD
+        )
+        let director = Fixture.makeDirector(engine: engine, soundStore: store)
+        let descriptor = try #require(store.descriptor(FormID(0xBBB)))
+        #expect(descriptor.outputModel == FormID(0xDDD))
+        #expect(director.soundRadius(descriptor) == nil)
+    }
+
     /// The water sound plays one copy at its share of 16 wet points, and fades out
     /// indoors (docs/formats/water.md#water-sound).
     @Test func theWaterSoundFollowsTheWetPointsAndFadesOutIndoors() throws {
