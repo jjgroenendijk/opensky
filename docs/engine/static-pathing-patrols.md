@@ -136,14 +136,21 @@ horse's spine, and no force acts back on the horse ([cart tow rig](cart-tow-rig.
 ## In OpenSky
 
 OpenSky builds the same curve, from the walker's feet through every marker, and sends it as one
-walk. The walker follows points placed along the curve every 128 units, and the last point is the
-last marker itself. The walk runs with the walker's full collision query and ground, with no stuck
-check, no actor avoidance, and no new path. A blocked walker pushes on at the same point, and the
-patrol is done only when the walk reaches the last marker. The player, when a scene package
-drives it, walks the same curve with its own capsule.
+walk. It places points along the curve every 128 units, and the last point is the last marker
+itself. The walker steers by the game's rule on that row of points: the closest point searched
+forward only, the target ahead by its distance from the curve, and the blend of the two. It turns
+in place at the start, and moves only along its facing. Its radius in the blend is its capsule
+radius, or the end sphere radius for a long body. The walk runs with the walker's full collision
+query and ground, with no stuck check, no actor avoidance, and no new path. A blocked walker pushes
+on, and the patrol is done only when the walk reaches the last marker. The player, when a scene
+package drives it, walks the same curve with its own capsule.
 
 - [WARNING] The 128-unit spacing of the points along the curve is OpenSky's choice. The game's
   path follower reads the curve itself.
+- [WARNING] OpenSky moves the closest point on to the next segment when it reaches the end of its
+  segment, too. The game moves on only while the walker is at least 10 units off the curve.
+- [WARNING] The end sphere radius as a long body's radius in the blend is OpenSky's choice.
+- [WARNING] OpenSky has no off-path check at 5 radii.
 - [WARNING] A walk that OpenSky cannot start, for example because every mover slot is taken,
   starts the same path again on a later update. The game's patrol stays idle until the package
   starts again.

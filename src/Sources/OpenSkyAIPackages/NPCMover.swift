@@ -67,6 +67,12 @@ public struct NPCMover {
     /// The jump across a ledge link in progress.
     public internal(set) var hop: NPCLedgeHop?
     public private(set) var isSwimming = false
+    /// The steering along a static path's curve, nil for a navmesh walk.
+    var curve: StaticCurveFollower?
+    /// This step's direction from `curve`.
+    var curveDirection: SIMD2<Float>?
+    /// A static walker turns in place at its start until it faces its way.
+    var startTurn: NPCStartTurn = .done
 
     /// `drawnPlacement` is where the cell build drew the actor, when that is not
     /// where it starts: an actor parked since the last build of its cell.
@@ -94,6 +100,13 @@ public struct NPCMover {
             capsule: start.capsule,
             configuration: start.configuration
         )
+        if followsStaticPath {
+            curve = StaticCurveFollower(
+                points: path.waypoints.map { SIMD2($0.x, $0.y) },
+                radius: longBody?.endRadius ?? capsule.radius
+            )
+            startTurn = .unchecked
+        }
         advancePastReachedWaypoints()
     }
 
@@ -119,6 +132,7 @@ public struct NPCMover {
         let water = swimSurface(sample)
         isSwimming = water != nil
         movementSpeeds = world.movementSpeeds(actor)
+        followCurve()
         let step = stepPlan(frameTime: frameTime)
         yaw = step.yaw
         gait = step.gait
@@ -356,8 +370,7 @@ extension NPCMover {
             let query = NPCAvoidance.solidBodies(
                 blockers, feetHeight: controller.feetPosition.z, query: ownQuery
             )
-            var (longBody, yaw) = (owner.longBody, owner.yaw)
-            longBody?.stepHeight = configuration.stepHeight.value
+            let (longBody, yaw) = (owner.longBody, owner.yaw)
             let groundSampler = world.sampleGround
             let before = controller.feetPosition
             var asked = NPCMoveStepReadout(speed: step.speed, yaw: yaw)
@@ -376,8 +389,9 @@ extension NPCMover {
                     remaining, from: SIMD2(state.feetPosition.x, state.feetPosition.y),
                     blockers: tows ? blockers : nil
                 )
-                let wanted = heading == nil ? 0 : min(step.speed * state.dt, simd_length(remaining))
-                plan.horizontalDisplacement = (heading ?? .zero) * wanted
+                let wanted = heading == nil
+                    ? 0 : min(step.speed * state.dt, reach(remaining, from: state.feetPosition))
+                plan.horizontalDisplacement = (heading.map { facing(or: $0) } ?? .zero) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 if let longBody {
                     let push = longBody.largestPush(
@@ -396,6 +410,21 @@ extension NPCMover {
             }
             asked.hold = controller.lastHold
             return asked.moving(by: controller.feetPosition - before)
+        }
+
+        /// How far the walker may still go: to the waypoint, or for a static walker, which
+        /// steers past its points, to the end of the curve.
+        private func reach(_ remaining: SIMD2<Float>, from feet: SIMD3<Float>) -> Float {
+            guard owner.followsStaticPath, let last = owner.path.waypoints.last else {
+                return simd_length(remaining)
+            }
+            return simd_distance(SIMD2(last.x, last.y), SIMD2(feet.x, feet.y))
+        }
+
+        /// A static walker moves only along its facing, so a horse cannot step sideways.
+        private func facing(or heading: SIMD2<Float>) -> SIMD2<Float> {
+            guard owner.followsStaticPath, simd_length(heading) > 0 else { return heading }
+            return SIMD2(cosf(owner.yaw), sinf(owner.yaw))
         }
 
         /// The walk direction toward `remaining`, or nil while a horse that tows a cart

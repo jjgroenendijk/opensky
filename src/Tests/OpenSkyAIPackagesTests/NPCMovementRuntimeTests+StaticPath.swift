@@ -3,9 +3,10 @@
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM
-import OpenSkyPhysics
 import OpenSkyNavigation
+import OpenSkyPhysics
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 extension NPCMovementRuntimeTests {
@@ -72,6 +73,26 @@ extension NPCMovementRuntimeTests {
             runtime.advance(by: 0.1, world: Self.world())
         }
 
+        let readout = try #require(runtime.readouts().first)
+        #expect(readout.state == .arrived)
+    }
+
+    /// A static walker that faces away from its way turns in place before it walks.
+    @Test
+    func aStaticWalkerFacingAwayTurnsBeforeItWalks() throws {
+        var start = Self.start(actor: actor, path: .straight(to: SIMD3(-200, 0, 0)))
+        start.followsStaticPath = true
+        var runtime = NPCMovementRuntime()
+        let started = runtime.start(start)
+        #expect(started)
+
+        runtime.advance(by: 0.05, world: Self.world())
+        let turning = try #require(runtime.readouts().first)
+        #expect(simd_length(SIMD2(turning.feetPosition.x, turning.feetPosition.y)) < 0.01)
+
+        for _ in 0 ..< 100 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 0.1, world: Self.world())
+        }
         let readout = try #require(runtime.readouts().first)
         #expect(readout.state == .arrived)
     }
