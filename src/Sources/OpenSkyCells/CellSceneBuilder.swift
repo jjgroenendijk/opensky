@@ -366,6 +366,16 @@ nonisolated extension CellSceneBuilder {
         let owner: CellSceneBuilder
     }
 
+    /// Builds each resolved actor's GPU assets and buckets it once.
+    nonisolated struct CellActorAssembly {
+        let owner: CellSceneBuilder
+    }
+
+    /// The template and visual resolvers over the whole load order.
+    nonisolated struct CellActorIndex {
+        let owner: CellSceneBuilder
+    }
+
     /// Spawned and levelled actors, and the floors they stand on.
     nonisolated struct CellActorSpawnBuilder {
         let owner: CellSceneBuilder

@@ -124,47 +124,11 @@ struct AgentRenderStateReads {
     }
 
     func projectileVisualState() -> AgentJSON {
-        let live = game.combat.liveProjectiles
-        return [
-            "flying": .array(live.map { projectile in
-                [
-                    "id": .init(projectile.id),
-                    "model": projectile.profile.visuals.model.map(AgentJSON.string) ?? .null,
-                    "lit": .bool(projectile.profile.visuals.light != nil),
-                    "position": .init(projectile.position)
-                ]
-            }),
-            "flashLights": .array(game.effects.flashLights.map { flash in
-                ["light": .string(flash.light.description), "strength": .init(flash.strength)]
-            }),
-            "transientLights": .init(game.gameSession?.renderer.transientPointLights.count ?? 0)
-        ]
+        EffectReads(owner: self).projectileVisualState()
     }
 
     func soundMixState() -> AgentJSON {
-        guard let mix = game.gameSession?.worldAudio?.soundMix else { return .null }
-        let inputs = mix.inputs
-        var roles: [String: AgentJSON] = [:]
-        for role in SoundCategoryRole.allCases {
-            guard let category = mix.roles[role] else { continue }
-            let level = mix.level(of: category)
-            roles[role.rawValue] = [
-                "category": .string(mix.categories[category.rawValue]?.editorID ?? "\(category)"),
-                "gain": .init(level.gain),
-                "paused": .bool(level.paused)
-            ]
-        }
-        return [
-            "menuMode": .bool(inputs.menuMode),
-            "loading": .bool(inputs.loading),
-            "dialogue": .bool(inputs.dialogue),
-            "submerged": .bool(inputs.submerged),
-            "statsMenu": .bool(inputs.statsMenu),
-            "menuLevel": .init(mix.menuLevel),
-            "dialogueLevel": .init(mix.dialogueLevel),
-            "musicLevel": .init(mix.musicLevel),
-            "roles": .object(roles)
-        ]
+        EffectReads(owner: self).soundMixState()
     }
 
     func soundsState() -> AgentJSON {
@@ -290,6 +254,60 @@ struct AgentRenderStateReads {
             "pulseCount": .init(cues.pulseCount),
             "lastPulseStrength": cues.lastPulseStrength.map { .init($0) } ?? .null,
             "modifierFound": .bool(game.effects.records.lowHealthModifier != nil)
+        ]
+    }
+}
+
+extension AgentRenderStateReads {
+    /// Reads the projectile and sound mix state.
+    struct EffectReads {
+        let owner: AgentRenderStateReads
+    }
+}
+
+extension AgentRenderStateReads.EffectReads {
+    func projectileVisualState() -> AgentJSON {
+        let live = owner.game.combat.liveProjectiles
+        return [
+            "flying": .array(live.map { projectile in
+                [
+                    "id": .init(projectile.id),
+                    "model": projectile.profile.visuals.model.map(AgentJSON.string) ?? .null,
+                    "lit": .bool(projectile.profile.visuals.light != nil),
+                    "position": .init(projectile.position)
+                ]
+            }),
+            "flashLights": .array(owner.game.effects.flashLights.map { flash in
+                ["light": .string(flash.light.description), "strength": .init(flash.strength)]
+            }),
+            "transientLights": .init(owner.game.gameSession?.renderer.transientPointLights
+                .count ?? 0)
+        ]
+    }
+
+    func soundMixState() -> AgentJSON {
+        guard let mix = owner.game.gameSession?.worldAudio?.soundMix else { return .null }
+        let inputs = mix.inputs
+        var roles: [String: AgentJSON] = [:]
+        for role in SoundCategoryRole.allCases {
+            guard let category = mix.roles[role] else { continue }
+            let level = mix.level(of: category)
+            roles[role.rawValue] = [
+                "category": .string(mix.categories[category.rawValue]?.editorID ?? "\(category)"),
+                "gain": .init(level.gain),
+                "paused": .bool(level.paused)
+            ]
+        }
+        return [
+            "menuMode": .bool(inputs.menuMode),
+            "loading": .bool(inputs.loading),
+            "dialogue": .bool(inputs.dialogue),
+            "submerged": .bool(inputs.submerged),
+            "statsMenu": .bool(inputs.statsMenu),
+            "menuLevel": .init(mix.menuLevel),
+            "dialogueLevel": .init(mix.dialogueLevel),
+            "musicLevel": .init(mix.musicLevel),
+            "roles": .object(roles)
         ]
     }
 }

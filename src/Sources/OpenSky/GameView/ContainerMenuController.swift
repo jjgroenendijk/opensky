@@ -45,7 +45,7 @@ final class ContainerMenuController {
     unowned let game: any ContainerMenuHost
     private(set) var isOpen = false
     private(set) var mode = ContainerMenuModel.Mode.container
-    private(set) var model = ContainerMenuModel.empty
+    fileprivate(set) var model = ContainerMenuModel.empty
     /// Nominated for barter, or taken from the crosshair for a container.
     private(set) var container: InventoryHolder?
     private(set) var containerName: String?
@@ -181,32 +181,7 @@ final class ContainerMenuController {
     /// Re-reads both inventories. Every transaction calls this, so the list and
     /// the movie cannot drift.
     func refreshModel() {
-        guard let inventory = game.inventory.runtime?.inventory, let container else {
-            model = .empty
-            return
-        }
-        var refreshed = ContainerMenuModel.build(
-            container: (container, containerName ?? "Container"),
-            mode: mode,
-            pricing: game.inventory.containerTrade.barterPricing(with: merchant),
-            runtime: inventory,
-            categories: InventoryMenuCategory.tabs(texts: game.inventory.itemCards.menuTexts)
-        )
-        if let own = vendorOwnStock {
-            let ownModel = InventoryMenuModel.build(
-                holder: own, runtime: inventory,
-                categories: InventoryMenuCategory.tabs(texts: game.inventory.itemCards.menuTexts)
-            )
-            refreshed.container = refreshed.container.adding(ownModel.unworn)
-        }
-        refreshed.player.carriedWeight = game.inventory.armourWeights.playerCarriedWeight
-        if teammateTarget != nil {
-            refreshed.container = refreshed.container
-                .hiding(game.inventory.teammateTrades.teammateOutfit(of: container))
-        }
-        refreshed.restore(from: model)
-        model = refreshed
-        publishModel()
+        ContainerMenuTransfers(owner: self).refreshModel()
     }
 
     func switchSide() {
@@ -216,7 +191,7 @@ final class ContainerMenuController {
 
     /// The rows, and the selected row's card: the movie fades the card in with the
     /// panel and asks for its item, so a card left empty reads "undefined".
-    private func publishModel() {
+    fileprivate func publishModel() {
         let model = model
         let cards = game.inventory.itemCards
         let stats = shownGearStats()
@@ -370,5 +345,120 @@ struct ContainerMenuTarget {
             return owner.nominate(interaction)
         }
         return owner.game.ragdoll.searchNearestCorpse()
+    }
+}
+
+/// Moves items, picks pockets, and refreshes the menu model of a `ContainerMenuController`.
+struct ContainerMenuTransfers {
+    let owner: ContainerMenuController
+}
+
+extension ContainerMenuTransfers {
+    /// Re-reads both inventories. Every transaction calls this, so the list and
+    /// the movie cannot drift.
+    func refreshModel() {
+        guard
+            let inventory = owner.game.inventory.runtime?.inventory,
+            let container = owner.container
+        else {
+            owner.model = .empty
+            return
+        }
+        var refreshed = ContainerMenuModel.build(
+            container: (container, owner.containerName ?? "Container"),
+            mode: owner.mode,
+            pricing: owner.game.inventory.containerTrade.barterPricing(with: owner.merchant),
+            runtime: inventory,
+            categories: InventoryMenuCategory.tabs(texts: owner.game.inventory.itemCards.menuTexts)
+        )
+        if let own = owner.vendorOwnStock {
+            let ownModel = InventoryMenuModel.build(
+                holder: own, runtime: inventory,
+                categories: InventoryMenuCategory
+                    .tabs(texts: owner.game.inventory.itemCards.menuTexts)
+            )
+            refreshed.container = refreshed.container.adding(ownModel.unworn)
+        }
+        refreshed.player.carriedWeight = owner.game.inventory.armourWeights.playerCarriedWeight
+        if owner.teammateTarget != nil {
+            refreshed.container = refreshed.container
+                .hiding(owner.game.inventory.teammateTrades.teammateOutfit(of: container))
+        }
+        refreshed.restore(from: owner.model)
+        owner.model = refreshed
+        owner.publishModel()
+    }
+
+    /// Moves `count` of `entry`. A sale the merchant cannot pay waits for a confirm.
+    func move(_ entry: InventoryMenuEntry, count: Int32, acceptingLess: Bool = false) {
+        guard owner.game.inventory.runtime != nil, let container = owner.container else {
+            owner.note(InventoryCore.noRuntimeText)
+            return
+        }
+        if owner.pickpocketTarget != nil, owner.mode == .container {
+            pickpocket(entry, count: count, from: container)
+            return
+        }
+        let transfer: ContainerTransfer = switch (owner.mode, owner.model.side) {
+        case (.container, .container): .take
+        case (.container, .player): .store
+        case (.barter, .container): .buy
+        case (.barter, .player): .sell
+        }
+        let isTeammateTrade = owner.teammateTarget != nil
+        if
+            isTeammateTrade,
+            let notice = owner.deals.teammateRefusal(
+                transfer, (entry, count), of: container, name: owner.containerName
+            )
+        {
+            owner.note(notice)
+            return
+        }
+        do {
+            var deal = ContainerDeal(
+                transfer: transfer, move: (entry, count), container: container,
+                vendor: owner.vendor, merchant: owner.merchant
+            )
+            deal.ownStock = owner.vendorOwnStock
+            let reply = try owner.deals.transfer(deal, acceptingLess: acceptingLess)
+            if isTeammateTrade {
+                owner.game.inventory.teammateTrades.redress(container, after: entry.item)
+            }
+            if reply.merchantShort {
+                owner.pendingSale = (entry, count)
+                if !owner.showMovieConfirm(reply.text, count: count) {
+                    owner.note(reply
+                        .text + " Accept sells for the merchant's gold; cancel keeps the item.")
+                }
+            } else {
+                owner.note(reply.text)
+            }
+        } catch {
+            owner.note("\(owner.model.transferLabel) refused: \(String(describing: error))")
+        }
+        refreshModel()
+    }
+
+    func pickpocket(
+        _ entry: InventoryMenuEntry,
+        count: Int32,
+        from container: InventoryHolder
+    ) {
+        let outcome = owner.deals.pickpocket(
+            entry,
+            count: count,
+            side: owner.model.side,
+            target: container
+        )
+        owner.note(outcome.text)
+        if outcome.result.took, !owner.pickedOpenPockets {
+            owner.pickedOpenPockets = true
+            owner.deals.notePocketsPicked()
+        }
+        if outcome.result.caught {
+            owner.close()
+        }
+        owner.refreshModel()
     }
 }

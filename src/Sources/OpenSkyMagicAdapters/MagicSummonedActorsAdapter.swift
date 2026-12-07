@@ -50,32 +50,7 @@ extension MagicSummonedActorsAdapter {
     public func summonActor(_ base: FormID, at aim: SummonAim, for caster: ReferenceKey)
         -> ReferenceKey?
     {
-        let streamer = game.streamer
-        guard
-            let origin = feet(of: caster),
-            let location = caster == .player
-            ? streamer.currentCellLocation : streamer.cellLocation(of: caster)
-        else { return nil }
-        let position = switch aim {
-        case let .point(point): point
-        case let .ahead(searchRadius, largeActorRadius):
-            ahead(
-                of: caster, at: origin, base: base,
-                radii: (search: searchRadius, largeActor: largeActorRadius)
-            )
-        }
-        let toward = origin - position
-        let heading = simd_length(toward) > 1 ? atan2(toward.x, toward.y) : 0
-        let placement = PlacedReference.Placement(
-            position: position, rotation: SIMD3(0, 0, heading)
-        )
-        let spawn = ReferenceSpawnState(base: base, location: location, placement: placement)
-        let key = game.worldState.allocateGeneratedKey()
-        game.worldState.set(spawn, for: key, in: location)
-        streamer.requestRebuild(of: location)
-        enlist(key, for: caster)
-        game.perception.runtime?.noteSummon(by: caster, at: position)
-        return key
+        Summoning(owner: self).summonActor(base, at: aim, for: caster)
     }
 
     public func reanimate(_ corpse: ReferenceKey, for caster: ReferenceKey) -> Bool {
@@ -127,38 +102,7 @@ extension MagicSummonedActorsAdapter {
         of caster: ReferenceKey, at feet: SIMD3<Float>, base: FormID,
         radii: (search: Float, largeActor: Float)
     ) -> SIMD3<Float> {
-        let summonRadius = game.actorValues.runtime?.baselines
-            .baseline(for: .actor(base: base)).footprintRadius ?? 0
-        let casterRadius = footprintRadius(of: caster)
-        let reach = SummonAim.reach(
-            casterRadius: casterRadius, summonRadius: summonRadius, searchRadius: radii.search
-        )
-        let aim = SummonAim.aheadPoint(feet: feet, yaw: yaw(of: caster), reach: reach)
-        let large = SummonAim.usesLargeActorPathing(
-            summonRadius: summonRadius, largeActorRadius: radii.largeActor
-        )
-        let searchReach = SummonAim.searchReach(
-            casterRadius: casterRadius, summonRadius: summonRadius, searchRadius: radii.search
-        )
-        let spots = game.streamer.navmeshSpots(near: aim, within: searchReach, largeActor: large)
-        if let spot = SummonAim.freeSpot(
-            among: spots, from: feet, reach: searchReach,
-            accepts: { spot in
-                guard hasClearance(spot, radius: summonRadius) else { return false }
-                let query = NavigationPathQuery(
-                    start: feet, target: spot, capsuleRadius: summonRadius, largeActor: large
-                )
-                if case .path = game.streamer.findPath(query) {
-                    return true
-                }
-                return false
-            }
-        ) {
-            return spot
-        }
-        return SummonAim.standingPoint(from: feet, toward: aim, summonRadius: summonRadius) {
-            game.combatWorld.freeDistance(of: $0, radius: $1, along: $2, upTo: $3)
-        }
+        Summoning(owner: self).ahead(of: caster, at: feet, base: base, radii: radii)
     }
 
     /// No wall within `radius` of the spot, tested by a short upward sweep of a sphere
@@ -226,5 +170,91 @@ extension MagicSummonedActorsAdapter {
             case let .unlockWord(word): state.setFlag(ScriptedStateName.wordUnlocked(word), true)
             }
         }
+    }
+}
+
+extension MagicSummonedActorsAdapter {
+    /// Places and spawns a summoned actor ahead of its caster.
+    struct Summoning {
+        let owner: MagicSummonedActorsAdapter
+    }
+}
+
+extension MagicSummonedActorsAdapter.Summoning {
+    /// The nearest free navmesh spot to the aim point in front of a self-cast summon's
+    /// caster. Without a navmesh there, the summon stops short of the first wall a
+    /// sphere of its radius meets on the way.
+    func ahead(
+        of caster: ReferenceKey, at feet: SIMD3<Float>, base: FormID,
+        radii: (search: Float, largeActor: Float)
+    ) -> SIMD3<Float> {
+        let summonRadius = owner.game.actorValues.runtime?.baselines
+            .baseline(for: .actor(base: base)).footprintRadius ?? 0
+        let casterRadius = owner.footprintRadius(of: caster)
+        let reach = SummonAim.reach(
+            casterRadius: casterRadius, summonRadius: summonRadius, searchRadius: radii.search
+        )
+        let aim = SummonAim.aheadPoint(feet: feet, yaw: owner.yaw(of: caster), reach: reach)
+        let large = SummonAim.usesLargeActorPathing(
+            summonRadius: summonRadius, largeActorRadius: radii.largeActor
+        )
+        let searchReach = SummonAim.searchReach(
+            casterRadius: casterRadius, summonRadius: summonRadius, searchRadius: radii.search
+        )
+        let spots = owner.game.streamer.navmeshSpots(
+            near: aim,
+            within: searchReach,
+            largeActor: large
+        )
+        if let spot = SummonAim.freeSpot(
+            among: spots, from: feet, reach: searchReach,
+            accepts: { spot in
+                guard owner.hasClearance(spot, radius: summonRadius) else { return false }
+                let query = NavigationPathQuery(
+                    start: feet, target: spot, capsuleRadius: summonRadius, largeActor: large
+                )
+                if case .path = owner.game.streamer.findPath(query) {
+                    return true
+                }
+                return false
+            }
+        ) {
+            return spot
+        }
+        return SummonAim.standingPoint(from: feet, toward: aim, summonRadius: summonRadius) {
+            owner.game.combatWorld.freeDistance(of: $0, radius: $1, along: $2, upTo: $3)
+        }
+    }
+
+    /// The summon faces its caster. It is placed in the caster's cell.
+    func summonActor(_ base: FormID, at aim: SummonAim, for caster: ReferenceKey)
+        -> ReferenceKey?
+    {
+        let streamer = owner.game.streamer
+        guard
+            let origin = owner.feet(of: caster),
+            let location = caster == .player
+            ? streamer.currentCellLocation : streamer.cellLocation(of: caster)
+        else { return nil }
+        let position = switch aim {
+        case let .point(point): point
+        case let .ahead(searchRadius, largeActorRadius):
+            ahead(
+                of: caster, at: origin, base: base,
+                radii: (search: searchRadius, largeActor: largeActorRadius)
+            )
+        }
+        let toward = origin - position
+        let heading = simd_length(toward) > 1 ? atan2(toward.x, toward.y) : 0
+        let placement = PlacedReference.Placement(
+            position: position, rotation: SIMD3(0, 0, heading)
+        )
+        let spawn = ReferenceSpawnState(base: base, location: location, placement: placement)
+        let key = owner.game.worldState.allocateGeneratedKey()
+        owner.game.worldState.set(spawn, for: key, in: location)
+        streamer.requestRebuild(of: location)
+        owner.enlist(key, for: caster)
+        owner.game.perception.runtime?.noteSummon(by: caster, at: position)
+        return key
     }
 }

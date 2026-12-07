@@ -95,29 +95,7 @@ public final class ActorWorldAdapter {
         let streamer = game.streamer
         guard let entry = streamer.residentActorEntry(key: key)
         else { return nil }
-        return observation(of: entry, in: streamer)
-    }
-
-    private func observation(
-        of entry: RuntimeReferenceEntry, in streamer: any CellStreamerPort
-    ) -> CombatActorObservation? {
-        guard let actor = entry.placedActor else { return nil }
-        let worldState = game.worldState
-        let moved = streamer.npcTransform(for: entry.key)
-            ?? worldState.component(ReferenceTransformOverride.self, for: entry.key)
-        var observation = CombatActorObservation(
-            key: entry.key,
-            feet: moved?.position ?? actor.placement.position,
-            heading: moved?.rotation.z ?? actor.placement.rotation.z,
-            scale: actor.scale,
-            isDead: worldState.component(ActorDeathState.self, for: entry.key)?.isDead
-                ?? false,
-            label: displayName(of: entry.key, base: actor.base).map(ActorLabel.init)
-                ?? ActorLabel(key: entry.key, base: actor.base)
-        )
-        observation.unarmedReach = actorValueHolder(for: entry.key)
-            .flatMap { game.actorValues.runtime?.baseline(of: $0).unarmedReach }
-        return observation
+        return Observation(owner: self).observation(of: entry, in: streamer)
     }
 
     /// The FULL name of the actor `key` of `base` after template inheritance, its
@@ -401,8 +379,9 @@ extension ActorWorldAdapter {
             if let actorList = owner.actorList, actorList.key == key {
                 return actorList.actors
             }
+            let observing = ActorWorldAdapter.Observation(owner: owner)
             let actors = streamer.residentActorEntries()
-                .compactMap { owner.observation(of: $0, in: streamer) }
+                .compactMap { observing.observation(of: $0, in: streamer) }
             owner.actorList = (key, actors)
             return actors
         }
@@ -423,5 +402,36 @@ extension ActorWorldAdapter {
             return game.inventory.runtime == nil ? nil : game.inventory.armourWeights
                 .playerCarriedWeight
         }
+    }
+}
+
+extension ActorWorldAdapter {
+    /// Builds what an actor observes.
+    struct Observation {
+        let owner: ActorWorldAdapter
+    }
+}
+
+extension ActorWorldAdapter.Observation {
+    func observation(
+        of entry: RuntimeReferenceEntry, in streamer: any CellStreamerPort
+    ) -> CombatActorObservation? {
+        guard let actor = entry.placedActor else { return nil }
+        let worldState = owner.game.worldState
+        let moved = streamer.npcTransform(for: entry.key)
+            ?? worldState.component(ReferenceTransformOverride.self, for: entry.key)
+        var observation = CombatActorObservation(
+            key: entry.key,
+            feet: moved?.position ?? actor.placement.position,
+            heading: moved?.rotation.z ?? actor.placement.rotation.z,
+            scale: actor.scale,
+            isDead: worldState.component(ActorDeathState.self, for: entry.key)?.isDead
+                ?? false,
+            label: owner.displayName(of: entry.key, base: actor.base).map(ActorLabel.init)
+                ?? ActorLabel(key: entry.key, base: actor.base)
+        )
+        observation.unarmedReach = owner.actorValueHolder(for: entry.key)
+            .flatMap { owner.game.actorValues.runtime?.baseline(of: $0).unarmedReach }
+        return observation
     }
 }

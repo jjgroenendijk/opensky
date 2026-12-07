@@ -105,33 +105,15 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
     }
 
     public func landingClips(for actor: ReferenceKey, perch: ReferenceKey?) -> [DragonLandingClip] {
-        clips(DragonFlightGraphNames.landingAction, for: actor, target: perch)
+        FlightSetup(owner: self).clips(
+            DragonFlightGraphNames.landingAction,
+            for: actor,
+            target: perch
+        )
     }
 
     public func takeOffClips(for actor: ReferenceKey, action: String) -> [DragonLandingClip] {
-        clips(action, for: actor, target: nil)
-    }
-
-    private func clips(
-        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
-    ) -> [DragonLandingClip] {
-        let direction = game.actorGraphs
-            .variable(named: DragonFlightGraphNames.tweenEntryDirection, on: actor)?.realValue
-        let variables = direction.map {
-            [
-                DragonFlightGraphNames.tweenEntryDirection:
-                    DragonFlightGraphNames.tweenEntryDirectionKey($0)
-            ]
-        } ?? [:]
-        let clips = game.idleWorld.idles
-            .actionClips(action, for: actor, target: target, variables: variables)
-        let scale = game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
-        return clips.map { clip in
-            DragonLandingClip(
-                event: clip.event, travel: (clip.travel?.travel ?? .zero) * scale,
-                seconds: clip.travel?.seconds ?? 0
-            )
-        }
+        FlightSetup(owner: self).clips(action, for: actor, target: nil)
     }
 
     public func flightMaxHeight(at point: SIMD2<Float>) -> Float? {

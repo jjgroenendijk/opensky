@@ -213,46 +213,11 @@ extension StorySceneLinesAdapter {
         lookAt: ReferenceKey?,
         seconds: Float
     ) {
-        guard
-            let head = game.dialogueWorld.headPosition(of: speaker)
-            ?? nonActorPosition(of: speaker)
-        else { return }
-        let info = game.dialogue.runtime?.dialogue.info(id)
-        game.audio.speak(
-            voicePaths(of: id, speaker: speaker), speaker: speaker,
-            options: info.map(SpokenLineOptions.init) ?? .standard
-        )
-        if let lookAt {
-            game.headTracking.setLookTarget(
-                lookAt, for: speaker, seconds: seconds, dialogue: true
-            )
-        }
-        if
-            let response = info?.responses.first,
-            let face = game.streamer.referenceEntry(key: speaker)?.placedActor?.formID
-        {
-            // The scene action's emotion shows only while the response has none.
-            let scene = state.sceneEmotions.removeValue(forKey: speaker)
-            let shown = response.emotion == .neutral
-                ? scene.map { (TopicInfo.ResponseEmotion(rawValue: $0.type), $0.value) } : nil
-            game.faceMorphs.showEmotion(
-                shown?.0 ?? response.emotion, value: shown?.1 ?? response.emotionValue, on: face,
-                now: game.renderer?.animationTime ?? 0, seconds: seconds
-            )
-        }
-        playResponseIdles(of: id, speaker: speaker, listener: lookAt)
-        // The player's own lines never get a subtitle.
-        guard speaker != .player else { return }
-        let text = info
-            .map { responseTexts(of: $0).compactMap(\.self).joined(separator: " ") } ?? ""
-        let player = game.gameSession?.walkController.feetPosition
-        game.subtitles.sayAround(
-            text,
-            placement: SubtitlePlacement(
-                distance: player.map { simd_distance($0, head) },
-                forced: info?.flags.contains(.forceSubtitle) == true
-            ),
-            seconds: Double(seconds), now: now().timeIntervalSinceReferenceDate
+        LineStart(owner: self).startLine(
+            info: id,
+            speaker: speaker,
+            lookAt: lookAt,
+            seconds: seconds
         )
     }
 
@@ -272,5 +237,63 @@ extension StorySceneLinesAdapter {
         {
             game.idles.fireIdle(idle, on: listener, ignoringConditions: true)
         }
+    }
+}
+
+extension StorySceneLinesAdapter {
+    /// Starts one scene line: its voice, its lip movement, and its head track.
+    struct LineStart {
+        let owner: StorySceneLinesAdapter
+    }
+}
+
+extension StorySceneLinesAdapter.LineStart {
+    func startLine(
+        info id: FormID,
+        speaker: ReferenceKey,
+        lookAt: ReferenceKey?,
+        seconds: Float
+    ) {
+        guard
+            let head = owner.game.dialogueWorld.headPosition(of: speaker)
+            ?? owner.nonActorPosition(of: speaker)
+        else { return }
+        let info = owner.game.dialogue.runtime?.dialogue.info(id)
+        owner.game.audio.speak(
+            owner.voicePaths(of: id, speaker: speaker), speaker: speaker,
+            options: info.map(SpokenLineOptions.init) ?? .standard
+        )
+        if let lookAt {
+            owner.game.headTracking.setLookTarget(
+                lookAt, for: speaker, seconds: seconds, dialogue: true
+            )
+        }
+        if
+            let response = info?.responses.first,
+            let face = owner.game.streamer.referenceEntry(key: speaker)?.placedActor?.formID
+        {
+            // The scene action's emotion shows only while the response has none.
+            let scene = owner.state.sceneEmotions.removeValue(forKey: speaker)
+            let shown = response.emotion == .neutral
+                ? scene.map { (TopicInfo.ResponseEmotion(rawValue: $0.type), $0.value) } : nil
+            owner.game.faceMorphs.showEmotion(
+                shown?.0 ?? response.emotion, value: shown?.1 ?? response.emotionValue, on: face,
+                now: owner.game.renderer?.animationTime ?? 0, seconds: seconds
+            )
+        }
+        owner.playResponseIdles(of: id, speaker: speaker, listener: lookAt)
+        // The player's own lines never get a subtitle.
+        guard speaker != .player else { return }
+        let text = info
+            .map { owner.responseTexts(of: $0).compactMap(\.self).joined(separator: " ") } ?? ""
+        let player = owner.game.gameSession?.walkController.feetPosition
+        owner.game.subtitles.sayAround(
+            text,
+            placement: SubtitlePlacement(
+                distance: player.map { simd_distance($0, head) },
+                forced: info?.flags.contains(.forceSubtitle) == true
+            ),
+            seconds: Double(seconds), now: owner.now().timeIntervalSinceReferenceDate
+        )
     }
 }

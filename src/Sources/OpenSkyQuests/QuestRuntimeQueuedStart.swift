@@ -9,7 +9,7 @@ public import OpenSkyQuestsInterface
 import OpenSkyWorldState
 
 /// The cached list behind `pendingStarts()`.
-private struct QuestPendingStartList {
+struct QuestPendingStartList {
     let starts: [QuestPendingStart]
 }
 
@@ -23,16 +23,7 @@ extension QuestRuntime {
     }
 
     public func pendingStarts() -> [QuestPendingStart] {
-        store.derived(QuestPendingStartList.self, from: quests) {
-            var found: [QuestPendingStart] = []
-            for entry in runtimeQuests() where entry.state.start.phase != .idle {
-                guard let key = quests.key(for: entry.quest.formID) else { continue }
-                found.append(QuestPendingStart(
-                    quest: entry.quest, key: key, start: entry.state.start
-                ))
-            }
-            return QuestPendingStartList(starts: found.sorted { $0.start.order < $1.start.order })
-        }.starts
+        WorldEffects(owner: self).pendingStarts()
     }
 
     @discardableResult

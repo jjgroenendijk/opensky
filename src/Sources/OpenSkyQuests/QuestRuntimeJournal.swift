@@ -174,17 +174,6 @@ extension QuestRuntime {
     /// A journal entry that completes its quest queues the start of its next quest,
     /// unless that quest runs (docs/engine/quest-flags.md#next-quest).
     func queueNextQuests(of stage: Quest.Stage, items: [Int], in quest: Quest) {
-        let translation = quests.translation(of: quest.formID)
-        for item in items where stage.logEntries.indices.contains(item) {
-            let entry = stage.logEntries[item]
-            guard
-                entry.text != nil, entry.flags.contains(.completeQuest),
-                let next = entry.nextQuest.map({ translation?($0) ?? $0 }),
-                let target = quests.quest(next), let state = attempt({ try self.state(of: next) }),
-                !state.isRunning, !state.awaitsStart,
-                !(target.runsOnce && state.start.hasRun)
-            else { continue }
-            _ = attempt { try queueStart(next, stage: nil, objective: nil) }
-        }
+        WorldEffects(owner: self).queueNextQuests(of: stage, items: items, in: quest)
     }
 }

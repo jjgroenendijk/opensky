@@ -64,7 +64,24 @@ extension MagicCoordinator {
     /// Whether `key` carries an effect that `spell` applied, as a placed hazard asks before
     /// it casts again.
     public func actor(_ key: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool {
-        guard let effects, let holder = world.actorValueHolder(for: key) else { return false }
+        EffectLookups(owner: self).actor(key, hasSpell: spell)
+    }
+}
+
+extension MagicCoordinator {
+    /// Reads of the effects running on an actor.
+    struct EffectLookups {
+        let owner: MagicCoordinator
+    }
+}
+
+extension MagicCoordinator.EffectLookups {
+    /// Whether `key` carries an effect that `spell` applied, as a placed hazard asks before
+    /// it casts again.
+    func actor(_ key: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool {
+        guard
+            let effects = owner.effects,
+            let holder = owner.world.actorValueHolder(for: key) else { return false }
         return effects.active(on: holder).contains { $0.source.record == spell }
     }
 }

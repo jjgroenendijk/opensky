@@ -12,6 +12,7 @@ import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyMenus
 public import OpenSkyMenusInterface
+import OpenSkyNavigation
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
@@ -58,28 +59,7 @@ extension MapQuestsAdapter {
     /// Each target in another space is routed from `player` and points at the route's
     /// first door.
     func questTargets(from player: SIMD3<Float>?) -> [QuestTargetMarker] {
-        guard let runtime = game.journal.runtime else { return [] }
-        let requests = runtime.trackedQuests().flatMap { quest in
-            guard let state = attempt({ try runtime.state(of: quest.formID) }) else {
-                return [QuestTargetRequest]()
-            }
-            return QuestTargetResolver.requests(
-                quest: quest, state: state, showsMisc: runtime.showsMiscObjectives,
-                text: { [self] in game.mapWorld.text($0.displayText) ?? "Objective \($0.index)" },
-                conditionsPass: questTargetCheck(quest: quest.formID, runtime: runtime)
-            )
-        }
-        let markers = QuestTargetResolver.resolve(
-            requests,
-            alias: { quest, alias in
-                runtime.aliasReference(alias: UInt32(bitPattern: alias), in: quest)
-            },
-            place: { key in
-                (currentPosition(of: key) ?? unloadedPosition(of: key))
-                    .map { .placed(position: $0, cell: nil) }
-            }
-        )
-        return markers.compactMap { routed($0, from: player) }
+        QuestTargets(owner: self).questTargets(from: player)
     }
 
     /// Where a loaded object or actor stands now: moved, or as the plugin placed it.
@@ -106,5 +86,99 @@ extension MapQuestsAdapter {
                 runtime.aliasReference(alias: UInt32(bitPattern: $0), in: quest)
             }
         }
+    }
+}
+
+extension MapQuestsAdapter {
+    /// Finds the quest targets and the routes to them.
+    struct QuestTargets {
+        let owner: MapQuestsAdapter
+    }
+}
+
+extension MapQuestsAdapter.QuestTargets {
+    /// Each target in another space is routed from `player` and points at the route's
+    /// first door.
+    func questTargets(from player: SIMD3<Float>?) -> [QuestTargetMarker] {
+        guard let runtime = owner.game.journal.runtime else { return [] }
+        let requests = runtime.trackedQuests().flatMap { quest in
+            guard let state = attempt({ try runtime.state(of: quest.formID) }) else {
+                return [QuestTargetRequest]()
+            }
+            return QuestTargetResolver.requests(
+                quest: quest, state: state, showsMisc: runtime.showsMiscObjectives,
+                text: { [self] in
+                    owner.game.mapWorld.text($0.displayText) ?? "Objective \($0.index)"
+                },
+                conditionsPass: owner.questTargetCheck(quest: quest.formID, runtime: runtime)
+            )
+        }
+        let markers = QuestTargetResolver.resolve(
+            requests,
+            alias: { quest, alias in
+                runtime.aliasReference(alias: UInt32(bitPattern: alias), in: quest)
+            },
+            place: { key in
+                (owner.currentPosition(of: key) ?? owner.unloadedPosition(of: key))
+                    .map { .placed(position: $0, cell: nil) }
+            }
+        )
+        return markers.compactMap { owner.routed($0, from: player) }
+    }
+
+    func navmeshLegs(
+        from start: QuestRoutePoint, to goal: QuestRoutePoint,
+        lookup: PlacedRecordLookup, check: inout MapQuestsAdapter.DoorPassCheck
+    ) -> [QuestRouteLeg]? {
+        guard
+            let map = owner.game.streamer.navmeshRoutes,
+            let first = owner.navmesh(at: start, lookup: lookup),
+            let last = owner.navmesh(at: goal, lookup: lookup)
+        else { return nil }
+        let steps = map.route(
+            from: NavigationRouteEnd(navmesh: first, point: start.position),
+            to: NavigationRouteEnd(navmesh: last, point: goal.position)
+        ) { door in
+            guard
+                let key = lookup.referenceKey(of: door), let record = owner.routes.doorRecords[key],
+                check.state(of: record).mayPass
+            else { return nil }
+            return record.isMinimalUse ? QuestRoute.extraDoorCost : 0
+        }
+        let worlds = owner.worldspaces(lookup: lookup)
+        return steps?.compactMap { step -> QuestRouteLeg? in
+            guard
+                let door = step.door, let position = map.doors[door]?.position,
+                let key = lookup.referenceKey(of: door),
+                let into = map.nodes[step.navmesh].flatMap({ owner.space(of: $0.location, worlds) })
+            else { return nil }
+            return QuestRouteLeg(door: key, position: position, into: into)
+        }
+    }
+
+    func doorTable(lookup: PlacedRecordLookup) -> QuestRouteDoors {
+        if let doors = owner.routes.doors {
+            return doors
+        }
+        let placements = owner.game.menuRecords?.locationStore?.persistentPlacements ?? []
+        let records = placements.compactMap { placement -> TeleportDoorRecord? in
+            guard
+                case let .reference(reference) = placement.record,
+                reference.teleportDestination != nil
+            else { return nil }
+            return lookup.teleportDoor(placement.key)
+        }
+        owner.routes.doorRecords = Dictionary(records.map { ($0.key, $0) }) { first, _ in first }
+        let doors = QuestRouteDoors(records.map { record in
+            QuestRouteDoor(
+                key: record.key,
+                place: QuestRoutePoint(
+                    space: record.space, position: record.reference.placement.position
+                ),
+                destination: record.destination, isMinimalUse: record.isMinimalUse
+            )
+        })
+        owner.routes.doors = doors
+        return doors
     }
 }

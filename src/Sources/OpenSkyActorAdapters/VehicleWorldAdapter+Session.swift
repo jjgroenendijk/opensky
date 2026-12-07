@@ -29,21 +29,9 @@ extension VehicleWorldAdapter {
         registerVehicles(stage: stage)
     }
 
-    private func registerVehicleWheels(stage: SessionStage) {
-        let gameSession = stage.gameSession
-        guard let files = game.actorRecords?.scriptFileSystem else {
-            return
-        }
-        let wheels = AssetLoader<String, [SIMD2<Float>]> { path in
-            try VehicleWheels.contacts(in: NIFFile(data: files.contents(forPath: path)))
-        }
-        wheelContacts.wheels = wheels
-        gameSession.assetDrains.register(.vehicleWheels) { _ in wheels.drain() }
-    }
-
     private func registerVehicles(stage: SessionStage) {
         let gameSession = stage.gameSession
-        registerVehicleWheels(stage: stage)
+        WheelTick(owner: self).registerVehicleWheels(stage: stage)
         gameSession.worldTick.register(.vehicles) { [weak self, weak gameSession] delta in
             guard let self else { return }
             run(vehicles.advance(dt: delta))
@@ -54,5 +42,26 @@ extension VehicleWorldAdapter {
             }
             ridesPlayer = rides
         }
+    }
+}
+
+extension VehicleWorldAdapter {
+    /// Loads the wheel contacts of vehicle meshes.
+    struct WheelTick {
+        let owner: VehicleWorldAdapter
+    }
+}
+
+extension VehicleWorldAdapter.WheelTick {
+    func registerVehicleWheels(stage: SessionStage) {
+        let gameSession = stage.gameSession
+        guard let files = owner.game.actorRecords?.scriptFileSystem else {
+            return
+        }
+        let wheels = AssetLoader<String, [SIMD2<Float>]> { path in
+            try VehicleWheels.contacts(in: NIFFile(data: files.contents(forPath: path)))
+        }
+        owner.wheelContacts.wheels = wheels
+        gameSession.assetDrains.register(.vehicleWheels) { _ in wheels.drain() }
     }
 }

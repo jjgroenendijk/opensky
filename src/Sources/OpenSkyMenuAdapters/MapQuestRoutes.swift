@@ -153,45 +153,20 @@ extension MapQuestsAdapter {
         from start: QuestRoutePoint, to goal: QuestRoutePoint,
         ignoresLocks: Bool, lookup: PlacedRecordLookup
     ) -> [QuestRouteLeg]? {
-        let doors = doorTable(lookup: lookup)
+        let doors = QuestTargets(owner: self).doorTable(lookup: lookup)
         var check = DoorPassCheck(adapter: self, lookup: lookup)
-        return navmeshLegs(from: start, to: goal, lookup: lookup, check: &check)
+        return QuestTargets(owner: self).navmeshLegs(
+            from: start,
+            to: goal,
+            lookup: lookup,
+            check: &check
+        )
             ?? doors.legs(from: start, to: goal, ignoresLocks: ignoresLocks) { key in
                 check.state(of: routes.doorRecords[key])
             }
     }
 
-    private func navmeshLegs(
-        from start: QuestRoutePoint, to goal: QuestRoutePoint,
-        lookup: PlacedRecordLookup, check: inout DoorPassCheck
-    ) -> [QuestRouteLeg]? {
-        guard
-            let map = game.streamer.navmeshRoutes,
-            let first = navmesh(at: start, lookup: lookup),
-            let last = navmesh(at: goal, lookup: lookup)
-        else { return nil }
-        let steps = map.route(
-            from: NavigationRouteEnd(navmesh: first, point: start.position),
-            to: NavigationRouteEnd(navmesh: last, point: goal.position)
-        ) { door in
-            guard
-                let key = lookup.referenceKey(of: door), let record = routes.doorRecords[key],
-                check.state(of: record).mayPass
-            else { return nil }
-            return record.isMinimalUse ? QuestRoute.extraDoorCost : 0
-        }
-        let worlds = worldspaces(lookup: lookup)
-        return steps?.compactMap { step -> QuestRouteLeg? in
-            guard
-                let door = step.door, let position = map.doors[door]?.position,
-                let key = lookup.referenceKey(of: door),
-                let into = map.nodes[step.navmesh].flatMap({ space(of: $0.location, worlds) })
-            else { return nil }
-            return QuestRouteLeg(door: key, position: position, into: into)
-        }
-    }
-
-    private func navmesh(at point: QuestRoutePoint, lookup: PlacedRecordLookup) -> FormID? {
+    func navmesh(at point: QuestRoutePoint, lookup: PlacedRecordLookup) -> FormID? {
         guard let map = game.streamer.navmeshRoutes else { return nil }
         switch point.space {
         case let .interior(cell):
@@ -203,14 +178,14 @@ extension MapQuestsAdapter {
         }
     }
 
-    private func space(of location: NavmeshLocation, _ worlds: WorldspaceTree) -> PlacedSpace? {
+    func space(of location: NavmeshLocation, _ worlds: WorldspaceTree) -> PlacedSpace? {
         switch location {
         case let .interior(cell): .interior(cell)
         case let .exterior(world, _, _): worlds.editorID(of: world).map { .world($0) }
         }
     }
 
-    private func worldspaces(lookup: PlacedRecordLookup) -> WorldspaceTree {
+    func worldspaces(lookup: PlacedRecordLookup) -> WorldspaceTree {
         if let worlds = routes.worldspaces {
             return worlds
         }
@@ -218,39 +193,13 @@ extension MapQuestsAdapter {
         routes.worldspaces = worlds
         return worlds
     }
-
-    private func doorTable(lookup: PlacedRecordLookup) -> QuestRouteDoors {
-        if let doors = routes.doors {
-            return doors
-        }
-        let placements = game.menuRecords?.locationStore?.persistentPlacements ?? []
-        let records = placements.compactMap { placement -> TeleportDoorRecord? in
-            guard
-                case let .reference(reference) = placement.record,
-                reference.teleportDestination != nil
-            else { return nil }
-            return lookup.teleportDoor(placement.key)
-        }
-        routes.doorRecords = Dictionary(records.map { ($0.key, $0) }) { first, _ in first }
-        let doors = QuestRouteDoors(records.map { record in
-            QuestRouteDoor(
-                key: record.key,
-                place: QuestRoutePoint(
-                    space: record.space, position: record.reference.placement.position
-                ),
-                destination: record.destination, isMinimalUse: record.isMinimalUse
-            )
-        })
-        routes.doors = doors
-        return doors
-    }
 }
 
 extension MapQuestsAdapter {
     /// Whether the player may pass a door now: its owner, its lock, the player's keys and
     /// lockpicks. The player's items are read once per plan.
     @MainActor
-    private struct DoorPassCheck {
+    struct DoorPassCheck {
         let adapter: MapQuestsAdapter
         let lookup: PlacedRecordLookup
         private var inventory: InventoryConditionResolution?

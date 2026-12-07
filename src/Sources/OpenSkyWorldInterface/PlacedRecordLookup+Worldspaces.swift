@@ -58,6 +58,36 @@ nonisolated public struct DoorOwner: Equatable, Sendable {
 nonisolated extension PlacedRecordLookup {
     /// A later plugin's `WRLD` replaces an earlier one.
     public func worldspaceTree() -> WorldspaceTree {
+        LoadOrderMaps(index: index).worldspaceTree()
+    }
+
+    /// The door's own `XOWN`, or else the `XOWN` of the interior cell it stands in.
+    public func owner(of door: TeleportDoorRecord) -> DoorOwner? {
+        if let owner = door.reference.owner, !owner.isNull {
+            return referenceKey(of: owner).map {
+                DoorOwner(owner: $0, requiredRank: door.reference.ownerFactionRank)
+            }
+        }
+        guard
+            case let .interior(cellID) = door.space,
+            let found = index.record(withFormID: cellID), found.record.type == "CELL",
+            let cell =
+            attempt({ try found.decode { try Cell(record: $0, localized: found.localized) } }),
+            let owner = cell.owner, !owner.isNull
+        else { return nil }
+        return referenceKey(of: owner).map {
+            DoorOwner(owner: $0, requiredRank: cell.ownerFactionRank)
+        }
+    }
+
+    /// The runtime key of a load-order FormID.
+    public func referenceKey(of formID: FormID) -> ReferenceKey? {
+        ReferenceKey.resolve(formID, using: resolver)
+    }
+}
+
+nonisolated extension PlacedRecordLookup.LoadOrderMaps {
+    func worldspaceTree() -> WorldspaceTree {
         var editorIDs: [FormID: String] = [:]
         var parentIDs: [FormID: FormID] = [:]
         for plugin in index.plugins {
@@ -85,29 +115,5 @@ nonisolated extension PlacedRecordLookup {
             parents[name] = parentName
         }
         return WorldspaceTree(editorIDs: editorIDs, parents: parents)
-    }
-
-    /// The door's own `XOWN`, or else the `XOWN` of the interior cell it stands in.
-    public func owner(of door: TeleportDoorRecord) -> DoorOwner? {
-        if let owner = door.reference.owner, !owner.isNull {
-            return referenceKey(of: owner).map {
-                DoorOwner(owner: $0, requiredRank: door.reference.ownerFactionRank)
-            }
-        }
-        guard
-            case let .interior(cellID) = door.space,
-            let found = index.record(withFormID: cellID), found.record.type == "CELL",
-            let cell =
-            attempt({ try found.decode { try Cell(record: $0, localized: found.localized) } }),
-            let owner = cell.owner, !owner.isNull
-        else { return nil }
-        return referenceKey(of: owner).map {
-            DoorOwner(owner: $0, requiredRank: cell.ownerFactionRank)
-        }
-    }
-
-    /// The runtime key of a load-order FormID.
-    public func referenceKey(of formID: FormID) -> ReferenceKey? {
-        ReferenceKey.resolve(formID, using: resolver)
     }
 }

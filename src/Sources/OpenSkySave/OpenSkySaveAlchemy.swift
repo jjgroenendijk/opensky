@@ -67,7 +67,7 @@ nonisolated extension OpenSkySaveStoryDecoder {
             try validate(count, OpenSkySaveFormat.minimumCreatedPotionSize, reader, tag)
             var potions: [CreatedPotion] = []
             for _ in 0 ..< count {
-                try potions.append(decodePotion(&reader, tag: tag))
+                try potions.append(Potions.decodePotion(&reader, tag: tag))
             }
             return CreatedPotionState(potions: potions)
         }
@@ -89,27 +89,6 @@ nonisolated extension OpenSkySaveStoryDecoder {
             }
             return IngredientKnowledgeState(known: known)
         }
-    }
-
-    private static func decodePotion(_ reader: inout SaveReader, tag: String) throws
-        -> CreatedPotion
-    {
-        let id = try FormID(reader.uint32("CPOT FormID"))
-        let name = try reader.string("CPOT name")
-        let isPoison = try reader.bool("CPOT poison")
-        let value = try Int32(bitPattern: reader.uint32("CPOT value"))
-        let count = try reader.uint32("CPOT effect count")
-        try validate(count, OpenSkySaveFormat.createdPotionEffectSize, reader, tag)
-        var effects: [CreatedPotionEffect] = []
-        for _ in 0 ..< count {
-            try effects.append(CreatedPotionEffect(
-                effect: FormID(reader.uint32("CPOT effect")),
-                magnitude: reader.float32("CPOT magnitude"),
-                area: reader.uint32("CPOT area"),
-                duration: reader.uint32("CPOT duration")
-            ))
-        }
-        return CreatedPotion(id: id, name: name, isPoison: isPoison, value: value, effects: effects)
     }
 
     private static func validate(
@@ -158,5 +137,38 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.playerMarkers, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.exteriorPlaces, into: entries)
         return OpenSkySaveDeltaMerge.merge(body.side.enchanting, into: entries)
+    }
+}
+
+extension OpenSkySaveStoryDecoder {
+    /// Reads the potions the player made.
+    nonisolated enum Potions {}
+}
+
+nonisolated extension OpenSkySaveStoryDecoder.Potions {
+    static func decodePotion(_ reader: inout SaveReader, tag: String) throws
+        -> CreatedPotion
+    {
+        let id = try FormID(reader.uint32("CPOT FormID"))
+        let name = try reader.string("CPOT name")
+        let isPoison = try reader.bool("CPOT poison")
+        let value = try Int32(bitPattern: reader.uint32("CPOT value"))
+        let count = try reader.uint32("CPOT effect count")
+        try OpenSkySaveStoryDecoder.validate(
+            count,
+            OpenSkySaveFormat.createdPotionEffectSize,
+            reader,
+            tag
+        )
+        var effects: [CreatedPotionEffect] = []
+        for _ in 0 ..< count {
+            try effects.append(CreatedPotionEffect(
+                effect: FormID(reader.uint32("CPOT effect")),
+                magnitude: reader.float32("CPOT magnitude"),
+                area: reader.uint32("CPOT area"),
+                duration: reader.uint32("CPOT duration")
+            ))
+        }
+        return CreatedPotion(id: id, name: name, isPoison: isPoison, value: value, effects: effects)
     }
 }

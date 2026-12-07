@@ -31,58 +31,15 @@ import OpenSkyWorldState
 
 extension GapsGatherer {
     func events() -> GapSection {
-        let loader = PexScriptLoader(fileSystem: fileSystem)
-        let files = loader.scriptPaths().compactMap { try? loader.load($0) }
-        let census = PapyrusEventCensus(files: files)
-        return GapSection(
-            title: "Papyrus events", unit: "events", counts: census.handlers,
-            handled: PapyrusEventCensus.isSent, usesUnit: "scripts that handle it",
-            notes: [
-                "\(census.declaredEventCount) events the engine classes declare, "
-                    + "\(census.handlers.uses.count) handled by some script"
-            ]
-        )
+        RuleSections(owner: self).events()
     }
 
     func settings() throws -> GapSection {
-        var defined = GapCounts()
-        for plugin in try requirePlugins().plugins {
-            let store = GameSettingStore(plugins: [(name: plugin.name, file: plugin.file)])
-            for resolved in store.values.values {
-                defined.add(resolved.setting.editorID)
-            }
-        }
-        let read = Self.settingsRead(plugins: plugins)
-        let unused = defined.uses.keys.filter { GameSettingsUnused.reason(for: $0) != nil }
-        return GapSection(
-            title: "Game settings", unit: "settings", counts: defined,
-            handled: {
-                read.contains($0.lowercased()) || $0.hasPrefix(MenuRecordData.statsPrefix)
-                    || MenuRecordData.isMenuText($0) || GameSettingsUnused.reason(for: $0) != nil
-            },
-            usesUnit: "plugins that set it",
-            notes: [
-                "done means a settings reader asks for it; \(read.count) names asked for",
-                "\(unused.count) more are done: the game never uses them (GameSettingsUnused)"
-            ]
-        )
+        try RuleSections(owner: self).settings()
     }
 
     func packages() -> [GapSection] {
-        let census = PackageProcedureCensus(store: PackageStore(loadOrder: plugins))
-        return [
-            GapSection(
-                title: "AI package procedures", unit: "procedures", counts: census.procedures,
-                handled: PackageProcedureCensus.isRunnable, usesUnit: "packages",
-                notes: [
-                    "\(census.packageCount) packages; a package runs one procedure of its tree"
-                ]
-            ),
-            GapSection(
-                title: "AI packages that do not resolve", unit: "failure kinds",
-                failures: census.failures, usesUnit: "packages"
-            )
-        ]
+        RuleSections(owner: self).packages()
     }
 
     /// Runs every settings reader against a store that logs what it asks for. A new
@@ -256,5 +213,69 @@ extension GapsGatherer {
             _ = GrabSettings.resolve(store: store)
             _ = ClothSettings.resolve(store: store)
         }
+    }
+}
+
+extension GapsGatherer {
+    /// Gathers the event, package, and setting gap sections.
+    struct RuleSections {
+        let owner: GapsGatherer
+    }
+}
+
+extension GapsGatherer.RuleSections {
+    func events() -> GapSection {
+        let loader = PexScriptLoader(fileSystem: owner.fileSystem)
+        let files = loader.scriptPaths().compactMap { try? loader.load($0) }
+        let census = PapyrusEventCensus(files: files)
+        return GapSection(
+            title: "Papyrus events", unit: "events", counts: census.handlers,
+            handled: PapyrusEventCensus.isSent, usesUnit: "scripts that handle it",
+            notes: [
+                "\(census.declaredEventCount) events the engine classes declare, "
+                    + "\(census.handlers.uses.count) handled by some script"
+            ]
+        )
+    }
+
+    func packages() -> [GapSection] {
+        let census = PackageProcedureCensus(store: PackageStore(loadOrder: owner.plugins))
+        return [
+            GapSection(
+                title: "AI package procedures", unit: "procedures", counts: census.procedures,
+                handled: PackageProcedureCensus.isRunnable, usesUnit: "packages",
+                notes: [
+                    "\(census.packageCount) packages; a package runs one procedure of its tree"
+                ]
+            ),
+            GapSection(
+                title: "AI packages that do not resolve", unit: "failure kinds",
+                failures: census.failures, usesUnit: "packages"
+            )
+        ]
+    }
+
+    func settings() throws -> GapSection {
+        var defined = GapCounts()
+        for plugin in try owner.requirePlugins().plugins {
+            let store = GameSettingStore(plugins: [(name: plugin.name, file: plugin.file)])
+            for resolved in store.values.values {
+                defined.add(resolved.setting.editorID)
+            }
+        }
+        let read = GapsGatherer.settingsRead(plugins: owner.plugins)
+        let unused = defined.uses.keys.filter { GameSettingsUnused.reason(for: $0) != nil }
+        return GapSection(
+            title: "Game settings", unit: "settings", counts: defined,
+            handled: {
+                read.contains($0.lowercased()) || $0.hasPrefix(MenuRecordData.statsPrefix)
+                    || MenuRecordData.isMenuText($0) || GameSettingsUnused.reason(for: $0) != nil
+            },
+            usesUnit: "plugins that set it",
+            notes: [
+                "done means a settings reader asks for it; \(read.count) names asked for",
+                "\(unused.count) more are done: the game never uses them (GameSettingsUnused)"
+            ]
+        )
     }
 }

@@ -123,61 +123,7 @@ extension AgentBehaviourAdapter {
     }
 
     func furnitureState(reference: String) throws(AgentFailure) -> AgentJSON {
-        let target = try hub.resolveReference(reference)
-        let furniture = game.furniture
-        if let seats = game.aiWorld.furnitureSeats(of: target.key), !seats.isEmpty {
-            let holders = furniture.ledger.holders(of: target.key)
-            let rules = seats[0].rules
-            return [
-                "ref": .formID(target.formID.rawValue),
-                "rules": [
-                    "childCanUse": .bool(rules.childCanUse),
-                    "mustExitToTalk": .bool(rules.mustExitToTalk),
-                    "perch": .bool(rules.isPerch),
-                    "ignoredBySandbox": .bool(rules.ignoredBySandbox),
-                    "spell": rules.associatedSpell.map { .formID($0.rawValue) } ?? .null
-                ],
-                "markers": .array(seats.indices.map { index in
-                    let seat = seats[index]
-                    return [
-                        "index": .init(index), "type": .init(Int(seat.animationType)),
-                        "enabled": .bool(seat.isEnabled), "entries": .init(Int(seat.entryPoints)),
-                        "position": .init(seat.position), "root": .init(seat.root),
-                        "heading": .init(seat.heading),
-                        "holder": holders[index].map { .string("\($0)") } ?? .null,
-                        "inUse": .bool(furniture.isInUse(
-                            target.key,
-                            marker: index,
-                            ignoringReserved: true
-                        ))
-                    ]
-                })
-            ]
-        }
-        let occupancy = furniture.occupancies[target.key]
-        let flags = game.effectsWorld.race(of: target.key)?.flags ?? []
-        let body = game.idleWorld.idles.seatedCollision.state(
-            of: target.key, vehicle: game.vehicleWorld.vehicles.core.links[target.key]?.carrier,
-            usesNoControllerLayer: flags.contains(.bodyAvoidsControllers)
-        )
-        let use = game.idleWorld.idles.furnitureResolution.uses[target.key]
-        return [
-            "ref": .formID(target.formID.rawValue),
-            "sitState": .init(Int(use?.sitState.rawValue ?? 0)),
-            "collision": [
-                "layer": .init(Int(body.bodyLayer)),
-                "group": body.group.flatMap { formID(of: $0) } ?? .null,
-                "keyframed": .bool(body.isKeyframed),
-                "controllerCollides": .bool(body.controllerCollides)
-            ],
-            "furniture": occupancy.flatMap { formID(of: $0.seat.furniture) } ?? .null,
-            "marker": occupancy.map { .init($0.seat.index) } ?? .null,
-            "entry": occupancy.map { .init(Int($0.entry)) } ?? .null,
-            "sittingRotation": .init(furniture.sittingRotation),
-            "leaving": .bool(furniture.isLeavingSeat(target.key)),
-            "idle": idleReport(of: target.key),
-            "position": game.aiWorld.furnitureActorPosition(target.key).map { .init($0) } ?? .null
-        ]
+        try FurnitureReads(owner: self).furnitureState(reference: reference)
     }
 
     private func sit(
@@ -329,6 +275,75 @@ struct AgentPackageReadout {
             "yaw": .init(live.rotation.z),
             "cell": game.streamer.cellLocation(of: key).map { .string("\($0)") } ?? .null,
             "built": built.map { .init(SIMD3($0.x, $0.y, $0.z)) } ?? .null
+        ]
+    }
+}
+
+extension AgentBehaviourAdapter {
+    /// Reads the furniture state of a placed reference.
+    struct FurnitureReads {
+        let owner: AgentBehaviourAdapter
+    }
+}
+
+extension AgentBehaviourAdapter.FurnitureReads {
+    func furnitureState(reference: String) throws(AgentFailure) -> AgentJSON {
+        let target = try owner.hub.resolveReference(reference)
+        let furniture = owner.game.furniture
+        if let seats = owner.game.aiWorld.furnitureSeats(of: target.key), !seats.isEmpty {
+            let holders = furniture.ledger.holders(of: target.key)
+            let rules = seats[0].rules
+            return [
+                "ref": .formID(target.formID.rawValue),
+                "rules": [
+                    "childCanUse": .bool(rules.childCanUse),
+                    "mustExitToTalk": .bool(rules.mustExitToTalk),
+                    "perch": .bool(rules.isPerch),
+                    "ignoredBySandbox": .bool(rules.ignoredBySandbox),
+                    "spell": rules.associatedSpell.map { .formID($0.rawValue) } ?? .null
+                ],
+                "markers": .array(seats.indices.map { index in
+                    let seat = seats[index]
+                    return [
+                        "index": .init(index), "type": .init(Int(seat.animationType)),
+                        "enabled": .bool(seat.isEnabled), "entries": .init(Int(seat.entryPoints)),
+                        "position": .init(seat.position), "root": .init(seat.root),
+                        "heading": .init(seat.heading),
+                        "holder": holders[index].map { .string("\($0)") } ?? .null,
+                        "inUse": .bool(furniture.isInUse(
+                            target.key,
+                            marker: index,
+                            ignoringReserved: true
+                        ))
+                    ]
+                })
+            ]
+        }
+        let occupancy = furniture.occupancies[target.key]
+        let flags = owner.game.effectsWorld.race(of: target.key)?.flags ?? []
+        let body = owner.game.idleWorld.idles.seatedCollision.state(
+            of: target.key,
+            vehicle: owner.game.vehicleWorld.vehicles.core.links[target.key]?.carrier,
+            usesNoControllerLayer: flags.contains(.bodyAvoidsControllers)
+        )
+        let use = owner.game.idleWorld.idles.furnitureResolution.uses[target.key]
+        return [
+            "ref": .formID(target.formID.rawValue),
+            "sitState": .init(Int(use?.sitState.rawValue ?? 0)),
+            "collision": [
+                "layer": .init(Int(body.bodyLayer)),
+                "group": body.group.flatMap { owner.formID(of: $0) } ?? .null,
+                "keyframed": .bool(body.isKeyframed),
+                "controllerCollides": .bool(body.controllerCollides)
+            ],
+            "furniture": occupancy.flatMap { owner.formID(of: $0.seat.furniture) } ?? .null,
+            "marker": occupancy.map { .init($0.seat.index) } ?? .null,
+            "entry": occupancy.map { .init(Int($0.entry)) } ?? .null,
+            "sittingRotation": .init(furniture.sittingRotation),
+            "leaving": .bool(furniture.isLeavingSeat(target.key)),
+            "idle": owner.idleReport(of: target.key),
+            "position": owner.game.aiWorld.furnitureActorPosition(target.key)
+                .map { .init($0) } ?? .null
         ]
     }
 }

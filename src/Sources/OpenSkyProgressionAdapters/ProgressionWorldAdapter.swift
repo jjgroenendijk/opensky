@@ -109,26 +109,7 @@ extension ProgressionWorldAdapter: ProgressionWorld {
     /// Only equipped armor counts; clothing trains neither armor skill. The
     /// item index is the melee runtime's, to avoid a second decode.
     public func wornArmor(of key: ReferenceKey) -> WornArmorProfile {
-        guard
-            let equipment = game.inventory.equipment,
-            let items = game.combat.items,
-            let holder = inventoryHolder(of: key)
-        else { return .none }
-        var heavy = 0
-        var light = 0
-        let race = game.effectsWorld.race(of: key)?.details.properties
-        let slots = ArmourRollSlots(
-            shield: race.map(\.shieldSlots) ?? .shield, body: race.map(\.bodySlots) ?? .body
-        )
-        for item in equipment.equipped(on: holder) {
-            let parts = Self.armouredParts(of: item, in: items, slots: slots)
-            switch items.armorType(item) {
-            case .heavy: heavy += parts
-            case .light: light += parts
-            case .clothing, nil: continue
-            }
-        }
-        return WornArmorProfile(heavyParts: heavy, lightParts: light)
+        ArmorReads(owner: self).wornArmor(of: key)
     }
 
     /// What `item` counts in the armour roll: a piece with a rating counts once, the
@@ -158,3 +139,37 @@ extension ProgressionWorldAdapter: ProgressionWorld {
 }
 
 extension ProgressionWorldAdapter: ProgressionWorldPort {}
+
+extension ProgressionWorldAdapter {
+    /// Reads the armour an actor wears.
+    struct ArmorReads {
+        let owner: ProgressionWorldAdapter
+    }
+}
+
+extension ProgressionWorldAdapter.ArmorReads {
+    /// Only equipped armor counts; clothing trains neither armor skill. The
+    /// item index is the melee runtime's, to avoid a second decode.
+    func wornArmor(of key: ReferenceKey) -> WornArmorProfile {
+        guard
+            let equipment = owner.game.inventory.equipment,
+            let items = owner.game.combat.items,
+            let holder = owner.inventoryHolder(of: key)
+        else { return .none }
+        var heavy = 0
+        var light = 0
+        let race = owner.game.effectsWorld.race(of: key)?.details.properties
+        let slots = ArmourRollSlots(
+            shield: race.map(\.shieldSlots) ?? .shield, body: race.map(\.bodySlots) ?? .body
+        )
+        for item in equipment.equipped(on: holder) {
+            let parts = ProgressionWorldAdapter.armouredParts(of: item, in: items, slots: slots)
+            switch items.armorType(item) {
+            case .heavy: heavy += parts
+            case .light: light += parts
+            case .clothing, nil: continue
+            }
+        }
+        return WornArmorProfile(heavyParts: heavy, lightParts: light)
+    }
+}
