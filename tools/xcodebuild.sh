@@ -4,10 +4,12 @@
 # transcript and the result bundle go into a run directory, and stdout gets only
 # what the bundle holds: errors, warnings, test totals, and failed tests.
 #
-# Two checks Xcode does not do stay here (docs/tools/build-system.md):
+# Three checks Xcode does not do stay here (docs/tools/build-system.md):
 # - after a failed compile, drop the driver records of the failed targets, or the
 #   next build links objects with an old field layout (tools/failed-build-records.sh);
-# - fail a run whose -only-testing selector matched no test (tools/test-selectors.sh).
+# - fail a run whose -only-testing selector matched no test (tools/test-selectors.sh);
+# - fail a run whose test build failed, with the compile errors, not the results of
+#   the older bundle xcodebuild runs anyway.
 #
 # Usage: tools/xcodebuild.sh NAME [xcodebuild args...]
 # Env:   OPENSKY_RUN_DIR  write into this run directory, not a new one
@@ -64,7 +66,15 @@ echo "[INFO] transcript: $log"
 status=0
 # shellcheck disable=SC2086 # XCODEBUILD_FLAGS holds several words
 xcodebuild "$@" ${XCODEBUILD_FLAGS:-} -resultBundlePath "$bundle" >"$log" 2>&1 || status=$?
-python3 "$root/tools/xcresult_summary.py" "$bundle" || [ "$status" -ne 0 ] || status=1
+if grep -q '^\*\* TEST BUILD FAILED \*\*' "$log"; then
+    # xcodebuild still runs the bundle of an earlier build, whose crashes would read
+    # as a bug in the change; its compile errors are only in the transcript.
+    grep -E ': error: ' "$log" | sed "s|$root/||" | awk '!seen[$0]++' | head -n 40
+    echo "[ERROR] the test build failed; the tests that ran used an older build, so no result is shown"
+    status=1
+else
+    python3 "$root/tools/xcresult_summary.py" "$bundle" || [ "$status" -ne 0 ] || status=1
+fi
 
 if [ "$status" -ne 0 ] && [ -n "$compiles" ]; then
     "$root/tools/failed-build-records.sh" -d "$log" "$derived_data/Build"

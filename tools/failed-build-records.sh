@@ -10,7 +10,7 @@
 # Usage: tools/failed-build-records.sh [-d] TRANSCRIPT BUILD_DIR
 #   BUILD_DIR holds Intermediates.noindex: $OPENSKY_DERIVED_DATA/Build for
 #   xcodebuild, .build/out for swift build. Prints one target per record. -d
-#   also deletes the record.
+#   deletes the record instead and prints an [INFO] line per target.
 set -eu
 
 delete=""
@@ -34,8 +34,10 @@ grep -E '^	SwiftCompile normal |^error: SwiftCompile normal .* failed with a non
     while read -r target; do
         records="$(find "$intermediates" -maxdepth 6 -name "$target-primary.priors")"
         [ -n "$records" ] || continue
-        printf '%s\n' "$target"
         if [ -n "$delete" ]; then
             printf '%s\n' "$records" | while read -r record; do rm -f "$record"; done
+            echo "[INFO] dropped the driver records of $target; its next build compiles it whole"
+        else
+            printf '%s\n' "$target"
         fi
     done
