@@ -2,7 +2,9 @@ import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyAgentControl
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyFormatsMesh
 import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyPlayer
@@ -14,6 +16,7 @@ public import OpenSkySessionInterface
 import OpenSkyWorld
 public import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 
 /// What `AgentActorsAdapter` reads from the session.
 @MainActor
@@ -229,5 +232,58 @@ struct AgentRagdollLinks {
 
     private func line(_ end: PhysicsLinkEnd) -> String {
         "\(end.reference) \(end.node)"
+    }
+}
+
+extension AgentActorsAdapter {
+    /// `state collision`: each static shape whose bounds reach within `radius` of a point,
+    /// nearest first, with how far its nearest vertex or its bounds lie from the point.
+    func collisionState(at point: SIMD3<Float>, radius: Float) -> AgentJSON {
+        let reach = SIMD3<Float>(repeating: max(radius, 0))
+        let shapes = game.streamer.collisionCandidates(
+            overlapping: ModelBounds(min: point - reach, max: point + reach)
+        )
+        let rows = shapes.map { shape in
+            (distance: Self.distance(from: point, to: shape), shape: shape)
+        }.sorted { $0.distance < $1.distance }
+        return [
+            "position": .init(point),
+            "radius": .number(Double(radius)),
+            "shapes": .array(rows.map { row in
+                [
+                    "ref": .formID(row.shape.reference.rawValue),
+                    "kind": .string(Self.kind(of: row.shape.geometry)),
+                    "distance": .number(Double(row.distance)),
+                    "min": .init(row.shape.bounds.min),
+                    "max": .init(row.shape.bounds.max),
+                    "material": row.shape.material.map { .formID($0.rawValue) } ?? .null
+                ]
+            })
+        ]
+    }
+
+    private static func kind(of geometry: NIFCollisionGeometry) -> String {
+        switch geometry {
+        case .triangleSoup: "triangles"
+        case .convexVertices: "convex"
+        case .box: "box"
+        case .sphere: "sphere"
+        case .capsule: "capsule"
+        }
+    }
+
+    /// To the nearest vertex of a triangle mesh, else to the shape's bounds.
+    private static func distance(
+        from point: SIMD3<Float>,
+        to shape: StaticCollisionShape
+    ) -> Float {
+        if case let .triangleSoup(vertices, _) = shape.geometry, !vertices.isEmpty {
+            return vertices.map { vertex in
+                let world = shape.transform * SIMD4(vertex, 1)
+                return simd_distance(SIMD3(world.x, world.y, world.z), point)
+            }.min() ?? 0
+        }
+        let nearest = simd_clamp(point, shape.bounds.min, shape.bounds.max)
+        return simd_distance(nearest, point)
     }
 }

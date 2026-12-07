@@ -69,6 +69,7 @@ extension AgentWorldAdapter {
         case let .nodes(reference): try objects.nodesState(reference: reference)
         case let .changes(limit): events.changesState(limit: limit)
         case let .flight(reference): try motion.flightState(reference: reference)
+        case let .collision(position, radius): actors.collisionState(at: position, radius: radius)
         default: try riderInspection(query)
         }
     }
@@ -142,6 +143,7 @@ extension AgentWorldAdapter {
             case let .quest(editorID): try owner.menuReadout.questState(editorID)
             case .scenes: owner.objects.scenesState()
             case .scripts, .packages, .furniture, .objects, .effects, .nodes, .changes, .flight,
+                 .collision,
                  .mount, .paired, .favor, .alarm, .impulses, .cloth, .assist, .projectiles,
                  .destruction:
                 try owner.inspection(query)

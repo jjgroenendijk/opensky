@@ -47,6 +47,17 @@ nonisolated extension AgentCommandCatalog {
             positionals: [requiredText("ref", refHelp)]
         ),
         command(
+            "state.collision", "The static collision shapes near a point, with their references.",
+            options: [
+                value("pos", "x,y,z", "The point, in the current cell or worldspace."),
+                value(
+                    "radius",
+                    "units",
+                    "How far from the point a shape's bounds reach. Default: 128."
+                )
+            ]
+        ),
+        command(
             "state.furniture", "An actor's seat, or a piece of furniture's markers.",
             positionals: [optionalText("ref", "Default: player.")]
         ),

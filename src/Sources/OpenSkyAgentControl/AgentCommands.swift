@@ -67,6 +67,8 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case destruction
     /// What one condition function returns now, run on a reference.
     case condition(AgentConditionProbe)
+    /// The static collision shapes whose bounds reach within `radius` of a point.
+    case collision(position: SIMD3<Float>, radius: Float)
 
     public static let defaultActorRadius: Float = 4096
     /// A full row is about 2,500 characters, and one reply line holds 64 KiB.
@@ -109,6 +111,11 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
         case "nodes": try .nodes(reference: args.optionalString("ref"))
         case "changes": try .changes(limit: args.optionalInt("limit") ?? 20)
         case "flight": try .flight(reference: args.optionalString("ref"))
+        case "collision":
+            try .collision(
+                position: args.vector("pos"),
+                radius: args.optionalFloat("radius") ?? 128
+            )
         case "condition":
             try .condition(AgentConditionProbe(
                 function: args.string("function"),
