@@ -310,11 +310,8 @@ extension CombatWorldAdapter {
         let owner: CombatWorldAdapter
 
         func damageHealth(by amount: Float, of key: ReferenceKey) -> Bool {
-            owner.actorFacts.damageHealth(
-                by: amount,
-                of: key,
-                stages: owner.frames.hosts.scripts.bridge
-            )
+            let scripts = owner.frames.hosts.scripts
+            return owner.actorFacts.damageHealth(by: amount, of: key, stages: scripts.bridge)
         }
 
         func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
