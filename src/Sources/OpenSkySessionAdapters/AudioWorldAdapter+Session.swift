@@ -13,6 +13,7 @@ import OpenSkyLoading
 import OpenSkyMenusInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
 import OpenSkySessionInterface
@@ -44,8 +45,30 @@ extension AudioWorldAdapter {
         streamer.events.onAmbienceContextChanged = { [weak game = self.game] context in
             game?.audio.soundDirector?.handleAmbienceContext(context)
         }
-        registerPlacedLights(stage: stage)
-        registerWaterSound(stage: stage)
+        // The lights with a sound, gathered per cell (docs/formats/lighting.md).
+        streamer.events.onCellAttached.register(.audio) { [weak self] attachment in
+            guard let self, let location = attachment.scene.location else { return }
+            placedLights.byCell[location] = lightSounds(in: attachment.scene.references)
+        }
+        streamer.events.onCellDetached.register(.audio) { [weak self] location in
+            self?.placedLights.byCell[location] = nil
+        }
+        stage.gameSession.audio.placedSoundSources = { [weak self, weak streamer] in
+            self?.placedSoundSources { streamer?.referenceEntry(formID: $0) } ?? []
+        }
+        let water = WaterSoundReads(
+            isExterior: { [weak streamer] in streamer.map { !$0.isInterior } },
+            waterType: { [weak streamer] point in
+                streamer?.collision.water(
+                    at: SIMD3(point.x, point.y, CellSceneComposition.anyHeight)
+                )?.waterType
+            },
+            surface: { [weak streamer] in streamer?.collision.sampleWaterHeight(at: $0) },
+            ground: { [weak streamer] in streamer?.collision.sampleTerrain(at: $0)?.height }
+        )
+        stage.gameSession.audio.waterSoundInputs = { [weak self] listener in
+            self?.waterSoundFrame(listener: listener, reads: water)
+        }
         streamer.events.onMusicContextChanged = { [weak game = self.game] context in
             game?.audio.musicDirector?.handleMusicContext(context)
         }
