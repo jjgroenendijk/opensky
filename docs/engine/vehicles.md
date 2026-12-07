@@ -134,10 +134,14 @@ collision stays at that pose; after the rebuild it is static again.
 
 ## Riders
 
-`SetVehicle` puts the rider's root on the vehicle's root. The rider's seat idle then moves the body
-into its seat. In the cart idles, such as `IdleCartPrisonerCIdle`, the root bone has no offset and
-the `NPC COM` bone carries the seat, for example (-33.5, -199.6, 138.8) for seat A, in the cart's
-frame. This was read from the clips on the install.
+`SetVehicle` puts the rider's root on the vehicle's root. Each update, the root takes the vehicle's
+physics body transform, or the vehicle node's world transform when there is no body, with no
+offset and the full rotation. The position and heading are copied back to the rider's reference.
+For a rider that is not the player, `SetVehicle` also sets the root's own scale to 1.0. The rider's
+seat idle then moves the body into its seat. In the cart idles, such as `IdleCartPrisonerCIdle`,
+the root bone has no offset and the `NPC COM` bone carries the seat, for example
+(-33.5, -199.6, 138.8) for seat A, in the cart's frame. This was read from the clips on the
+install.
 
 A seat idle holds: its state in `0_master.hkx` plays a looping clip (`m_mode` 1), so the rider stays
 seated until another idle, such as a cart exit, replaces it ([idle runtime](idle-runtime.md)).
@@ -190,6 +194,9 @@ vehicle delta wins. The cell build marks every follower as simulated, so its dra
 FormID.
 
 The player is not drawn this way. The player's feet are placed at the live pose each frame.
+
+A rider gets no culling rule of its own: its skinned bounds follow the posed bones, so the seated
+body stays inside them ([actor culling](../rendering/actor-culling.md#vehicle-riders)).
 
 A follower is drawn by one cell. When its pose enters another loaded cell, it moves into that cell
 and the old cell is rebuilt without it, so it does not vanish when the old cell unloads. For the
