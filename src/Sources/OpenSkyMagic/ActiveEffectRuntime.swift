@@ -119,69 +119,14 @@ public struct ActiveEffectRuntime {
         isConstant: Bool = false,
         on target: ActorValueHolder
     ) -> [ActiveEffect] {
-        var stored: [ActiveEffect] = []
-        lastApplication = ApplicationTally()
-        for entry in entries {
-            guard let resolved = effects.resolve(entry, fromPlugin: pluginName) else {
-                tally.noteUnresolvedEffect()
-                lastApplication.skipped += 1
-                lastApplication.outcomes.append("unresolved")
-                continue
-            }
-            // "Effect-side conditions are checked when an effect is applied and
-            // determine whether an actor will ever receive the effect, while
-            // spell-side conditions determine when the effect is active."
-            // (<https://ck.uesp.net/wiki/Magic_Effect>)
-            guard allows(resolved.effect.conditions, on: target) else {
-                tally.noteEffectConditionSkipped()
-                lastApplication.skipped += 1
-                lastApplication.outcomes.append("effectConditions")
-                continue
-            }
-            let entryHolds = allows(entry.conditions, on: target)
-            guard entryHolds || isConstant else {
-                tally.noteConditionSkipped()
-                lastApplication.skipped += 1
-                lastApplication.outcomes.append("entryConditions")
-                continue
-            }
-            let outcome = effects.plan(
-                resolved, entry: entry, isConstant: isConstant, valueAndParts: valueAndParts
-            )
-            switch outcome {
-            case let .skip(reason):
-                tally.note(reason)
-                lastApplication.outcomes.append("planSkip: \(reason)")
-            case let .apply(application):
-                if let reason = refusal(of: application, on: target) {
-                    tally.note(reason)
-                    lastApplication.note(reason)
-                    continue
-                }
-                lastApplication.landed += 1
-                lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
-                if entryHolds {
-                    actOnce(application, caster: caster, on: target)
-                }
-                if application.isInstant {
-                    tally.noteInstant()
-                    if resolved.hasScripts {
-                        pulse(application, source: source, caster: caster, on: target)
-                    }
-                } else if
-                    let effect = storeTimed(
-                        application,
-                        source: source,
-                        caster: caster,
-                        on: target,
-                        suspended: !entryHolds
-                    )
-                {
-                    stored.append(effect)
-                }
-            }
-        }
-        return stored
+        Storing.apply(
+            &self,
+            entries,
+            from: (plugin: pluginName, source: source),
+            caster: caster,
+            isConstant: isConstant,
+            on: target
+        )
     }
 
     // MARK: - Dispelling
@@ -325,28 +270,7 @@ public struct ActiveEffectRuntime {
     /// primary's current value drops with its maximum but stays at least 1
     /// (<https://en.uesp.net/wiki/Skyrim:Fortify_Health>), so expiry never kills.
     public mutating func release(_ doomed: [ActiveEffect], on holder: ActorValueHolder) {
-        let endsLastWard = endsLastWard(doomed, on: holder)
-        defer {
-            if endsLastWard {
-                clearWardPowerDamage(on: holder)
-            }
-        }
-        for effect in doomed {
-            if let action = worldAction(.ended, of: effect, on: holder) {
-                worldActions.append(action)
-            }
-            for value in effect.values where value.applied != 0 {
-                let kind = ActorValueIdentity.kind(at: value.index)
-                let before = kind.map { values.current(of: holder)[$0] }
-                values.addModifier(-value.applied, to: .temporary, at: value.index, on: holder)
-                if
-                    let kind, let before, before > 0,
-                    values.current(of: holder)[kind] < Self.expiryFloor
-                {
-                    values.set(kind, to: Self.expiryFloor, on: holder)
-                }
-            }
-        }
+        Storing.release(&self, doomed, on: holder)
     }
 
     /// What a primary is left with when an expiring modifier would otherwise
@@ -427,6 +351,121 @@ nonisolated extension ActiveEffectRuntime {
             let outcome = evaluator.evaluate(list)
             context.random = evaluator.context.random
             return outcome.isTrue
+        }
+    }
+}
+
+extension ActiveEffectRuntime {
+    /// Stores and releases timed effects on an actor.
+    enum Storing {}
+}
+
+extension ActiveEffectRuntime.Storing {
+    static func apply(
+        _ owner: inout ActiveEffectRuntime,
+        _ entries: [MagicItemEffect],
+        from origin: (plugin: String, source: ActiveEffectSource),
+        caster: ReferenceKey? = nil,
+        isConstant: Bool = false,
+        on target: ActorValueHolder
+    ) -> [ActiveEffect] {
+        let (pluginName, source) = origin
+        var stored: [ActiveEffect] = []
+        owner.lastApplication = ActiveEffectRuntime.ApplicationTally()
+        for entry in entries {
+            guard let resolved = owner.effects.resolve(entry, fromPlugin: pluginName) else {
+                owner.tally.noteUnresolvedEffect()
+                owner.lastApplication.skipped += 1
+                owner.lastApplication.outcomes.append("unresolved")
+                continue
+            }
+            // "Effect-side conditions are checked when an effect is applied and
+            // determine whether an actor will ever receive the effect, while
+            // spell-side conditions determine when the effect is active."
+            // (<https://ck.uesp.net/wiki/Magic_Effect>)
+            guard owner.allows(resolved.effect.conditions, on: target) else {
+                owner.tally.noteEffectConditionSkipped()
+                owner.lastApplication.skipped += 1
+                owner.lastApplication.outcomes.append("effectConditions")
+                continue
+            }
+            let entryHolds = owner.allows(entry.conditions, on: target)
+            guard entryHolds || isConstant else {
+                owner.tally.noteConditionSkipped()
+                owner.lastApplication.skipped += 1
+                owner.lastApplication.outcomes.append("entryConditions")
+                continue
+            }
+            let outcome = owner.effects.plan(
+                resolved, entry: entry, isConstant: isConstant, valueAndParts: owner.valueAndParts
+            )
+            switch outcome {
+            case let .skip(reason):
+                owner.tally.note(reason)
+                owner.lastApplication.outcomes.append("planSkip: \(reason)")
+            case let .apply(application):
+                if let reason = owner.refusal(of: application, on: target) {
+                    owner.tally.note(reason)
+                    owner.lastApplication.note(reason)
+                    continue
+                }
+                owner.lastApplication.landed += 1
+                owner.lastApplication.outcomes.append(application.isInstant ? "landed" : "stored")
+                if entryHolds {
+                    owner.actOnce(application, caster: caster, on: target)
+                }
+                if application.isInstant {
+                    owner.tally.noteInstant()
+                    if resolved.hasScripts {
+                        owner.pulse(application, source: source, caster: caster, on: target)
+                    }
+                } else if
+                    let effect = owner.storeTimed(
+                        application,
+                        source: source,
+                        caster: caster,
+                        on: target,
+                        suspended: !entryHolds
+                    )
+                {
+                    stored.append(effect)
+                }
+            }
+        }
+        return stored
+    }
+
+    static func release(
+        _ owner: inout ActiveEffectRuntime,
+        _ doomed: [ActiveEffect],
+        on holder: ActorValueHolder
+    ) {
+        let endsLastWard = owner.endsLastWard(doomed, on: holder)
+        defer {
+            if endsLastWard {
+                owner.clearWardPowerDamage(on: holder)
+            }
+        }
+        for effect in doomed {
+            if let action = owner.worldAction(.ended, of: effect, on: holder) {
+                owner.worldActions.append(action)
+            }
+            for value in effect.values where value.applied != 0 {
+                let kind = ActorValueIdentity.kind(at: value.index)
+                let before = kind.map { owner.values.current(of: holder)[$0] }
+                owner.values.addModifier(
+                    -value.applied,
+                    to: .temporary,
+                    at: value.index,
+                    on: holder
+                )
+                if
+                    let kind, let before, before > 0,
+                    owner.values.current(of: holder)[kind] < ActiveEffectRuntime.expiryFloor
+                {
+                    owner.values.set(kind, to: ActiveEffectRuntime.expiryFloor, on: holder)
+                }
+            }
         }
     }
 }

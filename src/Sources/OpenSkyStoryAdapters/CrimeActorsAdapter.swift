@@ -58,7 +58,7 @@ extension CrimeActorsAdapter {
     }
 
     public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> String? {
-        "\(game.streamer.moveActor(key, to: point))"
+        "\(game.streamer.actors.moveActor(key, to: point))"
     }
 
     public func stopActor(_ key: ReferenceKey) {

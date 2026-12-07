@@ -173,7 +173,7 @@ public final class AudioCoordinator {
             assets: assets,
             effectRecords: audioData?.effectRecords
         )
-        gateRegionSounds(director)
+        RegionSoundGate.gate(director, world: world)
         soundDirector = director
         let music = WorldMusicDirector(
             engine: engine,
@@ -201,14 +201,16 @@ public final class AudioCoordinator {
 
 extension AudioCoordinator {
     /// Region sounds follow the current weather and their `SNDR` conditions.
-    private func gateRegionSounds(_ director: WorldAudioSoundDirector) {
-        let weather = world?.audioWorldData?.weatherSystem
-        director.currentWeather = { [weak weather] in
-            guard let weather, let id = weather.currentWeatherID else { return .none }
-            return weather.store.weather(id)?.data?.precipitation ?? .none
-        }
-        director.soundConditionsPass = { [weak world] conditions in
-            world?.playerConditionsPass(conditions) ?? true
+    enum RegionSoundGate {
+        static func gate(_ director: WorldAudioSoundDirector, world: (any AudioWorld)?) {
+            let weather = world?.audioWorldData?.weatherSystem
+            director.currentWeather = { [weak weather] in
+                guard let weather, let id = weather.currentWeatherID else { return .none }
+                return weather.store.weather(id)?.data?.precipitation ?? .none
+            }
+            director.soundConditionsPass = { [weak world] conditions in
+                world?.playerConditionsPass(conditions) ?? true
+            }
         }
     }
 }

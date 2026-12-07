@@ -98,7 +98,7 @@ extension AINavigationAdapter {
     }
 
     public func moveActor(_ actor: ReferenceKey, to point: SIMD3<Float>) -> NPCMoveCommandResult {
-        game.streamer.moveActor(actor, to: point)
+        game.streamer.actors.moveActor(actor, to: point)
     }
 
     public func stopActor(_ actor: ReferenceKey) -> Bool {

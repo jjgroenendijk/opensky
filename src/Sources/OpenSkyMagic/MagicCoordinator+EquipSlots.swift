@@ -79,30 +79,7 @@ extension MagicCoordinator.WeaponEnchantments {
 
     /// The first held weapon's enchantment look: a cast enchantment with a use left.
     func weaponEnchantVisual(of key: ReferenceKey) -> WeaponEnchantVisual? {
-        guard
-            let holder = coordinator.world.actorValueHolder(for: key),
-            let items = coordinator.world.inventory?.baselines.items
-        else { return nil }
-        for profile in castItems(of: holder) where items.weapon(profile.item) != nil {
-            let charge = enchantmentCharge(of: profile.item, on: holder)
-            if let charge, charge.capacity > 0, charge.remaining < charge.costPerUse {
-                continue
-            }
-            let effects = resolvedEffects(of: profile)
-            guard
-                let main = MainMagicEffect.index(of: effects, concentration: false),
-                let effect = effects[main].effect,
-                let data = effect.effect.data
-            else { continue }
-            return data.enchantVisuals != nil
-                ? WeaponEnchantVisual(
-                    plugin: effect.sourcePlugin, shader: nil, art: nil, visuals: data.enchantVisuals
-                )
-                : WeaponEnchantVisual(
-                    plugin: effect.sourcePlugin, shader: data.enchantShader, art: data.enchantArt
-                )
-        }
-        return nil
+        EnchantLooks(owner: self).weaponEnchantVisual(of: key)
     }
 
     private func showWeaponEnchant(_ wanted: WeaponEnchantVisual?, on key: ReferenceKey) {
@@ -123,5 +100,42 @@ extension MagicCoordinator.WeaponEnchantments {
             ))
         }
         coordinator.castingState.weaponEnchantVisuals[key] = wanted
+    }
+}
+
+extension MagicCoordinator.WeaponEnchantments {
+    /// Finds the look a held weapon's enchantment shows.
+    struct EnchantLooks {
+        let owner: MagicCoordinator.WeaponEnchantments
+    }
+}
+
+extension MagicCoordinator.WeaponEnchantments.EnchantLooks {
+    /// The first held weapon's enchantment look: a cast enchantment with a use left.
+    func weaponEnchantVisual(of key: ReferenceKey) -> WeaponEnchantVisual? {
+        guard
+            let holder = owner.coordinator.world.actorValueHolder(for: key),
+            let items = owner.coordinator.world.inventory?.baselines.items
+        else { return nil }
+        for profile in owner.castItems(of: holder) where items.weapon(profile.item) != nil {
+            let charge = owner.enchantmentCharge(of: profile.item, on: holder)
+            if let charge, charge.capacity > 0, charge.remaining < charge.costPerUse {
+                continue
+            }
+            let effects = owner.resolvedEffects(of: profile)
+            guard
+                let main = MainMagicEffect.index(of: effects, concentration: false),
+                let effect = effects[main].effect,
+                let data = effect.effect.data
+            else { continue }
+            return data.enchantVisuals != nil
+                ? WeaponEnchantVisual(
+                    plugin: effect.sourcePlugin, shader: nil, art: nil, visuals: data.enchantVisuals
+                )
+                : WeaponEnchantVisual(
+                    plugin: effect.sourcePlugin, shader: data.enchantShader, art: data.enchantArt
+                )
+        }
+        return nil
     }
 }

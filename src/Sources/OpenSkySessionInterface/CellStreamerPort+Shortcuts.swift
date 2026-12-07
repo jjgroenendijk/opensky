@@ -1,5 +1,5 @@
 // Shortcuts from the streamer port to the calls of its parts, so a caller writes
-// `streamer.moveActor(...)` and does not depend on which part answers it.
+// `streamer.actors.moveActor(...)` and does not depend on which part answers it.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -188,16 +188,5 @@ extension CellStreamerPort {
 
     public var onInteraction: FrameSchedule<InteractionStep, InteractionEvent> {
         events.onInteraction
-    }
-
-    @discardableResult public func moveActor(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
-        gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
-        walkRunBlend: Float? = nil
-    ) -> NPCMoveCommandResult {
-        actors.moveActor(
-            actor, to: point, direct: direct, gait: gait, runSlowdown: runSlowdown,
-            walkRunBlend: walkRunBlend
-        )
     }
 }

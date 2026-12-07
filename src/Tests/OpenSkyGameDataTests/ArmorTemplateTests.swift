@@ -47,6 +47,7 @@ struct ArmorTemplateTests {
         #expect(store.definitions[0x61]?.value == 300)
         let catalog = EquipmentCatalog.build(from: loadOrder)
         #expect(catalog.item(FormID(0x61))?.rating == 25)
+        #expect(store.armorType(FormID(0x61)) == nil, "no BOD2, so no armour type")
     }
 
     @Test func thePlayerWeaponModelIsTheFirstPersonStatic() throws {

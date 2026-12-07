@@ -8,6 +8,17 @@ nonisolated extension ItemDefinitionStore {
     static func bookModelPaths(
         _ books: [UInt32: Book], in loadOrder: LoadOrderPlugins
     ) -> [UInt32: String] {
+        BookModels.paths(books, in: loadOrder)
+    }
+}
+
+extension ItemDefinitionStore {
+    /// The book models, read from the statics the books name.
+    nonisolated enum BookModels {}
+}
+
+nonisolated extension ItemDefinitionStore.BookModels {
+    static func paths(_ books: [UInt32: Book], in loadOrder: LoadOrderPlugins) -> [UInt32: String] {
         let wanted = Set(books.values.compactMap { $0.inventoryArt?.rawValue })
         guard !wanted.isEmpty else { return [:] }
         var skipped = SkippedRecords()
