@@ -5,7 +5,7 @@ import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyLaunch
 import OpenSkyLoading
@@ -32,6 +32,8 @@ public protocol MenuWorldSettingsApplyHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
     var renderer: (any RendererPort)? { get }
     var subtitles: any SubtitlePort { get }
+    var menuRecords: (any MenuRecordsPort)? { get }
+    var localizedStringsLoader: (() -> LocalizedStrings)? { get }
 }
 
 /// Part of `MenuWorldAdapter`, over its own narrow host.
@@ -54,12 +56,14 @@ extension MenuWorldSettingsApplyAdapter {
         game.audio.audioMasterVolume = volume
     }
 
-    public func applyCategoryVolume(_ volume: Float, soundCategoryEditorID: String) {
-        guard
-            let category = AudioCategory.allCases.first(where: {
-                $0.soundCategoryEditorID == soundCategoryEditorID
-            }) else { return }
-        game.audio.setAudioVolume(volume, for: category)
+    public var audioMenuCategories: [AudioMenuCategory] {
+        guard let store = game.menuRecords?.soundStore else { return [] }
+        let strings = game.localizedStringsLoader?()
+        return store.audioMenuCategories { strings?.resolve($0) }
+    }
+
+    public func applyCategoryVolume(_ volume: Float, soundCategoryKey: String) {
+        game.audio.setCategoryMenuValue(volume, categoryKey: soundCategoryKey)
     }
 
     public func applyLook(sensitivity: Float, inverted: Bool) {

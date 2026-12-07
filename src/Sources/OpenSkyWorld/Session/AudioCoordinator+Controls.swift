@@ -1,7 +1,7 @@
 // The audio mixer and director controls. Each reads its default
 // and does nothing until audio is enabled.
 
-public import OpenSkyAudio
+import OpenSkyAudio
 
 extension AudioCoordinator {
     public var audioMasterVolume: Float {
@@ -9,8 +9,8 @@ extension AudioCoordinator {
         set { engine?.masterVolume = newValue }
     }
 
-    public func setAudioVolume(_ volume: Float, for category: AudioCategory) {
-        engine?.setVolume(volume, for: category)
+    public func setCategoryMenuValue(_ value: Float, categoryKey: String) {
+        engine?.setMenuValue(value, categoryKey: categoryKey)
     }
 
     var sfxEnabled: Bool {

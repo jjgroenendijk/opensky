@@ -1,5 +1,6 @@
 // Record stores for the Menu adapters: every store empty unless a test sets it.
 
+import OpenSkyAudio
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -24,4 +25,5 @@ final class FakeMenuRecords: MenuRecordsPort {
     var presentationRecords: PresentationRecordStore?
     var scriptFileSystem: (any GameFileSource)? = InMemoryFileSource()
     var lockpickItem: FormID?
+    var soundStore: SoundRecordStore?
 }

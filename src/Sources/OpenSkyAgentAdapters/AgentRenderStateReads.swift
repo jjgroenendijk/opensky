@@ -41,8 +41,10 @@ struct AgentRenderStateReads {
                 "saturation": .init(grade.saturation),
                 "brightness": .init(grade.brightness),
                 "contrast": .init(grade.contrast),
-                "tint": .array([grade.tint.x, grade.tint.y, grade.tint.z, grade.tint.w]
-                    .map(AgentJSON.init))
+                "tint": .array(
+                    [grade.tint.x, grade.tint.y, grade.tint.z, grade.tint.w]
+                        .map(AgentJSON.init)
+                )
             ]
         ]
         result["weather"] = session.currentResolvedWeather.map(weatherLightingState) ?? .null
@@ -189,8 +191,10 @@ struct AgentRenderStateReads {
     ) -> AgentJSON {
         guard let particles else { return .null }
         return [
-            "origin": .array([particles.origin.x, particles.origin.y, particles.origin.z]
-                .map(AgentJSON.init)),
+            "origin": .array(
+                [particles.origin.x, particles.origin.y, particles.origin.z]
+                    .map(AgentJSON.init)
+            ),
             "live": .array(particles.live.map { ["system": .string($0.0), "count": .init($0.1)] })
         ]
     }
@@ -280,8 +284,10 @@ extension AgentRenderStateReads.EffectReads {
             "flashLights": .array(owner.game.effects.flashLights.map { flash in
                 ["light": .string(flash.light.description), "strength": .init(flash.strength)]
             }),
-            "transientLights": .init(owner.game.gameSession?.renderer.transientPointLights
-                .count ?? 0)
+            "transientLights": .init(
+                owner.game.gameSession?.renderer.transientPointLights
+                    .count ?? 0
+            )
         ]
     }
 
@@ -307,7 +313,11 @@ extension AgentRenderStateReads.EffectReads {
             "menuLevel": .init(mix.menuLevel),
             "dialogueLevel": .init(mix.dialogueLevel),
             "musicLevel": .init(mix.musicLevel),
-            "roles": .object(roles)
+            "roles": .object(roles),
+            "menuValues": .object(Dictionary(uniqueKeysWithValues: mix.menuValues.map { id, value in
+                let category = mix.categories[id]
+                return (category.map(SoundCategoryMix.menuKey) ?? "\(id)", AgentJSON(value))
+            }))
         ]
     }
 }

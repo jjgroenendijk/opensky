@@ -82,7 +82,21 @@ public final class WorldAudioEngine {
     /// The newest sources started, oldest first, so a short sound is still seen after it ends.
     public internal(set) var recentStarts: [StartedAudioSource] = []
     /// The sound category mix; nil plays every category at full level.
-    public var soundMix: SoundCategoryMix?
+    public var soundMix: SoundCategoryMix? {
+        didSet { soundMix?.setMenuValues(menuValues) }
+    }
+
+    /// The audio menu values by category settings key, kept for a mix installed later.
+    private var menuValues: [String: Float] = [:]
+
+    /// Sets the audio menu value of one sound category, which every category below it
+    /// inherits (docs/engine/sound-mix.md).
+    public func setMenuValue(_ value: Float, categoryKey: String) {
+        menuValues[categoryKey] = value.isFinite ? value : 1
+        soundMix?.setMenuValues(menuValues)
+        applyVolumesToSources()
+    }
+
     /// Next source id; taken only by WorldAudioEngineSources.swift.
     var nextSourceID = 1
     /// Idle player nodes for one-shot buffers (WorldAudioEngineNodePool.swift).

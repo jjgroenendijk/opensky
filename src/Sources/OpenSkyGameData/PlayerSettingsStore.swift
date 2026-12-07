@@ -52,7 +52,7 @@ public final class PlayerSettingsFile: PlayerSettingsPersistence {
 public final class PlayerSettingsStore {
     public typealias Observer = (PlayerSettingID) -> Void
 
-    public let catalog: PlayerSettingsCatalog
+    public private(set) var catalog: PlayerSettingsCatalog
     public private(set) var model = PlayerSettingsModel()
     private let persistence: (any PlayerSettingsPersistence)?
     /// What could not be read from the file at start, until the player was told.
@@ -77,6 +77,30 @@ public final class PlayerSettingsStore {
                 .error("[ERROR] settings load: \(String(describing: error), privacy: .public)")
         }
         for (id, value) in PlayerSettingsOverrides.current {
+            _ = model.set(id, to: value, in: catalog)
+        }
+    }
+
+    /// Takes the loaded plugins' audio menu categories as the category rows. The saved file
+    /// is read again, so a value for a row the first catalog lacked comes back, and a row
+    /// with no saved value starts from its `[AudioMenu]` slot.
+    public func adoptAudioCategories(_ categories: [AudioMenuCategory]) {
+        let next = catalog.withAudioCategories(categories)
+        guard next.definitions != catalog.definitions else { return }
+        catalog = next
+        if
+            let data = attempt({ try persistence?.loadSettings() }).flatMap(\.self),
+            let saved = attempt({ try PlayerSettingsModel(decoding: data, catalog: next) })
+        {
+            model = saved
+        }
+        for (id, value) in PlayerSettingsOverrides.current {
+            _ = model.set(id, to: value, in: catalog)
+        }
+        var slots = catalog.audioMenuSlots
+        for (key, value) in slots.assign(categories) {
+            let id = PlayerSettingID.categoryVolume(key)
+            guard model.values[id] == nil else { continue }
             _ = model.set(id, to: value, in: catalog)
         }
     }

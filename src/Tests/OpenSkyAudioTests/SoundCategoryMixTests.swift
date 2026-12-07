@@ -53,6 +53,16 @@ struct SoundCategoryMixTests {
         #expect(Self.mix().level(of: nil).gain == 1)
     }
 
+    /// A menu value multiplies into its category and every category below it.
+    @Test func aMenuValueLowersItsCategoryAndItsChildren() {
+        var mix = Self.mix()
+        mix.setMenuValues(["music": 0.5, "PAUSEDFADE": 0.5, "NoSuchCategory": 0.1])
+        #expect(abs(mix.level(of: Self.music).gain - 0.315) < 0.0001)
+        #expect(abs(mix.level(of: Self.submerged).gain - 0.45) < 0.0001)
+        #expect(abs(mix.level(of: Self.voice).gain - 0.9) < 0.0001)
+        #expect(mix.menuValues.count == 2)
+    }
+
     @Test func aMenuFadesThenPausesTheFadeCategory() {
         var mix = Self.mix()
         mix.advance(SoundMixInputs(menuMode: true), seconds: 1.5)

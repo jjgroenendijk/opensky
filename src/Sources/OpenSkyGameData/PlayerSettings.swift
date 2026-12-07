@@ -135,6 +135,14 @@ nonisolated extension PlayerSettingID {
 
     /// One volume per menu-flagged `SNCT`, keyed by its editor ID.
     public static func categoryVolume(_ editorID: String) -> Self {
-        Self("audio.category.\(editorID)")
+        Self(categoryPrefix + editorID)
+    }
+
+    private static let categoryPrefix = "audio.category."
+
+    /// The sound category key of a category volume row; nil for any other setting.
+    public var soundCategoryKey: String? {
+        rawValue.hasPrefix(Self.categoryPrefix)
+            ? String(rawValue.dropFirst(Self.categoryPrefix.count)) : nil
     }
 }

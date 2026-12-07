@@ -4,7 +4,7 @@
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 
 nonisolated public enum SoundResolveError: Error, Equatable {
     case soundNotFound(FormID)
@@ -22,6 +22,9 @@ nonisolated public final class SoundRecordStore {
     public let sounds: [UInt32: SoundMarker]
     public let descriptors: [UInt32: SoundDescriptor]
     public let categories: [UInt32: SoundCategory]
+    /// The categories in load order, and record order in each plugin; an override keeps
+    /// the place of the record it replaces.
+    let categoryOrder: [FormID]
     /// The categories the default objects give a rule, such as the menu pause.
     public let categoryRoles: [SoundCategoryRole: FormID]
     /// Lowercased `SNDR` and `SOUN` editor IDs, the names the game plays sounds by
@@ -40,9 +43,13 @@ nonisolated public final class SoundRecordStore {
         descriptors = loadOrder.indexRecords(of: "SNDR", skipped: &skipped) {
             try SoundDescriptor(record: $0)
         }
-        categories = loadOrder.indexRecords(of: "SNCT", skipped: &skipped) {
+        let categoryList = loadOrder.decodeRecords(of: "SNCT", skipped: &skipped) {
             try SoundCategory(record: $0, localized: $1)
         }
+        categories = Dictionary(
+            categoryList.map { ($0.formID.rawValue, $0) }, uniquingKeysWith: { _, last in last }
+        )
+        categoryOrder = categoryList.map(\.formID)
         categoryRoles = SoundCategoryRole.roles(in: loadOrder, skipped: &skipped)
         skippedRecords = skipped
         soundNames = Self.names(descriptors.values.map { ($0.editorID, $0.formID) })
@@ -62,7 +69,9 @@ nonisolated public final class SoundRecordStore {
         var names: [String: FormID] = [:]
         for (editorID, formID) in records {
             guard let key = editorID?.lowercased() else { continue }
-            if let kept = names[key], kept.rawValue <= formID.rawValue { continue }
+            if let kept = names[key], kept.rawValue <= formID.rawValue {
+                continue
+            }
             names[key] = formID
         }
         return names
@@ -155,5 +164,23 @@ nonisolated public final class SoundRecordStore {
             return normalized
         }
         return attempt { try VirtualFileSystem.normalize("sound\\\(normalized)") }
+    }
+}
+
+nonisolated extension SoundRecordStore {
+    /// The audio menu rows: each category with the show-in-menu flag, in load order
+    /// (docs/formats/sound.md#snct). `text` resolves a `FULL`.
+    public func audioMenuCategories(text: (LString?) -> String?) -> [AudioMenuCategory] {
+        categoryOrder.compactMap { id in
+            guard
+                let category = categories[id.rawValue],
+                category.flags.contains(.shouldAppearOnMenu) else { return nil }
+            return AudioMenuCategory(
+                key: SoundCategoryMix.menuKey(of: category),
+                formID: id.rawValue,
+                title: AudioMenuCategory.label(text(category.name)),
+                defaultValue: Double(category.defaultMenuValue ?? 1)
+            )
+        }
     }
 }
