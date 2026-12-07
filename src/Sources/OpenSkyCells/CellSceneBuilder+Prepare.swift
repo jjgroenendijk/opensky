@@ -38,8 +38,10 @@ nonisolated extension CellSceneBuilder.CellIndexPreparation {
         )
         _ = owner.doorTransitions.persistentParentPool(in: world, localized: owner.pluginLocalized)
         _ = owner.terrainBuilder
-            .terrainLOD.terrainLODBrightness(lodWorldspace: owner.terrainBuilder.distantLOD
-                .lodWorldspace(of: worldspace))
+            .terrainLOD.terrainLODBrightness(
+                lodWorldspace: owner.terrainBuilder.distantLOD
+                    .lodWorldspace(of: worldspace)
+            )
     }
 
     /// The winning WRLD with that editor ID in the whole load order, and the

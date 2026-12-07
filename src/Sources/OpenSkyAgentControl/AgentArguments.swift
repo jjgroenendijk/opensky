@@ -87,8 +87,10 @@ nonisolated public struct AgentArguments: Sendable {
 
     /// `"x,y,z"` as a point, or nil when it is not three finite numbers.
     public static func point(fromText text: String) -> SIMD3<Float>? {
-        point(from: text.split(separator: ",")
-            .map { Double($0.trimmingCharacters(in: .whitespaces)) })
+        point(
+            from: text.split(separator: ",")
+                .map { Double($0.trimmingCharacters(in: .whitespaces)) }
+        )
     }
 
     private static func point(from parts: [Double?]) -> SIMD3<Float>? {

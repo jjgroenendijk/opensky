@@ -27,8 +27,10 @@ extension PapyrusNativeFunctions.UtilityNatives {
                 guard let duration = PapyrusWaitRules.realWait(seconds: seconds) else {
                     return .returned(.none)
                 }
-                return .suspended(countsMenus ? .realSecondsWithMenus(duration) :
-                    .realSeconds(duration))
+                return .suspended(
+                    countsMenus ? .realSecondsWithMenus(duration) :
+                        .realSeconds(duration)
+                )
             })
         }
         registry.register(PapyrusNativeFunction(

@@ -108,8 +108,10 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
         return cellReferencePlacements(
             worldspaceEditorID: worldspaceEditorID, cells: cells, state: state
         ) { _, collected in
-            Set(collected.lazy.filter { !$0.isPersistent && $0.reference.isFullLOD }
-                .map(\.reference.formID.rawValue))
+            Set(
+                collected.lazy.filter { !$0.isPersistent && $0.reference.isFullLOD }
+                    .map(\.reference.formID.rawValue)
+            )
         }
     }
 

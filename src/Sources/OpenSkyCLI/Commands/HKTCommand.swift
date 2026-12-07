@@ -48,8 +48,10 @@ enum HKTCommand {
                 cloth += census.clothClasses.count
                 bones += census.skeletonBones.count
                 census.definitions.forEach { classes[$0, default: 0] += 1 }
-                print("[INFO] \(path): v\(census.version), \(census.objectCount) objects, "
-                    + "\(census.skeletonBones.count) bones, end tag \(census.hasEndTag)")
+                print(
+                    "[INFO] \(path): v\(census.version), \(census.objectCount) objects, "
+                        + "\(census.skeletonBones.count) bones, end tag \(census.hasEndTag)"
+                )
             } catch {
                 failures += 1
                 printError("[WARNING] \(error)")
@@ -58,8 +60,10 @@ enum HKTCommand {
         for key in classes.keys.sorted() {
             print("class \(key.name) v\(key.version): \(classes[key] ?? 0) files")
         }
-        print("files: \(paths.count), failed: \(failures), objects: \(objects), "
-            + "class versions: \(classes.count), cloth classes: \(cloth), bones: \(bones)")
+        print(
+            "files: \(paths.count), failed: \(failures), objects: \(objects), "
+                + "class versions: \(classes.count), cloth classes: \(cloth), bones: \(bones)"
+        )
         if failures > 0 {
             throw CLIError.failure("\(failures) tagfiles did not decode")
         }

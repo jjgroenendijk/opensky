@@ -74,8 +74,7 @@ struct VendorRulesTests {
         )
         data += ESMFixture.topGroup(
             "FLST",
-            contents:
-            list(IDs.miscList, "VendorItemsMisc", [IDs.noSale, IDs.nestedList])
+            contents: list(IDs.miscList, "VendorItemsMisc", [IDs.noSale, IDs.nestedList])
                 + list(IDs.nestedList, "Nested", [IDs.key])
         )
         data += ESMFixture.topGroup("FACT", contents: [

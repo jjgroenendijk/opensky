@@ -34,7 +34,7 @@ struct AgentNewGameCommandTests {
         ])
     }
 
-    @Test func aStartIsRequiredAndTheHourIsChecked() throws {
+    @Test func aStartIsRequiredAndTheHourIsChecked() {
         #expect(throws: AgentFailure.self) {
             try AgentDebugCommand.parse("newgame", arguments(["debug", "newgame"]))
         }

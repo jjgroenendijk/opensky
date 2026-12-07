@@ -155,12 +155,16 @@ struct NIFDynamicsCensusRealDataTests {
 
     private func section(_ title: String, _ census: NIFDynamicsCensus) -> [String] {
         var lines = ["## \(title)"]
-        lines.append("models: \(census.modelCount), "
-            + "collision-bearing: \(census.collisionBearingModelCount), "
-            + "bodies: \(census.bodyCount)")
-        lines.append("simulated bodies: \(census.simulatedBodyCount), "
-            + "zero mass: \(census.zeroMassBodyCount), "
-            + "massless dynamic: \(census.masslessSimulatedBodyCount)")
+        lines.append(
+            "models: \(census.modelCount), "
+                + "collision-bearing: \(census.collisionBearingModelCount), "
+                + "bodies: \(census.bodyCount)"
+        )
+        lines.append(
+            "simulated bodies: \(census.simulatedBodyCount), "
+                + "zero mass: \(census.zeroMassBodyCount), "
+                + "massless dynamic: \(census.masslessSimulatedBodyCount)"
+        )
         lines += histogram("motion systems", census.motionSystemCounts) {
             NIFMotionSystem(rawValue: $0).map { "\($0)" } ?? "unknown \($0)"
         }

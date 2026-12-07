@@ -35,8 +35,10 @@ struct RagdollSelfCollisionRealDataTests {
             #expect(body.worldFilter == body.rigidBodyFilter, "\(name)'s filters disagree")
             #expect(
                 body.bipedPart == Self.expectedBipedParts[name],
-                Comment(rawValue: "\(name) reads part "
-                    + (body.bipedPart.map(String.init) ?? "none"))
+                Comment(
+                    rawValue: "\(name) reads part "
+                        + (body.bipedPart.map(String.init) ?? "none")
+                )
             )
         }
     }
@@ -69,9 +71,11 @@ struct RagdollSelfCollisionRealDataTests {
         for pair in overlapping {
             #expect(
                 !definition.selfCollision.admits(pair.first, pair.second),
-                Comment(rawValue: "\(definition.bones[pair.first].boneName) and "
-                    + "\(definition.bones[pair.second].boneName) overlap at the bind pose "
-                    + "and are admitted anyway")
+                Comment(
+                    rawValue: "\(definition.bones[pair.first].boneName) and "
+                        + "\(definition.bones[pair.second].boneName) overlap at the bind pose "
+                        + "and are admitted anyway"
+                )
             )
         }
         try Self.write(report: Self.selfCollisionReport(
@@ -141,8 +145,10 @@ struct RagdollSelfCollisionRealDataTests {
         lines.append("")
         lines.append("## Overlapping at the bind pose, all rejected")
         for pair in overlapping {
-            lines.append("  \(definition.bones[pair.first].boneName)"
-                + " x \(definition.bones[pair.second].boneName)")
+            lines.append(
+                "  \(definition.bones[pair.first].boneName)"
+                    + " x \(definition.bones[pair.second].boneName)"
+            )
         }
         return lines.joined(separator: "\n") + "\n"
     }

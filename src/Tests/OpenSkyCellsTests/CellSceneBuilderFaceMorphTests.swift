@@ -29,13 +29,15 @@ struct CellSceneBuilderFaceMorphTests: CellSceneBuilderFixture {
     /// A root, a bone, and one skinned head shape named `MaleHeadTest`; the TRI fixture
     /// has three vertices.
     private func faceGenHead(vertexCount: Int) -> Data {
-        let positions = Array([
-            SIMD3<Float>(0, 0, 0),
-            SIMD3(1, 0, 0),
-            SIMD3(0, 1, 0),
-            SIMD3(1, 1, 0)
-        ]
-        .prefix(vertexCount))
+        let positions = Array(
+            [
+                SIMD3<Float>(0, 0, 0),
+                SIMD3(1, 0, 0),
+                SIMD3(0, 1, 0),
+                SIMD3(1, 1, 0)
+            ]
+            .prefix(vertexCount)
+        )
         let records = positions.map { NIFFixture.skinnedVertex(position: $0) }
         let shape = NIFFixture.bsTriShape(
             prefix: NIFFixture.avObjectPrefix(nameIndex: 2),

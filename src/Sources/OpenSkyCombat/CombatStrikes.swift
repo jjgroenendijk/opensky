@@ -68,8 +68,10 @@ extension CombatShared {
                 amount: amount
             ))
             shared.pendingCommands.append(
-                .showNotification(shared.weaponDamage
-                    .sneakNotice(multiplier: strike.sneakMultiplier))
+                .showNotification(
+                    shared.weaponDamage
+                        .sneakNotice(multiplier: strike.sneakMultiplier)
+                )
             )
         }
 

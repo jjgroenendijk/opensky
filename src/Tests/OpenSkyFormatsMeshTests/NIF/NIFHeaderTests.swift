@@ -58,25 +58,25 @@ struct NIFHeaderTests {
         #expect(header.blockTypeIndices == [0])
     }
 
-    @Test func rejectsUnsupportedVersion() throws {
+    @Test func rejectsUnsupportedVersion() {
         let data = NIFFixture.header(version: 0x1400_0005) // 20.0.0.5
         #expect(throws: NIFError.self) { try parse(data) }
     }
 
-    @Test func rejectsBigEndian() throws {
+    @Test func rejectsBigEndian() {
         #expect(throws: NIFError.unsupported("big-endian NIF")) {
             try parse(NIFFixture.header(endian: 0))
         }
     }
 
-    @Test func rejectsVersionLineWithoutNewline() throws {
+    @Test func rejectsVersionLineWithoutNewline() {
         let data = Data(repeating: UInt8(ascii: "x"), count: 256)
         #expect(throws: NIFError.malformed("header version line missing newline terminator")) {
             try parse(data)
         }
     }
 
-    @Test func rejectsBlockTypeIndexOutOfRange() throws {
+    @Test func rejectsBlockTypeIndexOutOfRange() {
         // One block, one type, but the stored index points past the table.
         var data = Data(NIFFixture.versionLine.utf8)
         data.append(0x0A)
@@ -113,7 +113,7 @@ struct NIFHeaderTests {
         #expect(!header.strings[0].isEmpty)
     }
 
-    @Test func throwsOnTruncatedHeader() throws {
+    @Test func throwsOnTruncatedHeader() {
         let data = NIFFixture.header(blocks: [.init("NiNode", Data(count: 16))])
         #expect(throws: (any Error).self) { try parse(data.prefix(data.count - 6)) }
     }

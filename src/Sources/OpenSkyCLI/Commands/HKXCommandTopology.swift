@@ -46,13 +46,17 @@ enum HKXTopologyDump {
         }
         let misreads = report.unresolved.filter { $0.miss != .noFixup }
         if !misreads.isEmpty {
-            printError("[WARNING] \(misreads.count) misread members "
-                + "(a null optional reports noFixup and is not counted here)")
+            printError(
+                "[WARNING] \(misreads.count) misread members "
+                    + "(a null optional reports noFixup and is not counted here)"
+            )
             for reference in misreads.prefix(nodeListLimit) {
                 let offset = unsafe String(format: "%x", reference.objectOffset)
-                printError("  \(reference.field) at 0x"
-                    + offset
-                    + " — \(reference.miss.rawValue)")
+                printError(
+                    "  \(reference.field) at 0x"
+                        + offset
+                        + " — \(reference.miss.rawValue)"
+                )
             }
         }
     }
@@ -62,8 +66,10 @@ enum HKXTopologyDump {
         for node in topology.nodes.prefix(nodeListLimit) where node.depth <= depthLimit {
             let indent = String(repeating: "  ", count: node.depth + 1)
             let name = node.object.nodeName.map { " \"\($0)\"" } ?? ""
-            Swift.print(indent + node.object.className + name
-                + " — " + node.object.summary)
+            Swift.print(
+                indent + node.object.className + name
+                    + " — " + node.object.summary
+            )
         }
         let hidden = topology.nodes.count - min(topology.nodes.count, nodeListLimit)
         if hidden > 0 {
@@ -76,8 +82,10 @@ enum HKXTopologyDump {
             }
         }
         if topology.unregisteredTargetCount > 0 {
-            Swift.print("references to unregistered locations: "
-                + "\(topology.unregisteredTargetCount)")
+            Swift.print(
+                "references to unregistered locations: "
+                    + "\(topology.unregisteredTargetCount)"
+            )
         }
     }
 

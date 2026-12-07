@@ -155,7 +155,7 @@ struct NIFTriShapeTests {
         #expect(shape.boneIndices[0] == SIMD4(3, 2, 1, 0))
     }
 
-    @Test func strideMismatchIsMalformed() throws {
+    @Test func strideMismatchIsMalformed() {
         let payload = NIFFixture.bsTriShape(
             attributes: 0x1B,
             strideDwords: 5 // attributes imply 7
@@ -165,7 +165,7 @@ struct NIFTriShapeTests {
         }
     }
 
-    @Test func dataSizeMismatchIsMalformed() throws {
+    @Test func dataSizeMismatchIsMalformed() {
         let payload = NIFFixture.bsTriShape(
             attributes: 0x3,
             strideDwords: 5,
@@ -177,7 +177,7 @@ struct NIFTriShapeTests {
         }
     }
 
-    @Test func triangleIndexOutOfRangeIsMalformed() throws {
+    @Test func triangleIndexOutOfRangeIsMalformed() {
         let payload = NIFFixture.bsTriShape(
             attributes: 0x3,
             strideDwords: 5,
@@ -226,7 +226,7 @@ struct NIFTriShapeTests {
         #expect(shape.positions == [SIMD3(1, 2, 3), SIMD3(4, 5, 6)])
     }
 
-    @Test func dynamicShapeRejectsWrongVertexByteCount() throws {
+    @Test func dynamicShapeRejectsWrongVertexByteCount() {
         let inherited = NIFFixture.bsTriShape(
             attributes: 0x3,
             strideDwords: 5,

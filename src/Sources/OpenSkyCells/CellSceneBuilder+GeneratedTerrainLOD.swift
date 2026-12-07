@@ -75,8 +75,10 @@ nonisolated extension CellSceneBuilder.CellTerrainLODBuilder {
                         in: world, gridX: block.origin.x + column, gridY: block.origin.y + row,
                         localized: builder.pluginLocalized
                     )
-                    cells.append(found.flatMap { builder.terrainBuilder.landRecord(in: $0) }
-                        .flatMap(TerrainLODLand.init(land:)))
+                    cells.append(
+                        found.flatMap { builder.terrainBuilder.landRecord(in: $0) }
+                            .flatMap(TerrainLODLand.init(land:))
+                    )
                 }
             }
             guard cells.contains(where: { $0 != nil }) else { return nil }

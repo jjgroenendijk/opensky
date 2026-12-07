@@ -72,8 +72,10 @@ struct HKBBehaviorCensusRealDataTests {
         // Every variable and event name in the set comes from the behavior
         // files, so the union is what 14.2 and 14.5 key on.
         let variables = Set((byRole[.behavior] ?? []).flatMap(\.census.variableNames))
-        let events = Set((byRole[.behavior] ?? [])
-            .flatMap { $0.census.eventNames.compactMap(\.self) })
+        let events = Set(
+            (byRole[.behavior] ?? [])
+                .flatMap { $0.census.eventNames.compactMap(\.self) }
+        )
         #expect(!variables.isEmpty, "no variable names across the behavior files")
         #expect(!events.isEmpty, "no event names across the behavior files")
 

@@ -22,19 +22,27 @@ enum AssetCommand {
         }
 
         let header = file.header
-        print("[INFO] \(header.versionLine), user version \(header.userVersion), "
-            + "BS stream \(header.bsStream.map { String($0.version) } ?? "-")")
+        print(
+            "[INFO] \(header.versionLine), user version \(header.userVersion), "
+                + "BS stream \(header.bsStream.map { String($0.version) } ?? "-")"
+        )
         let counts = file.blockTypeCounts().sorted { ($0.value, $1.key) > ($1.value, $0.key) }
-        print("blocks: \(file.blocks.count) — "
-            + counts.map { "\($0.key) \($0.value)" }.joined(separator: ", "))
+        print(
+            "blocks: \(file.blocks.count) — "
+                + counts.map { "\($0.key) \($0.value)" }.joined(separator: ", ")
+        )
         for (index, block) in file.blocks.enumerated() {
             if let node = decodedNode(index, block, header: file.header) {
                 let offset = node.object.translation
-                print("block \(index): \(block.typeName) \(node.object.name ?? "-") "
-                    + "at (\(offset.x), \(offset.y), \(offset.z)) children \(node.children)")
+                print(
+                    "block \(index): \(block.typeName) \(node.object.name ?? "-") "
+                        + "at (\(offset.x), \(offset.y), \(offset.z)) children \(node.children)"
+                )
             } else if let shape = decodedShape(index, block, file: file) {
-                print("block \(index): \(block.typeName) \(shape.object.name ?? "-") "
-                    + "\(shape.positions.count) vertices, \(shape.indices.count / 3) triangles")
+                print(
+                    "block \(index): \(block.typeName) \(shape.object.name ?? "-") "
+                        + "\(shape.positions.count) vertices, \(shape.indices.count / 3) triangles"
+                )
             }
         }
         printModelSummary(file: file)
@@ -43,9 +51,11 @@ enum AssetCommand {
         }
         for (index, marker) in NIFFurnitureMarker.markers(in: file).enumerated() {
             let offset = marker.offset
-            print("furniture marker \(index): at (\(offset.x), \(offset.y), \(offset.z)) "
-                + "heading \(marker.heading) type \(marker.animationType) "
-                + "entry \(marker.entryPoints)")
+            print(
+                "furniture marker \(index): at (\(offset.x), \(offset.y), \(offset.z)) "
+                    + "heading \(marker.heading) type \(marker.animationType) "
+                    + "entry \(marker.entryPoints)"
+            )
         }
         if arguments.sequences {
             NIFSequenceReport.print(file: file)
@@ -97,20 +107,26 @@ enum AssetCommand {
         }
         let vertexCount = model.meshes.reduce(0) { $0 + $1.positions.count }
         let triangleCount = model.meshes.reduce(0) { $0 + $1.indices.count / 3 }
-        print("model: \(model.meshes.count) drawable meshes "
-            + "(\(model.skippedShapeCount) skipped), \(vertexCount) vertices, "
-            + "\(triangleCount) triangles")
+        print(
+            "model: \(model.meshes.count) drawable meshes "
+                + "(\(model.skippedShapeCount) skipped), \(vertexCount) vertices, "
+                + "\(triangleCount) triangles"
+        )
         if let bounds = ModelBounds.containing(model: model) {
-            print("bounds: min (\(bounds.min.x), \(bounds.min.y), \(bounds.min.z)) "
-                + "max (\(bounds.max.x), \(bounds.max.y), \(bounds.max.z))")
+            print(
+                "bounds: min (\(bounds.min.x), \(bounds.min.y), \(bounds.min.z)) "
+                    + "max (\(bounds.max.x), \(bounds.max.y), \(bounds.max.z))"
+            )
         }
         for (index, material) in model.materials.enumerated() {
-            print("material \(index): diffuse \(material.diffuseTexture ?? "-"), "
-                + "normal \(material.normalTexture ?? "-")"
-                + (material.alphaTestThreshold != nil ? ", alpha-test" : "")
-                + (material.doubleSided ? ", double-sided" : "")
-                + (material.additiveBlend != nil ? ", additive" : "")
-                + (material.effect.map(effectDescription) ?? ""))
+            print(
+                "material \(index): diffuse \(material.diffuseTexture ?? "-"), "
+                    + "normal \(material.normalTexture ?? "-")"
+                    + (material.alphaTestThreshold != nil ? ", alpha-test" : "")
+                    + (material.doubleSided ? ", double-sided" : "")
+                    + (material.additiveBlend != nil ? ", additive" : "")
+                    + (material.effect.map(effectDescription) ?? "")
+            )
         }
         for mesh in model.meshes {
             guard let parts = mesh.skinning?.bodyParts, !parts.isEmpty else { continue }
@@ -126,8 +142,10 @@ enum AssetCommand {
             }
             let low = cells.reduce(SIMD2(repeating: Float.infinity)) { simd_min($0, $1) }
             let high = cells.reduce(SIMD2(repeating: -Float.infinity)) { simd_max($0, $1) }
-            print("LOD segment \(segment) \(mesh.name ?? "-"): \(mesh.indices.count / 3) "
-                + "triangles, cells x \(low.x)...\(high.x), y \(low.y)...\(high.y)")
+            print(
+                "LOD segment \(segment) \(mesh.name ?? "-"): \(mesh.indices.count / 3) "
+                    + "triangles, cells x \(low.x)...\(high.x), y \(low.y)...\(high.y)"
+            )
         }
     }
 

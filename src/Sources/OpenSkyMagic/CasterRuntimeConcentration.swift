@@ -24,9 +24,11 @@ extension CasterRuntime {
         guard cost <= available else {
             casts[slot(hand, caster)] = SpellCastState()
             endDualPartner(of: hand, lead: state, caster: caster)
-            return record(hand, on: caster, .failed(spell.isStaff
+            return record(hand, on: caster, .failed(
+                spell.isStaff
                     ? .staffOutOfCharge(cost: cost, available: available)
-                    : .insufficientMagicka(cost: cost, available: available)))
+                    : .insufficientMagicka(cost: cost, available: available)
+            ))
         }
         return record(hand, on: caster, startConcentration(hand, spell: spell, caster: caster))
     }
@@ -78,9 +80,11 @@ extension CasterRuntime {
             pay(available, for: spell, caster: caster)
             casts[slot(hand, caster)] = SpellCastState()
             endDualPartner(of: hand, lead: running, caster: caster)
-            return .failed(spell.isStaff
-                ? .staffOutOfCharge(cost: drain, available: available)
-                : .insufficientMagicka(cost: drain, available: available))
+            return .failed(
+                spell.isStaff
+                    ? .staffOutOfCharge(cost: drain, available: available)
+                    : .insufficientMagicka(cost: drain, available: available)
+            )
         }
         pay(drain, for: spell, caster: caster)
         noteSkillUse(of: spell, amount: drain, caster: caster)

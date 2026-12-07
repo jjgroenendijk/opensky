@@ -22,8 +22,10 @@ struct HKTagfileRealDataTests {
             do {
                 let census = try HKTCensus(file: HKTagfile(data: vfs.contents(forPath: path)))
                 censuses.append(census)
-                lines.append("\(path): v\(census.version), \(census.objectCount) objects, "
-                    + "bones \(census.skeletonBones.joined(separator: " "))")
+                lines.append(
+                    "\(path): v\(census.version), \(census.objectCount) objects, "
+                        + "bones \(census.skeletonBones.joined(separator: " "))"
+                )
             } catch {
                 failures.append("\(path): \(error)")
             }

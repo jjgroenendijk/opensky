@@ -64,13 +64,15 @@ struct PapyrusNativeFormListTests {
         let fixture = try Fixture.make()
         let misc = ESMFixture.field("KSIZ", ESMFixture.u32(1))
             + ESMFixture.field("KWDA", ESMFixture.u32(Fixture.keywordID))
-        let file = try ESMFile(data: ESMFixture.tes4()
-            + ESMFixture.topGroup("KYWD", contents: KeywordFixture.recordBytes(
-                formID: Fixture.keywordID, editorID: "isExecutioner"
-            ) + KeywordFixture.recordBytes(formID: Fixture.otherKeywordID, editorID: "Other"))
-            + ESMFixture.topGroup("MISC", contents: ESMFixture.record(
-                "MISC", formID: Self.listID, data: misc
-            )))
+        let file = try ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup("KYWD", contents: KeywordFixture.recordBytes(
+                    formID: Fixture.keywordID, editorID: "isExecutioner"
+                ) + KeywordFixture.recordBytes(formID: Fixture.otherKeywordID, editorID: "Other"))
+                + ESMFixture.topGroup("MISC", contents: ESMFixture.record(
+                    "MISC", formID: Self.listID, data: misc
+                ))
+        )
         fixture.session.bridge.stores.keywordStore = KeywordStore(index: RecordIndex(
             plugins: [("Skyrim.esm", file)], recordTypes: RecordIndex.referenceRecordTypes
         ))

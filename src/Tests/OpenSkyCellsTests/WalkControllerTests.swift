@@ -135,8 +135,10 @@ struct WalkControllerTests {
             sampleGround: Self.flatGround
         )
         #expect(
-            abs(controller.feetPosition.x - PlayerMovementConfiguration.synthetic.walkSpeed.value
-                * 0.1) < 0.01
+            abs(
+                controller.feetPosition.x - PlayerMovementConfiguration.synthetic.walkSpeed.value
+                    * 0.1
+            ) < 0.01
         )
     }
 

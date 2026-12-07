@@ -108,8 +108,10 @@ nonisolated enum CastingGraphEventRule {
             state.isConcentration, state.phase == .ready || state.phase == .concentrating,
             !state.isDualPartner
         else { return [] }
-        return [CastingGraphNames.prefix(of: state.isDualLead ? .left : hand)
-            + CastingGraphNames.release]
+        return [
+            CastingGraphNames.prefix(of: state.isDualLead ? .left : hand)
+                + CastingGraphNames.release
+        ]
     }
 
     /// The start event a hand that began a cast, or joined a dual cast as its lead,

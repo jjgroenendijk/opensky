@@ -357,7 +357,7 @@ struct ArmorAddonRecordTests {
         #expect(bare.malePriority == 0)
     }
 
-    @Test func armorAddonRejectsOtherRecordTypes() throws {
+    @Test func armorAddonRejectsOtherRecordTypes() {
         let bytes = ESMFixture.record("ARMO", formID: 1, data: Data())
         #expect(throws: ESMError.self) {
             _ = try ArmorAddon(record: InventoryFixture.record(bytes))

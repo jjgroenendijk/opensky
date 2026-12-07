@@ -54,12 +54,14 @@ public final class InventoryWorldAdapter {
     let hosts: any InventoryWorldHosts
 
     public var readouts: InventoryReadoutsAdapter {
-        InventoryReadoutsAdapter(game: hosts
+        InventoryReadoutsAdapter(
+            game: hosts
         )
     }
 
     public var pickpocket: InventoryPickpocketAdapter {
-        InventoryPickpocketAdapter(game: hosts
+        InventoryPickpocketAdapter(
+            game: hosts
         )
     }
 

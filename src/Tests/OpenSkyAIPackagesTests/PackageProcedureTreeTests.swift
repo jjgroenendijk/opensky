@@ -83,7 +83,7 @@ struct PackageProcedureTreeTests {
         #expect(tree.leaves.first?.inputIndexes == [0, nil])
     }
 
-    @Test func aMalformedListThrows() throws {
+    @Test func aMalformedListThrows() {
         #expect(throws: PackageTreeError.truncated(branch: 0)) {
             try PackageProcedureTree(branches: [
                 Self.branch("Sequence", children: 2),

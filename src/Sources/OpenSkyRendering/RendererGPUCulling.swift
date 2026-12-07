@@ -19,10 +19,6 @@ public struct GPUCullState {
     var active: GPUCullScene?
     /// The GPU path's counts, a few frames old because they are read after the GPU ran.
     var lastCounts = CullCounts()
-
-    init(resources: GPUCullingResources) {
-        self.resources = resources
-    }
 }
 
 extension Renderer {

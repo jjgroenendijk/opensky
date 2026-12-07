@@ -18,8 +18,10 @@ enum SWFCommand {
         }
         let movie = try SWFMovie(file: file)
         if let attributes = movie.fileAttributes {
-            print("[INFO] attributes: actionScript3 \(attributes.isActionScript3), "
-                + "metadata \(attributes.hasMetadata), network \(attributes.usesNetwork)")
+            print(
+                "[INFO] attributes: actionScript3 \(attributes.isActionScript3), "
+                    + "metadata \(attributes.hasMetadata), network \(attributes.usesNetwork)"
+            )
         }
         if let metadata = movie.metadata {
             print("[INFO] metadata: \(metadata.count) characters")

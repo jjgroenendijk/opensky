@@ -175,7 +175,7 @@ struct HKXFileTests {
         #expect(hkxError(fixture.build()) == .sectionCountOutOfRange(9999))
     }
 
-    @Test func rejectsTruncatedFile() throws {
+    @Test func rejectsTruncatedFile() {
         var fixture = HKXFixture()
         fixture.truncateTo = 40 // cut off inside the 64-byte header
         #expect(throws: BinaryReaderError.self) { try HKXFile(data: fixture.build()) }

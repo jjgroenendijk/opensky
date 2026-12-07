@@ -148,7 +148,8 @@ extension StoryManagerRuntime {
         }
 
         private mutating func note(_ outcome: StoryNodeOutcome) {
-            steps.append(StoryManagerStep(outcome: outcome
+            steps.append(StoryManagerStep(
+                outcome: outcome
             ))
         }
     }

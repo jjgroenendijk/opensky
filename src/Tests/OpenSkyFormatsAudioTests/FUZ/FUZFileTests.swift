@@ -69,7 +69,7 @@ struct FUZFileTests {
     }
 
     @Test("a lip size claiming the whole payload leaves no audio and is malformed")
-    func lipSizeEatsPayload() throws {
+    func lipSizeEatsPayload() {
         let file = FUZFixture.file(lipByteCount: 8)
         let lipSize = UInt32(file.count - 12)
         #expect(throws: FUZError.malformed("no audio payload after \(lipSize) lip bytes")) {

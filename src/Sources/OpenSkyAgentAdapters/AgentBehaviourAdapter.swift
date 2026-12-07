@@ -200,8 +200,10 @@ struct AgentPackageReadout {
             "carrier": game.vehicleWorld.vehicles.core.links[key]
                 .map { .string("\($0.carrier)") } ?? .null,
             "mover": mover.map {
-                .string("\($0.state) waypoint \($0.waypointIndex) of \($0.waypointCount)"
-                    + " at \($0.feetPosition) gait \($0.gait) repaths \($0.repathCount)")
+                .string(
+                    "\($0.state) waypoint \($0.waypointIndex) of \($0.waypointCount)"
+                        + " at \($0.feetPosition) gait \($0.gait) repaths \($0.repathCount)"
+                )
             } ?? .null,
             "moverNext": mover?.nextWaypoint.map { .string("\($0)") } ?? .null,
             "moverTarget": mover?.target.map { .string("\($0)") } ?? .null,
@@ -209,20 +211,26 @@ struct AgentPackageReadout {
             "moverStep": (mover?.lastStep?.text).map(AgentJSON.string) ?? .null,
             "movement": movementReadout(key),
             "vehicle": vehicleReadout(key),
-            "vehicleLinks": .array(links.keys.sorted()
-                .map { .string("\($0) -> \(links[$0]?.carrier as Any)") }),
+            "vehicleLinks": .array(
+                links.keys.sorted()
+                    .map { .string("\($0) -> \(links[$0]?.carrier as Any)") }
+            ),
             "lastMove": game.packages.lastMoves[key].map { .string("\($0)") } ?? .null,
             "offscreen": game.packages.offscreenReadout(for: key).map(AgentJSON.string) ?? .null,
             "walk": key == .player ? .array((game.gameSession?.playerWalkPath ?? []).map {
                 .string("\($0.x.rounded()), \($0.y.rounded()), \($0.z.rounded())")
             }) : .null,
             "idle": game.idleWorld.idles.idleSnapshot(for: key).report.map {
-                .string("\($0.chosen ?? "none") from \($0.source) "
-                    + ($0.seconds.isFinite ? "for \($0.seconds) s" : "held")
-                    + ($0.failure.map { ", failed: \($0)" } ?? ""))
+                .string(
+                    "\($0.chosen ?? "none") from \($0.source) "
+                        + ($0.seconds.isFinite ? "for \($0.seconds) s" : "held")
+                        + ($0.failure.map { ", failed: \($0)" } ?? "")
+                )
             } ?? .null,
-            "idleTrace": .array((game.idleWorld.idles.idleSnapshot(for: key).report?.trace ?? [])
-                .map { .string(IdleReadout.traceLine($0)) })
+            "idleTrace": .array(
+                (game.idleWorld.idles.idleSnapshot(for: key).report?.trace ?? [])
+                    .map { .string(IdleReadout.traceLine($0)) }
+            )
         ]
     }
 
@@ -241,8 +249,10 @@ struct AgentPackageReadout {
             "type": name.map(AgentJSON.string) ?? .null,
             "walk": speeds.map { .init($0.forwardWalk * factor) } ?? .null,
             "run": speeds.map { speeds in
-                .init(movement?.run(speeds.forwardRun * factor, walk: speeds.forwardWalk * factor)
-                    ?? speeds.forwardRun * factor)
+                .init(
+                    movement?.run(speeds.forwardRun * factor, walk: speeds.forwardWalk * factor)
+                        ?? speeds.forwardRun * factor
+                )
             } ?? .null,
             "speedMult": movement.map { .init($0.multiplier) } ?? .null,
             "runShare": movement.map { .init($0.runShare) } ?? .null,

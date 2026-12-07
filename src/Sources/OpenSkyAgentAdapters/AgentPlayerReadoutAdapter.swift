@@ -64,6 +64,13 @@ extension AgentPlayerReadoutAdapter {
         ]
     }
 
+    private func attackTiming(_ gameSession: any GameSessionPort) -> AgentJSON {
+        .object(Dictionary(uniqueKeysWithValues: ActorStateGraphCore.attackTiming.map { entry in
+            let value = gameSession.locomotion.graph?.variable(named: entry.name)
+            return (entry.name, value.map { AgentJSON($0.realValue) } ?? .null)
+        }))
+    }
+
     public func playerState() throws(AgentFailure) -> AgentJSON {
         guard let gameSession = game.gameSession else { throw hub.notReady() }
         let camera = gameSession.freeFlyCamera
@@ -118,11 +125,7 @@ extension AgentPlayerReadoutAdapter {
             "iGetUpType": gameSession.locomotion.graph?
                 .variable(named: ActorStateGraphNames.getUpType)
                 .map { .init($0.intValue) } ?? .null,
-            "attackTiming": .object(Dictionary(uniqueKeysWithValues: ActorStateGraphCore
-                    .attackTiming.map { entry in
-                        let value = gameSession.locomotion.graph?.variable(named: entry.name)
-                        return (entry.name, value.map { AgentJSON($0.realValue) } ?? .null)
-                    }))
+            "attackTiming": attackTiming(gameSession)
         ]
         return .object(result)
     }

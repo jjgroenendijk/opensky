@@ -74,7 +74,7 @@ struct MusicRecordTests {
         #expect(musc.tracks == [FormID(0x100), FormID(0), FormID(0x102)])
     }
 
-    @Test func wrongMusicTypeRecordTypeThrows() throws {
+    @Test func wrongMusicTypeRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try MusicType(record: ESMFixture.parseRecord(ESMFixture.record(
                 "MUST",
@@ -216,7 +216,7 @@ struct MusicRecordTests {
         #expect(must.trackFileName == "Music\\mus.xwm")
     }
 
-    @Test func wrongMusicTrackRecordTypeThrows() throws {
+    @Test func wrongMusicTrackRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try MusicTrack(record: ESMFixture.parseRecord(ESMFixture.record(
                 "MUSC",

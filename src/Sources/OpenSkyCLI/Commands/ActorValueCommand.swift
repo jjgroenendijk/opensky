@@ -18,9 +18,11 @@ enum ActorValueCommand {
         let settings = ActorValueLevelSettings.resolve(
             store: GameSettingStore(plugins: loadOrder.files)
         )
-        print("[INFO] iAVDhmsLevelUp = \(settings.pointsPerLevel), "
-            + "fNPCHealthLevelBonus = \(settings.healthBonusPerLevel), "
-            + "iAVDSkillsLevelUp = \(settings.skillPointsPerLevel)")
+        print(
+            "[INFO] iAVDhmsLevelUp = \(settings.pointsPerLevel), "
+                + "fNPCHealthLevelBonus = \(settings.healthBonusPerLevel), "
+                + "iAVDSkillsLevelUp = \(settings.skillPointsPerLevel)"
+        )
         let resolver = ActorValueResolver.build(
             from: loadOrder.plugins,
             classes: CharacterClassStore(plugins: loadOrder.files),
@@ -53,19 +55,23 @@ enum ActorValueCommand {
         let raceName = resolved.race
             .flatMap { resolver.races[$0.rawValue]?.editorID }
         let className = resolver.characterClass(resolved.characterClass)?.editorID
-        print("  race \(describe(resolved.race)) \(raceName ?? "—")"
-            + "; class \(describe(resolved.characterClass)) \(className ?? "—")"
-            + "; level \(resolved.level)"
-            + "; auto-calc \(resolved.autoCalculatesStats)")
+        print(
+            "  race \(describe(resolved.race)) \(raceName ?? "—")"
+                + "; class \(describe(resolved.characterClass)) \(className ?? "—")"
+                + "; level \(resolved.level)"
+                + "; auto-calc \(resolved.autoCalculatesStats)"
+        )
         let stats = try? resolver.templates.resolveStats(base: base)
         if let stats {
             printInputs(stats, resolver: resolver)
         }
         print("  derived  " + triple(resolved.maximums))
         if let baked = resolved.bakedValues {
-            print("  DNAM     " + triple(baked)
-                + (resolved.autoCalculatesStats
-                    ? "" : " [WARNING] auto-calc off: DNAM is not authoritative"))
+            print(
+                "  DNAM     " + triple(baked)
+                    + (resolved.autoCalculatesStats
+                        ? "" : " [WARNING] auto-calc off: DNAM is not authoritative")
+            )
         }
         print("  regen %/s " + triple(resolved.regenPercentPerSecond))
         printGeneral(resolved.generalBaseValues)
@@ -95,13 +101,19 @@ enum ActorValueCommand {
         resolver: ActorValueResolver
     ) {
         let value = stats.stats.value
-        print("  offsets health \(value.healthOffset), magicka \(value.magickaOffset), "
-            + "stamina \(value.staminaOffset)")
-        print("  stats from \(stats.stats.source); stat race from \(stats.statsRace.source); "
-            + "trait race from \(stats.race.source)")
+        print(
+            "  offsets health \(value.healthOffset), magicka \(value.magickaOffset), "
+                + "stamina \(value.staminaOffset)"
+        )
+        print(
+            "  stats from \(stats.stats.source); stat race from \(stats.statsRace.source); "
+                + "trait race from \(stats.race.source)"
+        )
         if let weights = resolver.characterClass(value.characterClass)?.attributeWeights {
-            print("  weights health \(weights.health), magicka \(weights.magicka), "
-                + "stamina \(weights.stamina)")
+            print(
+                "  weights health \(weights.health), magicka \(weights.magicka), "
+                    + "stamina \(weights.stamina)"
+            )
         }
         if let raceStats = stats.statsRace.value.flatMap({ resolver.races[$0.rawValue] }) {
             print("  race base " + triple(ActorValues(

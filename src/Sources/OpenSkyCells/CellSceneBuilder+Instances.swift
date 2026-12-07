@@ -137,12 +137,14 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                 attempt {
                     try owner.meshes.animatedObjectModel(
                         path: modelPath,
-                        bones: Set(owner.objectBuilder.animated.objectPoseRig(
-                            modelPath: modelPath,
-                            asset: asset
-                        )?
-                            .skeleton
-                            .boneNames ?? asset.skeleton.boneNames),
+                        bones: Set(
+                            owner.objectBuilder.animated.objectPoseRig(
+                                modelPath: modelPath,
+                                asset: asset
+                            )?
+                                .skeleton
+                                .boneNames ?? asset.skeleton.boneNames
+                        ),
                         reference: ref.formID.rawValue,
                         surface: surface
                     )

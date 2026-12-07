@@ -88,23 +88,29 @@ struct StartPlaceListTests {
 
     private func loadOrder() throws -> LoadOrderPlugins {
         let base = try ESMFile(data: Self.baseBytes)
-        let mod = try ESMFile(data: Fixture.tes4(masters: ["Skyrim.esm"])
-            + Fixture.topGroup(
-                "CELL",
-                contents: Self.interior(0x1234, editorID: "WhiterunInn", name: "The Drunken Mare")
-            )
-            + Fixture.topGroup(
-                "WRLD",
-                contents: Self.world(
-                    0x0100_0800, named: ("ModIsland", "The Island"), cell: 0x0100_0801,
-                    markers: Self.marker(0x0100_0802, name: "Raven Dock", type: 33)
-                )
-                    + Self.world(
-                        0x0100_0810, named: ("WhiterunWorld", "Whiterun"), cell: 0x0100_0811,
-                        markers: Self.marker(0x0100_0812, name: "Whiterun Gate", type: 40),
-                        parent: 0x3C
+        let mod = try ESMFile(
+            data: Fixture.tes4(masters: ["Skyrim.esm"])
+                + Fixture.topGroup(
+                    "CELL",
+                    contents: Self.interior(
+                        0x1234,
+                        editorID: "WhiterunInn",
+                        name: "The Drunken Mare"
                     )
-            ))
+                )
+                + Fixture.topGroup(
+                    "WRLD",
+                    contents: Self.world(
+                        0x0100_0800, named: ("ModIsland", "The Island"), cell: 0x0100_0801,
+                        markers: Self.marker(0x0100_0802, name: "Raven Dock", type: 33)
+                    )
+                        + Self.world(
+                            0x0100_0810, named: ("WhiterunWorld", "Whiterun"), cell: 0x0100_0811,
+                            markers: Self.marker(0x0100_0812, name: "Whiterun Gate", type: 40),
+                            parent: 0x3C
+                        )
+                )
+        )
         return LoadOrderPlugins([("Skyrim.esm", base), ("Mod.esp", mod)])
     }
 

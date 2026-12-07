@@ -428,8 +428,10 @@ extension ContainerMenuTransfers {
             if reply.merchantShort {
                 owner.pendingSale = (entry, count)
                 if !owner.showMovieConfirm(reply.text, count: count) {
-                    owner.note(reply
-                        .text + " Accept sells for the merchant's gold; cancel keeps the item.")
+                    owner.note(
+                        reply
+                            .text + " Accept sells for the merchant's gold; cancel keeps the item."
+                    )
                 }
             } else {
                 owner.note(reply.text)

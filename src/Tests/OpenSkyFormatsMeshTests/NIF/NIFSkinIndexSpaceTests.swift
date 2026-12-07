@@ -126,7 +126,7 @@ struct NIFSkinIndexSpaceTests {
         #expect(skinning.weights == Array(repeating: SIMD4<Float>.zero, count: 3))
     }
 
-    @Test func stillRefusesANonFiniteTotalWeight() throws {
+    @Test func stillRefusesANonFiniteTotalWeight() {
         let records = Self.positions.map {
             NIFFixture.skinnedVertex(position: $0, weights: SIMD4(.infinity, 0, 0, 0))
         }

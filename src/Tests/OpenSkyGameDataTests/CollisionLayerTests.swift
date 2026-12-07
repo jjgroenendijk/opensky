@@ -138,7 +138,9 @@ struct CollisionLayerTests {
         type: String = "COLL",
         records: [Data]
     ) throws -> ESMFile {
-        try ESMFile(data: ESMFixture.tes4(masters: masters)
-            + ESMFixture.topGroup(type, contents: records.reduce(Data(), +)))
+        try ESMFile(
+            data: ESMFixture.tes4(masters: masters)
+                + ESMFixture.topGroup(type, contents: records.reduce(Data(), +))
+        )
     }
 }

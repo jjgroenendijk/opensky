@@ -130,7 +130,7 @@ struct ConditionTests {
         }
     }
 
-    @Test func wrongFieldTypeThrows() throws {
+    @Test func wrongFieldTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try Condition(ctda: ESMField(type: "CITC", data: Data(count: 32)))
         }

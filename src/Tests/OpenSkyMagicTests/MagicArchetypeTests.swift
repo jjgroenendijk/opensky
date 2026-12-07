@@ -330,9 +330,11 @@ extension MagicArchetypeTests {
             )))
         }
         let (loose, bound) = (FormID(0xA01), FormID(0xA02))
-        let file = try ActiveEffectFixture.plugin(records: ActiveEffectFixture.effectRecords
-            + ActiveEffectFixture.archetypeRecords
-            + [weapon(loose, flags: 0), weapon(bound, flags: 0x8)])
+        let file = try ActiveEffectFixture.plugin(
+            records: ActiveEffectFixture.effectRecords
+                + ActiveEffectFixture.archetypeRecords
+                + [weapon(loose, flags: 0), weapon(bound, flags: 0x8)]
+        )
         let equipment = FakeHandEquipment()
         equipment.worn = [loose, bound]
         world.inventory = FakeInventory(baselines: InventoryBaselineResolver.build(from: file))

@@ -27,8 +27,10 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
             return .returned(.none)
         }
         scriptState("ObjectReference", "IsActivationBlocked", into: &registry) { _, bridge, key in
-            .returned(.boolean(bridge.scriptedState(of: key)
-                    .flag(PapyrusWorldStateBridge.activationBlockedName) == true))
+            .returned(.boolean(
+                bridge.scriptedState(of: key)
+                    .flag(PapyrusWorldStateBridge.activationBlockedName) == true
+            ))
         }
         // `MoveToMyEditorLocation()`: drops the script's moves, so the plugin placement shows.
         let moveBack = "MoveToMyEditorLocation"

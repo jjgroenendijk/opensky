@@ -30,7 +30,9 @@ enum PlanSkippedTags {
     static let current: Set<Tag> = {
         let names = ProcessInfo.processInfo.environment["OPENSKY_SKIPPED_TAGS"] ?? ""
         let known: [String: Tag] = ["gpu": .gpu, "slow": .slow]
-        return Set(names.split(separator: ",")
-            .compactMap { known[$0.trimmingCharacters(in: .whitespaces)] })
+        return Set(
+            names.split(separator: ",")
+                .compactMap { known[$0.trimmingCharacters(in: .whitespaces)] }
+        )
     }()
 }

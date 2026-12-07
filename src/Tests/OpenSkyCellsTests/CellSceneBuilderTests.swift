@@ -165,7 +165,7 @@ struct CellSceneBuilderTests: CellSceneBuilderFixture {
         }
     }
 
-    @Test(.enabled(if: Self.hasDevice)) func gridMismatchThrowsCellNotFound() throws {
+    @Test(.enabled(if: Self.hasDevice)) func gridMismatchThrowsCellNotFound() {
         let expected = CellSceneError.cellNotFound(
             worldspaceEditorID: "Tamriel", gridX: 7, gridY: 7
         )

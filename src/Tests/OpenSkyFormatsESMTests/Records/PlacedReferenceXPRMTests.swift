@@ -77,19 +77,19 @@ struct PlacedReferenceXPRMTests {
 
     /// Unlike XLKR, a short payload throws: XPRM is one fixed-width struct, so
     /// a truncated read would shift every field.
-    @Test func rejectsTruncatedPrimitive() throws {
+    @Test func rejectsTruncatedPrimitive() {
         #expect(throws: ESMError.malformed("REFR 00001000 XPRM has 28 bytes, expected 32")) {
             _ = try PlacedReferenceFixture.reference(xprm(truncate: 4))
         }
     }
 
-    @Test func rejectsOversizedPrimitive() throws {
+    @Test func rejectsOversizedPrimitive() {
         #expect(throws: ESMError.malformed("REFR 00001000 XPRM has 36 bytes, expected 32")) {
             _ = try PlacedReferenceFixture.reference(xprm(trailing: 4))
         }
     }
 
-    @Test func rejectsPrimitiveTypeOutsideTheEnum() throws {
+    @Test func rejectsPrimitiveTypeOutsideTheEnum() {
         #expect(throws: ESMError.malformed("REFR 00001000 XPRM has unknown type 5")) {
             _ = try PlacedReferenceFixture.reference(xprm(type: 5))
         }

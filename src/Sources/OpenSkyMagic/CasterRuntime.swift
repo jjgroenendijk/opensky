@@ -318,9 +318,7 @@ public final class CasterRuntime {
         let cost = cost(of: spell, caster: caster)
         let available = pool(for: spell, caster: caster)
         guard cost <= available else {
-            return spell.isStaff
-                ? .staffOutOfCharge(cost: cost, available: available)
-                : .insufficientMagicka(cost: cost, available: available)
+            return .shortfall(isStaff: spell.isStaff, cost: cost, available: available)
         }
         return nil
     }
@@ -375,9 +373,7 @@ public final class CasterRuntime {
         casts[slot(hand, caster)] = SpellCastState()
         endDualPartner(of: hand, lead: state, caster: caster)
         guard cost <= available else {
-            return .failed(spell.isStaff
-                ? .staffOutOfCharge(cost: cost, available: available)
-                : .insufficientMagicka(cost: cost, available: available))
+            return .failed(.shortfall(isStaff: spell.isStaff, cost: cost, available: available))
         }
         pay(cost, for: spell, caster: caster)
         // UESP: "Dual-casting a spell gives the same experience per cast as one-handed cast."

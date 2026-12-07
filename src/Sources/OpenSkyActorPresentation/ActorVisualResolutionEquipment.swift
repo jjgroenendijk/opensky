@@ -195,8 +195,12 @@ nonisolated struct ActorOutfitResolver: Sendable {
             let hands: [Bool] = if let leftHand, leftHand.item == item {
                 leftHand.paired ? [false, true] : [true]
             } else {
-                [entry.occupancy.hands == .leftHand
-                    || (leftHand == nil && rightHandTaken && entry.occupancy.hands == .rightHand)]
+                [
+                    entry.occupancy.hands == .leftHand
+                        ||
+                        (leftHand == nil && rightHandTaken && entry.occupancy
+                            .hands == .rightHand)
+                ]
             }
             for offHand in hands {
                 rightHandTaken = rightHandTaken || !offHand

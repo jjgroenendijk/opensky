@@ -137,7 +137,7 @@ struct DialogueSaveTests {
 
     /// Said-state is not an `RDLT` component kind, so a file claiming otherwise
     /// is rejected rather than half read.
-    @Test func rdltRejectsADialogueComponentTag() throws {
+    @Test func rdltRejectsADialogueComponentTag() {
         let payload = OpenSkySaveFixture.entriesPayload(
             count: 1,
             entries: OpenSkySaveFixture.entryBytes(
@@ -153,7 +153,7 @@ struct DialogueSaveTests {
 
     /// A declared entry count that cannot fit in the bytes left is refused
     /// before anything is reserved.
-    @Test func anImpossibleEntryCountIsRejected() throws {
+    @Test func anImpossibleEntryCountIsRejected() {
         var payload = BinaryWriter()
         payload.writeUInt32(0xFFFF_FFFF)
         #expect(throws: OpenSkySaveError.self) {

@@ -75,13 +75,15 @@ extension AgentWorldAdapter {
                 "finders": .array(finders),
                 "bodyChecks": keyed(state.bodyChecks),
                 "socialTimers": keyed(state.socialTimers),
-                "recentPartners": .object(Dictionary(uniqueKeysWithValues: state.recentPartners
+                "recentPartners": .object(Dictionary(
+                    uniqueKeysWithValues: state.recentPartners
                         .map {
                             (
                                 $0.key.description,
                                 .array($0.value.sorted().map { .string($0.description) })
                             )
-                        })),
+                        }
+                )),
                 "lookTargets": .object(Dictionary(
                     uniqueKeysWithValues: state.looks.compactMap { look in
                         look.value.target.map { (look.key.description, .string($0.description)) }

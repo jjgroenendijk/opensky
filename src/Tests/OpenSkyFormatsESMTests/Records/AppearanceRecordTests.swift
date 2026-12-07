@@ -72,7 +72,7 @@ struct AppearanceRecordDecodeTests {
         #expect(template.armorType == nil)
     }
 
-    @Test func bodyTemplateRejectsTruncatedField() throws {
+    @Test func bodyTemplateRejectsTruncatedField() {
         #expect(throws: ESMError.self) {
             _ = try BodyTemplate(bod2: ESMField(type: "BOD2", data: Data(count: 2)))
         }
@@ -196,7 +196,7 @@ struct AppearanceRecordDecodeTests {
         #expect(race.femaleSkeletonPath == "skel_f.nif")
     }
 
-    @Test func raceRejectsOtherRecordTypes() throws {
+    @Test func raceRejectsOtherRecordTypes() {
         let bytes = ESMFixture.record("ARMO", formID: 1, data: Data())
         #expect(throws: ESMError.self) {
             _ = try Race(record: ESMFixture.parseRecord(bytes), localized: false)
@@ -251,7 +251,7 @@ struct AppearanceRecordDecodeTests {
         #expect(armor.bodyTemplate == nil)
     }
 
-    @Test func armorRejectsOtherRecordTypes() throws {
+    @Test func armorRejectsOtherRecordTypes() {
         let bytes = ESMFixture.record("ARMA", formID: 1, data: Data())
         #expect(throws: ESMError.self) {
             _ = try Armor(record: ESMFixture.parseRecord(bytes), localized: false)
@@ -285,7 +285,7 @@ struct AppearanceRecordDecodeTests {
         #expect(outfit.items.isEmpty)
     }
 
-    @Test func outfitRejectsMisalignedInam() throws {
+    @Test func outfitRejectsMisalignedInam() {
         let fields = ESMFixture.field("INAM", Data(count: 6)) // not a multiple of 4
         #expect(throws: ESMError.self) {
             _ = try Outfit(record: ESMFixture.parseRecord(ESMFixture.record(
@@ -296,7 +296,7 @@ struct AppearanceRecordDecodeTests {
         }
     }
 
-    @Test func outfitRejectsOtherRecordTypes() throws {
+    @Test func outfitRejectsOtherRecordTypes() {
         let bytes = ESMFixture.record("ARMO", formID: 1, data: Data())
         #expect(throws: ESMError.self) {
             _ = try Outfit(record: ESMFixture.parseRecord(bytes))

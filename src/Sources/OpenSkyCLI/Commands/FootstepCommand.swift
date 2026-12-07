@@ -19,11 +19,15 @@ enum FootstepCommand {
         let store = FootstepStore(loadOrder: loadOrder)
         let sounds = SoundRecordStore(loadOrder: loadOrder)
         let materials = MaterialTypeIndex(loadOrder: loadOrder)
-        print("records: \(store.sets.count) FSTS, \(store.footsteps.count) FSTP, "
-            + "\(store.impactDataSets.count) IPDS, \(store.impacts.count) IPCT, "
-            + "\(store.armatureSets.count) ARMA with SNDD")
-        print("materials: \(materials.materials.count) MATT, "
-            + "\(materials.hashedMaterialCount) reachable from a collision mesh")
+        print(
+            "records: \(store.sets.count) FSTS, \(store.footsteps.count) FSTP, "
+                + "\(store.impactDataSets.count) IPDS, \(store.impacts.count) IPCT, "
+                + "\(store.armatureSets.count) ARMA with SNDD"
+        )
+        print(
+            "materials: \(materials.materials.count) MATT, "
+                + "\(materials.hashedMaterialCount) reachable from a collision mesh"
+        )
         let set = try resolveSet(
             store: store, setName: setName, armature: armature, loadOrder: loadOrder
         )
@@ -115,9 +119,11 @@ enum FootstepCommand {
                 continue
             }
             let path = (try? sounds.resolveAny(resolved.sound))?.filePaths.first
-            print("  \(tag): \(footstep.editorID ?? id.description) -> "
-                + "\(resolved.impact.editorID ?? resolved.impact.formID.description) -> "
-                + (path ?? "\(resolved.sound.description) (no track)"))
+            print(
+                "  \(tag): \(footstep.editorID ?? id.description) -> "
+                    + "\(resolved.impact.editorID ?? resolved.impact.formID.description) -> "
+                    + (path ?? "\(resolved.sound.description) (no track)")
+            )
         }
     }
 }

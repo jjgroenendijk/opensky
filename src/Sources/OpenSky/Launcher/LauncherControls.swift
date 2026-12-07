@@ -59,8 +59,10 @@ final class LauncherButton: NSButton {
         fill.setFill()
         frame.fill()
         let isStrong = isEnabled && (isPrimary || keyEquivalent == "\r" || isHovered)
-        (isEnabled ? (isStrong ? LauncherStyle.textDim : LauncherStyle.rule) : LauncherStyle
-            .faintRule).setStroke()
+        (
+            isEnabled ? (isStrong ? LauncherStyle.textDim : LauncherStyle.rule) : LauncherStyle
+                .faintRule
+        ).setStroke()
         frame.stroke()
         let colour = isEnabled ? LauncherStyle.text : LauncherStyle.textDisabled
         let text = LauncherStyle.caps(title, size: titleSize, colour: colour)

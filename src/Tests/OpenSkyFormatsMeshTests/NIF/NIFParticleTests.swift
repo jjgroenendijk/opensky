@@ -255,7 +255,7 @@ struct NIFParticleTests {
 
     // MARK: Defensive parsing
 
-    @Test func truncatedBlockThrows() throws {
+    @Test func truncatedBlockThrows() {
         let full = NIFParticleFixture.particleSystemSSE(dataRef: 2, modifierRefs: [3])
         let truncated = full.prefix(full.count - 3) // drop into the modifier refs
         #expect(throws: (any Error).self) {

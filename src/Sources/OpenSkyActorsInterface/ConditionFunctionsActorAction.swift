@@ -79,8 +79,10 @@ nonisolated public enum ConditionFunctionsActorAction {
                     ConditionFunctions.baseForm(of: entry),
                     fromPlugin: ConditionFunctions.ConditionFunctionsData.basePlugin(of: entry.key)
                 )
-                return .success(ConditionFunctions
-                    .isTrue(base.flatMap { store.hasKeyword(keyword, on: $0) } == true))
+                return .success(
+                    ConditionFunctions
+                        .isTrue(base.flatMap { store.hasKeyword(keyword, on: $0) } == true)
+                )
             }
         })
     }

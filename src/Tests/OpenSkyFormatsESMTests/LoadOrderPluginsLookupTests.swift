@@ -17,12 +17,16 @@ struct LoadOrderPluginsLookupTests {
 
     /// `Mod.esp` overrides `0x10` and adds its own `0x01000800`.
     private func loadOrder() throws -> LoadOrderPlugins {
-        let base = try ESMFile(data: ESMFixture.tes4()
-            + ESMFixture.topGroup("STAT", contents: stat(0x10, "Rock")))
-        let mod = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup(
-                "STAT", contents: stat(0x10, "RockEdited") + stat(0x0100_0800, "NewRock")
-            ))
+        let base = try ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup("STAT", contents: stat(0x10, "Rock"))
+        )
+        let mod = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup(
+                    "STAT", contents: stat(0x10, "RockEdited") + stat(0x0100_0800, "NewRock")
+                )
+        )
         return LoadOrderPlugins([("Skyrim.esm", base), ("Mod.esp", mod)])
     }
 

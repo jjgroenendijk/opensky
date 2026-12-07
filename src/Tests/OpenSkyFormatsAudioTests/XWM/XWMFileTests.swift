@@ -119,7 +119,7 @@ struct XWMFileMalformedTests {
     }
 
     @Test("a truncated payload throws")
-    func truncatedPayload() throws {
+    func truncatedPayload() {
         let full = XWMFixture.file(packetCount: 3)
         let truncated = full.prefix(full.count - 1000)
         #expect(throws: XWMError.self) {

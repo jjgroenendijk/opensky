@@ -144,8 +144,10 @@ nonisolated public struct ActorBaseDetails: Equatable, Sendable {
             switch fields.fields[index].type {
             case "CSDT":
                 soundTypes
-                    .append(ActorSoundType(type: fields
-                            .read(at: index) { try $0.readUInt32() } ?? 0))
+                    .append(ActorSoundType(
+                        type: fields
+                            .read(at: index) { try $0.readUInt32() } ?? 0
+                    ))
             case "CSDI" where !soundTypes.isEmpty:
                 let sound = fields.read(at: index) { try $0.readFormID() }?.nonNull
                 soundTypes[soundTypes.count - 1].entries.append(ActorSoundType.Entry(sound: sound))

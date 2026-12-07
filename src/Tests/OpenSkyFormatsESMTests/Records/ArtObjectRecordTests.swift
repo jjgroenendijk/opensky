@@ -35,7 +35,7 @@ struct ArtObjectRecordTests {
         #expect(art.skipped.isEmpty)
     }
 
-    @Test func rejectsOtherRecordTypes() throws {
+    @Test func rejectsOtherRecordTypes() {
         #expect(throws: ESMError.self) {
             try ArtObject(record: Self.record(Data(), type: "STAT"))
         }

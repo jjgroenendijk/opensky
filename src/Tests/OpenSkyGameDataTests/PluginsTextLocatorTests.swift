@@ -97,10 +97,12 @@ struct PluginsTextLocatorTests {
     /// The game only writes plugins.txt into its Windows per-user folder, so
     /// on this platform it usually lives inside a compatibility prefix.
     @Test func steamCompatibilityPrefixIsSearched() throws {
-        let prefixed = try writeFile(at: libraryURL
-            .appending(path: "compatdata/\(PluginsTextLocator.steamAppID)/pfx")
-            .appending(path: "drive_c/users/steamuser/AppData/Local")
-            .appending(path: "Skyrim Special Edition/plugins.txt"))
+        let prefixed = try writeFile(
+            at: libraryURL
+                .appending(path: "compatdata/\(PluginsTextLocator.steamAppID)/pfx")
+                .appending(path: "drive_c/users/steamuser/AppData/Local")
+                .appending(path: "Skyrim Special Edition/plugins.txt")
+        )
 
         #expect(locate() == .located(url: prefixed, source: .windowsPrefix))
     }

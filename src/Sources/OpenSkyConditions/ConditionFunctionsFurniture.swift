@@ -191,8 +191,10 @@ nonisolated extension ConditionFunctions {
                             fromPlugin: ConditionFunctions.ConditionFunctionsData
                                 .basePlugin(of: entry.key)
                         ) else { return .failure(.unavailableData(.keyword)) }
-                    return .success(ConditionFunctions
-                        .isTrue(ReferenceKey(resolved: base) == wanted))
+                    return .success(
+                        ConditionFunctions
+                            .isTrue(ReferenceKey(resolved: base) == wanted)
+                    )
                 }
             })
         }

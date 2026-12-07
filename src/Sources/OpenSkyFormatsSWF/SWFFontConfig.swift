@@ -23,12 +23,6 @@ nonisolated public struct SWFFontConfig: Equatable, Sendable {
     /// line, read as written. nil when the file has no such line.
     public var validNameCharacters: String?
 
-    init(fontlibs: [String], maps: [FontMap], unrecognizedLines: [String]) {
-        self.fontlibs = fontlibs
-        self.maps = maps
-        self.unrecognizedLines = unrecognizedLines
-    }
-
     /// Whether the game takes `name`: not empty, and every character in `allowed`,
     /// matched exactly. With no list every name passes.
     public static func accepts(name: String, allowed: String?) -> Bool {

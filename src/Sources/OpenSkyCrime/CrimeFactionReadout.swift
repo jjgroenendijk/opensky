@@ -19,10 +19,12 @@ nonisolated enum CrimeFactionReadout: Sendable {
         let total = snapshot.bounties.reduce(Int64(0)) { $0 + Int64($1.gold) }
         var lines = ["Bounty: \(total) gold with \(snapshot.bounties.count) faction(s)"]
         for bounty in snapshot.bounties {
-            lines.append("  \(bounty.faction.name): \(bounty.gold) (non-violent "
-                + "\(bounty.nonViolentGold), violent \(bounty.violentGold)) · "
-                + countsText(bounty.counts, texts: bounty.crimeTexts)
-                + " · guards \(responseText(bounty.response))")
+            lines.append(
+                "  \(bounty.faction.name): \(bounty.gold) (non-violent "
+                    + "\(bounty.nonViolentGold), violent \(bounty.violentGold)) · "
+                    + countsText(bounty.counts, texts: bounty.crimeTexts)
+                    + " · guards \(responseText(bounty.response))"
+            )
         }
         lines.append("Crime faction here: \(snapshot.currentCrimeFaction?.name ?? "none")")
         lines.append("Last crime: \(snapshot.lastCrimeText)")
@@ -58,9 +60,11 @@ nonisolated enum CrimeFactionReadout: Sendable {
         if let ownership = snapshot.ownership {
             lines.append("Target: \(ownership.name) · \(ownership.reference)")
             lines.append("Owner: \(snapshot.ownerName ?? "none")")
-            lines.append(ownership.isTheft
-                ? "Taking it is theft · bounty if witnessed \(ownership.bounty) gold"
-                : "Taking it is not theft")
+            lines.append(
+                ownership.isTheft
+                    ? "Taking it is theft · bounty if witnessed \(ownership.bounty) gold"
+                    : "Taking it is not theft"
+            )
         } else {
             lines.append("Target: none")
         }

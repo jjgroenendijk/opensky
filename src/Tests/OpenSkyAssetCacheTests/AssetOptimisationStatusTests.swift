@@ -60,11 +60,13 @@ struct AssetOptimisationStatusTests {
             output: AssetTextureOutput(quality: .low),
             volume: volume
         )
-        #expect(original.neededBytes == UInt64(1000 * AssetOutputRatio.ratio(
-            .texture,
-            output: AssetTextureOutput()
-        )
-            + 100 * AssetOutputRatio.ratio(.mesh, output: AssetTextureOutput())))
+        #expect(original.neededBytes == UInt64(
+            1000 * AssetOutputRatio.ratio(
+                .texture,
+                output: AssetTextureOutput()
+            )
+                + 100 * AssetOutputRatio.ratio(.mesh, output: AssetTextureOutput())
+        ))
         #expect(low.neededBytes < original.neededBytes)
         #expect(original.fits)
         #expect(original.warnings.isEmpty)

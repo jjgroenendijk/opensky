@@ -59,8 +59,10 @@ struct PerceptionRealDataTests {
         #expect(fallbacks
             .allSatisfy { ["CK wiki default", "OpenSky constant"].contains($0.setting.source) })
         for row in settings.report {
-            print("[INFO] detection \(row.editorID) = \(row.setting.value) "
-                + "[\(row.setting.source)]")
+            print(
+                "[INFO] detection \(row.editorID) = \(row.setting.value) "
+                    + "[\(row.setting.source)]"
+            )
         }
     }
 
@@ -77,9 +79,11 @@ struct PerceptionRealDataTests {
             WhiterunGuardFixture.locate(
                 in: scene, templates: WhiterunGuardFixture.templates(root: root)
             ),
-            Comment(rawValue: "no \(WhiterunGuardFixture.editorIDPrefix) ACHR in "
-                + "\(WhiterunGuardFixture.worldspace) "
-                + "(\(WhiterunGuardFixture.cell.x),\(WhiterunGuardFixture.cell.y))")
+            Comment(
+                rawValue: "no \(WhiterunGuardFixture.editorIDPrefix) ACHR in "
+                    + "\(WhiterunGuardFixture.worldspace) "
+                    + "(\(WhiterunGuardFixture.cell.x),\(WhiterunGuardFixture.cell.y))"
+            )
         )
         #expect(!scene.staticCollision.shapes.isEmpty)
 
@@ -115,8 +119,10 @@ struct PerceptionRealDataTests {
         let order = walk.states.map(\.rawValue).joined(separator: " -> ")
         let position = "(\(observer.feet.x), \(observer.feet.y), \(observer.feet.z))"
         print("[INFO] \(located.editorID) (\(located.key)) at \(position)")
-        print("[INFO] states \(order) over \(Self.approachStart) units, "
-            + "\(runtime.lineOfSightQueryCount) rays, \(elapsed) ms offscreen")
+        print(
+            "[INFO] states \(order) over \(Self.approachStart) units, "
+                + "\(runtime.lineOfSightQueryCount) rays, \(elapsed) ms offscreen"
+        )
         print("[INFO] DetectionStatsLabel: \(walk.lastLine)")
     }
 

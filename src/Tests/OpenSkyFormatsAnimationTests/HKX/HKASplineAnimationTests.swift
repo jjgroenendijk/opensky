@@ -219,7 +219,7 @@ struct HKASplineAnimationTests {
         #expect(binding.blendHint == 1)
     }
 
-    @Test func rejectsBindingCountMismatch() throws {
+    @Test func rejectsBindingCountMismatch() {
         let binding = HKAAnimationBinding(
             originalSkeletonName: nil,
             animationTarget: nil,

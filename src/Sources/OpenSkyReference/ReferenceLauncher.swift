@@ -30,9 +30,10 @@ nonisolated public enum ReferenceLauncherError: Error, Equatable, Sendable, Loca
 }
 
 nonisolated public enum ReferenceLauncher {
-    public static func readyPrefix(_ url: URL? = ReferenceSettings
-        .prefix()) throws -> ReferencePrefix
-    {
+    public static func readyPrefix(
+        _ url: URL? = ReferenceSettings
+            .prefix()
+    ) throws -> ReferencePrefix {
         let status = ReferencePrefixStatus(prefix: url)
         guard status.isReady, let url else { throw ReferenceLauncherError.notReady(status.message) }
         return ReferencePrefix(root: url)

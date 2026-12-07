@@ -32,8 +32,10 @@ struct FaceMorphCountRealDataTests {
             }
             return true
         }
-        var lines = ["settings: nose \(counts.nose), brow \(counts.brow), "
-            + "eye \(counts.eye), lip \(counts.lip)"]
+        var lines = [
+            "settings: nose \(counts.nose), brow \(counts.brow), "
+                + "eye \(counts.eye), lip \(counts.lip)"
+        ]
         var tooMany: [String] = []
         for race in races {
             for (sex, parts) in [("male", race.maleHeadParts), ("female", race.femaleHeadParts)] {

@@ -39,20 +39,6 @@ nonisolated public struct MagicWorldAction: Equatable, Sendable {
     var duration: Float = 0
     /// The EFIT area, feet, of an effect that acts once.
     var area: UInt32 = 0
-
-    init(
-        phase: Phase,
-        archetype: MagicWorldArchetype,
-        effect: ReferenceKey,
-        target: ActorValueHolder,
-        magnitude: Float
-    ) {
-        self.phase = phase
-        self.archetype = archetype
-        self.effect = effect
-        self.target = target
-        self.magnitude = magnitude
-    }
 }
 
 extension ActiveEffectRuntime {

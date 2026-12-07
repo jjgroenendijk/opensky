@@ -10,8 +10,10 @@ enum RunDirectory {
             directoryHint: .isDirectory
         )
         let stamp = Date()
-            .formatted(.iso8601.year().month().day().time(includingFractionalSeconds: false)
-                .timeSeparator(.omitted).dateSeparator(.omitted))
+            .formatted(
+                .iso8601.year().month().day().time(includingFractionalSeconds: false)
+                    .timeSeparator(.omitted).dateSeparator(.omitted)
+            )
         let base = current.appending(path: ".logs/\(name)")
         let run = base.appending(path: stamp, directoryHint: .isDirectory)
         try FileManager.default.createDirectory(at: run, withIntermediateDirectories: true)

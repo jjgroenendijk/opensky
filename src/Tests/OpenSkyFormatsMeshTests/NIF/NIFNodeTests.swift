@@ -25,7 +25,7 @@ struct NIFNodeTests {
         #expect(node.activeNode.children == [7])
     }
 
-    @Test func truncatedSwitchNodeThrows() throws {
+    @Test func truncatedSwitchNodeThrows() {
         let payload = NIFFixture.niNode(children: [4])
         #expect(throws: (any Error).self) {
             try NIFSwitchNode(data: payload, header: header())
@@ -113,7 +113,7 @@ struct NIFNodeTests {
         }
     }
 
-    @Test func oversizedChildCountIsMalformed() throws {
+    @Test func oversizedChildCountIsMalformed() {
         var payload = NIFFixture.avObjectPrefix()
         payload.appendUInt32(0xFFFF) // children that cannot fit the block
         #expect(throws: NIFError.self) {
@@ -121,7 +121,7 @@ struct NIFNodeTests {
         }
     }
 
-    @Test func oversizedExtraDataCountIsMalformed() throws {
+    @Test func oversizedExtraDataCountIsMalformed() {
         var payload = Data()
         payload.appendUInt32(0xFFFF_FFFF) // name: none
         payload.appendUInt32(0xFFFF) // extra data refs that cannot fit

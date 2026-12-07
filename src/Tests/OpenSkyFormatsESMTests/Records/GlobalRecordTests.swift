@@ -58,7 +58,7 @@ struct GlobalRecordTests {
         #expect(global.isConstant)
     }
 
-    @Test func rejectsWrongRecordType() throws {
+    @Test func rejectsWrongRecordType() {
         let bytes = ESMFixture.record("GRAS", data: Data())
         #expect(throws: ESMError.self) {
             try Global(record: GlobalFixture.parse(bytes))

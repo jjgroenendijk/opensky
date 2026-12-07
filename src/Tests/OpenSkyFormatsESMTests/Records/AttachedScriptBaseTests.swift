@@ -25,8 +25,10 @@ struct AttachedScriptBaseTests {
         let merged = own.overlaying(base: base)
         #expect(merged.count == 1)
         #expect(merged.first?.name == "oreveinscript")
-        let values = Dictionary(uniqueKeysWithValues: merged[0].properties
-            .map { ($0.name, $0.value) })
+        let values = Dictionary(
+            uniqueKeysWithValues: merged[0].properties
+                .map { ($0.name, $0.value) }
+        )
         #expect(values == ["Count": .integer(9), "Ore": .string("Iron")])
     }
 

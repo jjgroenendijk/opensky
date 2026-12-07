@@ -38,8 +38,10 @@ enum SkeletonCommand {
 
     private static func printSkeleton(index: Int, skeleton: HKASkeleton, limit: Int) {
         let name = skeleton.name ?? "<unnamed>"
-        print("skeleton \(index) \"\(name)\": \(skeleton.boneCount) bones, "
-            + "\(skeleton.rootIndices.count) roots")
+        print(
+            "skeleton \(index) \"\(name)\": \(skeleton.boneCount) bones, "
+                + "\(skeleton.rootIndices.count) roots"
+        )
         for boneIndex in 0 ..< min(skeleton.boneCount, limit) {
             let parent = skeleton.parentIndices[boneIndex]
             print("  bone \(boneIndex) \"\(skeleton.boneNames[boneIndex])\" parent \(parent)")
@@ -75,9 +77,11 @@ enum SkeletonCommand {
             hkxBoneNames: rig.element.boneNames,
             nifNodeNames: nifNodeNames
         )
-        print("name-map skeleton \(rig.offset) (rig) vs \(nifKey): "
-            + "\(map.matchedCount) of \(rig.element.boneCount) matched, "
-            + "\(nifNodeNames.count) NIF nodes")
+        print(
+            "name-map skeleton \(rig.offset) (rig) vs \(nifKey): "
+                + "\(map.matchedCount) of \(rig.element.boneCount) matched, "
+                + "\(nifNodeNames.count) NIF nodes"
+        )
         for mismatch in map.unmatchedHKX {
             print("  unmatched hkx bone \"\(mismatch.name)\" -> \(mismatch.reason)")
         }

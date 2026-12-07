@@ -49,9 +49,11 @@ enum CellCommand {
 
         let formID = winner.plugin.translation(FormID(stored: winner.found.formID))
         let name = winner.found.cell.editorID ?? "cell \(formID)"
-        print("[INFO] \(name) (\(gridX),\(gridY)) — CELL \(formID), "
-            + (winner.found.cell.isInterior ? "interior" : "exterior")
-            + ", from \(winner.plugin.name)")
+        print(
+            "[INFO] \(name) (\(gridX),\(gridY)) — CELL \(formID), "
+                + (winner.found.cell.isInterior ? "interior" : "exterior")
+                + ", from \(winner.plugin.name)"
+        )
         summarize(merged, index: LoadOrderRecordIndex(loadOrder), listRefs: arguments.refs)
     }
 
@@ -91,9 +93,11 @@ enum CellCommand {
             baseTypes[baseType(of: ref, in: index), default: 0] += 1
         }
 
-        print("[INFO] \(refs.count) placed refs"
-            + (merged.deleted > 0 ? ", \(merged.deleted) deleted" : "")
-            + (merged.malformed > 0 ? ", \(merged.malformed) malformed" : ""))
+        print(
+            "[INFO] \(refs.count) placed refs"
+                + (merged.deleted > 0 ? ", \(merged.deleted) deleted" : "")
+                + (merged.malformed > 0 ? ", \(merged.malformed) malformed" : "")
+        )
         print("base types: \(histogram(baseTypes))")
         if !merged.otherTypes.isEmpty {
             print("other cell records: \(histogram(merged.otherTypes))")
@@ -105,8 +109,10 @@ enum CellCommand {
             let name = index.record(withFormID: ref.base).flatMap {
                 ESMWalk.editorID(of: $0.record)
             } ?? "-"
-            print("  REFR \(ref.formID) base \(ref.base) \(name) [\(type)] at "
-                + "(\(position.x), \(position.y), \(position.z))")
+            print(
+                "  REFR \(ref.formID) base \(ref.base) \(name) [\(type)] at "
+                    + "(\(position.x), \(position.y), \(position.z))"
+            )
         }
     }
 

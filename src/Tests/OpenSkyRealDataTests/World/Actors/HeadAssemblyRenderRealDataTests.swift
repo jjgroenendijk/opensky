@@ -71,8 +71,10 @@ struct HeadAssemblyRenderRealDataTests {
         let assembledMask = Self.mask(assembledFrame, against: empty)
         let overlap = Self.intersectionOverUnion(bakedMask, assembledMask)
         let headPixels = assembledMask.count { $0 } - bodyMask.count { $0 }
-        print("[INFO] Head A/B: IoU \(overlap), head pixels \(headPixels), "
-            + "\(headParts.count) parts, misses \(visual.headParts.misses)")
+        print(
+            "[INFO] Head A/B: IoU \(overlap), head pixels \(headPixels), "
+                + "\(headParts.count) parts, misses \(visual.headParts.misses)"
+        )
         #expect(overlap > 0.85, "baked and assembled silhouettes differ: IoU \(overlap)")
         // Heimskr wears a hood, so the face is a small part of the frame.
         #expect(headPixels > 400, "the assembled head added only \(headPixels) pixels")

@@ -23,8 +23,10 @@ struct ParticlePlaybackRealDataTests {
     static let siegeFiresLit = WorldStateSnapshot(
         entries: [WorldStateSnapshotEntry(
             key: .plugin(name: "skyrim.esm", objectID: 0x0003_76E0),
-            delta: ReferenceStateDelta(components: [.enableState: ReferenceEnableState.enabled
-                    .erased])
+            delta: ReferenceStateDelta(components: [
+                .enableState: ReferenceEnableState.enabled
+                    .erased
+            ])
         )],
         nextGeneratedSequence: 1,
         sequence: 1

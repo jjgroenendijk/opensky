@@ -118,8 +118,10 @@ enum SWFMovieProbeCommand {
         case let text as String:
             return .string(text)
         case let list as [Any]:
-            return .object(runtime.runtime
-                .makeArray(list.map { value(from: $0, runtime: runtime) }))
+            return .object(
+                runtime.runtime
+                    .makeArray(list.map { value(from: $0, runtime: runtime) })
+            )
         case let fields as [String: Any]:
             let object = runtime.runtime.makeObject()
             for (key, field) in fields {

@@ -53,8 +53,10 @@ struct RecordTextDumpStoryTests {
             ("DNAM", Fixture.u32(0)), ("ENAM", Data("KILL".utf8))
         ]), localized: false)
         #expect(
-            event.contains("decoded SMEN: editorID -, parent -, previous sibling -, conditions 0, "
-                + "flags 0x0, event KILL")
+            event.contains(
+                "decoded SMEN: editorID -, parent -, previous sibling -, conditions 0, "
+                    + "flags 0x0, event KILL"
+            )
         )
     }
 }

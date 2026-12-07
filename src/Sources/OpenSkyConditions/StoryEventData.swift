@@ -108,8 +108,10 @@ nonisolated extension ConditionFunctions {
                 guard let entry = call.context.references[key] else {
                     return .failure(.unresolvedReference(.eventData))
                 }
-                return .success(ConditionFunctions
-                    .isTrue(ConditionFunctions.baseForm(of: entry) == data))
+                return .success(
+                    ConditionFunctions
+                        .isTrue(ConditionFunctions.baseForm(of: entry) == data)
+                )
             }
             if let form = event.formID(member) {
                 return .success(ConditionFunctions.isTrue(form == data))

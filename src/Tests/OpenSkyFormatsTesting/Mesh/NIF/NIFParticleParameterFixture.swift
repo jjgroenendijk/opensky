@@ -101,8 +101,10 @@ public enum NIFParticleParameterFixture: Sendable {
         out.appendUInt32(UInt32(bitPattern: targetRef))
         for slot in 0 ..< 9 {
             out
-                .appendUInt32(UInt32(bitPattern: slot < interpolators
-                        .count ? interpolators[slot] : -1))
+                .appendUInt32(UInt32(
+                    bitPattern: slot < interpolators
+                        .count ? interpolators[slot] : -1
+                ))
         }
         out.appendUInt16(subdivisions)
         out.appendUInt16(branches)

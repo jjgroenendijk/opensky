@@ -20,10 +20,12 @@ struct CellDirectoryTests {
     }
 
     private func plugin(masters: [String], refs: Data) throws -> ESMFile {
-        try ESMFile(data: ESMFixture.tes4(masters: masters)
-            + ESMFixture.topGroup(
-                "CELL", contents: fixtures.interiorCellGroup(formID: Self.cell, refs: refs)
-            ))
+        try ESMFile(
+            data: ESMFixture.tes4(masters: masters)
+                + ESMFixture.topGroup(
+                    "CELL", contents: fixtures.interiorCellGroup(formID: Self.cell, refs: refs)
+                )
+        )
     }
 
     @Test

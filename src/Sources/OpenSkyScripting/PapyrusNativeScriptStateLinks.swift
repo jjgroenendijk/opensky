@@ -51,8 +51,10 @@ extension PapyrusNativeFunctions.ScriptStateLinksNatives {
                     case let .faction(faction, _)? where !wantsActor: faction
                     default: nil
                     }
-                    return .returned(match.flatMap(bridge.objectHandle(for:))
-                        .map { .object($0) } ?? .none)
+                    return .returned(
+                        match.flatMap(bridge.objectHandle(for:))
+                            .map { .object($0) } ?? .none
+                    )
                 }
             }
         }
@@ -84,9 +86,11 @@ extension PapyrusNativeFunctions.ScriptStateLinksNatives {
             let read = "Is\(control.name)ControlsEnabled"
             scriptState("Game", read, into: &registry) { _, bridge, key in
                 let state = bridge.scriptedState(of: key)
-                return .returned(.boolean(state
+                return .returned(.boolean(
+                    state
                         .flag(PapyrusWorldStateBridge.controlDisabledName(control.name)) !=
-                        true))
+                        true
+                ))
             }
         }
         scriptState("Game", "SetInChargen", into: &registry) { call, bridge, key in

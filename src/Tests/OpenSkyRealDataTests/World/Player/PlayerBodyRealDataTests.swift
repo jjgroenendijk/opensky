@@ -53,9 +53,11 @@ struct PlayerBodyRealDataTests {
             bridge: assembled.bridge, terrain: terrain, start: start
         )
         harness.note("OpenSky player-body drive — \(PlayerBehaviorGraph.behaviorPath)")
-        harness.note("player base \(PlayerBody.baseFormID.description), "
-            + "skeleton \(body.assembly.visual.skeletonPath ?? "-"), "
-            + "\(body.assembly.models.count) models")
+        harness.note(
+            "player base \(PlayerBody.baseFormID.description), "
+                + "skeleton \(body.assembly.visual.skeletonPath ?? "-"), "
+                + "\(body.assembly.models.count) models"
+        )
 
         var seen: [LocomotionGait: [float4x4]] = [:]
         for leg in Self.route {

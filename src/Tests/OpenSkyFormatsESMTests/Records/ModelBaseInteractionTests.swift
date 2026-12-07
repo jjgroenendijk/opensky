@@ -30,7 +30,7 @@ extension RecordDecoderTests {
         #expect(base.modelPath == nil)
     }
 
-    @Test func modelBaseRejectsUnsupportedRecordType() throws {
+    @Test func modelBaseRejectsUnsupportedRecordType() {
         let statBytes = ESMFixture.record("STAT", data: Data())
         #expect(throws: (any Error).self) {
             _ = try ModelBase(record: record(statBytes))

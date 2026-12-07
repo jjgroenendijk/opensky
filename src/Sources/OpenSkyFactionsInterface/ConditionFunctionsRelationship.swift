@@ -48,8 +48,10 @@ nonisolated extension ConditionFunctionsFaction {
                     guard let mine = seam.profile(of: actor), let theirs = seam.profile(of: other)
                     else { return nil }
                     return ConditionFunctions
-                        .isTrue(mine.crimeFaction != nil && mine.crimeFaction == theirs
-                            .crimeFaction)
+                        .isTrue(
+                            mine.crimeFaction != nil && mine.crimeFaction == theirs
+                                .crimeFaction
+                        )
                 }
             })
             installRelationshipRecordQueries(&registry)

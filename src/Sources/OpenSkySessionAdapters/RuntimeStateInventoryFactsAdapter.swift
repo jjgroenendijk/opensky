@@ -75,8 +75,10 @@ extension RuntimeStateInventoryFactsAdapter {
         return InventoryConditionResolution(
             counts: [.player: stacks.reduce(into: [:]) { $0[$1.item, default: 0] += $1.count }],
             equipped: [.player: Set(equipped)],
-            keywordCounts: [.player: game.inventory.itemConditions
-                .conditionKeywordCounts(of: .player) ?? [:]],
+            keywordCounts: [
+                .player: game.inventory.itemConditions
+                    .conditionKeywordCounts(of: .player) ?? [:]
+            ],
             lookup: inventoryLookup()
         )
     }

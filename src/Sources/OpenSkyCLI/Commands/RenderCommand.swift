@@ -181,13 +181,15 @@ enum RenderCommand {
                 format: "%.3f",
                 lod.renderScene.terrainLODBrightness?.gain ?? .nan
             )
-            print("[INFO] distant LOD: \(lod.blockCount) blocks, "
-                + "\(lod.missingBlockCount) unavailable, \(lod.treeBlockCount) tree blocks, "
-                + "\(lod.missingTreeBlockCount) unavailable tree blocks, "
-                + "\(lod.treeInstanceCount) trees, "
-                + "\(lod.largeReferenceCount) large references, "
-                + "\(lod.generatedTerrainBlockCount) generated terrain blocks, terrain gain "
-                + brightnessGain)
+            print(
+                "[INFO] distant LOD: \(lod.blockCount) blocks, "
+                    + "\(lod.missingBlockCount) unavailable, \(lod.treeBlockCount) tree blocks, "
+                    + "\(lod.missingTreeBlockCount) unavailable tree blocks, "
+                    + "\(lod.treeInstanceCount) trees, "
+                    + "\(lod.largeReferenceCount) large references, "
+                    + "\(lod.generatedTerrainBlockCount) generated terrain blocks, terrain gain "
+                    + brightnessGain
+            )
         }
         var scenes = cellScenes.map(\.renderScene)
         if let lod {

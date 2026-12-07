@@ -171,9 +171,11 @@ extension CrimeCoordinator {
             guard event.perpetrator == .player else { return }
             switch event.kind {
             case .theft where event.stolenCount > 0:
-                owner.pendingCommands.append(event.isHorseTheft
-                    ? .incrementStat("Horses Stolen", by: 1)
-                    : .incrementStat("Items Stolen", by: event.stolenCount))
+                owner.pendingCommands.append(
+                    event.isHorseTheft
+                        ? .incrementStat("Horses Stolen", by: 1)
+                        : .incrementStat("Items Stolen", by: event.stolenCount)
+                )
                 if let faction = event.crimeFaction, event.stolenValue > 0 {
                     owner.pendingCommands.append(.stoleFromFaction(
                         faction, value: event.stolenValue, witnessed: event.witnessed

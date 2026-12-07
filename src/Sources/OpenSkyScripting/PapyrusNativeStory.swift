@@ -46,8 +46,11 @@ extension PapyrusNativeFunctions.StoryNatives {
                 let story = world.ports.story,
                 let key = call.receiver.flatMap(world.referenceKey(for:))
             else { return failure(call, "GetCurrentScene needs a reference and the scene runtime") }
-            return .returned(story.currentScene(of: key)
-                .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ?? .none)
+            return .returned(
+                story.currentScene(of: key)
+                    .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ??
+                    .none
+            )
         })
     }
 

@@ -85,11 +85,13 @@ extension GameSession.WeatherSteps {
         session.sky.celestialSky = celestialSky(of: weather)
         if let links = session.sky.imageSpaceLinks {
             session.sky
-                .precipitationTuning = PrecipitationTuning(record: weather
-                    .precipitationParticles(
-                        in: links.records,
-                        plugin: links.weatherPlugin
-                    ))
+                .precipitationTuning = PrecipitationTuning(
+                    record: weather
+                        .precipitationParticles(
+                            in: links.records,
+                            plugin: links.weatherPlugin
+                        )
+                )
         }
         applyScriptParticles(deltaTime: deltaTime)
     }

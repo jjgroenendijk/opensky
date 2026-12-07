@@ -19,8 +19,6 @@ nonisolated struct MessageControlSnapshot: Equatable, Sendable {
     var boxDrawing: String?
     var lastAnswer: String?
     var lastOutcome: String?
-
-    init() {}
 }
 
 extension MessageCoordinator {
@@ -57,8 +55,10 @@ nonisolated enum MessageReadout {
         lines += snapshot.visible.map { "  \($0)" }
         lines.append("Help: \(snapshot.helpText ?? "none")")
         lines += snapshot.helpLines.map { "  \($0)" }
-        lines.append("Box: \(snapshot.openBox ?? "none")"
-            + (snapshot.queuedBoxes > 0 ? ", \(snapshot.queuedBoxes) waiting" : ""))
+        lines.append(
+            "Box: \(snapshot.openBox ?? "none")"
+                + (snapshot.queuedBoxes > 0 ? ", \(snapshot.queuedBoxes) waiting" : "")
+        )
         if let drawing = snapshot.boxDrawing {
             lines.append("Box drawn by: \(drawing)")
         }

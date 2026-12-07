@@ -130,8 +130,10 @@ extension PapyrusNativeFunctions.GameSessionNatives {
                 return needsWorld(call)
             }
             let grabbed = bridge.gameNatives.playerGrabbedReference?()
-            return .returned(grabbed.flatMap(bridge.objectHandle(for:))
-                .map { .object($0) } ?? .none)
+            return .returned(
+                grabbed.flatMap(bridge.objectHandle(for:))
+                    .map { .object($0) } ?? .none
+            )
         })
     }
 

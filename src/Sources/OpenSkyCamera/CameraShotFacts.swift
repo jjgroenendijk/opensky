@@ -42,8 +42,10 @@ nonisolated public enum CameraShotFacts {
             )
         }
         facts
-            .targetVisibleSides = Set([.right, .left]
-                .filter { (facts.freeDistance[$0] ?? 0) >= visibleClearance })
+            .targetVisibleSides = Set(
+                [.right, .left]
+                    .filter { (facts.freeDistance[$0] ?? 0) >= visibleClearance }
+            )
         return facts
     }
 

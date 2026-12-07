@@ -105,8 +105,10 @@ struct MeleeDamageTests {
         )
 
         #expect(
-            abs(power.blockedFraction
-                - normal.blockedFraction * settings.blockPowerAttackMult.value) < 0.0001
+            abs(
+                power.blockedFraction
+                    - normal.blockedFraction * settings.blockPowerAttackMult.value
+            ) < 0.0001
         )
     }
 

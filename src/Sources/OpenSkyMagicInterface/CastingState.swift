@@ -63,6 +63,15 @@ nonisolated public enum SpellCastFailure: Equatable, Sendable {
     }
 }
 
+nonisolated extension SpellCastFailure {
+    /// The cost is above what the caster holds: a staff's charge or the caster's magicka.
+    public static func shortfall(isStaff: Bool, cost: Float, available: Float) -> Self {
+        isStaff
+            ? .staffOutOfCharge(cost: cost, available: available)
+            : .insufficientMagicka(cost: cost, available: available)
+    }
+}
+
 /// What one cast action did.
 nonisolated public enum SpellCastOutcome: Equatable, Sendable {
     /// The charge started. Carries the seconds until the spell is castable, so

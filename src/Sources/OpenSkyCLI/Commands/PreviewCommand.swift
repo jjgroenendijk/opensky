@@ -84,10 +84,12 @@ enum PreviewCommand {
         _ frames: [PreviewFrame], report: PreviewReport, to directory: URL
     ) throws {
         let target = report.target
-        print("[INFO] target: \(target.kind) \(target.recordType ?? "") "
-            + "\(target.editorID ?? "") \(target.formID ?? "") \(target.plugin ?? "") "
-            + "model \(target.modelPath ?? "none") cell \(target.cell ?? "none"), "
-            + "stage \(report.stage)")
+        print(
+            "[INFO] target: \(target.kind) \(target.recordType ?? "") "
+                + "\(target.editorID ?? "") \(target.formID ?? "") \(target.plugin ?? "") "
+                + "model \(target.modelPath ?? "none") cell \(target.cell ?? "none"), "
+                + "stage \(report.stage)"
+        )
         for failure in report.views.first?.failures ?? [] {
             print("[WARNING] unresolved: \(failure)")
         }
@@ -97,9 +99,11 @@ enum PreviewCommand {
             )
             try PreviewReport.json(view).write(to: directory.appending(path: "\(view.view).json"))
             let coverage = unsafe String(format: "%.1f", view.coverage * 100)
-            print("[INFO] \(view.view): \(view.drawCalls) draws, \(view.drawnInstances) "
-                + "instances, \(view.triangles) triangles, \(coverage)% covered"
-                + (view.blank ? " [ERROR] blank" : ""))
+            print(
+                "[INFO] \(view.view): \(view.drawCalls) draws, \(view.drawnInstances) "
+                    + "instances, \(view.triangles) triangles, \(coverage)% covered"
+                    + (view.blank ? " [ERROR] blank" : "")
+            )
         }
         try report.json().write(to: directory.appending(path: "report.json"))
         print("[INFO] wrote \(frames.count) views -> \(directory.path(percentEncoded: false))")

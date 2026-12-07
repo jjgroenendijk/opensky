@@ -16,9 +16,11 @@ enum HKXBlenderDump {
             guard let object = HKBClassRegistry.decode(at: target, in: graph) else { continue }
             if let cyclic = object as? BSCyclicBlendTransitionGenerator {
                 let bindings = boundMembers(of: object, in: graph, variables: variables)
-                Swift.print("\(object.className) \"\(object.nodeName ?? "")\""
-                    + " parameter \(cyclic.blendParameter) \(bindings) -> "
-                    + describeGenerator(cyclic.blenderGenerator, in: graph))
+                Swift.print(
+                    "\(object.className) \"\(object.nodeName ?? "")\""
+                        + " parameter \(cyclic.blendParameter) \(bindings) -> "
+                        + describeGenerator(cyclic.blenderGenerator, in: graph)
+                )
                 continue
             }
             let fields: HKBBlenderFields
@@ -28,10 +30,13 @@ enum HKXBlenderDump {
             default: continue
             }
             let bindings = boundMembers(of: object, in: graph, variables: variables)
-            Swift.print("\(object.className) \"\(object.nodeName ?? "")\" flags \(fields.flags)"
-                + " parameter \(fields.blendParameter)"
-                + " cyclic \(fields.minCyclicBlendParameter)...\(fields.maxCyclicBlendParameter)"
-                + " master \(fields.indexOfSyncMasterChild) \(bindings)")
+            Swift.print(
+                "\(object.className) \"\(object.nodeName ?? "")\" flags \(fields.flags)"
+                    + " parameter \(fields.blendParameter)"
+                    + " cyclic \(fields.minCyclicBlendParameter)"
+                    + "...\(fields.maxCyclicBlendParameter)"
+                    + " master \(fields.indexOfSyncMasterChild) \(bindings)"
+            )
             for (index, childTarget) in fields.children.enumerated() {
                 Swift.print("  [\(index)] " + describeChild(
                     childTarget,
@@ -57,8 +62,10 @@ enum HKXBlenderDump {
                 .split(separator: " ")
                 .filter { $0.split(separator: "=").last?.lowercased().contains(wanted) == true }
             guard !bound.isEmpty else { continue }
-            Swift.print("\(object.className) \"\(object.nodeName ?? "")\" "
-                + bound.joined(separator: " "))
+            Swift.print(
+                "\(object.className) \"\(object.nodeName ?? "")\" "
+                    + bound.joined(separator: " ")
+            )
         }
     }
 

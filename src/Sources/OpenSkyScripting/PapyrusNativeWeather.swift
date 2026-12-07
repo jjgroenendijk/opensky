@@ -41,8 +41,10 @@ extension PapyrusNativeFunctions.WeatherNatives {
                 return failure(call, "FindWeather needs an int")
             }
             let match = sky.candidateWeathers().first { sky.classification(of: $0) == type }
-            return .returned(match
-                .map { handle($0, in: bridge) } ?? .none)
+            return .returned(
+                match
+                    .map { handle($0, in: bridge) } ?? .none
+            )
         }
         weather("GetClassification", into: &registry) { call, sky, key, _ in
             guard let key, let code = sky.classification(of: key) else {

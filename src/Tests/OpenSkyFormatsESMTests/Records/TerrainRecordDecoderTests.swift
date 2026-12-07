@@ -202,8 +202,7 @@ struct TerrainRecordDecoderTests {
         // VTXT not a whole number of 8-byte entries.
         let badVTXT = ESMFixture.record(
             "LAND",
-            data:
-            ESMFixture.field("ATXT", textureHeader(texture: 1, quadrant: 0, layer: 1))
+            data: ESMFixture.field("ATXT", textureHeader(texture: 1, quadrant: 0, layer: 1))
                 + ESMFixture.field("VTXT", Data(count: 12))
         )
         #expect(throws: (any Error).self) {

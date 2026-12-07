@@ -85,8 +85,10 @@ enum GapsReport {
         let width = max(24, sections.map(\.title.count).max() ?? 0)
         var lines = ["[INFO] gaps summary: done and left per area, counted in distinct items"]
         lines
-            .append(pad("area", width) + pad("done", 8) + pad("left", 8) + pad("total", 8) +
-                "done %")
+            .append(
+                pad("area", width) + pad("done", 8) + pad("left", 8) + pad("total", 8) +
+                    "done %"
+            )
         for section in sections {
             lines.append(
                 pad(section.title, width) + pad(section.done.map(String.init) ?? "-", 8)

@@ -57,8 +57,10 @@ enum AnimationCommand {
         }
         for group in groups {
             let shown = group.prefix.isEmpty ? "no prefix" : "prefix \(group.prefix)"
-            print("  tracks \(group.first)...\(group.first + group.count - 1): \(shown), "
-                + "first \"\(names[group.first])\"")
+            print(
+                "  tracks \(group.first)...\(group.first + group.count - 1): \(shown), "
+                    + "first \"\(names[group.first])\""
+            )
         }
         for (index, track) in animation.annotationTracks.enumerated()
             where !track.annotations.isEmpty
@@ -100,21 +102,27 @@ enum AnimationCommand {
             )
         }
         let durationText = unsafe "duration \(String(format: "%.6f", animation.duration)) s"
-        print("animation \(index): \(animation.frameCount) frames x "
-            + "\(animation.transformTrackCount) tracks, \(animation.blockCount) blocks, "
-            + durationText)
+        print(
+            "animation \(index): \(animation.frameCount) frames x "
+                + "\(animation.transformTrackCount) tracks, \(animation.blockCount) blocks, "
+                + durationText
+        )
         let mapping = binding.transformTrackToBoneIndices.isEmpty ? "identity" : "explicit"
-        print("  bone mapping \(mapping): \(animation.transformTrackCount) samples, "
-            + "skeleton \(binding.originalSkeletonName ?? "<unnamed>")")
+        print(
+            "  bone mapping \(mapping): \(animation.transformTrackCount) samples, "
+                + "skeleton \(binding.originalSkeletonName ?? "<unnamed>")"
+        )
         let translationMax = unsafe "\(String(format: "%.6f", translationMaximum)), scale max "
         let scaleMax = unsafe "\(String(format: "%.6f", scaleMaximum)), quaternion norm "
         let normMin = unsafe "\(String(format: "%.6f", quaternionNormMinimum))..."
         let normMax = unsafe String(format: "%.6f", quaternionNormMaximum)
-        print("  full duration finite + bounded: translation max "
-            + translationMax
-            + scaleMax
-            + normMin
-            + normMax)
+        print(
+            "  full duration finite + bounded: translation max "
+                + translationMax
+                + scaleMax
+                + normMin
+                + normMax
+        )
     }
 
     private static func maxAbs(_ value: SIMD3<Float>) -> Float {

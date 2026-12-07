@@ -154,11 +154,15 @@ struct NavmeshIndexTests {
     // MARK: - Cell-children walk
 
     @Test func collectsNavmeshesFromCellChildren() throws {
-        let group = try NavmeshFixture.cellChildren(temporary:
-            NavmeshFixture.navmRecord(formID: 0x100, geometry: NavmeshFixture.twoTriangleMesh())
+        let group = try NavmeshFixture.cellChildren(
+            temporary: NavmeshFixture.navmRecord(
+                formID: 0x100,
+                geometry: NavmeshFixture.twoTriangleMesh()
+            )
                 + NavmeshFixture.navmRecord(
                     formID: 0x101, geometry: NavmeshFixture.twoTriangleMesh()
-                ))
+                )
+        )
         let navmeshes = CellSceneBuilder.CellReferenceBuilder.collectNavmeshes(in: group)
 
         #expect(navmeshes.map(\.formID) == [FormID(0x100), FormID(0x101)])
@@ -168,8 +172,8 @@ struct NavmeshIndexTests {
     /// A deleted NAVM lays down no surface, and a malformed one must not cost
     /// the cell the navmeshes beside it.
     @Test func skipsDeletedAndMalformedNavmeshRecords() throws {
-        let group = try NavmeshFixture.cellChildren(temporary:
-            NavmeshFixture.navmRecord(
+        let group = try NavmeshFixture.cellChildren(
+            temporary: NavmeshFixture.navmRecord(
                 formID: 0x100,
                 flags: ESMRecord.Flags.deleted.rawValue,
                 geometry: NavmeshFixture.twoTriangleMesh()
@@ -177,7 +181,8 @@ struct NavmeshIndexTests {
                 + ESMFixture.record("NAVM", formID: 0x101, data: Data())
                 + NavmeshFixture.navmRecord(
                     formID: 0x102, geometry: NavmeshFixture.twoTriangleMesh()
-                ))
+                )
+        )
         let navmeshes = CellSceneBuilder.CellReferenceBuilder.collectNavmeshes(in: group)
 
         #expect(navmeshes.map(\.formID) == [FormID(0x102)])

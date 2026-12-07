@@ -18,15 +18,19 @@ enum HKXCharacterDump {
         Swift.print("character scale: \(character.scale.map { "\($0)" } ?? "none")")
         let mirror = character.mirroredSkeletonInfo.flatMap { graph.className(at: $0) }
         Swift.print("mirrored skeleton info: \(mirror ?? "none")")
-        Swift.print("character property values: \(values?.wordValues.count ?? 0) words, "
-            + "\(values?.quadValues.count ?? 0) quads, \(values?.variantCount ?? 0) variants")
+        Swift.print(
+            "character property values: \(values?.wordValues.count ?? 0) words, "
+                + "\(values?.quadValues.count ?? 0) quads, \(values?.variantCount ?? 0) variants"
+        )
         for (index, name) in character.characterPropertyNames.enumerated() {
             let info = character.characterPropertyInfos.indices.contains(index)
                 ? character.characterPropertyInfos[index] : nil
             let word = values?.wordValues.indices.contains(index) == true
                 ? values.map { "\($0.wordValues[index])" } ?? "-" : "-"
-            Swift.print("  \(index) \(name ?? "?") : "
-                + "\(info?.type?.description ?? "raw \(info?.rawType ?? -1)") word \(word)")
+            Swift.print(
+                "  \(index) \(name ?? "?") : "
+                    + "\(info?.type?.description ?? "raw \(info?.rawType ?? -1)") word \(word)"
+            )
         }
     }
 }

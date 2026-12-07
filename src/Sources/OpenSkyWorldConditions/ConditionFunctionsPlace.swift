@@ -21,8 +21,10 @@ nonisolated public enum ConditionFunctionsPlace {
                 else { return .failure(.unresolvedParameter(84)) }
                 guard call.context[resolution: PlaceConditionResolution.self].deadReferences != nil
                 else { return .failure(.unavailableActorState) }
-                return .success(Float(call.context[resolution: PlaceConditionResolution.self]
-                        .deadCounts[base] ?? 0))
+                return .success(Float(
+                    call.context[resolution: PlaceConditionResolution.self]
+                        .deadCounts[base] ?? 0
+                ))
             })
         registry.register(ConditionFunction(
             index: 117,
@@ -35,8 +37,10 @@ nonisolated public enum ConditionFunctionsPlace {
             else {
                 return .failure(.unavailableData(.cell))
             }
-            return .success(ConditionFunctions
-                .isTrue(call.parameter1.map { regions.contains($0.asFormID) } ?? false))
+            return .success(
+                ConditionFunctions
+                    .isTrue(call.parameter1.map { regions.contains($0.asFormID) } ?? false)
+            )
         })
         registry.register(ConditionFunction(index: 491, name: "GetMapMarkerVisible") { call in
             call.referenceKey().flatMap { key in

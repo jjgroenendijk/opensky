@@ -90,13 +90,15 @@ nonisolated extension BehaviorEventClipIndex {
         of arrays: [HKXPointerTarget?], events: GraphEvents,
         where keep: (Int) -> Bool = { _ in true }
     ) -> Set<String> {
-        Set(arrays.compactMap(\.self)
-            .compactMap { HKBStateMachineTransitionInfoArray.decode(at: $0, in: events.graph) }
-            .flatMap(\.transitions)
-            .filter { $0.eventId >= 0 && keep($0.flags) }
-            .compactMap { transition in
-                events.names.indices.contains(transition.eventId)
-                    ? events.names[transition.eventId]?.lowercased() : nil
-            })
+        Set(
+            arrays.compactMap(\.self)
+                .compactMap { HKBStateMachineTransitionInfoArray.decode(at: $0, in: events.graph) }
+                .flatMap(\.transitions)
+                .filter { $0.eventId >= 0 && keep($0.flags) }
+                .compactMap { transition in
+                    events.names.indices.contains(transition.eventId)
+                        ? events.names[transition.eventId]?.lowercased() : nil
+                }
+        )
     }
 }

@@ -37,8 +37,10 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         let actors = owner.actorBuilder.buildInteriorActors(
             cell: found, location: location, localized: localized,
             deltas: resolved.deltas, collision: collision.staticCollision,
-            parents: ActorEnableParents(references: owner.referenceBuilder
-                .states.entriesByFormID(resolved.entries))
+            parents: ActorEnableParents(
+                references: owner.referenceBuilder
+                    .states.entriesByFormID(resolved.entries)
+            )
         )
         let lighting = owner.interiorLighting
             .buildInteriorLighting(cell: found.cell, references: effective)
