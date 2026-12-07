@@ -105,20 +105,7 @@ extension QuestRuntime {
     /// Makes each requested reference only once the quest may start, so a refused
     /// start leaves nothing behind in the world.
     private func creating(_ result: QuestAliasFillResult) -> QuestAliasFillResult {
-        guard let referenceCreator, !result.creations.isEmpty else { return result }
-        var state = result.state
-        for creation in result.creations {
-            if let created = referenceCreator(creation.base, creation.anchor) {
-                state = state.filling(creation.aliasID, with: created)
-                if creation.startsDisabled {
-                    store.set(ReferenceEnableState.disabled, for: created)
-                }
-            }
-        }
-        return QuestAliasFillResult(
-            state: state, skipped: result.skipped, unfilledRequired: result.unfilledRequired,
-            creations: result.creations
-        )
+        WorldEffects(owner: self).creating(result)
     }
 
     // MARK: - Forcing
@@ -183,14 +170,7 @@ extension QuestRuntime {
     }
 
     private func reportAliasData(of quest: Quest, old: QuestAliasState, new: QuestAliasState) {
-        guard let aliasDataChanged else { return }
-        let changes = QuestAliasData.changes(
-            aliases: quest.aliases, resolver: quests.sourceResolver(of: quest.formID),
-            old: old, new: new
-        )
-        if !changes.isEmpty {
-            aliasDataChanged(changes)
-        }
+        WorldEffects(owner: self).reportAliasData(of: quest, old: old, new: new)
     }
 }
 
@@ -284,5 +264,77 @@ extension QuestRuntime {
             }
             return search
         }
+    }
+}
+
+extension QuestRuntime {
+    /// What quest changes do to the world: created references, alias reports, and queued quests.
+    struct WorldEffects {
+        let owner: QuestRuntime
+    }
+}
+
+extension QuestRuntime.WorldEffects {
+    /// Makes each requested reference only once the quest may start, so a refused
+    /// start leaves nothing behind in the world.
+    func creating(_ result: QuestAliasFillResult) -> QuestAliasFillResult {
+        guard
+            let referenceCreator = owner.referenceCreator,
+            !result.creations.isEmpty else { return result }
+        var state = result.state
+        for creation in result.creations {
+            if let created = referenceCreator(creation.base, creation.anchor) {
+                state = state.filling(creation.aliasID, with: created)
+                if creation.startsDisabled {
+                    owner.store.set(ReferenceEnableState.disabled, for: created)
+                }
+            }
+        }
+        return QuestAliasFillResult(
+            state: state, skipped: result.skipped, unfilledRequired: result.unfilledRequired,
+            creations: result.creations
+        )
+    }
+
+    func reportAliasData(of quest: Quest, old: QuestAliasState, new: QuestAliasState) {
+        guard let aliasDataChanged = owner.aliasDataChanged else { return }
+        let changes = QuestAliasData.changes(
+            aliases: quest.aliases, resolver: owner.quests.sourceResolver(of: quest.formID),
+            old: old, new: new
+        )
+        if !changes.isEmpty {
+            aliasDataChanged(changes)
+        }
+    }
+
+    /// A journal entry that completes its quest queues the start of its next quest,
+    /// unless that quest runs (docs/engine/quest-flags.md#next-quest).
+    func queueNextQuests(of stage: Quest.Stage, items: [Int], in quest: Quest) {
+        let translation = owner.quests.translation(of: quest.formID)
+        for item in items where stage.logEntries.indices.contains(item) {
+            let entry = stage.logEntries[item]
+            guard
+                entry.text != nil, entry.flags.contains(.completeQuest),
+                let next = entry.nextQuest.map({ translation?($0) ?? $0 }),
+                let target = owner.quests.quest(next),
+                let state = attempt({ try owner.state(of: next) }),
+                !state.isRunning, !state.awaitsStart,
+                !(target.runsOnce && state.start.hasRun)
+            else { continue }
+            _ = attempt { try owner.queueStart(next, stage: nil, objective: nil) }
+        }
+    }
+
+    func pendingStarts() -> [QuestPendingStart] {
+        owner.store.derived(QuestPendingStartList.self, from: owner.quests) {
+            var found: [QuestPendingStart] = []
+            for entry in owner.runtimeQuests() where entry.state.start.phase != .idle {
+                guard let key = owner.quests.key(for: entry.quest.formID) else { continue }
+                found.append(QuestPendingStart(
+                    quest: entry.quest, key: key, start: entry.state.start
+                ))
+            }
+            return QuestPendingStartList(starts: found.sorted { $0.start.order < $1.start.order })
+        }.starts
     }
 }

@@ -26,13 +26,46 @@ extension DragonFlightWorldAdapter {
     ) {
         self.init(game: game)
         guard let stage else { return }
-        registerDragonFlight(stage: stage)
+        FlightSetup.registerDragonFlight(self, stage: stage)
+    }
+}
+
+extension DragonFlightWorldAdapter {
+    /// Registers the flight tick and picks its clips.
+    struct FlightSetup {
+        let owner: DragonFlightWorldAdapter
+    }
+}
+
+extension DragonFlightWorldAdapter.FlightSetup {
+    static func registerDragonFlight(
+        _ owner: DragonFlightWorldAdapter, stage: SessionStage
+    ) {
+        let gameSession = stage.gameSession
+        gameSession.worldTick.register(.dragonFlight) { [weak owner] delta in
+            owner?.game.dragonFlight.tick(deltaTime: delta)
+        }
     }
 
-    private func registerDragonFlight(stage: SessionStage) {
-        let gameSession = stage.gameSession
-        gameSession.worldTick.register(.dragonFlight) { [weak self] delta in
-            self?.game.dragonFlight.tick(deltaTime: delta)
+    func clips(
+        _ action: String, for actor: ReferenceKey, target: ReferenceKey?
+    ) -> [DragonLandingClip] {
+        let direction = owner.game.actorGraphs
+            .variable(named: DragonFlightGraphNames.tweenEntryDirection, on: actor)?.realValue
+        let variables = direction.map {
+            [
+                DragonFlightGraphNames.tweenEntryDirection:
+                    DragonFlightGraphNames.tweenEntryDirectionKey($0)
+            ]
+        } ?? [:]
+        let clips = owner.game.idleWorld.idles
+            .actionClips(action, for: actor, target: target, variables: variables)
+        let scale = owner.game.streamer.referenceEntry(key: actor)?.placedActor?.scale ?? 1
+        return clips.map { clip in
+            DragonLandingClip(
+                event: clip.event, travel: (clip.travel?.travel ?? .zero) * scale,
+                seconds: clip.travel?.seconds ?? 0
+            )
         }
     }
 }

@@ -85,47 +85,9 @@ public final class PlayerCoordinator {
         graphLoads.submit(.firstPerson, priority: .needed)
     }
 
-    private func drainGraphs() {
-        guard let graphLoads else { return }
-        for completion in graphLoads.takeFinished() {
-            let result = completion.result
-                .mapError { PlayerBehaviorGraphError.invalid($0.reason) }
-                .flatMap(\.self)
-            if case let .race(project) = completion.key {
-                attachRace(project, result)
-            } else {
-                decodedGraphs[completion.key] = result
-            }
-        }
-        guard
-            graph == nil,
-            let thirdPerson = decodedGraphs[.thirdPerson],
-            let firstPerson = decodedGraphs[.firstPerson],
-            let fileSystem = source?.playerAssetFileSystem
-        else { return }
-        decodedGraphs = [:]
-        let build = { (files: PlayerBehaviorGraphFiles) in
-            PlayerBehaviorGraph.build(
-                files, fileSystem: fileSystem, clipWorker: Self.clipWorker(fileSystem)
-            )
-        }
-        switch thirdPerson {
-        case let .success(files):
-            attach(
-                graph: build(files),
-                firstPerson: firstPerson.map(build).mapError { $0 as any Error }
-            )
-        case let .failure(error):
-            failureReason = PlayerBodyError.behavior(error).localizedDescription
-            Self.logger.error(
-                "[ERROR] player behavior graph: \(String(describing: error), privacy: .public)"
-            )
-        }
-    }
-
     /// Moves finished clip loads and rigs in. Runs at the frame's drain point.
     public func drainClipLoads() {
-        drainGraphs()
+        GraphDrain(owner: self).drainGraphs()
         followRaceProject()
         graph?.clips.drain()
         firstPersonGraph?.clips.drain()
@@ -353,3 +315,50 @@ nonisolated public enum PlayerGraphKind: Hashable, Sendable {
 }
 
 public typealias PlayerGraphDecode = Result<PlayerBehaviorGraphFiles, PlayerBehaviorGraphError>
+
+extension PlayerCoordinator {
+    /// Collects the finished graph loads.
+    struct GraphDrain {
+        let owner: PlayerCoordinator
+    }
+}
+
+extension PlayerCoordinator.GraphDrain {
+    func drainGraphs() {
+        guard let graphLoads = owner.graphLoads else { return }
+        for completion in graphLoads.takeFinished() {
+            let result = completion.result
+                .mapError { PlayerBehaviorGraphError.invalid($0.reason) }
+                .flatMap(\.self)
+            if case let .race(project) = completion.key {
+                owner.attachRace(project, result)
+            } else {
+                owner.decodedGraphs[completion.key] = result
+            }
+        }
+        guard
+            owner.graph == nil,
+            let thirdPerson = owner.decodedGraphs[.thirdPerson],
+            let firstPerson = owner.decodedGraphs[.firstPerson],
+            let fileSystem = owner.source?.playerAssetFileSystem
+        else { return }
+        owner.decodedGraphs = [:]
+        let build = { (files: PlayerBehaviorGraphFiles) in
+            PlayerBehaviorGraph.build(
+                files, fileSystem: fileSystem, clipWorker: PlayerCoordinator.clipWorker(fileSystem)
+            )
+        }
+        switch thirdPerson {
+        case let .success(files):
+            owner.attach(
+                graph: build(files),
+                firstPerson: firstPerson.map(build).mapError { $0 as any Error }
+            )
+        case let .failure(error):
+            owner.failureReason = PlayerBodyError.behavior(error).localizedDescription
+            PlayerCoordinator.logger.error(
+                "[ERROR] player behavior graph: \(String(describing: error), privacy: .public)"
+            )
+        }
+    }
+}

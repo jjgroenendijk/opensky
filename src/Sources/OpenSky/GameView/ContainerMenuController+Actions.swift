@@ -106,70 +106,7 @@ extension ContainerMenuController {
 
     /// Moves `count` of `entry`. A sale the merchant cannot pay waits for a confirm.
     func move(_ entry: InventoryMenuEntry, count: Int32, acceptingLess: Bool = false) {
-        guard game.inventory.runtime != nil, let container else {
-            note(InventoryCore.noRuntimeText)
-            return
-        }
-        if pickpocketTarget != nil, mode == .container {
-            pickpocket(entry, count: count, from: container)
-            return
-        }
-        let transfer: ContainerTransfer = switch (mode, model.side) {
-        case (.container, .container): .take
-        case (.container, .player): .store
-        case (.barter, .container): .buy
-        case (.barter, .player): .sell
-        }
-        let isTeammateTrade = teammateTarget != nil
-        if
-            isTeammateTrade,
-            let notice = deals.teammateRefusal(
-                transfer, (entry, count), of: container, name: containerName
-            )
-        {
-            note(notice)
-            return
-        }
-        do {
-            var deal = ContainerDeal(
-                transfer: transfer, move: (entry, count), container: container,
-                vendor: vendor, merchant: merchant
-            )
-            deal.ownStock = vendorOwnStock
-            let reply = try deals.transfer(deal, acceptingLess: acceptingLess)
-            if isTeammateTrade {
-                game.inventory.teammateTrades.redress(container, after: entry.item)
-            }
-            if reply.merchantShort {
-                pendingSale = (entry, count)
-                if !showMovieConfirm(reply.text, count: count) {
-                    note(reply
-                        .text + " Accept sells for the merchant's gold; cancel keeps the item.")
-                }
-            } else {
-                note(reply.text)
-            }
-        } catch {
-            note("\(model.transferLabel) refused: \(String(describing: error))")
-        }
-        refreshModel()
-    }
-
-    private func pickpocket(
-        _ entry: InventoryMenuEntry,
-        count: Int32,
-        from container: InventoryHolder
-    ) {
-        let outcome = deals.pickpocket(entry, count: count, side: model.side, target: container)
-        note(outcome.text)
-        if outcome.result.took, !pickedOpenPockets {
-            pickedOpenPockets = true
-            deals.notePocketsPicked()
-        }
-        if outcome.result.caught {
-            close()
-        }
-        refreshModel()
+        ContainerMenuTransfers(owner: self).move(entry, count: count, acceptingLess: acceptingLess)
     }
 
     func takeAll() {
@@ -186,7 +123,7 @@ extension ContainerMenuController {
     }
 
     @discardableResult
-    private func note(_ text: String) -> String {
+    func note(_ text: String) -> String {
         noteAction(text)
         return text
     }

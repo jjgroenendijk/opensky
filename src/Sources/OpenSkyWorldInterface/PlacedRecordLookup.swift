@@ -175,3 +175,10 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         return cellID
     }
 }
+
+extension PlacedRecordLookup {
+    /// The maps built from every plugin of the load order: navmesh routes and worldspaces.
+    nonisolated struct LoadOrderMaps {
+        let index: LoadOrderRecordIndex
+    }
+}

@@ -54,48 +54,17 @@ extension StoryWorldAdapter {
     public func questAccess(
         store: WorldStateStore, quests: QuestStore, locations: LocationStore?
     ) -> any QuestAccess {
-        var runtime = QuestRuntime(store: store, quests: quests, locations: locations)
-        let persistent = locations
-            .map { RuntimeReferenceIndex(persistent: $0.persistentPlacements) }
-        runtime.referenceSearch = { [weak self] in
-            var search = self?.questReferenceSearch()
-            search?.persistent = persistent
-            search?.isDestroyed = { Self.isDestroyed($0, in: store) }
-            search?.isLocationCleared = { Self.isCleared($0, in: store) }
-            if self != nil, let persistent {
-                let dead = Self.savedDead(in: store)
-                search?.savedDead = dead
-                search?.deadBases = Set(dead.compactMap { persistent[$0]?.placedActor?.base })
-            }
-            return search
-        }
-        runtime.referenceCreator = { [weak self] base, anchor in
-            self?.createQuestReference(base, at: anchor)
-        }
-        runtime.aliasDataChanged = { [weak self] changes in
-            self?.giveAliasData(changes)
-        }
-        runtime.aliasBaseObject = { [weak self] key in
-            self?.aliasBaseObject(of: key)
-        }
-        runtime.globalValue = { [weak self] global in
-            self?.game.runtimeState.globalResolution().floatValue(for: global)
-        }
-        return runtime
+        QuestAccessBuilder.questAccess(of: self, store: store, quests: quests, locations: locations)
     }
 
     /// The base of a reference, with a leveled actor resolved to the base it rolled.
     func aliasBaseObject(of key: ReferenceKey) -> FormID? {
-        guard key != .player else { return MenuRecordData.playerBase }
-        let bridge = game.scripts.bridge
-        guard let base = bridge?.baseObject(of: key) else { return nil }
-        return bridge?.menus?.leveledBase(of: key, base: base) ?? base
+        QuestAccessBuilder(owner: self).aliasBaseObject(of: key)
     }
 
     /// Whether a script marked the location cleared.
     static func isCleared(_ location: ResolvedFormID, in store: WorldStateStore) -> Bool {
-        store.component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
-            .flag(ScriptedStateName.cleared) == true
+        SceneAndDeathReads.isCleared(location, in: store)
     }
 
     /// Whether a destruction stage or a script marked the object destroyed.
@@ -194,6 +163,11 @@ extension StoryWorldAdapter {
             )
         }
 
+        static func isCleared(_ location: ResolvedFormID, in store: WorldStateStore) -> Bool {
+            store.component(ScriptedReferenceState.self, for: ReferenceKey(resolved: location))?
+                .flag(ScriptedStateName.cleared) == true
+        }
+
         static func isDestroyed(_ key: ReferenceKey, in store: WorldStateStore) -> Bool {
             store.component(ScriptedReferenceState.self, for: key)?
                 .flag(ScriptedStateName.destroyed) == true
@@ -213,6 +187,55 @@ extension StoryWorldAdapter {
             _ packages: [FormID], actor: ReferenceKey, owner: ScenePackageOwner
         ) -> ScenePackageState {
             host.sceneCast.runScenePackages(packages, actor: actor, owner: owner)
+        }
+    }
+}
+
+extension StoryWorldAdapter {
+    /// Builds the quest runtime's access to the world, and the alias base reads it uses.
+    struct QuestAccessBuilder {
+        let owner: StoryWorldAdapter
+
+        static func questAccess(
+            of owner: StoryWorldAdapter,
+            store: WorldStateStore, quests: QuestStore, locations: LocationStore?
+        ) -> any QuestAccess {
+            var runtime = QuestRuntime(store: store, quests: quests, locations: locations)
+            let persistent = locations
+                .map { RuntimeReferenceIndex(persistent: $0.persistentPlacements) }
+            runtime.referenceSearch = { [weak owner] in
+                var search = owner?.questReferenceSearch()
+                search?.persistent = persistent
+                search?.isDestroyed = { StoryWorldAdapter.isDestroyed($0, in: store) }
+                search?.isLocationCleared = { StoryWorldAdapter.isCleared($0, in: store) }
+                if owner != nil, let persistent {
+                    let dead = StoryWorldAdapter.savedDead(in: store)
+                    search?.savedDead = dead
+                    search?.deadBases = Set(dead.compactMap { persistent[$0]?.placedActor?.base })
+                }
+                return search
+            }
+            runtime.referenceCreator = { [weak owner] base, anchor in
+                owner?.createQuestReference(base, at: anchor)
+            }
+            runtime.aliasDataChanged = { [weak owner] changes in
+                owner?.giveAliasData(changes)
+            }
+            runtime.aliasBaseObject = { [weak owner] key in
+                owner?.aliasBaseObject(of: key)
+            }
+            runtime.globalValue = { [weak owner] global in
+                owner?.game.runtimeState.globalResolution().floatValue(for: global)
+            }
+            return runtime
+        }
+
+        /// The base of a reference, with a leveled actor resolved to the base it rolled.
+        func aliasBaseObject(of key: ReferenceKey) -> FormID? {
+            guard key != .player else { return MenuRecordData.playerBase }
+            let bridge = owner.game.scripts.bridge
+            guard let base = bridge?.baseObject(of: key) else { return nil }
+            return bridge?.menus?.leveledBase(of: key, base: base) ?? base
         }
     }
 }

@@ -12,31 +12,11 @@ extension IdleCoordinator {
     public func startKillMove(
         _ action: String, attacker: ReferenceKey, target: ReferenceKey, kills: Bool
     ) -> Bool {
-        guard let store, attacker != target, let now = world?.idleAnimationTime else {
-            return false
-        }
-        let roots = store.roots(underAction: action)
-        guard !roots.isEmpty else { return false }
-        let selection = selector(for: attacker, target: target) { context in
-            context[resolution: AttackKillResolution.self] = IdleConditionChecks.attack(
-                attacker: attacker, target: target, kills: kills
-            )
-        }.select(roots: roots)
-        guard
-            let chosen = selection.chosen,
-            let event = chosen.record.animationEvent,
-            PairedAnimationCore.isPaired(event: event)
-        else {
-            lastKillMoveMiss = KillMoveMiss(
-                attacker: attacker, target: target, action: action, kills: kills,
-                trace: selection.trace
-            )
-            return false
-        }
-        firePaired(PairedAnimationPlay(
-            lead: attacker, partner: target, idle: chosen.record.editorID ?? chosen.id.description,
-            event: event, start: now
-        ), trace: selection.trace)
-        return pairedAnimation(of: attacker) != nil
+        Selection(owner: self).startKillMove(
+            action,
+            attacker: attacker,
+            target: target,
+            kills: kills
+        )
     }
 }

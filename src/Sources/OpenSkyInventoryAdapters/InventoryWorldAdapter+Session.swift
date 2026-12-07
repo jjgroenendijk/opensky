@@ -74,9 +74,7 @@ final class InventoryInteractions {
     }
 
     func registerInventoryWorldItems(stage: SessionStage) {
-        stage.streamer.events.onInteraction.register(.worldItems) { [weak self] event in
-            self?.use(event.target.interaction)
-        }
+        WorldItems.registerInventoryWorldItems(self, stage: stage)
     }
 
     /// The use key on one target: a book, a bed, a seat, or a corpse first, then the
@@ -161,5 +159,20 @@ final class InventoryInteractions {
             game.inventory.itemActions.take(interaction)
         }
         return book.open(item: interaction.base, takeOffer: offer)
+    }
+}
+
+extension InventoryInteractions {
+    /// Handles the interactions with items in the world.
+    enum WorldItems {}
+}
+
+extension InventoryInteractions.WorldItems {
+    static func registerInventoryWorldItems(
+        _ owner: InventoryInteractions, stage: SessionStage
+    ) {
+        stage.streamer.events.onInteraction.register(.worldItems) { [weak owner] event in
+            owner?.use(event.target.interaction)
+        }
     }
 }

@@ -82,3 +82,31 @@ extension EnchantingTests {
         #expect(trial.inventory.copies(of: sword, in: .player).first?.poison == nil)
     }
 }
+
+extension EnchantingTests {
+    /// A hit hands the item's enchantment to the effect runtime and reports it by name.
+    @Test func aHitReportsTheEnchantmentItCarries() throws {
+        let trial = try session(carrying: [Records.ring, Gems.grandFilled])
+        trial.knowing([Records.healthBase])
+        _ = try trial.coordinator.enchantingTable.enchant(
+            Records.ring, with: [trial.key(Records.healthBase)], gem: trial.gem(Gems.grandFilled)
+        )
+        let profile = try #require(trial.coordinator.weaponEnchantments.enchantmentProfile(
+            of: Records.ring,
+            on: .player
+        ))
+        let hit = WeaponEnchantmentHit(
+            profile: profile, attacker: .player, targets: [SpellHitTarget(key: .player)]
+        )
+        let report = try #require(trial.coordinator.weaponEnchantments.applyWeaponEnchantment(hit))
+        #expect(report.name == profile.name)
+    }
+
+    /// A poison the game data does not know places nothing.
+    @Test func anUnknownPlacedPoisonStoresNothing() throws {
+        let trial = try session(carrying: [Records.ironSword])
+        #expect(trial.coordinator.weaponEnchantments.applyPlacedPoison(
+            FormID(0x00FF_FFFF), by: .player, on: .player
+        ) == nil)
+    }
+}

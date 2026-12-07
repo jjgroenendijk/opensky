@@ -242,47 +242,8 @@ struct MountCandidateReads {
         return [drive.mount]
     }
 
-    private func saddleBone(of key: ReferenceKey) -> String? {
-        MountGraphNames.saddleBones.first { game.vehicleWorld.vehicleHasBone(key, named: $0) }
-    }
-
-    private func allowMountActor(on key: ReferenceKey) -> Float {
-        candidateHost.perks.modified(
-            0,
-            at: .allowMountActor,
-            on: .player,
-            subjects: { _ in PerkEvaluationSubjects(owner: .player, target: key) },
-            seams: ConditionContext()
-        )
-    }
-
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
-        guard key != .player, let actor = game.actorWorld.combatActor(key: key) else {
-            return nil
-        }
-        var candidate = MountCandidate()
-        candidate.isDead = actor.isDead
-        let holder = game.magicWorld.actorValueHolder(for: key)
-        let hasKeyword = { (keyword: String) in
-            holder.map { game.magicWorld.actorHasKeyword(keyword, on: $0) } ?? false
-        }
-        candidate.hasHorseKeyword = hasKeyword(ActorTypeKeyword.horse)
-        candidate.isDragon = hasKeyword(ActorTypeKeyword.dragon)
-        candidate.isKnockedDown = candidateHost.ragdoll.knockdowns.isKnockedDown(key)
-        if let rider = game.gameSession?.freeFlyCamera.position {
-            candidate.distance = simd_distance(rider, actor.feet)
-        }
-        if !candidate.hasHorseKeyword {
-            candidate.allowMountActor = allowMountActor(on: key)
-            guard candidate.allowMountActor != 0 else { return candidate }
-        }
-        candidate.saddleBone = saddleBone(of: key)
-        let carried = game.vehicleWorld.vehicles.core.links
-        candidate.isRidden = carried.contains { $0.key != .player && $0.value.carrier == key }
-        if game.crime.ownershipVerdict(on: key).isTheft {
-            candidate.ownership = .other
-        }
-        return candidate
+        CandidateCheck(game: game, candidateHost: candidateHost).mountCandidate(key)
     }
 
     func takeMount(_ key: ReferenceKey, kind: MountKind, saddleBone: String)
@@ -331,5 +292,58 @@ struct MountDismountReads {
     func dismountOffset(of key: ReferenceKey) -> SIMD3<Float> {
         race(of: key)?.details.properties?.mountOffsets?.dismount
             ?? RaceProperties.MountOffsets.fallbackDismount
+    }
+}
+
+extension MountCandidateReads {
+    /// Checks whether an actor can be mounted.
+    struct CandidateCheck {
+        let game: any MountWorldHost
+        let candidateHost: any MountCandidateHost
+    }
+}
+
+extension MountCandidateReads.CandidateCheck {
+    func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
+        guard key != .player, let actor = game.actorWorld.combatActor(key: key) else {
+            return nil
+        }
+        var candidate = MountCandidate()
+        candidate.isDead = actor.isDead
+        let holder = game.magicWorld.actorValueHolder(for: key)
+        let hasKeyword = { (keyword: String) in
+            holder.map { game.magicWorld.actorHasKeyword(keyword, on: $0) } ?? false
+        }
+        candidate.hasHorseKeyword = hasKeyword(ActorTypeKeyword.horse)
+        candidate.isDragon = hasKeyword(ActorTypeKeyword.dragon)
+        candidate.isKnockedDown = candidateHost.ragdoll.knockdowns.isKnockedDown(key)
+        if let rider = game.gameSession?.freeFlyCamera.position {
+            candidate.distance = simd_distance(rider, actor.feet)
+        }
+        if !candidate.hasHorseKeyword {
+            candidate.allowMountActor = allowMountActor(on: key)
+            guard candidate.allowMountActor != 0 else { return candidate }
+        }
+        candidate.saddleBone = saddleBone(of: key)
+        let carried = game.vehicleWorld.vehicles.core.links
+        candidate.isRidden = carried.contains { $0.key != .player && $0.value.carrier == key }
+        if game.crime.ownershipVerdict(on: key).isTheft {
+            candidate.ownership = .other
+        }
+        return candidate
+    }
+
+    private func saddleBone(of key: ReferenceKey) -> String? {
+        MountGraphNames.saddleBones.first { game.vehicleWorld.vehicleHasBone(key, named: $0) }
+    }
+
+    private func allowMountActor(on key: ReferenceKey) -> Float {
+        candidateHost.perks.modified(
+            0,
+            at: .allowMountActor,
+            on: .player,
+            subjects: { _ in PerkEvaluationSubjects(owner: .player, target: key) },
+            seams: ConditionContext()
+        )
     }
 }

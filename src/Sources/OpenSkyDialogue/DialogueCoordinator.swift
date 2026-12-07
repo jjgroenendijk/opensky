@@ -146,7 +146,11 @@ public final class DialogueCoordinator {
         guard let runtime else { return [] }
         do {
             _ = try runtime.choose(info, speaker: speaker)
-            spokenLine = Self.line(runtime.dialogue.info(info), speaker: speaker, greeting: true)
+            spokenLine = DialogueSpokenLine(
+                runtime.dialogue.info(info),
+                speaker: speaker,
+                greeting: true
+            )
             dialogueMode.lineStarted(by: speaker, time: speechTimers.dialogueModeSeconds)
             return [.spokeToPlayer(speaker)]
         } catch {
@@ -173,7 +177,7 @@ public final class DialogueCoordinator {
             followInfo = info
             walkAwayTopic = nil
             lastOutcome = DialogueCore.saidText(info: id, choice: choice)
-            spokenLine = Self.line(info, speaker: speaker, greeting: false)
+            spokenLine = DialogueSpokenLine(info, speaker: speaker, greeting: false)
             dialogueMode.lineStarted(by: speaker, time: speechTimers.dialogueModeSeconds)
             var commands = [DialogueCommand.spokeToPlayer(speaker)]
             if let challenge = SpeechChallenge.won(by: info) {
@@ -269,21 +273,6 @@ public final class DialogueCoordinator {
         )
     }
 
-    private static func line(
-        _ info: TopicInfo?, speaker: ReferenceKey, greeting: Bool
-    ) -> DialogueSpokenLine {
-        let response = info?.responses.first
-        var line = DialogueSpokenLine(
-            speaker: speaker,
-            emotion: response?.emotion.rawValue ?? 0,
-            emotionValue: response?.emotionValue ?? 0,
-            isGreeting: greeting
-        )
-        line.keepsSpeakerMoving = greeting
-            && info?.flags.contains(.canMoveWhileGreeting) == true
-        return line
-    }
-
     // MARK: - Speaker focus
 
     /// Holds `speaker` and turns it towards `playerEye`. Call it every frame
@@ -316,5 +305,19 @@ public final class DialogueCoordinator {
             case let .release(actor): [.releaseFacing(actor), .resumePackage(actor)]
             }
         }
+    }
+}
+
+nonisolated extension DialogueSpokenLine {
+    /// The line `speaker` says with the first response of `info`.
+    init(_ info: TopicInfo?, speaker: ReferenceKey, greeting: Bool) {
+        let response = info?.responses.first
+        self.init(
+            speaker: speaker,
+            emotion: response?.emotion.rawValue ?? 0,
+            emotionValue: response?.emotionValue ?? 0,
+            isGreeting: greeting
+        )
+        keepsSpeakerMoving = greeting && info?.flags.contains(.canMoveWhileGreeting) == true
     }
 }

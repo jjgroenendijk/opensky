@@ -81,9 +81,7 @@ public final class MagicWorldAdapter {
     /// hit effects and the ragdoll's push land in the same frame as the damage.
     @discardableResult
     public func applySpellHit(_ hit: SpellHit) -> SpellHitReport {
-        let report = game.magic.applySpellHit(hit)
-        archetypeEffects.run(game.magic.frameStep.takeCommands())
-        return report
+        SpellReports(owner: self).applySpellHit(hit)
     }
 
     /// Without a caster each target casts it on itself, so nobody is blamed.
@@ -91,22 +89,11 @@ public final class MagicWorldAdapter {
     public func castEnchantment(
         _ enchantment: ReferenceKey, from caster: ReferenceKey?, on targets: [ReferenceKey]
     ) -> [ReferenceKey] {
-        guard let spell = game.magic.enchantmentStore?.enchantment(key: enchantment)?.staffSpell
-        else { return [] }
-        var reached: [ReferenceKey] = []
-        for target in targets {
-            let payload = spell.payload(caster: caster ?? target)
-            if target == caster, payload.isHostile {
-                continue
-            }
-            applySpellHit(SpellHit(payload: payload, targets: [SpellHitTarget(key: target)]))
-            reached.append(target)
-        }
-        return reached
+        SpellReports(owner: self).castEnchantment(enchantment, from: caster, on: targets)
     }
 
     public func noteSpellCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
-        game.scripts.runtime?.queueSpellCast(spell, by: caster)
+        SpellReports(owner: self).noteSpellCast(spell, by: caster)
     }
 
     /// Only the player rides.
@@ -275,5 +262,47 @@ final class MagicFrameSteps {
                 isPlayerControlled: isPlayerControlled
             ))
         }
+    }
+}
+
+extension MagicWorldAdapter {
+    /// Spell hits, enchantment casts, and cast notes passed to the session.
+    struct SpellReports {
+        let owner: MagicWorldAdapter
+    }
+}
+
+extension MagicWorldAdapter.SpellReports {
+    /// A hit from outside the magic frame steps runs its commands at once, so the
+    /// hit effects and the ragdoll's push land in the same frame as the damage.
+    @discardableResult
+    func applySpellHit(_ hit: SpellHit) -> SpellHitReport {
+        let report = owner.game.magic.applySpellHit(hit)
+        owner.archetypeEffects.run(owner.game.magic.frameStep.takeCommands())
+        return report
+    }
+
+    /// Without a caster each target casts it on itself, so nobody is blamed.
+    func castEnchantment(
+        _ enchantment: ReferenceKey, from caster: ReferenceKey?, on targets: [ReferenceKey]
+    ) -> [ReferenceKey] {
+        guard
+            let spell = owner.game.magic.enchantmentStore?.enchantment(key: enchantment)?
+                .staffSpell
+        else { return [] }
+        var reached: [ReferenceKey] = []
+        for target in targets {
+            let payload = spell.payload(caster: caster ?? target)
+            if target == caster, payload.isHostile {
+                continue
+            }
+            applySpellHit(SpellHit(payload: payload, targets: [SpellHitTarget(key: target)]))
+            reached.append(target)
+        }
+        return reached
+    }
+
+    func noteSpellCast(_ spell: ReferenceKey, by caster: ReferenceKey) {
+        owner.game.scripts.runtime?.queueSpellCast(spell, by: caster)
     }
 }

@@ -32,42 +32,11 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
         let steps = actors.map { actor in
             resolveStep(actor, entry: indexed[actor.formID], deltas: deltas, enable: enable)
         }
-        // Every look is known before the first assembly, so the part files load on every core.
-        owner.meshes.preparse(paths: steps.flatMap(\.modelPaths))
-        defer { owner.meshes.dropPreparsed() }
-        let assembler = ActorAssembler(provider: owner.meshes)
-        for (actor, step) in zip(actors, steps) {
-            let id = actor.formID.description
-            switch step {
-            case let .skipped(skip, key):
-                build.counts.disabledSkips += 1
-                if let key {
-                    build.disabledKeys.insert(key)
-                }
-                CellSceneBuilder.logger
-                    .info("ACHR \(id, privacy: .public): \(skip, privacy: .public), skipped")
-            case let .resolved(placed, visual, head):
-                owner.actorBuilder.recorder.record(
-                    assembler.assemble(placed: placed, visual: visual),
-                    id: id,
-                    into: &build
-                )
-                if let head {
-                    owner.actorBuilder.recorder.recordSeveredHead(
-                        assembler.assemble(placed: placed, visual: head), into: &build
-                    )
-                }
-            case let .failed(reason):
-                build.counts.failures += 1
-                build.counts.failureReasons.append("ACHR \(id): unresolved (\(reason))")
-                CellSceneBuilder.logger.warning(
-                    """
-                    ACHR \(id, privacy: .public): unresolved \
-                    (\(reason, privacy: .public)), failed
-                    """
-                )
-            }
-        }
+        CellSceneBuilder.CellActorAssembly(owner: owner).assemble(
+            actors,
+            steps: steps,
+            into: &build
+        )
     }
 
     /// The runtime skip, or the resolved look, of one actor. Reads records only.
@@ -130,32 +99,11 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
         }
     }
 
-    /// Template + visual resolver pair over the plugin's NPC_/LVLN and
-    /// RACE/ARMO/ARMA/OTFT/LVLI top groups, built once and reused across
-    /// every cell build (shared like statIndex). Internal rather than private
-    /// because the player body resolves through the same pair
-    /// (CellSceneBuilderPlayer.swift) and must not force a second copy of two
-    /// plugin-wide indexes into memory.
+    /// The template and visual resolvers, built once and shared by every cell build.
     nonisolated func actorResolversBuildingIfNeeded()
         -> (template: ActorTemplateResolver, visual: ActorVisualResolver)
     {
-        if let template = owner.actorTemplateResolver, let visual = owner.actorVisualResolver {
-            return (template, visual)
-        }
-        let loadOrder = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder
-        let strings = owner.localizedStrings
-        var (template, visual) = owner.loadPhases.measure(.actorIndex) {
-            (
-                ActorTemplateResolver.build(from: loadOrder, leveling: owner.leveling),
-                ActorVisualResolver.build(from: loadOrder, leveling: owner.leveling)
-            )
-        }
-        visual.verletCapeNode = ClothSettings.resolve(
-            store: GameSettingStore(plugins: loadOrder.files)
-        ) { strings?.scoped(to: $0.sourcePlugin).resolve($0.text) }.capeNode
-        owner.actorTemplateResolver = template
-        owner.actorVisualResolver = visual
-        return (template, visual)
+        CellSceneBuilder.CellActorIndex(owner: owner).actorResolversBuildingIfNeeded()
     }
 
     /// Why this actor is not drawn, or nil when it should be. An `XESP` parent
@@ -208,5 +156,78 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
     ) -> ReferenceInventoryState? {
         guard let entry, let delta = deltas[entry.key] else { return nil }
         return delta.component(ReferenceInventoryState.self)
+    }
+}
+
+nonisolated extension CellSceneBuilder.CellActorAssembly {
+    /// Every look is resolved before the first assembly, so the part files load on every core.
+    func assemble(
+        _ actors: [PlacedActor], steps: [ActorBuildStep], into build: inout CellActorBuild
+    ) {
+        owner.meshes.preparse(paths: steps.flatMap(\.modelPaths))
+        defer { owner.meshes.dropPreparsed() }
+        let assembler = ActorAssembler(provider: owner.meshes)
+        for (actor, step) in zip(actors, steps) {
+            let id = actor.formID.description
+            switch step {
+            case let .skipped(skip, key):
+                build.counts.disabledSkips += 1
+                if let key {
+                    build.disabledKeys.insert(key)
+                }
+                CellSceneBuilder.logger
+                    .info("ACHR \(id, privacy: .public): \(skip, privacy: .public), skipped")
+            case let .resolved(placed, visual, head):
+                owner.actorBuilder.recorder.record(
+                    assembler.assemble(placed: placed, visual: visual),
+                    id: id,
+                    into: &build
+                )
+                if let head {
+                    owner.actorBuilder.recorder.recordSeveredHead(
+                        assembler.assemble(placed: placed, visual: head), into: &build
+                    )
+                }
+            case let .failed(reason):
+                build.counts.failures += 1
+                build.counts.failureReasons.append("ACHR \(id): unresolved (\(reason))")
+                CellSceneBuilder.logger.warning(
+                    """
+                    ACHR \(id, privacy: .public): unresolved \
+                    (\(reason, privacy: .public)), failed
+                    """
+                )
+            }
+        }
+    }
+}
+
+nonisolated extension CellSceneBuilder.CellActorIndex {
+    /// Template + visual resolver pair over the plugin's NPC_/LVLN and
+    /// RACE/ARMO/ARMA/OTFT/LVLI top groups, built once and reused across
+    /// every cell build (shared like statIndex). Internal rather than private
+    /// because the player body resolves through the same pair
+    /// (CellSceneBuilderPlayer.swift) and must not force a second copy of two
+    /// plugin-wide indexes into memory.
+    func actorResolversBuildingIfNeeded()
+        -> (template: ActorTemplateResolver, visual: ActorVisualResolver)
+    {
+        if let template = owner.actorTemplateResolver, let visual = owner.actorVisualResolver {
+            return (template, visual)
+        }
+        let loadOrder = owner.recordIndex.loadOrderIndexBuildingIfNeeded().loadOrder
+        let strings = owner.localizedStrings
+        var (template, visual) = owner.loadPhases.measure(.actorIndex) {
+            (
+                ActorTemplateResolver.build(from: loadOrder, leveling: owner.leveling),
+                ActorVisualResolver.build(from: loadOrder, leveling: owner.leveling)
+            )
+        }
+        visual.verletCapeNode = ClothSettings.resolve(
+            store: GameSettingStore(plugins: loadOrder.files)
+        ) { strings?.scoped(to: $0.sourcePlugin).resolve($0.text) }.capeNode
+        owner.actorTemplateResolver = template
+        owner.actorVisualResolver = visual
+        return (template, visual)
     }
 }

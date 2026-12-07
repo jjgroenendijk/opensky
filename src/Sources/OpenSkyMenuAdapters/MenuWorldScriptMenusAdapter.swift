@@ -175,15 +175,7 @@ extension MenuWorldScriptMenusAdapter {
 
     /// The names the journal's "Favorite" stats show: the magic ones, and the weapon.
     public func journalFavorites(_ stats: MiscStatsState) -> [String: String] {
-        var favorites = game.magic.magicMenu.favoriteTexts(stats)
-        if
-            let weapon = MiscStats.favorite(of: stats.recentUses[.weapon] ?? []),
-            let form = game.scripts.bridge?.localFormID(of: weapon),
-            case let name = game.inventory.name(of: form), !name.isEmpty
-        {
-            favorites[FavoriteUse.weapon.statName] = name
-        }
-        return favorites
+        JournalReads(owner: self).journalFavorites(stats)
     }
 
     public func voiceType(ofBase base: FormID) -> FormID? {
@@ -234,5 +226,27 @@ extension MenuWorldScriptMenusAdapter {
             showsStolenItems: showsStolenItems
         )
         game.menuScreens.gift.open(actor: actor, request: request)
+    }
+}
+
+extension MenuWorldScriptMenusAdapter {
+    /// Builds the journal favourites.
+    struct JournalReads {
+        let owner: MenuWorldScriptMenusAdapter
+    }
+}
+
+extension MenuWorldScriptMenusAdapter.JournalReads {
+    /// The names the journal's "Favorite" stats show: the magic ones, and the weapon.
+    func journalFavorites(_ stats: MiscStatsState) -> [String: String] {
+        var favorites = owner.game.magic.magicMenu.favoriteTexts(stats)
+        if
+            let weapon = MiscStats.favorite(of: stats.recentUses[.weapon] ?? []),
+            let form = owner.game.scripts.bridge?.localFormID(of: weapon),
+            case let name = owner.game.inventory.name(of: form), !name.isEmpty
+        {
+            favorites[FavoriteUse.weapon.statName] = name
+        }
+        return favorites
     }
 }

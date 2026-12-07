@@ -11,61 +11,13 @@ import OpenSkyWorldState
 extension MagicCoordinator.WeaponEnchantments {
     @discardableResult
     public func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit) -> WeaponEnchantmentReport? {
-        let owner = coordinator.world.actorValueHolder(for: hit.attacker)
-        let holders = coordinator.casterBridge.residentHolders(of: hit.targets)
-        let inventory = coordinator.world.inventory
-        let report = coordinator.withEffects { runtime in
-            WeaponEnchantmentApplication.apply(
-                hit, owner: owner, holders: holders, using: &runtime, inventory: inventory
-            )
-        }.flatMap(\.self)
-        if let notice = CastNoticeText.notice(after: report, by: hit.attacker) {
-            coordinator.pendingCommands.append(.notice(coordinator.texts.castNotices[notice]))
-        }
-        return report
+        HitEffects(owner: self).applyWeaponEnchantment(hit)
     }
 
     /// Spends one dose of the poison on the striking weapon and applies the poison's
     /// effects to the target, scaled by its resistances like a hostile spell.
     public func applyWeaponPoison(_ hit: WeaponPoisonHit) {
-        guard
-            let weapon = hit.weapon,
-            let items = coordinator.world.inventory?.baselines.items,
-            let target = coordinator.casterBridge
-                .residentHolders(of: [SpellHitTarget(key: hit.target)])[hit.target]
-        else { return }
-        let plugin = coordinator.pluginName
-        guard
-            let spent = spendPoisonDose(on: weapon, of: hit.attacker),
-            let potion = items.ingestibles[spent.rawValue]
-        else { return }
-        let landed = coordinator.withEffects { runtime -> Bool in
-            _ = MagicCoordinator.PoisonDoses.land(
-                PoisonDose(potion: potion, id: spent, plugin: plugin),
-                caster: hit.attacker, on: target, using: &runtime
-            )
-            return runtime.lastApplication.landed > 0
-        }
-        if landed == true, hit.target == .player {
-            coordinator.pendingCommands.append(.notice(coordinator.texts.hitNotices[.poisoned]))
-        }
-    }
-
-    /// Takes one dose off the poison on the attacker's wielded copy of `weapon`, which is
-    /// its best copy; the poison goes at 0. The poison that hit delivers, or nil.
-    private func spendPoisonDose(on weapon: FormID, of attacker: ReferenceKey) -> FormID? {
-        guard
-            let inventory = coordinator.world.inventory,
-            let wielder = coordinator.world.actorValueHolder(for: attacker)
-        else { return nil }
-        let holder = InventoryHolder(actor: wielder)
-        guard let poison = inventory.copies(of: weapon, in: holder).first?.poison else {
-            return nil
-        }
-        let left = poison.doses > 1
-            ? WeaponPoison(poison: poison.poison, doses: poison.doses - 1) : nil
-        inventory.editCopy(of: weapon, in: holder, where: { _ in true }, { $0.poison = left })
-        return poison.poison
+        HitEffects(owner: self).applyWeaponPoison(hit)
     }
 
     /// Applies `poison` straight to `target`, as a poison the Poisoned perk lets the
@@ -74,18 +26,7 @@ extension MagicCoordinator.WeaponEnchantments {
     public func applyPlacedPoison(
         _ poison: FormID, by caster: ReferenceKey, on target: ReferenceKey
     ) -> Int? {
-        guard
-            let potion = coordinator.world.inventory?.baselines.items.ingestibles[poison.rawValue],
-            let holder = coordinator.casterBridge
-                .residentHolders(of: [SpellHitTarget(key: target)])[target]
-        else { return nil }
-        let plugin = coordinator.pluginName
-        return coordinator.withEffects { runtime in
-            MagicCoordinator.PoisonDoses.land(
-                PoisonDose(potion: potion, id: poison, plugin: plugin),
-                caster: caster, on: holder, using: &runtime
-            )
-        }
+        HitEffects(owner: self).applyPlacedPoison(poison, by: caster, on: target)
     }
 }
 
@@ -107,15 +48,7 @@ extension MagicCoordinator.WeaponEnchantments {
     public func enchantmentProfile(
         of item: FormID, on holder: InventoryHolder? = nil
     ) -> ItemEnchantmentProfile? {
-        if let holder, let made = coordinator.enchantingRecords.madeProfile(of: item, on: holder) {
-            return made
-        }
-        let store = coordinator.enchantmentStore
-        let items = coordinator.world.inventory?.baselines.items
-        return coordinator.enchantingMemory.profiles.profile(of: item) { item in
-            guard let store, let definition = items?.definition(item) else { return nil }
-            return ItemEnchantmentProfile.resolve(definition, using: store)
-        }
+        HitEffects(owner: self).enchantmentProfile(of: item, on: holder)
     }
 
     /// What `item` has left on `holder`, or nil when it carries no enchantment.
@@ -172,5 +105,113 @@ extension MagicCoordinator.WeaponEnchantments {
         let charge = holder.flatMap { enchantmentCharge(of: item, on: $0) } ?? profile.fullCharge
         let shape = profile.isWorn ? "worn" : (profile.isStaff ? "staff" : "on hit")
         return "\(profile.name) (\(shape)): \(charge.describedLine)"
+    }
+}
+
+extension MagicCoordinator.WeaponEnchantments {
+    /// What a weapon hit applies: its enchantment, its poison, and a placed poison.
+    struct HitEffects {
+        let owner: MagicCoordinator.WeaponEnchantments
+    }
+}
+
+extension MagicCoordinator.WeaponEnchantments.HitEffects {
+    func applyWeaponEnchantment(_ hit: WeaponEnchantmentHit) -> WeaponEnchantmentReport? {
+        let wielder = owner.coordinator.world.actorValueHolder(for: hit.attacker)
+        let holders = owner.coordinator.casterBridge.residentHolders(of: hit.targets)
+        let inventory = owner.coordinator.world.inventory
+        let report = owner.coordinator.withEffects { runtime in
+            WeaponEnchantmentApplication.apply(
+                hit, owner: wielder, holders: holders, using: &runtime, inventory: inventory
+            )
+        }.flatMap(\.self)
+        if let notice = CastNoticeText.notice(after: report, by: hit.attacker) {
+            owner.coordinator.pendingCommands
+                .append(.notice(owner.coordinator.texts.castNotices[notice]))
+        }
+        return report
+    }
+
+    /// Spends one dose of the poison on the striking weapon and applies the poison's
+    /// effects to the target, scaled by its resistances like a hostile spell.
+    func applyWeaponPoison(_ hit: WeaponPoisonHit) {
+        guard
+            let weapon = hit.weapon,
+            let items = owner.coordinator.world.inventory?.baselines.items,
+            let target = owner.coordinator.casterBridge
+                .residentHolders(of: [SpellHitTarget(key: hit.target)])[hit.target]
+        else { return }
+        let plugin = owner.coordinator.pluginName
+        guard
+            let spent = spendPoisonDose(on: weapon, of: hit.attacker),
+            let potion = items.ingestibles[spent.rawValue]
+        else { return }
+        let landed = owner.coordinator.withEffects { runtime -> Bool in
+            _ = MagicCoordinator.PoisonDoses.land(
+                PoisonDose(potion: potion, id: spent, plugin: plugin),
+                caster: hit.attacker, on: target, using: &runtime
+            )
+            return runtime.lastApplication.landed > 0
+        }
+        if landed == true, hit.target == .player {
+            owner.coordinator.pendingCommands
+                .append(.notice(owner.coordinator.texts.hitNotices[.poisoned]))
+        }
+    }
+
+    /// Takes one dose off the poison on the attacker's wielded copy of `weapon`, which is
+    /// its best copy; the poison goes at 0. The poison that hit delivers, or nil.
+    func spendPoisonDose(on weapon: FormID, of attacker: ReferenceKey) -> FormID? {
+        guard
+            let inventory = owner.coordinator.world.inventory,
+            let wielder = owner.coordinator.world.actorValueHolder(for: attacker)
+        else { return nil }
+        let holder = InventoryHolder(actor: wielder)
+        guard let poison = inventory.copies(of: weapon, in: holder).first?.poison else {
+            return nil
+        }
+        let left = poison.doses > 1
+            ? WeaponPoison(poison: poison.poison, doses: poison.doses - 1) : nil
+        inventory.editCopy(of: weapon, in: holder, where: { _ in true }, { $0.poison = left })
+        return poison.poison
+    }
+
+    /// Applies `poison` straight to `target`, as a poison the Poisoned perk lets the
+    /// player place in a pocket. Returns the timed effects stored, or nil.
+    func applyPlacedPoison(
+        _ poison: FormID, by caster: ReferenceKey, on target: ReferenceKey
+    ) -> Int? {
+        guard
+            let potion = owner.coordinator.world.inventory?.baselines.items
+                .ingestibles[poison.rawValue],
+            let holder = owner.coordinator.casterBridge
+                .residentHolders(of: [SpellHitTarget(key: target)])[target]
+        else { return nil }
+        let plugin = owner.coordinator.pluginName
+        return owner.coordinator.withEffects { runtime in
+            MagicCoordinator.PoisonDoses.land(
+                PoisonDose(potion: potion, id: poison, plugin: plugin),
+                caster: caster, on: holder, using: &runtime
+            )
+        }
+    }
+
+    /// One carried item's enchantment, or nil when it has none or the session
+    /// has no ENCH index. `holder`'s best copy may carry a made one.
+    func enchantmentProfile(
+        of item: FormID, on holder: InventoryHolder? = nil
+    ) -> ItemEnchantmentProfile? {
+        if let holder, let made = owner.coordinator.enchantingRecords.madeProfile(
+            of: item,
+            on: holder
+        ) {
+            return made
+        }
+        let store = owner.coordinator.enchantmentStore
+        let items = owner.coordinator.world.inventory?.baselines.items
+        return owner.coordinator.enchantingMemory.profiles.profile(of: item) { item in
+            guard let store, let definition = items?.definition(item) else { return nil }
+            return ItemEnchantmentProfile.resolve(definition, using: store)
+        }
     }
 }

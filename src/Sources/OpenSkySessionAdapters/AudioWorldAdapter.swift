@@ -101,25 +101,40 @@ extension AudioWorldAdapter: AudioWorld {
         music: WorldMusicDirector,
         footsteps: WorldAudioFootstepDirector
     ) {
-        let audio = StartedAudio(engine: engine, sounds: sounds, music: music, footsteps: footsteps)
-        game.takeStartedAudio(audio)
-        applySoundMix(to: engine)
-        game.gameSession?.soundRumble = { [weak self] levels in
-            guard let self else { return }
-            let melee = game.combat.melee
+        EngineStart.start(
+            self,
+            audio: StartedAudio(engine: engine, sounds: sounds, music: music, footsteps: footsteps)
+        )
+    }
+}
+
+extension AudioWorldAdapter {
+    /// Wires the audio once its engine has started.
+    enum EngineStart {}
+}
+
+extension AudioWorldAdapter.EngineStart {
+    static func start(_ owner: AudioWorldAdapter, audio: StartedAudio) {
+        let engine = audio.engine
+        let footsteps = audio.footsteps
+        owner.game.takeStartedAudio(audio)
+        owner.applySoundMix(to: engine)
+        owner.game.gameSession?.soundRumble = { [weak owner] levels in
+            guard let owner else { return }
+            let melee = owner.game.combat.melee
             let power = melee.map {
                 $0.state.attackPhase.isAttacking && $0.strikeKind.isPowerAttack
             } ?? false
             let sound = levels.motors(powerAttack: power)
-            let shake = game.gameSession?.audio.controllerShakeMotors ?? .silent
-            game.controllerRumble.follow(SoundRumble(
+            let shake = owner.game.gameSession?.audio.controllerShakeMotors ?? .silent
+            owner.game.controllerRumble.follow(SoundRumble(
                 small: max(sound.small, shake.small), big: max(sound.big, shake.big)
             ))
         }
-        game.gameSession?
-            .soundMixInputs = { [weak self] in self?.mix.soundMixInputs() ?? SoundMixInputs() }
-        let store = footstepStore
-        footsteps.onImpact = { [weak game] impact, position in
+        owner.game.gameSession?
+            .soundMixInputs = { [weak owner] in owner?.mix.soundMixInputs() ?? SoundMixInputs() }
+        let store = owner.footstepStore
+        footsteps.onImpact = { [weak game = owner.game] impact, position in
             game?.effects.showImpact(
                 impact, decal: store?.decal(of: impact), at: position, on: .ground
             )

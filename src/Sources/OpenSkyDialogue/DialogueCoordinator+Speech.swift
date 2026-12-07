@@ -86,21 +86,7 @@ extension DialogueCoordinator {
 
     /// The detection lines the combat groups say this pass, each recorded as said.
     public func detectionLines(_ frame: DetectionDialogueFrame) -> [DetectionLine] {
-        var lines: [DetectionLine] = []
-        var state = detectionDialogue
-        let idle = speechTimers.detectionIdleWait
-        DetectionDialogueCore.pass(frame, idleWait: idle, state: &state) { request in
-            guard
-                let selection = runtime?.topics(
-                    subtype: request.subtype.code, speaker: request.speaker
-                ),
-                let info = sayAlone(selection, speaker: request.speaker)
-            else { return false }
-            lines.append(DetectionLine(info: info, request: request))
-            return true
-        }
-        detectionDialogue = state
-        return lines
+        DetectionSpeech(owner: self).detectionLines(frame)
     }
 
     public func friendDeathLine(speaker: ReferenceKey) -> FormID? {
@@ -167,5 +153,33 @@ extension DialogueCoordinator {
             return []
         }
         return [AmbientLine(info: info, speaker: speaker.key, kind: .idleChatter)]
+    }
+}
+
+extension DialogueCoordinator {
+    /// The lines actors say when they notice, lose, or search for the player.
+    struct DetectionSpeech {
+        let owner: DialogueCoordinator
+    }
+}
+
+extension DialogueCoordinator.DetectionSpeech {
+    /// The detection lines the combat groups say this pass, each recorded as said.
+    func detectionLines(_ frame: DetectionDialogueFrame) -> [DetectionLine] {
+        var lines: [DetectionLine] = []
+        var state = owner.detectionDialogue
+        let idle = owner.speechTimers.detectionIdleWait
+        DetectionDialogueCore.pass(frame, idleWait: idle, state: &state) { request in
+            guard
+                let selection = owner.runtime?.topics(
+                    subtype: request.subtype.code, speaker: request.speaker
+                ),
+                let info = owner.sayAlone(selection, speaker: request.speaker)
+            else { return false }
+            lines.append(DetectionLine(info: info, request: request))
+            return true
+        }
+        owner.detectionDialogue = state
+        return lines
     }
 }

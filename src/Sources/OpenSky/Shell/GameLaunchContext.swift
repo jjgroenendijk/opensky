@@ -114,51 +114,7 @@ final class GameLaunchContext {
     }
 
     func makeGameViewController() -> GameViewController {
-        let controller = GameViewController()
-        controller.cellSession = cellSession
-        controller.worldLoadReport = worldLoadReport
-        controller.benchmarkLoadPhases = benchmarkLoadPhases
-        cellSession = nil
-        controller.startupErrorMessage = gameDataErrorMessage
-        controller.terrainLODConfigurationStore = terrainLODConfigurationStore
-        controller.soundMixTimings = gameDataRoot.map { root in
-            SoundMixTimings(ini: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? SoundMixTimings()
-        controller.frameTimeSmoothing = gameDataRoot.map { root in
-            FrameTimeSmoothing(ini: INISettings.load(
-                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? FrameTimeSmoothing()
-        controller.settingsCatalog = gameDataRoot.map { root in
-            PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
-                candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)
-            ))
-        } ?? .vanilla
-        // Both loaders run on first use, not here, because they walk the VFS.
-        if let vfs = virtualFileSystem {
-            let language = localizationLanguage.language
-            controller.swfMovies.fileSystem = vfs
-            controller.menuTextLoader = { LocalizedLabels.load(vfs: vfs, language: language) }
-            controller.controlMapLoader = {
-                try ControlMapFile(data: vfs.contents(forPath: ControlMapFile.path))
-            }
-            controller.keyNamesLoader = {
-                try? KeyboardNameTable(data: vfs.contents(forPath: KeyboardNameTable.path))
-            }
-            // Audio picker and playback source.
-            controller.audioFileSystem = vfs
-            // UI text. Records from another plugin read through `scoped(to:)`.
-            controller.localizedStringsLoader = {
-                LocalizedStrings(
-                    vfs: vfs,
-                    pluginName: "Skyrim.esm",
-                    language: language
-                )
-            }
-        }
-        return controller
+        ViewBuilder(owner: self).makeGameViewController()
     }
 
     /// A failure logs [ERROR] and loads no session, and the game view falls back
@@ -233,4 +189,61 @@ nonisolated private struct WorldLoadRequest: Sendable {
     let cacheSettings: AssetCacheSettings
     let decodesInParallel: Bool
     let loadPhases: LoadPhaseRecorder?
+}
+
+extension GameLaunchContext {
+    /// Builds the game view controller.
+    struct ViewBuilder {
+        let owner: GameLaunchContext
+    }
+}
+
+extension GameLaunchContext.ViewBuilder {
+    func makeGameViewController() -> GameViewController {
+        let controller = GameViewController()
+        controller.cellSession = owner.cellSession
+        controller.worldLoadReport = owner.worldLoadReport
+        controller.benchmarkLoadPhases = owner.benchmarkLoadPhases
+        owner.cellSession = nil
+        controller.startupErrorMessage = owner.gameDataErrorMessage
+        controller.terrainLODConfigurationStore = owner.terrainLODConfigurationStore
+        controller.soundMixTimings = owner.gameDataRoot.map { root in
+            SoundMixTimings(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? SoundMixTimings()
+        controller.frameTimeSmoothing = owner.gameDataRoot.map { root in
+            FrameTimeSmoothing(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? FrameTimeSmoothing()
+        controller.settingsCatalog = owner.gameDataRoot.map { root in
+            PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
+                candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? .vanilla
+        // Both loaders run on first use, not here, because they walk the VFS.
+        if let vfs = owner.virtualFileSystem {
+            let language = owner.localizationLanguage.language
+            controller.swfMovies.fileSystem = vfs
+            controller.menuTextLoader = { LocalizedLabels.load(vfs: vfs, language: language) }
+            controller.controlMapLoader = {
+                try ControlMapFile(data: vfs.contents(forPath: ControlMapFile.path))
+            }
+            controller.keyNamesLoader = {
+                try? KeyboardNameTable(data: vfs.contents(forPath: KeyboardNameTable.path))
+            }
+            // Audio picker and playback source.
+            controller.audioFileSystem = vfs
+            // UI text. Records from another plugin read through `scoped(to:)`.
+            controller.localizedStringsLoader = {
+                LocalizedStrings(
+                    vfs: vfs,
+                    pluginName: "Skyrim.esm",
+                    language: language
+                )
+            }
+        }
+        return controller
+    }
 }

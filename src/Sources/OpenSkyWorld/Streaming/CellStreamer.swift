@@ -217,71 +217,14 @@ public final class CellStreamer {
         frameTime: Float = 0,
         transitionTime: Float? = nil
     ) {
-        guard !isHeld else { return }
-        viewerPosition = cameraPosition
-        let completed = runner.drainCompleted()
-        if !completed.isEmpty {
-            pending.append(contentsOf: completed.filter(builds.builtHere))
-            activeBuild = nil
-        }
-        let completedLOD = runner.drainCompletedDistantLOD().filter(builds.builtHere)
-        let transition = transitions.drainDoorTransitions(frameTime: transitionTime ?? frameTime)
-        if transitions.finishDoorTransition(transition) {
-            coverage.discardDistantLOD(completedLOD)
-            return
-        }
-        let isInside = transitions.updateInteriorIfNeeded(completedLOD: completedLOD)
-        if isInside {
-            residents.updateInteractionTarget(ray: interactionRay)
-            if activate {
-                residents.activateInteractionTarget()
-            }
-            // Interiors carry most authored trigger volumes, so the test runs
-            // on this path too rather than only on the exterior tail below.
-            updatePlayerSpaces(playerCapsule, frameTime: frameTime)
-            return
-        }
-
-        var sceneChanged = props.integrateActorProps()
-        // Renderer starts on its demo pose. Keep the configured launch grid
-        // fixed until the first drawable cell supplies the framing camera.
-        let effectivePosition = hasSeededCamera
-            ? cameraPosition
-            : CellGridManager.cellCenter(of: grid.center)
-        if let diff = grid.update(cameraPosition: effectivePosition, loaded: core.accountedCells) {
-            let actions = core.apply(diff: diff)
-            requests.removeAll { !core.inFlight.contains($0) }
-            runtimeStates.pruneRebuildState()
-            coverage.discardStagedCells(outside: grid.desiredCells)
-            // A cell a ring leaves out stays until a ring covers its place.
-            let removals = actions.removals.filter { !coverage.isHiddenByAnyRing($0) }
-            if !removals.isEmpty {
-                coverage.unload(removals)
-                sceneChanged = true
-            }
-            requests.append(contentsOf: coverage.requestsNearestFirst(actions.requests))
-        }
-
-        if builds.integrateOneBuild() {
-            sceneChanged = true
-        }
-        if coverage.integrateDistantLOD(completedLOD) {
-            sceneChanged = true
-        }
-        triggers.emitNextQueuedAttachment()
-        if sceneChanged {
-            builds.recomposeAndSink()
-        }
-        residents.updateInteractionTarget(ray: interactionRay)
-        if activate {
-            residents.activateInteractionTarget()
-        }
-        builds.dispatchNextBuild()
-        coverage.requestDistantLODIfNeeded()
-        builds.emitCenterRegionsIfChanged()
-        ambience.emitAmbienceContextIfNeeded()
-        ambience.emitMusicContextIfNeeded()
-        updatePlayerSpaces(playerCapsule, frameTime: frameTime)
+        FrameUpdate(owner: self).update(
+            cameraPosition: cameraPosition,
+            interactionRay: interactionRay,
+            activate: activate,
+            playerCapsule: playerCapsule,
+            frameTime: frameTime,
+            transitionTime: transitionTime
+        )
     }
 
     /// Trigger volumes and automatic doors the player stands in, then the world systems.
@@ -476,5 +419,107 @@ extension CellStreamer {
             owner.worldspaceEditorID = editorID
             events.onWorldspaceChanged(editorID)
         }
+    }
+}
+
+extension CellStreamer {
+    /// Runs the streamer's update for one frame.
+    struct FrameUpdate {
+        let owner: CellStreamer
+    }
+}
+
+extension CellStreamer.FrameUpdate {
+    /// One frame: collects finished builds, re-grids around the camera,
+    /// integrates at most one drawable build, and sinks the scene on a change.
+    /// Trigger occupancy is tested here once per frame, never in the 120 Hz
+    /// substep loop. `playerCapsule` is nil when the player is not walking.
+    /// `transitionTime` is the frame's unpaused wall time, which a door's hold counts in;
+    /// nil uses `frameTime`.
+    func update(
+        cameraPosition: SIMD3<Float>,
+        interactionRay: InteractionRay? = nil,
+        activate: Bool = false,
+        playerCapsule: PlayerCapsuleState? = nil,
+        frameTime: Float = 0,
+        transitionTime: Float? = nil
+    ) {
+        guard !owner.isHeld else { return }
+        owner.viewerPosition = cameraPosition
+        let completed = owner.runner.drainCompleted()
+        if !completed.isEmpty {
+            owner.pending.append(contentsOf: completed.filter(owner.builds.builtHere))
+            owner.activeBuild = nil
+        }
+        let completedLOD = owner.runner.drainCompletedDistantLOD().filter(owner.builds.builtHere)
+        let transition = owner.transitions
+            .drainDoorTransitions(frameTime: transitionTime ?? frameTime)
+        if owner.transitions.finishDoorTransition(transition) {
+            owner.coverage.discardDistantLOD(completedLOD)
+            return
+        }
+        let isInside = owner.transitions.updateInteriorIfNeeded(completedLOD: completedLOD)
+        if isInside {
+            owner.residents.updateInteractionTarget(ray: interactionRay)
+            if activate {
+                owner.residents.activateInteractionTarget()
+            }
+            // Interiors carry most authored trigger volumes, so the test runs
+            // on this path too rather than only on the exterior tail below.
+            owner.updatePlayerSpaces(playerCapsule, frameTime: frameTime)
+            return
+        }
+
+        var sceneChanged = owner.props.integrateActorProps()
+        if streamGrid(cameraPosition: cameraPosition) {
+            sceneChanged = true
+        }
+        if owner.builds.integrateOneBuild() {
+            sceneChanged = true
+        }
+        if owner.coverage.integrateDistantLOD(completedLOD) {
+            sceneChanged = true
+        }
+        owner.triggers.emitNextQueuedAttachment()
+        if sceneChanged {
+            owner.builds.recomposeAndSink()
+        }
+        owner.residents.updateInteractionTarget(ray: interactionRay)
+        if activate {
+            owner.residents.activateInteractionTarget()
+        }
+        owner.builds.dispatchNextBuild()
+        owner.coverage.requestDistantLODIfNeeded()
+        owner.builds.emitCenterRegionsIfChanged()
+        owner.ambience.emitAmbienceContextIfNeeded()
+        owner.ambience.emitMusicContextIfNeeded()
+        owner.updatePlayerSpaces(playerCapsule, frameTime: frameTime)
+    }
+
+    /// Moves the loaded grid to the camera. True when a cell left the scene.
+    func streamGrid(cameraPosition: SIMD3<Float>) -> Bool {
+        var changed = false
+        // Renderer starts on its demo pose. Keep the configured launch grid
+        // fixed until the first drawable cell supplies the framing camera.
+        let effectivePosition = owner.hasSeededCamera
+            ? cameraPosition
+            : CellGridManager.cellCenter(of: owner.grid.center)
+        if let diff = owner.grid.update(
+            cameraPosition: effectivePosition,
+            loaded: owner.core.accountedCells
+        ) {
+            let actions = owner.core.apply(diff: diff)
+            owner.requests.removeAll { !owner.core.inFlight.contains($0) }
+            owner.runtimeStates.pruneRebuildState()
+            owner.coverage.discardStagedCells(outside: owner.grid.desiredCells)
+            // A cell a ring leaves out stays until a ring covers its place.
+            let removals = actions.removals.filter { !owner.coverage.isHiddenByAnyRing($0) }
+            if !removals.isEmpty {
+                owner.coverage.unload(removals)
+                changed = true
+            }
+            owner.requests.append(contentsOf: owner.coverage.requestsNearestFirst(actions.requests))
+        }
+        return changed
     }
 }

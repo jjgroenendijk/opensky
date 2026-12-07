@@ -56,45 +56,71 @@ extension ScriptActorBindingsAdapter {
             return loop.drawState(of: key)
         }
         bridge.natives.actor.isBossEnabled = bossEnabled(bridge: bridge)
-        bridge.natives.session.conditionData = { [weak game = self.game] in
-            game?.runtimeStateWorld.conditionData() ?? .empty
-        }
-        bridge.natives.perception
-            .detection = { [weak game = self.game] in game?.perception.perceptionResolution() }
-        bridge.natives.session.currentPackage = { [weak game = self.game] actor in
-            game?.packages.runtime?.currentPackage(for: actor)?.package.formID
-        }
-        bridge.natives.session
-            .packageTemplate = { [weak game = self.game] package in
-                game?.packages.template(of: package)
+        NativeFills.fillSession(
+            bridge: bridge,
+            game: game,
+            bindings: (skyBindings, physicsBindings)
+        )
+        NativeFills.fillPerception(bridge: bridge, game: game)
+    }
+}
+
+extension ScriptActorBindingsAdapter {
+    /// The session and perception natives, each filled from the session's systems.
+    enum NativeFills {
+        static func fillSession(
+            bridge: PapyrusWorldStateBridge, game: any ScriptActorBindingsHost,
+            bindings: (sky: ScriptSkyBindingsAdapter, physics: ScriptPhysicsBindingsAdapter)
+        ) {
+            let skyBindings = bindings.sky
+            let physicsBindings = bindings.physics
+            bridge.natives.session.conditionData = { [weak game] in
+                game?.runtimeStateWorld.conditionData() ?? .empty
             }
-        bridge.natives.perception.lightLevel = { [weak game = self.game] feet in
-            let body = SIMD3<Float>(0, 0, PlayerCapsule.standard.torsoHeight)
-            return game?.aiWorld.lightLevel(at: feet + body) ?? 1
-        }
-        bridge.natives.session.encounterLevel = { [weak game = self.game] key, difficulty in
-            game?.actorValues.runtime?.baselines.leveling.encounterLevel(
-                of: key, cell: game?.streamer.cellLocation(of: key), difficulty: difficulty
-            )
-        }
-        bridge.natives.session.cellFog = { [sky = self.skyBindings] cell, change in
-            sky.changeFog(change, in: cell)
-        }
-        bridge.natives.session.havokMass = { [weak game = self.game] key in
-            if let body = game?.streamer.dynamicBodies.body(for: key) {
-                return body.definition.mass
+            bridge.natives.session.currentPackage = { [weak game] actor in
+                game?.packages.runtime?.currentPackage(for: actor)?.package.formID
             }
-            return game?.ragdoll.runtime?.world.ragdolls.first { $0.key == key }?
-                .instance.bodies.reduce(0) { $0 + $1.definition.mass }
+            bridge.natives.session
+                .packageTemplate = { [weak game] package in
+                    game?.packages.template(of: package)
+                }
+            bridge.natives.session.encounterLevel = { [weak game] key, difficulty in
+                game?.actorValues.runtime?.baselines.leveling.encounterLevel(
+                    of: key, cell: game?.streamer.cellLocation(of: key), difficulty: difficulty
+                )
+            }
+            bridge.natives.session.cellFog = { [sky = skyBindings] cell, change in
+                sky.changeFog(change, in: cell)
+            }
+            bridge.natives.session.havokMass = { [weak game] key in
+                if let body = game?.streamer.dynamicBodies.body(for: key) {
+                    return body.definition.mass
+                }
+                return game?.ragdoll.runtime?.world.ragdolls.first { $0.key == key }?
+                    .instance.bodies.reduce(0) { $0 + $1.definition.mass }
+            }
+            let physics = physicsBindings
+            bridge.natives.session.publishTranslationPoses = { [weak bridge] poses in
+                physics.publishTranslations(poses, moves: bridge?.runState.translations ?? [:])
+            }
         }
-        let physics = physicsBindings
-        bridge.natives.session.publishTranslationPoses = { [weak bridge] poses in
-            physics.publishTranslations(poses, moves: bridge?.runState.translations ?? [:])
-        }
-        bridge.natives.perception.livePosition = { [weak game = self.game] key in
-            guard let game else { return nil }
-            guard key != .player else { return game.gameSession?.locomotion.status.feetPosition }
-            return game.actorWorld.combatActor(key: key)?.feet
+
+        static func fillPerception(
+            bridge: PapyrusWorldStateBridge,
+            game: any ScriptActorBindingsHost
+        ) {
+            bridge.natives.perception
+                .detection = { [weak game] in game?.perception.perceptionResolution() }
+            bridge.natives.perception.lightLevel = { [weak game] feet in
+                let body = SIMD3<Float>(0, 0, PlayerCapsule.standard.torsoHeight)
+                return game?.aiWorld.lightLevel(at: feet + body) ?? 1
+            }
+            bridge.natives.perception.livePosition = { [weak game] key in
+                guard let game else { return nil }
+                guard key != .player
+                else { return game.gameSession?.locomotion.status.feetPosition }
+                return game.actorWorld.combatActor(key: key)?.feet
+            }
         }
     }
 }

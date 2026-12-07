@@ -69,37 +69,7 @@ extension WorldItemRuntime {
         at moment: HarvestMoment,
         count: Int32 = 1
     ) throws -> HarvestOutcome {
-        guard interaction.action == .harvest else {
-            throw HarvestError.notHarvestable(interaction.reference)
-        }
-        guard let entry = references?.referenceEntry(formID: interaction.reference) else {
-            throw HarvestError.unknownReference(interaction.reference)
-        }
-        if isHarvested(interaction) {
-            throw HarvestError.alreadyHarvested(interaction.reference)
-        }
-        let baselines = inventory.baselines
-        // A harvested plant's list rolls at the player's own level (CK "LeveledItem").
-        let request = baselines.leveling.request(atLevel: baselines.leveling.playerLevel.level)
-        let seed = LeveledListRoll.seed(text: "\(entry.key) \(moment.day ?? 0)")
-        let produce = interaction.produce?.ingredient.map {
-            baselines.expanded($0, count: max(1, count), request: request, seed: seed)
-                .filter { baselines.items.definition($0.item) != nil }
-        } ?? []
-        guard !produce.isEmpty else { throw HarvestError.noProduce(interaction.base) }
-        let yields = HarvestSeason.yields(
-            chances: interaction.produce?.seasonalChance,
-            season: moment.season,
-            roll: Self.harvestRoll(entry.key, day: moment.day)
-        )
-        let granted = yields ? produce : []
-        try inventory.apply(removing: [], adding: granted, on: player)
-        store.set(
-            ReferenceHarvestState(isHarvested: true, harvestedOnDay: moment.day),
-            for: entry.key,
-            in: references?.cellLocation(of: entry.key)
-        )
-        return HarvestOutcome(reference: entry.key, granted: granted)
+        try Harvesting(owner: self).harvest(interaction, at: moment, count: count)
     }
 
     /// Clears the harvested component: the plant grows back now.
@@ -119,5 +89,56 @@ extension WorldItemRuntime {
         }
         var generator = SplitMix64(seed: seed ^ dayBits)
         return Float.random(in: 0 ..< 100, using: &generator)
+    }
+}
+
+extension WorldItemRuntime {
+    /// Harvests ingredients from plants and creatures.
+    struct Harvesting {
+        let owner: WorldItemRuntime
+    }
+}
+
+extension WorldItemRuntime.Harvesting {
+    /// Rolls the season's chance, grants the produce `count` times over on a yield,
+    /// and marks the plant harvested.
+    /// - Throws: `HarvestError`, or `InventoryError.countOverflow`. Nothing is written then.
+    @discardableResult
+    func harvest(
+        _ interaction: PlacedInteraction,
+        at moment: HarvestMoment,
+        count: Int32 = 1
+    ) throws -> HarvestOutcome {
+        guard interaction.action == .harvest else {
+            throw HarvestError.notHarvestable(interaction.reference)
+        }
+        guard let entry = owner.references?.referenceEntry(formID: interaction.reference) else {
+            throw HarvestError.unknownReference(interaction.reference)
+        }
+        if owner.isHarvested(interaction) {
+            throw HarvestError.alreadyHarvested(interaction.reference)
+        }
+        let baselines = owner.inventory.baselines
+        // A harvested plant's list rolls at the player's own level (CK "LeveledItem").
+        let request = baselines.leveling.request(atLevel: baselines.leveling.playerLevel.level)
+        let seed = LeveledListRoll.seed(text: "\(entry.key) \(moment.day ?? 0)")
+        let produce = interaction.produce?.ingredient.map {
+            baselines.expanded($0, count: max(1, count), request: request, seed: seed)
+                .filter { baselines.items.definition($0.item) != nil }
+        } ?? []
+        guard !produce.isEmpty else { throw HarvestError.noProduce(interaction.base) }
+        let yields = HarvestSeason.yields(
+            chances: interaction.produce?.seasonalChance,
+            season: moment.season,
+            roll: WorldItemRuntime.harvestRoll(entry.key, day: moment.day)
+        )
+        let granted = yields ? produce : []
+        try owner.inventory.apply(removing: [], adding: granted, on: owner.player)
+        owner.store.set(
+            ReferenceHarvestState(isHarvested: true, harvestedOnDay: moment.day),
+            for: entry.key,
+            in: owner.references?.cellLocation(of: entry.key)
+        )
+        return HarvestOutcome(reference: entry.key, granted: granted)
     }
 }

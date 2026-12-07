@@ -54,39 +54,7 @@ extension MagicSpellDeliveryAdapter {
     public func aimedSpellTarget(
         within range: Float, for caster: ReferenceKey, fromHand: Bool = false
     ) -> SpellAim {
-        let reach = castReach(within: range)
-        let origin: SIMD3<Float>
-        let direction: SIMD3<Float>
-        if caster == .player {
-            guard let gameSession = game.gameSession else { return .none }
-            origin = fromHand ? playerHand(feet: gameSession.walkController.feetPosition)
-                : gameSession.freeFlyCamera.position
-            direction = ProjectileFlight.normalized(gameSession.freeFlyCamera.forward)
-        } else {
-            guard let eye = actorCastOrigin(of: caster) else { return .none }
-            origin = eye
-            direction = ProjectileFlight.normalized(castTarget(of: caster) - eye)
-        }
-        let combat = game.combat
-        let candidates = combat.projectileTargets()
-        let impact = ProjectileImpactQuery.first(
-            step: ProjectileStep(from: origin, to: origin + direction * reach, radius: 0),
-            targets: candidates,
-            shooter: caster,
-            sweep: { combat.sweepProjectile($0) }
-        )
-        var aim = SpellAim(
-            target: impact?.target,
-            position: impact.map { hit in
-                // A target-location cast lands at a hit actor's feet.
-                let actor = fromHand ? hit.target : nil
-                return actor.flatMap { key in candidates.first { $0.key == key }?.feet }
-                    ?? hit.position
-            } ?? origin + direction * reach,
-            candidates: candidates
-        )
-        aim.hitSomething = impact != nil
-        return aim
+        Aiming(owner: self).aimedSpellTarget(within: range, for: caster, fromHand: fromHand)
     }
 
     /// The load-order `SNDR` of a failed cast: `MFSN`, or `SFSN` for a shout.
@@ -118,22 +86,7 @@ extension MagicSpellDeliveryAdapter {
     func aimedWithNoise(
         _ shooter: ProjectileShooter, casting payload: SpellPayload
     ) -> ProjectileShooter {
-        guard
-            shooter.key != .player, let projectiles = game.combat.archery?.projectiles,
-            game.effectsWorld.race(of: shooter.key)?.flags.contains(.aimsFromMagicNode) != true
-        else { return shooter }
-        let blast = game.combat.explosions.spec(itemLink: launchProfile(of: payload)?.explosion)
-        let atFeet = game.combat.archery?.settings.aimsAtFeet(
-            explosionRadius: blast?.radius ?? 0,
-            spellArea: payload.entries.map(\.area).max() ?? 0
-        ) ?? false
-        let target = castTarget(of: shooter.key, atFeet: atFeet)
-        let aimed = projectiles.npcSpellAim(at: target, concentration: payload.isConcentration)
-        return ProjectileShooter(
-            key: shooter.key, origin: shooter.origin,
-            aim: ProjectileFlight.normalized(aimed - shooter.origin),
-            isFirstPerson: false, location: shooter.location
-        )
+        Aiming(owner: self).aimedWithNoise(shooter, casting: payload)
     }
 
     /// An NPC casts at whom it fights: the player, an ally, or a foe of its commander. The
@@ -162,14 +115,7 @@ extension MagicSpellDeliveryAdapter {
 
     /// An NPC's eye, scaled with the actor.
     public func actorCastOrigin(of key: ReferenceKey) -> SIMD3<Float>? {
-        let streamer = game.streamer
-        guard
-            let actor = streamer.referenceEntry(key: key)?.placedActor
-        else { return nil }
-        let moved = streamer.npcTransform(for: key)
-            ?? game.worldState.component(ReferenceTransformOverride.self, for: key)
-        let feet = moved?.position ?? actor.placement.position
-        return feet + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight * actor.scale)
+        Aiming(owner: self).actorCastOrigin(of: key)
     }
 
     /// The middle of the target's capsule, so a miss means the target moved,
@@ -335,6 +281,93 @@ struct MagicRuneReads {
         spec.radius *= profile.explosionScale
         explosions.detonate(
             spec, at: position, cause: .spell, origin: ExplosionOrigin(shooter: payload.caster)
+        )
+    }
+}
+
+extension MagicSpellDeliveryAdapter {
+    /// Where a cast leaves an actor's hand and what the aimed spell hits.
+    struct Aiming {
+        let owner: MagicSpellDeliveryAdapter
+    }
+}
+
+extension MagicSpellDeliveryAdapter.Aiming {
+    /// An NPC's eye, scaled with the actor.
+    func actorCastOrigin(of key: ReferenceKey) -> SIMD3<Float>? {
+        let streamer = owner.game.streamer
+        guard
+            let actor = streamer.referenceEntry(key: key)?.placedActor
+        else { return nil }
+        let moved = streamer.npcTransform(for: key)
+            ?? owner.game.worldState.component(ReferenceTransformOverride.self, for: key)
+        let feet = moved?.position ?? actor.placement.position
+        return feet + SIMD3(0, 0, PlayerCapsule.standard.eyeHeight * actor.scale)
+    }
+
+    /// The player casts from the camera, an NPC from its eye. Range zero
+    /// bounds nothing, and the projectile ceiling applies; past it UESP says
+    /// a shot "will phase through targets without doing any damage".
+    func aimedSpellTarget(
+        within range: Float, for caster: ReferenceKey, fromHand: Bool = false
+    ) -> SpellAim {
+        let reach = owner.castReach(within: range)
+        let origin: SIMD3<Float>
+        let direction: SIMD3<Float>
+        if caster == .player {
+            guard let gameSession = owner.game.gameSession else { return .none }
+            origin = fromHand ? owner.playerHand(feet: gameSession.walkController.feetPosition)
+                : gameSession.freeFlyCamera.position
+            direction = ProjectileFlight.normalized(gameSession.freeFlyCamera.forward)
+        } else {
+            guard let eye = actorCastOrigin(of: caster) else { return .none }
+            origin = eye
+            direction = ProjectileFlight.normalized(owner.castTarget(of: caster) - eye)
+        }
+        let combat = owner.game.combat
+        let candidates = combat.projectileTargets()
+        let impact = ProjectileImpactQuery.first(
+            step: ProjectileStep(from: origin, to: origin + direction * reach, radius: 0),
+            targets: candidates,
+            shooter: caster,
+            sweep: { combat.sweepProjectile($0) }
+        )
+        var aim = SpellAim(
+            target: impact?.target,
+            position: impact.map { hit in
+                // A target-location cast lands at a hit actor's feet.
+                let actor = fromHand ? hit.target : nil
+                return actor.flatMap { key in candidates.first { $0.key == key }?.feet }
+                    ?? hit.position
+            } ?? origin + direction * reach,
+            candidates: candidates
+        )
+        aim.hitSomething = impact != nil
+        return aim
+    }
+
+    /// An NPC's shot aimed with the tracker noise of its spell's casting type. The player
+    /// aims with the crosshair.
+    func aimedWithNoise(
+        _ shooter: ProjectileShooter, casting payload: SpellPayload
+    ) -> ProjectileShooter {
+        guard
+            shooter.key != .player, let projectiles = owner.game.combat.archery?.projectiles,
+            owner.game.effectsWorld.race(of: shooter.key)?.flags
+                .contains(.aimsFromMagicNode) != true
+        else { return shooter }
+        let blast = owner.game.combat.explosions
+            .spec(itemLink: owner.launchProfile(of: payload)?.explosion)
+        let atFeet = owner.game.combat.archery?.settings.aimsAtFeet(
+            explosionRadius: blast?.radius ?? 0,
+            spellArea: payload.entries.map(\.area).max() ?? 0
+        ) ?? false
+        let target = owner.castTarget(of: shooter.key, atFeet: atFeet)
+        let aimed = projectiles.npcSpellAim(at: target, concentration: payload.isConcentration)
+        return ProjectileShooter(
+            key: shooter.key, origin: shooter.origin,
+            aim: ProjectileFlight.normalized(aimed - shooter.origin),
+            isFirstPerson: false, location: shooter.location
         )
     }
 }

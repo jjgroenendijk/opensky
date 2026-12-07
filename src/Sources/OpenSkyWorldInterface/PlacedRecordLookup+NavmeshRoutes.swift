@@ -7,6 +7,12 @@ nonisolated extension PlacedRecordLookup {
     /// A later plugin's entry for a navmesh replaces an earlier one, and its `NVSI` list
     /// removes navmeshes of its masters.
     public func navmeshRoutes() -> NavmeshRouteMap {
+        LoadOrderMaps(index: index).navmeshRoutes()
+    }
+}
+
+nonisolated extension PlacedRecordLookup.LoadOrderMaps {
+    func navmeshRoutes() -> NavmeshRouteMap {
         var infos: [FormID: NavmeshInfo] = [:]
         for plugin in index.plugins {
             guard let group = plugin.file.topGroup(of: "NAVI") else { continue }

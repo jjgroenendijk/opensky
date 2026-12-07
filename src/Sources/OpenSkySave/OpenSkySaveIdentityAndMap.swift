@@ -140,7 +140,7 @@ nonisolated extension OpenSkySaveStoryDecoder {
             let female = try reader.bool("PIDN sex")
             let name = try reader.string("PIDN name")
             return try PlayerIdentityState(
-                race: race, isFemale: female, name: name, face: decodeFace(&reader)
+                race: race, isFemale: female, name: name, face: FaceAndFog.decodeFace(&reader)
             )
         }
     }
@@ -161,24 +161,7 @@ nonisolated extension OpenSkySaveStoryDecoder {
     }
 
     static func decodeFog(_ payload: Data) throws -> [SaveStoryEntry<LocalMapFogState>] {
-        let tag = OpenSkySaveFormat.ChunkTag.localMapFog
-        return try decode(
-            payload, tag: tag, minimumSize: OpenSkySaveFormat.minimumFogEntrySize
-        ) { reader in
-            let count = try reader.uint32("FOGM cell count")
-            try SaveCountCheck.validate(
-                count: count, minimumElementSize: OpenSkySaveFormat.minimumFogRowSize,
-                remaining: reader.bytesRemaining, chunk: tag
-            )
-            var explored: [CellSceneLocation: UInt64] = [:]
-            for _ in 0 ..< count {
-                guard let cell = try OpenSkySaveEntryDecoder.decodeCell(&reader) else {
-                    throw OpenSkySaveError.invalidValue(context: "FOGM row without a cell")
-                }
-                explored[cell] = try reader.uint64("FOGM mask")
-            }
-            return LocalMapFogState(explored: explored)
-        }
+        try FaceAndFog.decodeFog(payload)
     }
 
     static func decodePlayerMarkers(_ payload: Data) throws
@@ -215,18 +198,38 @@ nonisolated extension OpenSkySaveStoryDecoder {
         }
     }
 
-    private static func decodeFace(_ reader: inout SaveReader) throws -> PlayerFace {
+    private static func list<Element>(
+        _ reader: inout SaveReader, _ context: String, size: Int,
+        _ element: (inout SaveReader) throws -> Element
+    ) throws -> [Element] {
+        let count = try reader.uint32("\(context) count")
+        try SaveCountCheck.validate(
+            count: count, minimumElementSize: size, remaining: reader.bytesRemaining,
+            chunk: OpenSkySaveFormat.ChunkTag.playerIdentity
+        )
+        return try (0 ..< count).map { _ in try element(&reader) }
+    }
+}
+
+extension OpenSkySaveStoryDecoder {
+    /// Reads the player face and the local map fog.
+    nonisolated enum FaceAndFog {}
+}
+
+nonisolated extension OpenSkySaveStoryDecoder.FaceAndFog {
+    static func decodeFace(_ reader: inout SaveReader) throws -> PlayerFace {
         var face = PlayerFace()
-        face.morphs = try list(&reader, "PIDN morphs", size: 4) { try $0.float32("PIDN morph") }
-        face.parts = try list(&reader, "PIDN parts", size: 4) {
+        face.morphs = try OpenSkySaveStoryDecoder
+            .list(&reader, "PIDN morphs", size: 4) { try $0.float32("PIDN morph") }
+        face.parts = try OpenSkySaveStoryDecoder.list(&reader, "PIDN parts", size: 4) {
             try Int32(bitPattern: $0.uint32("PIDN part"))
         }
-        face.headParts = try list(&reader, "PIDN head parts", size: 4) {
+        face.headParts = try OpenSkySaveStoryDecoder.list(&reader, "PIDN head parts", size: 4) {
             try FormID($0.uint32("PIDN head part"))
         }
         let hair = try reader.uint32("PIDN hair color")
         face.hairColor = hair == 0 ? nil : FormID(hair)
-        face.tints = try list(&reader, "PIDN tints", size: 10) { reader in
+        face.tints = try OpenSkySaveStoryDecoder.list(&reader, "PIDN tints", size: 10) { reader in
             let mask = try reader.uint16("PIDN tint mask")
             let color = try SIMD4(
                 reader.uint8("PIDN tint r"), reader.uint8("PIDN tint g"),
@@ -243,15 +246,24 @@ nonisolated extension OpenSkySaveStoryDecoder {
         return face
     }
 
-    private static func list<Element>(
-        _ reader: inout SaveReader, _ context: String, size: Int,
-        _ element: (inout SaveReader) throws -> Element
-    ) throws -> [Element] {
-        let count = try reader.uint32("\(context) count")
-        try SaveCountCheck.validate(
-            count: count, minimumElementSize: size, remaining: reader.bytesRemaining,
-            chunk: OpenSkySaveFormat.ChunkTag.playerIdentity
-        )
-        return try (0 ..< count).map { _ in try element(&reader) }
+    static func decodeFog(_ payload: Data) throws -> [SaveStoryEntry<LocalMapFogState>] {
+        let tag = OpenSkySaveFormat.ChunkTag.localMapFog
+        return try OpenSkySaveStoryDecoder.decode(
+            payload, tag: tag, minimumSize: OpenSkySaveFormat.minimumFogEntrySize
+        ) { reader in
+            let count = try reader.uint32("FOGM cell count")
+            try SaveCountCheck.validate(
+                count: count, minimumElementSize: OpenSkySaveFormat.minimumFogRowSize,
+                remaining: reader.bytesRemaining, chunk: tag
+            )
+            var explored: [CellSceneLocation: UInt64] = [:]
+            for _ in 0 ..< count {
+                guard let cell = try OpenSkySaveEntryDecoder.decodeCell(&reader) else {
+                    throw OpenSkySaveError.invalidValue(context: "FOGM row without a cell")
+                }
+                explored[cell] = try reader.uint64("FOGM mask")
+            }
+            return LocalMapFogState(explored: explored)
+        }
     }
 }
