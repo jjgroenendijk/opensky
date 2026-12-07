@@ -136,6 +136,10 @@ nonisolated public struct SoundDescriptor: Sendable {
         }
     }
 
+    /// `CNAM` of the standard descriptor, the only type the game builds
+    /// (docs/formats/sound.md#sndr).
+    public static let standardType: UInt32 = 0x1EEF_540A
+
     public let formID: FormID
     public let editorID: String?
     public let descriptorType: UInt32?
@@ -179,6 +183,9 @@ nonisolated public struct SoundDescriptor: Sendable {
                 editorID = try reader.readZString()
             case "CNAM":
                 descriptorType = try Self.readOptionalUInt32(&reader, size: field.data.count)
+            case _ where descriptorType == nil:
+                // The descriptor reads only the fields after its type; earlier ones are dropped.
+                return true
             case "GNAM":
                 category = try Self.readOptionalFormID(&reader, size: field.data.count)
             case "SNAM":
@@ -200,6 +207,7 @@ nonisolated public struct SoundDescriptor: Sendable {
             }
             return true
         }
+        try Self.requireStandardType(descriptorType, recordID: recordID)
         conditions = rest.conditions()
         skipped = rest.finish()
 
@@ -212,6 +220,14 @@ nonisolated public struct SoundDescriptor: Sendable {
         self.looping = looping
         self.rumbleSend = rumbleSend
         self.parameters = parameters
+    }
+
+    private static func requireStandardType(_ type: UInt32?, recordID: FormID) throws {
+        guard type == standardType else {
+            throw ESMError.malformed(
+                "SNDR \(recordID) has descriptor type \(type.map(String.init) ?? "none")"
+            )
+        }
     }
 
     private static func readOptionalUInt32(

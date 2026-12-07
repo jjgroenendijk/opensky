@@ -150,7 +150,8 @@ public enum WorldAudioDirectorFixture {
         ) + ESMFixture.field("FNAM", uint32(2))
         let plugin = ESMFixture.tes4()
             + ESMFixture.topGroup("SNDR", contents: ESMFixture.record(
-                "SNDR", formID: descriptorID, data: descriptorFields
+                "SNDR", formID: descriptorID,
+                data: ESMFixture.soundDescriptorType + descriptorFields
             ))
             + ESMFixture.topGroup("SOUN", contents: ESMFixture.record(
                 "SOUN", formID: soundID, data: soundFields

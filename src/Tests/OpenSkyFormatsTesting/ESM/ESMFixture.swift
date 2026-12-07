@@ -125,6 +125,9 @@ public enum ESMFixture: Sendable {
     }
 
     /// Null-terminated windows-1252 string (ASCII subset used in fixtures).
+    /// `SNDR` `CNAM` with the standard descriptor type, the only one the game builds.
+    public static let soundDescriptorType = field("CNAM", Data([0x0A, 0x54, 0xEF, 0x1E]))
+
     public static func zstring(_ string: String) -> Data {
         Data(string.utf8) + Data([0])
     }
