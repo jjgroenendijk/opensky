@@ -157,7 +157,9 @@ A `NiNode` that draws one child, the active one. After the `NiNode` fields:
 
 Source: NifTools `nif.xml` (`NiSwitchNode`, `NiSwitchFlags`). The mesh walk enters only
 the active child. An index past the child list draws nothing. The bone hierarchy walk
-enters every child, because a bone transform does not depend on which child draws.
+and the collision placement walk enter every child, because a bone transform does not
+depend on which child draws. A tree's trunk capsule hangs on a `TrunkBone` below the switch
+node, and the bone's rotation stands the capsule up.
 
 Vanilla flora and trees put one between the root and their shapes. A crop such as
 `floracabbage01.nif` holds the unharvested and the harvested variant.
