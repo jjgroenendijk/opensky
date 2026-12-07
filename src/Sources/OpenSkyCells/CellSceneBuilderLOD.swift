@@ -23,9 +23,11 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
             distanceMultiplier: distantLODMultiplier(of: worldspaceEditorID)
         )
         // Generated blocks keep the land textures' own brightness, so they need no curve.
-        let lod = built.with(terrainLODBrightness: built.generatedTerrainBlockCount > 0
-            ? .identity : owner.terrainBuilder.terrainLOD
-            .terrainLODBrightness(lodWorldspace: lodWorld))
+        let lod = built.with(
+            terrainLODBrightness: built.generatedTerrainBlockCount > 0
+                ? .identity : owner.terrainBuilder.terrainLOD
+                .terrainLODBrightness(lodWorldspace: lodWorld)
+        )
         let water = builder.area(worldspace: lodWorld).map {
             distantWater(worldspace: worldspaceEditorID, area: $0, hiddenCells: hiddenCells)
         } ?? []
@@ -44,9 +46,11 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
                 fullLODReferences: fullLOD.placements + temporaryFullLOD.placements,
                 assets: owner.assembler.renderParts.drainTouchedAssets()
             )
-            .watching(largeReferences.watchedObjectIDs
-                .union(fullLOD.watchedObjectIDs)
-                .union(temporaryFullLOD.watchedObjectIDs))
+            .watching(
+                largeReferences.watchedObjectIDs
+                    .union(fullLOD.watchedObjectIDs)
+                    .union(temporaryFullLOD.watchedObjectIDs)
+            )
     }
 
     /// The worldspace's `NAMA`, 1 when it has none.
@@ -83,7 +87,9 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         guard let height = source.lodWaterHeight ?? worldWater.height, height.isFinite else {
             return []
         }
-        let look = owner.waterBuilder.resolvedWaterLook(for: source.lodWater ?? worldWater.type)
+        // The LOD water type falls back to DefaultWater, not the cell water type.
+        let look = owner.waterBuilder
+            .resolvedWaterLook(for: source.lodWater ?? WaterType.defaultFormID)
         let cell = TerrainMeshBuilder.cellSize
         return LODWaterLayout.rectangles(area: area, hidden: hiddenCells).map { rectangle in
             let origin = SIMD3(

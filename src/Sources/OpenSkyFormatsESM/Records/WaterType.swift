@@ -18,6 +18,15 @@ nonisolated public struct WaterType: Sendable {
         }
     }
 
+    /// `DefaultWater`, which the game finds by this fixed FormID, not by editor ID.
+    public static let defaultFormID = FormID(0x18)
+
+    /// A cell's water type: its own `XCWT`, else the worldspace's (nil for an interior),
+    /// else `DefaultWater`. See docs/formats/water.md#water-type.
+    public static func cellWaterType(own: FormID?, worldspace: FormID?) -> FormID {
+        own ?? worldspace ?? defaultFormID
+    }
+
     public let formID: FormID
     public let editorID: String?
     /// DNAM colors. nil for absent or unknown-size DNAM variants.

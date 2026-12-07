@@ -107,4 +107,13 @@ struct WaterTypeDecoderTests {
         #expect(water.colors == nil)
         #expect(water.surface == nil)
     }
+
+    /// The cell's own type wins, then the worldspace's, then DefaultWater
+    /// (docs/formats/water.md#water-type).
+    @Test func aCellFallsBackToTheWorldspaceThenDefaultWater() {
+        #expect(WaterType
+            .cellWaterType(own: FormID(0x100), worldspace: FormID(0x200)) == FormID(0x100))
+        #expect(WaterType.cellWaterType(own: nil, worldspace: FormID(0x200)) == FormID(0x200))
+        #expect(WaterType.cellWaterType(own: nil, worldspace: nil) == FormID(0x18))
+    }
 }
