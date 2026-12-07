@@ -15,12 +15,6 @@ extension NPCMover {
     ) -> WalkController.GroundSampler {
         WalkReads(owner: self).staticFloorSampler(world: world, travel: travel)
     }
-
-    func staticFloorSampler(
-        world: NPCMovementWorld, query: @escaping WalkController.CollisionQuery
-    ) -> WalkController.GroundSampler {
-        WalkReads(owner: self).staticFloorSampler(world: world, query: query)
-    }
 }
 
 /// The floor of a walk that ignores statics, along one leg of its path.
