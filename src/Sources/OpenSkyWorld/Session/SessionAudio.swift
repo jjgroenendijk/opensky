@@ -19,6 +19,10 @@ public final class SessionAudio {
     public var soundDirector: WorldAudioSoundDirector?
     /// The actors whose breath and movement loops may play; the app supplies them.
     public var actorSoundSources: (() -> [ActorSoundSource])?
+    /// The placed references whose sounds play, such as lights; the app supplies them.
+    public var placedSoundSources: (() -> [PlacedSoundSource])?
+    /// What the water sound reads around the listener; the app supplies it.
+    public var waterSoundInputs: ((SIMD3<Float>) -> WaterSoundFrame?)?
     /// The menu, loading, and dialogue state the sound mix follows; the app supplies it.
     public var soundMixInputs: (() -> SoundMixInputs)?
     /// Takes this frame's rumble bus levels each frame, silent while the world is paused.

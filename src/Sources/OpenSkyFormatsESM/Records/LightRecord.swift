@@ -168,7 +168,7 @@ nonisolated public struct LightDetails: Equatable, Sendable {
     let iconPath: String?
     let messageIconPath: String?
     /// SNAM — the SNDR the light loops.
-    let sound: FormID?
+    public let sound: FormID?
     /// LNAM — lens flare.
     let lensFlare: FormID?
     let destructible: Destructible?
