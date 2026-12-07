@@ -40,6 +40,20 @@ struct WorldMusicScriptTests {
         #expect(director.currentTrackName == "music\\town\\c.xwm")
         #expect(director.addScriptedMusic(FormID(0x99)) != nil)
     }
+
+    /// An interface sound name that names a music type adds it to the stack, matched
+    /// without case (docs/formats/sound.md#soun).
+    @Test func anInterfaceNameAddsTheMusicTypeOfThatName() throws {
+        let engine = try MusicDirectorFixture.makeRunningEngine()
+        let director = MusicDirectorFixture.makeDirector(
+            engine: engine, musicStore: MusicFixture.makeDefaultStore()
+        )
+        #expect(director.addInterfaceMusic(named: "mustownwhiterun"))
+        #expect(director.scriptedMusic == [FormID(0x30)])
+        #expect(director.currentTrackName == "music\\town\\c.xwm")
+        #expect(!director.addInterfaceMusic(named: "UIMenuMissing"))
+        #expect(director.scriptedMusic == [FormID(0x30)])
+    }
 }
 
 @MainActor

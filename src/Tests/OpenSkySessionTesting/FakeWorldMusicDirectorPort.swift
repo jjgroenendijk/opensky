@@ -10,6 +10,8 @@ nonisolated public final class FakeWorldMusicDirectorPort: WorldMusicDirectorPor
     public var readoutValue: MusicReadout?
     public var addScriptedMusicCalls: [FormID] = []
     public var addScriptedMusicResult: MusicRefusal?
+    public var addInterfaceMusicCalls: [String] = []
+    public var addInterfaceMusicResult = false
     public var handleMusicContextCalls: [MusicContext] = []
     public var playDiscoveryMusicCalls: [UInt8] = []
     public var playDiscoveryMusicResult: MusicRefusal?
@@ -38,6 +40,12 @@ nonisolated extension FakeWorldMusicDirectorPort {
     public func addScriptedMusic(_ id: FormID) -> MusicRefusal? {
         addScriptedMusicCalls.append(id)
         return addScriptedMusicResult
+    }
+
+    @discardableResult
+    public func addInterfaceMusic(named name: String) -> Bool {
+        addInterfaceMusicCalls.append(name)
+        return addInterfaceMusicResult
     }
 
     public func handleMusicContext(_ context: MusicContext) {

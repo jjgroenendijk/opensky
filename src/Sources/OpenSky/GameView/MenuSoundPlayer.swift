@@ -1,9 +1,11 @@
 // Plays an interface sound by the editor ID of its `SNDR` or `SOUN` record, such as
-// `UIMenuOK`. The menu movies' `PlaySound` calls and lockpicking use it.
+// `UIMenuOK`, or adds the music type of that name. The menu movies' `PlaySound` calls and
+// lockpicking use it. See docs/formats/sound.md#soun.
 
 import Foundation
 import OpenSkyAudio
 import OpenSkyCells
+import OpenSkyFormatsESM
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkySessionInterface
@@ -45,16 +47,20 @@ final class MenuSoundPlayer {
         self.dependencies = dependencies
     }
 
-    /// Plays at the camera. A missing record stays silent. The file loads off the
-    /// main actor, so the first play of a sound may start late.
+    /// Plays flat, with no place, as every interface sound does. A name that is no sound
+    /// adds the music type of that name; a name that is neither stays silent. The file
+    /// loads off the main actor, so the first play of a sound may start late.
     func play(editorID: String) {
         guard
             let gameSession = dependencies.gameSession(),
             let engine = gameSession.worldAudio, engine.isRunning,
-            let assets = dependencies.audio.assets,
-            let resolved = dependencies.worldData()?.soundStore?.resolve(named: editorID),
-            let path = engine.filePicker.path(for: resolved)
+            let assets = dependencies.audio.assets
         else { return }
+        guard let resolved = dependencies.worldData()?.soundStore?.resolve(named: editorID) else {
+            dependencies.audio.musicDirector?.addInterfaceMusic(named: editorID)
+            return
+        }
+        guard let path = engine.filePicker.path(for: resolved) else { return }
         let request = AudioPlayRequest(
             name: path,
             category: resolved.audioCategory ?? .effects,
@@ -62,7 +68,7 @@ final class MenuSoundPlayer {
             soundCategory: resolved.descriptor.category
         )
         assets.request(path) { result in
-            _ = try? engine.playPositional(asset: result.get(), request: request)
+            _ = try? engine.playNonPositional(asset: result.get(), request: request)
         }
     }
 }
