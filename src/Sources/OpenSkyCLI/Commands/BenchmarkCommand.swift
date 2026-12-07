@@ -26,19 +26,25 @@ enum BenchmarkCommand {
             result.startedAt >= started.addingTimeInterval(-1)
         else {
             throw CLIError
-                .failure("the app wrote no result to \(resultURL.path(percentEncoded: false)); "
-                    + "the Benchmark log category says why")
+                .failure(
+                    "the app wrote no result to \(resultURL.path(percentEncoded: false)); "
+                        + "the Benchmark log category says why"
+                )
         }
         BenchmarkReport.lines(for: result).forEach { print($0) }
         print("[INFO] result: \(folder.path(percentEncoded: false))")
         let failed = result.scenes.filter { $0.status == .failed }
         guard failed.isEmpty else {
             throw CLIError
-                .failure("\(failed.count) scene(s) failed: " + failed.map(\.id)
-                    .joined(separator: ", "))
+                .failure(
+                    "\(failed.count) scene(s) failed: " + failed.map(\.id)
+                        .joined(separator: ", ")
+                )
         }
-        print(result
-            .stopped ? "[WARNING] the tour was stopped early" : "[ OK ] benchmark tour finished")
+        print(
+            result
+                .stopped ? "[WARNING] the tour was stopped early" : "[ OK ] benchmark tour finished"
+        )
     }
 
     /// The game data and the asset cache: the app reads both, often from two disks.
@@ -129,8 +135,10 @@ enum BenchmarkCommand {
             let presets = BenchmarkPreset.allCases.filter { preset in
                 preset.scenes().contains { $0.id == scene.id }
             }.map(\.rawValue).joined(separator: ",")
-            print([scene.id, scene.group.rawValue, scene.shot.kind, scene.place.label, presets]
-                .joined(separator: "\t"))
+            print(
+                [scene.id, scene.group.rawValue, scene.shot.kind, scene.place.label, presets]
+                    .joined(separator: "\t")
+            )
         }
     }
 }

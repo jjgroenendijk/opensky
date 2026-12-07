@@ -59,7 +59,7 @@ struct AcousticSpaceRecordTests {
         #expect(aspc.borrowedRegion == nil)
     }
 
-    @Test func wrongRecordTypeThrows() throws {
+    @Test func wrongRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try AcousticSpace(record: ESMFixture.parseRecord(ESMFixture.record(
                 "STAT", data: Data()

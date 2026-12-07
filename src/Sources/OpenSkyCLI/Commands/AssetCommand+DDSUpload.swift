@@ -24,10 +24,13 @@ extension AssetCommand {
         let library = try TextureLibrary(fileSystem: context.makeFileSystem(), device: device)
         let texture = library.texture(key: arguments.asset.path, usage: .effectSource)
         let isPlaceholder = texture.label?.hasPrefix("placeholder-") ?? true
-        print("[INFO] uploaded: \(typeName(texture.textureType)) "
-            + "\(texture.width)x\(texture.height)x\(texture.depth), "
-            + "\(texture.mipmapLevelCount) levels, pixel format \(texture.pixelFormat.rawValue), "
-            + "placeholder: \(isPlaceholder ? "yes" : "no")")
+        print(
+            "[INFO] uploaded: \(typeName(texture.textureType)) "
+                + "\(texture.width)x\(texture.height)x\(texture.depth), "
+                + "\(texture.mipmapLevelCount) levels, "
+                + "pixel format \(texture.pixelFormat.rawValue), "
+                + "placeholder: \(isPlaceholder ? "yes" : "no")"
+        )
         guard !isPlaceholder else {
             throw CLIError.failure("\(arguments.asset.path) loaded as a placeholder")
         }

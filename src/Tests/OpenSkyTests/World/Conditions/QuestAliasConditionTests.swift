@@ -73,8 +73,10 @@ struct QuestAliasConditionTests {
         let store = WorldStateStore()
         let runtime = try quests(store)
         try runtime.startQuest(quest)
-        var evaluator = try ConditionEvaluator(context: context(runtime, aliasQuest: quest)
-            .using(.standard))
+        var evaluator = try ConditionEvaluator(
+            context: context(runtime, aliasQuest: quest)
+                .using(.standard)
+        )
 
         let outcome = try evaluator.evaluate(isID(alias: 0))
         #expect(outcome.isTrue)
@@ -90,8 +92,10 @@ struct QuestAliasConditionTests {
         let store = WorldStateStore()
         let runtime = try quests(store)
         try runtime.startQuest(quest)
-        var evaluator = try ConditionEvaluator(context: context(runtime, aliasQuest: quest)
-            .using(.standard))
+        var evaluator = try ConditionEvaluator(
+            context: context(runtime, aliasQuest: quest)
+                .using(.standard)
+        )
 
         for alias: Int32 in [1, 7, -1] {
             let outcome = try evaluator.evaluate(isID(alias: alias))
@@ -99,8 +103,10 @@ struct QuestAliasConditionTests {
             #expect(outcome.failures == [.unresolvedReference(.questAlias)])
         }
 
-        var scopeless = try ConditionEvaluator(context: context(runtime, aliasQuest: nil)
-            .using(.standard))
+        var scopeless = try ConditionEvaluator(
+            context: context(runtime, aliasQuest: nil)
+                .using(.standard)
+        )
         let outcome = try scopeless.evaluate(isID(alias: 0))
         #expect(outcome.failures == [.unresolvedReference(.questAlias)])
     }
@@ -113,8 +119,10 @@ struct QuestAliasConditionTests {
         let runtime = try quests(store)
         try runtime.startQuest(quest)
         try runtime.stopQuest(quest)
-        var evaluator = try ConditionEvaluator(context: context(runtime, aliasQuest: quest)
-            .using(.standard))
+        var evaluator = try ConditionEvaluator(
+            context: context(runtime, aliasQuest: quest)
+                .using(.standard)
+        )
 
         #expect(try evaluator.evaluate(isID(alias: 0)).failures
             == [.unresolvedReference(.questAlias)])
@@ -159,8 +167,10 @@ struct QuestAliasConditionTests {
 
         var condition = try ConditionEvaluatorFixture.isID(arnielBase)
         condition.parameter1Name = "Arniel"
-        var scopeless = try ConditionEvaluator(context: context(runtime, aliasQuest: nil)
-            .using(.standard))
+        var scopeless = try ConditionEvaluator(
+            context: context(runtime, aliasQuest: nil)
+                .using(.standard)
+        )
         #expect(scopeless.evaluate(condition).failures == [.unresolvedParameter(72)])
     }
 

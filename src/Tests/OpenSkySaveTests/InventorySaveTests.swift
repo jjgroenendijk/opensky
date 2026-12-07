@@ -187,7 +187,7 @@ struct InventorySaveTests {
 
     /// Inventory is not an `RDLT` component kind, and tag 4 stays unknown
     /// there, so a file claiming otherwise is rejected rather than half read.
-    @Test func rdltRejectsAnInventoryComponentTag() throws {
+    @Test func rdltRejectsAnInventoryComponentTag() {
         let payload = OpenSkySaveFixture.entriesPayload(
             count: 1,
             entries: OpenSkySaveFixture.entryBytes(
@@ -204,7 +204,7 @@ struct InventorySaveTests {
 
     // MARK: - Defensive decoding
 
-    @Test func anImpossibleEntryCountIsRejectedBeforeAnythingIsReserved() throws {
+    @Test func anImpossibleEntryCountIsRejectedBeforeAnythingIsReserved() {
         let data = OpenSkySaveFixture.file(chunks: [
             OpenSkySaveFixture.chunk(
                 OpenSkySaveFormat.ChunkTag.inventories,
@@ -216,7 +216,7 @@ struct InventorySaveTests {
         }
     }
 
-    @Test func anImpossibleStackCountIsRejected() throws {
+    @Test func anImpossibleStackCountIsRejected() {
         var writer = BinaryWriter()
         writer.writeUInt32(1)
         writer.write(OpenSkySaveFixture.pluginKeyBytes())
@@ -230,7 +230,7 @@ struct InventorySaveTests {
         }
     }
 
-    @Test func anImpossibleEquippedCountIsRejected() throws {
+    @Test func anImpossibleEquippedCountIsRejected() {
         var writer = BinaryWriter()
         writer.writeUInt32(1)
         writer.write(OpenSkySaveFixture.pluginKeyBytes())

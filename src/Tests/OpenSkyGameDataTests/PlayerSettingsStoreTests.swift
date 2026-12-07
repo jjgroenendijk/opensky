@@ -89,8 +89,10 @@ struct PlayerSettingsStoreTests {
     @Test func theINISetsTheDefaultsAndABadValueIsIgnored() {
         let ini = INISettings(sources: [INISettingsSource(
             name: "Skyrim.ini",
-            file: INIFile(data: Data("[MAIN]\nbCrosshairEnabled=0\n[Interface]\nbShowCompass=x"
-                    .utf8))
+            file: INIFile(data: Data(
+                "[MAIN]\nbCrosshairEnabled=0\n[Interface]\nbShowCompass=x"
+                    .utf8
+            ))
         )])
         let catalog = PlayerSettingsCatalog.vanilla.applyingINIDefaults(ini)
         #expect(catalog.definition(.crosshair)?.defaultValue == 0)

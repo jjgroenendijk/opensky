@@ -19,10 +19,6 @@ nonisolated public struct PreviewResolvedTarget: Codable, Equatable, Sendable {
     public var plugin: String?
     public var modelPath: String?
     public var cell: String?
-
-    init(kind: String) {
-        self.kind = kind
-    }
 }
 
 nonisolated public struct PreviewScene: Sendable {

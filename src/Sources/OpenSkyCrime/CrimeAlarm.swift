@@ -39,11 +39,6 @@ nonisolated public struct AlarmWitness: Equatable, Sendable {
     var lastTarget: SIMD3<Float>?
     /// After a take back ran out of time, the next decide skips it.
     var gaveUpTakingBack = false
-
-    init(crimes: [Int], role: AlarmRole) {
-        self.crimes = crimes
-        self.role = role
-    }
 }
 
 /// What the alarm reads about one possible hearer.

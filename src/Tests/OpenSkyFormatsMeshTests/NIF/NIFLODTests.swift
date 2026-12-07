@@ -116,7 +116,7 @@ struct NIFLODTests {
         #expect(meshes.map(\.indices) == [[0, 1, 2], [0, 1, 2]])
     }
 
-    @Test func rejectsSubIndexSegmentOutsideTriangles() throws {
+    @Test func rejectsSubIndexSegmentOutsideTriangles() {
         var payload = shape()
         payload.appendUInt32(1)
         payload.append(0)

@@ -32,8 +32,6 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     /// LNAM, leftover flags that now live in XCLC.
     var legacyFlags: Data?
 
-    init() {}
-
     /// Decodes a field this struct owns. Returns false for any other field.
     mutating func decode(field: ESMField) throws -> Bool {
         var reader = BinaryReader(field.data)

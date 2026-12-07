@@ -51,12 +51,16 @@ extension PapyrusNativeFunctions.ActorStateNatives {
             return .returned(.none)
         }
         scriptState("Actor", "IsAIEnabled", into: &registry) { _, bridge, key in
-            .returned(.boolean(bridge.scriptedState(of: key)
-                    .flag(aiDisabledName) != true))
+            .returned(.boolean(
+                bridge.scriptedState(of: key)
+                    .flag(aiDisabledName) != true
+            ))
         }
         scriptState("Actor", "IsBleedingOut", into: &registry) { _, bridge, key in
-            .returned(.boolean(bridge.scriptedState(of: key)
-                    .flag(ScriptedStateName.bleedingOut) == true))
+            .returned(.boolean(
+                bridge.scriptedState(of: key)
+                    .flag(ScriptedStateName.bleedingOut) == true
+            ))
         }
         // A summon or a raised corpse while its effect runs.
         scriptState("Actor", "IsCommandedActor", into: &registry) { _, bridge, key in

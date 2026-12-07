@@ -43,7 +43,8 @@ public final class MessageWorldAdapter {
     public let cameraEffectsHost: any MessageCameraEffectsHost
 
     public var cameraEffects: MessageCameraEffectsAdapter {
-        MessageCameraEffectsAdapter(game: cameraEffectsHost
+        MessageCameraEffectsAdapter(
+            game: cameraEffectsHost
         )
     }
 

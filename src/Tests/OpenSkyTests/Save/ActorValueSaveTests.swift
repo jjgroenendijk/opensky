@@ -231,7 +231,7 @@ struct ActorValueSaveTests {
 
     /// Actor values are not an `RDLT` component kind, so a file claiming
     /// otherwise is rejected rather than half read.
-    @Test func rdltRejectsAnActorValueComponentTag() throws {
+    @Test func rdltRejectsAnActorValueComponentTag() {
         let payload = OpenSkySaveFixture.entriesPayload(
             count: 1,
             entries: OpenSkySaveFixture.entryBytes(
@@ -247,7 +247,7 @@ struct ActorValueSaveTests {
 
     /// A declared entry count that cannot fit in the bytes left is refused
     /// before anything is reserved, the same bounds rule every chunk follows.
-    @Test func anImpossibleEntryCountIsRejected() throws {
+    @Test func anImpossibleEntryCountIsRejected() {
         var payload = BinaryWriter()
         payload.writeUInt32(0xFFFF_FFFF)
         #expect(throws: OpenSkySaveError.self) {
@@ -256,7 +256,7 @@ struct ActorValueSaveTests {
     }
 
     /// A truncated entry is a thrown error rather than a partial state.
-    @Test func aTruncatedEntryIsRejected() throws {
+    @Test func aTruncatedEntryIsRejected() {
         var payload = BinaryWriter()
         payload.writeUInt32(1)
         payload.writeUInt8(OpenSkySaveFormat.KeyTag.generated)

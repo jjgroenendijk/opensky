@@ -26,7 +26,7 @@ permissions:
 # locally. Each `renovate:` comment names where the version comes from.
 env:
   # renovate: datasource=github-releases depName=nicklockwood/SwiftFormat
-  SWIFTFORMAT_VERSION: 0.64.5
+  SWIFTFORMAT_VERSION: 0.64.8
   # renovate: datasource=github-releases depName=realm/SwiftLint
   SWIFTLINT_VERSION: 0.65.1
   # renovate: datasource=npm depName=markdownlint-cli2

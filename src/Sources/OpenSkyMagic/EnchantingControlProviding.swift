@@ -13,7 +13,8 @@ nonisolated struct EnchantingGemReadout: Equatable, Sendable {
 }
 
 nonisolated struct EnchantingControlSnapshot: Equatable, Sendable {
-    static let unavailable = EnchantingControlSnapshot(gems: []
+    static let unavailable = EnchantingControlSnapshot(
+        gems: []
     )
 
     let gems: [EnchantingGemReadout]

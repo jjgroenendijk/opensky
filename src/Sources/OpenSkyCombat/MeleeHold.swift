@@ -66,8 +66,6 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     /// The press waiting for its outcome, or nil.
     private(set) var pending: MeleeStrikeKind?
 
-    init() {}
-
     /// A press with the guard down starts a swing, with it up a bash.
     mutating func pressed(asBash: Bool) {
         pending = asBash ? .bash : .normal

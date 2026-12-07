@@ -72,14 +72,14 @@ struct ActorVisualResolutionTests {
         #expect(visual.parts.map(\.modelPath) == ["torso_m.nif"])
     }
 
-    @Test func missingSkinThrows() throws {
+    @Test func missingSkinThrows() {
         let resolver = makeResolver(raceSkin: nil)
         #expect(throws: ActorVisualError.missingSkin(nil, npc: FormID(FID.npc))) {
             _ = try resolver.resolve(appearance: appearance(wornArmor: nil))
         }
     }
 
-    @Test func danglingWornArmorThrows() throws {
+    @Test func danglingWornArmorThrows() {
         #expect(throws: ActorVisualError.missingSkin(
             FormID(0xDEAD), npc: FormID(FID.npc)
         )) {
@@ -89,7 +89,7 @@ struct ActorVisualResolutionTests {
 
     // MARK: - Race
 
-    @Test func missingRaceThrows() throws {
+    @Test func missingRaceThrows() {
         #expect(throws: ActorVisualError.missingRace(nil, npc: FormID(FID.npc))) {
             _ = try makeResolver().resolve(appearance: appearance(race: nil))
         }
@@ -125,7 +125,7 @@ struct ActorVisualResolutionTests {
         #expect(low.parts.first?.origin == .outfit(FormID(FID.clothes)))
     }
 
-    @Test func danglingOutfitThrows() throws {
+    @Test func danglingOutfitThrows() {
         #expect(throws: ActorVisualError.brokenOutfitChain(
             outfit: FormID(0xFEED), item: nil, reason: .missingOutfitRecord
         )) {
@@ -133,7 +133,7 @@ struct ActorVisualResolutionTests {
         }
     }
 
-    @Test func danglingOutfitItemThrows() throws {
+    @Test func danglingOutfitItemThrows() {
         let resolver = makeResolver(outfitItems: [0xACED])
         #expect(throws: ActorVisualError.brokenOutfitChain(
             outfit: FormID(FID.outfit), item: FormID(0xACED), reason: .danglingItem
@@ -142,7 +142,7 @@ struct ActorVisualResolutionTests {
         }
     }
 
-    @Test func emptyLeveledItemListThrows() throws {
+    @Test func emptyLeveledItemListThrows() {
         let resolver = makeResolver(outfitItems: [FID.emptyList])
         #expect(throws: ActorVisualError.brokenOutfitChain(
             outfit: FormID(FID.outfit), item: FormID(FID.emptyList), reason: .emptyLeveledList
@@ -151,7 +151,7 @@ struct ActorVisualResolutionTests {
         }
     }
 
-    @Test func cyclicLeveledItemListThrows() throws {
+    @Test func cyclicLeveledItemListThrows() {
         let resolver = makeResolver(outfitItems: [FID.cyclicList])
         #expect(throws: ActorVisualError.brokenOutfitChain(
             outfit: FormID(FID.outfit), item: FormID(FID.cyclicList), reason: .leveledListCycle

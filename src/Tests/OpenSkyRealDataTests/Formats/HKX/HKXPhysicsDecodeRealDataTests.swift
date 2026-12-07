@@ -119,8 +119,10 @@ private struct PhysicsSweep {
         var lines = ["OpenSky HKX physics and helper class sweep", ""]
         for name in objects.keys.sorted() {
             let paths = files[name] ?? []
-            lines.append("\(name): \(objects[name] ?? 0) objects in \(paths.count) files, "
-                + "first \(paths.min() ?? "-")")
+            lines.append(
+                "\(name): \(objects[name] ?? 0) objects in \(paths.count) files, "
+                    + "first \(paths.min() ?? "-")"
+            )
         }
         lines += ["", "atom types:"]
         lines += atomTypes.keys.sorted().map { "\($0): \(atomTypes[$0] ?? [])" }

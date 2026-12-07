@@ -18,20 +18,24 @@ struct PlacedRecordLookupRoutesTests {
             formID: 0x210, base: 0x100,
             teleport: TeleportFixture(door: 0x211, position: SIMD3(1, 2, 3), rotation: .zero)
         ) + fixtures.refrRecord(formID: 0x211, base: 0x100)
-        let master = try ESMFile(data: ESMFixture.tes4(masters: [])
-            + ESMFixture.topGroup(
-                "CELL", contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
-            )
-            + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
-                infos: NavmeshFixture.info(navmesh: 0x300, doors: [0x210, 0x211])
-                    + NavmeshFixture.info(navmesh: 0x301)
-                    + NavmeshFixture.info(navmesh: 0x302)
-            )))
-        let mod = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
-                infos: NavmeshFixture.info(navmesh: 0x300, location: SIMD3(7, 8, 9)),
-                deleted: [0x302]
-            )))
+        let master = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "CELL", contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+                )
+                + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
+                    infos: NavmeshFixture.info(navmesh: 0x300, doors: [0x210, 0x211])
+                        + NavmeshFixture.info(navmesh: 0x301)
+                        + NavmeshFixture.info(navmesh: 0x302)
+                ))
+        )
+        let mod = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup("NAVI", contents: NavmeshFixture.naviRecord(
+                    infos: NavmeshFixture.info(navmesh: 0x300, location: SIMD3(7, 8, 9)),
+                    deleted: [0x302]
+                ))
+        )
         let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
             plugins: [("Skyrim.esm", master), ("Mod.esp", mod)]
         ))

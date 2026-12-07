@@ -10,12 +10,16 @@ extension CrimeCoordinator: CrimeFactionPanelHost {
     var panelStatusText: String {
         var lines: [String] = []
         if let stay = jailStay {
-            lines.append("In the \(factionName(stay.faction)) jail: \(stay.sentenceDays) days"
-                + (stay.cell == nil ? ", on the way to the cell" : ""))
+            lines.append(
+                "In the \(factionName(stay.faction)) jail: \(stay.sentenceDays) days"
+                    + (stay.cell == nil ? ", on the way to the cell" : "")
+            )
         }
         if isPlayerTrespassing {
-            lines.append("Trespassing: \(trespassWatch.warnings) warning(s)"
-                + (trespassWatch.isCharged ? ", charged" : ""))
+            lines.append(
+                "Trespassing: \(trespassWatch.warnings) warning(s)"
+                    + (trespassWatch.isCharged ? ", charged" : "")
+            )
         }
         if !pendingReports.isEmpty {
             let gold = pendingReports.map { Int($0.gold) }.reduce(0, +)

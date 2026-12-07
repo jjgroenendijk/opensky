@@ -69,7 +69,7 @@ that shows it.
   part small: wrap it in a safe function with a typed interface, as the root `AGENTS.md` asks
   for C interop.
 - Keep `unsafe` at the start of a statement or right after `=`, `return`, or `{`. Swift rejects it
-  to the right of an operator such as `+`, and SwiftFormat 0.64.5 removes the parentheses that
+  to the right of an operator such as `+`, and SwiftFormat removes the parentheses that
   would group it, and joins `unsafe (` into `unsafe(`. So put the unsafe part in its own `let`:
   `let size = unsafe String(format: "%.1f GiB", gibibytes)`, then use `size`.
 - A type that stores an unsafe pointer, such as an ffmpeg context, is marked `@safe` when its

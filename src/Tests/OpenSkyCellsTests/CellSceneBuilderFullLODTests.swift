@@ -149,8 +149,10 @@ struct CellSceneBuilderFullLODTests: CellSceneBuilderFixture {
             pluginData: plugin(
                 temporaryRefs: fullLOD(refrRecord(formID: 0x200, base: 0x100, enableParent: 0x400)),
                 statRecords: statRecord(formID: 0x100, modelPath: "arch\\wall.nif"),
-                extraWorldChildren: persistentCell(holding: disabledParent
-                    + fullLOD(refrRecord(formID: 0x300, base: 0x100, enableParent: 0x400)))
+                extraWorldChildren: persistentCell(
+                    holding: disabledParent
+                        + fullLOD(refrRecord(formID: 0x300, base: 0x100, enableParent: 0x400))
+                )
             ),
             device: #require(Self.device)
         )
@@ -185,12 +187,14 @@ struct CellSceneBuilderFullLODTests: CellSceneBuilderFixture {
             x: 0, y: -1, groupType: 4,
             contents: ESMFixture.exteriorBlock(x: 0, y: -1, groupType: 5, contents: cell)
         )
-        let mod = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup(
-                "WRLD",
-                contents: worldRecord(formID: 0x1A, editorID: "Tamriel")
-                    + ESMFixture.childGroup(parent: 0x1A, groupType: 1, contents: block)
-            ))
+        let mod = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup(
+                    "WRLD",
+                    contents: worldRecord(formID: 0x1A, editorID: "Tamriel")
+                        + ESMFixture.childGroup(parent: 0x1A, groupType: 1, contents: block)
+                )
+        )
         let device = try #require(Self.device)
         let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [])
         let textures = try TextureLibrary(fileSystem: vfs, device: device)

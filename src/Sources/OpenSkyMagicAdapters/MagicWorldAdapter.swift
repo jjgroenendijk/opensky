@@ -195,7 +195,8 @@ final class MagicFrameSteps {
     }
 
     var spellDelivery: MagicSpellDeliveryAdapter {
-        MagicSpellDeliveryAdapter(game: hosts
+        MagicSpellDeliveryAdapter(
+            game: hosts
         )
     }
 
@@ -207,12 +208,14 @@ final class MagicFrameSteps {
     }
 
     var summonedActors: MagicSummonedActorsAdapter {
-        MagicSummonedActorsAdapter(game: hosts
+        MagicSummonedActorsAdapter(
+            game: hosts
         )
     }
 
     var worldFacts: MagicWorldFactsAdapter {
-        MagicWorldFactsAdapter(game: hosts
+        MagicWorldFactsAdapter(
+            game: hosts
         )
     }
 

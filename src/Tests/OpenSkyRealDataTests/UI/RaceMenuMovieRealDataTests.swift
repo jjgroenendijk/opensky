@@ -156,8 +156,10 @@ struct RaceMenuMovieRealDataTests {
     private func startMovie() throws -> (SWFMovieRuntime, Requests) {
         let root = try #require(RealDataEnvironment.dataRoot)
         let loader = SWFMovieLoader(fileSystem: VirtualFileSystem(root: root))
-        let runtime = try SWFMovieRuntime(movieScene: loader
-            .load(path: RaceMenuMovieBridge.moviePath))
+        let runtime = try SWFMovieRuntime(
+            movieScene: loader
+                .load(path: RaceMenuMovieBridge.moviePath)
+        )
         let requests = Requests()
         RaceMenuMovieBridge.prepare(runtime: runtime) { requests.seen.append($0) }
         runtime.start()

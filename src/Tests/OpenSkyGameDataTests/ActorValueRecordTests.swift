@@ -151,7 +151,7 @@ struct ActorValueRecordDecodeTests {
         #expect(decoded.bleedoutDefault == 0)
     }
 
-    @Test func classRejectsOtherRecordTypes() throws {
+    @Test func classRejectsOtherRecordTypes() {
         #expect(throws: ESMError.self) {
             _ = try CharacterClass(
                 record: ESMFixture.parseRecord(ESMFixture.record("NPC_", formID: 1, data: Data())),

@@ -131,8 +131,10 @@ nonisolated extension ESMFile {
     public static func loadOrder(_ plugins: [(name: String, file: ESMFile)]) -> FormIDResolver {
         FormIDResolver.loadOrder(
             plugins.map(\.name),
-            light: Set(plugins.filter { $0.file.isLight(named: $0.name) }
-                .map { $0.name.lowercased() })
+            light: Set(
+                plugins.filter { $0.file.isLight(named: $0.name) }
+                    .map { $0.name.lowercased() }
+            )
         )
     }
 

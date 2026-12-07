@@ -78,9 +78,13 @@ nonisolated public enum ConditionFunctionsSkillUsage {
             guard call.context[resolution: SkillUsageConditionResolution.self].skill != nil else {
                 return .failure(.unavailableData(.skillUsage))
             }
-            return .success(ConditionFunctions
-                .isTrue(call.context[resolution: SkillUsageConditionResolution.self].action
-                    .rawValue == parameter.asInt32))
+            return .success(
+                ConditionFunctions
+                    .isTrue(
+                        call.context[resolution: SkillUsageConditionResolution.self].action
+                            .rawValue == parameter.asInt32
+                    )
+            )
         })
     }
 }

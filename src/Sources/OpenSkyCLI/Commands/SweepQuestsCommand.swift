@@ -95,9 +95,11 @@ enum SweepQuestsCommand {
             let startUp = quest.stages.first(where: { $0.flags.contains(.startUpStage) }),
             state()?.isStageDone(startUp.index) != true
         {
-            problems.append(startedEarlier
-                ? "first stage not reached (started earlier by a script)"
-                : "first stage not reached")
+            problems.append(
+                startedEarlier
+                    ? "first stage not reached (started earlier by a script)"
+                    : "first stage not reached"
+            )
         }
         return problems
     }

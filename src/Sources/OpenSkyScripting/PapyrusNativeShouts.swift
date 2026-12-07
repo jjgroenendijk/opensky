@@ -62,8 +62,10 @@ extension PapyrusNativeFunctions.ShoutsNatives {
         }
         scriptState("Actor", "GetEquippedShout", into: &registry) { _, bridge, actor in
             let shout = bridge.scriptState.equippedShout(of: actor)
-            return .returned(shout
-                .map { handle($0, in: bridge) } ?? .none)
+            return .returned(
+                shout
+                    .map { handle($0, in: bridge) } ?? .none
+            )
         }
     }
 

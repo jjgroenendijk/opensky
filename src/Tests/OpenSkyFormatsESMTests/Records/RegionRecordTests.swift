@@ -253,7 +253,7 @@ struct RegionRecordTests {
         #expect(region.musicType == nil)
     }
 
-    @Test func wrongRecordTypeThrows() throws {
+    @Test func wrongRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try Region(record: ESMFixture.parseRecord(ESMFixture.record("WTHR", data: Data())))
         }

@@ -23,14 +23,16 @@ struct PlacedRecordLookupWorldspacesTests {
     @Test
     func aCityWorldspaceHasTamrielAsItsTopParent() throws {
         let fixtures = try CellSceneFixture()
-        let plugin = try ESMFile(data: ESMFixture.tes4(masters: [])
-            + ESMFixture.topGroup(
-                "WRLD",
-                contents: fixtures.worldRecord(
-                    formID: 0x3C, editorID: "Tamriel"
-                ) + fixtures.worldRecord(formID: 0x500, editorID: "WhiterunWorld", parent: 0x3C)
-                    + fixtures.worldRecord(formID: 0x600, editorID: "DLC2SolstheimWorld")
-            ))
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "WRLD",
+                    contents: fixtures.worldRecord(
+                        formID: 0x3C, editorID: "Tamriel"
+                    ) + fixtures.worldRecord(formID: 0x500, editorID: "WhiterunWorld", parent: 0x3C)
+                        + fixtures.worldRecord(formID: 0x600, editorID: "DLC2SolstheimWorld")
+                )
+        )
         let tree = PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [(
             "Skyrim.esm",
             plugin
@@ -54,10 +56,12 @@ struct PlacedRecordLookupWorldspacesTests {
             formID: 0x211, base: 0x100,
             teleport: TeleportFixture(door: 0x210, position: .zero, rotation: .zero)
         )
-        let plugin = try ESMFile(data: ESMFixture.tes4(masters: [])
-            + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
-                formID: 0x1000, refs: doors, cellFields: Self.ownerField(0x900, rank: 2)
-            )))
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1000, refs: doors, cellFields: Self.ownerField(0x900, rank: 2)
+                ))
+        )
         let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(plugins: [(
             "Skyrim.esm",
             plugin

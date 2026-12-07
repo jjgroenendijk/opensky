@@ -213,9 +213,10 @@ nonisolated extension ConditionContext {
     }
 
     /// Sets the actor seam to build on its first read, as `setDeferred` does.
-    public mutating func setDeferredActors(_ build: @escaping @MainActor ()
-        -> ActorStateResolution)
-    {
+    public mutating func setDeferredActors(
+        _ build: @escaping @MainActor ()
+            -> ActorStateResolution
+    ) {
         combatTargetResolver = DeferredCombatTargets(source: setDeferred(build))
     }
 }

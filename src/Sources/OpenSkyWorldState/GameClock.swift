@@ -109,8 +109,10 @@ nonisolated public struct GameClock: Equatable, Sendable {
 
     /// Fractional hour of day in [0, 24).
     public var hourOfDay: Float {
-        Float(totalGameSeconds.truncatingRemainder(dividingBy: Self.secondsPerDay)
-            / Self.secondsPerHour)
+        Float(
+            totalGameSeconds.truncatingRemainder(dividingBy: Self.secondsPerDay)
+                / Self.secondsPerHour
+        )
     }
 
     /// 1-based day of month.

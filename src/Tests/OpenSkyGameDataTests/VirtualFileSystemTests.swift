@@ -69,7 +69,7 @@ struct VirtualFileSystemTests {
         #expect(vfs.exists("Meshes\\CLUTTER/cup.nif"))
     }
 
-    @Test func missingFileThrowsNotFound() throws {
+    @Test func missingFileThrowsNotFound() {
         let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [])
 
         #expect(!vfs.exists("meshes\\nope.nif"))

@@ -554,8 +554,10 @@ struct BenchmarkRunInputs {
     let wallClock: () -> Date
 
     func plugins() -> Set<String> {
-        Set((game.agentWorld.dataRoot.map { PluginLoadOrder.resolve(root: $0).entries } ?? [])
-            .map { $0.name.lowercased() })
+        Set(
+            (game.agentWorld.dataRoot.map { PluginLoadOrder.resolve(root: $0).entries } ?? [])
+                .map { $0.name.lowercased() }
+        )
     }
 
     func machine() -> BenchmarkMachine {

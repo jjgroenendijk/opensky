@@ -55,7 +55,8 @@ public final class MenuScreensWorldAdapter {
     let hosts: any MenuScreensWorldHosts
 
     public var craftingDesk: MenuScreensCraftingDeskAdapter {
-        MenuScreensCraftingDeskAdapter(game: hosts
+        MenuScreensCraftingDeskAdapter(
+            game: hosts
         )
     }
 
@@ -72,7 +73,8 @@ public final class MenuScreensWorldAdapter {
     }
 
     public var giftLists: MenuScreensGiftListsAdapter {
-        MenuScreensGiftListsAdapter(game: hosts
+        MenuScreensGiftListsAdapter(
+            game: hosts
         )
     }
 

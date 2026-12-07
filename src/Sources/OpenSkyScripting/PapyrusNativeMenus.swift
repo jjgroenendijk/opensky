@@ -221,8 +221,11 @@ extension PapyrusNativeFunctions.MenusNatives {
             .returned(.integer(Int32(menus.sex(ofBase: form) ?? -1)))
         }
         withForm("ActorBase", "GetRace", into: &registry) { _, world, menus, form in
-            .returned(menus.race(ofBase: form)
-                .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ?? .none)
+            .returned(
+                menus.race(ofBase: form)
+                    .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ??
+                    .none
+            )
         }
         withForm("ActorBase", "IsUnique", into: &registry) { _, _, menus, form in
             .returned(.boolean(menus.recordFlags(ofBase: form)?.contains(.unique) == true))
@@ -237,8 +240,11 @@ extension PapyrusNativeFunctions.MenusNatives {
             }
         }
         withForm("ActorBase", "GetGiftFilter", into: &registry) { _, world, menus, form in
-            .returned(menus.giftFilter(ofBase: form)
-                .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ?? .none)
+            .returned(
+                menus.giftFilter(ofBase: form)
+                    .map { PapyrusNativeFunctions.InventoryNatives.formHandle($0, in: world) } ??
+                    .none
+            )
         }
         // A talking activator's voice is not read, so it answers None.
         withReference("ObjectReference", "GetVoiceType", into: &registry) { _, world, menus, key in

@@ -148,7 +148,7 @@ struct NIFMaterialBlockTests {
             == "textures/mytextures/foo.dds")
     }
 
-    @Test func oversizedTextureCountIsMalformed() throws {
+    @Test func oversizedTextureCountIsMalformed() {
         var payload = Data()
         payload.appendUInt32(0xFFFF)
         #expect(throws: NIFError.self) {

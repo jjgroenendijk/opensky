@@ -203,7 +203,7 @@ struct QuestSaveTests {
 
     /// Quest state is not an `RDLT` component kind, so a file claiming
     /// otherwise is rejected rather than half read.
-    @Test func rdltRejectsAQuestComponentTag() throws {
+    @Test func rdltRejectsAQuestComponentTag() {
         let payload = OpenSkySaveFixture.entriesPayload(
             count: 1,
             entries: OpenSkySaveFixture.entryBytes(
@@ -219,7 +219,7 @@ struct QuestSaveTests {
 
     /// A declared entry count that cannot fit in the bytes left is refused
     /// before anything is reserved, the same bounds rule every chunk follows.
-    @Test func animpossibleEntryCountIsRejected() throws {
+    @Test func animpossibleEntryCountIsRejected() {
         var payload = BinaryWriter()
         payload.writeUInt32(0xFFFF_FFFF)
         #expect(throws: OpenSkySaveError.self) {
@@ -228,7 +228,7 @@ struct QuestSaveTests {
     }
 
     /// So is an impossible stage count inside an otherwise valid entry.
-    @Test func anImpossibleStageCountIsRejected() throws {
+    @Test func anImpossibleStageCountIsRejected() {
         var payload = BinaryWriter()
         payload.writeUInt32(1)
         payload.writeKey(mainQuest)

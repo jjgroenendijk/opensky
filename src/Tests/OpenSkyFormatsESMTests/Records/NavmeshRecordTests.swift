@@ -85,8 +85,10 @@ struct NavmeshRecordTests {
             gridSquares: grid
         )
         #expect(throws: ESMError.self) {
-            try Navmesh(record: NavmeshFixture
-                .record(NavmeshFixture.navmRecord(geometry: geometry)))
+            try Navmesh(
+                record: NavmeshFixture
+                    .record(NavmeshFixture.navmRecord(geometry: geometry))
+            )
         }
     }
 

@@ -190,10 +190,14 @@ public final class GPUCullScene {
         )
         for view in 0 ..< Self.viewCount {
             for group in countedGroups[slot][view] {
-                let visible = unsafe Int(arguments.contents()
-                    .advanced(by: Int(argumentAddress(group: group, view: view, slot: slot)
-                            - arguments.gpuAddress))
-                    .load(as: MTLDrawIndexedPrimitivesIndirectArguments.self).instanceCount)
+                let visible = unsafe Int(
+                    arguments.contents()
+                        .advanced(by: Int(
+                            argumentAddress(group: group, view: view, slot: slot)
+                                - arguments.gpuAddress
+                        ))
+                        .load(as: MTLDrawIndexedPrimitivesIndirectArguments.self).instanceCount
+                )
                 let culled = groups[group].instanceCount - visible
                 if view == 0 {
                     counts.cameraVisible += visible

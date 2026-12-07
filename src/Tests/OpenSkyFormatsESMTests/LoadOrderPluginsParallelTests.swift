@@ -23,10 +23,14 @@ struct LoadOrderPluginsParallelTests {
         let base = (1 ... 300).map { stat(UInt32($0), "Rock\($0)") }.reduce(Data(), +)
         let mod = stat(0x10, "RockEdited") + stat(0x11, "Broken")
             + (0 ..< 100).map { stat(0x0100_0800 + UInt32($0), "New\($0)") }.reduce(Data(), +)
-        let baseFile = try ESMFile(data: ESMFixture.tes4()
-            + ESMFixture.topGroup("STAT", contents: base))
-        let modFile = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup("STAT", contents: mod))
+        let baseFile = try ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup("STAT", contents: base)
+        )
+        let modFile = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup("STAT", contents: mod)
+        )
         return LoadOrderPlugins([("Skyrim.esm", baseFile), ("Mod.esp", modFile)])
     }
 

@@ -30,10 +30,12 @@ struct ESMFormIDIndexTests {
         let wrld = ESMFixture.record("WRLD", formID: 0x1A, data: Data())
         let door = ESMFixture.record("DOOR", formID: 0x50, data: Data())
         let duplicate = ESMFixture.record("STAT", formID: 0x50, data: Data())
-        return try ESMFile(data: ESMFixture.tes4()
-            + ESMFixture.topGroup("DOOR", contents: door)
-            + ESMFixture.topGroup("STAT", contents: duplicate)
-            + ESMFixture.topGroup("WRLD", contents: wrld + worldChildren))
+        return try ESMFile(
+            data: ESMFixture.tes4()
+                + ESMFixture.topGroup("DOOR", contents: door)
+                + ESMFixture.topGroup("STAT", contents: duplicate)
+                + ESMFixture.topGroup("WRLD", contents: wrld + worldChildren)
+        )
     }
 
     @Test func findsTheSameRecordsAsAWalk() throws {

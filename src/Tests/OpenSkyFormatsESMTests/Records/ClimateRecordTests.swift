@@ -79,7 +79,7 @@ struct ClimateRecordTests {
         #expect(climate.sunTexture == nil)
     }
 
-    @Test func wrongRecordTypeThrows() throws {
+    @Test func wrongRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try Climate(record: ESMFixture.parseRecord(ESMFixture.record("WTHR", data: Data())))
         }

@@ -44,12 +44,14 @@ public final class ProgressionWorldAdapter {
     let hosts: any ProgressionWorldHosts
 
     public var training: ProgressionTrainingAdapter {
-        ProgressionTrainingAdapter(game: hosts
+        ProgressionTrainingAdapter(
+            game: hosts
         )
     }
 
     public var effects: ProgressionEffectsAdapter {
-        ProgressionEffectsAdapter(game: hosts
+        ProgressionEffectsAdapter(
+            game: hosts
         )
     }
 

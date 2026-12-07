@@ -38,19 +38,21 @@ struct CellSceneBuilderLoadOrderTests {
         let deleted = ESMFixture.record(
             "REFR", formID: 0x211, flags: 0x20, data: Data()
         )
-        let mod = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
-                formID: Self.interior,
-                refs: fixtures.refrRecord(formID: 0x210, base: 0x100, position: SIMD3(50, 0, 0))
-                    + deleted
-                    + fixtures.refrRecord(formID: 0x0100_0800, base: 0x0100_0900)
-            ) + fixtures.interiorCellGroup(
-                formID: 0x0100_1000,
-                refs: fixtures.refrRecord(formID: 0x0100_0801, base: 0x0100_0900)
-            ))
-            + ESMFixture.topGroup(
-                "STAT", contents: fixtures.statRecord(formID: 0x0100_0900, modelPath: "mod.nif")
-            ))
+        let mod = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: Self.interior,
+                    refs: fixtures.refrRecord(formID: 0x210, base: 0x100, position: SIMD3(50, 0, 0))
+                        + deleted
+                        + fixtures.refrRecord(formID: 0x0100_0800, base: 0x0100_0900)
+                ) + fixtures.interiorCellGroup(
+                    formID: 0x0100_1000,
+                    refs: fixtures.refrRecord(formID: 0x0100_0801, base: 0x0100_0900)
+                ))
+                + ESMFixture.topGroup(
+                    "STAT", contents: fixtures.statRecord(formID: 0x0100_0900, modelPath: "mod.nif")
+                )
+        )
         let other = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"]))
         let vfs = VirtualFileSystem(dataURL: fixtures.dataURL, archiveURLs: [])
         let textures = try TextureLibrary(fileSystem: vfs, device: device)

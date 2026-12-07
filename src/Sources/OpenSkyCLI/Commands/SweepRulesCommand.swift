@@ -107,8 +107,10 @@ enum SweepRulesCommand {
                 try ActorBase(record: record, localized: localized)
             }
         let quests = QuestStore(plugins: inputs.plugins.files).sortedQuests()
-        let aliased = Set(quests.flatMap(\.aliases).filter { !$0.packages.isEmpty }
-            .compactMap(\.uniqueActor?.rawValue))
+        let aliased = Set(
+            quests.flatMap(\.aliases).filter { !$0.packages.isEmpty }
+                .compactMap(\.uniqueActor?.rawValue)
+        )
         let placed = Set(inputs.data.placed.values.filter(\.isActor).map(\.base))
         for actor in actors
             where actor.flags.contains(.unique) && placed.contains(actor.formID.rawValue)

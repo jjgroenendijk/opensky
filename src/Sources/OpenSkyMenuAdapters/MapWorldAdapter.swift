@@ -99,9 +99,10 @@ public final class MapWorldAdapter {
     }
 
     /// One feature's string settings, or its fallbacks before the data has loaded.
-    public func settingTexts<Key: GameSettingTextKey>(_: Key.Type = Key
-        .self) -> GameSettingTexts<Key>
-    {
+    public func settingTexts<Key: GameSettingTextKey>(
+        _: Key.Type = Key
+            .self
+    ) -> GameSettingTexts<Key> {
         sites.settingTexts()
     }
 }
@@ -248,9 +249,10 @@ final class MapSiteReads {
     }
 
     /// One feature's string settings, or its fallbacks before the data has loaded.
-    func settingTexts<Key: GameSettingTextKey>(_: Key.Type = Key
-        .self) -> GameSettingTexts<Key>
-    {
+    func settingTexts<Key: GameSettingTextKey>(
+        _: Key.Type = Key
+            .self
+    ) -> GameSettingTexts<Key> {
         game.menuRecords.map {
             GameSettingTexts<Key>.resolve(store: $0.gameSettings) { [weak self] in self?.text($0) }
         } ?? .vanilla

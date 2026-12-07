@@ -91,7 +91,7 @@ struct BSAArchiveTests {
         }
     }
 
-    @Test func rejectsTruncatedTables() throws {
+    @Test func rejectsTruncatedTables() {
         var fixture = BSAFixture()
         fixture.files = [.init(folder: "f", name: "a.bin", stored: Data("x".utf8))]
         let bytes = fixture.build()

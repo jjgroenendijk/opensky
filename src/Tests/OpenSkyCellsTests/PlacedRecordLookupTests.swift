@@ -21,10 +21,12 @@ struct PlacedRecordLookupTests {
     @Test
     func aCellNamesItsGridOrItsInterior() throws {
         let exterior = try ESMFile(data: fixtures.plugin(grid: (7, -8)))
-        let interior = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
-                formID: 0x1234, refs: fixtures.refrRecord(formID: 0x210, base: 0x100)
-            )))
+        let interior = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1234, refs: fixtures.refrRecord(formID: 0x210, base: 0x100)
+                ))
+        )
         let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
             plugins: [("Skyrim.esm", exterior), ("Mod.esp", interior)]
         ))
@@ -46,15 +48,17 @@ struct PlacedRecordLookupTests {
             formID: 0x211, base: 0x100,
             teleport: TeleportFixture(door: 0x210, position: arrival, rotation: .zero)
         ) + fixtures.refrRecord(formID: 0x212, base: 0x101)
-        let plugin = try ESMFile(data: ESMFixture.tes4(masters: [])
-            + ESMFixture.topGroup(
-                "STAT",
-                contents: ESMFixture.record("STAT", formID: 0x101, data: Data())
-            )
-            + ESMFixture.topGroup(
-                "CELL",
-                contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
-            ))
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "STAT",
+                    contents: ESMFixture.record("STAT", formID: 0x101, data: Data())
+                )
+                + ESMFixture.topGroup(
+                    "CELL",
+                    contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+                )
+        )
         let index = LoadOrderRecordIndex(plugins: [("Skyrim.esm", plugin)])
         let lookup = PlacedRecordLookup(index: index)
         let door = try #require(index.record(withFormID: FormID(0x210)))
@@ -73,10 +77,12 @@ struct PlacedRecordLookupTests {
             worldspaceEditorID: "RiftenWorld",
             temporaryRefs: fixtures.refrRecord(formID: 0x210, base: 0x100)
         ))
-        let interior = try ESMFile(data: ESMFixture.tes4(masters: ["Skyrim.esm"])
-            + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
-                formID: 0x1234, refs: fixtures.refrRecord(formID: 0x211, base: 0x100)
-            )))
+        let interior = try ESMFile(
+            data: ESMFixture.tes4(masters: ["Skyrim.esm"])
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1234, refs: fixtures.refrRecord(formID: 0x211, base: 0x100)
+                ))
+        )
         let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
             plugins: [("Skyrim.esm", exterior), ("Mod.esp", interior)]
         ))

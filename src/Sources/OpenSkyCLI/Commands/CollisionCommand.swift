@@ -28,13 +28,17 @@ enum CollisionCommand {
             worldspaceEditorID: worldspace,
             cell: CellCoordinate(x: gridX, y: gridY)
         )
-        print("[INFO] collision sweep \(worldspace) (\(gridX),\(gridY)): "
-            + "\(result.modelPaths.count) unique models")
+        print(
+            "[INFO] collision sweep \(worldspace) (\(gridX),\(gridY)): "
+                + "\(result.modelPaths.count) unique models"
+        )
         for report in result.reports {
             printReport(report, materials: materials)
         }
-        print("[INFO] \(result.collisionBearingModelCount) collision-bearing models; "
-            + (result.passesAcceptance ? "acceptance passed" : "acceptance failed"))
+        print(
+            "[INFO] \(result.collisionBearingModelCount) collision-bearing models; "
+                + (result.passesAcceptance ? "acceptance passed" : "acceptance failed")
+        )
         guard result.passesAcceptance else {
             throw CLIError.failure("collision sweep found missing or unsupported geometry")
         }
@@ -68,9 +72,11 @@ enum CollisionCommand {
         }.sorted { $0.1.bounds.max.z > $1.1.bounds.max.z }
         print("[INFO] column (\(format(point.x)), \(format(point.y))): \(shapes.count) shapes")
         for (cell, shape) in shapes {
-            print("  ref \(shape.reference) in cell (\(cell.x),\(cell.y)): "
-                + "z \(format(shape.bounds.min.z)) to \(format(shape.bounds.max.z)), "
-                + "\(shape.triangleCount) triangles")
+            print(
+                "  ref \(shape.reference) in cell (\(cell.x),\(cell.y)): "
+                    + "z \(format(shape.bounds.min.z)) to \(format(shape.bounds.max.z)), "
+                    + "\(shape.triangleCount) triangles"
+            )
         }
     }
 
@@ -94,10 +100,12 @@ enum CollisionCommand {
             ))
         }
         let stats = grid.stats
-        print("[INFO] collision grid: \(grid.entries.count) cells (\(grid.voidCellCount) void), "
-            + "\(stats.shapeCount) shapes, \(stats.triangleCount) triangles, "
-            + "\(stats.filteredBodyCount) filtered bodies, "
-            + "\(stats.loadFailureCount) load failures")
+        print(
+            "[INFO] collision grid: \(grid.entries.count) cells (\(grid.voidCellCount) void), "
+                + "\(stats.shapeCount) shapes, \(stats.triangleCount) triangles, "
+                + "\(stats.filteredBodyCount) filtered bodies, "
+                + "\(stats.loadFailureCount) load failures"
+        )
         guard grid.passesAcceptance else {
             throw CLIError.failure("collision grid found load, decode, or unsupported failures")
         }
@@ -112,9 +120,11 @@ enum CollisionCommand {
             print("  load failure: \(failure)")
             return
         }
-        print("  roots \(report.collisionRootCount), bodies \(report.bodyCount), "
-            + "shapes \(report.shapeCount), triangles \(report.triangleCount), "
-            + "filtered bodies \(report.filteredBodyCount)")
+        print(
+            "  roots \(report.collisionRootCount), bodies \(report.bodyCount), "
+                + "shapes \(report.shapeCount), triangles \(report.triangleCount), "
+                + "filtered bodies \(report.filteredBodyCount)"
+        )
         print("  unsupported: \(histogram(report.unsupportedReachableBlocks))")
         print("  decode failures: \(report.decodeFailures.count)")
         for failure in report.decodeFailures {

@@ -123,9 +123,11 @@ struct HKBNodeDecodeRealDataTests {
             .map { "\($0.name) \($0.count) \(files[$0.name] ?? 0)" }
         lines += ["", "## Per file"]
         for row in rows.sorted(by: { $0.path < $1.path }) {
-            lines.append("\(row.path): \(row.report.decodedTotal) objects, "
-                + "\(row.topologyNodeCount) reachable nodes, "
-                + "root \(row.rootGeneratorClassName ?? "<none>")")
+            lines.append(
+                "\(row.path): \(row.report.decodedTotal) objects, "
+                    + "\(row.topologyNodeCount) reachable nodes, "
+                    + "root \(row.rootGeneratorClassName ?? "<none>")"
+            )
         }
         let noFixupCount = rows.reduce(0) { total, row in
             total + row.report.unresolved.count { $0.miss == .noFixup }

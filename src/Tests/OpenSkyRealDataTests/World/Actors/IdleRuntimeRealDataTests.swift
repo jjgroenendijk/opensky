@@ -149,10 +149,12 @@ struct IdleRuntimeRealDataTests {
             #expect(selection.trace.count >= store.idles(of: marker).count)
             let plan = selection.chosen.map { resolver.plan(for: $0) }
             selected += selection.chosen == nil ? 0 : 1
-            log("\(marker.record.editorID ?? "?") for \(actor.key): "
-                + "\(selection.chosen?.record.editorID ?? "nothing"), "
-                + "\(plan.map { IdleReadout.pathText($0.path) } ?? "-"), "
-                + "trace \(selection.trace.map { IdleReadout.verdictText($0.verdict) })")
+            log(
+                "\(marker.record.editorID ?? "?") for \(actor.key): "
+                    + "\(selection.chosen?.record.editorID ?? "nothing"), "
+                    + "\(plan.map { IdleReadout.pathText($0.path) } ?? "-"), "
+                    + "trace \(selection.trace.map { IdleReadout.verdictText($0.verdict) })"
+            )
             if let plan, plan.clipPath != nil, let idle = selection.chosen?.record.editorID {
                 playable.append(Pick(actor: actor, plan: plan, idle: idle))
             }
@@ -250,9 +252,11 @@ struct IdleRuntimeRealDataTests {
         let changed = RenderedPixels.changedCount(
             RenderedPixels.read(standing), RenderedPixels.read(idling)
         )
-        print("[INFO] \(pick.idle) on \(pick.actor.key): \(changed) changed pixels, "
-            + "served by \(IdleReadout.pathText(pick.plan.path)), "
-            + "prop \(IdleReadout.propText(pick.plan.prop))")
+        print(
+            "[INFO] \(pick.idle) on \(pick.actor.key): \(changed) changed pixels, "
+                + "served by \(IdleReadout.pathText(pick.plan.path)), "
+                + "prop \(IdleReadout.propText(pick.plan.prop))"
+        )
         #expect(changed > 2000, "the idle moved only \(changed) pixels")
     }
 

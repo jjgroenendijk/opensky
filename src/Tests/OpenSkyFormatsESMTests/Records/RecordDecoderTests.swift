@@ -127,7 +127,7 @@ struct RecordDecoderTests {
         #expect(world.musicType == nil)
     }
 
-    @Test func worldspaceRejectsWrongRecordType() throws {
+    @Test func worldspaceRejectsWrongRecordType() {
         let statBytes = ESMFixture.record("STAT", data: Data())
         #expect(throws: (any Error).self) {
             _ = try Worldspace(record: record(statBytes), localized: false)
@@ -169,7 +169,7 @@ struct RecordDecoderTests {
         #expect(refr.placement.position == SIMD3(0, 0, 0))
     }
 
-    @Test func placedReferenceRequiresNameAndData() throws {
+    @Test func placedReferenceRequiresNameAndData() {
         var name = Data()
         name.appendUInt32(0x1)
         let onlyName = ESMFixture.record("REFR", data: ESMFixture.field("NAME", name))
@@ -249,7 +249,7 @@ extension RecordDecoderTests {
         #expect(destination.flags == .noAlarm)
     }
 
-    @Test func rejectsTruncatedDoorTeleportDestination() throws {
+    @Test func rejectsTruncatedDoorTeleportDestination() {
         var name = Data()
         name.appendUInt32(0x10)
         let fields = ESMFixture.field("NAME", name)

@@ -122,8 +122,10 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
             }
             guard let getter = flag.getter else { continue }
             scriptState(flag.script, getter, into: &registry) { _, bridge, key in
-                .returned(.boolean(bridge.scriptedState(of: key)
-                        .flag(flag.name) ?? false))
+                .returned(.boolean(
+                    bridge.scriptedState(of: key)
+                        .flag(flag.name) ?? false
+                ))
             }
         }
         for value in scriptedValues {
@@ -137,8 +139,10 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
             }
             guard let getter = value.getter else { continue }
             scriptState("Actor", getter, into: &registry) { _, bridge, key in
-                .returned(.float(bridge.scriptedState(of: key)
-                        .value(value.setter) ?? 0))
+                .returned(.float(
+                    bridge.scriptedState(of: key)
+                        .value(value.setter) ?? 0
+                ))
             }
         }
         installScriptedForms(into: &registry)

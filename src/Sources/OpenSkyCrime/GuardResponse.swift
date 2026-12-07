@@ -61,8 +61,6 @@ nonisolated struct GuardResponseState: Equatable, Sendable {
     private(set) var resistedAt: [ReferenceKey: Double] = [:]
     static let enemyGameSeconds: Double = 24 * 3600
 
-    init() {}
-
     /// What to do this tick. At most one confrontation at a time, with the nearest
     /// eligible guard. An attack-on-sight guard is skipped: it is already hostile.
     func actions(

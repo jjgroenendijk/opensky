@@ -65,8 +65,7 @@ struct NPCSpellRatingTests {
         let effect = ESMFixture.record(
             "MGEF",
             formID: 0x60,
-            data:
-            ESMFixture.field("EDID", ESMFixture.zstring("TestFrost"))
+            data: ESMFixture.field("EDID", ESMFixture.zstring("TestFrost"))
                 + ESMFixture.field("DATA", MagicEffectFixture.data(archetype: 5))
         )
         let file = try SpellStoreFixture.plugin(records: [

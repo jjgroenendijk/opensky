@@ -44,7 +44,8 @@ public final class DragonFlightWorldAdapter {
     public let candidatesHost: any DragonFlightCandidatesHost
 
     public var candidates: DragonFlightCandidatesAdapter {
-        DragonFlightCandidatesAdapter(game: candidatesHost
+        DragonFlightCandidatesAdapter(
+            game: candidatesHost
         )
     }
 

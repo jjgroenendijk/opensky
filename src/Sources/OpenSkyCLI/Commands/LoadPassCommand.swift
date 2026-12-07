@@ -30,11 +30,15 @@ enum LoadPassCommand {
             decodesInParallel: !arguments.serial, assetCache: cache
         )
         let decode = arguments.serial ? "serial" : "parallel"
-        print("[INFO] \(scene.place.label), \(decode) decode, "
-            + (cache == nil ? "archives only" : "asset cache")
-            + (off.isEmpty ? "" : ", off: " + off.map(\.rawValue).joined(separator: ",")))
-        print("run\tpass\tsetup ms\ttotal ms\t" + LoadPhase.allCases.map { "\($0.rawValue) ms" }
-            .joined(separator: "\t") + "\tother ms")
+        print(
+            "[INFO] \(scene.place.label), \(decode) decode, "
+                + (cache == nil ? "archives only" : "asset cache")
+                + (off.isEmpty ? "" : ", off: " + off.map(\.rawValue).joined(separator: ","))
+        )
+        print(
+            "run\tpass\tsetup ms\ttotal ms\t" + LoadPhase.allCases.map { "\($0.rawValue) ms" }
+                .joined(separator: "\t") + "\tother ms"
+        )
         for run in 1 ... arguments.runs {
             if arguments.evict {
                 let evicted = PageCacheEviction.evict(
@@ -58,8 +62,10 @@ enum LoadPassCommand {
         return try value.items.map { name in
             guard let setting = LoadingOptimisationSetting(rawValue: name) else {
                 let names = LoadingOptimisationSetting.allCases.map(\.rawValue)
-                throw CLIError.usage("--off expects all or some of: "
-                    + names.joined(separator: ", "))
+                throw CLIError.usage(
+                    "--off expects all or some of: "
+                        + names.joined(separator: ", ")
+                )
             }
             return setting
         }

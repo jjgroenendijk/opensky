@@ -136,9 +136,11 @@ enum HKXCommand {
             print("unresolved fields: \(census.unresolved.count)")
             for reference in census.unresolved.prefix(nameListLimit) {
                 let offsetText = unsafe String(format: "%x", reference.objectOffset)
-                print("  \(reference.field) at 0x"
-                    + offsetText
-                    + " — \(reference.miss.rawValue)")
+                print(
+                    "  \(reference.field) at 0x"
+                        + offsetText
+                        + " — \(reference.miss.rawValue)"
+                )
             }
         }
     }
@@ -170,21 +172,28 @@ enum HKXCommand {
     private static func printHeader(_ file: HKXFile) {
         let header = file.header
         let rootClass = file.rootClassName?.name ?? "<unresolved>"
-        print("[INFO] \(header.versionString), fileVersion \(header.fileVersion), "
-            + "\(header.pointerSize)-byte pointers, \(header.sectionCount) sections, "
-            + "root class \(rootClass)")
+        print(
+            "[INFO] \(header.versionString), fileVersion \(header.fileVersion), "
+                + "\(header.pointerSize)-byte pointers, \(header.sectionCount) sections, "
+                + "root class \(rootClass)"
+        )
         if file.rootClassName == nil {
-            printError("[WARNING] root class name unresolved "
-                + "(contents offset \(file.header.contentsClassNameOffset))")
+            printError(
+                "[WARNING] root class name unresolved "
+                    + "(contents offset \(file.header.contentsClassNameOffset))"
+            )
         }
     }
 
     private static func printSections(_ file: HKXFile) {
         for (index, section) in file.sections.enumerated() {
             let head = section.header
-            print("section \(index): \(head.name) — data start \(head.dataStart), "
-                + "data size \(head.dataSize), fixups \(section.localFixups.count) local / "
-                + "\(section.globalFixups.count) global / \(section.virtualFixups.count) virtual")
+            print(
+                "section \(index): \(head.name) — data start \(head.dataStart), "
+                    + "data size \(head.dataSize), fixups \(section.localFixups.count) local / "
+                    + "\(section.globalFixups.count) global / "
+                    + "\(section.virtualFixups.count) virtual"
+            )
         }
     }
 

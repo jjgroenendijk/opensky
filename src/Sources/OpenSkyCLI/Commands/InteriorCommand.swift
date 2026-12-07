@@ -75,11 +75,15 @@ enum InteriorCommand {
         try FrameScreenshot.write(texture: render.texture, to: outputURL)
 
         print("[INFO] source door \(transition.sourceDoor) at \(candidate.source.position)")
-        print("[INFO] entered \(describe(.interior(interiorID))) via "
-            + "\(transition.destinationDoor)")
+        print(
+            "[INFO] entered \(describe(.interior(interiorID))) via "
+                + "\(transition.destinationDoor)"
+        )
         print(transition.scene.summary.summaryLine)
-        print("[INFO] returned to \(describe(.exterior(exteriorCoordinate))) via "
-            + "\(reverse.destinationDoor)")
+        print(
+            "[INFO] returned to \(describe(.exterior(exteriorCoordinate))) via "
+                + "\(reverse.destinationDoor)"
+        )
         print("[INFO] wrote interior frame -> \(outputURL.path(percentEncoded: false))")
     }
 

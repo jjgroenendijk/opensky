@@ -39,8 +39,10 @@ struct NIFParticleFieldTests {
 
     @Test func modifierHeaderKeepsItsTarget() throws {
         var body = NIFParticleFixture.modifierBase(order: 3, targetRef: 7)
-        body.append(NIFParticleParameterFixture.inheritVelocity(chance: 0.5, multiplier: 2)
-            .dropFirst(13))
+        body.append(
+            NIFParticleParameterFixture.inheritVelocity(chance: 0.5, multiplier: 2)
+                .dropFirst(13)
+        )
         var (data, header) = try reader("BSPSysInheritVelocityModifier", body)
         let inherit = try NIFInheritVelocityModifier(reader: &data, header: header)
         #expect(inherit.header.targetRef == 7)

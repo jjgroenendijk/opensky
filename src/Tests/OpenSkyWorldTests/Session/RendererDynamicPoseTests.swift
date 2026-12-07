@@ -51,11 +51,11 @@ struct RendererDynamicPoseTests {
             height: Self.height
         )
         )
-        #expect(try !Self.isBackground(atRest, at: #require(Self.project(Self.center(of:
-            Self.bakedPosition
+        #expect(try !Self.isBackground(atRest, at: #require(Self.project(Self.center(
+            of: Self.bakedPosition
         )))))
-        #expect(try Self.isBackground(atRest, at: #require(Self.project(Self.center(of:
-            Self.shovedPosition
+        #expect(try Self.isBackground(atRest, at: #require(Self.project(Self.center(
+            of: Self.shovedPosition
         )))))
 
         gameSession.instancePoses.dynamicDeltas = [
@@ -67,11 +67,11 @@ struct RendererDynamicPoseTests {
         )
         )
 
-        #expect(try Self.isBackground(shoved, at: #require(Self.project(Self.center(of:
-            Self.bakedPosition
+        #expect(try Self.isBackground(shoved, at: #require(Self.project(Self.center(
+            of: Self.bakedPosition
         )))), "the crate should have left the pose its cell build baked")
-        #expect(try !Self.isBackground(shoved, at: #require(Self.project(Self.center(of:
-            Self.shovedPosition
+        #expect(try !Self.isBackground(shoved, at: #require(Self.project(Self.center(
+            of: Self.shovedPosition
         )))), "the crate should be drawn where the body is")
         #expect(renderer.lastDrawStats.drawnInstances == 1)
         #expect(renderer.lastDrawStats.drawCalls == 1)
@@ -93,11 +93,11 @@ struct RendererDynamicPoseTests {
         )
         )
 
-        #expect(try Self.isBackground(carried, at: #require(Self.project(Self.center(of:
-            Self.bakedPosition
+        #expect(try Self.isBackground(carried, at: #require(Self.project(Self.center(
+            of: Self.bakedPosition
         )))))
-        #expect(try !Self.isBackground(carried, at: #require(Self.project(Self.center(of:
-            Self.shovedPosition
+        #expect(try !Self.isBackground(carried, at: #require(Self.project(Self.center(
+            of: Self.shovedPosition
         )))))
     }
 

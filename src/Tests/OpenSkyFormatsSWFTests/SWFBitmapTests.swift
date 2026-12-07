@@ -273,7 +273,7 @@ struct SWFBitmapTests {
         #expect(bitmap.height == 2)
     }
 
-    @Test func rejectsAlphaPlaneSizeMismatch() throws {
+    @Test func rejectsAlphaPlaneSizeMismatch() {
         let jpeg = encodedImage(type: .jpeg, rgba: [0, 0, 0, 255])
         let shortPlane = ZlibFixture.stream(Data(repeating: 1, count: 3))
         var body = Data()

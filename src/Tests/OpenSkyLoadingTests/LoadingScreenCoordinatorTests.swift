@@ -86,8 +86,10 @@ struct LoadingScreenCoordinatorTests {
         loading.tick(time: 10.2 + LoadingScreenSession.minimumSeconds + 0.1)
         #expect(world.frames.last??.drawsObject == false)
         loading
-            .tick(time: 10.2 + LoadingScreenSession.minimumSeconds + LoadingScreenSession
-                .fadeSeconds)
+            .tick(
+                time: 10.2 + LoadingScreenSession.minimumSeconds + LoadingScreenSession
+                    .fadeSeconds
+            )
         #expect(world.frames.last == .some(nil))
         #expect(world.paused.last == false)
         #expect(!loading.isCovering)

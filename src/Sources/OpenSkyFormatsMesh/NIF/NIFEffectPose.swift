@@ -112,8 +112,10 @@ nonisolated public struct NIFEffectPose: Sendable {
             guard
                 name.hasPrefix(NIFParticleVisibilityFilter.extraDataPrefix),
                 let index = scene
-                    .node(named: String(name
-                            .dropFirst(NIFParticleVisibilityFilter.extraDataPrefix.count))),
+                    .node(named: String(
+                        name
+                            .dropFirst(NIFParticleVisibilityFilter.extraDataPrefix.count)
+                    )),
                 let value = NIFKeySampler.float(keys, at: time)
             else { return }
             hidden[index] = value < 0.5

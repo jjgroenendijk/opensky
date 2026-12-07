@@ -53,7 +53,7 @@ struct NIFFileTests {
         #expect(file.blockTypeCounts() == ["NiNode": 2, "BSTriShape": 1])
     }
 
-    @Test func throwsOnBlockExtendingPastEndOfFile() throws {
+    @Test func throwsOnBlockExtendingPastEndOfFile() {
         // Header promises 64 bytes for block 0; file body carries none.
         var data = NIFFixture.header(blocks: [.init("NiNode", Data(count: 64))])
         data.appendUInt32(0) // footer root count directly after header
@@ -64,7 +64,7 @@ struct NIFFileTests {
         }
     }
 
-    @Test func throwsOnTruncatedFooter() throws {
+    @Test func throwsOnTruncatedFooter() {
         var data = NIFFixture.header(blocks: [.init("NiNode", Data(count: 2))])
         data.append(Data(count: 2)) // block payload, then no footer
         #expect(throws: NIFError.malformed("truncated footer")) {

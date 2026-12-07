@@ -51,8 +51,10 @@ nonisolated public struct ESSExportReport: Equatable, Sendable {
     public var lines: [String] {
         var lines = [summary]
         for category in categories where category.written + category.droppedCount > 0 {
-            lines.append("\(category.name): \(category.written) written, "
-                + "\(category.droppedCount) left out")
+            lines.append(
+                "\(category.name): \(category.written) written, "
+                    + "\(category.droppedCount) left out"
+            )
             for (reason, count) in category.dropped.sorted(by: { $0.key < $1.key }) {
                 lines.append("  left out \(count): \(reason)")
             }

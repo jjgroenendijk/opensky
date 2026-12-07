@@ -291,8 +291,10 @@ struct AgentImpulseReadout {
                 "weight": .string(splash.weight.rawValue), "model": .string(splash.model),
                 "sound": splash.weight.sound.map(AgentJSON.string) ?? .null,
                 "scale": .init(splash.scale),
-                "position": .array([splash.position.x, splash.position.y, splash.position.z]
-                    .map { .init($0) })
+                "position": .array(
+                    [splash.position.x, splash.position.y, splash.position.z]
+                        .map { .init($0) }
+                )
             ]
         case let .physicsDamage(body, actor, damage):
             [

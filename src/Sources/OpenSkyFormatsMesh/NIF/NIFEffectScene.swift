@@ -107,6 +107,4 @@ nonisolated public struct NIFEffectMaterial: Hashable, Sendable {
     /// Nil draws opaque.
     public var blend: NIFBlend?
     public var alphaTest: Float?
-
-    init() {}
 }

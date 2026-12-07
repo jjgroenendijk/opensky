@@ -52,13 +52,15 @@ struct CellSceneBuilderSequenceDoorTests: CellSceneBuilderFixture {
     }
 
     @Test(.enabled(if: Self.hasDevice)) func eachSequenceMeshBecomesAnAnimatedDoor() throws {
-        let scene = try build(refs: refrRecord(formID: 0x200, base: 0x100)
-            + refrRecord(
-                formID: 0x201, base: 0x100, position: insideTheCell,
-                teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
-            )
-            + refrRecord(formID: 0x202, base: 0x110, position: SIMD3(200, 0, 0))
-            + refrRecord(formID: 0x203, base: 0x101, position: SIMD3(300, 0, 0)))
+        let scene = try build(
+            refs: refrRecord(formID: 0x200, base: 0x100)
+                + refrRecord(
+                    formID: 0x201, base: 0x100, position: insideTheCell,
+                    teleport: TeleportFixture(door: 0x999, position: .zero, rotation: .zero)
+                )
+                + refrRecord(formID: 0x202, base: 0x110, position: SIMD3(200, 0, 0))
+                + refrRecord(formID: 0x203, base: 0x101, position: SIMD3(300, 0, 0))
+        )
         let kinds = Dictionary(uniqueKeysWithValues: scene.sequenceDoors.map {
             ($0.reference, $0.kind)
         })

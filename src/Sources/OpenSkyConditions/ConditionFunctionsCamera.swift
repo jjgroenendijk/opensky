@@ -64,9 +64,13 @@ nonisolated extension ConditionFunctions {
                 if selector == .targetDistance {
                     return .success(camera.targetDistance ?? 0)
                 }
-                return .success(ConditionFunctions
-                    .isTrue(vatsValue(selector, camera) == call.condition.parameter2
-                        .rawValue))
+                return .success(
+                    ConditionFunctions
+                        .isTrue(
+                            vatsValue(selector, camera) == call.condition.parameter2
+                                .rawValue
+                        )
+                )
             })
             registry.register(ConditionFunction(index: 391, name: "IsPC1stPerson") { call in
                 let camera = call.context.camera

@@ -26,8 +26,10 @@ enum SWFActionListCommand {
                     pool = names
                     continue
                 }
-                print("\(record.offset) \(record.name ?? "0x\(record.code)") "
-                    + describe(record.operands, pool: pool))
+                print(
+                    "\(record.offset) \(record.name ?? "0x\(record.code)") "
+                        + describe(record.operands, pool: pool)
+                )
             }
         }
     }

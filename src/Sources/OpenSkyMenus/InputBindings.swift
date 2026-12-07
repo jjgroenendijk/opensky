@@ -167,8 +167,10 @@ nonisolated public struct InputBindings: Equatable, Sendable {
         {
             let events = controlMap.contexts[gameplay].events
             let context = InputContext.gameplay.rawValue
-            fixedKeys = Set(events.filter { !$0.remappableKeyboard }
-                .map { "\(context)|\($0.name)" })
+            fixedKeys = Set(
+                events.filter { !$0.remappableKeyboard }
+                    .map { "\(context)|\($0.name)" }
+            )
             mouseKeys = Set(events.filter(\.remappableMouse).map { "\(context)|\($0.name)" })
             gamepadKeys = Set(events.filter(\.remappableGamepad).map { "\(context)|\($0.name)" })
             gamepadDefaults = [:]

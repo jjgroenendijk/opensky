@@ -105,8 +105,7 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
             do {
                 let upload = try owner.meshes.terrainMesh(
                     patch.mesh,
-                    weights:
-                    TerrainMeshBuilder.packWeights(
+                    weights: TerrainMeshBuilder.packWeights(
                         layers: resolved.opacities,
                         vertexCount: patch.mesh.positions.count
                     )

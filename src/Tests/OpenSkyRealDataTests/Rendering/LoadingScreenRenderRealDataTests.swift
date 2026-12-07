@@ -42,8 +42,10 @@ struct LoadingScreenRenderRealDataTests {
         let model = try #require(store.model(of: screen))
         let frame = LoadingCoverFrame(
             model: model, scale: screen.record.initialScale ?? 1,
-            rotationDegrees: SIMD3<Float>(screen.record.initialRotation
-                .map(SIMD3<Float>.init) ?? .zero),
+            rotationDegrees: SIMD3<Float>(
+                screen.record.initialRotation
+                    .map(SIMD3<Float>.init) ?? .zero
+            ),
             translation: screen.record.initialTranslation ?? .zero,
             text: text, opacity: 1, drawsObject: true
         )

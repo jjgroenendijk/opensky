@@ -27,12 +27,16 @@ enum NIFControllerReport {
         }
         guard let lod = animation.boneLOD else { return }
         for bone in lod.bones {
-            Swift.print("bone LOD \(bone.name ?? "-") at \(format(bone.distance))"
-                + (bone.node == nil ? " (no such node)" : ""))
+            Swift.print(
+                "bone LOD \(bone.name ?? "-") at \(format(bone.distance))"
+                    + (bone.node == nil ? " (no such node)" : "")
+            )
         }
         for (level, group) in lod.levels.enumerated() {
-            Swift.print("bone LOD level \(level): "
-                + group.map { name($0, animation) }.joined(separator: ", "))
+            Swift.print(
+                "bone LOD level \(level): "
+                    + group.map { name($0, animation) }.joined(separator: ", ")
+            )
         }
     }
 

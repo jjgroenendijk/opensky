@@ -36,8 +36,10 @@ extension CellSceneBuilderTests {
         #expect(scene.renderScene.instanceCount == 1)
         // The body keeps its reference, so a walk or a vehicle can move it.
         let renderScene = scene.renderScene
-        let tags = Set((renderScene.opaque + renderScene.alphaTested).flatMap(\.instances)
-            .map(\.referenceFormID))
+        let tags = Set(
+            (renderScene.opaque + renderScene.alphaTested).flatMap(\.instances)
+                .map(\.referenceFormID)
+        )
         #expect(!tags.contains(0))
         #expect(tags == Set(renderScene.referencePlacements.keys))
         // The actor body key joins the cell's working set so streaming

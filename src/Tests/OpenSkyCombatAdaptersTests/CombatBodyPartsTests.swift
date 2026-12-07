@@ -47,8 +47,7 @@ struct CombatBodyPartsTests {
             ESMFixture.record(
                 "BPTD",
                 formID: Self.partsID,
-                data:
-                ESMFixture.field("BPNN", ESMFixture.zstring("NPC Spine"))
+                data: ESMFixture.field("BPNN", ESMFixture.zstring("NPC Spine"))
                     + ESMFixture.field("BPND", Self.nodeData(
                         multiplier: 1, bytes: [0, 0, 5, 0xFF, 100]
                     ))

@@ -249,7 +249,9 @@ nonisolated private final class MemoryAudioSource {
     }
 
     static let size: AudioFile_GetSizeProc = { context in
-        unsafe Int64(Unmanaged<MemoryAudioSource>.fromOpaque(context).takeUnretainedValue().data
-            .count)
+        unsafe Int64(
+            Unmanaged<MemoryAudioSource>.fromOpaque(context).takeUnretainedValue().data
+                .count
+        )
     }
 }

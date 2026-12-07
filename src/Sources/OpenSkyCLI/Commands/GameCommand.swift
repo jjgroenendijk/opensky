@@ -95,8 +95,10 @@ enum GameCommand {
         }
         if request.command == "screenshot" {
             request
-                .args["out"] = try .string(GameScreenshotPath
-                    .resolve(request.args["out"]?.stringValue))
+                .args["out"] = try .string(
+                    GameScreenshotPath
+                        .resolve(request.args["out"]?.stringValue)
+                )
         }
         let session = try session ?? connect(options)
         let reply: AgentReply

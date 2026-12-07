@@ -97,8 +97,10 @@ enum AssetCacheCommand {
     @MainActor
     static func settings(_ arguments: AssetCacheSettingsOptions) throws -> AssetCacheSettings {
         var settings =
-            AssetCacheSettings(store: PlayerSettingsStore(persistence: try? PlayerSettingsFile
-                    .defaultFile()))
+            AssetCacheSettings(store: PlayerSettingsStore(
+                persistence: try? PlayerSettingsFile
+                    .defaultFile()
+            ))
         if let name = arguments.textureQuality {
             guard
                 let quality = TextureQuality.allCases

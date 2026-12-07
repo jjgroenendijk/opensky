@@ -118,8 +118,10 @@ nonisolated extension BehaviorGraphInstance.Blenders {
         deltaTime: Float
     ) {
         let live = BehaviorModelPose(
-            BehaviorPose(bones: graph.physics.characterContext.livePose ?? graph.lastCompleteBones
-                ?? graph.skeleton.referencePose),
+            BehaviorPose(
+                bones: graph.physics.characterContext.livePose ?? graph.lastCompleteBones
+                    ?? graph.skeleton.referencePose
+            ),
             skeleton: graph.skeleton
         )
         guard let orientation = frame(of: live, matching) else { return }

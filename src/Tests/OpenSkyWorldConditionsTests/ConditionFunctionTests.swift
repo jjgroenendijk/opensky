@@ -149,8 +149,10 @@ struct ConditionFunctionTests {
         #expect(!answer.isTrue)
         #expect(answer.isConclusive)
 
-        var unknown = try ConditionEvaluator(context: ConditionEvaluatorFixture.populatedContext()
-            .using(.standard))
+        var unknown = try ConditionEvaluator(
+            context: ConditionEvaluatorFixture.populatedContext()
+                .using(.standard)
+        )
         #expect(!unknown.evaluate(condition).isConclusive)
     }
 

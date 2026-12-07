@@ -22,8 +22,10 @@ final class ImmediateMovies: MenuMovieLoading {
     }
 
     init() throws {
-        scene = try SWFMovieScene(movie: SWFDisplayFixture
-            .movie(tags: [SWFDisplayFixture.showFrameTag]))
+        scene = try SWFMovieScene(
+            movie: SWFDisplayFixture
+                .movie(tags: [SWFDisplayFixture.showFrameTag])
+        )
     }
 
     func request(

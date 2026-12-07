@@ -88,8 +88,8 @@ nonisolated extension ConditionFunctionsMagic {
                 index: 696, name: "EPMagic_SpellHasSkill", parameter1: .integer
             ) { call in
                 evaluatedSpell(call) { spell in
-                    .success(ConditionFunctions
-                        .isTrue(call.parameter1.map { spell.magicSkill == $0.asInt32 } ?? false))
+                    let skill = call.parameter1.map { spell.magicSkill == $0.asInt32 } ?? false
+                    return .success(ConditionFunctions.isTrue(skill))
                 }
             })
             registry.register(ConditionFunction(
@@ -105,19 +105,24 @@ nonisolated extension ConditionFunctionsMagic {
                     let own = spell.data?.halfCostPerk.flatMap { link in
                         call.context.magic.spells?.resolvedID(link, fromPlugin: spell.sourcePlugin)
                     }
-                    return .success(ConditionFunctions
-                        .isTrue(own.map(ReferenceKey.init(resolved:)) == perk))
+                    let ownPerk = own.map(ReferenceKey.init(resolved:))
+                    return .success(ConditionFunctions.isTrue(ownPerk == perk))
                 }
             })
+            installDisease(&registry)
+            installCastStateMagic(&registry)
+        }
+
+        private static func installDisease(_ registry: inout ConditionFunctionRegistry) {
             registry.register(ConditionFunction(index: 39, name: "GetDisease") { call in
                 ConditionFunctionsMagic.magicState(call).map { state in
                     let spells = call.context.magic.spells
-                    return ConditionFunctions
-                        .isTrue(state.knownSpells
-                            .contains { spells?.spell(key: $0)?.spellType == .disease })
+                    let sick = state.knownSpells.contains {
+                        spells?.spell(key: $0)?.spellType == .disease
+                    }
+                    return ConditionFunctions.isTrue(sick)
                 }
             })
-            installCastStateMagic(&registry)
         }
 
         /// `IsDualCasting` and `IsWardState` read the run-on's magic; `EffectWasDualCast`
@@ -128,8 +133,8 @@ nonisolated extension ConditionFunctionsMagic {
                     .map { ConditionFunctions.isTrue($0.isDualCasting) }
             })
             registry.register(ConditionFunction(index: 724, name: "EffectWasDualCast") { call in
-                .success(ConditionFunctions
-                    .isTrue(call.context[resolution: MagicApplicationContext.self].isDualCast))
+                let cast = call.context[resolution: MagicApplicationContext.self]
+                return .success(ConditionFunctions.isTrue(cast.isDualCast))
             })
             registry
                 .register(ConditionFunction(
@@ -157,8 +162,8 @@ nonisolated extension ConditionFunctionsMagic {
                     let keyword = call.parameter1
                         .flatMap({ call.context.magic.key(of: $0.asFormID) })
                 else { return .failure(.unavailableData(.alchemy)) }
-                return .success(ConditionFunctions
-                    .isTrue(store.keywordKeys(of: effect).contains(keyword)))
+                let hasKeyword = store.keywordKeys(of: effect).contains(keyword)
+                return .success(ConditionFunctions.isTrue(hasKeyword))
             })
         }
 

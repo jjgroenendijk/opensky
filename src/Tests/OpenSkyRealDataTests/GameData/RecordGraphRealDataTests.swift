@@ -144,8 +144,10 @@ struct RecordGraphRealDataTests {
             "\($0.record.partType.map { "\($0)" } ?? "none")"
         }
         var lines = ["[INFO] BPTD \(parts.bodyParts.records.count)"]
-        lines.append("[INFO] HDPT \(parts.headParts.records.count), widest expansion \(widest), "
-            + "cycles \(cycles), dangling extras \(dangling)")
+        lines.append(
+            "[INFO] HDPT \(parts.headParts.records.count), widest expansion \(widest), "
+                + "cycles \(cycles), dangling extras \(dangling)"
+        )
         lines += types.keys.sorted().map { "  HDPT type \($0): \(types[$0]?.count ?? 0)" }
         lines += try bodyParts(parts, index: index, root: root)
         return lines
@@ -193,8 +195,10 @@ struct RecordGraphRealDataTests {
             )
             misses += result.misses.count
             torsoParts += data.record.parts(ofType: 0).count
-            lines.append("  BPTD \(data.record.editorID ?? "?"): hits \(result.hits.count), "
-                + "misses \(result.misses.map(\.self))")
+            lines.append(
+                "  BPTD \(data.record.editorID ?? "?"): hits \(result.hits.count), "
+                    + "misses \(result.misses.map(\.self))"
+            )
         }
         #expect(misses == 1, "only the ballista centurion names a node its skeleton lacks")
         lines.insert("[INFO] BPTD torso parts \(torsoParts)", at: 0)
@@ -212,8 +216,10 @@ struct RecordGraphRealDataTests {
             let named = entries.count { $0.name != nil }
             let placed = entries.count { $0.position != .zero }
             let plugins = Set(entries.map(\.sourcePlugin)).sorted()
-            lines.append("  worldspace \(worldspace): \(count), named \(named), "
-                + "placed \(placed), from \(plugins)")
+            lines.append(
+                "  worldspace \(worldspace): \(count), named \(named), "
+                    + "placed \(placed), from \(plugins)"
+            )
         }
         lines += markers.typeHistogram.sorted { $0.value > $1.value }
             .map { "  marker type \($0.key): \($0.value)" }

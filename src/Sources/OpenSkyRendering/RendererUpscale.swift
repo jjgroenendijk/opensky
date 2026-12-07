@@ -47,10 +47,6 @@ public struct UpscaleState {
     var previousWindClock: WindMotionClock?
     public var interpolation = FrameInterpolationState()
 
-    init(resources: UpscaleResources) {
-        self.resources = resources
-    }
-
     var unavailableReason: String? {
         if let creationFailure {
             return creationFailure

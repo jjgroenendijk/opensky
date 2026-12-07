@@ -48,7 +48,7 @@ struct ActorRecordDecodeTests {
         #expect(!enabled.isInitiallyDisabled)
     }
 
-    @Test func placedActorRequiresBaseAndPlacement() throws {
+    @Test func placedActorRequiresBaseAndPlacement() {
         var name = Data()
         name.appendUInt32(0x1000)
         let baseOnly = ESMFixture.record("ACHR", formID: 1, data: ESMFixture.field("NAME", name))
@@ -65,7 +65,7 @@ struct ActorRecordDecodeTests {
         }
     }
 
-    @Test func placedActorRejectsOtherRecordTypes() throws {
+    @Test func placedActorRejectsOtherRecordTypes() {
         let refr = ESMFixture.record("REFR", formID: 1, data: achrFields())
         #expect(throws: ESMError.self) {
             _ = try PlacedActor(record: ESMFixture.parseRecord(refr))
@@ -116,7 +116,7 @@ struct ActorRecordDecodeTests {
         }
     }
 
-    @Test func actorBaseRequiresACBS() throws {
+    @Test func actorBaseRequiresACBS() {
         let fields = ESMFixture.field("EDID", ESMFixture.zstring("NoACBS"))
         let bytes = ESMFixture.record("NPC_", formID: 1, data: fields)
         #expect(throws: ESMError.self) {
@@ -124,7 +124,7 @@ struct ActorRecordDecodeTests {
         }
     }
 
-    @Test func actorBaseRejectsTruncatedACBS() throws {
+    @Test func actorBaseRejectsTruncatedACBS() {
         let fields = ESMFixture.field("ACBS", Data(count: 8))
         let bytes = ESMFixture.record("NPC_", formID: 1, data: fields)
         #expect(throws: ESMError.self) {
@@ -152,7 +152,7 @@ struct ActorRecordDecodeTests {
         #expect(list.entries[0] == LeveledList.Entry(level: 1, reference: FormID(0x10), count: 1))
     }
 
-    @Test func leveledActorRejectsShortEntry() throws {
+    @Test func leveledActorRejectsShortEntry() {
         let fields = ESMFixture.field("LVLO", Data(count: 4))
         let bytes = ESMFixture.record("LVLN", formID: 1, data: fields)
         #expect(throws: ESMError.self) {
@@ -406,7 +406,7 @@ struct ActorTemplateResolverTests {
         }
     }
 
-    @Test func detectsMissingBase() throws {
+    @Test func detectsMissingBase() {
         #expect(throws: ActorResolveError.missingTarget(FormID(0x100), referencedBy: nil)) {
             _ = try resolver(npcs: []).resolve(base: FormID(0x100))
         }

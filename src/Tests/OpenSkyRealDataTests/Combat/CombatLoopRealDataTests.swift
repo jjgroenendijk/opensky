@@ -151,8 +151,10 @@ struct CombatLoopRealDataTests {
             WhiterunGuardFixture.locate(
                 in: scene, templates: WhiterunGuardFixture.templates(root: root)
             ),
-            Comment(rawValue: "no \(WhiterunGuardFixture.editorIDPrefix) ACHR in "
-                + "\(WhiterunGuardFixture.worldspace)")
+            Comment(
+                rawValue: "no \(WhiterunGuardFixture.editorIDPrefix) ACHR in "
+                    + "\(WhiterunGuardFixture.worldspace)"
+            )
         )
         let store = GameSettingLoader.load(root: root)
         let fight = WhiterunFight(located: located, scene: scene, store: store)
@@ -179,10 +181,14 @@ struct CombatLoopRealDataTests {
         let order = fight.phases.map(\.rawValue).joined(separator: " -> ")
         print("[INFO] \(located.editorID) (\(located.key)) at \(located.actor.placement.position)")
         let perStep = unsafe "\(String(format: "%.4f", perStepMS)) ms per step offscreen"
-        print("[INFO] phases \(order) over \(fight.steps) fixed steps, "
-            + perStep)
-        print("[INFO] \(fight.combatWorld.damage[.player, default: 0]) damage taken, "
-            + "\(fight.combatWorld.moveRequests.count) path requests refused")
+        print(
+            "[INFO] phases \(order) over \(fight.steps) fixed steps, "
+                + perStep
+        )
+        print(
+            "[INFO] \(fight.combatWorld.damage[.player, default: 0]) damage taken, "
+                + "\(fight.combatWorld.moveRequests.count) path requests refused"
+        )
         try Self.report(
             perStepMS: perStepMS,
             hits: fight.combat.incomingHitCount,

@@ -59,8 +59,10 @@ struct CLIConventionTests {
                 let valueName = argument.valueName ?? ""
                 #expect(
                     !valueName.contains("|"),
-                    Comment(rawValue: "\(command.path): \(argument.displayName) <\(valueName)> "
-                        + "is a choice; use an enum or a subcommand")
+                    Comment(
+                        rawValue: "\(command.path): \(argument.displayName) <\(valueName)> "
+                            + "is a choice; use an enum or a subcommand"
+                    )
                 )
             }
         }
@@ -71,8 +73,10 @@ struct CLIConventionTests {
             for option in command.options where option.kind == "option" {
                 #expect(
                     option.parsingStrategy == "unconditional",
-                    Comment(rawValue: "\(command.path): \(option.displayName) needs "
-                        + "parsing: .unconditional, so --y -2 works")
+                    Comment(
+                        rawValue: "\(command.path): \(option.displayName) needs "
+                            + "parsing: .unconditional, so --y -2 works"
+                    )
                 )
             }
         }

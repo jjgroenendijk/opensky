@@ -28,7 +28,7 @@ struct GameSettingTests {
     }
 
     @Test
-    func rejectsWrongSizesUnknownPrefixesAndInvalidBoolean() throws {
+    func rejectsWrongSizesUnknownPrefixesAndInvalidBoolean() {
         #expect(throws: GameSettingError.invalidDataSize(
             editorID: "fSpeed", expected: 4, actual: 3
         )) {
@@ -43,7 +43,7 @@ struct GameSettingTests {
     }
 
     @Test
-    func rejectsMissingDuplicateAndTrailingFields() throws {
+    func rejectsMissingDuplicateAndTrailingFields() {
         let noData = ESMFixture.field("EDID", ESMFixture.zstring("fSpeed"))
         #expect(throws: GameSettingError.missingField("DATA")) {
             try decode(fieldData: noData)

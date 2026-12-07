@@ -55,8 +55,10 @@ nonisolated extension RaceMenuModel {
         case .hairColor:
             return Float(options.hairColors.firstIndex { $0.formID == face.hairColor } ?? 0)
         case .complexion:
-            return Float(options.complexions.firstIndex { $0 == face.faceTexture }
-                .map { $0 + 1 } ?? 0)
+            return Float(
+                options.complexions.firstIndex { $0 == face.faceTexture }
+                    .map { $0 + 1 } ?? 0
+            )
         case let .tintColor(type):
             guard let mask = activeMask(type), let layer = layer(of: mask) else { return 0 }
             return Float(mask.colors.firstIndex { $0.color == layer.color } ?? 0)

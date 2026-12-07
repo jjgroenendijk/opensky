@@ -68,7 +68,8 @@ public final class RuntimeStateWorldAdapter {
     }
 
     public var sessionClock: RuntimeStateSessionClockAdapter {
-        RuntimeStateSessionClockAdapter(game: hosts
+        RuntimeStateSessionClockAdapter(
+            game: hosts
         )
     }
 

@@ -13,8 +13,10 @@ nonisolated public enum IdleReadout {
             let holder = marker.claimedBy.map { " · used by \($0)" } ?? ""
             return "\(marker.editorID): \(marker.idles.count) idles\(holder)"
         }
-        return (["Idle markers: \(snapshot.markers.count), actors idling: "
-                + "\(snapshot.idlingActorCount)"] + lines).joined(separator: "\n")
+        return ([
+            "Idle markers: \(snapshot.markers.count), actors idling: "
+                + "\(snapshot.idlingActorCount)"
+        ] + lines).joined(separator: "\n")
     }
 
     public static func traceLine(_ trace: IdleCandidateTrace) -> String {

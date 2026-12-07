@@ -46,8 +46,10 @@ extension ProjectileLandings {
         trackAttached(key, in: impact.isActor ? impact.target : nil)
         if owner.stuck.count > ProjectileRuntime.stuckLimit {
             owner
-                .removeStuckArrows(Array(owner.stuck.indices
-                        .prefix(owner.stuck.count - ProjectileRuntime.stuckLimit)))
+                .removeStuckArrows(Array(
+                    owner.stuck.indices
+                        .prefix(owner.stuck.count - ProjectileRuntime.stuckLimit)
+                ))
         }
         return true
     }

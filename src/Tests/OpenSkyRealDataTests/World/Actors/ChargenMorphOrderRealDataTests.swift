@@ -49,8 +49,10 @@ struct ChargenMorphOrderRealDataTests {
             }
         }
         lines
-            .append("part targets ending in 0 or 1: " + partTargets.sorted()
-                .joined(separator: ", "))
+            .append(
+                "part targets ending in 0 or 1: " + partTargets.sorted()
+                    .joined(separator: ", ")
+            )
         for (index, item) in evidence.sorted(by: { $0.key < $1.key }) {
             let pair = ChargenMorphs.sliders[index]
             unsafe lines.append(String(
@@ -151,8 +153,10 @@ private struct FaceFit {
         let weights = ChargenMorphs.weights(morphs: morphs, parts: parts)
         func error(_ weights: [String: Float]) -> Double {
             Self
-                .rms(zip(baked, ChargenMorphs.positions(tri: tri, weights: weights))
-                    .map { SIMD3<Double>($0 - $1) })
+                .rms(
+                    zip(baked, ChargenMorphs.positions(tri: tri, weights: weights))
+                        .map { SIMD3<Double>($0 - $1) }
+                )
         }
         baseError = error([:])
         let built = error(weights)

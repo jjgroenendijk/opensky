@@ -169,8 +169,10 @@ struct LocomotionBridgeTests {
             let plan = bridge.plan(Self.state())
             #expect(plan.motionSource == .configuredSpeed)
             #expect(
-                abs(simd_length(plan.horizontalDisplacement)
-                    - PlayerMovementConfiguration.synthetic.walkSpeed.value * Self.step) < 1e-4
+                abs(
+                    simd_length(plan.horizontalDisplacement)
+                        - PlayerMovementConfiguration.synthetic.walkSpeed.value * Self.step
+                ) < 1e-4
             )
         }
         #expect(bridge.status.rootMotionDistance == 0)

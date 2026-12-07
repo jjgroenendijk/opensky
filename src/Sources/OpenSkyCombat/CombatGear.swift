@@ -29,8 +29,10 @@ extension CombatShared {
             let leftHand = equipment.leftHand(on: .player)
             return equipment.equipped(on: .player).flatMap { item -> [CombatWornItem] in
                 guard let weapon = items.weapon(item) else {
-                    return [equipment.occupancy(of: item).slots
-                        .contains(.shield) ? .shield : .other]
+                    return [
+                        equipment.occupancy(of: item).slots
+                            .contains(.shield) ? .shield : .other
+                    ]
                 }
                 let enchantment = shared.world.gearReads.enchantmentProfile(of: item)
                 let profile = MeleeWeaponProfile(weapon: weapon, enchantment: enchantment)

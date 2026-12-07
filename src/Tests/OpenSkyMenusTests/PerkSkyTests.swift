@@ -149,7 +149,9 @@ struct PerkSkyTests {
         )
         let end = basis * SIMD4<Float>(0, 5, 0, 1)
         #expect(Self.close(SIMD3(end.x, end.y, end.z), [1, 2, 13]))
-        #expect(abs(simd_length(SIMD3(basis.columns.0.x, basis.columns.0.y, basis.columns.0.z))
-                - 0.5) < 0.001)
+        #expect(abs(
+            simd_length(SIMD3(basis.columns.0.x, basis.columns.0.y, basis.columns.0.z))
+                - 0.5
+        ) < 0.001)
     }
 }

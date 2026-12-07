@@ -90,7 +90,7 @@ struct PackageRecordTests {
         #expect(package.dataInputs.first?.value == .topicSubtype("HELO"))
     }
 
-    @Test func rejectsWrongRecordAndMalformedFixedWidthFields() throws {
+    @Test func rejectsWrongRecordAndMalformedFixedWidthFields() {
         let wrong = ESMFixture.record("NPC_", data: Data())
         #expect(throws: ESMError.self) {
             _ = try PackageDecoder.decode(PackageFixture.parse(wrong))

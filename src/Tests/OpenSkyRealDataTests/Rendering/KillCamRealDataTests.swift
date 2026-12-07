@@ -56,8 +56,10 @@ private final class RealKillCamWorld: CinematicCameraWorld {
 
     func cameraTrack(model: String) -> NIFCameraTrack? {
         let track =
-            try? NIFCameraTrack(file: NIFFile(data: fileSystem
-                    .contents(forPath: "meshes\\" + model)))
+            try? NIFCameraTrack(file: NIFFile(
+                data: fileSystem
+                    .contents(forPath: "meshes\\" + model)
+            ))
         tracks[model] = track != nil
         return track
     }

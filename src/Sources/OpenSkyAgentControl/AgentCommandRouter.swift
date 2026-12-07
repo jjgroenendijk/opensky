@@ -174,8 +174,8 @@ public final class AgentCommandRouter {
         case "step":
             let count = try args.optionalInt("n") ?? 1
             guard (1 ... 100_000).contains(count) else { throw args.invalid("n", "1 to 100000") }
-            let seconds = try Double(args
-                .optionalFloat("seconds") ?? Float(Self.defaultStepSeconds))
+            let requested = try args.optionalFloat("seconds")
+            let seconds = Double(requested ?? Float(Self.defaultStepSeconds))
             guard seconds > 0, seconds <= 0.1 else { throw args.invalid("seconds", "in (0, 0.1]") }
             return .waiting(step(count, seconds: seconds, world: world, then: nil))
         case "scale":

@@ -35,8 +35,10 @@ struct ConditionTimeFunctionTests {
     @Test func timeFunctionAnswersUnderAnUnresolvableRunOn() throws {
         // Only functions that need a reference care about the run-on, so a
         // clock read still answers with no subject bound.
-        var evaluator = ConditionEvaluator(context: ConditionContext(clock: GameClock(hour: 9))
-            .using(.standard))
+        var evaluator = ConditionEvaluator(
+            context: ConditionContext(clock: GameClock(hour: 9))
+                .using(.standard)
+        )
         let condition = try ConditionEvaluatorFixture.comparing(
             functionIndex: Self.getCurrentTime, 3, 6, runOn: 0
         )
@@ -50,8 +52,10 @@ struct ConditionTimeFunctionTests {
                 formID: 0x0000_0200, editorID: "GameHour", value: 21
             )
         ])
-        var evaluator = ConditionEvaluator(context: ConditionContext(globals: globals)
-            .using(.standard))
+        var evaluator = ConditionEvaluator(
+            context: ConditionContext(globals: globals)
+                .using(.standard)
+        )
         let condition = try ConditionEvaluatorFixture.comparing(
             functionIndex: Self.getCurrentTime, 0, 21
         )

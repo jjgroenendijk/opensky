@@ -87,8 +87,10 @@ struct DynamicBodyRealDataTests {
         // falls out of the world and clutter that never sleeps each pass one.
         #expect(
             settle.sleepingCount == world.bodyCount,
-            Comment(rawValue: "\(world.bodyCount - settle.sleepingCount) of \(world.bodyCount) "
-                + "never came to rest: \(settle.awakeKeys)")
+            Comment(
+                rawValue: "\(world.bodyCount - settle.sleepingCount) of \(world.bodyCount) "
+                    + "never came to rest: \(settle.awakeKeys)"
+            )
         )
         #expect(
             settle.maximumDrop < Self.maximumSettledDropUnits,
@@ -286,8 +288,10 @@ extension DynamicBodyRealDataTests {
         var lines = ["OpenSky dynamic-body probe", ""]
         lines.append("## Cell")
         lines.append("interior: \(WalkPathRoute.farmInterior)")
-        lines.append("static shapes: \(scene.staticCollision.stats.shapeCount), "
-            + "triangles: \(scene.staticCollision.stats.triangleCount)")
+        lines.append(
+            "static shapes: \(scene.staticCollision.stats.shapeCount), "
+                + "triangles: \(scene.staticCollision.stats.triangleCount)"
+        )
         lines.append("simulated bodies: \(start.count)")
         lines.append("")
         lines.append("## Settle (\(settleSteps) fixed steps)")
@@ -299,8 +303,10 @@ extension DynamicBodyRealDataTests {
         lines.append("awake at end: \(settle.awakeKeys.joined(separator: ", "))")
         lines.append("resting transforms recorded: \(settle.settledTransformCount)")
         unsafe lines.append(String(format: "largest drop: %.2f units", settle.maximumDrop))
-        lines.append("non-finite poses: \(settle.nonFiniteCount), "
-            + "recovered bodies: \(settle.recoveredBodyCount)")
+        lines.append(
+            "non-finite poses: \(settle.nonFiniteCount), "
+                + "recovered bodies: \(settle.recoveredBodyCount)"
+        )
         lines.append("")
         lines.append("## Shove")
         lines.append("woken by the push: \(shove.wokenBodyCount)")

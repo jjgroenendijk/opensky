@@ -131,9 +131,12 @@ public final class SceneCoordinator {
     /// Finds playing scenes from the store, after a load or a reset.
     public func rescan() {
         ticksSinceScan = 0
-        playing = Set(catalog.all.lazy
-            .filter { self.dialogue.store.component(SceneRuntimeState.self, for: $0.key) != nil }
-            .map(\.formID))
+        playing = Set(
+            catalog.all.lazy
+                .filter { self.dialogue.store.component(SceneRuntimeState.self, for: $0.key) != nil
+                }
+                .map(\.formID)
+        )
     }
 
     func record(_ events: [SceneEvent]) {

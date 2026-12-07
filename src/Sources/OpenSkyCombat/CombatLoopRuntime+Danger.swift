@@ -60,8 +60,10 @@ extension CombatLoopRuntime {
             )
             guard watch.score > 0 else { return false }
             let chance = owner.tuning.danger
-                .chance(style: world.combatStyle(of: actor.key)?.avoidThreatChance
-                    ?? CombatStyleTuning.neutral.avoidThreatChance)
+                .chance(
+                    style: world.combatStyle(of: actor.key)?.avoidThreatChance
+                        ?? CombatStyleTuning.neutral.avoidThreatChance
+                )
             guard Float(owner.dangerRandom.percent()) < chance * 100 else { return false }
             let coin = owner.dangerRandom.percent() < 50
             let reaches: (SIMD3<Float>) -> Bool = { world.moveCombatActor(actor.key, to: $0) }

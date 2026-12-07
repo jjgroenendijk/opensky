@@ -29,11 +29,13 @@ enum ActorCommand {
         }
         let resolver = ActorTemplateResolver.build(from: loadOrder)
         let visualResolver = ActorVisualResolver.build(from: loadOrder)
-        print("[INFO] actor probe — \(worldspace) (\(gridX),\(gridY)) radius \(radius), "
-            + "indexes: \(resolver.actors.count) NPC_, \(resolver.leveledActors.count) LVLN, "
-            + "\(visualResolver.races.count) RACE, \(visualResolver.armors.count) ARMO, "
-            + "\(visualResolver.armorAddons.count) ARMA, \(visualResolver.outfits.count) OTFT, "
-            + "\(visualResolver.leveledItems.count) LVLI")
+        print(
+            "[INFO] actor probe — \(worldspace) (\(gridX),\(gridY)) radius \(radius), "
+                + "indexes: \(resolver.actors.count) NPC_, \(resolver.leveledActors.count) LVLN, "
+                + "\(visualResolver.races.count) RACE, \(visualResolver.armors.count) ARMO, "
+                + "\(visualResolver.armorAddons.count) ARMA, \(visualResolver.outfits.count) OTFT, "
+                + "\(visualResolver.leveledItems.count) LVLI"
+        )
 
         let area = ActorArea(worldspace: worldspace, gridX: gridX, gridY: gridY, radius: radius)
         guard let collection = collectActors(in: area, loadOrder: loadOrder) else {
@@ -50,10 +52,12 @@ enum ActorCommand {
                 failed += 1
             }
         }
-        print("[INFO] \(collection.actors.count) ACHRs discovered: \(resolved) resolved, "
-            + "\(failed) failed"
-            + (collection.deleted > 0 ? ", \(collection.deleted) deleted skipped" : "")
-            + (collection.malformed > 0 ? ", \(collection.malformed) malformed" : ""))
+        print(
+            "[INFO] \(collection.actors.count) ACHRs discovered: \(resolved) resolved, "
+                + "\(failed) failed"
+                + (collection.deleted > 0 ? ", \(collection.deleted) deleted skipped" : "")
+                + (collection.malformed > 0 ? ", \(collection.malformed) malformed" : "")
+        )
     }
 
     // MARK: - Named NPC_ resolution (--npc)
@@ -81,11 +85,13 @@ enum ActorCommand {
             let appearance = try resolver.resolve(base: base)
             let carried = resolver.carriedItems(base: base)
             print("  chain: \(chainDescription(appearance.chain))")
-            print("  female \(describe(appearance.isFemale))"
-                + "; race \(describe(appearance.race))"
-                + "; skin \(describe(appearance.wornArmor))"
-                + "; head parts \(describeParts(appearance.headParts))"
-                + "; outfit \(describe(appearance.defaultOutfit))")
+            print(
+                "  female \(describe(appearance.isFemale))"
+                    + "; race \(describe(appearance.race))"
+                    + "; skin \(describe(appearance.wornArmor))"
+                    + "; head parts \(describeParts(appearance.headParts))"
+                    + "; outfit \(describe(appearance.defaultOutfit))"
+            )
             let visual = try visualResolver.resolve(appearance: appearance, carried: carried)
             printVisual(visual)
         } catch let error as ActorResolveError {
@@ -109,19 +115,23 @@ extension ActorCommand {
         let actor = placed.actor
         let position = actor.placement.position
         let editorID = resolver.actors[actor.base.rawValue]?.editorID ?? "?"
-        print("ACHR \(actor.formID) base \(actor.base) \"\(editorID)\" "
-            + "cell (\(placed.coordinate.x),\(placed.coordinate.y))"
-            + (placed.isPersistent ? " persistent" : "")
-            + " at (\(position.x), \(position.y), \(position.z)) scale \(actor.scale)")
+        print(
+            "ACHR \(actor.formID) base \(actor.base) \"\(editorID)\" "
+                + "cell (\(placed.coordinate.x),\(placed.coordinate.y))"
+                + (placed.isPersistent ? " persistent" : "")
+                + " at (\(position.x), \(position.y), \(position.z)) scale \(actor.scale)"
+        )
         do {
             let appearance = try resolver.resolve(base: actor.base)
             let carried = resolver.carriedItems(base: actor.base)
             print("  chain: \(chainDescription(appearance.chain))")
-            print("  female \(describe(appearance.isFemale))"
-                + "; race \(describe(appearance.race))"
-                + "; skin \(describe(appearance.wornArmor))"
-                + "; head parts \(describeParts(appearance.headParts))"
-                + "; outfit \(describe(appearance.defaultOutfit))")
+            print(
+                "  female \(describe(appearance.isFemale))"
+                    + "; race \(describe(appearance.race))"
+                    + "; skin \(describe(appearance.wornArmor))"
+                    + "; head parts \(describeParts(appearance.headParts))"
+                    + "; outfit \(describe(appearance.defaultOutfit))"
+            )
             let visual = try visualResolver.resolve(appearance: appearance, carried: carried)
             printVisual(visual)
             return true
@@ -141,12 +151,16 @@ extension ActorCommand {
         print("  skeleton \(visual.skeletonPath ?? "-")")
         for part in visual.parts {
             let slots = unsafe String(format: "%08X", part.slots.rawValue)
-            print("  part \(describe(part.origin)) arma \(part.armature) "
-                + "slots 0x\(slots) \(part.modelPath)")
+            print(
+                "  part \(describe(part.origin)) arma \(part.armature) "
+                    + "slots 0x\(slots) \(part.modelPath)"
+            )
         }
         for attachment in visual.attachments {
-            print("  attachment \(attachment.bone) sheathed \(attachment.sheathBone ?? "-") "
-                + attachment.modelPath)
+            print(
+                "  attachment \(attachment.bone) sheathed \(attachment.sheathBone ?? "-") "
+                    + attachment.modelPath
+            )
         }
         print("  facegen \(visual.faceGenMeshPath ?? "-")")
         if !visual.skips.isEmpty {
