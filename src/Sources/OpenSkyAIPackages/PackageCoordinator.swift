@@ -247,12 +247,11 @@ public final class PackageCoordinator {
     /// Actors that keep watching a fight that just ended.
     var spectators = SpectatorMemory()
     private static let aliasRefreshInterval: Float = 1
-    /// A walking actor leaves residency for a few frames while it moves into the next
-    /// cell. A shorter absence keeps its package and procedure.
-    static let departureGraceSeconds: Float = 1
+    static let departureGraceSeconds = PackageAbsence.graceSeconds
+    static let departureGraceFrames = PackageAbsence.graceFrames
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)
-    private var absentSeconds: [ReferenceKey: Float] = [:]
+    private var absences: [ReferenceKey: PackageAbsence] = [:]
     /// One condition context for every actor in one `advance(by:)`. A context walks every
     /// loaded reference, and a cell of new actors built one per actor in a frame.
     private var frameContext: ConditionContext?
@@ -498,7 +497,7 @@ extension PackageCoordinator {
                 bases[.player] = PackageCoordinator.playerBase
             }
             let change = PackageCore.reconcile(registered: host.registeredActors, residents: bases)
-            host.absentSeconds = host.absentSeconds.filter { bases[$0.key] == nil }
+            host.absences = host.absences.filter { bases[$0.key] == nil }
             depart(change.departed, delta: delta, runtime: &runtime)
             for arrival in change.arrived {
                 let roll = world.packageLeveledRoll(of: arrival.actor, base: arrival.base)
@@ -544,10 +543,12 @@ extension PackageCoordinator {
             _ departed: [ReferenceKey], delta: Float, runtime: inout ActorPackageRuntime
         ) {
             for actor in departed {
-                let away = (host.absentSeconds[actor] ?? 0) + delta
-                host.absentSeconds[actor] = away
-                guard away >= PackageCoordinator.departureGraceSeconds else { continue }
-                host.absentSeconds[actor] = nil
+                var away = host.absences[actor] ?? PackageAbsence()
+                away.seconds += delta
+                away.frames += 1
+                host.absences[actor] = away
+                guard away.isDeparture else { continue }
+                host.absences[actor] = nil
                 runtime.unregister(actor: actor)
                 host.registeredActors.removeValue(forKey: actor)
                 host.executions.removeValue(forKey: actor)
@@ -557,5 +558,20 @@ extension PackageCoordinator {
                 host.movement.drop(actor)
             }
         }
+    }
+}
+
+/// How long an actor has been missing from the resident cells. A walking actor leaves
+/// residency for a few frames while it moves into the next cell, and for many more while a
+/// grid shift queues cell builds; an absence shorter than both limits keeps its package.
+nonisolated struct PackageAbsence: Equatable, Sendable {
+    static let graceSeconds: Float = 1
+    static let graceFrames = 120
+
+    var seconds: Float = 0
+    var frames = 0
+
+    var isDeparture: Bool {
+        seconds >= Self.graceSeconds && frames >= Self.graceFrames
     }
 }

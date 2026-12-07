@@ -50,7 +50,9 @@ struct PackageCoordinatorTests {
         world.residents = []
         coordinator.advance(by: 0.5)
         #expect(coordinator.registeredActors.count == 1, "a short absence is a cell handoff")
-        coordinator.advance(by: 0.5)
+        for _ in 1 ..< PackageCoordinator.departureGraceFrames {
+            coordinator.advance(by: 0.5)
+        }
         #expect(coordinator.registeredActors.isEmpty)
         #expect(coordinator.readouts().isEmpty)
     }

@@ -391,10 +391,10 @@ unloaded ([in OpenSky](unloaded-actors.md#in-opensky)).
 ## Walking into another cell
 
 An actor that walks into another cell moves into that cell's references, the way `MoveTo` moves
-one ([reference identity](reference-identity.md#moved-references)). The cell it left is
-rebuilt without it. Without this, a horse that walked far from its plugin cell would vanish when
-that cell unloads. A vehicle follower, such as a cart, does the same when its pose enters
-another loaded cell ([vehicles](vehicles.md)).
+one ([reference identity](reference-identity.md#moved-references)). The cell it left is rebuilt
+without it. Until both cells are rebuilt it is in neither, and it keeps its package for 1 s and 120
+frames. Without this, a horse far from its plugin cell would vanish when that cell unloads. A
+vehicle follower, such as a cart, does the same in another loaded cell ([vehicles](vehicles.md)).
 
 OpenSky's choices: a line with no voice length lasts 3 s. A follower whose Morality cannot be
 read is treated as Morality 3, so it commits no crime.
