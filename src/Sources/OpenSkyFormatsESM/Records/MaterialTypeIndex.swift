@@ -43,6 +43,11 @@ nonisolated public struct MaterialTypeIndex: Sendable {
         }
     }
 
+    /// Every material a character climbs as a step (`FNAM` bit 0).
+    public var stairMaterials: Set<FormID> {
+        Set(materials.values.filter(\.isStair).map(\.formID))
+    }
+
     /// Every material an arrow sticks in (`FNAM` bit 1).
     public var arrowHoldingMaterials: Set<FormID> {
         Set(materials.values.filter(\.holdsArrows).map(\.formID))

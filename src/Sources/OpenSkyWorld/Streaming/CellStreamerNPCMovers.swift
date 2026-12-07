@@ -47,24 +47,14 @@ extension CellNPCMovers {
         case let .path(found): path = found
         case let .miss(reason): return .noPath(reason)
         }
-        let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
-        let height = streamer.npcMovementState.heightScale?(actor) ?? 1
-        let size = standing.scale * height
-        let longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
-        var configuration = streamer.actors.npcMovementConfiguration
-        if let longBody {
-            configuration = configuration.stepping(MovementSetting(
-                value: longBody.stepLift, source: "long body step probe height"
-            ))
-        }
+        let body = moverBody(actor, scale: standing.scale)
         var start = NPCMoveStart(
             actor: actor,
             formID: entry.formID,
             placement: standing.placement,
             scale: standing.scale,
-            capsule: longBody?.pivotCapsule
-                ?? bounds.flatMap { .upright(halfExtents: $0, scale: size) } ?? .standard,
-            configuration: configuration,
+            capsule: body.capsule,
+            configuration: body.configuration,
             path: path,
             followsStaticPath: staticVia != nil,
             gait: gait
@@ -75,10 +65,40 @@ extension CellNPCMovers {
         start.doors = query.doors
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
-        start.longBody = longBody
-        start.heightScale = height
+        start.longBody = body.longBody
+        start.heightScale = body.heightScale
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .moverCapReached
+    }
+
+    private struct MoverBody {
+        var capsule: PlayerCapsule
+        var configuration: PlayerMovementConfiguration
+        var longBody: LongBodyShape?
+        var heightScale: Float
+    }
+
+    private func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {
+        let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
+        let height = streamer.npcMovementState.heightScale?(actor) ?? 1
+        let size = scale * height
+        let longBody = bounds.flatMap { LongBodyShape(halfExtents: $0, scale: size) }
+        let capsule = longBody?.pivotCapsule
+            ?? bounds.flatMap { .upright(halfExtents: $0, scale: size) } ?? .standard
+        let configuration = streamer.actors.npcMovementConfiguration.stepping(
+            longBody.map {
+                MovementSetting(value: $0.stepLift, source: "long body step probe height")
+            } ?? MovementSetting(
+                value: PlayerMovementConfiguration.uprightStepHeight(
+                    scale: size, radius: capsule.radius
+                ),
+                source: "the game's upright step height"
+            )
+        )
+        return MoverBody(
+            capsule: capsule, configuration: configuration,
+            longBody: longBody, heightScale: height
+        )
     }
 
     private func pathQuery(
