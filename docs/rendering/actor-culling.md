@@ -103,3 +103,19 @@ A rider gets no culling rule of its own. Its skinned spheres follow the posed bo
 stays inside them wherever the seat puts it. The root and node spheres, merged from those
 spheres, move with it.
 
+## In OpenSky
+
+- Each skinned mesh keeps its bones' spheres from the skin data. After the frame's poses are
+  applied, the spheres of an actor's skinned meshes merge into one sphere in the actor's
+  placement space: the game's root sphere.
+- Every draw of the actor is culled by that sphere, placed where the actor is drawn now. The
+  draw passes test boxes, so the sphere is tested as the box around it. This box holds a
+  little more than the sphere, so it never culls what the game draws.
+- There is no separate test per node or per shape. Those tests only skip parts of an actor
+  that is partly in view, so they change the cost, not the picture.
+- Until an actor's first pose, and for an actor whose meshes carry no bone spheres, it is
+  culled by one cube around its root, as [actor resolution](../engine/actor-resolution.md#assembly)
+  describes.
+- A weapon or other attachment is never culled, and a cut head is never culled.
+- Not done: the whole-actor test's per-actor result for other systems, the occluder test, and
+  the INI option.

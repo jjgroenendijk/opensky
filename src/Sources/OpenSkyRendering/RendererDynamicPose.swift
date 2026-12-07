@@ -30,13 +30,22 @@ nonisolated extension DrawInstance {
 
 extension Renderer {
     /// The instance as this frame draws it: baked, or moved when a body owns it. An
-    /// identity check skips the map lookup, and a body at rest is absent from the map.
+    /// identity check skips the map lookups, and a body at rest is absent from the map.
+    /// A posed actor is culled by the sphere around its posed bones, so a body a seat idle
+    /// moves far from its root still draws (docs/rendering/actor-culling.md).
     func drawn(_ instance: DrawInstance) -> DrawInstance {
-        guard
-            instance.referenceFormID != 0, !instanceDeltas.isEmpty,
-            let delta = instanceDeltas[instance.referenceFormID]
-        else { return instance }
-        return instance.moved(by: delta)
+        guard instance.referenceFormID != 0 else { return instance }
+        let delta = instanceDeltas.isEmpty ? nil : instanceDeltas[instance.referenceFormID]
+        var drawn = delta.map { instance.moved(by: $0) } ?? instance
+        if
+            instance.layer == .actors, drawn.bounds != nil,
+            let sphere = actorPoseBounds[instance.referenceFormID],
+            let built = scene.referencePlacements[instance.referenceFormID]
+        {
+            let placement = delta.map { $0 * built } ?? built
+            drawn.bounds = sphere.transformed(by: placement).box
+        }
+        return drawn
     }
 
     /// How far `instance` has faded out this frame: its reference fade or its own.

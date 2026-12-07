@@ -175,7 +175,8 @@ nonisolated extension NIFFile.Flattener {
             bindPoseMatrices: matrices,
             boneNames: boneNames(instance: instance),
             rootParentToSkin: data.rootParentToSkin.matrix,
-            skinToBoneMatrices: data.bones.map(\.skinToBone.matrix)
+            skinToBoneMatrices: data.bones.map(\.skinToBone.matrix),
+            boneSpheres: data.bones.map { SIMD4($0.boundingSphereCenter, $0.boundingSphereRadius) }
         )
     }
 

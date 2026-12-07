@@ -1,6 +1,7 @@
 // Per-frame actor animation clock + measured palette refresh.
 
 import Foundation
+import OpenSkyFormatsCore
 import OpenSkyGameData
 import OpenSkyRenderCore
 import simd
@@ -12,12 +13,14 @@ extension Renderer {
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )
         let started = DispatchTime.now().uptimeNanoseconds
+        var bounds: [UInt32: BoundingSphere] = [:]
         let sceneBones = if actorAnimationsEnabled {
-            scene.updateAnimations(at: animationTime)
-                + effects.scene.updateAnimations(at: animationTime)
+            scene.updateAnimations(at: animationTime, bounds: &bounds)
+                + effects.scene.updateAnimations(at: animationTime, bounds: &bounds)
         } else {
             scene.resetAnimationsToBindPose() + effects.scene.resetAnimationsToBindPose()
         }
+        actorPoseBounds = bounds
         // The simulation steps the player's animation; this only publishes the pose and
         // honours the same A/B toggle (SkinnedPosePlayback.swift).
         lastAnimationUpdatedBoneCount = sceneBones

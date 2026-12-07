@@ -389,3 +389,16 @@ nonisolated extension [WornArmorAddon] {
         return (feet + rest).map(\.armature)
     }
 }
+
+nonisolated extension ActorAnimationPlayback {
+    /// The skinned meshes' posed bone spheres merged, as the game merges an actor's
+    /// shape spheres into its root sphere (docs/rendering/actor-culling.md).
+    public var poseBound: BoundingSphere? {
+        var merged: BoundingSphere?
+        for mesh in meshes {
+            guard let own = mesh.posedBound?.transformed(by: mesh.localTransform) else { continue }
+            merged = merged.map { $0.merged(with: own) } ?? own
+        }
+        return merged
+    }
+}
