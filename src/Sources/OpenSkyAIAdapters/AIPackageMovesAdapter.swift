@@ -87,14 +87,15 @@ extension AIPackageMovesAdapter {
     public func movePackageActor(_ move: PackageMove) -> PackageMoveResult {
         let actor = move.actor
         if actor == .player {
-            return walkPlayer(to: move.point, direct: move.direct) ? .started : .failed
+            return walkPlayer(to: move.point, staticVia: move.direct ? move.via : nil) ? .started :
+                .failed
         }
         // The exit clip carries the actor out of its seat first.
         if game.furniture.isLeavingSeat(actor) {
             return .busy
         }
         let result = game.streamer.actors.moveActor(
-            actor, to: move.point, direct: move.direct, gait: move.gait,
+            actor, to: move.point, staticVia: move.direct ? move.via : nil, gait: move.gait,
             runSlowdown: game.packages.followRunSlowdown(for: actor),
             walkRunBlend: move.walkRunBlend
         )
@@ -106,17 +107,20 @@ extension AIPackageMovesAdapter {
         }
     }
 
-    /// The player has no NPC mover, so the renderer walks the navmesh path. Without
-    /// a path the player walks straight, as a direct move does.
-    private func walkPlayer(to point: SIMD3<Float>, direct: Bool) -> Bool {
+    /// The player has no NPC mover, so the renderer walks the navmesh path. A static
+    /// path walks the smoothed curve through `staticVia`, as an NPC's does. Without a
+    /// path the player walks straight.
+    private func walkPlayer(to point: SIMD3<Float>, staticVia: [SIMD3<Float>]?) -> Bool {
         guard let gameSession = game.gameSession else { return false }
+        let feet = gameSession.walkController.feetPosition
         let query = NavigationPathQuery(
-            start: gameSession.walkController.feetPosition, target: point,
-            capsuleRadius: PlayerCapsule.standard.radius
+            start: feet, target: point, capsuleRadius: PlayerCapsule.standard.radius
         )
-        gameSession.playerWalkIgnoresStatics = direct
-        let found = direct ? NavigationPathResult.path(.straight(to: point))
-            : game.streamer.findPath(query)
+        let found = staticVia.map { via in
+            NavigationPathResult.path(.through(
+                StaticPathCurve.samples(through: [feet] + via + [point])
+            ))
+        } ?? game.streamer.findPath(query)
         switch found {
         case let .path(path):
             gameSession.playerWalkPath = path.waypoints + [point]

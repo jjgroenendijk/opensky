@@ -176,45 +176,18 @@ extension NPCMover {
             )
         }
 
-        /// A long body reads the floor under each end, so one search over its area serves
-        /// every read of the frame.
-        func staticFloorSampler(
-            world: NPCMovementWorld, travel: Float
-        ) -> WalkController.GroundSampler {
-            let statics = world.collisionQuery(for: owner.actor)
-            guard let longBody = owner.longBody else {
-                return staticFloorSampler(world: world, query: statics)
-            }
-            let shared = SharedCandidateSearch(statics)
-            shared.cover(
-                longBody.searchRegion(
-                    at: owner.controller.feetPosition,
-                    yaw: owner.yaw,
-                    travel: travel
-                )
-            )
-            return staticFloorSampler(world: world, query: shared.query)
-        }
-
-        func staticFloorSampler(
-            world: NPCMovementWorld, query: @escaping WalkController.CollisionQuery
-        ) -> WalkController.GroundSampler {
-            let legEnd = owner.path.waypoints.indices.contains(owner.waypointIndex)
-                ? owner.path.waypoints[owner.waypointIndex] : owner.legStart
-            return NPCStaticFloor(
-                capsule: owner.capsule, feetHeight: owner.controller.feetPosition.z,
-                step: owner.configuration.stepHeight.value, leg: (owner.legStart, legEnd)
-            ).sampler(world: world, query: query)
-        }
-
         /// Near on the ground, and within one capsule height up or down. A patrol marker
         /// can float above the ground, and a waypoint on the floor above is not reached.
+        /// A static path's height comes from its markers, not the ground, so only its
+        /// distance on the ground counts.
         func isReached(_ waypoint: SIMD3<Float>) -> Bool {
             let feet = owner.controller.feetPosition
             let flatFeet = SIMD2(feet.x, feet.y)
             let flatWaypoint = SIMD2(waypoint.x, waypoint.y)
             // A swimmer floats over a waypoint on the bed below it.
-            guard owner.isSwimming || abs(feet.z - waypoint.z) <= owner.capsule.height
+            guard
+                owner.isSwimming || owner.followsStaticPath
+                    || abs(feet.z - waypoint.z) <= owner.capsule.height
             else { return false }
             return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
                 || NPCAvoidance.isTaken(

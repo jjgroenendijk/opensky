@@ -220,7 +220,13 @@ nonisolated public struct ActorPackageRuntime {
         let timeIsOver = before.map {
             $0.schedule.durationMinutes > 0 && !$0.schedule.matches(clock)
         } ?? false
-        if state.override != nil || state.completing != previous || previous == nil || timeIsOver {
+        // A package the actor may no longer pick, such as one of a cleared alias, is let go.
+        let offered = previous.map {
+            state.allPackages.contains($0) || state.scriptPackage?.package == $0
+        } ?? false
+        if
+            state.override != nil || state.completing != previous || !offered || timeIsOver
+        {
             state.completing = nil
             let pick = choose(
                 for: state, clock: clock, context: &evaluationContext,

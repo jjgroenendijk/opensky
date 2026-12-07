@@ -81,7 +81,7 @@ extension CombatMotionAdapter {
         // A whole level needs no blend: the gait alone gives the walk or the run speed.
         let blend = pace == .walk || pace == .run ? nil : pace.walkRunBlend
         return game.streamer.actors.moveActor(
-            key, to: point, direct: false, gait: pace.runs ? .run : .walk, walkRunBlend: blend
+            key, to: point, gait: pace.runs ? .run : .walk, walkRunBlend: blend
         ) == .started
     }
 

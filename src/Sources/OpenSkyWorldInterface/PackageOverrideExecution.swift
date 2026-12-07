@@ -23,16 +23,19 @@ nonisolated public struct PackageMove: Equatable, Sendable {
     public var actor: ReferenceKey
     public var point: SIMD3<Float>
     public var direct: Bool
+    /// The points a static-pathing walk passes before `point`.
+    public var via: [SIMD3<Float>] = []
     public var gait: LocomotionGait?
     public var walkRunBlend: Float?
 
     public init(
         _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
-        gait: LocomotionGait? = nil, walkRunBlend: Float? = nil
+        via: [SIMD3<Float>] = [], gait: LocomotionGait? = nil, walkRunBlend: Float? = nil
     ) {
         self.actor = actor
         self.point = point
         self.direct = direct
+        self.via = via
         self.gait = gait
         self.walkRunBlend = walkRunBlend
     }

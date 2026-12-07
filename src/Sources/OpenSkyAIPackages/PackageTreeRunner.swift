@@ -211,7 +211,7 @@ nonisolated public struct PackageTreeRunner: Equatable, Sendable {
             spentCounts[input] = max(spentCounts[input] ?? 0, machine.activations)
         }
         for command in produced {
-            if case .move = command {
+            if command.isMove {
                 mover = node
             }
             commands.append(PackageTreeCommand(leaf: node, command: command))

@@ -13,11 +13,11 @@ import OpenSkyWorldState
 import simd
 
 extension CellNPCMovers {
-    /// A `direct` move walks the straight line to `point` on the terrain, without a
-    /// navmesh path or static collision. `walkRunBlend` sets a speed from walk to run.
+    /// A move with `staticVia` walks a smoothed curve through those points to `point`,
+    /// with full collision and no navmesh path. `walkRunBlend` sets a speed from walk to run.
     @discardableResult
     public func moveActor(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
+        _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
         walkRunBlend: Float? = nil
     ) -> NPCMoveCommandResult {
@@ -29,7 +29,7 @@ extension CellNPCMovers {
         }
         guard streamer.npcMovementState.isImmobile?(actor) != true else { return .immobile }
         if
-            !direct, runSlowdown == nil,
+            staticVia == nil, runSlowdown == nil,
             streamer.actors.npcMovement.repace(
                 actor, to: point, gait: gait, walkRunBlend: walkRunBlend
             )
@@ -42,19 +42,10 @@ extension CellNPCMovers {
                 in: streamer.stateSource()
             )
         let query = pathQuery(for: actor, from: standing.position, to: point)
-        let result = direct ? .path(.straight(to: point)) : streamer.navigation.findPath(query)
-        let swim = streamer.npcMovementState.swimBreadcrumbs.trail(
-            from: standing.position,
-            to: point
-        )
-        let found: NavigationPath? = if case let .path(path) = result {
-            path
-        } else {
-            swim.map(NavigationPath.through)
-        }
-        guard let path = found else {
-            guard case let .miss(reason) = result else { return .noPath(.disconnected) }
-            return .noPath(reason)
+        let path: NavigationPath
+        switch plannedPath(query, staticVia: staticVia) {
+        case let .path(found): path = found
+        case let .miss(reason): return .noPath(reason)
         }
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
@@ -68,7 +59,7 @@ extension CellNPCMovers {
                 ?? .standard,
             configuration: streamer.actors.npcMovementConfiguration,
             path: path,
-            ignoresStatics: direct,
+            followsStaticPath: staticVia != nil,
             gait: gait
         )
         start.opensDoors = query.opensDoors
@@ -147,10 +138,6 @@ extension CellNPCMovers {
             collisionQueryIgnoringVehicles: { [weak streamer] bounds, own in
                 streamer?.collision
                     .collisionCandidates(overlapping: bounds, ignoringVehicles: own) ?? []
-            },
-            vehicleCollisionQuery: { [weak streamer] bounds, own in
-                streamer?.collision
-                    .vehicleCollisionCandidates(overlapping: bounds, excluding: own) ?? []
             },
             movementSpeeds: { [weak streamer] actor in
                 streamer?.npcMovementState.movementSpeeds?(actor) ?? ActorMovementSpeeds()
@@ -235,5 +222,23 @@ extension CellNPCMovers {
         streamer.actors.npcMovement.onLanding = { [weak streamer] actor, landing in
             streamer?.actors.onNPCLanding?(actor, landing)
         }
+    }
+}
+
+extension CellNPCMovers {
+    /// The static curve through `staticVia`, else the navmesh path, else the swim trail.
+    private func plannedPath(
+        _ query: NavigationPathQuery, staticVia: [SIMD3<Float>]?
+    ) -> NavigationPathResult {
+        let (start, point) = (query.start, query.target)
+        if let staticVia {
+            return .path(.through(StaticPathCurve.samples(through: [start] + staticVia + [point])))
+        }
+        let result = streamer.navigation.findPath(query)
+        guard
+            case .miss = result,
+            let swim = streamer.npcMovementState.swimBreadcrumbs.trail(from: start, to: point)
+        else { return result }
+        return .path(.through(swim))
     }
 }

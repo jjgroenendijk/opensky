@@ -47,23 +47,26 @@ final class PackageMovement {
 
     /// The waiting walks in the order they get a slot: scene and alias walks first, then
     /// the others in the order they asked, so no actor waits for ever.
-    func queue(held: (ReferenceKey) -> Bool) -> [(actor: ReferenceKey, point: SIMD3<Float>)] {
+    func queue(held: (ReferenceKey) -> Bool) -> [(actor: ReferenceKey, points: [SIMD3<Float>])] {
         waiting.sorted { lhs, rhs in
             let left = held(lhs.key)
             let right = held(rhs.key)
             return left == right ? lhs.value.ticket < rhs.value.ticket : left
         }
-        .map { ($0.key, $0.value.point) }
+        .map { ($0.key, $0.value.points) }
     }
 
     /// A move that finds every mover slot taken waits in the queue. The room check comes
-    /// first, because a refused move would still pay for its path search.
+    /// first, because a refused move would still pay for its path search. `points` ends at
+    /// the goal; the points before it are the markers of a static-pathing walk.
     func request(
-        _ actor: ReferenceKey, to point: SIMD3<Float>,
+        _ actor: ReferenceKey, along points: [SIMD3<Float>],
         execution: PackageOverrideExecution?, walker: ReferenceKey
     ) {
+        guard let point = points.last else { return }
         if world?.packageActorFlies(actor) == true {
-            requestFlight(actor, to: point, execution: execution)
+            requestFlight(actor, to: points.first ?? point, execution: execution)
+            flights[actor]?.ahead = Array(points.dropFirst())
             return
         }
         let result = world.map { world in
@@ -71,6 +74,7 @@ final class PackageMovement {
                 ? world.movePackageActor(PackageMove(
                     walker, to: point,
                     direct: execution?.isDirect ?? false,
+                    via: Array(points.dropLast()),
                     gait: paces[actor] ?? execution?.gait,
                     walkRunBlend: paces[actor] == nil ? execution?.walkRunBlend : nil
                 ))
@@ -79,7 +83,7 @@ final class PackageMovement {
         if result == .busy {
             let ticket = waiting[actor]?.ticket ?? nextTicket
             nextTicket = max(nextTicket, ticket + 1)
-            waiting[actor] = PackagePendingMove(point: point, ticket: ticket)
+            waiting[actor] = PackagePendingMove(points: points, ticket: ticket)
         } else {
             waiting[actor] = nil
         }
@@ -112,6 +116,11 @@ final class PackageMovement {
     /// True the first time the flight reaches its target.
     func arrive(_ actor: ReferenceKey) -> Bool {
         guard flights[actor]?.arrived == false else { return false }
+        if let next = flights[actor]?.ahead.first {
+            flights[actor]?.ahead.removeFirst()
+            flights[actor]?.target = .point(next)
+            return false
+        }
         flights[actor]?.arrived = true
         return true
     }

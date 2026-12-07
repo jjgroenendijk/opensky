@@ -118,6 +118,17 @@ struct PackageScheduleTreeTests {
         #expect(coordinator.readout(for: Self.guardKey)?.editorID == "Linger")
     }
 
+    /// A quest alias package with "Must Complete" holds the actor like an own one.
+    @Test func aMustCompleteAliasPackageHoldsTheActor() throws {
+        let (coordinator, world) = try Self.coordinator(base: 0x610)
+        world.aliasStacks = [
+            Self.guardKey: PackageAliasStack(packages: [FormID(0x112)], quest: FormID(0x900))
+        ]
+        coordinator.advance()
+        #expect(coordinator.readout(for: Self.guardKey)?.editorID == "MustWork")
+        #expect(coordinator.runtime?.completing(for: Self.guardKey) == FormID(0x112))
+    }
+
     @Test func aOncePerDayPackageIsNotPickedAgainThatDay() throws {
         let (coordinator, world) = try Self.coordinator(base: 0x612)
         coordinator.advance()

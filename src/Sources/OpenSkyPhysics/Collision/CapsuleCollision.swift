@@ -101,7 +101,7 @@ nonisolated public struct CapsuleWorldCollider: Sendable {
         let segment = capsuleSegment(at: feet)
         return shapes.flatMap { shape in
             contacts(segment: segment, motion: motion, shape: shape)
-                .map { $0.naming(shape.material) }
+                .map { $0.naming(shape) }
         }
     }
 

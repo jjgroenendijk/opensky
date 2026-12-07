@@ -13,9 +13,10 @@ public struct NPCMoveStart {
     public let capsule: PlayerCapsule
     public let configuration: PlayerMovementConfiguration
     public let path: NavigationPath
-    /// A marker walk follows the terrain through rocks and logs, as a static-pathing
-    /// patrol keeps to its authored line.
-    public var ignoresStatics = false
+    /// A static-pathing walk: it never plans a navmesh path, has no stuck or actor
+    /// avoidance rules, and pushes on until the way is free
+    /// (docs/engine/static-pathing-patrols.md).
+    public var followsStaticPath = false
     /// False for a race that never opens doors: a repath takes no door either.
     public var opensDoors = true
     /// True for a race that avoids roads: a repath avoids them too.
@@ -43,7 +44,7 @@ public struct NPCMoveStart {
         capsule: PlayerCapsule,
         configuration: PlayerMovementConfiguration,
         path: NavigationPath,
-        ignoresStatics: Bool = false,
+        followsStaticPath: Bool = false,
         gait: LocomotionGait? = nil
     ) {
         self.actor = actor
@@ -53,7 +54,7 @@ public struct NPCMoveStart {
         self.capsule = capsule
         self.configuration = configuration
         self.path = path
-        self.ignoresStatics = ignoresStatics
+        self.followsStaticPath = followsStaticPath
         self.gait = gait
     }
 }

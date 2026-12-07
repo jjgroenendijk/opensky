@@ -96,26 +96,6 @@ struct NPCMovementRuntimeTests {
         #expect(persistence.map(\.reason) == [.save, .giveUp])
     }
 
-    /// A patrol marker floats above the ground, and a marker walk passes a wall.
-    @Test
-    func aMarkerWalkReachesAFloatingMarkerThroughAWall() throws {
-        let marker = SIMD3<Float>(100, 0, 40)
-        var start = Self.start(actor: actor, path: .straight(to: marker))
-        start.ignoresStatics = true
-        var runtime = NPCMovementRuntime()
-        let started = runtime.start(start)
-        #expect(started)
-
-        let walled = Self.world(collisionQuery: { _ in [Self.wall] })
-        for _ in 0 ..< 100 where runtime.activeMoverCount > 0 {
-            runtime.advance(by: 0.1, world: walled)
-        }
-
-        let readout = try #require(runtime.readouts().first)
-        #expect(readout.state == .arrived)
-        #expect(readout.feetPosition.x > 80)
-    }
-
     @Test
     func aWalkWithoutLoadedGroundKeepsItsHeight() throws {
         let marker = SIMD3<Float>(100, 0, 300)
@@ -277,7 +257,7 @@ struct NPCMovementRuntimeTests {
         )
     }
 
-    private static let wall = StaticCollisionShape(
+    static let wall = StaticCollisionShape(
         reference: FormID(0x900),
         transform: MatrixMath.translation(SIMD3(30, 0, 64)),
         geometry: .box(halfExtents: SIMD3(4, 200, 128)),

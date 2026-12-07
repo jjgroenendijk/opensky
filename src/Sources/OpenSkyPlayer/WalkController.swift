@@ -39,6 +39,8 @@ nonisolated public struct WalkController: Sendable {
     public var mayMove: (@Sendable (SIMD2<Float>, SIMD2<Float>) -> Bool)?
     /// The last update held the player back at a `mayMove` edge.
     public private(set) var isHeldAtEdge = false
+    /// What held the last fixed step back, or nil when it moved as planned.
+    public internal(set) var lastHold: WalkHold?
     public internal(set) var verticalVelocity: Float = 0
     /// Horizontal speed from a trap or a push, units per second. It fades on the ground.
     public internal(set) var knockback = SIMD2<Float>()
@@ -153,14 +155,13 @@ nonisolated public struct WalkController: Sendable {
 
         let currentXY = SIMD2<Float>(currentPosition.x, currentPosition.y)
         var candidateXY = currentXY + plan.horizontalDisplacement + pushStep(dt: dt)
+        let planned = candidateXY
         holdAtEdge(&candidateXY, from: currentXY)
+        let afterEdge = candidateXY
         wallOffSteepTerrain(&candidateXY, from: currentPosition, sampleGround: sampleGround)
+        lastHold = afterEdge != planned ? .edge : candidateXY != afterEdge ? .steepTerrain : nil
         let collider = CapsuleWorldCollider(capsule: capsule)
-        let horizontal = SIMD3<Float>(
-            candidateXY.x - currentXY.x,
-            candidateXY.y - currentXY.y,
-            0
-        )
+        let horizontal = SIMD3<Float>(candidateXY - currentXY, 0)
         let horizontalMove = moveHorizontal(
             from: currentPosition,
             displacement: horizontal,
@@ -168,6 +169,7 @@ nonisolated public struct WalkController: Sendable {
             collisionQuery: collisionQuery
         )
         let horizontalResult = horizontalMove.result
+        noteWallHold(horizontalResult, start: currentPosition, desired: horizontal)
         feetPosition = horizontalResult.position
         activeStepSupport = plan.isSwimming ? nil : horizontalMove.support
         hasUnresolvedPenetration = horizontalResult.hasUnresolvedPenetration
@@ -204,6 +206,17 @@ nonisolated public struct WalkController: Sendable {
 }
 
 nonisolated extension WalkController {
+    /// Names the wall that held a move no edge or steep terrain held.
+    private mutating func noteWallHold(
+        _ result: CapsuleMoveResult, start: SIMD3<Float>, desired: SIMD3<Float>
+    ) {
+        guard lastHold == nil, isHorizontallyBlocked(result, start: start, desired: desired)
+        else { return }
+        // The floor under the feet is a contact too; a wall's normal is mostly level.
+        let wall = result.contacts.filter { abs($0.normal.z) < 0.7 }
+        lastHold = .shape(wall.max { $0.depth < $1.depth }?.reference)
+    }
+
     /// Walk mode's own displacement with no planner: level input at walk or run speed.
     /// Only one of this and the bridge runs, so movement cannot double.
     private static func plan(

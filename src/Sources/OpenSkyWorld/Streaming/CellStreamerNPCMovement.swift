@@ -165,16 +165,16 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.waterPushRace = newValue }
     }
 
-    /// A `direct` move walks the straight line to `point` on the terrain, without a
-    /// navmesh path or static collision. `walkRunBlend` sets a speed from walk to run.
+    /// A move with `staticVia` walks a smoothed curve through those points to `point`,
+    /// with full collision and no navmesh path. `walkRunBlend` sets a speed from walk to run.
     @discardableResult
     public func moveActor(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
+        _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
         walkRunBlend: Float? = nil
     ) -> NPCMoveCommandResult {
         movers.moveActor(
-            actor, to: point, direct: direct, gait: gait, runSlowdown: runSlowdown,
+            actor, to: point, staticVia: staticVia, gait: gait, runSlowdown: runSlowdown,
             walkRunBlend: walkRunBlend
         )
     }
@@ -367,8 +367,10 @@ extension CellStreamer.ActorSteps {
         movers.holdingRests {
             npcMovement
                 .steerRidden(actor, to: feet, yaw: yaw, cell: cell) { [weak streamer] state in
-                    Set(streamer?.triggers.triggerVolumes(intersecting: state)
-                        .map(\.reference) ?? [])
+                    Set(
+                        streamer?.triggers.triggerVolumes(intersecting: state)
+                            .map(\.reference) ?? []
+                    )
                 }
         }
         onNPCPosesChanged?(npcMovement.instanceDeltas())

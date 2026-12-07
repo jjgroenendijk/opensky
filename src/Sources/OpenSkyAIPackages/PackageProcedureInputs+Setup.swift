@@ -120,6 +120,7 @@ extension PackageProcedureInputs {
             ? Self.startingAtNearest(path, to: start, loops: flags[0])
             : path
         result.isDirect = flags[3]
+        result.setup.staticPathing = flags[3]
         result.setup.repeats = flags[0]
         result.setup.destination = walk.first ?? base.setup.destination
         result.setup.path = Array(walk.dropFirst())

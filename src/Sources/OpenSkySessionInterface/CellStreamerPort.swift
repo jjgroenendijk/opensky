@@ -63,7 +63,8 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
 public struct ActorMoveRequest {
     public var actor: ReferenceKey
     public var point: SIMD3<Float>
-    public var direct = false
+    /// The points before `point` of a static-pathing walk; nil walks the navmesh.
+    public var staticVia: [SIMD3<Float>]?
     public var gait: LocomotionGait?
     public var runSlowdown: FollowSettings?
     public var walkRunBlend: Float?

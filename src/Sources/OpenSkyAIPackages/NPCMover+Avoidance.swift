@@ -64,7 +64,6 @@ extension NPCMover {
         else { return false }
         path = replacement
         waypointIndex = 0
-        legStart = controller.feetPosition
         state = .moving
         bestWaypointDistance = .greatestFiniteMagnitude
         secondsWithoutProgress = 0

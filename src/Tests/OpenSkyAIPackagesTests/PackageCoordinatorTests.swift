@@ -151,12 +151,13 @@ struct PackageCoordinatorTests {
         #expect(coordinator.mounts[Self.guardKey] == horse)
         coordinator.movementSettled(actor: horse, reason: .arrival)
 
-        #expect(world.movers == [horse, horse])
-        #expect(world.moves == FakePackageWorld.patrol)
+        // The patrol is static-pathing: one walk through both points, done at the last.
+        #expect(world.movers == [horse])
+        #expect(world.moves == [FakePackageWorld.patrol[1]])
     }
 
-    /// A flying actor's patrol walks nowhere: each point becomes its flight target, and
-    /// the flight's arrival moves the patrol on.
+    /// A flying actor's patrol walks nowhere: each point becomes its flight target in
+    /// turn, and the flight's arrival moves it on.
     @Test func aFlyingPatrolSetsFlightTargets() throws {
         let (coordinator, world) = try Self.coordinator()
         world.flies = true

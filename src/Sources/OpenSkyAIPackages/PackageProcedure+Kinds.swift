@@ -95,6 +95,8 @@ nonisolated extension PackageProcedureMachine {
         case .flee where setup.flag:
             state = .waiting
             return []
+        case .patrol where setup.staticPathing:
+            return walkStaticPatrol()
         default:
             guard setup.walks else {
                 state = .moving
@@ -105,7 +107,7 @@ nonisolated extension PackageProcedureMachine {
     }
 
     /// Where the walk of a walking kind goes: its target, else its place.
-    private var goal: SIMD3<Float> {
+    var goal: SIMD3<Float> {
         destination ?? center
     }
 
@@ -149,7 +151,25 @@ nonisolated extension PackageProcedureMachine {
         pathIndex > 0 && pathIndex <= path.count ? path[pathIndex - 1] : goal
     }
 
+    /// One walk from where the actor stands through every marker. It is done only at the
+    /// last marker, and a repeatable patrol walks all of them again from there.
+    mutating func walkStaticPatrol() -> [PackageProcedureCommand] {
+        state = .moving
+        pathIndex = 0
+        lastGoal = path.last ?? goal
+        return [.moveAlong([goal] + path)]
+    }
+
     private mutating func nextPatrolPoint() -> [PackageProcedureCommand] {
+        if setup.staticPathing {
+            guard repeats else {
+                pathIndex = path.count
+                state = .complete
+                return []
+            }
+            laps += 1
+            return walkStaticPatrol()
+        }
         guard pathIndex < path.count else {
             // A one-point patrol has nowhere to go back from, so it ends.
             if repeats, !path.isEmpty, let first = destination {

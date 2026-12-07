@@ -11,7 +11,6 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var collisionQuery: CapsuleWorldCollider.CandidateQuery?
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
-    public var playerWalkIgnoresStatics = false
     public var playerWalkPath: [SIMD3<Float>] = []
     public var terrainSampler: ((SIMD2<Float>) -> TerrainGroundSample?)?
 

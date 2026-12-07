@@ -60,6 +60,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Head tracking | Angles in degrees; behind angle and neck share | [head tracking](head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](navigation.md) |
+| Static-pathing patrol | Points every 128 units along the curve; a walk that cannot start is sent again | [static-pathing patrols](static-pathing-patrols.md#in-opensky) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](package-schedules.md) |
 | Package steps in one call | 16 deep per actor; a deeper result waits for the next tick | [package schedules](package-schedules.md#procedure-tree) |

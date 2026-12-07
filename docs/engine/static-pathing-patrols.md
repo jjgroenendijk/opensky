@@ -92,9 +92,15 @@ horse's spine, and no force acts back on the horse ([cart tow rig](cart-tow-rig.
 
 ## In OpenSky
 
-- [WARNING] OpenSky walks each leg as its own straight line, from marker to marker, and counts a
-  marker as reached within the patrol radius.
-- [WARNING] A straight leg in OpenSky ignores static collision. It stands on a static floor only
-  within a step of its feet and of the leg's line. The game's walker collides with everything.
-- [WARNING] When a straight leg in OpenSky is blocked for 2 s, it plans a navmesh path round an
-  avoid zone and follows it. The game plans no path and keeps pushing.
+OpenSky builds the same curve, from the walker's feet through every marker, and sends it as one
+walk. The walker follows points placed along the curve every 128 units, and the last point is the
+last marker itself. The walk runs with the walker's full collision query and ground, with no stuck
+check, no actor avoidance, and no new path. A blocked walker pushes on at the same point, and the
+patrol is done only when the walk reaches the last marker. The player, when a scene package
+drives it, walks the same curve with its own capsule.
+
+- [WARNING] The 128-unit spacing of the points along the curve is OpenSky's choice. The game's
+  path follower reads the curve itself.
+- [WARNING] A walk that OpenSky cannot start, for example because every mover slot is taken,
+  starts the same path again on a later update. The game's patrol stays idle until the package
+  starts again.

@@ -8,7 +8,7 @@ extension CellStreamer.ActorSteps {
     @discardableResult
     public func moveActor(_ request: ActorMoveRequest) -> NPCMoveCommandResult {
         moveActor(
-            request.actor, to: request.point, direct: request.direct, gait: request.gait,
+            request.actor, to: request.point, staticVia: request.staticVia, gait: request.gait,
             runSlowdown: request.runSlowdown, walkRunBlend: request.walkRunBlend
         )
     }
