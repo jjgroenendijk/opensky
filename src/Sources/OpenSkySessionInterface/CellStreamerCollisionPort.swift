@@ -19,6 +19,7 @@ public protocol CellStreamerCollisionPort {
     func sampleWaterHeight(at position: SIMD2<Float>) -> Float?
     func staticCollisionBlocks(ray: InteractionRay) -> Bool
     func staticCollisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
+    func terrainCollisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
     func topCollisionSurface(at position: SIMD2<Float>) -> SIMD3<Float>?
     func water(at point: SIMD3<Float>) -> WaterReading?
 }

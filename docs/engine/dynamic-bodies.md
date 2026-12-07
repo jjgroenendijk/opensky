@@ -9,7 +9,8 @@ tags: [engine, world, physics, havok, collision, streaming]
 # Dynamic rigid bodies
 
 Movable clutter in loaded cells becomes simulated rigid bodies. They run on the player's 1/120 s
-step, collide with the [static collision world](collision-world.md) and with each other,
+step, collide with the [static collision world](collision-world.md), the
+[terrain](collision-world.md#terrain), and each other,
 are pushed by the player, and are saved where they come to rest.
 
 Contacts, between two bodies as well, and shape sweeps are on the

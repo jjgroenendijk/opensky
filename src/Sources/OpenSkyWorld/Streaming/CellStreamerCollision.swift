@@ -66,6 +66,15 @@ extension CellStreamer.CollisionSteps {
             + doorCollisionCandidates(overlapping: bounds)
     }
 
+    /// The terrain quads under `bounds`, which the loose body and ragdoll steps collide with.
+    /// A character's capsule stands on the terrain through `sampleTerrain` instead.
+    public func terrainCollisionCandidates(
+        overlapping bounds: ModelBounds
+    ) -> [StaticCollisionShape] {
+        guard streamer.interiorScene == nil else { return [] }
+        return streamer.composition.terrainCollisionCandidates(overlapping: bounds)
+    }
+
     /// A character's candidates but the moving collision of `own`, the carts an actor
     /// rides or pulls, by FormID.
     func collisionCandidates(

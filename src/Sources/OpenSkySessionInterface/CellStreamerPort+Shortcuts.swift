@@ -182,6 +182,12 @@ extension CellStreamerPort {
         collision.staticCollisionCandidates(overlapping: bounds)
     }
 
+    public func terrainCollisionCandidates(overlapping bounds: ModelBounds)
+        -> [StaticCollisionShape]
+    {
+        collision.terrainCollisionCandidates(overlapping: bounds)
+    }
+
     /// Runs `step` in its phase each time a cell joins the composition.
     public func registerCellAttached(
         _ phase: CellAttachStep, _ step: @escaping (Events.CellAttachment) -> Void

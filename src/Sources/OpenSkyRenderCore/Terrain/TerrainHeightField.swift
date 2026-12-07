@@ -21,6 +21,15 @@ nonisolated public struct TerrainGroundSample: Equatable, Sendable {
     }
 }
 
+/// One 128-unit terrain quad in world space. The corners run south-west, south-east,
+/// north-east, north-west, counterclockwise seen from above; the quad splits along
+/// south-west to north-east, as `TerrainHeightField.sample(at:)` does.
+nonisolated public struct TerrainQuad: Equatable, Sendable {
+    public let corners: [SIMD3<Float>]
+    /// The ground material at the quad's centre.
+    public let material: FormID?
+}
+
 /// Immutable height field retained beside one streamed exterior CellScene.
 /// Cell load/unload therefore controls render + collision lifetime together.
 nonisolated public struct TerrainHeightField: Equatable, Sendable {
@@ -107,6 +116,45 @@ nonisolated public struct TerrainHeightField: Equatable, Sendable {
                 secondAxisIsNorth: true
             ),
             material: material
+        )
+    }
+
+    /// The shown quads under a world XY box, edges included. A box partly outside the cell
+    /// gets the quads inside it; a box wholly outside gets none.
+    public func quads(from lower: SIMD2<Float>, to upper: SIMD2<Float>) -> [TerrainQuad] {
+        let size = TerrainMeshBuilder.quadSize
+        let origin = SIMD2<Float>(Float(coordinate.x), Float(coordinate.y))
+            * TerrainMeshBuilder.cellSize
+        let last = Float(TerrainMeshBuilder.gridDimension - 2)
+        let low = (lower - origin) / size
+        let high = (upper - origin) / size
+        guard
+            all(low .<= high), all(high .>= 0), all(low .<= SIMD2(repeating: last + 1))
+        else { return [] }
+        let first = simd_clamp(low.rounded(.down), .zero, SIMD2(repeating: last))
+        let end = simd_clamp(high.rounded(.down), .zero, SIMD2(repeating: last))
+        var quads: [TerrainQuad] = []
+        for row in Int(first.y) ... Int(end.y) {
+            for column in Int(first.x) ... Int(end.x) where !isHidden(column: column, row: row) {
+                quads.append(quad(column: column, row: row, origin: origin))
+            }
+        }
+        return quads
+    }
+
+    private func quad(column: Int, row: Int, origin: SIMD2<Float>) -> TerrainQuad {
+        let size = TerrainMeshBuilder.quadSize
+        func corner(_ east: Int, _ north: Int) -> SIMD3<Float> {
+            SIMD3(
+                origin.x + Float(column + east) * size,
+                origin.y + Float(row + north) * size,
+                height(column: column + east, row: row + north)
+            )
+        }
+        let centre = origin + (SIMD2(Float(column), Float(row)) + 0.5) * size
+        return TerrainQuad(
+            corners: [corner(0, 0), corner(1, 0), corner(1, 1), corner(0, 1)],
+            material: sample(at: centre)?.material
         )
     }
 

@@ -149,12 +149,14 @@ extension RagdollPoseReadsAdapter {
         game.gameSession?.locomotion.restartGraphs()
     }
 
-    /// The same static broadphase the player capsule queries.
+    /// The same static broadphase the player capsule queries, and the terrain.
     var ragdollStepWorld: DynamicStepWorld {
         let streamer = game.streamer
         return DynamicStepWorld(
             staticCandidates: { [weak streamer] bounds in
-                streamer?.collisionCandidates(overlapping: bounds) ?? []
+                guard let streamer else { return [] }
+                return streamer.collisionCandidates(overlapping: bounds)
+                    + streamer.terrainCollisionCandidates(overlapping: bounds)
             }
         )
     }
