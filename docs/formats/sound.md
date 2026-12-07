@@ -37,7 +37,18 @@ what the settings do.
 
 `CNAM` picks the kind of descriptor the game builds, from a table of known kinds. The game knows
 only one, the standard descriptor, `0x1EEF540A`. All 3,150 vanilla `SNDR` records use it. Any
-other value builds no descriptor, and the record fails to load.
+other value, or no `CNAM`, builds no descriptor. The record still exists under its FormID, but
+empty:
+
+- The descriptor reads only the fields that come after `CNAM`. A field before it, other than
+  `EDID` and `OBND`, is ignored. Without `CNAM`, every field is ignored.
+- When the game sets up its forms after loading, an empty descriptor that is not deleted
+  (record flag `0x20`) crashes the game.
+- A deleted one survives. A lookup of its FormID, and a `SOUN` whose `SDSC` names it, find it,
+  but every request to play it plays nothing and shows no error.
+
+OpenSky does not crash. It keeps no descriptor for such a record and reports it as skipped, so
+playing it plays nothing, as for a deleted record in the game.
 
 When a descriptor with several `ANAM` files plays, the game picks one at random. If the pick is the
 file this descriptor played last, it takes the next one in the list instead, wrapping round to the
@@ -110,17 +121,53 @@ uses Effects.
 | `AudioCategoryMUS` | Music | `music` |
 | `AudioCategoryFST` | Footsteps | `footsteps` |
 
-The label is the category's `FULL`. On the five menu categories, master included, it is an
-interface token: `$Master`, `$Effects`, `$Footsteps`, `$Voice`, and `$Music`. The interface
-translation file turns each token into the label on screen, and no interface movie holds these
-tokens itself. The other 13 categories have plain names, such as "Magic" and "NPC Footsteps",
-that are never shown.
+The menu has one row per category with `FNAM` bit 1, after the master row. The rows come in
+load order, and in record order inside each plugin. An override does not move a row. There is
+no cap on the number of rows. Each row gets:
 
-`_AudioCategoryMaster` is the root. OpenSky uses it as the master volume, not as a category.
-OpenSky reads `VNAM` and `UNAM` but does not use them. Its volume model and defaults are its
-own. The game gives each category `UNAM` / 65535 as its default value. Each category also gets
-two `SkyrimPrefs.ini` settings in `[AudioMenu]`, `uID<n>` and `fVal<n>` (`fVal` starts at 1.0),
-so the audio menu saves its sliders by category FormID.
+- the label: the category's `FULL` text, passed to the menu as it is. A text that starts with
+  `<ID=` loses its first 13 characters. No `FULL` gives an empty label;
+- the value: the category's menu value, below;
+- the default: `UNAM` / 65535.
+
+On the four vanilla menu categories the label is an interface token: `$Effects`, `$Footsteps`,
+`$Voice`, and `$Music`. The interface translation file turns each token into the words on
+screen. The other 13 categories have plain names, such as "Magic" and "NPC Footsteps", that are
+never shown.
+
+The master row does not come from a category. The interface movie gives its label, and its value
+is the audio engine's master volume, with default 1.0. `_AudioCategoryMaster` has `FNAM` 0, so it
+gets no row. As the root of the tree, its `VNAM` 0.9 still lowers every sound
+([sound mix](../engine/sound-mix.md)).
+
+A missing `VNAM` or `UNAM` means 1.0. An older `SNAM`, a float, sets the static volume to its
+value.
+
+### Menu values and `[AudioMenu]`
+
+`SkyrimPrefs.ini` `[AudioMenu]` has 8 fixed slots, numbered 0 to 7. Slot `n` is `uID<n>`, a
+category FormID in decimal with its load-order index (0 for a free slot), and `fVal<n>`, its
+menu value (1.0 when free). `fAudioMasterVolume` is the master volume.
+
+1. When the first category is set up, every slot whose `uID` is not a loaded menu category is
+   cleared to 0 and 1.0.
+2. Each menu category then looks for the slot with its FormID. If there is one, its menu value is
+   that slot's `fVal`, so a saved value wins over `UNAM`.
+3. If there is none, it takes the first free slot, and its menu value becomes `UNAM` / 65535,
+   which is written into the slot.
+4. A ninth menu category finds no free slot. It starts at `UNAM` / 65535, and its value is never
+   saved.
+
+Moving a slider sets the category's menu value and writes it into the `fVal` of its slot. The
+menu's Default action sets each category to `UNAM` / 65535 and master to 1.0.
+
+For example, the install's file names `AudioCategorySFX` (`0x172A1`, decimal 94881) in slot 0,
+`AudioCategoryFST` in slot 1, `AudioCategoryVOCGeneral` in slot 2, and `AudioCategoryMUS` in
+slot 3. Their values 1.0, 0.8, 0.8, and 0.5 are the `UNAM` defaults.
+
+OpenSky reads the slots the same way to find each category's starting value. It never writes the
+INI file, because the install is read-only, so it keeps a changed value in its own settings file
+([settings](../engine/settings.md)).
 
 ## SOUN
 
@@ -130,6 +177,13 @@ so the audio menu saves its sliders by category FormID.
 | `SDSC` | FormID | The `SNDR` to play |
 
 Skyrim SE uses `SDSC`. OpenSky ignores the older `SOUN FNAM` and `SOUN SNDD` layouts.
+
+The editor IDs of `SOUN` and `SNDR` records go into a sound-name table after load. The game plays
+sounds by name through it: interface sounds such as `UIMenuOK` and `ITMNotePageTurn`, the
+`Sound:` entries of animation data, and the player's drowning sound `NPCHumanDrowning`. A name
+that finds a `SOUN` plays its `SDSC`; a name that finds an `SNDR` plays it. When an interface
+sound name is not in the table, the game tries the general editor ID lookup, and plays a `MUSC`
+music type of that name. The editor IDs of `SNCT`, `SOPM`, and `REVB` are read and dropped.
 
 ## Sound file paths
 

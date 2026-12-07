@@ -22,15 +22,47 @@ install with a field census.
 | Field | Type | Meaning |
 | --- | --- | --- |
 | `NAM1` | 4 bytes | Byte 0 flags (0x01 attenuates with distance, 0x02 allows rumble), byte 3 reverb send percent |
-| `MNAM` | uint32 | Type: 0 uses HRTF, 1 defined speaker output |
+| `MNAM` | uint32 | Type: 0 uses HRTF, 1 defined speaker output. Missing means 0 |
 | `ONAM` | 24 bytes | Speaker levels: 3 input channels (mono, stereo left, stereo right) by 8 speakers (L, R, C, LFE, RL, RR, BL, BR) |
 | `ANAM` | 20 bytes | Attenuation: 4 unused bytes, min and max distance (floats), 5 curve points (0 to 100), 1 unused byte |
-| `FNAM` | uint8 | Old flags. The game reads it like `NAM1` byte 0 and sets the reverb send to 50 |
-| `SNAM` | 8 bytes per input channel | Old speaker levels. The game reads it in place of `ONAM` |
+| `FNAM` | 4 bytes | Old flags. Read into the same word as `NAM1`, then byte 3, the reverb send, is set to 50 |
+| `SNAM` | 8 bytes per input channel | Old speaker levels, below |
 | `CNAM` | bytes | The game skips it at load |
 
-The 4 vanilla records with the old fields, such as `SOMStereoRad05000Linear`, have `FNAM` 1
-(attenuates) and a 16-byte `SNAM` (stereo left and right rows), with no `NAM1` or `ONAM`.
+The 4 vanilla records with the old fields, such as `SOMStereoRad05000Linear`, have `MNAM` 1,
+`FNAM` 1 (attenuates), and a 16-byte `SNAM` (stereo left and right rows), with no `NAM1` or
+`ONAM`. Their left row sends 100 to L, RL, and BL, and their right row 100 to R, RR, and BR.
+
+The old and new fields write the same values, so the later field in the record wins. An `FNAM`
+after `NAM1` replaces the flags word and sets the reverb send to 50. An `SNAM` after `ONAM`
+replaces the whole speaker matrix.
+
+### Speaker levels
+
+Each level is a percent byte. Both `ONAM` and `SNAM` start from a default matrix:
+
+| Row | Default levels (all other speakers 0) |
+| --- | --- |
+| Mono | L 100, R 100, RL 50, RR 50, BL 50, BR 50 |
+| Stereo left | L 100, RL 50, BL 50 |
+| Stereo right | R 100, RR 50, BR 50 |
+
+`ONAM` writes all three rows. `SNAM` has `size / 8` rows, rounded down:
+
+| `SNAM` rows | What it fills |
+| --- | --- |
+| 1 (8 bytes) | The mono row. The stereo rows keep their defaults |
+| 2 (16 bytes) | Stereo left, then stereo right. The mono row keeps its default |
+| 3 or more | Nothing: all three rows keep their defaults |
+| 0 (under 8 bytes) | No matrix |
+
+A mono file plays the mono row, and a stereo file the two stereo rows. A file with more than two
+channels, or a model with no matrix, sends nothing to the speakers.
+
+### Attenuation
+
+With no `ANAM`, the model has no attenuation. A short `ANAM` keeps the defaults for the parts
+it does not hold: minimum distance 70, maximum 4000, and the curve 100, 50, 20, 5, 0.
 
 ## REVB
 
