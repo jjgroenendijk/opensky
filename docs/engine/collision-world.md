@@ -86,6 +86,20 @@ sweeps see one list of shapes, and do not need to know which kind each one is.
 In the game, NPC character bodies live in the same simulation as the movable bodies
 ([walk mode](walk-mode.md#who-moves-the-capsule)).
 
+## Terrain
+
+OpenSky does not put the land into the per-cell trees. A character's capsule stands on it through
+the height sample in [walk mode](walk-mode.md). The loose body step and the ragdoll step ask for
+the terrain under a body as well: each 128-unit quad of the cell's height grid under the query
+box becomes one shape of two triangles. It is split from south-west to north-east, as the drawn
+terrain is, and wound so that its face points up. The shape takes the ground material at the
+quad's centre, so a bottle that lands on a road sounds like the road. A quadrant that a city cell
+hides gives no shape, as it gives no height.
+
+Without it, clutter that lies on bare ground fell through the land when its cell loaded, as the
+Helgen bones, arrows, and mead bottles along the cart road did. Such a body falls forever below
+the world: it never sleeps, and the step keeps simulating it.
+
 ## Streaming
 
 Collision builds in the same serial build call as the render scene, on the same queue. The NIF

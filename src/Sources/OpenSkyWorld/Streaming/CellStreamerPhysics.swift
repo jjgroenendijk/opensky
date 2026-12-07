@@ -22,7 +22,9 @@ extension CellStreamer.PhysicsSteps {
             by: frameTime,
             world: DynamicStepWorld(
                 staticCandidates: { [weak streamer] bounds in
-                    streamer?.collision.staticCollisionCandidates(overlapping: bounds) ?? []
+                    guard let collision = streamer?.collision else { return [] }
+                    return collision.staticCollisionCandidates(overlapping: bounds)
+                        + collision.terrainCollisionCandidates(overlapping: bounds)
                 },
                 water: DynamicWaterWorld(
                     sample: { [weak streamer] point in streamer?.collision.water(at: point) },
