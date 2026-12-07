@@ -33,9 +33,6 @@ public struct NPCMovementWorld {
     /// carts, and the query they collide with: one without those carts' moving collision.
     public var vehicleActors: [ReferenceKey: Set<UInt32>] = [:]
     public var collisionQueryIgnoringVehicles: VehicleCollisionQuery?
-    /// The vehicles' moving collision alone, but the given carts. A walk that ignores
-    /// statics still meets a cart it does not ride or pull.
-    public var vehicleCollisionQuery: VehicleCollisionQuery?
 
     public typealias VehicleCollisionQuery = (ModelBounds, Set<UInt32>) -> [StaticCollisionShape]
     /// The speeds of the movement type an actor's graph state names; nil keeps the
@@ -56,7 +53,6 @@ public struct NPCMovementWorld {
         waterPushRace: @escaping (ReferenceKey) -> WaterPushRace = { _ in .normal },
         vehicleActors: [ReferenceKey: Set<UInt32>] = [:],
         collisionQueryIgnoringVehicles: VehicleCollisionQuery? = nil,
-        vehicleCollisionQuery: VehicleCollisionQuery? = nil,
         movementSpeeds: @escaping (ReferenceKey) -> ActorMovementSpeeds = { _ in
             ActorMovementSpeeds()
         }
@@ -72,7 +68,6 @@ public struct NPCMovementWorld {
         self.waterPushRace = waterPushRace
         self.vehicleActors = vehicleActors
         self.collisionQueryIgnoringVehicles = collisionQueryIgnoringVehicles
-        self.vehicleCollisionQuery = vehicleCollisionQuery
         self.movementSpeeds = movementSpeeds
     }
 
@@ -97,13 +92,6 @@ public struct NPCMovementWorld {
             neighbour.key != actor
                 && (vehicleActors[neighbour.key] ?? []).isDisjoint(with: own)
         }
-    }
-
-    /// What a walk that ignores statics still collides with: the carts not its own.
-    func vehicleQuery(for actor: ReferenceKey) -> WalkController.CollisionQuery {
-        guard let query = vehicleCollisionQuery else { return { _ in [] } }
-        let own = vehicleActors[actor] ?? []
-        return { query($0, own) }
     }
 }
 

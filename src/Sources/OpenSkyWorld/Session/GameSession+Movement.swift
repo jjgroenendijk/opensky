@@ -178,13 +178,6 @@ extension GameSession.MovementSteps {
         return true
     }
 
-    private var walkCollisionQuery: CapsuleWorldCollider.CandidateQuery {
-        guard session.motion.playerWalkIgnoresStatics, !session.motion.playerWalkPath.isEmpty else {
-            return session.motion.collisionQuery ?? { _ in [] }
-        }
-        return { _ in [] }
-    }
-
     /// Turns the view to the package walk's next waypoint and holds forward, until
     /// the last one is reached.
     private func steerPlayerWalk(_ frameInput: inout CameraInput) {
@@ -269,7 +262,7 @@ extension GameSession.MovementSteps {
             camera: &session.freeFlyCamera,
             input: frameInput,
             sampleGround: session.motion.terrainSampler ?? { _ in nil },
-            collisionQuery: walkCollisionQuery,
+            collisionQuery: session.motion.collisionQuery ?? { _ in [] },
             plan: { [locomotion = session.locomotion] state in locomotion.plan(state) }
         )
         applyMagnetism(frameInput, feetBefore: feetBefore)

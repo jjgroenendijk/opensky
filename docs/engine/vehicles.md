@@ -115,9 +115,8 @@ and every actor linked by any chain of links to a towed cart, walks with a colli
 leaves out the moving collision of the towed carts in its own group. Another group's cart still
 blocks it, so at Helgen the second cart's horse stops behind the first cart, where both horses'
 patrols lead: marker `000BB976` from stage 20, and `000BB97B` from stage 22
-([opening cart ride](opening-cart-ride.md#the-routes)). A patrol leg that ignores static
-collision still meets the carts that are not its
-own. A rider moves with its seat, so it cannot drift into
+([opening cart ride](opening-cart-ride.md#the-routes)). A static-pathing patrol has full collision,
+so it meets the carts that are not its own. A rider moves with its seat, so it cannot drift into
 a cart. A mounted escort's horse is neither, so a cart blocks it, with the front and back of its
 long body ([character shapes](character-shapes.md)). The cart's own ground search
 also leaves it out. A seated player does not walk, so the cart cannot push

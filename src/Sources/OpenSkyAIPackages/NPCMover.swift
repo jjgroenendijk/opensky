@@ -50,7 +50,7 @@ public struct NPCMover {
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
     var cellCheckedAt: SIMD3<Float>?
-    public let ignoresStatics: Bool
+    public let followsStaticPath: Bool
     let opensDoors: Bool
     let avoidsRoads: Bool
     let water: NavigationWaterAccess
@@ -67,8 +67,6 @@ public struct NPCMover {
     /// The jump across a ledge link in progress.
     public internal(set) var hop: NPCLedgeHop?
     public private(set) var isSwimming = false
-    /// Where the current leg began: the start, the last reached waypoint, or a repath.
-    var legStart: SIMD3<Float>
 
     /// `drawnPlacement` is where the cell build drew the actor, when that is not
     /// where it starts: an actor parked since the last build of its cell.
@@ -80,7 +78,7 @@ public struct NPCMover {
         authoredPlacement = drawnPlacement ?? start.placement
         configuration = start.configuration
         path = start.path
-        ignoresStatics = start.ignoresStatics
+        followsStaticPath = start.followsStaticPath
         opensDoors = start.opensDoors
         avoidsRoads = start.avoidsRoads
         water = start.water
@@ -90,7 +88,6 @@ public struct NPCMover {
         walkRunBlend = start.walkRunBlend
         longBody = start.longBody
         heightScale = start.heightScale
-        legStart = start.placement.position
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         controller = WalkController(
             cameraPosition: start.placement.position + SIMD3(0, 0, start.capsule.eyeHeight),
@@ -149,11 +146,12 @@ public struct NPCMover {
         if waypointIndex >= path.waypoints.count {
             finish(.arrived, reason: .arrival, emissions: &emissions)
         } else if hop == nil {
-            // A horse that tows a cart waits behind a body instead.
-            if !ignoresStatics, !world.towsCart(actor) {
+            // A horse that tows a cart waits behind a body instead. A static path has no
+            // avoidance and no stuck rule: it pushes on until the way is free.
+            if !followsStaticPath, !world.towsCart(actor) {
                 avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
             }
-            if state == .moving {
+            if state == .moving, !followsStaticPath {
                 recoverIfStuck(frameTime: frameTime, world: world, emissions: &emissions)
             }
         }
@@ -221,7 +219,6 @@ public struct NPCMover {
                 }
             }
             waypointIndex += 1
-            legStart = waypoint
             bestWaypointDistance = .greatestFiniteMagnitude
             secondsWithoutProgress = 0
         }
@@ -350,8 +347,7 @@ extension NPCMover {
             let (step, frameTime) = pace
             let race = world.waterPushRace(owner.actor)
             let configuration = owner.configuration
-            let ownQuery: WalkController.CollisionQuery = owner.ignoresStatics
-                ? world.vehicleQuery(for: owner.actor) : world.collisionQuery(for: owner.actor)
+            let ownQuery = world.collisionQuery(for: owner.actor)
             // Every body is solid. A horse that tows a cart does not meet those on its carts.
             let tows = world.towsCart(owner.actor)
             let blockers = tows
@@ -362,9 +358,7 @@ extension NPCMover {
             )
             var (longBody, yaw) = (owner.longBody, owner.yaw)
             longBody?.stepHeight = configuration.stepHeight.value
-            let groundSampler = owner.ignoresStatics
-                ? owner.staticFloorSampler(world: world, travel: step.speed * frameTime)
-                : world.sampleGround
+            let groundSampler = world.sampleGround
             let before = controller.feetPosition
             var asked = NPCMoveStepReadout(speed: step.speed, yaw: yaw)
             controller.update(
@@ -400,6 +394,7 @@ extension NPCMover {
                 )
                 return plan
             }
+            asked.hold = controller.lastHold
             return asked.moving(by: controller.feetPosition - before)
         }
 

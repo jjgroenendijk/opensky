@@ -32,7 +32,7 @@ extension ScriptNodeBindingsAdapter {
                     .position
             else { return false }
             let started = streamer.actors.moveActor(
-                actor, to: point, direct: false, gait: ScriptPathWaits.gait(forSpeed: speed),
+                actor, to: point, gait: ScriptPathWaits.gait(forSpeed: speed),
                 runSlowdown: nil, walkRunBlend: speed
             )
             guard started == .started else { return false }

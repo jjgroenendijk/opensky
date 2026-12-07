@@ -73,11 +73,6 @@ extension GameSessionPort {
         set { motion.playerSeat = newValue }
     }
 
-    public var playerWalkIgnoresStatics: Bool {
-        get { motion.playerWalkIgnoresStatics }
-        set { motion.playerWalkIgnoresStatics = newValue }
-    }
-
     public var playerWalkPath: [SIMD3<Float>] {
         get { motion.playerWalkPath }
         set { motion.playerWalkPath = newValue }

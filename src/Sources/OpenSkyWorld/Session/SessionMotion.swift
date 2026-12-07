@@ -59,8 +59,6 @@ public final class SessionMotion {
     /// The waypoints a package walks the player along, empty without a walk
     /// (`PlayerPackageWalk`).
     public var playerWalkPath: [SIMD3<Float>] = []
-    /// A straight package walk ignores static collision, as an NPC's straight leg does.
-    public var playerWalkIgnoresStatics = false
     /// Called once when the player reaches the last waypoint of `playerWalkPath`.
     public var onPlayerWalkArrived: (() -> Void)?
     /// Melee magnetism, and the object under the crosshair it turns with

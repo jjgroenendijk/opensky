@@ -110,7 +110,7 @@ Two package flags change the pick. Source: <https://ck.uesp.net/wiki/Package_Fla
   schedule and conditions say. A package with a duration is also let go when its duration ends.
   A scene package still takes over. A tree that never ends, such as a sandbox, keeps a package
   without a duration for good. The 15 s pick timer does not let it go either while its tree is not
-  done.
+  done. This holds for a quest alias package too.
 - Once Per Day: the game records the game day on which the package ran, and does not pick it
   again on that day. A package without a duration has run when its procedure completes. A
   package with a duration has run when its time is over. The day changes at midnight, so a
@@ -306,9 +306,10 @@ sandbox, sleep, and eat never complete. An unsupported procedure fails at once.
 The player has no NPC mover. After a script calls `SetPlayerAIDriven(true)`, a scene package
 can hold the player too, with the base `Player` (`NPC_` 0x000007). A move finds a navmesh path, as an
 NPC's move does, then turns the view to each waypoint and holds forward. The player's own
-capsule and walk speed carry the player. A straight leg of a static-pathing patrol ignores static
-collision, as an NPC's does. Arrival within 40 units of the last waypoint ends the
-move. `MQ101` uses this after the cart ride: Scene4 walks the
+capsule and walk speed carry the player. A static-pathing patrol walks the player along its
+smoothed curve, with full collision, as an NPC's does
+([static-pathing patrols](static-pathing-patrols.md)). Arrival within 40 units of the last
+waypoint ends the move. `MQ101` uses this after the cart ride: Scene4 walks the
 player to `MQ101PlayerMoveLineMarker1`, then sets stage 75, which opens the race menu.
 
 ## Alias packages

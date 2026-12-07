@@ -14,7 +14,6 @@ public protocol SessionMotionPort: AnyObject {
     var collisionQuery: CapsuleWorldCollider.CandidateQuery? { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }
-    var playerWalkIgnoresStatics: Bool { get set }
     var playerWalkPath: [SIMD3<Float>] { get set }
     var terrainSampler: ((SIMD2<Float>) -> TerrainGroundSample?)? { get }
 }

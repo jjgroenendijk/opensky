@@ -51,12 +51,12 @@ public protocol CellStreamerActorsPort {
 
 extension CellStreamerActorsPort {
     @discardableResult public func moveActor(
-        _ actor: ReferenceKey, to point: SIMD3<Float>, direct: Bool = false,
+        _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
         walkRunBlend: Float? = nil
     ) -> NPCMoveCommandResult {
         var request = ActorMoveRequest(actor, to: point)
-        request.direct = direct
+        request.staticVia = staticVia
         request.gait = gait
         request.runSlowdown = runSlowdown
         request.walkRunBlend = walkRunBlend

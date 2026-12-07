@@ -45,6 +45,8 @@ nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
     public var yaw: Float = 0
     /// The long body part that pushed back most in the last fixed step.
     public var bodyPush: LongBodyPush?
+    /// What held the walk controller back in the last fixed step.
+    public var hold: WalkHold?
 
     public init(speed: Float = 0, yaw: Float = 0) {
         self.speed = speed
@@ -74,6 +76,9 @@ nonisolated public struct NPCMoveStepReadout: Equatable, Sendable {
             + " speed \(speed) steps \(steps) yaw \(yaw)"
         if let part = bodyPush?.part, let resting = bodyPush?.resting {
             text += " part \(part) resting \(resting)"
+        }
+        if let hold {
+            text += " held by \(hold)"
         }
         return text
     }

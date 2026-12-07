@@ -37,6 +37,8 @@ nonisolated enum PackageProcedureState: Equatable, Sendable {
 
 nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case move(to: SIMD3<Float>)
+    /// A static-pathing walk through these points, the last being its goal.
+    case moveAlong([SIMD3<Float>])
     /// The gait the next moves use, over the package's own; nil gives it back.
     case pace(LocomotionGait?)
     case playLoop(PackageLoopClip)
@@ -49,6 +51,15 @@ nonisolated enum PackageProcedureCommand: Equatable, Sendable {
     case endActivity(SandboxActivity)
     /// A sandbox wants a free seat in its area; the world answers with `seatOffered`.
     case seekSeat(SandboxSeatRequest)
+}
+
+nonisolated extension PackageProcedureCommand {
+    var isMove: Bool {
+        switch self {
+        case .move, .moveAlong: true
+        default: false
+        }
+    }
 }
 
 nonisolated public enum PackageProcedureEvent: Equatable, Sendable {
@@ -74,6 +85,9 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     /// Patrol points after the first, in walking order.
     var path: [SIMD3<Float>] = []
     var repeats = false
+    /// A patrol that walks one smoothed path through all its markers, with no navmesh
+    /// (docs/engine/static-pathing-patrols.md).
+    var staticPathing = false
     var seed: UInt64 = 0
     /// The references it acts on, in order. Acquire tries the next one when one fails.
     var targets: [ReferenceKey] = []
@@ -241,7 +255,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             return leaveSandboxSeat() + beginSandboxActivity(.wandering)
         }
         if kind == .patrol {
-            state = .rewalking(patrolGoal)
+            state = .rewalking(setup.staticPathing ? goal : patrolGoal)
             return []
         }
         state = .failed
@@ -274,7 +288,7 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             }
             return activateTarget()
         case let .rewalking(point):
-            return move(to: point)
+            return setup.staticPathing ? walkStaticPatrol() : move(to: point)
         case .waiting:
             guard let left = timer else { return [] }
             timer = left - delta

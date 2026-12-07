@@ -9,7 +9,8 @@ import simd
 
 /// A walk that found every mover slot taken, and its place in the queue.
 nonisolated struct PackagePendingMove: Equatable, Sendable {
-    let point: SIMD3<Float>
+    /// The walk's points; the last is its goal.
+    let points: [SIMD3<Float>]
     let ticket: Int
 }
 
@@ -61,7 +62,9 @@ extension PackageCoordinator {
         let commands = execution.runner.start(host: &session)
         executions[actor] = execution
         settleKeptSeat(of: actor, next: execution)
-        if fromSchedule, runtime.mustComplete(current) {
+        // An own or quest alias package with "Must Complete" stays until its tree ends; a
+        // scene package does not (docs/engine/package-schedules.md#when-to-pick-again).
+        if runtime.override(for: actor) == nil, runtime.mustComplete(current) {
             self.runtime?.setCompleting(current.package.formID, actor: actor)
         }
         world.reportProcedure(.begin, actor: actor, package: current.package)
@@ -85,12 +88,13 @@ extension PackageCoordinator {
         }
     }
 
-    /// An own package whose tree ended lets the schedule pick again, for its
-    /// "Must Complete" and "Once Per Day" flags.
+    /// An own package, or a "Must Complete" alias package, whose tree ended lets the
+    /// schedule pick again, for its "Must Complete" and "Once Per Day" flags.
     private func releaseIfEnded(_ actor: ReferenceKey) {
         guard
             var runtime, let world, let clock = world.packageClock,
-            let execution = executions[actor], execution.fromSchedule,
+            let execution = executions[actor],
+            execution.fromSchedule || runtime.completing(for: actor) == execution.package,
             execution.runner.outcome != nil, runtime.releasesWhenEnded(actor)
         else { return }
         runtime.packageEnded(
@@ -181,15 +185,15 @@ extension PackageCoordinator {
     /// Scene and alias walks take a free slot first, then the others in the order
     /// they asked, so no actor waits for ever.
     func retryWaitingMoves() {
-        for (actor, point) in movement.queue(held: { runtime?.hold(for: $0) != nil }) {
-            requestMove(actor, to: point)
+        for (actor, points) in movement.queue(held: { runtime?.hold(for: $0) != nil }) {
+            requestMove(actor, along: points)
         }
     }
 
-    func requestMove(_ actor: ReferenceKey, to point: SIMD3<Float>) {
+    func requestMove(_ actor: ReferenceKey, along points: [SIMD3<Float>]) {
         movement.request(
             actor,
-            to: point,
+            along: points,
             execution: executions[actor],
             walker: mounts[actor] ?? actor
         )

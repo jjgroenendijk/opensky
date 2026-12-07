@@ -139,6 +139,10 @@ extension PackageProcedureMachine {
     /// down, so a walker blocked just short of it goes on
     /// (docs/engine/navigation.md#blocked-walks).
     func hasReachedArea(_ feet: SIMD3<Float>) -> Bool {
+        // A static-pathing patrol is done only when its walk reaches the last marker.
+        if kind == .patrol, setup.staticPathing {
+            return false
+        }
         if kind == .patrol, state == .moving {
             let goal = patrolGoal
             let across = simd_distance(SIMD2(feet.x, feet.y), SIMD2(goal.x, goal.y))

@@ -132,8 +132,10 @@ extension PackageCoordinator {
                     if host.arrivesAtIdleMarker(actor, leaf: tagged.leaf) {
                         host.step(actor, with: .arrivedAtIdleMarker, leaf: tagged.leaf)
                     } else {
-                        host.requestMove(actor, to: point)
+                        host.requestMove(actor, along: [point])
                     }
+                case let .moveAlong(points):
+                    host.requestMove(actor, along: points)
                 case .sit:
                     beginSeat(actor, leaf: tagged.leaf)
                 case let .act(action):
