@@ -40,6 +40,20 @@ writes by mistake, and `0xFF7FFFFF` (the lowest float), which xEdit notes as an 
 value. These do not fall back to the worldspace. Other values that are not finite numbers
 are rejected. A cell with no `XCLW` uses the worldspace water height.
 
+### Water type
+
+A cell's water type comes from one rule:
+
+1. The cell's own `XCWT`.
+2. For an exterior cell, the worldspace's water type ([parents](#wrld-defaults-and-parents)).
+3. Otherwise `DefaultWater`, the `WATR` with the fixed FormID `0x18` in `Skyrim.esm`. The game
+   finds it by that FormID, not by its editor ID. An interior cell with no `XCWT` always gets it.
+
+The rule does not check the has-water bit. Everything that needs a cell's water type uses it: the
+plane's look, the currents, the [water sound](#water-sound), the splash when an actor falls in,
+the damage of damaging water, and the dangerous-water tests. How deep an actor is under water
+uses only the water height, not the type.
+
 ## WRLD defaults and parents
 
 `WRLD DNAM` is two float32 values: default land height, then default water height. `NAM2`
@@ -49,8 +63,13 @@ flags that say what to take from the parent:
 - `0x0001`: use the parent's land data, so `DNAM` and its water height.
 - `0x0008`: use the parent's water data, so `NAM2`.
 
-OpenSky follows parents by FormID and stops on a loop. If the parent has no value, there is
-no default. The `CELL` fields always win over the worldspace values.
+OpenSky follows parents by FormID and stops on a loop. The `CELL` fields always win over the
+worldspace values.
+
+For the water type, the game walks up while the worldspace has a parent and bit `0x0008`. It
+stops at the first worldspace without the bit and takes its `NAM2`; with no `NAM2` there, the
+type is `DefaultWater`. So a child with the bit ignores its own `NAM2`. The LOD water type
+(`NAM3`) follows bit `0x0002` the same way and also falls back to `DefaultWater`.
 
 ## Distant water
 
@@ -144,10 +163,9 @@ Real data check: `WhiterunExterior17` (Tamriel 5,-4) has water and gives one pla
 water plane or each placed water. It runs only outdoors, in a loaded worldspace; in an interior
 it fades out, so an interior water type's `SNAM` plays nothing.
 
-The sound is the `SNAM` of the water type of the cell under the listener: the cell's water, else
-the worldspace's, else `DefaultWater`. A water type with no `SNAM`, or no loaded cell under the
-listener, changes nothing that frame, so a playing sound keeps its last place and level. When the
-sound changes, the old one fades out.
+The sound is the `SNAM` of the [water type](#water-type) of the cell under the listener. A water
+type with no `SNAM`, or no loaded cell under the listener, changes nothing that frame, so a
+playing sound keeps its last place and level. When the sound changes, the old one fades out.
 
 ```mermaid
 flowchart TD

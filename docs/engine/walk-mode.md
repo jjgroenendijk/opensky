@@ -233,24 +233,48 @@ walk or jog moves at walk + (run - walk) x `fFastWalkInterpolationBetweenWalkAnd
 
 ## Breath and drowning
 
-The player is under water while the eye is below the water surface. Under water the breath
-counts down. When it reaches 0, the player loses a part of the maximum health each second.
-Above water the breath is full again at once. The settings come from the CK wiki
+An actor is under water while at least 0.875 of its height, measured from the feet, is below the
+water surface. Each frame under water, the breath drops by the frame time. In any frame that is
+not under water, the breath is full again at once; there is no refill rate. The breath also stays
+full while the `Water Breathing` actor value is above 0, which a water breathing effect or the
+Argonian racial ability raises, and while the player is in god mode. A race that swims but neither
+walks nor flies loses breath out of water instead. The settings come from the CK wiki
 "Category:Settings" page (<https://ck.uesp.net/wiki/Category:Settings>):
 
 | Setting | Meaning | Value |
 | --- | --- | --- |
-| `fActorSwimBreathBase` | seconds of breath, before the next term | 10, the wiki default; `Skyrim.esm` does not set it |
+| `fActorSwimBreathBase` | seconds of breath, before the next term | 10, the program default; `Skyrim.esm` does not set it |
 | `fActorSwimBreathMult` | adds 50 times its value in seconds | 0.2 in `Skyrim.esm`, so 10 more seconds |
-| `fActorSwimBreathDamage` | fraction of maximum health lost each second | 0.08 in `Skyrim.esm` |
+| `fActorSwimBreathDamage` | fraction of base health lost each second | 0.08 in `Skyrim.esm` |
 
-The breath lasts 10 + 50 x 0.2 = 20 seconds. Example: with 100 health, a 26 second dive costs 6
-seconds at 8 health a second, which is 48 health.
+The breath lasts 10 + 50 x 0.2 = 20 seconds; the factor 50 is fixed in the program. The breath
+stops at 0. Only the player drowns: an actor that is not the player takes no damage at 0 breath.
 
-The `Water Breathing` actor value above 0 keeps the breath full. A water breathing effect, or the
-Argonian racial ability, raises it. The wiki text for `fActorSwimBreathMult` ("number of minutes
-(additive)") does not give its formula; the fixed factor 50 is OpenSky's reading. The breath
-refills at once, but the game may refill it over time; this is not measured.
+### Drowning
+
+Each frame at 0 breath, the player loses the whole-number base `Health` x 0.08 x the frame
+seconds, scaled by the difficulty's damage-taken multiplier. Example: with 100 base health, a 26
+second dive costs 6 seconds at 8 health a second, which is 48 health at the Adept difficulty. In
+god mode the player loses nothing. Each damage frame also shows the usual pain flash and shakes
+the controller, limited by `fPainDelay`.
+
+The drowning sound `NPCHumanDrowning` is an `SNDR` that plays one of its 3 files once, in 3D at
+the player. Each frame at 0 breath, a new one starts when the last has ended, so the clips play
+one after another with no gap and no timer. Nothing stops a clip early: surfacing, water
+breathing, and death let it finish. It is cut off only when the player's object is removed.
+
+### Other water reactions
+
+- An actor with AI that rises above the 0.875 line after at least `fActorLeaveWaterBreathTimer`
+  seconds (4, the program default) under it says its `LWBS` leave-water-breath topic, a gasp.
+- An actor that first gets more than 0.5 of its height wet while moving down faster than 1 unit a
+  second plays `CWaterHumanoid` and a splash by its size (`CWaterSmall`, `CWaterMedium`, or
+  `CWaterLarge`), with particles unless the [water type](../formats/water.md#water-type) is
+  damaging.
+- In damaging water, an actor loses the water type's damage value x the frame seconds of health
+  each frame.
+- An actor that is not the player and runs low on breath starts to swim up. It starts when its
+  breath left is below 1.5 x (depth below the surface / its movement speed) + 1 seconds.
 
 ## Ground material
 

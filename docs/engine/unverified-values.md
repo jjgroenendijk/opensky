@@ -53,7 +53,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Far perception observers | Built again in the update bands, measured from the player | [update bands](update-bands.md#systems-that-use-the-bands) |
 | Encumbrance slowdown | Worn armour weight after perks, `fMoveWeightMin` 0, `SpeedMult` / 100 after it | [walk mode](walk-mode.md#speed) |
 | Fast walk and jog speed | The two interpolation settings, not a fixed 0.25 and 0.5 | [walk mode](walk-mode.md#speed) |
-| Breath time | `fActorSwimBreathBase` + 50 x `fActorSwimBreathMult` seconds | [walk mode](walk-mode.md#breath-and-drowning) |
 | Detection constants | Twelve values, such as a 90-degree half view cone | [detection constants](detection-constants.md#openskys-own-constants) |
 | Crouch visual factor and light level scale | 0.5; one luminance unit is level 100 | [detection](detection.md) |
 | `GetLightLevel` scale | Light level times 100 | [actor natives](papyrus-actor-natives.md) |

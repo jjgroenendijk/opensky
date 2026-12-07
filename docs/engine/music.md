@@ -80,7 +80,8 @@ the highest) plays over the cell's music; on a tie the newest one plays. A type 
 ranks as 100, the lowest; that default is OpenSky's choice. A cell change only updates what the
 stack returns to. Removing the playing type plays the next top, or the cell's music when the
 stack is empty. Combat still wins: scripted music waits for the fight to end. The stack is not
-saved.
+saved. An interface sound name that names a `MUSC` adds that type to the same stack
+([sound names](../formats/sound.md#soun)).
 
 ### Dungeons
 

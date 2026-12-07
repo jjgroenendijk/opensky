@@ -181,10 +181,18 @@ Skyrim SE uses `SDSC`. OpenSky ignores the older `SOUN FNAM` and `SOUN SNDD` lay
 
 The editor IDs of `SOUN` and `SNDR` records go into a sound-name table after load. The game plays
 sounds by name through it: interface sounds such as `UIMenuOK` and `ITMNotePageTurn`, the
-`Sound:` entries of animation data, and the player's drowning sound `NPCHumanDrowning`. A name
-that finds a `SOUN` plays its `SDSC`; a name that finds an `SNDR` plays it. When an interface
-sound name is not in the table, the game tries the general editor ID lookup, and plays a `MUSC`
-music type of that name. The editor IDs of `SNCT`, `SOPM`, and `REVB` are read and dropped.
+`Sound:` entries of animation data, and the player's drowning sound `NPCHumanDrowning`, which is
+an `SNDR`. A name that finds a `SOUN` plays its `SDSC`; a name that finds an `SNDR` plays it. The
+match ignores case. The editor IDs of `SNCT`, `SOPM`, and `REVB` are read and dropped.
+
+An interface sound plays in 2D, with no place. Interface sounds are the one-argument `PlaySound`
+calls of the menu movies and the engine's own menu and HUD sounds, such as lockpicking, smithing,
+and the sleep and wait slider. When an interface sound name is not in the table, the game looks
+the name up among all editor IDs. A `MUSC` music type of that name is added to the music stack,
+as Papyrus `MusicType.Add` does, so its priority and ducking apply. Unlike `Add`, it is not put
+in the script music list, so loading a save does not remove it; it ends when a script removes it
+or the music ends. A name that finds neither does nothing. Scripts and animation data do not use
+this fallback.
 
 ## Sound file paths
 
