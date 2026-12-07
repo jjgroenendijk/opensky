@@ -237,13 +237,13 @@ long frame is clamped to 100 ms, so it cannot jump.
   ([ground and water contact](ground-and-water-contact.md#water)), with float level 1.6.
   It walks out where the ground rises under it. A swimmer uses the swim gait and the swim speed,
   and reaches a waypoint on the bed below it.
-- Other actors' bodies are solid to a walker: the player and every other actor, each an upright
-  capsule of its radius. A walker plans round the standing actors ahead of it and fails its path
-  when bodies hold it ([blocked walks](#blocked-walks)). A rider, the player included, is no body:
-  it takes up its vehicle's space. A horse that tows a cart does not meet the actors on or pulling
-  the same carts ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)). A marker
-  another actor stands on counts as reached, or both would wait for it. This rule is OpenSky's
-  own.
+- Other actors' bodies are solid to a walker: the player and every actor, each an upright capsule
+  of its radius, or a walking long body's end spheres and body capsule. A walker plans round the
+  standing actors ahead and fails its path when bodies hold it ([blocked walks](#blocked-walks)).
+  A rider, the player included, is no body: it takes up its vehicle's space. A horse that tows a
+  cart does not meet the actors on or pulling the same carts
+  ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)). A marker another actor stands
+  on counts as reached, or both would wait for it. This rule is OpenSky's own.
 
 Progress is the distance to the next waypoint. Getting at least one unit closer resets the stuck
 timer. After two seconds with no progress, the mover searches again once, from where it is to the

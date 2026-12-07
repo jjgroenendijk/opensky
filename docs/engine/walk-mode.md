@@ -163,7 +163,9 @@ proxy controller does not push. Whether a proxy is pushed by rigid-body characte
 difference in step height or slopes, is not confirmed.
 
 A long body ([character shapes](character-shapes.md#long-bodies)) whose end sphere touches another
-character turns away from it: up to 2 radians a second, for 0.2 s.
+character turns away from it: up to 2 radians a second, for 0.2 s. OpenSky starts the turn when an
+end sphere overlaps another character on the ground plane, and turns the way that moves that end
+away. Another walking long body counts with its end spheres and its body capsule.
 
 OpenSky's capsules do not stand on each other either: a walker's ground tests read only the world's
 collision, not other actors.

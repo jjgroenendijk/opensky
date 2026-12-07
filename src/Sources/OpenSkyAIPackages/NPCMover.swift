@@ -73,6 +73,8 @@ public struct NPCMover {
     var curveDirection: SIMD2<Float>?
     /// A static walker turns in place at its start until it faces its way.
     var startTurn: NPCStartTurn = .done
+    /// The turn away from a character an end touched.
+    var turnAway: NPCTurnAway?
 
     /// `drawnPlacement` is where the cell build drew the actor, when that is not
     /// where it starts: an actor parked since the last build of its cell.
@@ -135,6 +137,7 @@ public struct NPCMover {
         followCurve()
         let step = stepPlan(frameTime: frameTime)
         yaw = step.yaw
+        turnAwayFromCharacters(frameTime: frameTime)
         gait = step.gait
         let waypoint = path.waypoints[waypointIndex]
         if hop != nil {

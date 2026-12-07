@@ -5,7 +5,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
-import OpenSkyPhysics
+public import OpenSkyPhysics
 import OpenSkyPlayer
 import simd
 
@@ -17,6 +17,9 @@ nonisolated public struct NPCNeighbour: Equatable, Sendable {
     public let radius: Float
     /// How fast it moved in its last step, units a second.
     public var speed: Float = 0
+    /// The long body of a walker such as a horse, which collides with its end spheres and
+    /// body capsule in place of an upright capsule of `radius`.
+    public var longBody: NPCNeighbourLongBody?
 
     public init(key: ReferenceKey, position: SIMD2<Float>, radius: Float, speed: Float = 0) {
         self.key = key
@@ -78,19 +81,74 @@ nonisolated enum NPCAvoidance {
         feetHeight: Float,
         query: @escaping WalkController.CollisionQuery
     ) -> WalkController.CollisionQuery {
-        let bodies = neighbours.map { neighbour in
+        let bodies = neighbours.flatMap { neighbour -> [StaticCollisionShape] in
+            if let long = neighbour.longBody {
+                return long.shapes()
+            }
             let (x, y) = (neighbour.position.x, neighbour.position.y)
             let bottom = SIMD3(x, y, feetHeight - bodyReach.below)
             let top = SIMD3(x, y, feetHeight + bodyReach.above)
             let room = SIMD3<Float>(repeating: neighbour.radius)
-            return StaticCollisionShape(
+            return [StaticCollisionShape(
                 reference: FormID(0),
                 transform: matrix_identity_float4x4,
                 geometry: .capsule(first: bottom, second: top, radius: neighbour.radius),
                 bounds: ModelBounds(min: bottom - room, max: top + room)
-            )
+            )]
         }
         guard !bodies.isEmpty else { return query }
         return { bounds in query(bounds) + bodies.filter { $0.bounds.overlaps(bounds) } }
+    }
+}
+
+/// A walking long body as another walker meets it: its shape, where its feet stand, and
+/// which way it faces.
+nonisolated public struct NPCNeighbourLongBody: Equatable, Sendable {
+    public let shape: LongBodyShape
+    public let feet: SIMD3<Float>
+    public let yaw: Float
+
+    public init(shape: LongBodyShape, feet: SIMD3<Float>, yaw: Float) {
+        self.shape = shape
+        self.feet = feet
+        self.yaw = yaw
+    }
+
+    /// Each part's centre on the ground plane, with its radius.
+    var footprint: [(centre: SIMD2<Float>, radius: Float)] {
+        let ends = shape.endFeet(at: feet, yaw: yaw, lift: 0).map {
+            (centre: SIMD2($0.x, $0.y), radius: shape.endRadius)
+        }
+        let body = shape.bodyBallFeet(at: feet, yaw: yaw).map {
+            (centre: SIMD2($0.x, $0.y), radius: shape.bodyRadius)
+        }
+        return ends + body
+    }
+
+    /// The two end spheres and the body capsule as collision shapes.
+    func shapes() -> [StaticCollisionShape] {
+        let lift = SIMD3<Float>(0, 0, shape.endRadius)
+        let ends = shape.endFeet(at: feet, yaw: yaw, lift: 0).map {
+            Self.capsule(from: $0 + lift, to: $0 + lift, radius: shape.endRadius)
+        }
+        let balls = shape.bodyBallFeet(at: feet, yaw: yaw)
+        let up = SIMD3<Float>(0, 0, shape.bodyRadius)
+        guard let head = balls.first, let tail = balls.last else { return ends }
+        return ends + [Self.capsule(from: head + up, to: tail + up, radius: shape.bodyRadius)]
+    }
+
+    private static func capsule(
+        from first: SIMD3<Float>, to second: SIMD3<Float>, radius: Float
+    ) -> StaticCollisionShape {
+        let room = SIMD3<Float>(repeating: radius)
+        return StaticCollisionShape(
+            reference: FormID(0),
+            transform: matrix_identity_float4x4,
+            geometry: .capsule(first: first, second: second, radius: radius),
+            bounds: ModelBounds(
+                min: simd_min(first, second) - room,
+                max: simd_max(first, second) + room
+            )
+        )
     }
 }
