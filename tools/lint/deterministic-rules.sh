@@ -30,6 +30,7 @@ ALLOWED_GLOBALS = {
     "RecordDecodeScope.openScopes",
     "AssetLoadQueue.shared",
     "AssetLoadQueue.background",
+    "MetalFXBuildLock.builds",
 }
 HIDDEN_SOURCE = re.compile(
     r"\b(SystemRandomNumberGenerator|arc4random\w*|drand48|UUID\(\)|Date\(\)|Date\.now\b"

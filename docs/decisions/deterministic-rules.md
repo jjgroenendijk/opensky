@@ -52,6 +52,7 @@ written as a sink. None of them holds game state.
 | `PlayerSettingsOverrides.values` | Settings one benchmark run forces. The benchmark host sets them once at launch, before the first store opens. |
 | `RecordDecodeScope.openScopes` | The count of open decode scopes, so a FormID read outside any scope skips the task-local lookup. It belongs to the `@TaskLocal` scope beside it. |
 | `AssetLoadQueue.shared`, `AssetLoadQueue.background` | One serial queue for play-time loads is the design, so loads never compete for the cores the cell build needs. A queue is an executor, not state. |
+| `MetalFXBuildLock.builds` | Metal's MetalFX model loader fills a process-wide table without a lock, and two scaler builds at once crashed the process. The lock holds no game state. |
 
 Adding a global to this table is a design change of the rule. It needs the reason in the table.
 
