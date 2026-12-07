@@ -13,7 +13,7 @@ extension WorldAudioSoundDirector {
     static func outputModels(_ records: EffectRecordStore) -> (FormID) -> OutputModelProfile? {
         { id in
             records.outputModels.resolve(id, fromPlugin: soundPlugin)
-                .flatMap { OutputModelProfile(model: $0.record) }
+                .map { OutputModelProfile(model: $0.record) }
         }
     }
 
