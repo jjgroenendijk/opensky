@@ -159,4 +159,12 @@ struct ActorAdapterPartsTests {
         host.fakeCombat.isWeaponDrawn = true
         #expect(scale() == speeds.movement(wornWeight: 50, weaponDrawn: true, speedMult: 100))
     }
+
+    @Test func withoutDataTheFlightStepRunsAndNoWheelsLoad() {
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        DragonFlightWorldAdapter.FlightSetup.flightStep(flight)(0.5)
+        #expect(host.fakeDragonFlight.tickCalls == [0.5])
+        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
+        #expect(VehicleWorldAdapter.WheelTick(owner: vehicles).wheelLoader() == nil)
+    }
 }
