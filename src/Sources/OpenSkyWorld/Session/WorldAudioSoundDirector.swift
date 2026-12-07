@@ -55,6 +55,9 @@ public final class WorldAudioSoundDirector {
     public internal(set) var placedSounds: [ReferenceKey: FormID] = [:]
     var placedSoundTokens: [ReferenceKey: Int] = [:]
     var placedSoundSourceIDs: [ReferenceKey: Int] = [:]
+    /// The drowning clip that plays or loads, and its source once it plays.
+    var drowningToken: Int?
+    var drowningSourceID: Int?
     /// The water ambience around the listener.
     var water = WaterAmbience()
     /// The reach of a descriptor: its output model's maximum distance.

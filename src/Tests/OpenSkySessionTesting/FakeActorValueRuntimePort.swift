@@ -8,6 +8,7 @@ public import OpenSkyWorldState
 /// Stores each property and records each call to `ActorValueRuntimePort`.
 nonisolated public final class FakeActorValueRuntimePort: ActorValueRuntimePort {
     public var setGodModeCalls: [Bool] = []
+    public var godMode = false
     public var baseValueCalls: [(index: Int32, holder: ActorValueHolder)] = []
     public var baseValueResult: Float?
     public var baselineCalls: [ActorValueHolder] = []

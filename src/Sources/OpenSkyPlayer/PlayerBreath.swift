@@ -11,7 +11,7 @@ nonisolated public struct BreathSettings: Equatable, Sendable {
     public var baseSeconds: Float = 10
     /// `fActorSwimBreathMult`: each point adds 50 seconds of breath.
     public var multiplier: Float = 0.2
-    /// `fActorSwimBreathDamage`: the fraction of the maximum health lost each second.
+    /// `fActorSwimBreathDamage`: the fraction of the base health lost each second.
     public var damageFraction: Float = 0.08
 
     public static let vanilla = Self()
@@ -32,7 +32,8 @@ nonisolated public struct BreathSettings: Equatable, Sendable {
     }
 }
 
-/// The breath the player has left. It refills at once when the head leaves the water.
+/// The breath the player has left. It refills at once in any frame the player is not under
+/// water. See docs/engine/walk-mode.md#drowning.
 nonisolated public struct PlayerBreath: Equatable, Sendable {
     public let settings: BreathSettings
     public private(set) var remainingSeconds: Float
@@ -50,18 +51,23 @@ nonisolated public struct PlayerBreath: Equatable, Sendable {
             >= SwimRule.headUnderSubmersion
     }
 
-    /// Spends `seconds` of breath under water and returns the health lost this step.
-    /// Water breathing keeps the full breath.
+    /// Whether the breath has run out, so the player drowns.
+    public var isDrowning: Bool {
+        isSubmerged && remainingSeconds <= 0
+    }
+
+    /// Spends `seconds` of breath under water and returns the health lost this step, from
+    /// the whole-number base health. Water breathing and god mode keep the full breath.
     public mutating func advance(
-        seconds: Float, submerged: Bool, waterBreathing: Bool, maximumHealth: Float
+        seconds: Float, submerged: Bool, keepsBreath: Bool, baseHealth: Float
     ) -> Float {
         isSubmerged = submerged
-        guard submerged, !waterBreathing, seconds.isFinite, seconds > 0 else {
+        guard submerged, !keepsBreath, seconds.isFinite, seconds > 0 else {
             remainingSeconds = settings.breathSeconds
             return 0
         }
         let drowning = max(0, seconds - remainingSeconds)
         remainingSeconds = max(0, remainingSeconds - seconds)
-        return drowning * settings.damageFraction * max(0, maximumHealth)
+        return drowning * settings.damageFraction * max(0, baseHealth.rounded(.down))
     }
 }

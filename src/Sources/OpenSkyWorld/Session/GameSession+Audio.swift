@@ -67,8 +67,8 @@ extension GameSession.AudioSteps {
         )
     }
 
-    /// The sounds that follow the world each frame: actor loops, the water ambience, and
-    /// placed references' sounds.
+    /// The sounds that follow the world each frame: actor loops, the water ambience, placed
+    /// references' sounds, and the player's drowning.
     private func updateWorldSounds(deltaTime: Float) {
         guard let director = session.audio.soundDirector else { return }
         let listener = session.freeFlyCamera.position
@@ -77,6 +77,9 @@ extension GameSession.AudioSteps {
             session.audio.waterSoundInputs?(listener), deltaTime: deltaTime
         )
         director.updatePlacedSounds(session.audio.placedSoundSources?() ?? [])
+        director.updateDrowningSound(
+            drowning: session.motion.breath.isDrowning, at: session.walkController.feetPosition
+        )
     }
 
     /// Steps the music on the wall clock while the world is paused, so the level-up

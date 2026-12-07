@@ -1,6 +1,6 @@
 // The sounds the director keeps in line with the world each frame: placed references'
-// sounds and the water ambience. See docs/formats/lighting.md and
-// docs/formats/water.md#water-sound.
+// sounds, the water ambience, and the player's drowning. See docs/formats/lighting.md,
+// docs/formats/water.md#water-sound, and docs/engine/walk-mode.md#drowning.
 
 @testable import OpenSkyAudio
 @testable import OpenSkyFormatsESM
@@ -63,5 +63,28 @@ struct WorldAudioFrameSoundsTests {
         frame.isExterior = false
         director.updateWaterSound(frame, deltaTime: 1 / 60)
         #expect(director.waterSourceIDs.isEmpty)
+    }
+
+    /// A new drowning clip starts only once the last one ended, and only at 0 breath
+    /// (docs/engine/walk-mode.md#drowning).
+    @Test func theDrowningClipsPlayOneAfterAnother() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = Fixture.makeDirector(
+            engine: engine,
+            soundStore: Fixture.makeSoundStore(
+                soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["fx/drown.xwm"],
+                editorID: "NPCHumanDrowning"
+            )
+        )
+        director.updateDrowningSound(drowning: true, at: .zero)
+        director.updateDrowningSound(drowning: true, at: SIMD3(0, 0, 10))
+        #expect(engine.sources.count == 1)
+        let first = try #require(engine.sources.first?.id)
+        engine.stopSource(id: first)
+        director.updateDrowningSound(drowning: false, at: .zero)
+        #expect(engine.sources.isEmpty)
+        director.updateDrowningSound(drowning: true, at: .zero)
+        #expect(engine.sources.count == 1)
+        #expect(engine.sources.first?.id != first)
     }
 }
