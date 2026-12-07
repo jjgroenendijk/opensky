@@ -61,6 +61,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](face-morphs.md) |
 | Navigation | 512-unit gait rule | [navigation](navigation.md) |
 | Static-pathing patrol | Points every 128 units along the curve; the closest-point distance on the ground plane; a long body steers with its end radius; a walk that cannot start is sent again | [static-pathing patrols](static-pathing-patrols.md#in-opensky) |
+| Package departure grace | An actor missing from the resident cells keeps its package for 1 s and 120 frames | [package schedules](package-schedules.md#walking-into-another-cell) |
 | Long body pivot | A capsule of radius 18 under the centre, up to the body capsule, with the probe height as its step height | [character shapes](character-shapes.md#long-bodies) |
 | `GetCurrentAIProcedure` of procedures not measured | -1 | [world condition functions](condition-functions-world.md#packages) |
 | Package fallback on a blocked path | A guess at the game's rule | [package schedules](package-schedules.md) |

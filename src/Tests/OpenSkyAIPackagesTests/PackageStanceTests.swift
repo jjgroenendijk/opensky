@@ -29,9 +29,27 @@ struct PackageStanceTests {
         let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
         coordinator.advance()
         world.residents = []
-        coordinator.advance(by: PackageCoordinator.departureGraceSeconds + 0.1)
+        for _ in 0 ..< PackageCoordinator.departureGraceFrames {
+            coordinator.advance(by: 0.1)
+        }
         #expect(world.sneakChanges == [true, false])
         #expect(coordinator.sneakingActors.isEmpty)
+    }
+
+    /// A walker that moves into the next cell during a grid shift is missing for a few slow
+    /// frames. It keeps its package, so its walk does not start again.
+    @Test func anActorMissingForAFewSlowFramesStays() throws {
+        let (coordinator, world) = try Self.coordinator(flags: [.alwaysSneak])
+        coordinator.advance()
+        let residents = world.residents
+        world.residents = []
+        for _ in 0 ..< 3 {
+            coordinator.advance(by: 5)
+        }
+        world.residents = residents
+        coordinator.advance(by: 0.1)
+        #expect(world.sneakChanges == [true])
+        #expect(coordinator.sneakingActors == [Self.actor])
     }
 
     @Test func weaponDrawnHoldsTheWeaponOutExceptInASeat() throws {
