@@ -58,6 +58,10 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
+            "state.physics",
+            "The loose rigid bodies: counts, the last step's contacts, and each awake body."
+        ),
+        command(
             "state.furniture", "An actor's seat, or a piece of furniture's markers.",
             positionals: [optionalText("ref", "Default: player.")]
         ),

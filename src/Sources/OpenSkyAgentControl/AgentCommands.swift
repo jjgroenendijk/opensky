@@ -69,6 +69,8 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case condition(AgentConditionProbe)
     /// The static collision shapes whose bounds reach within `radius` of a point.
     case collision(position: SIMD3<Float>, radius: Float)
+    /// The loose rigid bodies: counts, the last step's contacts, and each awake body.
+    case physics
 
     public static let defaultActorRadius: Float = 4096
     /// A full row is about 2,500 characters, and one reply line holds 64 KiB.
@@ -529,6 +531,6 @@ nonisolated extension AgentStateQuery {
     /// The reads named by one word that the switch above does not list.
     static let inspections: [String: AgentStateQuery] = [
         "stats": .stats, "assist": .assist, "alarm": .alarm, "projectiles": .projectiles,
-        "destruction": .destruction
+        "destruction": .destruction, "physics": .physics
     ]
 }

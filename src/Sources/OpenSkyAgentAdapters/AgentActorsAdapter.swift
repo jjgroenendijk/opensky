@@ -287,3 +287,35 @@ extension AgentActorsAdapter {
         return simd_distance(nearest, point)
     }
 }
+
+extension AgentActorsAdapter {
+    /// At most this many awake bodies are listed, fastest first, so a reply fits one line.
+    static let physicsRowLimit = 32
+
+    /// `state physics`: how many loose bodies there are and how many are awake, the last
+    /// fixed step's contacts, and each awake body with its reference, place, and speed.
+    func physicsState() -> AgentJSON {
+        let world = game.streamer.dynamicBodies
+        let stats = world.lastStats
+        let awake = world.bodies.filter { !$0.isSleeping }
+            .sorted { simd_length($0.linearVelocity) > simd_length($1.linearVelocity) }
+        return [
+            "bodies": .number(Double(world.bodyCount)),
+            "awake": .number(Double(world.activeBodyCount)),
+            "sleeping": .number(Double(world.sleepingBodyCount)),
+            "frozen": .bool(world.isFrozen),
+            "lastStep": [
+                "substeps": .number(Double(stats.substepCount)),
+                "contacts": .number(Double(stats.contactCount)),
+                "pairContacts": .number(Double(stats.pairContactCount))
+            ],
+            "awakeBodies": .array(awake.prefix(Self.physicsRowLimit).map { body in
+                [
+                    "ref": .formID(body.reference.rawValue),
+                    "position": .init(body.position),
+                    "speed": .number(Double(simd_length(body.linearVelocity)))
+                ]
+            })
+        ]
+    }
+}
