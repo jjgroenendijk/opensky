@@ -9,10 +9,10 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 public import OpenSkyMagicInterface
-public import OpenSkyPhysics
+import OpenSkyPhysics
 import OpenSkyQuestsInterface
 public import OpenSkyScriptingInterface
-public import OpenSkyWorldInterface
+import OpenSkyWorldInterface
 public import OpenSkyWorldState
 
 extension PapyrusWorldStateBridge {
@@ -343,18 +343,6 @@ extension PapyrusWorldStateBridge {
 
     public var sceneFragments: any SceneFragmentDispatching {
         fragments
-    }
-
-    /// `CellStreamer.onInteraction` subscriber: records one activation.
-    @discardableResult
-    public func handleInteraction(_ event: InteractionEvent) -> PapyrusActivationOutcome {
-        activations.handleInteraction(event)
-    }
-
-    /// A trigger volume's enter or leave event.
-    @discardableResult
-    public func handleTriggerTransition(_ event: TriggerTransitionEvent) -> Int {
-        triggers.handleTriggerTransition(event)
     }
 }
 

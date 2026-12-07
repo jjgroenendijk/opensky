@@ -2,6 +2,7 @@
 // it keeps for the movement passes, and the cell-attach steps.
 
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 @testable import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -41,7 +42,7 @@ struct CellStreamerSeamTests {
     @Test func aRegisteredAttachStepRunsWhenTheCellJoins() throws {
         var attached = 0
         let streamer = try CellStreamerNPCMovementTests.streamerWithWalker { streamer in
-            streamer.registerCellAttached(.scripts) { _ in attached += 1 }
+            streamer.events.onCellAttached.register(.scripts) { _ in attached += 1 }
         }
         #expect(attached == 1)
         #expect(streamer.cachedAssetCounts == nil)

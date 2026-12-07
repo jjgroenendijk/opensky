@@ -54,6 +54,10 @@ public final class MapWorldAdapter {
     let hosts: any MapWorldHosts
     let questRoutes = QuestRouteCache()
 
+    var calls: HostCalls {
+        HostCalls(game: game)
+    }
+
     var mapRecords: MapRecordsAdapter {
         MapRecordsAdapter(game: hosts)
     }
@@ -112,7 +116,7 @@ extension MapWorldAdapter: MapMenuWorld {
     }
 
     public var playerCell: CellSceneLocation? {
-        game.streamer.currentCellLocation
+        calls.playerCell
     }
 
     public func mapMarkerSites() -> [MapMarkerSite] {
@@ -128,7 +132,7 @@ extension MapWorldAdapter: MapMenuWorld {
     }
 
     public func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey) {
-        game.worldState.set(state, for: key)
+        calls.storeMarkerState(state, for: key)
     }
 
     public var worldMapLimits: WorldMapLimits? {
@@ -140,45 +144,42 @@ extension MapWorldAdapter: MapMenuWorld {
             eye: eye, lookAt: lookAt, avoidsGeometry: false, orthographicWidth: orthographicWidth
         )
         mapViewPose = pose
-        game.gameSession?.setCinematicCamera(pose)
+        calls.setCinematicCamera(pose)
     }
 
     /// Indoors the exterior grid can stay resident; only the interior's own box counts.
     public var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? {
-        guard let interior = game.streamer.interiorScene else {
-            return game.streamer.composition.composedBounds()
-        }
-        return interior.bounds
+        calls.localMapBounds
     }
 
     public func clearMapView() {
         mapViewPose = nil
-        game.gameSession?.setCinematicCamera(nil)
+        calls.setCinematicCamera(nil)
     }
 
     public var localMapFog: LocalMapFogState {
-        get { game.worldState.component(LocalMapFogState.self, for: .player) ?? LocalMapFogState() }
-        set { game.worldState.set(newValue, for: .player) }
+        get { calls.localMapFog }
+        set { calls.setLocalMapFog(newValue) }
     }
 
     public func showNotification(_ text: String) {
-        game.hud.showNotification(text)
+        calls.showNotification(text)
     }
 
     public func showWorldNotice(_ notice: WorldNotice) {
-        game.messages.postWorldNotice(notice)
+        calls.showWorldNotice(notice)
     }
 
     public func playDiscoveryMusic(markerType: UInt8) {
-        game.audio.musicDirector?.playDiscoveryMusic(markerType: markerType)
+        calls.playDiscoveryMusic(markerType: markerType)
     }
 
     public func incrementStat(_ name: String) {
-        game.worldState.incrementMiscStat(name)
+        calls.incrementStat(name)
     }
 
     public func showQuestMarkers(_ targets: [QuestCompassTarget]) {
-        game.hud.updateQuestTargets(targets)
+        calls.showQuestMarkers(targets)
     }
 
     public var mapWorldspaceName: String? {
@@ -195,15 +196,15 @@ extension MapWorldAdapter: MapMenuWorld {
     }
 
     public func ask(_ text: String, buttons: [String], answer: @escaping (Int) -> Void) {
-        game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
+        calls.ask(text, buttons: buttons, answer: answer)
     }
 
     public func showPlayerSetMarker(_ position: SIMD3<Float>?) {
-        game.hud.updatePlayerSetMarker(position)
+        calls.showPlayerSetMarker(position)
     }
 
     public func showCompassLocations(_ locations: [CompassLocation]) {
-        game.hud.updateCompassLocations(locations)
+        calls.showCompassLocations(locations)
     }
 
     public func refusalText(_ refusal: FastTravelRefusal) -> String {

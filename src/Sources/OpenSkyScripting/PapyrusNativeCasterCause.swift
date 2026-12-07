@@ -38,7 +38,7 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
                 let world = context.world as? PapyrusWorldStateBridge,
                 let receiver = call.receiver, let key = world.referenceKey(for: receiver)
             else { return failure(call, "SetActorCause needs a world runtime and a receiver") }
-            world.setActorCause(
+            world.causeTracking.setActorCause(
                 objectArgument(call, at: 0).flatMap(world.referenceKey(for:)),
                 on: key
             )
@@ -63,17 +63,28 @@ extension PapyrusNativeFunctions.CasterCauseNatives {
 }
 
 extension PapyrusWorldStateBridge {
+    /// Who caused what happens to a reference, and where that actor stood.
+    struct CauseTracking {
+        let bridge: PapyrusWorldStateBridge
+    }
+
+    var causeTracking: CauseTracking {
+        CauseTracking(bridge: self)
+    }
+}
+
+extension PapyrusWorldStateBridge.CauseTracking {
     /// Stores the cause with the actor's position now; nil clears it.
     func setActorCause(_ actor: ReferenceKey?, on key: ReferenceKey) {
         guard let actor else {
-            runState.actorCauses[key] = nil
+            bridge.runState.actorCauses[key] = nil
             return
         }
-        runState.lastActorCauseSerial &+= 1
-        runState.actorCauses[key] = PapyrusActorCause(
+        bridge.runState.lastActorCauseSerial &+= 1
+        bridge.runState.actorCauses[key] = PapyrusActorCause(
             actor: actor,
             position: livePosition(of: actor) ?? .zero,
-            serial: runState.lastActorCauseSerial
+            serial: bridge.runState.lastActorCauseSerial
         )
     }
 }

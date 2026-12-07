@@ -32,6 +32,21 @@ extension CellStreamer.NavigationSteps {
         return result
     }
 
+    /// Every navmesh of the load order; a path plans its route over them first.
+    var routes: NavmeshRouteMap? {
+        get { streamer.navigationState.graph.routes }
+        nonmutating set { streamer.navigationState.graph.routes = newValue }
+    }
+
+    /// Flags the triangles under open or moving doors.
+    func setDoorObstacles(_ obstacles: [NavigationDoorObstacle]) {
+        streamer.navigationState.graph.setDoorObstacles(obstacles)
+    }
+
+    func spots(near point: SIMD3<Float>, within radius: Float, largeActor: Bool) -> [SIMD3<Float>] {
+        streamer.navigationState.graph.spots(near: point, within: radius, largeActor: largeActor)
+    }
+
     public func navigationPathIsCurrent(
         _ path: NavigationPath,
         target: SIMD3<Float>,

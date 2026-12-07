@@ -26,29 +26,6 @@ nonisolated enum MagicItemConsumeError: Equatable, Error {
     case noneCarried(FormID)
 }
 
-extension ActiveEffectRuntime {
-    /// Removes one unit of `item` from `holder` and applies its effects, after
-    /// `scaling`, to `target`.
-    /// A consume that applies nothing still costs the unit, as in the game.
-    /// - Throws: `MagicItemConsumeError`, plus `InventoryRuntime` removal errors.
-    @discardableResult
-    public mutating func consume(
-        _ item: FormID,
-        use: (from: InventoryHolder, on: ActorValueHolder),
-        inventory: any InventoryAccess,
-        fromPlugin pluginName: String,
-        scaling: ([MagicItemEffect], ReferenceKey) -> [MagicItemEffect] = { entries, _ in entries }
-    ) throws -> MagicItemConsumeOutcome {
-        try Consuming.consume(
-            &self,
-            item,
-            use: use,
-            from: (inventory: inventory, plugin: pluginName),
-            scaling: scaling
-        )
-    }
-}
-
 nonisolated extension MagicEffectStore {
     /// The plugin that defines `item`, which sits in the load-order FormID space.
     func sourceKey(of item: FormID, fallbackPlugin pluginName: String) -> ReferenceKey {
@@ -75,15 +52,16 @@ extension InventoryAccess {
     }
 }
 
-extension ActiveEffectRuntime {
-    /// Takes a potion or an ingredient and applies its effects.
-    enum Consuming {}
-}
-
-extension ActiveEffectRuntime.Consuming {
-    static func consume(
-        _ owner: inout ActiveEffectRuntime,
+/// Takes a potion or an ingredient from an inventory and applies its effects.
+public enum MagicItemConsumption {
+    /// Removes one unit of `item` from the holder and applies its effects, after
+    /// `scaling`, to the target in `owner`.
+    /// A consume that applies nothing still costs the unit, as in the game.
+    /// - Throws: `MagicItemConsumeError`, plus `InventoryRuntime` removal errors.
+    @discardableResult
+    public static func consume(
         _ item: FormID,
+        into owner: inout ActiveEffectRuntime,
         use: (from: InventoryHolder, on: ActorValueHolder),
         from stock: (inventory: any InventoryAccess, plugin: String),
         scaling: ([MagicItemEffect], ReferenceKey) -> [MagicItemEffect] = { entries, _ in entries }

@@ -92,11 +92,10 @@ struct ActiveEffectRealDataTests {
         effects.values.damage(.health, by: maximum / 2, on: .player)
         let wounded = effects.values.current(of: .player).health
 
-        let outcome = try effects.consume(
-            potion.formID,
+        let outcome = try MagicItemConsumption.consume(
+            potion.formID, into: &effects,
             use: (.player, .player),
-            inventory: harness.inventory,
-            fromPlugin: Self.pluginName
+            from: (inventory: harness.inventory, plugin: Self.pluginName)
         )
         let healed = effects.values.current(of: .player).health
         #expect(healed > wounded)

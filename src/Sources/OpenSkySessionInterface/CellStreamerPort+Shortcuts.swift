@@ -182,6 +182,13 @@ extension CellStreamerPort {
         collision.staticCollisionCandidates(overlapping: bounds)
     }
 
+    /// Runs `step` in its phase each time a cell joins the composition.
+    public func registerCellAttached(
+        _ phase: CellAttachStep, _ step: @escaping (Events.CellAttachment) -> Void
+    ) {
+        events.onCellAttached.register(phase, step)
+    }
+
     public var onCellDetached: FrameSchedule<CellDetachStep, CellSceneLocation> {
         events.onCellDetached
     }

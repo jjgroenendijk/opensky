@@ -62,7 +62,7 @@ final class GameSessionScope {
 
     lazy var playerSettings = PlayerSettingsCoordinator(
         store: services.playerSettingsStore,
-        world: menuWorld,
+        world: menuWorld.settingsApply,
         keyNamesLoader: services.keyNamesLoader
     )
 
@@ -156,7 +156,7 @@ final class GameSessionScope {
     )
     lazy var raceMenu = factories.makeRaceMenu()
     lazy var skillsMenu = SkillsMenuCoordinator(
-        menuMode: menuMode, movies: swfMovies, hud: hud, world: menuWorld
+        menuMode: menuMode, movies: swfMovies, hud: hud, world: menuWorld.skillsRace
     )
     lazy var mapMenu = MapMenuCoordinator(menuMode: menuMode, world: mapWorld)
     /// Bink movies: the startup logo and `Game.PlayBink`.

@@ -6,6 +6,8 @@ public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `CellStreamerEventsPort`.
 nonisolated public final class FakeCellStreamerEventsPort: CellStreamerEventsPort {
+    public typealias CellAttachment = FakeCellAttachmentPort
+    public var onCellAttachedValue: FrameSchedule<CellAttachStep, CellAttachment>?
     public var onCellDetachedValue: FrameSchedule<CellDetachStep, CellSceneLocation>?
     public var onInteractionValue: FrameSchedule<InteractionStep, InteractionEvent>?
 
@@ -13,6 +15,15 @@ nonisolated public final class FakeCellStreamerEventsPort: CellStreamerEventsPor
 }
 
 nonisolated extension FakeCellStreamerEventsPort {
+    public var onCellAttached: FrameSchedule<CellAttachStep, CellAttachment> {
+        get {
+            guard let onCellAttachedValue
+            else { preconditionFailure("FakeCellStreamerEventsPort.onCellAttached is unset") }
+            return onCellAttachedValue
+        }
+        set { onCellAttachedValue = newValue }
+    }
+
     public var onCellDetached: FrameSchedule<CellDetachStep, CellSceneLocation> {
         get {
             guard let onCellDetachedValue

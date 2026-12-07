@@ -102,7 +102,7 @@ extension IdleCoordinator.Selection {
             )
             return false
         }
-        owner.firePaired(PairedAnimationPlay(
+        IdleCoordinator.PairedStart(owner: owner).fire(PairedAnimationPlay(
             lead: attacker, partner: target, idle: chosen.record.editorID ?? chosen.id.description,
             event: event, start: now
         ), trace: selection.trace)

@@ -115,7 +115,7 @@ extension PapyrusNativeActorTests {
     /// the player as the trap's cause.
     @Test func aTrapHitOnAnActorTakesTheDamage() throws {
         let fixture = try Self.fixture()
-        fixture.session.bridge.setActorCause(.player, on: fixture.key)
+        fixture.session.bridge.causeTracking.setActorCause(.player, on: fixture.key)
         let hit = fixture.registry.invoke(PapyrusWorldFixture.methodCall(
             "ObjectReference", "ProcessTrapHit", receiver: fixture.receiver,
             arguments: [.object(fixture.receiver), .float(10)]

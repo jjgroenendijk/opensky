@@ -46,7 +46,7 @@ struct PapyrusWorldActivationSeamTests {
         // Registered scripts first: the audio step still runs before Papyrus.
         var audible: [InteractionEvent] = []
         streamer.events.onInteraction.register(.scripts) { [weak bridge = session.bridge] event in
-            bridge?.handleInteraction(event)
+            bridge?.activations.handleInteraction(event)
         }
         streamer.events.onInteraction.register(.audio) { audible.append($0) }
         #expect(streamer.events.onInteraction.registeredPhases == [.audio, .scripts])

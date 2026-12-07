@@ -16,7 +16,6 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public typealias Collision = FakeCellStreamerCollisionPort
     public typealias Events = FakeCellStreamerEventsPort
     public typealias ActivationGateSeam = FakeActivationGateSeamPort
-    public typealias CellAttachment = FakeCellAttachmentPort
     public typealias CellScene = FakeCellScenePort
     public typealias CellSceneComposition = FakeCellSceneCompositionPort
     public typealias TalkTargetingSeam = FakeTalkTargetingSeamPort
@@ -41,7 +40,6 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var isInterior = false
     public var lastDoorArrival: SIMD3<Float>?
     public var leaveInteriorCalls: [SceneCamera] = []
-    public var registerCellAttachedCalls: [CellAttachStep] = []
     public var placedRecords: PlacedRecordLookup?
     public var navmeshRoutes: NavmeshRouteMap?
     public var playerRegions: [FormID] = []
@@ -120,13 +118,6 @@ nonisolated extension FakeCellStreamerPort {
 
     public func leaveInterior(camera: SceneCamera) {
         leaveInteriorCalls.append(camera)
-    }
-
-    public func registerCellAttached(
-        _ phase: CellAttachStep,
-        _ step: @escaping (CellAttachment) -> Void
-    ) {
-        registerCellAttachedCalls.append(phase)
     }
 
     public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {

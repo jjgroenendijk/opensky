@@ -35,9 +35,14 @@ public protocol MenuWorldSettingsApplyHost: AnyObject, SendableMetatype {
 }
 
 /// Part of `MenuWorldAdapter`, over its own narrow host.
-public struct MenuWorldSettingsApplyAdapter {
+public final class MenuWorldSettingsApplyAdapter: PlayerSettingsWorld {
     public let game: any MenuWorldSettingsApplyHost
     public let state: MenuPartState
+
+    init(game: any MenuWorldSettingsApplyHost, state: MenuPartState) {
+        self.game = game
+        self.state = state
+    }
 }
 
 extension MenuWorldSettingsApplyAdapter {

@@ -88,7 +88,7 @@ struct PairedAnimationTests {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer, Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
-        let report = idles.firePaired(Self.play(), trace: [])
+        let report = IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         #expect(report.failure == nil)
         #expect(world.raised.map(\.actor) == [Self.killer, Self.victim])
         #expect(world.raised.map(\.event) == ["pa_KillMoveC", "KillMoveC"])
@@ -103,7 +103,7 @@ struct PairedAnimationTests {
             Self.victim: PairedActorPose(feet: .zero, heading: 0)
         ]
         let idles = IdleCoordinator(world: world, data: nil)
-        idles.firePaired(Self.play(), trace: [])
+        IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         // The partner's graph shows no synchronized clip yet: the partner waits one update.
         idles.approachMarks(now: 0)
         #expect(world.poses[Self.victim]?.feet == .zero)
@@ -138,7 +138,7 @@ struct PairedAnimationTests {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
-        let report = idles.firePaired(Self.play(), trace: [])
+        let report = IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         #expect(report.seconds == 0)
         #expect(report.failure != nil)
         #expect(world.raised.map(\.actor) == [Self.killer])
@@ -149,7 +149,7 @@ struct PairedAnimationTests {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer, Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
-        idles.firePaired(Self.play(), trace: [])
+        IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         let mark = BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
         world.marks = [Self.killer: mark, Self.victim: mark]
         idles.endFinishedPairs(now: 1)
@@ -166,7 +166,7 @@ struct PairedAnimationTests {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer]
         let idles = IdleCoordinator(world: world, data: nil)
-        idles.firePaired(Self.play(), trace: [])
+        IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         world.raised = []
         idles.finishPair(Self.play(), actors: [:])
         #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd", "PairedStop"])
@@ -182,7 +182,7 @@ struct PairedAnimationTests {
         let world = PairedIdleWorld()
         world.takesEvent = [Self.killer, Self.victim]
         let idles = IdleCoordinator(world: world, data: nil)
-        idles.firePaired(Self.play(), trace: [])
+        IdleCoordinator.PairedStart(owner: idles).fire(Self.play(), trace: [])
         idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds - 1)
         #expect(idles.pairs.count == 1)
         idles.endFinishedPairs(now: PairedAnimationCore.maximumSeconds)

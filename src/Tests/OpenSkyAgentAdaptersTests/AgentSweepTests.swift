@@ -123,12 +123,13 @@ struct AgentEventTapTests {
         let seam = FakeActivationGateSeamPort()
         seam.refusals = FrameSchedule()
         host.fakeStreamer.activationGate = seam
+        host.fakeStreamer.events.onCellAttached = FrameSchedule()
         host.fakeStreamer.events.onCellDetached = FrameSchedule()
         host.fakeStreamer.events.onInteraction = FrameSchedule()
         host.fakeScripts.scriptsSnapshot = .empty
         host.fakeCombat.meleeCombatSnapshot = .unavailable
         let world = AgentWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         world.pollEvents { _, _ in }
-        #expect(host.fakeStreamer.registerCellAttachedCalls.count == 1)
+        #expect(host.fakeStreamer.events.onCellAttached.registeredPhases == [.agentEvents])
     }
 }

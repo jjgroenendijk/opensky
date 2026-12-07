@@ -46,8 +46,11 @@ extension MagicCoordinator.ItemUse {
         do {
             let plugin = coordinator.pluginName
             let outcome = try coordinator.withEffects { runtime in
-                try runtime.consume(
-                    item, use: (.player, .player), inventory: inventory, fromPlugin: plugin
+                try MagicItemConsumption.consume(
+                    item,
+                    into: &runtime,
+                    use: (.player, .player),
+                    from: (inventory: inventory, plugin: plugin)
                 ) { entries, source in
                     coordinator.perkEffects.perkScaledPotion(
                         entries, of: source, fromPlugin: plugin, drinker: .player

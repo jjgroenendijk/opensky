@@ -20,7 +20,6 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     associatedtype Events: CellStreamerEventsPort
     var events: Events { get }
     associatedtype ActivationGateSeam: ActivationGateSeamPort
-    associatedtype CellAttachment: CellAttachmentPort
     associatedtype CellScene: CellScenePort
     associatedtype CellSceneComposition: CellSceneCompositionPort
     associatedtype TalkTargetingSeam: TalkTargetingSeamPort
@@ -40,7 +39,6 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     /// Where the last finished door put the player.
     var lastDoorArrival: SIMD3<Float>? { get }
     func leaveInterior(camera: SceneCamera)
-    func registerCellAttached(_ phase: CellAttachStep, _ step: @escaping (CellAttachment) -> Void)
     var placedRecords: PlacedRecordLookup? { get }
     var navmeshRoutes: NavmeshRouteMap? { get }
     var playerRegions: [FormID] { get }

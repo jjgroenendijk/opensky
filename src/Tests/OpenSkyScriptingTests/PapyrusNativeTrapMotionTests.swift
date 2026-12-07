@@ -96,13 +96,13 @@ struct PapyrusNativeTrapMotionTests {
         }
         blame()
         #expect(trapWorld.trapHits.isEmpty)
-        fixture.session.bridge.setActorCause(.player, on: fixture.key)
+        fixture.session.bridge.causeTracking.setActorCause(.player, on: fixture.key)
         blame()
         #expect(trapWorld.trapHits.map(\.victim) == [victim])
         #expect(trapWorld.trapHits.map(\.cause) == [.player])
         #expect(trapWorld.trapHits.first?.damage == 10)
         // An actor the trap hits is never its own attacker.
-        fixture.session.bridge.setActorCause(victim, on: fixture.key)
+        fixture.session.bridge.causeTracking.setActorCause(victim, on: fixture.key)
         blame()
         #expect(trapWorld.trapHits.count == 1)
     }

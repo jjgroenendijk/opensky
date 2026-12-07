@@ -2,7 +2,7 @@
 // natives. The rules live in the coordinators in OpenSkyMenus.
 
 public import Foundation
-public import OpenSkyActorsInterface
+import OpenSkyActorsInterface
 import OpenSkyAgentControl
 import OpenSkyAudio
 import OpenSkyCells
@@ -46,17 +46,15 @@ public final class MenuWorldAdapter {
 
     let hosts: any MenuWorldHosts
 
-    public var settingsApply: MenuWorldSettingsApplyAdapter {
-        MenuWorldSettingsApplyAdapter(
-            game: hosts, state: state
-        )
-    }
+    /// The world of the settings coordinator, which holds it weakly.
+    public private(set) lazy var settingsApply = MenuWorldSettingsApplyAdapter(
+        game: hosts, state: state
+    )
 
-    public var skillsRace: MenuWorldSkillsRaceAdapter {
-        MenuWorldSkillsRaceAdapter(
-            game: hosts, state: state
-        )
-    }
+    /// The world of the race and skills menus.
+    public private(set) lazy var skillsRace = MenuWorldSkillsRaceAdapter(
+        game: hosts, state: state
+    )
 
     public var newGame: MenuWorldNewGameAdapter {
         MenuWorldNewGameAdapter(
@@ -89,10 +87,6 @@ public final class MenuWorldAdapter {
         game.mapWorld.records
     }
 
-    public var recordIdentity: PlayerIdentityState? {
-        skillsRace.recordIdentity
-    }
-
     /// The name and race shown in the save list.
     public var playerNameAndRace: (name: String, race: String) {
         let identity = playerIdentity
@@ -115,9 +109,7 @@ public final class MenuWorldAdapter {
     }
 }
 
-extension MenuWorldAdapter: PlayerSettingsWorld {}
-
-extension MenuWorldAdapter: RaceMenuWorld, TitleMenuWorld, SkillsMenuWorld {}
+extension MenuWorldAdapter: TitleMenuWorld {}
 
 extension MenuWorldAdapter: PapyrusMenuBridge {}
 

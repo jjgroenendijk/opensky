@@ -4,7 +4,7 @@
 
 public import OpenSkyCells
 public import OpenSkyGameData
-public import OpenSkyWorldInterface
+import OpenSkyWorldInterface
 
 /// The player entered or left a trigger volume.
 public enum TriggerTransitionStep: Int, FramePhase {
@@ -31,28 +31,5 @@ public struct CellAttachment {
     public init(scene: CellScene, isFirstIntegration: Bool) {
         self.scene = scene
         self.isFirstIntegration = isFirstIntegration
-    }
-}
-
-extension CellStreamer {
-    /// Runs `step` in its phase each time a cell joins the composition.
-    public func registerCellAttached(
-        _ phase: CellAttachStep, _ step: @escaping (CellAttachment) -> Void
-    ) {
-        AttachRegistration(owner: self).registerCellAttached(phase, step)
-    }
-}
-
-extension CellStreamer {
-    /// Registers an attached cell.
-    struct AttachRegistration {
-        let owner: CellStreamer
-
-        func registerCellAttached(
-            _ phase: CellAttachStep, _ step: @escaping (CellAttachment) -> Void
-        ) {
-            let events = owner.events
-            events.onCellAttached.register(phase, step)
-        }
     }
 }
