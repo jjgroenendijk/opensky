@@ -312,8 +312,7 @@ nonisolated extension NIFFile {
             }
             let parent = visit.parent
             let block = file.blocks[index]
-            if NIFNode.traversedTypes.contains(block.typeName) {
-                let node = try NIFNode(data: block.data, header: file.header)
+            if let node = try Self.placingNode(block, header: file.header) {
                 let world = parent * node.object.localTransform
                 transforms[index] = world
                 names[index] = node.object.name
@@ -335,6 +334,18 @@ nonisolated extension NIFFile {
                 let shape = try NIFSubIndexTriShape(data: block.data, header: file.header).shape
                 visitShape(shape, index: index, parent: parent)
             }
+        }
+
+        /// A switch node places every child, not only the active one: every body
+        /// in the file is decoded, and a trunk bone below a tree's switch node
+        /// stands its capsule up.
+        private static func placingNode(_ block: NIFBlock, header: NIFHeader) throws -> NIFNode? {
+            if NIFNode.traversedTypes.contains(block.typeName) {
+                return try NIFNode(data: block.data, header: header)
+            }
+            guard block.typeName == NIFSwitchNode.typeName else { return nil }
+            let switchNode = try NIFSwitchNode(data: block.data, header: header)
+            return NIFNode(object: switchNode.object, children: switchNode.children)
         }
 
         private mutating func visitShape(_ shape: NIFTriShape, index: Int, parent: float4x4) {

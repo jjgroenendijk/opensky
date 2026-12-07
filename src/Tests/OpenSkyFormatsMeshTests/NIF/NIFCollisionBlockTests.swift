@@ -2,6 +2,7 @@
 // breakable constraint over synthetic blocks (docs/formats/nif-collision.md).
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsMesh
 import OpenSkyFormatsTesting
 import OpenSkyTagsTesting
@@ -48,6 +49,28 @@ struct NIFCollisionBlockTests {
         reference.columns.3 = SIMD4(100, 200, 300, 1)
         let placed = reference * body.transform
         #expect(placed.columns.3 == SIMD4(100, 200, 300, 1))
+    }
+
+    /// A tree's trunk bone sits below a switch node, often not its active child. Its
+    /// rotation turns the capsule's local X up; without it the trunk lies flat.
+    @Test func aBoneBelowASwitchNodeTurnsItsCapsule() throws {
+        let upright: [Float] = [0, -1, 0, 0, 0, -1, 1, 0, 0]
+        let file = try NIFFile(data: NIFFixture.file(blocks: [
+            .init("NiNode", NIFFixture.niNode(children: [1])),
+            .init("NiSwitchNode", NIFFixture.niSwitchNode(children: [3, 2], activeIndex: 0)),
+            .init("NiNode", NIFFixture.niNode(prefix: NIFFixture.avObjectPrefix(
+                rotationRows: upright, collisionRef: 4
+            ))),
+            .init("NiNode", NIFFixture.niNode()),
+            .init("bhkCollisionObject", NIFCollisionFixture.collisionObject(target: 2, body: 5)),
+            .init("bhkRigidBody", NIFCollisionFixture.rigidBody(shape: 6)),
+            .init("bhkCapsuleShape", NIFCollisionFixture.capsule(
+                first: .zero, second: SIMD3(10, 0, 0), radius: 0.5
+            ))
+        ]))
+        let bounds = try #require(file.collisionModel().bounds)
+        #expect(abs(bounds.max.z - 10 * scale - 0.5 * scale) < 1e-2)
+        #expect(bounds.max.x - bounds.min.x < 1.01 * scale)
     }
 
     @Test func cylinderBecomesAClosedPrism() throws {

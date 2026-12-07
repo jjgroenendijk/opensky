@@ -8,7 +8,7 @@ public import OpenSkyFormatsCore
 nonisolated public enum AssetConverterVersion {
     public static let texture: UInt32 = 3
     public static let mesh: UInt32 = 26
-    public static let collision: UInt32 = 6
+    public static let collision: UInt32 = 7
     static let animation: UInt32 = 1
     public static let audio: UInt32 = 1
 }
