@@ -1,5 +1,5 @@
 // An actor is culled by the sphere around its posed bones, placed where the actor is drawn
-// now (docs/rendering/actor-culling.md).
+// now, and a rider `SetVehicle` seated draws at scale 1 (docs/rendering/actor-culling.md).
 // Needs Metal 4.
 
 import Metal
@@ -63,5 +63,23 @@ struct RendererActorPoseBoundsTests {
         renderer.mergeInstanceDeltas()
         let live = try #require(renderer.instanceDeltas[Self.reference]) * Self.placement
         #expect(renderer.drawn(instance).bounds == seated.transformed(by: live).box)
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func aBoardedRiderDrawsAtScaleOne() throws {
+        let renderer = try Self.makeRenderer()
+        let instance = try Self.instance(of: renderer)
+        let seat = MatrixMath.translation(SIMD3(0, 1000, 0))
+        renderer.frameInput.instancePoses.vehiclePoses = [Self.reference: seat]
+
+        renderer.mergeInstanceDeltas()
+        let scaled = renderer.drawn(instance).modelMatrix
+        #expect(abs(simd_length(scaled.columns.0) - 1.5) < 1e-4)
+
+        renderer.frameInput.instancePoses.unscaledVehicleRiders = [Self.reference]
+        renderer.mergeInstanceDeltas()
+        let unscaled = renderer.drawn(instance).modelMatrix
+        #expect(abs(simd_length(unscaled.columns.0) - 1) < 1e-4)
+        #expect(simd_distance(unscaled.columns.3, seat.columns.3) < 1e-3)
     }
 }

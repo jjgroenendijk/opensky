@@ -5,7 +5,8 @@ public import simd
 /// One change to the session outside the vehicle rules.
 nonisolated public enum VehicleCommand: Equatable, Sendable {
     /// Placements by FormID; the renderer turns them into deltas against its build.
-    case publishVehiclePoses([UInt32: float4x4])
+    /// `unscaled` riders draw at scale 1, as `SetVehicle` sets a rider's root scale.
+    case publishVehiclePoses([UInt32: float4x4], unscaled: Set<UInt32> = [])
     /// Every follower but the player, so other systems read where it rides.
     case publishCarriedPoses([ReferenceKey: ReferenceTransformOverride])
     /// The riders and the actors linked to a towed cart, each with the FormIDs of the carts

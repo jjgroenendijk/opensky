@@ -117,5 +117,6 @@ spheres, move with it.
   culled by one cube around its root, as [actor resolution](../engine/actor-resolution.md#assembly)
   describes.
 - A weapon or other attachment is never culled, and a cut head is never culled.
+- A rider `SetVehicle` seats, other than the player, is drawn at scale 1 while it rides.
 - Not done: the whole-actor test's per-actor result for other systems, the occluder test, and
   the INI option.

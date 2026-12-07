@@ -110,6 +110,23 @@ struct VehicleCoreTests {
         #expect(core.mounts == [.player: Self.horse])
     }
 
+    /// `SetVehicle` sets a rider's root scale to 1; the player keeps its own.
+    @Test func aBoardedRiderDrawsUnscaledUntilItGetsOff() {
+        var core = VehicleCore()
+        let passenger = ReferenceKey.plugin(name: "test.esm", objectID: 3)
+        core.board(passenger, on: Self.cart)
+        core.board(.player, on: Self.cart)
+        core.seat(
+            ReferenceKey.plugin(name: "test.esm", objectID: 4),
+            on: Self.horse,
+            bone: "SaddleBone"
+        )
+        #expect(core.unscaledRiders == [passenger])
+
+        core.detach(passenger)
+        #expect(core.unscaledRiders.isEmpty)
+    }
+
     /// A cart 200 units behind its horse, on flat ground at height 0.
     private static func towedCart() -> VehicleCore {
         var core = VehicleCore()

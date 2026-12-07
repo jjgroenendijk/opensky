@@ -18,8 +18,10 @@ private final class FakeVehicleWorld: VehicleWorld {
         poses[key]
     }
 
-    func vehicleFormID(of _: ReferenceKey) -> UInt32? {
-        nil
+    var formIDs: [ReferenceKey: UInt32] = [:]
+
+    func vehicleFormID(of key: ReferenceKey) -> UInt32? {
+        formIDs[key]
     }
 
     func vehicleBone(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {
@@ -67,6 +69,26 @@ struct VehicleCoordinatorTests {
             .publishCarriedPoses([:]),
             .publishLinks([.player: []])
         ])
+    }
+
+    /// A passenger `SetVehicle` seats draws at scale 1, so the renderer is told which.
+    @Test func aBoardedPassengerIsPublishedUnscaled() {
+        let world = FakeVehicleWorld()
+        let passenger = ReferenceKey.plugin(name: "test.esp", objectID: 0x30)
+        world.poses[cart] = ReferenceTransformOverride(position: SIMD3(10, 0, 0))
+        world.formIDs[passenger] = 0x30
+        let vehicles = VehicleCoordinator(world: world)
+        vehicles.board(passenger, on: cart)
+
+        let commands = vehicles.advance()
+
+        #expect(commands.contains(.publishVehiclePoses(
+            [
+                0x30: VehicleCore
+                    .matrix(world.poses[cart] ?? ReferenceTransformOverride(position: .zero))
+            ],
+            unscaled: [0x30]
+        )))
     }
 
     @Test func leavingRestsTheRiderAndTheNextFrameClearsOnce() throws {

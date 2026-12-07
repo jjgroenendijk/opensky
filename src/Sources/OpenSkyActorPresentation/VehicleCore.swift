@@ -21,6 +21,8 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     static let groundSearchHeight: Float = 128
 
     public private(set) var links: [ReferenceKey: VehicleLink] = [:]
+    /// Riders `SetVehicle` seated, which draw at root scale 1. The player keeps its scale.
+    public private(set) var unscaledRiders: Set<ReferenceKey> = []
 
     public init() {}
 
@@ -52,7 +54,11 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     /// moves the body into its seat.
     @discardableResult
     public mutating func board(_ rider: ReferenceKey, on vehicle: ReferenceKey) -> Bool {
-        link(rider, to: vehicle, seat: .fixed(matrix_identity_float4x4))
+        guard link(rider, to: vehicle, seat: .fixed(matrix_identity_float4x4)) else { return false }
+        if rider != .player {
+            unscaledRiders.insert(rider)
+        }
+        return true
     }
 
     /// Seats `rider` on a bone of `carrier`, facing the way the carrier faces.
@@ -125,6 +131,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     ) -> Bool {
         guard follower != carrier, !carries(follower, carrier) else { return false }
         links[follower] = VehicleLink(carrier: carrier, seat: seat)
+        unscaledRiders.remove(follower)
         return true
     }
 
@@ -139,6 +146,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
 
     public mutating func detach(_ follower: ReferenceKey) {
         links[follower] = nil
+        unscaledRiders.remove(follower)
     }
 
     /// Every follower's live pose this frame. A towed follower moves along.

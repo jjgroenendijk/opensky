@@ -166,12 +166,16 @@ public final class VehicleCoordinator {
         applyExitTravel(world: world)
         var commands: [VehicleCommand] = []
         var placements: [UInt32: float4x4] = [:]
+        var unscaled: Set<UInt32> = []
         for (key, pose) in lastPoses {
             if key == .player {
                 commands.append(.placePlayer(pose))
             } else if let formID = world.vehicleFormID(of: key) {
                 commands.append(.followerMoved(key, to: pose))
                 placements[formID] = VehicleCore.matrix(pose)
+                if core.unscaledRiders.contains(key) {
+                    unscaled.insert(formID)
+                }
             }
         }
         for (key, link) in core.links {
@@ -180,7 +184,7 @@ public final class VehicleCoordinator {
             }
         }
         commands += [
-            .publishVehiclePoses(placements),
+            .publishVehiclePoses(placements, unscaled: unscaled),
             .publishCarriedPoses(lastPoses.filter { $0.key != .player }),
             .publishLinks(core.ownCarts.mapValues { Set($0.compactMap(world.vehicleFormID)) })
         ]
