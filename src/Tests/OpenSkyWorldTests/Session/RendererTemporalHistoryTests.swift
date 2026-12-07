@@ -3,6 +3,7 @@
 
 import Foundation
 import Metal
+@testable import OpenSkyCells
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyRenderCore
@@ -66,6 +67,60 @@ struct RendererTemporalHistoryTests {
             let share = Self.changedShare(earlier, later)
             #expect(share < 0.001, "\(share * 100)% of the pixels changed between frames")
         }
+    }
+
+    /// A water plane centred under the demo camera's target.
+    private static func waterSession() throws -> GameSession {
+        let device = try #require(OffscreenRendererFixture.device)
+        let size = TerrainMeshBuilder.cellSize
+        var centred = matrix_identity_float4x4
+        centred.columns.3 = SIMD4(-size / 2, -size / 2, 0, 1)
+        let water = try WaterDrawItem(
+            mesh: RenderMesh(device: device, mesh: WaterMeshBuilder.cellPlane()),
+            modelMatrix: centred,
+            shallowColor: SIMD3(0.2, 0.4, 0.5), deepColor: SIMD3(0.05, 0.1, 0.2),
+            reflectionColor: SIMD3(0.6, 0.7, 0.8),
+            bounds: ModelBounds(
+                min: SIMD3(-size / 2, -size / 2, 0),
+                max: SIMD3(size / 2, size / 2, 0)
+            )
+        )
+        return try OffscreenRendererFixture.makeSession(
+            device: device, width: width, height: height,
+            scene: RenderScene(instances: [], water: [water], sky: SkyParameters()),
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+    }
+
+    /// The largest value in the reactive mask of the last upscaled frame.
+    private static func largestReactive(_ renderer: Renderer) throws -> UInt8 {
+        let device = try #require(OffscreenRendererFixture.device)
+        let mask = try #require(renderer.upscale.targets?.reactive)
+        let readback = try TextureReadback(
+            device: device, library: ShaderLibraryFixture.library(device: device)
+        )
+        let pixels = try readback.pixels(of: mask, level: 0)
+        return stride(from: 0, to: pixels.rgba.count, by: 4).map { pixels.rgba[$0] }.max() ?? 0
+    }
+
+    @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))
+    func runningWaterTakesThisFrameAndPausedWaterIsHeld() async throws {
+        let gameSession = try Self.waterSession()
+        let renderer = gameSession.renderer
+        renderer.renderScale = .native
+        try await renderer.settleUpscaler(width: Self.width, height: Self.height)
+        for step in 0 ..< 3 {
+            _ = try renderer.renderOffscreen(
+                width: Self.width, height: Self.height, animationTime: Float(step) / 60
+            )
+        }
+        #expect(try Self.largestReactive(renderer) == 255, "running water is not in the mask")
+        for _ in 0 ..< 2 {
+            _ = try renderer.renderOffscreen(
+                width: Self.width, height: Self.height, animationTime: 1
+            )
+        }
+        #expect(try Self.largestReactive(renderer) == 0, "paused water is still in the mask")
     }
 
     @Test(.enabled(if: OffscreenRendererFixture.hasMetal4Device))

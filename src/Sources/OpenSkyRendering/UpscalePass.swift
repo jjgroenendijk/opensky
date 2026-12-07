@@ -19,6 +19,8 @@ final class UpscaleResources {
     let treeMotion: any MTLRenderPipelineState
     let treeMotionAlphaTested: any MTLRenderPipelineState
     let grassMotion: any MTLRenderPipelineState
+    /// The reactive mask's draws and the thin-feature hold.
+    let masks: UpscaleMaskPipelines
     /// Passes only where a moving surface is the visible one; writes no depth.
     let motionDepthState: any MTLDepthStencilState
     let uniformBuffer: any MTLBuffer
@@ -29,6 +31,7 @@ final class UpscaleResources {
 
     nonisolated static let motionFormat = MTLPixelFormat.rg16Float
     nonisolated static let outputFormat = MTLPixelFormat.rgba16Float
+    nonisolated static let reactiveFormat = MTLPixelFormat.r8Unorm
     static let uniformStride = (MemoryLayout<UpscaleMotionUniforms>.size + 0xFF) & -0x100
 
     init(view: MTKView, library: any MTLLibrary, compiler: PipelineCache) throws {
@@ -41,7 +44,7 @@ final class UpscaleResources {
             try Self.pipeline(
                 recipe,
                 layout: layout,
-                format: format,
+                format: (format, false),
                 source: (library, compiler)
             )
         }
@@ -74,6 +77,7 @@ final class UpscaleResources {
             ("grassMotionVertex", "windMotionAlphaFragment"),
             layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
         )
+        masks = try UpscaleMaskPipelines(library: library, compiler: compiler)
         let depth = MTLDepthStencilDescriptor()
         depth.label = "MotionDepth"
         depth.depthCompareFunction = .lessEqual
@@ -93,10 +97,10 @@ final class UpscaleResources {
         interpolatorUnavailableReason = FrameInterpolationSupport.unsupportedReason(device)
     }
 
-    private static func pipeline(
+    static func pipeline(
         _ recipe: (vertex: String, fragment: String),
         layout: MTLVertexDescriptor?,
-        format: MTLPixelFormat,
+        format: (pixels: MTLPixelFormat, keepsLargest: Bool),
         source: (library: any MTLLibrary, compiler: PipelineCache)
     ) throws -> any MTLRenderPipelineState {
         let vertex = MTL4LibraryFunctionDescriptor()
@@ -110,7 +114,12 @@ final class UpscaleResources {
         descriptor.vertexFunctionDescriptor = vertex
         descriptor.fragmentFunctionDescriptor = fragment
         descriptor.vertexDescriptor = layout
-        descriptor.colorAttachments[0].pixelFormat = format
+        descriptor.colorAttachments[0].pixelFormat = format.pixels
+        if format.keepsLargest, let color = descriptor.colorAttachments[0] {
+            color.blendingState = .enabled
+            color.rgbBlendOperation = .max
+            color.alphaBlendOperation = .max
+        }
         return try source.compiler.makeRenderPipelineState(descriptor: descriptor)
     }
 }
@@ -134,8 +143,15 @@ nonisolated struct UpscaleScalerRequest: Equatable, Sendable {
 final class UpscaleTargets {
     let color: any MTLTexture
     let depth: any MTLTexture
-    /// Only the temporal scaler reads motion.
+    /// Only the temporal scaler reads motion and the reactive mask.
     let motion: any MTLTexture?
+    let reactive: (any MTLTexture)?
+    /// The thin-feature hold's result and last frame's, at the output size; they swap each
+    /// frame. Only the temporal scaler has them.
+    private(set) var held: [any MTLTexture]
+    /// A stencil view of the scene depth, for the hold's held-out bit. The scene may draw
+    /// into another depth target than `depth`, so the view follows the one it used.
+    private var stencilView: (depth: ObjectIdentifier, view: any MTLTexture)?
     /// The scaler writes here; with interpolation it swaps with `interpolation.history`.
     private(set) var output: any MTLTexture
     let scaler: UpscaleScaler
@@ -159,7 +175,24 @@ final class UpscaleTargets {
     }
 
     var allocations: [any MTLAllocation] {
-        [color, depth, motion, output].compactMap(\.self) + (interpolation?.allocations ?? [])
+        [color, depth, motion, reactive, output]
+            .compactMap(\.self) + held + (interpolation?.allocations ?? [])
+    }
+
+    /// The stencil of `sceneDepth`, as a texture the hold can read.
+    func stencil(of sceneDepth: any MTLTexture) -> (any MTLTexture)? {
+        let key = ObjectIdentifier(sceneDepth)
+        if let stencilView, stencilView.depth == key {
+            return stencilView.view
+        }
+        let view = sceneDepth.makeTextureView(pixelFormat: .x32_stencil8)
+        stencilView = view.map { (key, $0) }
+        return view
+    }
+
+    /// Makes this frame's hold result last frame's, so the next frame writes the other.
+    func swapHeld() {
+        held.swapAt(0, 1)
     }
 
     /// Keeps this frame's scaler output as the interpolator's previous frame.
@@ -178,9 +211,11 @@ final class UpscaleTargets {
         let (input, outputSize, colorFormat) = (request.input, request.output, request.colorFormat)
         let usage: (color: MTLTextureUsage, output: MTLTextureUsage)
         var readUsage = MTLTextureUsage.shaderRead
+        var reactiveUsage: MTLTextureUsage?
         switch scaler {
         case let .temporal(temporal):
             usage = (temporal.colorTextureUsage, temporal.outputTextureUsage)
+            reactiveUsage = temporal.reactiveTextureUsage
             readUsage = temporal.depthTextureUsage.union(temporal.motionTextureUsage)
             if let interpolator {
                 readUsage.formUnion(
@@ -216,6 +251,9 @@ final class UpscaleTargets {
                 UpscaleResources.motionFormat, input, [.renderTarget, readUsage], "UpscaleMotion"
             )
             : nil
+        (reactive, held) = try Self.maskTargets(
+            reactiveUsage, sizes: (input, outputSize), device: device
+        )
         let outputFormat = kind == .spatial ? colorFormat : UpscaleResources.outputFormat
         let outputUsage = usage.output.union(.shaderRead)
             .union(interpolator?.colorTextureUsage ?? [])
@@ -230,6 +268,26 @@ final class UpscaleTargets {
                 )
             )
         }
+    }
+
+    /// The reactive mask at the input size and the hold's two results at the output size;
+    /// none without a reactive usage, which only the temporal scaler gives.
+    private static func maskTargets(
+        _ reactiveUsage: MTLTextureUsage?, sizes: (input: SIMD2<Int>, output: SIMD2<Int>),
+        device: any MTLDevice
+    ) throws -> (reactive: (any MTLTexture)?, held: [any MTLTexture]) {
+        guard let reactiveUsage else { return (nil, []) }
+        let reactive = try privateTexture(
+            device: device, shape: (UpscaleResources.reactiveFormat, sizes.input),
+            usage: [.renderTarget, reactiveUsage], label: "UpscaleReactive"
+        )
+        let held = try ["UpscaleHeldA", "UpscaleHeldB"].map {
+            try privateTexture(
+                device: device, shape: (UpscaleResources.outputFormat, sizes.output),
+                usage: [.shaderRead, .shaderWrite], label: $0
+            )
+        }
+        return (reactive, held)
     }
 
     static func privateTexture(

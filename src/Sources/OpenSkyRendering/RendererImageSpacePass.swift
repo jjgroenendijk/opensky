@@ -369,7 +369,10 @@ extension Renderer {
         blit.endEncoding()
         guard
             let encoder = commandBuffer.makeRenderCommandEncoder(
-                descriptor: Self.compositeDescriptor(after: descriptor)
+                descriptor: Self.compositeDescriptor(
+                    after: descriptor,
+                    keepsDepth: upscale.collectsMotionDraws
+                )
             )
         else { return nil }
         bindScenePassFrameArguments(encoder: encoder, frameOffset: frameOffset)
@@ -414,9 +417,10 @@ extension Renderer {
         )
     }
 
-    /// The same targets, loading the graded color and the stored depth.
+    /// The same targets, loading the graded color and the stored depth. An upscaled frame
+    /// keeps depth and stencil, because the temporal scaler and the hold read them after.
     private static func compositeDescriptor(
-        after descriptor: MTL4RenderPassDescriptor
+        after descriptor: MTL4RenderPassDescriptor, keepsDepth: Bool
     ) -> MTL4RenderPassDescriptor {
         let next = MTL4RenderPassDescriptor()
         next.colorAttachments[0].texture = descriptor.colorAttachments[0].texture
@@ -424,10 +428,10 @@ extension Renderer {
         next.colorAttachments[0].storeAction = .store
         next.depthAttachment.texture = descriptor.depthAttachment.texture
         next.depthAttachment.loadAction = .load
-        next.depthAttachment.storeAction = .dontCare
+        next.depthAttachment.storeAction = keepsDepth ? .store : .dontCare
         next.stencilAttachment.texture = descriptor.stencilAttachment.texture
-        next.stencilAttachment.loadAction = .clear
-        next.stencilAttachment.storeAction = .dontCare
+        next.stencilAttachment.loadAction = keepsDepth ? .load : .clear
+        next.stencilAttachment.storeAction = keepsDepth ? .store : .dontCare
         next.stencilAttachment.clearStencil = 0
         return next
     }

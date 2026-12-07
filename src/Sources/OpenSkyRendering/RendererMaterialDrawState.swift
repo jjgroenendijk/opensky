@@ -13,19 +13,38 @@ enum MaterialDepthMode: Sendable {
     case readOnly
 }
 
-/// One depth state per test and write pair, all with the scene's `.less` compare. The
-/// skin variants also set the skin stencil bit, which keeps skin decals on the body.
+/// The stencil bit a draw sets in the scene pass.
+enum StencilMark: Int, CaseIterable, Sendable {
+    case none
+    /// Keeps skin decals on the body.
+    case skin
+    /// Water and blended surfaces change without motion vectors, so the thin-feature hold
+    /// after the temporal scaler leaves their pixels alone.
+    case heldOut
+
+    var bit: UInt32 {
+        switch self {
+        case .none: 0
+        case .skin: MaterialDepthStates.skinStencilBit
+        case .heldOut: MaterialDepthStates.heldOutStencilBit
+        }
+    }
+}
+
+/// One depth state per test, write, and stencil mark, all with the scene's `.less` compare.
 struct MaterialDepthStates: Sendable {
-    /// The stencil bit a skinned mesh sets; the SWF clip counts use the bits below it.
-    static let skinStencilBit: UInt32 = 0x80
+    static let skinStencilBit = UInt32(StencilBit.skin.rawValue)
+    static let heldOutStencilBit = UInt32(StencilBit.heldOut.rawValue)
+    /// Each marking state writes only its own bit, so one reference serves them all.
+    static let stencilReference = skinStencilBit | heldOutStencilBit
 
     private let states: [any MTLDepthStencilState]
 
     init(device: any MTLDevice) throws {
-        states = try [false, true].flatMap { skin in
+        states = try StencilMark.allCases.flatMap { mark in
             try [false, true].flatMap { test in
                 try [false, true].map { write in
-                    try Self.make(device: device, test: test, write: write, skin: skin)
+                    try Self.make(device: device, test: test, write: write, mark: mark)
                 }
             }
         }
@@ -35,28 +54,32 @@ struct MaterialDepthStates: Sendable {
         device: any MTLDevice,
         test: Bool,
         write: Bool,
-        skin: Bool
+        mark: StencilMark
     ) throws -> any MTLDepthStencilState {
         let descriptor = MTLDepthStencilDescriptor()
-        descriptor.label = "MaterialDepth test \(test) write \(write) skin \(skin)"
+        descriptor.label = "MaterialDepth test \(test) write \(write) mark \(mark)"
         descriptor.depthCompareFunction = test ? .less : .always
         descriptor.isDepthWriteEnabled = write
-        if skin {
-            let stencil = MTLStencilDescriptor()
-            stencil.stencilCompareFunction = .always
-            stencil.depthStencilPassOperation = .replace
-            stencil.writeMask = skinStencilBit
-            descriptor.frontFaceStencil = stencil
-            descriptor.backFaceStencil = stencil
-        }
+        markStencil(descriptor, with: mark)
         guard let state = device.makeDepthStencilState(descriptor: descriptor) else {
             throw RendererError.depthStateAllocationFailed
         }
         return state
     }
 
-    func state(test: Bool, write: Bool, skin: Bool = false) -> any MTLDepthStencilState {
-        states[(skin ? 4 : 0) + (test ? 2 : 0) + (write ? 1 : 0)]
+    /// Sets `mark`'s bit on every drawn pixel; `.none` leaves the stencil alone.
+    static func markStencil(_ descriptor: MTLDepthStencilDescriptor, with mark: StencilMark) {
+        guard mark != .none else { return }
+        let stencil = MTLStencilDescriptor()
+        stencil.stencilCompareFunction = .always
+        stencil.depthStencilPassOperation = .replace
+        stencil.writeMask = mark.bit
+        descriptor.frontFaceStencil = stencil
+        descriptor.backFaceStencil = stencil
+    }
+
+    func state(test: Bool, write: Bool, mark: StencilMark = .none) -> any MTLDepthStencilState {
+        states[mark.rawValue * 4 + (test ? 2 : 0) + (write ? 1 : 0)]
     }
 }
 
@@ -74,12 +97,12 @@ extension Renderer {
         let honoured = shadingTerms.contains(.materialDrawState)
         let flags = honoured ? material.drawState : .standard
         let write = flags.depthWrite && mode == .writes
-        let marksSkin = skinned && write
-        if marksSkin {
-            state.encoder.setStencilReferenceValue(MaterialDepthStates.skinStencilBit)
+        let mark: StencilMark = skinned && write ? .skin : mode == .readOnly ? .heldOut : .none
+        if mark != .none {
+            state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         }
         state.encoder.setDepthStencilState(
-            materialDepthStates.state(test: flags.depthTest, write: write, skin: marksSkin)
+            materialDepthStates.state(test: flags.depthTest, write: write, mark: mark)
         )
         let bias = flags.decal ? Self.decalDepthBias : (constant: 0, slope: 0)
         state.encoder.setDepthBias(bias.constant, slopeScale: bias.slope, clamp: 0)

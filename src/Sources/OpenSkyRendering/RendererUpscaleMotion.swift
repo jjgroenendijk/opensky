@@ -12,6 +12,12 @@ import simd
 
 extension Renderer {
     /// Writes this frame's motion uniforms and returns their GPU address.
+    /// True while the animation clock runs. In a pause, water and effects stand still, so
+    /// they need no reactive mask and the hold may keep them like any still surface.
+    var surfacesAnimate: Bool {
+        upscale.previousWindClock.map { $0.time != animationTime } ?? false
+    }
+
     func writeMotionUniforms(_ frame: UpscaleFrame, slot: Int) -> UInt64 {
         let now = currentWindClock
         let before = frame.reset ? now : upscale.previousWindClock ?? now
@@ -21,7 +27,8 @@ extension Renderer {
             previousViewProjection: frame.reset
                 ? frame.viewProjection : upscale.previousViewProjection ?? frame.viewProjection,
             nearDepthLimit: areFirstPersonArmsVisible ? FirstPersonCamera.depthSlice : 0,
-            padding0: 0, padding1: 0, padding2: 0,
+            resetsHistory: frame.reset ? 1 : 0, surfacesAnimate: surfacesAnimate ? 1 : 0,
+            padding2: 0,
             previousTreeWind: before.treeWind,
             previousGrassWind: before.grassWind,
             previousAnimationTime: before.time,

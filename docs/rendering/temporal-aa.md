@@ -158,7 +158,13 @@ The two paths differ in these ways:
   60 degrees in one frame, because its colour history would show a ghost of the old view. A
   change of render scale, scaler, frame interpolation, or window size resets it too.
   `openskycli game state frame` lists each reset by cause under `upscale`.
-- **Masks.** OpenSky has no effect mask or water mask. MetalFX can take a reactive mask, which
-  marks pixels whose history it should trust less; OpenSky passes none yet.
+- **Masks.** While the animation clock runs, OpenSky passes MetalFX a reactive mask: water and
+  the blended shapes take the current frame alone, as inside the game's water mask, and each
+  particle marks its cover. The game has no particle mask. OpenSky has no effect mask
+  ([upscaling](upscaling.md#reactive-mask)).
+- **Hold.** After MetalFX, OpenSky runs the game's weight on still pixels: 0.8 of the history,
+  toward 0.99 for a thin detail, with the game's thin rule and count. The game cuts the weight
+  when a pixel's speed changes; OpenSky cuts it when the pixel moves, by up to 1.28 output pixels,
+  because MetalFX already handles motion ([upscaling](upscaling.md#the-hold)).
 - **Order.** The scaler runs after the scene and its image-space pass and before the menus and
   the HUD. So depth of field and the blurs run before it, where the game runs them after TAA.

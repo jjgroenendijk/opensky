@@ -499,7 +499,8 @@ extension Renderer {
         try (MaterialDepthStates(device: device), makeWaterDepthState(device: device))
     }
 
-    /// Water tests opaque depth but does not write depth while blending.
+    /// Water tests opaque depth but does not write depth while blending. It marks its pixels
+    /// for the thin-feature hold, as do the blended effects that share this state.
     static func makeWaterDepthState(device: any MTLDevice) throws
         -> any MTLDepthStencilState
     {
@@ -507,6 +508,7 @@ extension Renderer {
         descriptor.label = "WaterReadOnlyDepth"
         descriptor.depthCompareFunction = .less
         descriptor.isDepthWriteEnabled = false
+        MaterialDepthStates.markStencil(descriptor, with: .heldOut)
         guard let state = device.makeDepthStencilState(descriptor: descriptor) else {
             throw RendererError.depthStateAllocationFailed
         }

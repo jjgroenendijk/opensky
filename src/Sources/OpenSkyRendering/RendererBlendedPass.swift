@@ -25,6 +25,7 @@ extension Renderer {
         state.cullList = .alphaTested
         state.materialDepth = .readOnly
         state.encoder.setDepthStencilState(waterDepthState)
+        state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         var boundPipeline: ObjectIdentifier?
         state.boundTextures = BoundTextures()
         for index in order where layers.contains(groups[index].layer) {

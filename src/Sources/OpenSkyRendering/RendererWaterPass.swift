@@ -147,6 +147,7 @@ extension Renderer {
             isRenderDebugActive ? debugPipelines.water : waterPipeline
         )
         state.encoder.setDepthStencilState(waterDepthState)
+        state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         for item in items {
             if let bounds = item.bounds, !state.frustum.intersects(bounds) {
                 state.stats.culledInstances += 1

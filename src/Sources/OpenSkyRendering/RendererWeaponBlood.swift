@@ -34,6 +34,7 @@ extension Renderer {
         state.materialDepth = .readOnly
         state.weaponBloodAlpha = strength
         state.encoder.setDepthStencilState(waterDepthState)
+        state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         encode(
             groups: blood,
             pipelines: GroupPipelines(

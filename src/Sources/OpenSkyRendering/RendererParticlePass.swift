@@ -21,6 +21,7 @@ extension Renderer {
         // subsystem's own toggle, `layer` is checked against the dev shell's layer mask.
         guard enabled, effectiveRenderLayers.contains(layer), !items.isEmpty else { return }
         state.encoder.setDepthStencilState(waterDepthState)
+        state.encoder.setStencilReferenceValue(MaterialDepthStates.stencilReference)
         // Billboards carry no wire worth drawing, so the wireframe view leaves
         // them filled; the geometry paths after this one get their mode back.
         state.encoder.setTriangleFillMode(.fill)
@@ -45,7 +46,13 @@ extension Renderer {
                 streamedBinding(item.texture),
                 index: TextureIndex.diffuse.rawValue
             )
-            bindEffect(of: item, state: &state)
+            let effect = bindEffect(of: item, state: &state)
+            if upscale.collectsMotionDraws {
+                upscale.reactiveDraws.append(ReactiveParticleDraw(
+                    ribbons: ribbons, instances: item.instanceBuffer.gpuAddress + UInt64(offset),
+                    count: count, texture: streamedBinding(item.texture), effect: effect
+                ))
+            }
             state.encoder.setCullMode(.none)
             state.encoder.drawPrimitives(
                 primitiveType: .triangle,
@@ -63,27 +70,30 @@ extension Renderer {
     /// Binds the system's effect uniforms, its palette, and the point lights an
     /// effect-lit system takes. The rings count one draw per system, so a full ring
     /// only happens when a caller skipped `growRings`; the lights then wait.
-    private func bindEffect(of item: ParticlePlayback, state: inout ScenePassState) {
+    private func bindEffect(
+        of item: ParticlePlayback, state: inout ScenePassState
+    ) -> ReactiveParticleDraw.Effect {
         let lit = item.effect.flags & UInt32(EffectFlag.lit.rawValue) != 0
         var lights = PointLightRange()
         if lit, state.drawCursor < drawUniformSlotCapacity {
             lights = writePointLights(near: item.origin, slot: state.slot, draw: state.drawCursor)
             state.drawCursor += 1
         }
-        argumentTable.setAddress(
-            item.prepareEffect(
+        let effect = ReactiveParticleDraw.Effect(
+            uniforms: item.prepareEffect(
                 slot: state.slot, pointLightCount: lights.unshadowedCount, regions: regionEmittance
             ),
-            index: BufferIndex.drawUniforms.rawValue
+            lights: pointLightBuffer.gpuAddress + UInt64(lights.byteOffset),
+            palette: streamedBinding(item.effect.palette ?? item.texture)
         )
-        argumentTable.setAddress(
-            pointLightBuffer.gpuAddress + UInt64(lights.byteOffset),
-            index: BufferIndex.pointLights.rawValue
-        )
-        argumentTable.setTexture(
-            streamedBinding(item.effect.palette ?? item.texture),
-            index: TextureIndex.effectPalette.rawValue
-        )
+        bind(effect)
+        return effect
+    }
+
+    func bind(_ effect: ReactiveParticleDraw.Effect) {
+        argumentTable.setAddress(effect.uniforms, index: BufferIndex.drawUniforms.rawValue)
+        argumentTable.setAddress(effect.lights, index: BufferIndex.pointLights.rawValue)
+        argumentTable.setTexture(effect.palette, index: TextureIndex.effectPalette.rawValue)
     }
 
     /// Drops the systems whose live particles lie outside the view. Their simulation

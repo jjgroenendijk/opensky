@@ -44,7 +44,7 @@ extension Renderer {
         _ group: DrawGroup, visible: VisibleInstances, uniformOffset: Int, state: ScenePassState
     ) {
         guard
-            upscale.collectsWindMotion, upscale.objectMotionEnabled, let list = state.cullList,
+            upscale.collectsMotionDraws, upscale.objectMotionEnabled, let list = state.cullList,
             group.mesh.billboard == nil, !group.mesh.isSkinned, !group.isMoving,
             TreeMotion.uniform(
                 group.instances.first?.treeMotion,
@@ -58,7 +58,7 @@ extension Renderer {
     }
 
     func recordGrassMotion(_ group: GrassDrawGroup, uniformOffset: Int, base: Int, count: Int) {
-        guard upscale.collectsWindMotion, upscale.objectMotionEnabled else { return }
+        guard upscale.collectsMotionDraws, upscale.objectMotionEnabled else { return }
         let stride = MemoryLayout<InstanceTransform>.stride
         upscale.grassMotionDraws.append(GrassMotionDraw(
             group: group, uniformOffset: uniformOffset,
