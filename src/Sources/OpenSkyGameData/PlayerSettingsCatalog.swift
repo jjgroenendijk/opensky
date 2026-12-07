@@ -6,10 +6,15 @@ import Foundation
 
 nonisolated public struct PlayerSettingsCatalog: Sendable {
     public let definitions: [PlayerSettingDefinition]
+    /// The install's `[AudioMenu]` slots, which give the category rows their start.
+    public let audioMenuSlots: AudioMenuSlots
     private let index: [PlayerSettingID: Int]
 
-    public init(definitions: [PlayerSettingDefinition]) {
+    public init(
+        definitions: [PlayerSettingDefinition], audioMenuSlots: AudioMenuSlots = AudioMenuSlots()
+    ) {
         self.definitions = definitions
+        self.audioMenuSlots = audioMenuSlots
         var index: [PlayerSettingID: Int] = [:]
         for (position, definition) in definitions.enumerated() where index[definition.id] == nil {
             index[definition.id] = position
@@ -25,11 +30,28 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
         definitions.filter { $0.group == group }
     }
 
-    /// The menu-flagged `SNCT` categories the vanilla Audio page lists after Master.
-    public static let audioCategoryEditorIDs = [
-        ("AudioCategorySFX", "$Effects"), ("AudioCategoryFST", "$Footsteps"),
-        ("AudioCategoryVOCGeneral", "$Voice"), ("AudioCategoryMUS", "$Music")
-    ]
+    /// The keys of the sound category rows, in menu order.
+    public var audioCategoryKeys: [String] {
+        definitions.compactMap(\.id.soundCategoryKey)
+    }
+
+    /// A copy whose sound category rows are `categories`, after Master and in their order.
+    public func withAudioCategories(_ categories: [AudioMenuCategory]) -> PlayerSettingsCatalog {
+        let others = definitions.filter { $0.id.soundCategoryKey == nil }
+        let master = others.firstIndex { $0.id == .masterVolume }.map { $0 + 1 } ?? others.count
+        return PlayerSettingsCatalog(
+            definitions: Array(others[..<master]) + categories.map(Self.categoryRow)
+                + Array(others[master...]),
+            audioMenuSlots: audioMenuSlots
+        )
+    }
+
+    private static func categoryRow(_ category: AudioMenuCategory) -> PlayerSettingDefinition {
+        row(
+            (PlayerSettingID.categoryVolume(category.key).rawValue, .audio), unit, category.title,
+            category.defaultValue, applied: true
+        )
+    }
 
     /// Difficulty options in menu order. Level 2, Normal (Adept), is the default.
     static let difficultyOptions = [
@@ -131,15 +153,7 @@ nonisolated public struct PlayerSettingsCatalog: Sendable {
 
     private static let audio: [PlayerSettingDefinition] =
         [row(("audio.master", .audio), unit, "$Master", 1, applied: true)]
-            + audioCategoryEditorIDs.map { editorID, title in
-                row(
-                    (PlayerSettingID.categoryVolume(editorID).rawValue, .audio),
-                    unit,
-                    title,
-                    1,
-                    applied: true
-                )
-            }
+            + AudioMenuCategory.vanilla.map(categoryRow)
 
     // Rows the vanilla pages do not have. The menu shows none of them.
 }

@@ -29,10 +29,10 @@ struct MenuWorldScreensTests {
         let menus = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
         menus.settingsApply.applyAudioEnabled(false)
         menus.settingsApply.applyMasterVolume(0.5)
-        menus.settingsApply.applyCategoryVolume(0.2, soundCategoryEditorID: "no such category")
+        menus.settingsApply.applyCategoryVolume(0.2, soundCategoryKey: "AudioCategoryMUS")
         #expect(!host.fakeAudio.audioEnabled)
         #expect(host.fakeAudio.audioMasterVolume == 0.5)
-        #expect(host.fakeAudio.setAudioVolumeCalls.isEmpty)
+        #expect(host.fakeAudio.setCategoryMenuValueCalls.map(\.categoryKey) == ["AudioCategoryMUS"])
     }
 
     @Test func aSkillsMenuQuestionGoesToTheMessageBox() {

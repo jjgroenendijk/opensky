@@ -107,10 +107,11 @@ output model sets Allows Rumble ([output models](sound-output-reverb.md)).
 | `VNAM` | uint16 / 65535 | Static volume multiplier |
 | `UNAM` | uint16 / 65535 | Default menu value |
 
-The `PNAM` links form a tree. To find a sound's volume slider, OpenSky starts at
-`SNDR GNAM` and walks up the parents to the first node shown in the menu. A broken mod can
-make a loop, so the walk stops at a node it has seen. If no menu node is found, the sound
-uses Effects.
+The `PNAM` links form a tree. A sound's level multiplies the static volume and the menu value
+of each category from `SNDR GNAM` up to the root ([sound mix](../engine/sound-mix.md)). OpenSky
+also plays each sound through one of four submixes. It picks the submix by walking up from
+`SNDR GNAM` to the first of the four vanilla menu nodes, and uses Effects if it finds none. A
+broken mod can make a loop, so both walks stop at a node they have seen.
 
 `Skyrim.esm` has 18 `SNCT` records. Four are shown in the menu:
 

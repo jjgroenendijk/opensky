@@ -13,7 +13,8 @@ public protocol AudioPort: AnyObject {
     var engine: WorldAudioEngine? { get }
     var musicDirector: WorldMusicDirector? { get }
     var outputMuted: Bool { get set }
-    func setAudioVolume(_ volume: Float, for category: AudioCategory)
+    /// The audio menu value of the sound category with this settings key.
+    func setCategoryMenuValue(_ value: Float, categoryKey: String)
     var soundDirector: WorldAudioSoundDirector? { get }
     func speak(
         _ paths: [String], speaker: ReferenceKey, options: SpokenLineOptions,

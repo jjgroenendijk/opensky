@@ -14,7 +14,7 @@ nonisolated public final class FakeAudioPort: AudioPort {
     public var engine: WorldAudioEngine?
     public var musicDirector: WorldMusicDirector?
     public var outputMuted = false
-    public var setAudioVolumeCalls: [(volume: Float, category: AudioCategory)] = []
+    public var setCategoryMenuValueCalls: [(value: Float, categoryKey: String)] = []
     public var soundDirector: WorldAudioSoundDirector?
     public var speakCalls: [SpeakCall] = []
     public var stopSpeakingCalls: [ReferenceKey] = []
@@ -40,8 +40,8 @@ extension FakeAudioPort {
 }
 
 nonisolated extension FakeAudioPort {
-    public func setAudioVolume(_ volume: Float, for category: AudioCategory) {
-        setAudioVolumeCalls.append((volume: volume, category: category))
+    public func setCategoryMenuValue(_ value: Float, categoryKey: String) {
+        setCategoryMenuValueCalls.append((value: value, categoryKey: categoryKey))
     }
 
     public func speak(

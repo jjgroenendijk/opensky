@@ -58,7 +58,7 @@ nonisolated extension PlayerSettingsCatalog {
                 id: definition.id, group: definition.group, kind: definition.kind,
                 title: definition.title, defaultValue: value, isApplied: definition.isApplied
             )
-        })
+        }, audioMenuSlots: AudioMenuSlots(ini: ini))
     }
 
     private struct INIKey {

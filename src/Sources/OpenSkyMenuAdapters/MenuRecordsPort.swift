@@ -1,6 +1,7 @@
 // The record stores the menu adapters read. A port, so a test host can pass them
 // without the whole world data.
 
+public import OpenSkyAudio
 public import OpenSkyCells
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -15,6 +16,8 @@ nonisolated public protocol MenuRecordsPort: WorldRecordsPort {
     var scriptFileSystem: (any GameFileSource)? { get }
     /// The lockpick item, so a quest route knows which locked doors the player can pick.
     var lockpickItem: FormID? { get }
+    /// The sound records, for the audio menu's category rows.
+    var soundStore: SoundRecordStore? { get }
 }
 
 extension WorldDataStores: MenuRecordsPort {}

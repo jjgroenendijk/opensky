@@ -11,7 +11,9 @@ import OpenSkyMenusInterface
 public protocol PlayerSettingsWorld: AnyObject {
     func applyAudioEnabled(_ enabled: Bool)
     func applyMasterVolume(_ volume: Float)
-    func applyCategoryVolume(_ volume: Float, soundCategoryEditorID: String)
+    /// The loaded sound categories with the show-in-menu flag, in menu order.
+    var audioMenuCategories: [AudioMenuCategory] { get }
+    func applyCategoryVolume(_ volume: Float, soundCategoryKey: String)
     func applyLook(sensitivity: Float, inverted: Bool)
     func applyHUD(_ hud: PlayerHUDSettings)
     func applyDifficulty(index: Int)
@@ -128,14 +130,17 @@ public final class PlayerSettingsCoordinator {
     }
 
     public func applyAll() {
+        if let categories = world?.audioMenuCategories, !categories.isEmpty {
+            store.adoptAudioCategories(categories)
+        }
         for id in [
             PlayerSettingID.masterVolume, .lookSensitivity, .crosshair, .difficulty,
             .keyBindingsChanged
         ] {
             apply(id)
         }
-        for (editorID, _) in PlayerSettingsCatalog.audioCategoryEditorIDs {
-            apply(.categoryVolume(editorID))
+        for key in store.catalog.audioCategoryKeys {
+            apply(.categoryVolume(key))
         }
     }
 
@@ -180,10 +185,7 @@ public final class PlayerSettingsCoordinator {
     }
 
     private func applyCategory(_ id: PlayerSettingID, world: any PlayerSettingsWorld) {
-        for (editorID, _) in PlayerSettingsCatalog.audioCategoryEditorIDs
-            where id == .categoryVolume(editorID)
-        {
-            world.applyCategoryVolume(Float(store.value(id)), soundCategoryEditorID: editorID)
-        }
+        guard let key = id.soundCategoryKey else { return }
+        world.applyCategoryVolume(Float(store.value(id)), soundCategoryKey: key)
     }
 }

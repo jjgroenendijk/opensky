@@ -73,8 +73,8 @@ nonisolated public struct SoundCategory: Sendable {
                 guard field.data.count == 4 else { continue }
                 let value = try FormID(reader.readUInt32())
                 parent = value.isNull ? nil : value
-            case "VNAM":
-                staticVolumeMultiplier = try Self.readVolume(&reader, size: field.data.count)
+            case "VNAM", "SNAM":
+                staticVolumeMultiplier = try Self.readStaticVolume(field) ?? staticVolumeMultiplier
             case "UNAM":
                 defaultMenuValue = try Self.readVolume(&reader, size: field.data.count)
             default:
@@ -97,6 +97,16 @@ nonisolated public struct SoundCategory: Sendable {
     ) throws -> Float? {
         guard size == 2 else { return nil }
         return try Float(reader.readUInt16()) / Float(UInt16.max)
+    }
+
+    /// `VNAM`, a 16-bit fraction, or the older `SNAM`, a float; the later field wins.
+    private static func readStaticVolume(_ field: ESMField) throws -> Float? {
+        var reader = BinaryReader(field.data)
+        if field.type == "VNAM" {
+            return try readVolume(&reader, size: field.data.count)
+        }
+        guard field.data.count == 4 else { return nil }
+        return try reader.readFloat32()
     }
 }
 

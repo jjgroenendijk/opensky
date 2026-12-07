@@ -4,8 +4,10 @@
 
 import Foundation
 @testable import OpenSkyAudio
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
+import OpenSkyGameData
 import Testing
 
 struct SoundCategoryRecordTests {
@@ -51,10 +53,13 @@ struct SoundCategoryRecordTests {
         #expect(category.defaultMenuValue == nil)
     }
 
-    @Test func wrongRecordTypeThrows() throws {
+    @Test func wrongRecordTypeThrows() {
         #expect(throws: ESMError.self) {
             _ = try SoundCategory(
-                record: ESMFixture.parseRecord(ESMFixture.record("SNDR", data: ESMFixture.soundDescriptorType + Data())),
+                record: ESMFixture.parseRecord(ESMFixture.record(
+                    "SNDR",
+                    data: ESMFixture.soundDescriptorType + Data()
+                )),
                 localized: false
             )
         }
@@ -78,6 +83,54 @@ struct SoundCategoryRecordTests {
         let resolved = try store.resolveAny(FormID(0x200))
         #expect(resolved.audioCategory == .effects)
         #expect(store.category(FormID(0x101))?.parent == FormID(0x100))
+    }
+
+    /// Menu rows come in record order, with the raw `FULL` and `UNAM` default
+    /// (docs/formats/sound.md#snct).
+    @Test func menuRowsFollowRecordOrderWithTheirLabelsAndDefaults() throws {
+        func category(_ editorID: String, full: String?, flags: UInt32, unam: UInt16) -> Data {
+            var unamData = Data()
+            unamData.appendUInt16(unam)
+            return ESMFixture.field("EDID", ESMFixture.zstring(editorID))
+                + (full.map { ESMFixture.field("FULL", ESMFixture.zstring($0)) } ?? Data())
+                + ESMFixture.field("FNAM", uint32(flags))
+                + ESMFixture.field("UNAM", unamData)
+        }
+        let store = try soundStore(
+            descriptor: Data(),
+            categories: ESMFixture.record("SNCT", formID: 0x300, data: category(
+                "Bells", full: "<ID=0000ABCD>Bells", flags: 2, unam: 0x7FFF
+            )) + ESMFixture.record("SNCT", formID: 0x100, data: category(
+                "Hidden", full: "Hidden", flags: 0, unam: 0xFFFF
+            )) + ESMFixture.record("SNCT", formID: 0x200, data: category(
+                "AudioCategoryMUS", full: nil, flags: 2, unam: 0xFFFF
+            ))
+        )
+        let rows = store.audioMenuCategories { text in
+            if case let .inline(string)? = text {
+                string
+            } else {
+                nil
+            }
+        }
+        #expect(rows.map(\.key) == ["Bells", "AudioCategoryMUS"])
+        #expect(rows.map(\.formID) == [0x300, 0x200])
+        #expect(rows.map(\.title) == ["Bells", ""])
+        #expect(abs(rows[0].defaultValue - 0.5) < 0.001)
+        #expect(rows[1].defaultValue == 1)
+    }
+
+    @Test func theOlderSNAMSetsTheStaticVolume() throws {
+        var volume = Data()
+        volume.appendUInt32(Float(0.25).bitPattern)
+        let category = try SoundCategory(
+            record: ESMFixture.parseRecord(ESMFixture.record(
+                "SNCT", data: ESMFixture.field("SNAM", volume)
+            )),
+            localized: false
+        )
+        #expect(category.staticVolumeMultiplier == 0.25)
+        #expect(category.skipped.isEmpty)
     }
 
     @Test func malformedCategoryCycleTerminatesWithoutMapping() throws {
@@ -111,7 +164,11 @@ struct SoundCategoryRecordTests {
         let plugin = ESMFixture.tes4()
             + ESMFixture.topGroup(
                 "SNDR",
-                contents: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptor)
+                contents: ESMFixture.record(
+                    "SNDR",
+                    formID: 0x200,
+                    data: ESMFixture.soundDescriptorType + descriptor
+                )
             )
             + ESMFixture.topGroup("SNCT", contents: categories)
         return try SoundRecordStore(file: ESMFile(data: plugin))

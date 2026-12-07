@@ -97,5 +97,6 @@ only on some, are OpenSky's reading. Both are in the
 ## Reading it
 
 `state frame` shows `soundMix`: the inputs (`menuMode`, `loading`, `dialogue`, `submerged`,
-`statsMenu`), the `menuLevel`, `dialogueLevel`, and `musicLevel`, and the level and pause of
-each role's category.
+`statsMenu`), the `menuLevel`, `dialogueLevel`, and `musicLevel`, the level and pause of
+each role's category, and `menuValues`, the audio menu value of each category by its editor ID.
+`debug setting audio.category.AudioCategoryMUS=0.2` sets one.

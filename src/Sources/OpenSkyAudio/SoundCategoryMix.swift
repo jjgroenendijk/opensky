@@ -106,6 +106,8 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public private(set) var dialogueLevel: Float = 1
     public private(set) var musicLevel: Float = 1
     public private(set) var movieLevel: Float = 1
+    /// The audio menu value of each category, by FormID; a category without one keeps 1.
+    public private(set) var menuValues: [UInt32: Float] = [:]
 
     public init(
         categories: [UInt32: SoundCategory], roles: [SoundCategoryRole: FormID],
@@ -137,6 +139,24 @@ nonisolated public struct SoundCategoryMix: Sendable {
         )
     }
 
+    /// The settings key of a category: its editor ID, or its FormID in hex without one.
+    public static func menuKey(of category: SoundCategory) -> String {
+        category.editorID ?? {
+            let hex = String(category.formID.rawValue, radix: 16, uppercase: true)
+            return "0x" + String(repeating: "0", count: max(0, 8 - hex.count)) + hex
+        }()
+    }
+
+    /// Takes the menu values by settings key; a key that names no category is ignored.
+    public mutating func setMenuValues(_ values: [String: Float]) {
+        let byKey = Dictionary(
+            values.map { ($0.key.lowercased(), $0.value) }, uniquingKeysWith: { _, last in last }
+        )
+        menuValues = categories.compactMapValues { category in
+            byKey[Self.menuKey(of: category).lowercased()].map { min(max($0, 0), 1) }
+        }
+    }
+
     /// The category with `editorID`, for a sound that names none.
     func category(editorID: String) -> FormID? {
         categories.values.first { $0.editorID?.caseInsensitiveCompare(editorID) == .orderedSame }?
@@ -150,7 +170,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
         var current = category
         var visited: Set<FormID> = []
         while let id = current, visited.insert(id).inserted, let node = categories[id.rawValue] {
-            gain *= node.staticVolumeMultiplier ?? 1
+            gain *= (node.staticVolumeMultiplier ?? 1) * (menuValues[id.rawValue] ?? 1)
             if node.flags.contains(.muteWhenSubmerged), inputs.submerged {
                 gain = 0
             }
