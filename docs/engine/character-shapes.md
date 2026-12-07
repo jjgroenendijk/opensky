@@ -10,8 +10,8 @@ tags: [engine, physics, actors, collision]
 
 The game builds a character's collision shape from the `BBX` bound of its skeleton model, a
 `BSBound` extra data block on the root ([NIF extra data](../formats/nif-extra-data.md)). The bound
-is a centre and a half size on each axis, times the actor's scale. Source: a clean-room read of
-`SkyrimSE.exe`, 2026-11-07. The bounds below were read from the install.
+is a centre and a half size on each axis, times the actor's scale. The bounds below were read
+from the install.
 
 | Skeleton | Centre | Half size |
 | --- | --- | --- |
@@ -47,22 +47,33 @@ horse, the game builds three capsules:
 - Two short end capsules of radius max − r, about 8 units inside the ends of the body segment.
   They reach the ground.
 
-A horse gets a body capsule of radius 31.8 at z of about 137, and end spheres of radius 52.7
-centred 63.5 units in front of and behind its centre.
+A horse gets a body capsule of radius 31.82, from 71.47 units behind its centre to 71.47 in front,
+at a height of 137.22 above its feet. So it spans heights 105.4 to 169.0. Its end capsules have
+radius 52.7 and are centred 63.47 units in front of and behind its centre, 51.7 to 53.7 units up.
+They reach about 1 unit below the feet.
 
-OpenSky keeps the upright capsule for the ground, the steps, and the slopes, and adds the body
-capsule and the two end capsules. Each step, they slide with the planned move against the same
-collision the upright capsule sees, and the largest push back changes the move:
+A long body has no upright capsule. The three capsules are the whole shape:
 
-- Each end rides one step height above the ground under it and follows that ground through
-  the move. The upright capsule steps over a kerb or a stair of that height, so the ends must
-  pass it too. Without this a skeever's nose stops at the first low stone of a tunnel floor.
-  The game's rule for a long body at a step is not known; this one is OpenSky's choice.
-- The body capsule is a row of balls of its radius, no more than one radius apart, along its
-  segment, so a beam that passes between two of them still meets one.
-- Each part first rests where the collision pushes it out, and the move starts there. So the
-  slope an end stands on does not push the body back, a horse that already touches a wall is
-  not pushed away from it, and a tail that a turn swung into a wall may walk out of it.
+- The end spheres are what touches the ground, slopes, and steps. Below a height of 105, only
+  they touch anything. A horse's legs have no collision.
+- The step rule for a long body probes from the tip of the end nearer the contact
+  ([steps](ground-and-water-contact.md#steps)).
+- All three capsules turn with the actor's heading.
+- A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
+  and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
+- An end that touches another character turns the long body away from it for a short time
+  ([touching other characters](walk-mode.md#touching-other-characters)).
+
+An upright body's capsule never turns or tilts.
+
+OpenSky differs from this in one way:
+
+- [WARNING] OpenSky keeps an upright capsule under a long body for the ground, the steps, and the
+  slopes, and adds the body capsule and the two end capsules. Each end rides one step height
+  above the ground under it. Each step, the three parts slide with the planned move, and the
+  largest push back changes the move. The body capsule is a row of balls of its radius, no more
+  than one radius apart. Each part first rests where the collision pushes it out, and the move
+  starts there.
 
 So an escort horse stops with its nose at the prisoner cart instead of walking its head through
 it, and a low beam its legs pass under stops its back. The cart's bodies are on the props layer,
