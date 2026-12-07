@@ -46,8 +46,9 @@ After this step, the engine uses only the `MATT` FormID. See
 | `FNAM` | uint32 | Flags: stair material, arrows stick |
 | `HNAM` | FormID | Default impact data set (`IPDS`) |
 
-OpenSky reads `EDID`, `MNAM`, `PNAM`, and `HNAM`. Nothing floats or sticks arrows yet, so it
-does not read `BNAM` or `FNAM`.
+OpenSky reads `EDID`, `MNAM`, `PNAM`, `HNAM`, `BNAM`, and `FNAM`. `FNAM` bit 0 marks a stair
+material: a character climbs its edges as steps, up to 41.3 units high
+([steps](../engine/ground-and-water-contact.md#steps)). Bit 1 makes an arrow stick in it.
 
 `MNAM` is the most important field, because a collision mesh names a material by the hash of
 this string. A `MATT` without `MNAM` can still be a parent, but no mesh can point at it.

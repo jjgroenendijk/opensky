@@ -56,13 +56,15 @@ public enum DynamicBodyScene {
     public static func box(
         center: SIMD3<Float>,
         half: SIMD3<Float>,
-        reference: FormID = FormID(2)
+        reference: FormID = FormID(2),
+        material: FormID? = nil
     ) -> StaticCollisionShape {
         StaticCollisionShape(
             reference: reference,
             transform: MatrixMath.translation(center),
             geometry: .box(halfExtents: half),
-            bounds: ModelBounds(min: center - half, max: center + half)
+            bounds: ModelBounds(min: center - half, max: center + half),
+            material: material
         )
     }
 

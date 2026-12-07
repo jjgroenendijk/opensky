@@ -1,6 +1,7 @@
 // Player movement tuning resolved from GMST game settings. In-code plugin fixtures only.
 
 import Foundation
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -21,8 +22,14 @@ struct PlayerMovementConfigurationTests {
         )
         #expect(configuration.walkSpeed == MovementSetting(value: 125, source: "Tuning.esp"))
         #expect(configuration.runSpeed == MovementSetting(value: 370, source: "engine default"))
-        #expect(configuration.stepHeight.value == 36)
-        #expect(configuration.stepHeight.source.contains("no confirmed"))
+        #expect(configuration.stepHeight.value == 31)
+    }
+
+    @Test
+    func anUprightStepIsThirtyOneTimesTheScaleOrThreeQuartersOfTheRadius() {
+        #expect(PlayerMovementConfiguration.uprightStepHeight(scale: 1, radius: 18) == 31)
+        #expect(PlayerMovementConfiguration.uprightStepHeight(scale: 2, radius: 18) == 62)
+        #expect(PlayerMovementConfiguration.uprightStepHeight(scale: 0.5, radius: 40) == 30)
     }
 
     @Test
@@ -33,5 +40,14 @@ struct PlayerMovementConfigurationTests {
         #expect(long.walkSpeed == base.walkSpeed && long.runSpeed == base.runSpeed)
         #expect(long.sprintSpeed == base.sprintSpeed && long.swimSpeed == base.swimSpeed)
         #expect(long.jumpTakeoffSpeed == base.jumpTakeoffSpeed)
+    }
+
+    @Test
+    func steppingAndActorsKeepTheStairMaterials() {
+        var base = PlayerMovementConfiguration.synthetic
+        base.stairMaterials = [FormID(0x123)]
+        let stepping = base.stepping(MovementSetting(value: 40, source: "test"))
+        #expect(stepping.stairMaterials == [FormID(0x123)])
+        #expect(base.forActors.stairMaterials == [FormID(0x123)])
     }
 }

@@ -308,7 +308,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Player shove efficiency | 0.175 of the player's momentum, before the game's mass and layer factor | [dynamic bodies](dynamic-bodies.md#the-players-shove) |
 | Contact warm start | A contact within 2 units of last substep's starts with 90% of its impulse; passes alternate direction | [dynamic contacts](dynamic-narrowphase.md#warm-starting) |
 | Swim settle | A rising swimmer stops at the 10-unit rest depth; above it, gravity pulls the float point back down | [walk mode](walk-mode.md#gaits-jump-and-swim) |
-| Walk step height | 36 units, though the game has none; the plank stairs of Riften have risers of up to 33.2 units | [walk mode](walk-mode.md#settings) |
 | Swim breadcrumb trail | A point every 128 units, the last 64 kept; joined within 1,024 units, serves targets within 512 of its end | [navigation](navigation.md#swimming-after-the-player) |
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](spellcasting.md#reading-a-tome) |
 | Alchemy craft button | Shown with two or more chosen ingredients, whether or not they share an effect | [crafting](crafting.md#buttons-and-questions) |

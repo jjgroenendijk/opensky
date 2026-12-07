@@ -61,7 +61,7 @@ leftover step time. Its settings are fixed when the renderer is set up, from the
 | Gravity | 1,400 units/s²; 1.35 times while falling, 4 times on the ground |
 | Largest walkable slope | 47 degrees, on the surface the body touches |
 | Ground search | 69.99 units (1 physics unit) below the feet |
-| Step height | 36 units. The game uses 31 × scale and a probe ([steps](ground-and-water-contact.md#steps)) |
+| Step height | 31 units for the player. An NPC uses 31 × its scale, or 0.75 × its capsule radius when that is more ([steps](ground-and-water-contact.md#steps)) |
 | Physics step | 1/120 s |
 | Longest accepted frame | 0.1 s |
 
@@ -212,9 +212,8 @@ Ground, slopes, gravity, swimming, floating, and leaving the water follow the ga
 [ground and water contact](ground-and-water-contact.md) page. The capsule height is the
 body height those rules use. OpenSky adds three things of its own:
 
-- [WARNING] The step height above, with a step attempt of its own (collision response, below).
-  The game's step rule is on the [steps](ground-and-water-contact.md#steps) page. The plank
-  stairs of Riften have risers of up to 33.2 units, and NPCs walk them in the game.
+- [WARNING] A step attempt of its own (collision response, below) instead of the game's probe,
+  which turns a contact into a 45-degree ramp ([steps](ground-and-water-contact.md#steps)).
 - A rising swimmer stops when its float point reaches the 10-unit rest depth, instead of
   passing it. Above that depth, where the game adds no push, gravity pulls it back down. So a
   swimmer settles at the rest depth instead of bobbing.
@@ -317,9 +316,23 @@ one stops rising.
 
 A blocked grounded move gets one step attempt. A probe looks ahead and down for a surface no
 steeper than the slope limit, so a riser cannot count as support. The controller checks for the
-full step height of clearance, moves over the obstacle, and keeps the tread as support until the
-capsule's center reaches it. A higher obstacle or a low ceiling fails the check, and the wall
+clearance up to the tread, at least the step height, moves over the obstacle, and keeps the tread
+as support until the capsule's center reaches it. A low ceiling fails the check, and the wall
 response wins. The same probe crosses from terrain to a mesh stair.
+
+The game's step rule decides which treads count:
+
+- A tread up to the step height above the feet is a step. Below that height the game's probe,
+  31 units up, passes over the edge and finds nothing.
+- A higher tread is a step only when its `MATT` material has the Stair flag, and only up to
+  41.3 units above the feet.
+- Anything higher is a wall.
+
+Example: a tread 34 units above the feet is a wall on `MaterialWoodMedium` and a step on
+`MaterialStairsWood`, which has the Stair flag. A tread 44 units up is a wall on both.
+
+The plank stair from the Riften canal to the market has `MaterialWoodMedium` collision, with no
+Stair flag. Marise walks up it to her stall at 8:00 with the 31-unit step height.
 
 A door or the first scene placement resets the whole controller state before the next step. Moving
 bodies collide through the same query ([dynamic bodies](dynamic-bodies.md)).

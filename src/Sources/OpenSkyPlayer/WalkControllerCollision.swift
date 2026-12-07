@@ -34,12 +34,13 @@ nonisolated extension WalkController {
                 collider: collider,
                 collisionQuery: collisionQuery
             ) else { return HorizontalMove(result: direct, support: maintained) }
+        let rise = max(configuration.stepHeight.value, support.height - start.z)
         let raised = collider.move(
             from: start,
-            displacement: SIMD3<Float>(0, 0, configuration.stepHeight.value),
+            displacement: SIMD3<Float>(0, 0, rise),
             query: collisionQuery
         )
-        guard raised.position.z >= start.z + configuration.stepHeight.value - 0.05 else {
+        guard raised.position.z >= start.z + rise - 0.05 else {
             return HorizontalMove(result: direct, support: maintained)
         }
         let across = collider.move(
@@ -104,6 +105,9 @@ nonisolated extension WalkController {
         )
     }
 
+    /// A tread ahead that the step rule lets the feet climb onto: one up to the step height,
+    /// or one of a stair material up to `stairReach`
+    /// (docs/engine/ground-and-water-contact.md#steps).
     func stepSupport(
         from start: SIMD3<Float>,
         displacement: SIMD3<Float>,
@@ -113,13 +117,21 @@ nonisolated extension WalkController {
         guard let point = stepProbePoint(from: start, displacement: displacement) else {
             return nil
         }
-        return collider.stepSupport(
-            at: point,
-            minimumHeight: start.z + 0.05,
-            maximumHeight: start.z + configuration.stepHeight.value,
-            query: collisionQuery
-        )
+        let stepHeight = configuration.stepHeight.value
+        guard
+            let support = collider.stepSupport(
+                at: point,
+                minimumHeight: start.z + 0.05,
+                maximumHeight: start.z + max(stepHeight, Self.stairReach),
+                query: collisionQuery
+            )
+        else { return nil }
+        let isStair = support.material.map(configuration.stairMaterials.contains) ?? false
+        return support.height <= start.z + stepHeight || isStair ? support : nil
     }
+
+    /// Above this height over the feet, an edge is never a step, even of a stair material.
+    static let stairReach: Float = 41.3
 
     /// Just past the capsule's front edge after this move.
     func stepProbePoint(from start: SIMD3<Float>, displacement: SIMD3<Float>) -> SIMD2<Float>? {

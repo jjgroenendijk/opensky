@@ -32,6 +32,12 @@ nonisolated public struct MaterialType: Equatable, Sendable {
     /// FNAM bit 0 stair material, bit 1 arrows stick.
     public let flags: UInt32
 
+    /// FNAM bit 0: a character climbs an edge of this material as a step, whatever its
+    /// height (docs/engine/ground-and-water-contact.md#steps).
+    public var isStair: Bool {
+        flags & 0x1 != 0
+    }
+
     /// FNAM bit 1: an arrow that lands on this material sticks; on any other it bounces.
     var holdsArrows: Bool {
         flags & 0x2 != 0

@@ -113,6 +113,15 @@ struct MaterialTypeTests {
         ]
     )
 
+    @Test func theIndexListsTheStairMaterials() {
+        let stairs = MaterialType(formID: FormID(0x10), materialName: nil, flags: 0x3)
+        let stone = MaterialType(formID: FormID(0x11), materialName: nil, flags: 0x2)
+        let index = MaterialTypeIndex(materials: [stairs, stone], landTextureMaterials: [:])
+        #expect(stairs.isStair)
+        #expect(!stone.isStair)
+        #expect(index.stairMaterials == [FormID(0x10)])
+    }
+
     private static func record(
         formID: UInt32,
         editorID: String,

@@ -164,6 +164,8 @@ nonisolated public struct CellProviderIndexes {
     }
 
     private func makeDataStores() -> WorldDataStores {
+        var movement = tuning.movement
+        movement.stairMaterials = audio.materialTypes.stairMaterials
         var stores = WorldDataStores(
             scriptFormIDResolver: scriptFormIDResolver,
             scriptFileSystem: scriptFileSystem,
@@ -184,7 +186,7 @@ nonisolated public struct CellProviderIndexes {
             magicItemPluginName: magicItemPluginName,
             factionStore: records.world.factions,
             formListStore: records.world.formLists,
-            movementConfiguration: tuning.movement,
+            movementConfiguration: movement,
             combatSettings: tuning.combat,
             archerySettings: tuning.archery
         )

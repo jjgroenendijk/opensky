@@ -26,6 +26,9 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     /// side or back; nil moves at the forward speed in every direction.
     public var walkingTypeSpeeds: MovementType.Speeds?
     public var sneakingTypeSpeeds: MovementType.Speeds?
+    /// The `MATT` materials whose edges climb as steps at any height up to
+    /// `WalkController.stairReach`.
+    public var stairMaterials: Set<FormID> = []
 
     /// Sneak, sprint and swim default to ratios of walk and run, so a synthetic scene or
     /// benchmark still builds a full configuration. `resolve` sets every field.
@@ -67,6 +70,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         )
         actors.walkingTypeSpeeds = walkingTypeSpeeds
         actors.sneakingTypeSpeeds = sneakingTypeSpeeds
+        actors.stairMaterials = stairMaterials
         return actors
     }
 
@@ -79,6 +83,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         )
         copy.walkingTypeSpeeds = walkingTypeSpeeds
         copy.sneakingTypeSpeeds = sneakingTypeSpeeds
+        copy.stairMaterials = stairMaterials
         return copy
     }
 
@@ -91,6 +96,16 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         case .sneak: sneakingTypeSpeeds?.directionShare(along: local, running: false) ?? 1
         case .sprint, .swim: 1
         }
+    }
+
+    /// The step height at scale 1, a fixed value in the game's program, not a setting
+    /// (docs/engine/ground-and-water-contact.md#steps).
+    public static let gameStepHeight: Float = 31
+
+    /// An upright body's step height: the game's height times its scale, or 0.75 of its
+    /// capsule radius when that is more.
+    public static func uprightStepHeight(scale: Float, radius: Float) -> Float {
+        max(gameStepHeight * scale, 0.75 * radius)
     }
 
     /// The fast travel walk speed, in units per second, when no movement type gives one.
@@ -124,8 +139,8 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
             ),
             runSpeed: run,
             stepHeight: MovementSetting(
-                value: 36,
-                source: "OpenSky fallback (no confirmed Skyrim SE GMST)"
+                value: Self.gameStepHeight,
+                source: "the game's step height at scale 1"
             ),
             sprintSpeed: gait(
                 editorID: MovementTypeStore.PlayerGait.sprinting,

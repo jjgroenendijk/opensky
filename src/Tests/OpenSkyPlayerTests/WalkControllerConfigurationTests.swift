@@ -38,6 +38,37 @@ struct WalkControllerConfigurationTests {
         #expect(abs(high.feetPosition.z - 20) < 0.1)
     }
 
+    @Test
+    func aRiserAboveTheStepHeightClimbsOnlyAsAStair() {
+        let stair = FormID(0x5)
+        let floor = DynamicBodyScene.quad(
+            SIMD3(-200, -200, 0), SIMD3(200, -200, 0),
+            SIMD3(200, 200, 0), SIMD3(-200, 200, 0)
+        )
+        var stairs = configuration(stepHeight: 31)
+        stairs.stairMaterials = [stair]
+        func reach(_ riser: Float, material: FormID?) -> SIMD3<Float> {
+            let step = DynamicBodyScene.box(
+                center: SIMD3(70, 0, riser / 2), half: SIMD3(30, 100, riser / 2),
+                material: material
+            )
+            var camera = camera()
+            var controller = WalkController(cameraPosition: camera.position, configuration: stairs)
+            drive(
+                controller: &controller, camera: &camera,
+                query: DynamicBodyScene.candidateQuery([floor, step])
+            )
+            return controller.feetPosition
+        }
+
+        #expect(reach(30, material: nil).x > 80)
+        #expect(reach(34, material: nil).x < 23)
+        let stairTop = reach(34, material: stair)
+        #expect(stairTop.x > 80)
+        #expect(abs(stairTop.z - 34) < 0.1)
+        #expect(reach(44, material: stair).x < 23)
+    }
+
     private func drive(
         controller: inout WalkController,
         camera: inout FreeFlyCamera,
