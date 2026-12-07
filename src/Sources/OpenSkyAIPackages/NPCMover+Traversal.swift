@@ -84,7 +84,13 @@ extension NPCMover {
                 remaining: distance, slowingDistance: NPCMover.runDistance
             )
         }
-        let targetYaw = distance > 0 ? atan2f(delta.y, delta.x) : yaw
+        var targetYaw = distance > 0 ? atan2f(delta.y, delta.x) : yaw
+        if let curveDirection, simd_length(curveDirection) > 0 {
+            targetYaw = atan2f(curveDirection.y, curveDirection.x)
+        }
+        if startTurn.holds(yaw: yaw, toward: targetYaw) {
+            speed = 0
+        }
         guard let ramp = movementSpeeds.ramp, !isSwimming else {
             raceRamp.speed = speed
             let turnedYaw = NPCYawMath.turn(
@@ -98,6 +104,16 @@ extension NPCMover {
             target: (speed, targetYaw), ramp: ramp, gait: nextGait, frameTime: frameTime
         )
         return NPCMoverStepPlan(speed: step.speed, gait: nextGait, yaw: step.yaw)
+    }
+
+    /// Steers a static walker along its curve. The points before its segment's end count
+    /// as reached.
+    mutating func followCurve() {
+        guard var follower = curve else { return }
+        let feet = controller.feetPosition
+        curveDirection = follower.steer(from: SIMD2(feet.x, feet.y)).direction
+        curve = follower
+        waypointIndex = max(waypointIndex, min(follower.segment + 1, path.waypoints.count - 1))
     }
 
     /// The race's ramps: the heading turns with the angle controller, and the speed
@@ -187,7 +203,7 @@ extension NPCMover {
             // A swimmer floats over a waypoint on the bed below it.
             guard
                 owner.isSwimming || owner.followsStaticPath
-                    || abs(feet.z - waypoint.z) <= owner.capsule.height
+                || abs(feet.z - waypoint.z) <= owner.capsule.height
             else { return false }
             return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
                 || NPCAvoidance.isTaken(
@@ -240,6 +256,32 @@ extension NPCMover {
                 isRising: owner.controller.verticalVelocity > 0
             )
             return SwimRule.swims(contact) ? surface : nil
+        }
+    }
+}
+
+/// The turn in place at the start of a static walk: a walker 15 degrees or more off its
+/// way turns without moving until it is within 5 degrees.
+nonisolated enum NPCStartTurn: Equatable, Sendable {
+    case unchecked
+    case turning
+    case done
+
+    static let startAngle: Float = 15 * .pi / 180
+    static let doneAngle: Float = 5 * .pi / 180
+
+    /// True while the walker must stand and turn this step.
+    mutating func holds(yaw: Float, toward target: Float) -> Bool {
+        let off = abs(remainder(target - yaw, 2 * .pi))
+        switch self {
+        case .done:
+            return false
+        case .unchecked where off < Self.startAngle, .turning where off < Self.doneAngle:
+            self = .done
+            return false
+        case .unchecked, .turning:
+            self = .turning
+            return true
         }
     }
 }
