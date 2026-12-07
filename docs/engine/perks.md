@@ -192,7 +192,8 @@ One press works like this:
 1. Every run-now choice runs.
 2. No other choice: the target's own action runs, unless a choice replaced it.
 3. One other choice, and a choice replaced the action: that choice runs with no menu. The
-   prompt shows its label instead of the target's verb.
+   prompt still shows the target's verb: these choices are worked out only on the press
+   ([HUD](interaction.md#hud)).
 4. Otherwise a message box asks `sActivationChoiceMessage` ("What would you like to do?") and
    lists the choices by their `EPF2` label, then the target's verb, unless a choice replaced
    it.

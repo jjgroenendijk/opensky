@@ -124,7 +124,6 @@ struct PerkActivationCoordinatorTests {
         #expect(menuMode.topMenu == MessageCoordinator.identifier)
         #expect(messages.boxes.current?.buttons.map(\.text) == ["Feed", "Feed in bed", "Open"])
         #expect(messages.boxes.current?.text == "What would you like to do?")
-        #expect(coordinator.promptLabel(on: targetKey) == nil)
 
         messages.route(.button(.accept))
         #expect(world.fragments.map(\.index) == [1])
@@ -159,14 +158,13 @@ struct PerkActivationCoordinatorTests {
         #expect(world.defaults.isEmpty)
     }
 
-    @Test func oneReplacingChoiceRunsWithoutAMenuAndLabelsThePrompt() {
+    @Test func oneReplacingChoiceRunsWithoutAMenu() {
         let replacing = PerkEntryPointChoice(activation: PerkActivateChoice(
             label: .inline("Harvest blood"), replacesDefault: true, fragmentIndex: 0
         ))
         let harness = PerkActivationHarness([replacing])
         let (coordinator, world, menuMode) = (harness.coordinator, harness.world, harness.menuMode)
 
-        #expect(coordinator.promptLabel(on: targetKey) == "Harvest blood")
         #expect(coordinator.activate(target))
         #expect(menuMode.topMenu == nil)
         #expect(world.fragments.map(\.index) == [0])

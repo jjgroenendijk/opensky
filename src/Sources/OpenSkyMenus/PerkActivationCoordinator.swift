@@ -85,12 +85,6 @@ public final class PerkActivationCoordinator {
         }
     }
 
-    /// The prompt label when one choice replaces the target's own action.
-    public func promptLabel(on key: ReferenceKey) -> String? {
-        guard case let .single(choice) = plan(on: key).step else { return nil }
-        return label(of: choice)
-    }
-
     @discardableResult
     public func run(_ choice: PerkEntryPointChoice, on target: ReferenceKey) -> PerkChoiceRun {
         let ranFragment = choice.activation.map {

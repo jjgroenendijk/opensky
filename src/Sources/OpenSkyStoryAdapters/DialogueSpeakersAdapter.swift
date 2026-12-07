@@ -54,10 +54,12 @@ extension DialogueSpeakersAdapter {
     public func talkCandidates(along ray: InteractionRay) -> [TalkCandidate] {
         let streamer = game.streamer
         return game.actorWorld.combatActors().compactMap { observation in
+            // The reach test comes first: the mount prompt runs perk entry points, and only
+            // actors near the ray need it.
+            guard TalkTargetPicker.mayReach(observation.feet, along: ray) else { return nil }
             let mountLabel = observation.isDead ? nil
                 : game.mountWorld.promptLabel(for: observation.key)
             guard
-                TalkTargetPicker.mayReach(observation.feet, along: ray),
                 observation.isDead || mayTalk(to: observation.key, mountLabel: mountLabel),
                 observation.isDead || mountLabel != nil
                 || !game.mountWorld.hidesPrompt(for: observation.key),

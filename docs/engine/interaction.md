@@ -135,12 +135,12 @@ off.
 
 ### In OpenSky
 
-The game view gives a view ray in first and third person. In fly mode it gives none, which clears
-the target and makes F do nothing. The ray is normalized, finite, and 192 units long. It runs along
-the view direction. In first person it starts at the eye. In third person it starts at the orbit
-pivot, the eye height above the feet, moved sideways by the camera's shoulder offset. It does not
-start at the camera, which sits about 167 units behind the player: from there a door 80 units in
-front of the player was out of reach. Grabbing a loose object aims along the same ray.
+The game view gives a view ray in first and third person. In fly mode, and while the activate
+control is disabled, it gives none: no pick runs, the target is cleared, and no prompt shows.
+The ray is normalized, finite, 192 units long, and runs along the view direction. It starts at the
+eye in first person. In third person it starts at the orbit pivot, the eye height above the feet,
+moved sideways by the shoulder offset, not at the camera 167 units behind: from there a door
+80 units ahead was out of reach. Grabbing a loose object aims along the same ray.
 
 - [WARNING] OpenSky casts a thin ray, not a 16-unit sphere, its reach is 192 units, not 180, and
   it has no fuzzy test, no follower or telekinesis reach, and no "extra large" race limit.
@@ -159,9 +159,9 @@ The nearest collision hit is found first, and only then is its usable data looke
 hides an activator behind it, also where the game's fuzzy test would find it.
 
 Actors are not in the collision trees. A second test checks the view ray against actor capsules,
-and an actor becomes a normal target with the action "Talk". The nearest solid hit still blocks
-it: an actor counts only if it is nearer than any geometry on the ray. See
-[dialogue menu](dialogue-menu.md).
+and an actor becomes a normal target with the action "Talk". Only an actor near the ray gets its
+prompt worked out, such as `sRide`. The nearest solid hit still blocks it: an actor counts only if
+it is nearer than any geometry on the ray ([dialogue menu](dialogue-menu.md)).
 
 ## Activation
 
@@ -375,7 +375,9 @@ result changes.
 ### In OpenSky
 
 The vanilla `hudmenu.swf` bridge listens for target changes. It only stores the new target. The
-renderer applies the prompt, compass marker, and heading together between frames.
+renderer applies the prompt, compass marker, and heading together between frames. The prompt is
+built when the target changes, and each frame of follower command mode. "Activate" perk entries
+do not change it; "Set Activate Label" does.
 
 The prompt is the action word and the name, for example `Open <door name>`. The action word is a
 string setting, chosen at run time:
