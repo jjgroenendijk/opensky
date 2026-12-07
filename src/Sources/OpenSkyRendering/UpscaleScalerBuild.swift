@@ -7,6 +7,13 @@ import Metal
 public import MetalFX
 import OpenSkyRenderCore
 import OpenSkyRenderResources
+import Synchronization
+
+/// Two MetalFX builds at once, from two renderers, crashed inside Metal: its model loader
+/// fills a shared class table without a lock. So one build runs at a time per process.
+nonisolated enum MetalFXBuildLock {
+    static let builds = Mutex<Void>(())
+}
 
 /// The MetalFX objects one request built. A nil scaler means MetalFX refused it.
 nonisolated struct UpscaleScalers {
@@ -22,6 +29,14 @@ nonisolated struct UpscaleScalers {
 
     /// Blocks until MetalFX has compiled its model, so the frame loop never calls it.
     static func build(
+        _ request: UpscaleScalerRequest, device: any MTLDevice, compiler: any MTL4Compiler
+    ) -> sending Self {
+        MetalFXBuildLock.builds.withLock { _ in
+            buildUnlocked(request, device: device, compiler: compiler)
+        }
+    }
+
+    private static func buildUnlocked(
         _ request: UpscaleScalerRequest, device: any MTLDevice, compiler: any MTL4Compiler
     ) -> sending Self {
         switch request.kind {
