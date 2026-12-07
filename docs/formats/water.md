@@ -137,3 +137,43 @@ with several `NNAM` fields the last one wins, unless a `NAM2` to `NAM4` comes af
 with `NAM2` to `NAM4`. OpenSky reads `NNAM` in the same way.
 
 Real data check: `WhiterunExterior17` (Tamriel 5,-4) has water and gives one plane.
+
+## Water sound
+
+`SNAM`, the open sound, is one water ambience around the listener. It does not come from each
+water plane or each placed water. It runs only outdoors, in a loaded worldspace; in an interior
+it fades out, so an interior water type's `SNAM` plays nothing.
+
+The sound is the `SNAM` of the water type of the cell under the listener: the cell's water, else
+the worldspace's, else `DefaultWater`. A water type with no `SNAM`, or no loaded cell under the
+listener, changes nothing that frame, so a playing sound keeps its last place and level. When the
+sound changes, the old one fades out.
+
+```mermaid
+flowchart TD
+    A[Each frame: test the next of 64 grid points] --> B{Its cell has water and the ground there is at or below the water height?}
+    B -- yes --> C[Store the point at its ground height]
+    B -- no --> D[Drop stored points farther than R]
+    C --> D
+    D --> E{More than 8 points?}
+    E -- yes --> F[Drop the farthest] --> G
+    E -- no --> G{Any points left?}
+    G -- no --> H[Fade both sounds out over 5 s]
+    G -- yes --> I[Place the sound at the points' average, half-way from last frame's place]
+```
+
+- R is the maximum distance of the sound's output model. The river sound `AMBWaterRiverLPSD`
+  uses `SOMStereoRad04000`, so R is 4000.
+- The grid is 8 by 8 points, 2R/7 apart, over the square from -R to +R around the listener. One
+  point is tested per frame, so a full pass takes 64 frames. The distance test is in 3D.
+- Two copies of the sound play at the same place. Copy B always plays; copy A plays only when the
+  water's `FNAM` bit 0x04 is set, which no vanilla record does. With bit 0x04, B gets 22 dB more
+  attenuation. With n stored points, B plays at n/16 and A at 1 - n/16.
+- A copy starts with a 3 second fade in and stops with a 5 second fade out. It loops only if its
+  descriptor loops; the river sound does.
+- The camera under water is not checked here. The river sound's category, `AudioCategoryAMB`,
+  is muted under water ([sound mix](../engine/sound-mix.md)).
+
+For example, a listener on a river bank with 4 stored points hears the river at 4/16 = 0.25 of its
+level, at the middle of those 4 points. In `Skyrim.esm`, 9 of the 34 `WATR` records have an
+`SNAM`.

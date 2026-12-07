@@ -84,8 +84,15 @@ float32. When `DALC` exists, it replaces the directional ambient block of `DATA`
 | 36 | 4 | Flicker movement amplitude, float32 |
 | 40 | 8 | Value (uint32) and weight (float32), used by a light that can be carried |
 
-`FNAM` is the fade, a float32. Without it the fade is 1. `SNAM` is the looping sound a
-placed light plays.
+`FNAM` is the fade, a float32. Without it the fade is 1.
+
+`SNAM` is a sound descriptor a placed light plays at the reference's position. It loops only if
+the descriptor loops. It is not attached to a node, so it stays where it started. A light that is
+not disabled or deleted starts it when its 3D finishes loading, when it is enabled while its cell
+is attached, or when its cell attaches with its 3D already loaded. A sound already playing is
+stopped first. It stops, with a 1 second fade, when the 3D is removed, the light is disabled, or
+the cell detaches. The light's flags, "off by default" included, do not stop it. A light an actor
+carries, such as a torch, does not play it.
 
 The time is each carried light's starting burn time. While an actor holds the light, the
 time left drops by the frame time. At 0 or below, the light is unequipped and one is removed

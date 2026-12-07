@@ -19,7 +19,16 @@ what each category on the way to the root does to it.
   example, `AudioCategoryMUS` is 0.7 and `_AudioCategoryMaster` 0.9, so music plays at 0.63
   before the player's sliders.
 - **Mute when submerged.** `FNAM` flag 0x01. The category is silent while the camera is under
-  water. In the install only `AudioCategoryMuteSubmerged` has it.
+  water. In the install `AudioCategoryMuteSubmerged`, `AudioCategoryAMB`, and
+  `AudioCategoryAMBr` have it.
+- **Menu value.** The audio menu's slider for a category with the show-in-menu flag
+  ([sound records](../formats/sound.md#menu-values-and-audiomenu)). Every other category keeps 1.0.
+
+A category's level is its own `VNAM` times its menu value times its parent's level, up to the
+root. The master slider is applied on top of that, by the audio engine. For example, music in
+`AudioCategoryMUS` plays at 0.7 × 0.5 (its default slider) × 0.9 (`_AudioCategoryMaster`) =
+0.315, times the master slider. The pause and fade levels below chain through the parents in the
+same way.
 
 The default objects (`DOBJ`) name the categories with a rule. The record is merged per tag over
 all plugins, because the Survival Mode plugin replaces `DefaultObjectManager` with only its own

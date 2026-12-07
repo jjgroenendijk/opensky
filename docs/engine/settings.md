@@ -18,6 +18,10 @@ that uses it at once.
 - A missing value uses the catalog default. The catalog takes its defaults from the
   install's `Skyrim/SkyrimPrefs.ini` where a key has a valid value, for example
   `fAudioMasterVolume`, `iDifficulty`, and `bCrosshairEnabled` ([INI](../formats/ini.md)).
+- The audio menu's category rows come from the sound categories, with their labels and
+  defaults. Their starting values come from the 8 `[AudioMenu]` slots, matched by category
+  FormID ([sound records](../formats/sound.md#menu-values-and-audiomenu)). The menu default is
+  the category's `UNAM`, and 1.0 for master.
 - `fMouseHeadingSensitivity` 0.0125 is the slider middle. OpenSky picked this mapping; the
   game's own curve is not documented.
 - The Save on Pause timer reads `bSaveOnPause` and `fAutosaveEveryXMins`.
