@@ -23,7 +23,11 @@ public enum TransitionAudioFixture {
             let fields = ESMFixture.field("GNAM", uint32(categoryID))
                 + ESMFixture.field("LNAM", Data([0, 8, 0, 0]))
                 + ESMFixture.field("ANAM", ESMFixture.zstring(descriptor.track))
-            bytes += ESMFixture.record("SNDR", formID: descriptor.id, data: fields)
+            bytes += ESMFixture.record(
+                "SNDR",
+                formID: descriptor.id,
+                data: ESMFixture.soundDescriptorType + fields
+            )
         }
         let category = ESMFixture.field(
             "EDID", ESMFixture.zstring(AudioCategory.effects.soundCategoryEditorID)

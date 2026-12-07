@@ -104,12 +104,15 @@ struct ListSoundPackageDetailTests {
 
     @Test func soundDescriptorReadsTheRumbleSend() throws {
         let sndr = ESMFixture.field("LNAM", Data([0, 8, 0, 0x32]))
-        let descriptor = try SoundDescriptor(record: Fixture.record("SNDR", sndr))
+        let descriptor = try SoundDescriptor(record: Fixture.record(
+            "SNDR",
+            ESMFixture.soundDescriptorType + sndr
+        ))
         #expect(descriptor.looping == .loop)
         #expect(descriptor.rumbleSend == SoundDescriptor.RumbleSend(small: 0.02, big: 0.03))
         let silent = try SoundDescriptor(record: Fixture.record(
             "SNDR",
-            ESMFixture.field("LNAM", Data(count: 4))
+            ESMFixture.soundDescriptorType + ESMFixture.field("LNAM", Data(count: 4))
         ))
         #expect(silent.rumbleSend == nil)
     }
@@ -119,13 +122,16 @@ struct ListSoundPackageDetailTests {
         ctda[8] = 35
         var sndr = ESMFixture.field("CTDA", ctda)
         sndr += ESMFixture.field("FNAM", Fixture.uint32(0x10))
-        let descriptor = try SoundDescriptor(record: Fixture.record("SNDR", sndr))
+        let descriptor = try SoundDescriptor(record: Fixture.record(
+            "SNDR",
+            ESMFixture.soundDescriptorType + sndr
+        ))
         #expect(descriptor.skipped.isEmpty)
         #expect(descriptor.conditions.map(\.functionIndex) == [35])
         #expect(descriptor.looping == .loop)
         let envelope = try SoundDescriptor(record: Fixture.record(
             "SNDR",
-            ESMFixture.field("LNAM", Data([0, 8, 0, 0]))
+            ESMFixture.soundDescriptorType + ESMFixture.field("LNAM", Data([0, 8, 0, 0]))
                 + ESMFixture.field("FNAM", Fixture.uint32(0x0400_0001))
         ))
         #expect(envelope.looping == .envelopeSlow)

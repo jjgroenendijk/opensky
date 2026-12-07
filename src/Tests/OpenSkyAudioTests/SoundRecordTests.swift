@@ -20,7 +20,7 @@ struct SoundRecordTests {
         parameters.appendUInt16(1234)
 
         let fields = ESMFixture.field("EDID", ESMFixture.zstring("TestDescriptor"))
-            + ESMFixture.field("CNAM", uint32(3))
+            + ESMFixture.field("CNAM", uint32(SoundDescriptor.standardType))
             + ESMFixture.field("GNAM", uint32(0x100))
             + ESMFixture.field("SNAM", uint32(0x101))
             + ESMFixture.field("ANAM", ESMFixture.zstring("FX\\First.wav"))
@@ -34,7 +34,7 @@ struct SoundRecordTests {
 
         #expect(descriptor.formID == FormID(0x200))
         #expect(descriptor.editorID == "TestDescriptor")
-        #expect(descriptor.descriptorType == 3)
+        #expect(descriptor.descriptorType == SoundDescriptor.standardType)
         #expect(descriptor.category == FormID(0x100))
         #expect(descriptor.alternateFor == FormID(0x101))
         #expect(descriptor.tracks == ["FX\\First.wav", "FX\\Second.xwm"])
@@ -74,23 +74,21 @@ struct SoundRecordTests {
         for (selector, expected) in cases {
             let fields = ESMFixture.field("LNAM", Data([1, selector, 2, 3]))
             let descriptor = try SoundDescriptor(record: ESMFixture.parseRecord(
-                ESMFixture.record("SNDR", data: fields)
+                ESMFixture.record("SNDR", data: ESMFixture.soundDescriptorType + fields)
             ))
             #expect(descriptor.looping == expected)
         }
     }
 
     @Test func skipsWrongSizeOptionalStructures() throws {
-        let descriptorFields = ESMFixture.field("CNAM", Data(count: 3))
-            + ESMFixture.field("GNAM", Data(count: 3))
+        let descriptorFields = ESMFixture.field("GNAM", Data(count: 3))
             + ESMFixture.field("SNAM", Data(count: 5))
             + ESMFixture.field("ONAM", Data(count: 2))
             + ESMFixture.field("LNAM", Data(count: 3))
             + ESMFixture.field("BNAM", Data(count: 5))
         let descriptor = try SoundDescriptor(record: ESMFixture.parseRecord(
-            ESMFixture.record("SNDR", data: descriptorFields)
+            ESMFixture.record("SNDR", data: ESMFixture.soundDescriptorType + descriptorFields)
         ))
-        #expect(descriptor.descriptorType == nil)
         #expect(descriptor.category == nil)
         #expect(descriptor.alternateFor == nil)
         #expect(descriptor.outputModel == nil)
@@ -142,7 +140,7 @@ struct SoundRecordTests {
         )
         let soundFields = ESMFixture.field("SDSC", uint32(0x200))
         let store = try soundStore(
-            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: descriptorFields),
+            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptorFields),
             sounds: ESMFixture.record("SOUN", formID: 0x300, data: soundFields)
         )
 
@@ -167,7 +165,7 @@ struct SoundRecordTests {
         let track = "\\Data\\Sound\\FX\\SeparatorLed.wav"
         let descriptor = ESMFixture.field("ANAM", ESMFixture.zstring(track))
         let store = try soundStore(
-            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: descriptor),
+            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptor),
             sounds: Data()
         )
 
@@ -205,6 +203,47 @@ struct SoundRecordTests {
         )) {
             _ = try unlinkedStore.resolve(sound: FormID(0x301))
         }
+    }
+
+    /// Only the standard type builds a descriptor (docs/formats/sound.md#sndr).
+    @Test func anUnknownOrMissingTypeBuildsNoDescriptor() throws {
+        let track = ESMFixture.field("ANAM", ESMFixture.zstring("fx\\a.wav"))
+        for fields in [
+            track,
+            ESMFixture.field("CNAM", uint32(3)) + track,
+            ESMFixture.field("CNAM", Data(count: 3)) + track
+        ] {
+            #expect(throws: ESMError.self) {
+                _ = try SoundDescriptor(record: ESMFixture.parseRecord(
+                    ESMFixture.record("SNDR", data: fields)
+                ))
+            }
+        }
+        let store = try soundStore(
+            descriptors: ESMFixture.record("SNDR", formID: 0x200, data: track),
+            sounds: ESMFixture.record("SOUN", formID: 0x300, data: ESMFixture.field(
+                "SDSC", uint32(0x200)
+            ))
+        )
+        #expect(store.descriptor(FormID(0x200)) == nil)
+        #expect(store.skippedRecords.count(of: "SNDR") == 1)
+        #expect(throws: SoundResolveError.descriptorNotFound(FormID(0x200), sound: FormID(0x300))) {
+            _ = try store.resolve(sound: FormID(0x300))
+        }
+    }
+
+    @Test func fieldsBeforeTheTypeAreIgnored() throws {
+        let fields = ESMFixture.field("EDID", ESMFixture.zstring("Early"))
+            + ESMFixture.field("GNAM", uint32(0x100))
+            + ESMFixture.field("ANAM", ESMFixture.zstring("fx\\early.wav"))
+            + ESMFixture.soundDescriptorType
+            + ESMFixture.field("ANAM", ESMFixture.zstring("fx\\late.wav"))
+        let descriptor = try SoundDescriptor(record: ESMFixture.parseRecord(
+            ESMFixture.record("SNDR", data: fields)
+        ))
+        #expect(descriptor.editorID == "Early")
+        #expect(descriptor.category == nil)
+        #expect(descriptor.tracks == ["fx\\late.wav"])
     }
 
     @Test func countsAMalformedDescriptor() throws {

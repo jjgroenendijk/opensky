@@ -54,7 +54,7 @@ struct SoundCategoryRecordTests {
     @Test func wrongRecordTypeThrows() throws {
         #expect(throws: ESMError.self) {
             _ = try SoundCategory(
-                record: ESMFixture.parseRecord(ESMFixture.record("SNDR", data: Data())),
+                record: ESMFixture.parseRecord(ESMFixture.record("SNDR", data: ESMFixture.soundDescriptorType + Data())),
                 localized: false
             )
         }
@@ -111,7 +111,7 @@ struct SoundCategoryRecordTests {
         let plugin = ESMFixture.tes4()
             + ESMFixture.topGroup(
                 "SNDR",
-                contents: ESMFixture.record("SNDR", formID: 0x200, data: descriptor)
+                contents: ESMFixture.record("SNDR", formID: 0x200, data: ESMFixture.soundDescriptorType + descriptor)
             )
             + ESMFixture.topGroup("SNCT", contents: categories)
         return try SoundRecordStore(file: ESMFile(data: plugin))
