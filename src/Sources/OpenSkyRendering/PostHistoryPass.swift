@@ -56,11 +56,11 @@ final class PostHistoryPass {
         }
         let table = MTL4ArgumentTableDescriptor()
         table.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
-        table.maxTextureBindCount = PostComputeTextureIndex.output.rawValue + 1
+        table.maxTextureBindCount = PostComputeTextureIndex.depthPyramid.rawValue + 1
         argumentTable = try compiler.device.makeArgumentTable(descriptor: table)
     }
 
-    private static func kernel(
+    static func kernel(
         _ name: String,
         library: any MTLLibrary,
         compiler: PipelineCache
@@ -153,6 +153,13 @@ final class PostHistoryPass {
         table.setTexture(inputs.scene.gpuResourceID, index: PostComputeTextureIndex.scene.rawValue)
         table.setTexture(previous.gpuResourceID, index: PostComputeTextureIndex.history.rawValue)
         table.setTexture(traced.gpuResourceID, index: PostComputeTextureIndex.output.rawValue)
+        table.setTexture(
+            inputs.normals.gpuResourceID,
+            index: PostComputeTextureIndex.normal.rawValue
+        )
+        table.setTexture(
+            inputs.depthPyramid.gpuResourceID, index: PostComputeTextureIndex.depthPyramid.rawValue
+        )
         dispatch(encoder, trace, size: traced)
         afterTrace()
         result = traced
@@ -188,9 +195,12 @@ final class PostHistoryPass {
     }
 }
 
-/// What the trace reads: this frame's uniforms and the scene copies.
+/// What the trace reads: this frame's uniforms, the scene copies, the normals, and the
+/// depth pyramid.
 struct PostHistoryInputs {
     let uniforms: UInt64
     let depth: any MTLTexture
     let scene: any MTLTexture
+    let normals: any MTLTexture
+    let depthPyramid: any MTLTexture
 }

@@ -128,7 +128,8 @@ typedef struct
     vector_float4 radialBlur;
     /// x radial blur down start; yzw unused.
     vector_float4 radialBlurEnd;
-    /// Bloom: radius in target pixels, threshold, scale, receive threshold. Off at scale 0.
+    /// Bloom: radius 1 to 7 in quarter-size texels, threshold, scale, receive threshold.
+    /// Off at scale 0.
     vector_float4 bloom;
     /// Maps this frame's clip position at the far plane to last frame's, for motion blur.
     matrix_float4x4 reprojection;
@@ -154,6 +155,13 @@ typedef NS_ENUM(EnumBackingType, PostComputeTextureIndex)
     PostComputeTextureIndexHistory = 2,
     PostComputeTextureIndexSource = 3,
     PostComputeTextureIndexOutput = 4,
+    /// The world normal of each pixel, which the normal pass writes once a frame.
+    PostComputeTextureIndexNormal = 5,
+    /// The sun cascades, for the volumetric light grid.
+    PostComputeTextureIndexShadowMap = 6,
+    /// The scene depth at a half to a sixteenth of the size, one mip each, for the
+    /// indirect light taps.
+    PostComputeTextureIndexDepthPyramid = 7,
 };
 
 /// The screen-space effects of the image-space composite (docs/rendering/post-effects.md).
@@ -165,7 +173,7 @@ typedef struct
     vector_float4 projection;
     /// x radius in world units, y unused, z bias, w fade distance.
     vector_float4 ambientOcclusion;
-    /// x VOLI intensity, y march steps, z VOLI sampling range factor, w phase asymmetry.
+    /// x VOLI intensity, y unused, z VOLI sampling range factor, w phase asymmetry.
     vector_float4 volumetricLight;
     /// VOLI: rgb the record colour times its share, w the share of the sun colour.
     vector_float4 volumetricColour;
@@ -175,8 +183,7 @@ typedef struct
     /// VOLI: x the share of the forward phase against an even one, y the game's near
     /// plane in world units; zw unused.
     vector_float4 volumetricPhase;
-    /// x strength, y clear distance, z distance where the blur is full, w full blur
-    /// radius in pixels.
+    /// x strength, y clear distance, z distance where the blur is full, w unused.
     vector_float4 depthOfField;
     /// x 1 blurs the sky, y the blurred sides (`DepthOfFieldSides`), z 1 when the focus
     /// follows the view centre, w the centre's weight in that focus.

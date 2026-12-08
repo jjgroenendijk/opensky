@@ -29,9 +29,9 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
             || imageFlare
     }
 
-    /// Cascade taps along each pixel's ray, by quality; unverified.
-    public var volumetricSteps: Int {
-        [8, 16, 32][min(max(volumetricQuality, 0), 2)]
+    /// The game's volumetric light grid for the quality.
+    public var volumetricGrid: VolumetricLightGrid {
+        VolumetricLightGrid.byQuality[min(max(volumetricQuality, 0), 2)]
     }
 
     /// The game's occluder reach in world units.
@@ -55,11 +55,6 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// Past this distance depth precision makes the normals noisy, so occlusion fades
     /// out by here; unverified.
     public static let ambientOcclusionFadeDistance: Float = 4096
-    /// The full blur in pixels of a 1080-pixel-high frame for a Creation Kit "Blur
-    /// Radius" of 0 to 7; unverified.
-    public static func depthOfFieldPixels(blurRadius: Float) -> Float {
-        2 + 2 * blurRadius
-    }
 
     /// How bright the flare ghosts get; unverified.
     public static let lensFlareStrength: Float = 0.6
@@ -75,4 +70,23 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// World units per second the noise falls for each unit of `VOLI` falling speed;
     /// unverified.
     public static let volumetricFallPerFallingSpeed: Float = 64
+}
+
+/// The volumetric light grid: screen columns across and down, and depth slices
+/// (docs/rendering/post-effects.md#volumetric-light).
+nonisolated public struct VolumetricLightGrid: Equatable, Sendable, CustomStringConvertible {
+    public let width: Int
+    public let height: Int
+    public let slices: Int
+
+    /// The game's sizes for `iVolumetricLightingQuality` 0, 1, and 2.
+    public static let byQuality = [
+        Self(width: 160, height: 96, slices: 50),
+        Self(width: 224, height: 128, slices: 70),
+        Self(width: 320, height: 192, slices: 90)
+    ]
+
+    public var description: String {
+        "\(width) x \(height) x \(slices)"
+    }
 }

@@ -17,6 +17,10 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case world
     /// The split image-space pass copies the scene colour and depth.
     case postCopy
+    /// The volumetric light grid.
+    case volumetricLight
+    /// The normals and the depth pyramid the occlusion and indirect light traces read.
+    case postSurface
     /// The ambient occlusion trace.
     case ambientOcclusion
     case ambientOcclusionBlur
@@ -25,6 +29,10 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case indirectLightBlur
     /// The image-based lens flare.
     case imageFlare
+    /// The quarter-size blurred copy the depth of field mixes in.
+    case depthOfField
+    /// The quarter-size bloom.
+    case bloom
     /// The image space composite, when it needs its own encoder.
     case imageSpace
     /// The temporal scaler's reactive mask: the held-out surfaces and the particles.

@@ -51,4 +51,13 @@ struct VolumetricLightValuesTests {
         #expect(wild.clamped.phaseFunctionScattering == 0.95)
         #expect(wild.clamped.densityContribution == 0)
     }
+
+    @Test func theQualityPicksTheGamesGrid() {
+        var settings = PostEffectSettings()
+        #expect(settings.volumetricGrid.description == "224 x 128 x 70")
+        settings.volumetricQuality = 0
+        #expect(settings.volumetricGrid == VolumetricLightGrid(width: 160, height: 96, slices: 50))
+        settings.volumetricQuality = 9
+        #expect(settings.volumetricGrid.description == "320 x 192 x 90")
+    }
 }

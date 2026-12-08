@@ -37,6 +37,40 @@ static inline float occlusionBlend(
     return mix(current, previous.r, sameDepth * sameValue);
 }
 
+// The world normal of each pixel from its depth, once a frame, for the occlusion and the
+// indirect light traces; the sky writes 0. The same pass writes the depth pyramid the
+// indirect light taps read: level L (mip L - 1) holds the depth of pixel (q << L), a
+// point sample, so a far tap reads a small texture.
+kernel void postSurface(
+    uint2 gid [[thread_position_in_grid]],
+    constant PostEffectUniforms &post [[buffer(BufferIndexPostEffectUniforms)]],
+    depth2d<float> depth [[texture(PostComputeTextureIndexDepth)]],
+    texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]],
+    texture2d<float, access::write> pyramid [[texture(PostComputeTextureIndexDepthPyramid)]])
+{
+    uint2 size = uint2(output.get_width(), output.get_height());
+    if (any(gid >= size)) {
+        return;
+    }
+    float stored = depth.read(gid);
+    for (uint level = 1; level <= pyramid.get_num_mip_levels(); ++level) {
+        uint2 cell = gid >> level;
+        if (any((cell << level) != gid) ||
+            any(cell >= uint2(pyramid.get_width(level - 1), pyramid.get_height(level - 1)))) {
+            break;
+        }
+        pyramid.write(float4(stored), cell, level - 1);
+    }
+    float2 texel = 1.0 / float2(size);
+    float2 uv = (float2(gid) + 0.5) * texel;
+    if (stored >= 1.0) {
+        output.write(float4(0.0), gid);
+        return;
+    }
+    PostPixel pixel = {uv, texel, float2(gid) + 0.5, stored, postWorldPosition(uv, stored, post)};
+    output.write(float4(postSurfaceNormal(pixel, post.camera.xyz, depth, post), 0.0), gid);
+}
+
 // Writes the occlusion and the camera distance of each pixel; the sky and snow write 1.
 kernel void occlusionTrace(
     uint2 gid [[thread_position_in_grid]],
@@ -44,6 +78,7 @@ kernel void occlusionTrace(
     depth2d<float> depth [[texture(PostComputeTextureIndexDepth)]],
     texture2d<float> scene [[texture(PostComputeTextureIndexScene)]],
     texture2d<float> history [[texture(PostComputeTextureIndexHistory)]],
+    texture2d<float> normals [[texture(PostComputeTextureIndexNormal)]],
     texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]])
 {
     uint2 size = uint2(output.get_width(), output.get_height());
@@ -64,7 +99,7 @@ kernel void occlusionTrace(
         return;
     }
     PostPixel pixel = {uv, texel, float2(gid) + 0.5, stored, world};
-    float3 normal = postSurfaceNormal(pixel, post.camera.xyz, depth, post);
+    float3 normal = normals.read(gid).xyz;
     float sum = postAmbientOcclusionSum(pixel, normal, post.camera.xyz, depth, post);
     float occlusion = occlusionBlend(occlusionContrast(sum, post), world, history, post);
     output.write(float4(occlusion, range, 0.0, 0.0), gid);
@@ -179,6 +214,8 @@ kernel void indirectLightTrace(
     depth2d<float> depth [[texture(PostComputeTextureIndexDepth)]],
     texture2d<float> scene [[texture(PostComputeTextureIndexScene)]],
     texture2d<float> history [[texture(PostComputeTextureIndexHistory)]],
+    texture2d<float> normals [[texture(PostComputeTextureIndexNormal)]],
+    texture2d<float> pyramid [[texture(PostComputeTextureIndexDepthPyramid)]],
     texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]])
 {
     uint2 size = uint2(output.get_width(), output.get_height());
@@ -202,7 +239,7 @@ kernel void indirectLightTrace(
         output.write(float4(0.0, 0.0, 0.0, depthShare), gid);
         return;
     }
-    float3 normal = postSurfaceNormal(pixel, camera, depth, post);
+    float3 normal = normals.read(gid).xyz;
     float radius = post.indirectLight.x;
     float2 ndc = uv * 2.0 - 1.0;
     float bias = post.indirectLight.z + 5.0 * dot(ndc, ndc) + 10.0 * max(depthShare - 0.3, 0.0);
@@ -211,32 +248,46 @@ kernel void indirectLightTrace(
     if (viewDepth <= 3500.0) {
         turn += indirectFrameTurn(post.camera.w);
     }
+    // The taps turn by a fixed 3.349334 radians each, so one sine and cosine serve them all.
+    float2 direction = float2(cos(turn + 1.674667), sin(turn + 1.674667));
+    const float2x2 step = float2x2(float2(-0.978499, -0.206250), float2(0.206250, -0.978499));
+    int2 last = int2(size) - 1;
+    uint levels = pyramid.get_num_mip_levels();
     float3 sum = 0.0;
-    for (int tap = 0; tap < 15; ++tap) {
-        float angle = turn + (float(tap) + 0.5) * 3.349334;
-        float2 offset = float2(cos(angle), sin(angle)) * spread * ((float(tap) + 0.5) / 15.0);
-        // The game rebuilds a tap from the pixel it lands in.
-        float2 tapPixelCentre = float2(gid) + trunc(offset) + 0.5;
-        float2 tapUV = tapPixelCentre * texel;
-        if (any(tapUV < 0.0) || any(tapUV > 1.0)) {
+    for (int tap = 0; tap < 15; ++tap, direction = step * direction) {
+        float2 offset = direction * spread * ((float(tap) + 0.5) / 15.0);
+        // The game rebuilds a tap from the pixel it lands in, read at the pyramid level of
+        // its distance: clamp(floor(log2 h) - 3, 0, 4).
+        int2 landed = int2(gid) + int2(trunc(offset));
+        if (any(landed < 0) || any(landed > last)) {
             continue;
         }
-        float tapStored = depth.sample(postNearest, tapUV);
+        uint level = uint(clamp(int(floor(log2(max(length(offset), 1.0)))) - 3, 0, int(levels)));
+        uint2 cell = uint2(landed) >> level;
+        float tapStored;
+        if (level == 0) {
+            tapStored = depth.read(cell);
+        } else {
+            uint2 cells = uint2(pyramid.get_width(level - 1), pyramid.get_height(level - 1));
+            cell = min(cell, cells - 1);
+            tapStored = pyramid.read(cell, level - 1).r;
+        }
         if (tapStored >= 1.0) {
             continue;
         }
-        PostPixel tapPixel = {
-            tapUV, texel, tapPixelCentre, tapStored, postWorldPosition(tapUV, tapStored, post)};
+        uint2 tapPixel = cell << level;
+        float2 tapUV = (float2(tapPixel) + 0.5) * texel;
+        float3 tapWorld = postWorldPosition(tapUV, tapStored, post);
         // The weight is 0 past the radius, and where |v . N| |v| cannot pass the bias
         // whatever the tap normal is. Such a tap needs no normal and no colour.
-        float3 toTap = tapPixel.world - pixel.world;
+        float3 toTap = tapWorld - pixel.world;
         float squared = dot(toTap, toTap);
         if (squared >= radius * radius || abs(dot(toTap, normal)) * sqrt(squared) <= bias) {
             continue;
         }
-        float3 tapNormal = postSurfaceNormal(tapPixel, camera, depth, post);
+        float3 tapNormal = normals.read(tapPixel).xyz;
         float weight = indirectTapWeight(toTap, normal, tapNormal, bias, radius);
-        sum += weight * scene.sample(postLinear, tapUV).rgb;
+        sum += weight * scene.read(tapPixel).rgb;
     }
     float radiusCubed = radius * radius * radius;
     float3 light = max(sum / (radiusCubed * radiusCubed) * post.indirectLight.y / 3.0, 0.0);

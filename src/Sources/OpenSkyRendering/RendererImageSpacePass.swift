@@ -35,6 +35,10 @@ public final class ImageSpacePassResources {
     let occlusion: PostHistoryPass
     let indirectLight: PostHistoryPass
     let imageFlare: ImageFlarePass
+    let surface: PostSurfacePass
+    let volumetricLight: VolumetricLightPass
+    let bloom: QuarterBlurPass
+    let depthOfField: QuarterBlurPass
 
     static let uniformStride = (MemoryLayout<ImageSpaceUniforms>.size + 0xFF) & -0x100
     static let postUniformStride = (MemoryLayout<PostEffectUniforms>.size + 0xFF) & -0x100
@@ -56,6 +60,10 @@ public final class ImageSpacePassResources {
         occlusion = try PostHistoryPass(.occlusion, library: library, compiler: compiler)
         indirectLight = try PostHistoryPass(.indirectLight, library: library, compiler: compiler)
         imageFlare = try ImageFlarePass(library: library, compiler: compiler)
+        surface = try PostSurfacePass(library: library, compiler: compiler)
+        volumetricLight = try VolumetricLightPass(library: library, compiler: compiler)
+        bloom = try QuarterBlurPass(.bloom, library: library, compiler: compiler)
+        depthOfField = try QuarterBlurPass(.depthOfField, library: library, compiler: compiler)
         guard
             let buffer = device.makeBuffer(
                 length: Self.uniformStride * GPUFactory.maxFramesInFlight,
@@ -193,7 +201,7 @@ public final class ImageSpacePassResources {
 
 /// The grade one frame draws.
 struct ImageSpaceGrade {
-    let uniforms: ImageSpaceUniforms
+    var uniforms: ImageSpaceUniforms
     /// The screen-space effects; nil when none is on.
     let post: PostEffectUniforms?
     /// Blur, double vision, and the screen-space effects sample other pixels, which
@@ -232,7 +240,7 @@ extension Renderer {
             eyeQuarters.reset()
         }
         guard let target = descriptor.colorAttachments[0].texture else { return nil }
-        let post = postEffectUniforms(parameters, targetHeight: target.height)
+        let post = postEffectUniforms(parameters)
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
         let previous = imageSpacePass.previousViewProjection ?? viewProjection
         imageSpacePass.previousViewProjection = viewProjection
@@ -349,7 +357,11 @@ extension Renderer {
             let blit = commandBuffer.makeComputeCommandEncoder()
         else { return nil }
         blit.label = "ImageSpaceCopy"
-        blit.barrier(afterQueueStages: .fragment, beforeStages: .blit, visibilityOptions: .device)
+        // The volumetric grid's dispatch reads the sun cascades the shadow pass drew.
+        blit.barrier(
+            afterQueueStages: .fragment, beforeStages: [.blit, .dispatch],
+            visibilityOptions: .device
+        )
         blit.copy(sourceTexture: target, destinationTexture: copy)
         var post = grade.post
         let depth = descriptor.depthAttachment.texture
@@ -361,11 +373,17 @@ extension Renderer {
             argumentTable.setTexture(
                 destination.gpuResourceID, index: TextureIndex.sceneDepth.rawValue
             )
+            encodeVolumetricLight(blit, post: &post, frameOffset: frameOffset, slot: state.slot)
             encodeHistoryPasses(
                 blit, post: &post, inputs: (depth: destination, scene: copy), slot: state.slot
             )
             encodeImageFlare(blit, post: &post, scene: copy, slot: state.slot)
+            encodeDepthOfField(
+                blit, post: &post, inputs: (depth: destination, scene: copy), slot: state.slot
+            )
         }
+        var drawn = grade
+        encodeBloom(blit, grade: &drawn, scene: copy, slot: state.slot)
         blit.barrier(
             afterStages: [.blit, .dispatch], beforeQueueStages: .fragment,
             visibilityOptions: .device
@@ -381,7 +399,7 @@ extension Renderer {
         else { return nil }
         bindScenePassFrameArguments(encoder: encoder, frameOffset: frameOffset)
         encoder.label = "Image Space Composite"
-        bindImageSpaceUniforms(grade, post: post, slot: state.slot)
+        bindImageSpaceUniforms(drawn, post: post, slot: state.slot)
         argumentTable.setTexture(copy.gpuResourceID, index: TextureIndex.sceneColor.rawValue)
         encoder.setRenderPipelineState(imageSpacePass.pipeline)
         encoder.setCullMode(.none)
@@ -440,8 +458,7 @@ extension Renderer {
         return next
     }
 
-    /// The blur and bloom radii are authored for a 1080-pixel-high frame and scale with
-    /// the target.
+    /// The blur radius is authored for a 1080-pixel-high frame and scales with the target.
     static func uniforms(
         _ parameters: ImageSpaceParameters,
         targetHeight: Int,
@@ -471,7 +488,7 @@ extension Renderer {
             radialBlurEnd: SIMD4(radial.downStart, 0, 0, 0),
             bloom: motion.blooms
                 ? SIMD4(
-                    hdr.bloomBlurRadius * ImageSpaceMotion.bloomPixelsPerRadius * pixels,
+                    ImageSpaceMotion.bloomRadius(hdr.bloomBlurRadius),
                     hdr.bloomThreshold, hdr.bloomScale, hdr.receiveBloomThreshold
                 )
                 : .zero,
@@ -514,8 +531,11 @@ struct MeasuredLuminance {
 
 /// The per-frame inputs of the grade that the image-space values do not hold.
 struct ImageSpaceMotion {
-    /// The `IMGS` bloom radius runs 1 to 7 (CK wiki); one step is this many pixels at 1080.
-    static let bloomPixelsPerRadius: Float = 4
+    /// The game's bloom radius: the `IMGS` value cut to a whole number from 1 to 7.
+    static func bloomRadius(_ radius: Float) -> Float {
+        Float(min(max(Int(radius.isFinite ? radius : 1), 1), 7))
+    }
+
     var blooms = false
     /// Last frame's view-projection times the inverse of this one's.
     var reprojection = matrix_identity_float4x4

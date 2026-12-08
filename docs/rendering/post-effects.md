@@ -40,7 +40,8 @@ With an upscaler on, FXAA runs on the smaller scene image, before the upscaler.
 the sky reaches.
 
 - The surface normal comes from the depth of the four neighbours. Each axis takes the shorter
-  of its two steps, so an edge does not bend the normal.
+  of its two steps, so an edge does not bend the normal. A compute pass writes it once a frame
+  for this trace and the indirect light trace.
 - It runs in three compute passes after the scene copy: a trace, then a blur along each screen
   axis. The composite reads the blurred result.
 - 5 taps sit on a spiral around the pixel, out to the game's radius of 250 world units, at
@@ -135,8 +136,9 @@ OpenSky follows this rule at full size, with these differences:
 - It turns the tap normal around, so a surface facing back at the pixel counts. The game's tap
   normal comes from the derivatives of taps that each pixel turns differently, so it is noise.
   A clean normal with the game's sign would reject nearly every facing tap.
-- Its normals come from the depth, because it has no normal buffer, and its taps read the
-  full-size depth, because it has no depth pyramid.
+- Its normals come from the depth, because it has no normal buffer. Pyramid level `L` holds the
+  depth of the top-left pixel of each `2^L` square, a point sample, and a tap rebuilds its
+  position, normal, and colour from that pixel.
 - The blur weights are a Gaussian of deviation 7 / 3; the game's table is not known.
 - The per-frame turn comes from a hash of the frame counter.
 
@@ -183,10 +185,10 @@ The sum follows the Windows game, observed in the reference game:
   `intensity × sum / slice count`, times the light colour. It is added to the scene colour
   after the fog and before the luminance measure, the bloom, and the tone curve, so the
   eye adaptation sees it.
-- OpenSky marches 8, 16, or 32 steps for quality 0, 1, or 2 over the pixel's share of the
-  slices, which gives the same mean. A per-pixel noise offset turns the step bands into grain.
-- A sky pixel does not march: its lit share is 1. A sky ray leaves the cascades at their
-  edges, and those edges would cut a hard disc and bands into the sky.
+- OpenSky fills the game's grid for the quality ([sizes](image-space-chain.md#volumetric-light))
+  in one dispatch: a thread per column samples each slice at its centre and writes the running
+  sum. The composite reads it with linear filtering at the pixel's share of the slices; the sky
+  reads the whole column. There is no history blend and no blur.
 - With shadows off, every slice counts as lit.
 
 ## Depth of field
@@ -345,10 +347,7 @@ flames and from the sky. `state frame` reports the switch as `imageFlare`.
   game's linear depth.
 - Screen-space reflections: OpenSky reflects on water only. The game also reflects on other
   surfaces; see [the game's reflections](#the-games-reflections).
-- Depth of field: OpenSky averages two rings of 8 taps around each pixel instead of mixing
-  with one blurred copy. The ring reach is `2 + 2 x radius` pixels at 1080 lines, times the
-  pixel's amount, and a tap whose own amount is 0 is skipped. So a shape with a small amount,
-  such as a tree in the middle distance, keeps its detail, and a sharp shape leaves no halo.
+- Depth of field: OpenSky mixes with the game's blurred copy, made by the usual 5-tap path.
   The ramp ends at the range as a distance from the camera, not at the distance plus the
   range, and the strength is clamped to 0 to 1.
 - The volumetric light's noise scales from `VOLI` fields to world units are OpenSky's

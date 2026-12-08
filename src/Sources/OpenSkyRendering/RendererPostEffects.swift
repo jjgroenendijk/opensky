@@ -20,10 +20,7 @@ extension Renderer {
 
     /// Nil when no effect is on, or the frame has no perspective depth to read, as in the
     /// local map's view without perspective.
-    func postEffectUniforms(
-        _ parameters: ImageSpaceParameters,
-        targetHeight: Int
-    ) -> PostEffectUniforms? {
+    func postEffectUniforms(_ parameters: ImageSpaceParameters) -> PostEffectUniforms? {
         guard postEffectsRun else { return nil }
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
         var uniforms = PostEffectUniforms()
@@ -55,11 +52,7 @@ extension Renderer {
         }
         if postEffects.depthOfField, parameters.depthOfField.x > 0 {
             uniforms.effects |= UInt32(PostEffectFlag.depthOfField.rawValue)
-            let pixels = PostEffectSettings
-                .depthOfFieldPixels(blurRadius: parameters.depthOfFieldBlurRadius)
-            uniforms.depthOfField = SIMD4(
-                parameters.depthOfField, pixels * Float(targetHeight) / 1080
-            )
+            uniforms.depthOfField = SIMD4(parameters.depthOfField, 0)
             uniforms.depthOfFieldMode = SIMD4(
                 parameters.depthOfFieldKeepsSkySharp ? 0 : 1,
                 Float(parameters.depthOfFieldSides.rawValue),
@@ -138,9 +131,24 @@ extension Renderer {
         encoder.barrier(
             afterEncoderStages: .blit, beforeEncoderStages: .dispatch, visibilityOptions: .device
         )
-        let address = imageSpacePass.postUniformBuffer.gpuAddress
-            + UInt64(ImageSpacePassResources.postUniformStride * slot)
-        let traced = PostHistoryInputs(uniforms: address, depth: inputs.depth, scene: inputs.scene)
+        let address = postUniformAddress(slot: slot)
+        let surface = imageSpacePass.surface
+        guard
+            surface.prepare(matching: inputs.scene, residency: targetResidency),
+            let normals = surface.normals, let depthPyramid = surface.depthPyramid
+        else {
+            for entry in ready {
+                uniforms.effects &= ~UInt32(entry.flag.rawValue)
+            }
+            post = uniforms
+            return
+        }
+        surface.encode(encoder, uniforms: address, depth: inputs.depth)
+        markComputeStep(.postSurface, encoder: encoder)
+        let traced = PostHistoryInputs(
+            uniforms: address, depth: inputs.depth, scene: inputs.scene, normals: normals,
+            depthPyramid: depthPyramid
+        )
         for entry in ready {
             entry.pass.encode(encoder, inputs: traced, frame: frameIndex) {
                 markComputeStep(entry.timed, encoder: encoder)
@@ -150,6 +158,45 @@ extension Renderer {
                 argumentTable.setTexture(result.gpuResourceID, index: entry.index.rawValue)
             }
         }
+    }
+
+    /// This slot's `PostEffectUniforms` on the GPU.
+    func postUniformAddress(slot: Int) -> UInt64 {
+        imageSpacePass.postUniformBuffer.gpuAddress
+            + UInt64(ImageSpacePassResources.postUniformStride * slot)
+    }
+
+    /// Fills the volumetric light grid from the sun cascades, for the composite to read.
+    func encodeVolumetricLight(
+        _ encoder: any MTL4ComputeCommandEncoder,
+        post: inout PostEffectUniforms?,
+        frameOffset: Int,
+        slot: Int
+    ) {
+        let flag = UInt32(PostEffectFlag.volumetricLight.rawValue)
+        guard var uniforms = post, uniforms.effects & flag != 0 else { return }
+        let pass = imageSpacePass.volumetricLight
+        guard
+            pass.prepare(postEffects.volumetricGrid, device: device, residency: targetResidency),
+            let grid = pass.grid
+        else {
+            uniforms.effects &= ~flag
+            post = uniforms
+            return
+        }
+        pass.encode(
+            encoder,
+            inputs: VolumetricLightInputs(
+                frameUniforms: frameUniformBuffer.gpuAddress + UInt64(frameOffset),
+                uniforms: postUniformAddress(slot: slot),
+                shadowMap: shadow.map, shadowSampler: shadow.sampler
+            )
+        )
+        markComputeStep(.volumetricLight, encoder: encoder)
+        argumentTable.setTexture(
+            grid.gpuResourceID,
+            index: TextureIndex.postVolumetricLight.rawValue
+        )
     }
 
     /// Runs the image-based lens flare on the scene copy, for the composite to add.
@@ -173,9 +220,12 @@ extension Renderer {
             afterEncoderStages: [.blit, .dispatch], beforeEncoderStages: .dispatch,
             visibilityOptions: .device
         )
-        let address = imageSpacePass.postUniformBuffer.gpuAddress
-            + UInt64(ImageSpacePassResources.postUniformStride * slot)
-        pass.encode(encoder, uniforms: address, scene: scene, frame: frameIndex)
+        pass.encode(
+            encoder,
+            uniforms: postUniformAddress(slot: slot),
+            scene: scene,
+            frame: frameIndex
+        )
         markComputeStep(.imageFlare, encoder: encoder)
         if let result = pass.result {
             argumentTable.setTexture(
@@ -188,7 +238,7 @@ extension Renderer {
     private func setVolumetricLight(_ uniforms: inout PostEffectUniforms) {
         let look = volumetricLight.clamped
         uniforms.volumetricLight = SIMD4(
-            look.intensity, Float(postEffects.volumetricSteps), look.samplingRangeFactor,
+            look.intensity, 0, look.samplingRangeFactor,
             look.phaseFunctionScattering
         )
         // The frame's sun colour carries the image space sunlight scale, which only the

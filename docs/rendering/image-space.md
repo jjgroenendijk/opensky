@@ -228,9 +228,7 @@ The launcher's "Low-health pulse" switch stands for the game's `bLowHealthIModEn
   `bUse64bitsHDRRenderTarget` option. A window cannot draw in the 11/11/10 format, so the
   OpenSky window always draws into a half-float target in linear sRGB, and the option does
   nothing. Offscreen frames, such as tests and previews, stay 8-bit unless they ask for more.
-- OpenSky's bloom takes three rings of 8 taps over the full-size frame, out to the radius, in
-  the composite. The receive-bloom threshold is not documented; OpenSky reads it but does not
-  use it.
+- The receive-bloom threshold is not documented; OpenSky reads it but does not use it.
 - OpenSky measures the eye adaptation with every 16th pixel in each direction, not the game's
   chain of quarter-size reductions down to 2 x 2
   ([eye adaptation](image-space-chain.md#eye-adaptation)).
