@@ -90,35 +90,6 @@ static float3 imageSpaceMotionBlur(
     return sum / 8.0;
 }
 
-// Bloom: three rings of eight taps over the bloom radius. Each tap adds what it holds
-// above the threshold, times the scale. Only an HDR target has colour above 1 to spread.
-static float3 imageSpaceBloom(
-    texture2d<float> scene,
-    sampler linearClamp,
-    float2 uv,
-    float2 texel,
-    float3 color,
-    constant ImageSpaceUniforms &uniforms)
-{
-    float4 bloom = uniforms.bloom;
-    if (bloom.z <= 0.0 || bloom.x <= 0.0) {
-        return color;
-    }
-    float3 glow = max(color - bloom.y, 0.0);
-    float total = 1.0;
-    for (int ring = 1; ring <= 3; ++ring) {
-        float reach = bloom.x * float(ring) / 3.0;
-        float weight = 1.0 / float(ring);
-        for (int tap = 0; tap < 8; ++tap) {
-            float angle = (float(tap) + 0.5 * float(ring)) * 0.7853982;
-            float2 offset = float2(cos(angle), sin(angle)) * reach * texel;
-            glow += max(scene.sample(linearClamp, uv + offset).rgb - bloom.y, 0.0) * weight;
-            total += weight;
-        }
-    }
-    return color + glow / total * bloom.z;
-}
-
 // Eye adaptation input: every 16th pixel each way adds its fixed-point luminance, in the
 // game's colour values, to the counters of its screen quarter (EyeAdaptation.swift). A plain
 // mean per quarter, as the game's down-sample chain to 2 x 2 gives.
@@ -178,8 +149,9 @@ fragment float4 imageSpaceFragment(
     texture2d<float> occlusionMap [[texture(TextureIndexPostOcclusion)]],
     texture2d<float> indirectMap [[texture(TextureIndexPostIndirectLight)]],
     texture2d<float> flareMap [[texture(TextureIndexPostImageFlare)]],
-    depth2d_array<float> shadowMap [[texture(TextureIndexShadowMap)]],
-    sampler shadowCompare [[sampler(SamplerIndexShadowCompare)]])
+    texture3d<float> volumetricGrid [[texture(TextureIndexPostVolumetricLight)]],
+    texture2d<float> bloomMap [[texture(TextureIndexPostBloom)]],
+    texture2d<float> focusMap [[texture(TextureIndexPostDepthOfField)]])
 {
     constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
     float2 size = float2(scene.get_width(), scene.get_height());
@@ -202,13 +174,16 @@ fragment float4 imageSpaceFragment(
         float depth = sceneDepth.sample(postNearest, uv);
         PostPixel pixel = {uv, texel, in.position.xy, depth, postWorldPosition(uv, depth, post)};
         color = postApply(
-            color, pixel, frame, post, scene, sceneDepth, {occlusionMap, indirectMap, flareMap},
-            shadowMap, shadowCompare);
+            color, pixel, frame, post, scene, sceneDepth,
+            {occlusionMap, indirectMap, flareMap, volumetricGrid, focusMap});
     }
     // The game measures the frame after the volumetric light, so the adapted luminance,
     // which is also the contrast pivot, includes it.
     imageSpaceMeasure(in.position.xy, uv, color, uniforms, luminance);
-    color = imageSpaceBloom(scene, linearClamp, uv, texel, color, uniforms);
+    // The bloom passes blurred the part above the threshold at quarter size (BloomShaders).
+    if (uniforms.bloom.z > 0.0) {
+        color += bloomMap.sample(linearClamp, uv).rgb * uniforms.bloom.z;
+    }
     return imageSpaceGrade(color, uv, uniforms);
 }
 

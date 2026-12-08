@@ -209,7 +209,7 @@ extension Renderer {
         // Highest buffer index is the post-effect uniforms.
         descriptor.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
         // The post-effect indirect light is the highest slot.
-        descriptor.maxTextureBindCount = TextureIndex.postImageFlare.rawValue + 1
+        descriptor.maxTextureBindCount = TextureIndex.postDepthOfField.rawValue + 1
         // Trilinear + shadow-compare + UI clamp + SWF repeat.
         descriptor.maxSamplerStateBindCount = 4
         return try device.makeArgumentTable(descriptor: descriptor)

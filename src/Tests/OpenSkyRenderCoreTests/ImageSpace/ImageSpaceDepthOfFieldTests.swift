@@ -68,7 +68,6 @@ struct ImageSpaceDepthOfFieldTests {
         )
         #expect(uncoded.depthOfFieldBlurRadius == 3)
         #expect(!uncoded.depthOfFieldKeepsSkySharp)
-        #expect(PostEffectSettings.depthOfFieldPixels(blurRadius: 3) == 8)
     }
 
     @Test func modifierFlagsPickTheSides() {

@@ -193,17 +193,18 @@ postAirDensity(float3 world, float3 camera, float time, constant PostEffectUnifo
 }
 
 // Volumetric light, as the game adds it (docs/rendering/post-effects.md#volumetric-light):
-// the air in front of the pixel is cut into slices that are even in `depth ^ range`. Each
-// slice adds its sun-lit share times its density and the phase. The sum times the intensity
-// is added to the game's colour values, which the scene pass clamped to 1.
+// the air in front of the pixel is cut into slices that are even in `depth ^ range`. The
+// grid holds, per screen column, the sum of lit share times density over the slices up to
+// the end of each grid slice, over the slice count. The pixel reads it at its own share of
+// the slices. The sum times the phase and the intensity is added to the game's colour
+// values, which the scene pass clamped to 1.
 static inline float3 postVolumetricLight(
     float3 color,
     PostPixel pixel,
     bool sky,
     constant FrameUniforms &frame,
     constant PostEffectUniforms &post,
-    depth2d_array<float> shadowMap,
-    sampler compare)
+    texture3d<float> grid)
 {
     float3 toPixel =
         (sky ? postWorldPosition(pixel.uv, 0.5, post) : pixel.world) - frame.cameraPosition;
@@ -213,23 +214,17 @@ static inline float3 postVolumetricLight(
     float exponent = max(post.volumetricLight.z, 1.0);
     // The share of all slices that lie in front of the pixel.
     float front = sky ? 1.0 : pow(saturate(1.0 - near / max(range, near)), exponent);
-    int steps = max(int(post.volumetricLight.y), 1);
-    float offset = postNoise(pixel.pixel);
-    float sum = 0.0;
-    for (int step = 0; step < steps; ++step) {
-        float slice = (float(step) + offset) / float(steps) * front;
-        // The distance of a slice; past the sun cascades the air counts as lit.
-        float along = near / max(1.0 - pow(slice, 1.0 / exponent), 1.0e-5);
-        float3 point = frame.cameraPosition + direction * min(along, 60000.0);
-        float lit = frame.shadowsEnabled == 0 ? 1.0 : postSunLit(point, frame, shadowMap, compare);
-        sum += lit * postAirDensity(point, frame.cameraPosition, frame.animationTime, post);
-    }
+    // Grid slice s holds the sum up to (s + 1) / slices, at its centre (s + 0.5) / slices.
+    // In front of the first slice end the sum grows from 0.
+    float slices = float(grid.get_depth());
+    float sum = grid.sample(postLinear, float3(pixel.uv, front - 0.5 / slices)).r *
+                saturate(front * slices);
     float asymmetry = post.volumetricLight.w;
     float cosine = dot(direction, -frame.sunDirection);
     float forward =
         (1.0 - asymmetry * asymmetry) / (12.566371 * max(1.0 - asymmetry * cosine, 1.0e-3));
     float phase = 1.0 + post.volumetricPhase.x * (forward - 1.0);
-    float amount = post.volumetricLight.x * front * phase * sum / float(steps);
+    float amount = post.volumetricLight.x * phase * sum;
     float3 light = frame.sunColor * post.volumetricColour.w + post.volumetricColour.rgb;
     return toLinear(min(toGamma(color), 1.0) + light * max(amount, 0.0));
 }
@@ -303,45 +298,26 @@ static inline float postFocusBlur(float range, PostFocus focus)
     }
 }
 
-// Depth of field: two rings of eight taps, as wide as the pixel's blur. A tap that is
-// itself sharp is skipped, so a sharp shape does not bleed into the blur around it.
+// Depth of field, as the game mixes it: the sharp colour and the blurred quarter-size copy,
+// by the pixel's blur amount. The copy is of the scene before the other effects, which add
+// to the colour after this step.
 static inline float3 postDepthOfField(
     float3 color,
     PostPixel pixel,
     bool sky,
     float3 camera,
-    texture2d<float> scene,
+    texture2d<float> blurred,
     depth2d<float> depth,
     constant PostEffectUniforms &post)
 {
     PostFocus focus = postFocusPlane(camera, depth, post);
-    float skyBlur = postFocusBlur(1.0e9, focus) * post.depthOfFieldMode.x;
-    float blur = sky ? skyBlur : postFocusBlur(distance(pixel.world, camera), focus);
+    float blur = sky ? postFocusBlur(1.0e9, focus) * post.depthOfFieldMode.x
+                     : postFocusBlur(distance(pixel.world, camera), focus);
     float amount = focus.strength * blur;
     if (amount <= 0.0) {
         return color;
     }
-    float3 sum = color;
-    float weight = 1.0;
-    for (int ring = 1; ring <= 2; ++ring) {
-        float reach = post.depthOfField.w * amount * float(ring) * 0.5;
-        for (int tap = 0; tap < 8; ++tap) {
-            float angle = (float(tap) + 0.5 * float(ring)) * 0.7853982;
-            float2 tapUV = pixel.uv + float2(cos(angle), sin(angle)) * reach * pixel.texel;
-            float tapDepth = depth.sample(postNearest, tapUV);
-            float tapBlur =
-                tapDepth >= 1.0
-                    ? skyBlur
-                    : postFocusBlur(
-                          distance(postWorldPosition(tapUV, tapDepth, post), camera), focus);
-            if (tapBlur <= 0.0) {
-                continue;
-            }
-            sum += scene.sample(postLinear, tapUV).rgb;
-            weight += 1.0;
-        }
-    }
-    return sum / weight;
+    return mix(color, blurred.sample(postLinear, pixel.uv).rgb, amount);
 }
 
 // The share of 9 depth taps around the sun that see the sky; 0 when it is off screen.
@@ -396,6 +372,8 @@ struct PostTracedMaps
     texture2d<float> occlusion;
     texture2d<float> indirect;
     texture2d<float> flare;
+    texture3d<float> volumetric;
+    texture2d<float> focusBlur;
 };
 
 static inline float3 postApply(
@@ -405,13 +383,12 @@ static inline float3 postApply(
     constant PostEffectUniforms &post,
     texture2d<float> scene,
     depth2d<float> depth,
-    PostTracedMaps traced,
-    depth2d_array<float> shadowMap,
-    sampler compare)
+    PostTracedMaps traced)
 {
     bool sky = pixel.depth >= 1.0;
     if ((post.effects & PostEffectFlagDepthOfField) != 0) {
-        color = postDepthOfField(color, pixel, sky, frame.cameraPosition, scene, depth, post);
+        color = postDepthOfField(
+            color, pixel, sky, frame.cameraPosition, traced.focusBlur, depth, post);
     }
     if ((post.effects & PostEffectFlagIndirectLight) != 0 && !sky) {
         color += traced.indirect.sample(postLinear, pixel.uv).rgb;
@@ -422,7 +399,7 @@ static inline float3 postApply(
         color = postOccludeUnderFog(color, occlusion, pixel.world, frame);
     }
     if ((post.effects & PostEffectFlagVolumetricLight) != 0) {
-        color = postVolumetricLight(color, pixel, sky, frame, post, shadowMap, compare);
+        color = postVolumetricLight(color, pixel, sky, frame, post, traced.volumetric);
     }
     if ((post.effects & PostEffectFlagImageFlare) != 0) {
         // The flare is in the game's stored colour values, which are gamma values here.

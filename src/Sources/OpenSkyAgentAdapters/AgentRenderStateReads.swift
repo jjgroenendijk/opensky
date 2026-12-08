@@ -114,7 +114,7 @@ struct AgentRenderStateReads {
             ],
             "volumetricLight": [
                 "enabled": .bool(settings.volumetricLight),
-                "steps": .init(settings.volumetricSteps),
+                "grid": .string(settings.volumetricGrid.description),
                 "intensity": .init(look.intensity),
                 "customColor": .init(look.customColorContribution),
                 "density": .init(look.densityContribution),

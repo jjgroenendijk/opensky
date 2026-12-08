@@ -131,6 +131,13 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexPostIndirectLight = 31,
     /// The image-based lens flare, rgb, its compute passes wrote.
     TextureIndexPostImageFlare = 32,
+    /// The volumetric light summed along each view ray, a 3D grid over the screen
+    /// (docs/rendering/post-effects.md#volumetric-light).
+    TextureIndexPostVolumetricLight = 33,
+    /// The quarter-size bloom the bloom passes blurred, rgb.
+    TextureIndexPostBloom = 34,
+    /// The quarter-size blurred copy the depth of field mixes in, rgb.
+    TextureIndexPostDepthOfField = 35,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,
