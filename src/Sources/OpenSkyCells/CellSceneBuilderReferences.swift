@@ -154,9 +154,9 @@ nonisolated extension CellSceneBuilder.CellReferenceBuilder {
     ) -> [AttachedScript] {
         switch record {
         case let .reference(reference):
-            return owner.modelIndex.modelBaseIndexBuildingIfNeeded()[reference.base.rawValue]?
-                .scriptData
-                .scripts ?? []
+            let base = reference.base.rawValue
+            return owner.modelIndex.modelBaseIndexBuildingIfNeeded()[base]?.scriptData.scripts
+                ?? owner.modelIndex.otherBaseScriptsBuildingIfNeeded()[base] ?? []
         case let .actor(actor):
             let templates = owner.actorBuilder.resolver.actorResolversBuildingIfNeeded().template
                 .rolling(leveledRoll(of: key, base: actor.base, deltas: deltas))

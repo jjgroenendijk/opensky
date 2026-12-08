@@ -10,6 +10,7 @@ import Metal
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
+@testable import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyRendering
 @testable import OpenSkyRenderResources
@@ -143,5 +144,18 @@ struct CellSceneBuilderReferenceIndexTests {
         #expect(composition.referenceEntry(formID: FormID(0x999)) == nil)
         composition.removeCell(at: CellCoordinate(x: 6, y: -2))
         #expect(composition.referenceEntry(key: skyrimKey(0x201)) == nil)
+    }
+
+    @Test(.enabled(if: CellSceneBuilderTests.hasDevice))
+    func aPlacedLightCarriesItsBaseScripts() throws {
+        let vmad = ESMFixture.field(
+            "VMAD", VMADFixture.payload(scripts: [.init("LightScript", properties: [])])
+        )
+        let scene = try fixtures.build(pluginData: fixtures.plugin(
+            temporaryRefs: fixtures.refrRecord(formID: 0x200, base: 0x100),
+            modelBaseRecords: ["LIGH": ESMFixture.record("LIGH", formID: 0x100, data: vmad)]
+        ))
+        let entry = try #require(scene.references.entry(for: FormID(0x200)))
+        #expect(entry.scripts.map(\.name) == ["LightScript"])
     }
 }

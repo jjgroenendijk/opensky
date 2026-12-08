@@ -32,16 +32,61 @@ struct AttachedScriptBaseTests {
         #expect(values == ["Count": .integer(9), "Ore": .string("Iron")])
     }
 
-    @Test("other scripts of both records are kept, and a removed flag wins")
+    @Test("other scripts of both records are kept, and value 2 leaves the base's script as it is")
     func otherScriptsStay() throws {
-        let base = try scripts(.init("BaseOnly", properties: []), .init("Dropped", properties: []))
+        let base = try scripts(
+            .init("BaseOnly", properties: []),
+            .init("Unchanged", properties: [.init("Count", .integer(3))])
+        )
         let own = try scripts(
             .init("RefOnly", properties: []),
-            .init("Dropped", flags: 2, properties: [])
+            .init("Unchanged", flags: 2, properties: [.init("Count", .integer(9))])
         )
         let merged = own.overlaying(base: base)
-        #expect(merged.map(\.name) == ["BaseOnly", "Dropped", "RefOnly"])
-        #expect(merged.filter { !$0.isRemoved }.map(\.name) == ["BaseOnly", "RefOnly"])
+        #expect(merged.map(\.name) == ["BaseOnly", "Unchanged", "RefOnly"])
+        #expect(merged.allSatisfy { !$0.isRemoved })
+        #expect(merged[1].properties.map(\.value) == [.integer(3)])
+    }
+
+    @Test("values 4 to 7 run one script with no properties, matched or not")
+    func unusedValuesRunWithoutProperties() throws {
+        let base = try scripts(.init("OreVeinScript", properties: [.init("Ore", .string("Iron"))]))
+        let own = try scripts(
+            .init("OreVeinScript", flags: 6, properties: [.init("Count", .integer(9))]),
+            .init("Lonely", flags: 7, properties: [.init("Count", .integer(9))])
+        )
+        let merged = own.overlaying(base: base)
+        #expect(merged.map(\.name) == ["OreVeinScript", "Lonely"])
+        #expect(merged.allSatisfy { $0.properties.isEmpty && !$0.isRemoved })
+    }
+
+    @Test("a reference property with flags 3 hides the base's value and is not set")
+    func anEditedRemovedPropertyHidesTheBase() throws {
+        let base = try scripts(.init("OreVeinScript", properties: [
+            .init("Count", .integer(3)), .init("Ore", .string("Iron"), flags: 3)
+        ]))
+        let own = try scripts(.init("OreVeinScript", flags: 1, properties: [
+            .init("Count", .integer(9), flags: 3)
+        ]))
+        let merged = own.overlaying(base: base)
+        #expect(merged.map(\.name) == ["OreVeinScript"])
+        #expect(merged[0].properties.map(\.name) == ["Ore"])
+    }
+
+    @Test("the last entry of a name wins on each record")
+    func theLastDuplicateWins() throws {
+        let base = try scripts(
+            .init("OreVeinScript", properties: [.init("Count", .integer(1))]),
+            .init("OREVEINSCRIPT", properties: [.init("Count", .integer(2))])
+        )
+        let own = try scripts(
+            .init("OreVeinScript", flags: 3, properties: []),
+            .init("oreveinscript", flags: 1, properties: [])
+        )
+        let merged = own.overlaying(base: base)
+        #expect(merged.count == 1)
+        #expect(merged[0].properties.map(\.value) == [.integer(2)])
+        #expect(!merged[0].isRemoved)
     }
 
     @Test("a local reference script replaces the base's, and a base script removed by 3 is gone")
@@ -56,6 +101,17 @@ struct AttachedScriptBaseTests {
         #expect(merged.map(\.name) == ["OreVeinScript", "Kept"])
         #expect(merged[0].properties.map(\.name) == ["Count"])
         #expect(merged.allSatisfy { !$0.isRemoved })
+    }
+
+    @Test("a reference script with value 3 removes the base's script of the same name")
+    func aReferenceRemovesTheBaseScript() throws {
+        let base = try scripts(
+            .init("OreVeinScript", properties: [.init("Ore", .string("Iron"))]),
+            .init("Kept", properties: [])
+        )
+        let own = try scripts(.init("OREVEINSCRIPT", flags: 3, properties: []))
+        let running = own.overlaying(base: base).filter { !$0.isRemoved }
+        #expect(running.map(\.name) == ["Kept"])
     }
 
     private func scripts(_ entries: VMADFixture.Script...) throws -> [AttachedScript] {

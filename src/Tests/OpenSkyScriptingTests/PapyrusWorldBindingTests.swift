@@ -114,7 +114,7 @@ struct PapyrusWorldBindingTests {
         )
         let references = try PapyrusWorldFixture.index([
             PapyrusWorldFixture.referenceEntry(objectID: 1, scripts: [
-                .init("AScript", flags: 0x02, properties: []), // removed
+                .init("AScript", flags: 0x03, properties: []), // removed
                 .init("NotInLibrary", properties: [])
             ])
         ])
