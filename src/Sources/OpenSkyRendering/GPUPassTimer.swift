@@ -28,6 +28,8 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
 public final class GPUPassTimer {
     /// The frame start plus one mark per pass, with room for a repeated mark.
     static let entriesPerSlot = GPUPass.allCases.count * 2 + 1
+    /// Resolved frames kept for `take`: ten seconds at 60 frames per second.
+    static let heldFrames = 600
 
     private let heaps: [any MTL4CounterHeap]
     private let ticksPerMS: Double
@@ -38,6 +40,8 @@ public final class GPUPassTimer {
     private var completed: [[GPUPass: Double]] = []
     /// The pass the open main-pass encoder is timed as.
     private var openSegment = GPUPass.opaque
+    /// Gets each frame's pass times as they resolve, beside the ones `take` returns.
+    public var onResolve: (([GPUPass: Double]) -> Void)?
 
     public init?(device: any MTLDevice, slots: Int) {
         let descriptor = MTL4CounterHeapDescriptor()
@@ -126,7 +130,12 @@ public final class GPUPassTimer {
         {
             frame[pass, default: 0] += Double(ticks[index + 1] - ticks[index]) / ticksPerMS
         }
+        // Nothing takes them while only the frame profiler listens.
+        if completed.count >= Self.heldFrames {
+            completed.removeFirst()
+        }
         completed.append(frame)
+        onResolve?(frame)
     }
 }
 

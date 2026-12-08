@@ -126,6 +126,7 @@ than Release, so the numbers are an upper bound.
 | Audio tick (volumes, retire, purge) | Main actor | Simulation. Average 0.006 ms, maximum 0.450 ms per frame |
 | Script execution (Papyrus) | Main actor | Simulation. Native functions read and write main-actor game state synchronously |
 | Menu movies (SWF) and fonts | Serial worker, `Mutex` mailbox | Loading when a menu opens |
+| Frame profile writes | Serial worker of its own, utility priority, `Mutex` around the database | A batch of 30 frames goes to SQLite while the game runs. Its own queue, so a write never waits behind an asset load or delays one ([frame profiler](../tools/frame-profiler.md)) |
 | Save, load, and the save list | `@concurrent` function | Loading after a user action. The encoder and decoder are pure |
 | Preview catalog and detail | `@concurrent` function | Loading for `openskycli preview`. Hundreds of thousands of records. The detail builder sits in a `Mutex`, because its mesh and texture caches have no lock. Only the offscreen render of the picture runs on the main actor |
 | Launch setup (locate the install, settings) | Main actor | Reads a few small files before the first frame |

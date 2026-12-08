@@ -34,4 +34,13 @@ nonisolated enum RealDataEnvironment {
             false
         #endif
     }
+
+    /// A cost gate on code that reads no game data, in the same optimised build.
+    static var canTimeCode: Bool {
+        #if OPENSKY_OPTIMIZED
+            true
+        #else
+            false
+        #endif
+    }
 }

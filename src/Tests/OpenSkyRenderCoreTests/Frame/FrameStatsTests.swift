@@ -25,6 +25,8 @@ struct FrameStatsTests {
         #expect(line.contains("fps"))
         #expect(line.contains("cpu encode avg"))
         #expect(line.contains("gpu avg 4.00 ms"))
+        let lastGPUMS = try #require(stats.lastGPUMS)
+        #expect(abs(lastGPUMS - 4) < 0.001)
     }
 
     /// The live window must not perturb the log window: the summary still

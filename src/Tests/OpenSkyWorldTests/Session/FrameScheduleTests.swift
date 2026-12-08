@@ -2,9 +2,11 @@
 // world-tick order is pinned.
 
 import Foundation
+import OpenSkyFormatsCore
 import OpenSkyGameData
 @testable import OpenSkyWorld
 import OpenSkyWorldInterface
+import Synchronization
 import Testing
 
 @MainActor
@@ -24,6 +26,23 @@ struct FrameScheduleTests {
         schedule(0.5)
         #expect(order == [.scripts, .packages, .story])
         #expect(schedule.registeredPhases == [.scripts, .packages, .story])
+    }
+
+    @Test func aRecordingTimesEachStepByItsPhase() {
+        let schedule = FrameSchedule<WorldTickStep, Float>()
+        let profiler = FrameProfiler()
+        let sink = ScheduleProfileSink()
+        schedule.profiler = profiler
+        var ran: [WorldTickStep] = []
+        schedule.register(.story) { _ in ran.append(.story) }
+        schedule.register(.scripts) { _ in ran.append(.scripts) }
+        profiler.start(sink)
+        profiler.beginFrame(number: 0)
+        schedule(0.5)
+        profiler.endFrame(gpuMS: nil)
+        profiler.stop()
+        #expect(ran == [.scripts, .story])
+        #expect(sink.stages.map(\.name) == ["scripts", "story"])
     }
 
     @Test func aSecondStepForOnePhaseIsDropped() {
@@ -72,5 +91,19 @@ struct FrameScheduleTests {
         let melee = order.firstIndex(of: .melee) ?? order.endIndex
         let actorState = order.firstIndex(of: .actorState) ?? order.startIndex
         #expect(melee < actorState)
+    }
+}
+
+private final class ScheduleProfileSink: FrameProfileSink {
+    private let batches = Mutex<[FrameProfileBatch]>([])
+
+    func write(_ batch: FrameProfileBatch) {
+        batches.withLock { $0.append(batch) }
+    }
+
+    func finish() {}
+
+    var stages: [FrameProfileStage] {
+        batches.withLock { $0.flatMap(\.stages) }
     }
 }

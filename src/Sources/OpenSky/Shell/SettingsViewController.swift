@@ -31,6 +31,9 @@ final class SettingsViewController: NSViewController, LauncherPageRefreshing {
     let developerConsoleCheckbox = NSButton(
         checkboxWithTitle: "Developer console", target: nil, action: nil
     )
+    let frameProfilerCheckbox = NSButton(
+        checkboxWithTitle: "Record frame profile", target: nil, action: nil
+    )
     /// Read again each time, because the game window may have changed the file.
     var playerSettings: () -> PlayerSettingsStore = {
         PlayerSettingsStore(persistence: try? PlayerSettingsFile.defaultFile())

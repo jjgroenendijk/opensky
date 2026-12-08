@@ -175,6 +175,13 @@ nonisolated extension PlayerSettingsCatalog {
         row(("developer.agentControl", .opensky), .toggle, "Agent control", 1, applied: true),
         row(("developer.console", .opensky), .toggle, "Developer console", 0, applied: true),
         row(
+            ("developer.frameProfiler", .opensky),
+            .toggle,
+            "Record frame profile",
+            0,
+            applied: true
+        ),
+        row(
             ("window.frameRateCap", .opensky),
             .choice(options: frameRateCapOptions.map(frameRateCapTitle)),
             "Frame rate cap",

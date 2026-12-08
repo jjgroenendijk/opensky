@@ -196,6 +196,9 @@ final class GameViewController: NSViewController, GameWindowContent {
             session.start()
         }
         onSessionStart?(session)
+        if playerSettingsStore.bool(.frameProfiler) {
+            FrameProfileSwitch.apply(true, to: session)
+        }
     }
 
     private var appServices: GameAppServices {

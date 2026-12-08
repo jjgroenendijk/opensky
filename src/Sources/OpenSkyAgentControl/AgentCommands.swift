@@ -29,6 +29,8 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case mount
     /// The cape cloth switch and how many capes stepped in the last frame.
     case cloth
+    /// The frame profile recording: on or off, its file, and the frames in it.
+    case profile
     /// The player's grab: its switch, the Activate phase, and what is held.
     case grab
     /// Each paired animation playing, with both actors' graph roles and paired clips.
@@ -282,6 +284,8 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     case subGraphVariable(reference: String, name: String, value: Float)
     /// Mutes or unmutes the game's whole sound output.
     case sound(on: Bool)
+    /// Starts a frame profile recording into `out`, or stops it.
+    case profile(on: Bool, out: String?)
     /// `id=value` player settings applied over the saved ones until the next call.
     case settings([String])
     /// A change a script or a console line could make: a modifier, a spell, a decal.
@@ -531,6 +535,6 @@ nonisolated extension AgentStateQuery {
     /// The reads named by one word that the switch above does not list.
     static let inspections: [String: AgentStateQuery] = [
         "stats": .stats, "assist": .assist, "alarm": .alarm, "projectiles": .projectiles,
-        "destruction": .destruction, "physics": .physics
+        "destruction": .destruction, "physics": .physics, "profile": .profile
     ]
 }

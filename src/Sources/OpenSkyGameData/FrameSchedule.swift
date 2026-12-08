@@ -3,7 +3,7 @@
 // system registered late still runs in its own slot.
 
 import Foundation
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 
 nonisolated private let frameScheduleLog = EngineLogger(
     subsystem: "nl.jjgroenendijk.opensky",
@@ -17,7 +17,17 @@ public protocol FramePhase: CaseIterable, Hashable, Sendable, RawRepresentable
 /// Runs one step per phase, in phase order. Each phase takes one step only, so a
 /// second registration is a wiring bug: it is logged as a fault and dropped.
 public final class FrameSchedule<Phase: FramePhase, Value> {
-    private var steps: [(phase: Phase, run: (Value) -> Void)] = []
+    private struct Step {
+        let phase: Phase
+        /// The stage name a frame profile records it under.
+        let name: String
+        let run: (Value) -> Void
+    }
+
+    private var steps: [Step] = []
+
+    /// Times each step as a stage named after its phase while a recording runs.
+    public var profiler: FrameProfiler?
 
     public init() {}
 
@@ -36,12 +46,18 @@ public final class FrameSchedule<Phase: FramePhase, Value> {
             return
         }
         let index = steps.firstIndex { $0.phase.rawValue > phase.rawValue } ?? steps.count
-        steps.insert((phase, step), at: index)
+        steps.insert(Step(phase: phase, name: "\(phase)", run: step), at: index)
     }
 
     public func callAsFunction(_ value: Value) {
+        guard let profiler, profiler.isRecording else {
+            for step in steps {
+                step.run(value)
+            }
+            return
+        }
         for step in steps {
-            step.run(value)
+            profiler.measure(step.name) { step.run(value) }
         }
     }
 }

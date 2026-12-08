@@ -88,6 +88,11 @@
     {
       "parallelizable": true,
       "randomExecutionOrdering": true,
+      "target": {"containerPath": "container:.", "identifier": "OpenSkyDiagnosticsTests", "name": "OpenSkyDiagnosticsTests"}
+    },
+    {
+      "parallelizable": true,
+      "randomExecutionOrdering": true,
       "target": {"containerPath": "container:.", "identifier": "OpenSkyLaunchTests", "name": "OpenSkyLaunchTests"}
     },
     {

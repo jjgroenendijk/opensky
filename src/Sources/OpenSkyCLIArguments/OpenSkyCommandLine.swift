@@ -57,7 +57,7 @@ public struct OpenSkyCommandLine: ParsableCommand {
             CommandGroup(name: "The app", subcommands: [
                 LoadPassArguments.self,
                 GameArguments.self, BenchmarkArguments.self, GraphicsArguments.self,
-                AssetCacheArguments.self, ReferenceArguments.self
+                AssetCacheArguments.self, ReferenceArguments.self, ProfileArguments.self
             ])
         ]
     )

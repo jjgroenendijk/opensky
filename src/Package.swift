@@ -354,7 +354,10 @@ targets += foundation(
     dependencies: ["OpenSkyFormatsCore", "OpenSkyGameData"],
     tests: []
 )
-targets += foundation("OpenSkyDiagnostics", dependencies: [])
+// Memory footprint and the frame profile recordings in SQLite (docs/tools/frame-profiler.md).
+targets += foundation(
+    "OpenSkyDiagnostics", dependencies: ["OpenSkyFormatsCore"], tests: ["OpenSkyFormatsCore"]
+)
 // The agent control protocol, socket, and router; the app and openskycli both link it.
 targets += foundation("OpenSkyAgentControl", dependencies: ["OpenSkyFormatsCore"], tests: [])
 targets += foundation(
@@ -1279,7 +1282,7 @@ targets += composition(
     ],
     tests: [
         "OpenSkyActorsInterface", "OpenSkyAgentControl", "OpenSkyAudio", "OpenSkyCombatInterface",
-        "OpenSkyCrimeInterface",
+        "OpenSkyCrimeInterface", "OpenSkyDiagnostics",
         "OpenSkyConditions", "OpenSkyDialogueInterface", "OpenSkyEngineTesting",
         "OpenSkyFactionsInterface",
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting",
@@ -1287,6 +1290,7 @@ targets += composition(
         "OpenSkyMenusInterface", "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuestsInterface",
         "OpenSkyRenderCore", "OpenSkyRendering",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
+        "OpenSkyTagsTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState"
     ]
 )

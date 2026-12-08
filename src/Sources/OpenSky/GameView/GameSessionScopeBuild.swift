@@ -150,6 +150,7 @@ struct GameSessionScopeBuild {
     }
 
     private func registerFrame(gameSession: GameSession) {
+        scope.streamer.profiler = gameSession.renderer.profiler
         // Published inside the frame's own update, so the poses the pass uploads
         // are the ones this frame simulated.
         scope.streamer.events.onDynamicPosesChanged = { [weak gameSession] deltas in

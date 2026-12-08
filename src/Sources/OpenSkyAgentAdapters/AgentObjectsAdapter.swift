@@ -75,6 +75,14 @@ extension AgentObjectsAdapter {
         try followers.followerDebug(command)
     }
 
+    /// Follower commands and sub-graph changes.
+    func objectDebug(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON {
+        switch command {
+        case .subGraphEvent, .subGraphVariable: try driveSubGraphs(command)
+        default: try followerDebug(command)
+        }
+    }
+
     public func scenesState() -> AgentJSON {
         let snapshot = game.scenes.sceneSnapshot
         let playing = snapshot.playing.map { row -> AgentJSON in

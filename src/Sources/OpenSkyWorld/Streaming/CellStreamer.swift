@@ -106,6 +106,8 @@ public final class CellStreamer {
     private(set) var viewerPosition: SIMD3<Float>?
     /// While held, nothing loads: the main menu shows before the player picks a start.
     public var isHeld = false
+    /// Times the streamer's own stages, such as the crosshair pick and physics.
+    public var profiler: FrameProfiler?
     /// The center of the newest distant ring request. The coverage satellite
     /// shares this state, so it is not private.
     public var requestedLODCenter: CellCoordinate?
@@ -229,8 +231,10 @@ public final class CellStreamer {
 
     /// Trigger volumes and automatic doors the player stands in, then the world systems.
     private func updatePlayerSpaces(_ capsule: PlayerCapsuleState?, frameTime: Float) {
-        triggers.updateTriggerOccupancy(capsule)
-        transitions.updateAutomaticDoors(feet: capsule?.feetPosition)
+        profiler.measure("triggers") {
+            triggers.updateTriggerOccupancy(capsule)
+            transitions.updateAutomaticDoors(feet: capsule?.feetPosition)
+        }
         navigation.advanceWorldSystems(frameTime: frameTime, player: capsule)
     }
 
@@ -445,55 +449,71 @@ extension CellStreamer.FrameUpdate {
         transitionTime: Float? = nil
     ) {
         guard !owner.isHeld else { return }
+        let profiler = owner.profiler
         owner.viewerPosition = cameraPosition
-        let completed = owner.runner.drainCompleted()
-        if !completed.isEmpty {
-            owner.pending.append(contentsOf: completed.filter(owner.builds.builtHere))
-            owner.activeBuild = nil
+        let completedLOD = profiler.measure("collectBuilds") {
+            let completed = owner.runner.drainCompleted()
+            if !completed.isEmpty {
+                owner.pending.append(contentsOf: completed.filter(owner.builds.builtHere))
+                owner.activeBuild = nil
+            }
+            return owner.runner.drainCompletedDistantLOD().filter(owner.builds.builtHere)
         }
-        let completedLOD = owner.runner.drainCompletedDistantLOD().filter(owner.builds.builtHere)
         let transition = owner.transitions
             .drainDoorTransitions(frameTime: transitionTime ?? frameTime)
-        if owner.transitions.finishDoorTransition(transition) {
+        let doorFinished = profiler.measure("doorTransition") {
+            owner.transitions.finishDoorTransition(transition)
+        }
+        if doorFinished {
             owner.coverage.discardDistantLOD(completedLOD)
             return
         }
-        let isInside = owner.transitions.updateInteriorIfNeeded(completedLOD: completedLOD)
+        let isInside = profiler.measure("interior") {
+            owner.transitions.updateInteriorIfNeeded(completedLOD: completedLOD)
+        }
         if isInside {
-            owner.residents.updateInteractionTarget(ray: interactionRay)
-            if activate {
-                owner.residents.activateInteractionTarget()
-            }
+            pick(interactionRay, activate: activate)
             // Interiors carry most authored trigger volumes, so the test runs
             // on this path too rather than only on the exterior tail below.
             owner.updatePlayerSpaces(playerCapsule, frameTime: frameTime)
             return
         }
 
-        var sceneChanged = owner.props.integrateActorProps()
-        if streamGrid(cameraPosition: cameraPosition) {
-            sceneChanged = true
+        profiler.measure("integrate") {
+            var sceneChanged = owner.props.integrateActorProps()
+            if streamGrid(cameraPosition: cameraPosition) {
+                sceneChanged = true
+            }
+            if owner.builds.integrateOneBuild() {
+                sceneChanged = true
+            }
+            if owner.coverage.integrateDistantLOD(completedLOD) {
+                sceneChanged = true
+            }
+            owner.triggers.emitNextQueuedAttachment()
+            if sceneChanged {
+                owner.builds.recomposeAndSink()
+            }
         }
-        if owner.builds.integrateOneBuild() {
-            sceneChanged = true
+        pick(interactionRay, activate: activate)
+        profiler.measure("dispatchBuilds") {
+            owner.builds.dispatchNextBuild()
+            owner.coverage.requestDistantLODIfNeeded()
+            owner.builds.emitCenterRegionsIfChanged()
+            owner.ambience.emitAmbienceContextIfNeeded()
+            owner.ambience.emitMusicContextIfNeeded()
         }
-        if owner.coverage.integrateDistantLOD(completedLOD) {
-            sceneChanged = true
-        }
-        owner.triggers.emitNextQueuedAttachment()
-        if sceneChanged {
-            owner.builds.recomposeAndSink()
-        }
-        owner.residents.updateInteractionTarget(ray: interactionRay)
-        if activate {
-            owner.residents.activateInteractionTarget()
-        }
-        owner.builds.dispatchNextBuild()
-        owner.coverage.requestDistantLODIfNeeded()
-        owner.builds.emitCenterRegionsIfChanged()
-        owner.ambience.emitAmbienceContextIfNeeded()
-        owner.ambience.emitMusicContextIfNeeded()
         owner.updatePlayerSpaces(playerCapsule, frameTime: frameTime)
+    }
+
+    /// The crosshair pick, then its activation.
+    private func pick(_ ray: InteractionRay?, activate: Bool) {
+        owner.profiler.measure("crosshairPick") {
+            owner.residents.updateInteractionTarget(ray: ray)
+            if activate {
+                owner.residents.activateInteractionTarget()
+            }
+        }
     }
 
     /// Moves the loaded grid to the camera. True when a cell left the scene.

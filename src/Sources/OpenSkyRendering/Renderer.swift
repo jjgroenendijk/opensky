@@ -2,7 +2,7 @@
 
 public import Metal
 public import MetalKit
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyRenderCore
 public import OpenSkyRenderResources
 import OpenSkyShaders
@@ -343,8 +343,13 @@ public final class Renderer: NSObject {
     /// Set by a benchmark to get each frame's GPU time; nil in normal play.
     public var gpuFrameLog: GPUFrameLog?
     let commitFailures = GPUCommitFailureLog()
-    /// Set by a benchmark to time each render pass on the GPU; nil in normal play.
+    /// Set by a benchmark or a frame profile to time each render pass on the GPU; nil in
+    /// normal play.
     public var passTimer: GPUPassTimer?
+    /// Times the stages of each live frame while a recording runs (docs/tools/frame-profiler.md).
+    public let profiler = FrameProfiler()
+    /// The recording turned pass timing on, so its stop turns it off.
+    var profileOwnsPassTimer = false
     /// Set by a benchmark: a frame waits for its slot instead of being skipped, because
     /// an uncapped loop would otherwise skip most frames while the GPU is busy.
     public var waitsForFrameSlot = false

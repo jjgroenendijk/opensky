@@ -83,7 +83,8 @@ struct AgentSweepTests {
             .scripts(reference: "player"),
             .objects(reference: "player"), .effects(reference: "player"),
             .nodes(reference: "player"), .flight(reference: "player"),
-            .actorValue(reference: "player", name: "Health"), .global("NoSuchGlobal"), .view
+            .actorValue(reference: "player", name: "Health"), .global("NoSuchGlobal"), .view,
+            .profile
         ]
         for query in queries {
             _ = answers(query)
@@ -100,6 +101,7 @@ struct AgentSweepTests {
             .relationship(reference: "player", rank: 1), .passTime(hours: 1, sleeping: false),
             .perk(editorID: "NoSuchPerk", owned: true), .beastForm("none"),
             .gamepad(count: 1, press: []), .sound(on: false), .settings([]),
+            .profile(on: false, out: nil), .profile(on: true, out: nil),
             .setQuestStage(quest: "NoSuchQuest", stage: 10),
             .addItem(reference: "player", item: "NoSuchItem", count: 1),
             .removeItem(reference: "player", item: "NoSuchItem", count: 1),
@@ -112,6 +114,7 @@ struct AgentSweepTests {
             _ = handles(command)
         }
         #expect(!handles(.setQuestStage(quest: "NoSuchQuest", stage: 10)))
+        #expect(!handles(.profile(on: true, out: nil)))
     }
 }
 

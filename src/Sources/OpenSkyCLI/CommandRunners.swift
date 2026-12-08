@@ -272,6 +272,18 @@ extension AssetCacheActionArguments {
     }
 }
 
+extension ProfileArguments.Report: CLIRunnable {
+    func execute() throws {
+        try ProfileCommand.report(arguments: self)
+    }
+}
+
+extension ProfileArguments.Compare: CLIRunnable {
+    func execute() throws {
+        try ProfileCommand.compare(arguments: self)
+    }
+}
+
 extension AssetCacheArguments.Compare: CLIRunnable {
     func execute() throws {
         try AssetCacheBench.compare(arguments: self)

@@ -2,6 +2,7 @@
 // setup + resource lifetime live in Renderer and RendererSetup.
 
 public import MetalKit
+import OpenSkyFormatsCore
 import OpenSkyRenderCore
 import OpenSkyRenderResources
 import QuartzCore
@@ -18,33 +19,38 @@ extension Renderer: MTKViewDelegate {
     /// game clock, world simulation, weather, then audio.
     private func advanceLiveFrame() {
         wallClock.beginFrame()
-        adoptFrameInput(frameDriver?.prepareLiveFrame() ?? frameInput)
-        let particleDelta = updateAnimationsFromWallClock()
-        updateParticles(deltaTime: particleDelta)
-        advanceReferenceFades(deltaTime: particleDelta)
-        advanceLoadingCoverParticlesFromWallClock()
-        updatePrecipitation(deltaTime: particleDelta)
-        frameDriver?.finishLiveFrame()
-        purgeRetiredResources()
+        let input = profiler.measure("simulation") { frameDriver?.prepareLiveFrame() }
+        profiler.measure("adoptFrameInput") { adoptFrameInput(input ?? frameInput) }
+        let particleDelta = profiler.measure("animation") { updateAnimationsFromWallClock() }
+        profiler.measure("particles") {
+            updateParticles(deltaTime: particleDelta)
+            advanceReferenceFades(deltaTime: particleDelta)
+            advanceLoadingCoverParticlesFromWallClock()
+            updatePrecipitation(deltaTime: particleDelta)
+        }
+        profiler.measure("audio") { frameDriver?.finishLiveFrame() }
+        profiler.measure("purgeResources") { purgeRetiredResources() }
     }
 
     public func draw(in view: MTKView) {
         guard let metalLayer = view.layer as? CAMetalLayer else { return }
 
         let cpuStart = frameStats.beginFrame()
+        profiler.beginFrame(number: frameIndex)
         let frameStart = CACurrentMediaTime()
-        paceLiveFrame(view: view, now: frameStart)
+        profiler.measure("pacing") { paceLiveFrame(view: view, now: frameStart) }
         advanceLiveFrame()
 
         // Taken after the simulation: a drawable still on screen frees up meanwhile.
         let drawableWait = CACurrentMediaTime()
-        let drawable = view.currentDrawable
+        let drawable = profiler.measure("drawableWait") { view.currentDrawable }
         upscale.interpolation.drawableWait += CACurrentMediaTime() - drawableWait
         guard
             let drawable, let passDescriptor = view.currentMTL4RenderPassDescriptor,
-            frameSlotIsFree()
+            profiler.measure("frameSlotWait", { frameSlotIsFree() })
         else {
             frameStats.endFrame(cpuStartNS: cpuStart)
+            profiler.endFrame(gpuMS: frameStats.lastGPUMS)
             return
         }
 
@@ -57,27 +63,18 @@ extension Renderer: MTKViewDelegate {
             slot: slot, frame: frameIndex, completedFrame: Int(endFrameEvent.signaledValue),
             commandBuffer: commandBuffer
         )
-        encodeFrameSetup(target: passDescriptor, slot: slot)
+        profiler.measure("encodeSetup") { encodeFrameSetup(target: passDescriptor, slot: slot) }
         passTimer?.mark(.setup, commandBuffer: commandBuffer)
         let interpolated = interpolatedDrawable(layer: metalLayer, matching: passDescriptor)
 
-        let encodeStart = DispatchTime.now().uptimeNanoseconds
-        let shadowEncoded = encodeShadowPass(slot: slot, projection: projectionMatrix)
-        passTimer?.mark(.shadows, commandBuffer: commandBuffer)
-        if shadowEncoded {
-            commitEarlyFrameWork(allocator: allocator)
-        }
-        let encoded = shadowEncoded && encodeScenePass(
-            descriptor: passDescriptor,
-            slot: slot,
-            projection: projectionMatrix,
+        let (shadowEncoded, encoded) = encodeLivePasses(
+            slot: slot, allocator: allocator, descriptor: passDescriptor,
             interpolatedTarget: interpolated?.descriptor
         )
-        lastEncodeMS = Double(DispatchTime.now().uptimeNanoseconds - encodeStart) / 1e6
-        passTimer?.endMainPass(commandBuffer: commandBuffer)
         guard encoded else {
             commandBuffer.endCommandBuffer()
             finishFailedFrame(afterEarlyCommit: shadowEncoded)
+            profiler.endFrame(gpuMS: nil)
             return
         }
 
@@ -85,10 +82,40 @@ extension Renderer: MTKViewDelegate {
         commandBuffer.useResidencySet(metalLayer.residencySet)
         commandBuffer.endCommandBuffer()
 
-        commitLiveFrame(drawable, interpolated: interpolated)
+        profiler.measure("commit") { commitLiveFrame(drawable, interpolated: interpolated) }
         endFrameCapture()
-        present(drawable, interpolated: interpolated, view: view, frameStart: frameStart)
+        profiler.measure("present") {
+            present(drawable, interpolated: interpolated, view: view, frameStart: frameStart)
+        }
         frameStats.endFrame(cpuStartNS: cpuStart)
+        profiler.endFrame(gpuMS: frameStats.lastGPUMS)
+    }
+
+    /// The shadow and scene passes of a live frame: whether the shadow pass encoded, and
+    /// whether both did.
+    private func encodeLivePasses(
+        slot: Int,
+        allocator: any MTL4CommandAllocator,
+        descriptor: MTL4RenderPassDescriptor,
+        interpolatedTarget: MTL4RenderPassDescriptor?
+    ) -> (shadows: Bool, scene: Bool) {
+        let encodeStart = DispatchTime.now().uptimeNanoseconds
+        let shadowEncoded = profiler.measure("encodeShadows") {
+            encodeShadowPass(slot: slot, projection: projectionMatrix)
+        }
+        passTimer?.mark(.shadows, commandBuffer: commandBuffer)
+        if shadowEncoded {
+            commitEarlyFrameWork(allocator: allocator)
+        }
+        let encoded = shadowEncoded && profiler.measure("encodeScene") {
+            encodeScenePass(
+                descriptor: descriptor, slot: slot, projection: projectionMatrix,
+                interpolatedTarget: interpolatedTarget
+            )
+        }
+        lastEncodeMS = Double(DispatchTime.now().uptimeNanoseconds - encodeStart) / 1e6
+        passTimer?.endMainPass(commandBuffer: commandBuffer)
+        return (shadowEncoded, encoded)
     }
 
     /// The slot's allocator and ring slices are free only once its last frame finished.
