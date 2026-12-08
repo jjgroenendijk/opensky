@@ -40,18 +40,47 @@ Each script:
 | uint16 | Property count |
 | repeats | Properties |
 
-The game skips `VMAD` on a record of form version 17 or lower. It reads the script flags as a
-value from 0 to 7 (the low 3 bits):
+The game skips `VMAD` on a record of form version 17 or lower. It also skips a `VMAD` larger
+than 1,048,576 bytes, and a `VMAD` whose version is 1 or lower. It does not check an upper
+version limit. It reads the script flags as a value from 0 to 7 (the low 3 bits):
 
 | Value | Meaning | On a base record | On a placed reference |
 | ---: | --- | --- | --- |
-| 0 | Local | Kept | Replaces the base's script of the same name |
-| 1 | Inherited, properties changed | Set to 0 | Runs the base's script with the reference's properties added |
-| 2 | | Set to 0 | Dropped |
-| 3 | Inherited and removed | Dropped | The base's script of the same name does not run |
+| 0 | Local | Kept | Replaces the base's script of the same name. Only the reference's properties are set |
+| 1 | Inherited, properties changed | Set to 0 | Runs the base's script once, with the merged properties (see [Properties](#properties)) |
+| 2 | Inherited, unchanged | Set to 0 | Dropped when loaded, so the base's script of the same name runs as it is |
+| 3 | Inherited and removed | Dropped | Neither the reference's nor the base's script of that name runs |
+| 4 to 7 | Not used | Set to 0 | Runs one script of that name with no property values at all, from either record |
 
-A base script with no entry of the same name on the reference runs as it is. Asking whether
-an object has a script counts the base's scripts, unless the reference removes one with 3.
+A placed reference here is any reference, `REFR` or `ACHR` included. The rules on the
+reference side work on the name only:
+
+- A base script with no entry of the same name on the reference runs as it is.
+- A reference entry with 1 or 4 to 7 whose name matches no base script runs as a local
+  script. With 1 it keeps its own properties. With 4 to 7 it has none.
+- A reference entry with 3 whose name matches no base script does nothing.
+- Script names match without case, by ASCII letters.
+- When one record lists the same script name twice, the last entry wins.
+
+The game attaches the combined scripts in the order of an internal hash table. The key of
+that table is the address of the name in memory. So the order is neither base first nor
+record order, and it can change from run to run. Nothing in the data sets which script's
+`OnInit` comes first.
+
+The base is the reference's base object, of any record type: `ARMO`, `LIGH`, `NPC_`, and the
+rest alike. The game does not inherit through more than one level. Two cases for `ACHR`:
+
+- A leveled actor (an `NPC_` whose template is an `LVLN`) inherits from the `NPC_` that the
+  `ACHR` names. It does not inherit from the `NPC_` that the list picked.
+- An `NPC_` with the "use script" template flag gets scripts when templates resolve. The
+  game follows the template chain while the flag is set and the template is an `NPC_`. It
+  stops at the first `NPC_` without the flag, or before an `LVLN`. That last `NPC_`'s scripts
+  are added to the `NPC_`'s own list with the base-record rules above. A template script
+  replaces an own script of the same name. Own scripts with other names stay. `NPC_` records
+  in the middle of the chain add nothing.
+
+Asking whether an object has a script counts the base's scripts, unless the reference removes
+one with 3. A reference entry with 0 or 4 to 7 answers by itself, without the base.
 `Skyrim.esm` base records use only 0. Its `REFR` scripts are 1,962 with 0, 3,521 with 1, and
 252 with 3; its `ACHR` scripts 376, 531, and 1.
 
@@ -63,9 +92,25 @@ ASCII.
 
 A property is a length-prefixed name, a one-byte type, a one-byte flags field (from
 version 4, default 1), and a value. Property flags: bit 0 edited, bit 1 removed. On a placed
-reference the game drops a property whose flags are exactly 2. It keeps a property with 3,
-which 7 vanilla properties have, all in value 1 scripts. A base record keeps every property.
-Array types 11 to 15 need `VMAD` version 5.
+reference the game drops a property whose flags are exactly 2 when it loads the record. It
+keeps a property with 3, which 7 vanilla properties have, all in value 1 scripts. A base
+record keeps every property. Array types 11 to 15 need `VMAD` version 5.
+
+For a value 1 script, the game first takes all of the base script's properties. Then it adds
+the reference's properties. A reference property replaces a base property of the same name,
+with its value and its flags. Property names match without case.
+
+- A reference property with flags 2 is already gone, so the base's value of that name stays.
+- A reference property with flags 3 replaces the base's property of that name. The game never
+  sets a property with flags 3. So the property keeps the default from the compiled script,
+  and the base's value is lost.
+- Base properties that a reference inherits, through 1 or through a base script it does not
+  name, are all set, even one with flags 3.
+- On a script the record owns (0, or 1 with no base match), a property with flags 3 is not
+  set.
+
+A property that the script does not have, or a value of the wrong type, is not set. The game
+logs it and goes on.
 OpenSky drops a property with flags exactly 2 on a base record too; vanilla has none.
 
 | Type | Value | Data |

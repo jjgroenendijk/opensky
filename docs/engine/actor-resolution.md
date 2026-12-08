@@ -44,8 +44,11 @@ Creation Kit page "Template Data".
   `0x100000`.
 - Inventory (`0x0100`): the default outfit (`DOFT`), the sleeping outfit (`SOFT`), the
   geared-up weapon count, and carried items, but not the death item.
-- Script (`0x0200`): the `VMAD` scripts. A placed actor runs them as well as the scripts in its
-  own `ACHR` ([Papyrus world](papyrus-world.md)).
+- Script (`0x0200`): the `VMAD` scripts. This flag works differently from the others. The
+  template's scripts are added to the `NPC_`'s own scripts, and one of the same name replaces
+  the own one. The chain stops before a leveled list, and only its last `NPC_` adds scripts
+  ([VMAD](../formats/vmad.md#header-and-scripts)). A placed actor runs them as well as the
+  scripts in its own `ACHR` ([Papyrus world](papyrus-world.md)).
 - Default package list (`0x0400`): `DPLT` and the four override lists `SPOR`, `OCOR`,
   `GWOR`, and `ECOR`.
 - Attack data (`0x0800`): the template's attacks, but only when they differ from the
