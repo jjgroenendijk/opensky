@@ -29,6 +29,8 @@ nonisolated public final class CellSceneCaches {
     var loadOrderIndex: LoadOrderRecordIndex?
     /// MSTT/TREE/FURN/ACTI/CONT/DOOR; checked when a base is not a STAT.
     public var modelBaseIndex: [UInt32: ModelBase]?
+    /// The scripts of the other scripted base types (`ScriptData.otherScriptedBaseTypes`).
+    var otherBaseScripts: [UInt32: [AttachedScript]]?
     /// Keyed by WRLD FormID. Placement decides which exterior scene owns each ref.
     var exteriorPersistentRefs: [UInt32: [PlacedReference]] = [:]
     var exteriorPersistentPools: [UInt32: EnableParentPool] = [:]

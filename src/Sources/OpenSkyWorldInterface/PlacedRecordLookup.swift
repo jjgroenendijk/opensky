@@ -50,13 +50,9 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         }
         guard
             case let .reference(reference) = record,
-            let base = index.record(withFormID: reference.base),
-            ModelBase.supportedTypes.contains(base.record.type),
-            let decoded = attempt({
-                try base.decode { try ModelBase(record: $0, localized: base.localized) }
-            })
+            let base = index.record(withFormID: reference.base)
         else { return [] }
-        return decoded.scriptData.scripts
+        return attempt { try base.decode { try ScriptData.scripts(of: $0) } } ?? []
     }
 
     /// The VMAD scripts of the base record behind `key`, such as a book's or an armour's.
@@ -67,17 +63,7 @@ nonisolated public struct PlacedRecordLookup: Sendable {
             let formID = resolver.localFormID(of: ResolvedFormID(plugin: name, objectID: objectID)),
             let found = index.record(withFormID: formID), !found.record.isDeleted
         else { return [] }
-        if found.record.type == "ARMO" {
-            let armor = attempt {
-                try found.decode { try Armor(record: $0, localized: found.localized) }
-            }
-            return armor?.details.scriptData.scripts ?? []
-        }
-        guard ModelBase.supportedTypes.contains(found.record.type) else { return [] }
-        let base = attempt {
-            try found.decode { try ModelBase(record: $0, localized: found.localized) }
-        }
-        return base?.scriptData.scripts ?? []
+        return attempt { try found.decode { try ScriptData.scripts(of: $0) } } ?? []
     }
 
     /// The mesh key of the reference's base model, such as

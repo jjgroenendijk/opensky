@@ -99,6 +99,20 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
         return index
     }
 
+    nonisolated func otherBaseScriptsBuildingIfNeeded() -> [UInt32: [AttachedScript]] {
+        if let scripts = owner.caches.otherBaseScripts {
+            return scripts
+        }
+        var index: [UInt32: [AttachedScript]] = [:]
+        for type in ScriptData.otherScriptedBaseTypes {
+            index.merge(owner.recordIndex.loadOrderRecords(of: type) { record, _ in
+                try ScriptData.scripts(of: record)
+            }.filter { !$0.value.isEmpty }) { _, later in later }
+        }
+        owner.caches.otherBaseScripts = index
+        return index
+    }
+
     /// A plugin without MATT gets an empty index, so it is not rebuilt per cell.
     nonisolated public func materialTypeIndexBuildingIfNeeded() -> MaterialTypeIndex {
         if let materialTypeIndex = owner.materialTypeIndex {
