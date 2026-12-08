@@ -28,4 +28,23 @@ extension CommandLineTests {
         #expect(exitCode(["profile", "report", "a.sqlite", "--top", "0"]) == usage)
         #expect(exitCode(["profile", "compare", "a.sqlite"]) == usage)
     }
+
+    @Test func profileRecordTakesAStartAndFrameCounts() throws {
+        let record = try command(
+            [
+                "profile", "record", "--at", "cell:RiftenRaggedFlagon", "--frames", "300",
+                "--warm-up", "0", "--set", "graphics.bSAOEnable=off", "--out", "run"
+            ],
+            as: ProfileArguments.Record.self
+        )
+        #expect(record.at == "cell:RiftenRaggedFlagon")
+        #expect(record.frames == 300)
+        #expect(record.warmUp == 0)
+        #expect(record.set == "graphics.bSAOEnable=off")
+        #expect(record.out == "run")
+        #expect(!record.hidden)
+        let usage = OpenSkyCommandLine.usageExitCode
+        #expect(exitCode(["profile", "record", "--frames", "0"]) == usage)
+        #expect(exitCode(["profile", "record", "--warm-up", "-1"]) == usage)
+    }
 }

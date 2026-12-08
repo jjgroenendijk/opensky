@@ -272,6 +272,12 @@ extension AssetCacheActionArguments {
     }
 }
 
+extension ProfileArguments.Record: CLIRunnable {
+    func execute() throws {
+        try ProfileRecordCommand.run(arguments: self)
+    }
+}
+
 extension ProfileArguments.Report: CLIRunnable {
     func execute() throws {
         try ProfileCommand.report(arguments: self)
