@@ -192,33 +192,35 @@ postAirDensity(float3 world, float3 camera, float time, constant PostEffectUnifo
     return 1.0 + density.x * (noise * fall - 1.0);
 }
 
+// The volumetric light grid's sum in front of a pixel at `range`, or the whole column for
+// the sky. The air in front of the pixel is cut into slices that are even in
+// `depth ^ range`; grid slice s holds the sum up to (s + 1) / slices, at its centre
+// (s + 0.5) / slices. In front of the first slice end the sum grows from 0.
+static inline float postVolumetricSum(
+    float2 uv, float range, bool sky, constant PostEffectUniforms &post, texture3d<float> grid)
+{
+    float near = post.volumetricPhase.y;
+    float exponent = max(post.volumetricLight.z, 1.0);
+    float front = sky ? 1.0 : pow(saturate(1.0 - near / max(range, near)), exponent);
+    float slices = float(grid.get_depth());
+    return grid.sample(postLinear, float3(uv, front - 0.5 / slices)).r * saturate(front * slices);
+}
+
 // Volumetric light, as the game adds it (docs/rendering/post-effects.md#volumetric-light):
-// the air in front of the pixel is cut into slices that are even in `depth ^ range`. The
-// grid holds, per screen column, the sum of lit share times density over the slices up to
-// the end of each grid slice, over the slice count. The pixel reads it at its own share of
-// the slices. The sum times the phase and the intensity is added to the game's colour
-// values, which the scene pass clamped to 1.
+// the apply pass's blended and blurred sum, times the phase and the intensity, is added to
+// the game's colour values, which the scene pass clamped to 1.
 static inline float3 postVolumetricLight(
     float3 color,
     PostPixel pixel,
     bool sky,
     constant FrameUniforms &frame,
     constant PostEffectUniforms &post,
-    texture3d<float> grid)
+    texture2d<float> applied)
 {
     float3 toPixel =
         (sky ? postWorldPosition(pixel.uv, 0.5, post) : pixel.world) - frame.cameraPosition;
-    float range = length(toPixel);
-    float3 direction = toPixel / max(range, 1.0e-4);
-    float near = post.volumetricPhase.y;
-    float exponent = max(post.volumetricLight.z, 1.0);
-    // The share of all slices that lie in front of the pixel.
-    float front = sky ? 1.0 : pow(saturate(1.0 - near / max(range, near)), exponent);
-    // Grid slice s holds the sum up to (s + 1) / slices, at its centre (s + 0.5) / slices.
-    // In front of the first slice end the sum grows from 0.
-    float slices = float(grid.get_depth());
-    float sum = grid.sample(postLinear, float3(pixel.uv, front - 0.5 / slices)).r *
-                saturate(front * slices);
+    float3 direction = normalize(toPixel);
+    float sum = applied.sample(postLinear, pixel.uv).r;
     float asymmetry = post.volumetricLight.w;
     float cosine = dot(direction, -frame.sunDirection);
     float forward =
@@ -372,7 +374,7 @@ struct PostTracedMaps
     texture2d<float> occlusion;
     texture2d<float> indirect;
     texture2d<float> flare;
-    texture3d<float> volumetric;
+    texture2d<float> volumetric;
     texture2d<float> focusBlur;
 };
 

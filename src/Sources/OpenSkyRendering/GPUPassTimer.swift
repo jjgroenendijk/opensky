@@ -27,6 +27,9 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     /// The screen-space indirect light trace.
     case indirectLight
     case indirectLightBlur
+    /// The volumetric light read at each pixel's depth and blended with last frame.
+    case volumetricLightApply
+    case volumetricLightBlur
     /// The image-based lens flare.
     case imageFlare
     /// The quarter-size blurred copy the depth of field mixes in.

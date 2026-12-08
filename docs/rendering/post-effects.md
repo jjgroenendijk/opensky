@@ -186,9 +186,11 @@ The sum follows the Windows game, observed in the reference game:
   after the fog and before the luminance measure, the bloom, and the tone curve, so the
   eye adaptation sees it.
 - OpenSky fills the game's grid for the quality ([sizes](image-space-chain.md#volumetric-light))
-  in one dispatch: a thread per column samples each slice at its centre and writes the running
-  sum. The composite reads it with linear filtering at the pixel's share of the slices; the sky
-  reads the whole column. There is no history blend and no blur.
+  in one dispatch: a thread per column samples each slice and writes the running sum. The
+  sample moves through 8 steps of the slice, one per frame. A full-size pass reads the grid
+  at the pixel's share of the slices, the sky the whole column, and blends it with last
+  frame's at the same world point, 0.75 to last frame. The occlusion's depth-aware blur
+  follows, across and then down.
 - With shadows off, every slice counts as lit.
 
 ## Depth of field

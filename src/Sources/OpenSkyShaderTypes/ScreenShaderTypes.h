@@ -162,6 +162,8 @@ typedef NS_ENUM(EnumBackingType, PostComputeTextureIndex)
     /// The scene depth at a half to a sixteenth of the size, one mip each, for the
     /// indirect light taps.
     PostComputeTextureIndexDepthPyramid = 7,
+    /// The volumetric light grid, for the full-size apply pass.
+    PostComputeTextureIndexVolumetricGrid = 8,
 };
 
 /// The screen-space effects of the image-space composite (docs/rendering/post-effects.md).
@@ -173,7 +175,8 @@ typedef struct
     vector_float4 projection;
     /// x radius in world units, y unused, z bias, w fade distance.
     vector_float4 ambientOcclusion;
-    /// x VOLI intensity, y unused, z VOLI sampling range factor, w phase asymmetry.
+    /// x VOLI intensity, y 1 when last frame's volumetric light is in the history, z VOLI
+    /// sampling range factor, w phase asymmetry.
     vector_float4 volumetricLight;
     /// VOLI: rgb the record colour times its share, w the share of the sun colour.
     vector_float4 volumetricColour;
