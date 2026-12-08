@@ -136,10 +136,12 @@ final class PostHistoryPass {
     }
 
     /// Encodes the trace, and the two blurs when the pass has them, for `frame`.
+    /// `afterTrace` runs between the trace and the blurs, to time them apart.
     func encode(
         _ encoder: any MTL4ComputeCommandEncoder,
         inputs: PostHistoryInputs,
-        frame: Int
+        frame: Int,
+        afterTrace: () -> Void = {}
     ) {
         guard history.count == 2 else { return }
         let traced = history[current]
@@ -152,6 +154,7 @@ final class PostHistoryPass {
         table.setTexture(previous.gpuResourceID, index: PostComputeTextureIndex.history.rawValue)
         table.setTexture(traced.gpuResourceID, index: PostComputeTextureIndex.output.rawValue)
         dispatch(encoder, trace, size: traced)
+        afterTrace()
         result = traced
         if let blurs, let scratch, let blurred {
             table.setTexture(traced.gpuResourceID, index: PostComputeTextureIndex.history.rawValue)

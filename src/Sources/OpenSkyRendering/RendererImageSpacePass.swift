@@ -352,8 +352,12 @@ extension Renderer {
         blit.barrier(afterQueueStages: .fragment, beforeStages: .blit, visibilityOptions: .device)
         blit.copy(sourceTexture: target, destinationTexture: copy)
         var post = grade.post
-        if let depth = descriptor.depthAttachment.texture, let destination = depthCopy.copy {
+        let depth = descriptor.depthAttachment.texture
+        if let depth, let destination = depthCopy.copy {
             blit.copy(sourceTexture: depth, destinationTexture: destination)
+        }
+        markComputeStep(.postCopy, encoder: blit)
+        if depth != nil, let destination = depthCopy.copy {
             argumentTable.setTexture(
                 destination.gpuResourceID, index: TextureIndex.sceneDepth.rawValue
             )
