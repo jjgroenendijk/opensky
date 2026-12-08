@@ -150,8 +150,8 @@ flowchart TD
   The radial blur quality option picks `N` = 2, 6, or 10: 5, 13, or 21 taps. The ramps are
   rates: a larger value reaches full strength sooner.
 - **Full-screen blur.** The radius, rounded up to 1 to 7, picks a kernel of 3, 5, 7, up to 15
-  taps. Below a radius of 1 the blurred picture is mixed over the sharp one with the radius
-  as weight. From 1 up it replaces the sharp picture.
+  taps, on a quarter-size copy. Below a radius of 1 the blurred picture is mixed over the sharp
+  one with the radius as weight. From 1 up it replaces the sharp picture.
 - **Motion blur.** The value is the highest over the active modifiers. How strong it looks
   on screen is not known. OpenSky keeps last frame's view-projection. For each pixel it finds
   where the same far-plane direction was last frame, so only the camera's turn makes a trail.
@@ -169,11 +169,10 @@ the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial stren
 ## Bloom and light scales
 
 - **Bloom.** It needs colour above 1, so it runs only in a float target. The game window
-  always has one; an 8-bit offscreen frame has no bloom. Three rings of 8 taps reach out to
-  the `IMGS` bloom radius.
-  One radius step is 4 pixels at a 1080-pixel-high frame; the CK wiki gives the range 1 to 7.
-  Each tap adds what it holds above the bloom threshold. The sum is scaled by the bloom scale
-  and added before tone mapping.
+  always has one; an 8-bit offscreen frame has no bloom. The game takes the part above the
+  bloom threshold of a quarter-size copy, blurs it across and down with `2n + 1` taps for a
+  radius `n` of 1 to 7, and adds it, times the bloom scale, in the tone map pass. One radius
+  step is 4 screen pixels at any screen size ([the game's chain](image-space-chain.md#bloom)).
 - **Sunlight and sky scale.** The CK wiki calls both "non-imagespace". They apply with either
   target. The sun colour is multiplied by the sunlight scale; vanilla values are 2 to 2.7.
   The sky scale is added, not multiplied: the dome draws its weather colours times the scene
@@ -229,8 +228,12 @@ The launcher's "Low-health pulse" switch stands for the game's `bLowHealthIModEn
   `bUse64bitsHDRRenderTarget` option. A window cannot draw in the 11/11/10 format, so the
   OpenSky window always draws into a half-float target in linear sRGB, and the option does
   nothing. Offscreen frames, such as tests and previews, stay 8-bit unless they ask for more.
-- The bloom tap pattern, the radius step, and the receive-bloom threshold are not documented.
-  OpenSky reads the receive threshold but does not use it.
+- OpenSky's bloom takes three rings of 8 taps over the full-size frame, out to the radius, in
+  the composite. The receive-bloom threshold is not documented; OpenSky reads it but does not
+  use it.
+- OpenSky measures the eye adaptation with every 16th pixel in each direction, not the game's
+  chain of quarter-size reductions down to 2 x 2
+  ([eye adaptation](image-space-chain.md#eye-adaptation)).
 - The radial blur takes 8 taps with a linear ramp, not the game's taps and curve above, and
   the full-screen blur is a 12-tap disc. Beside the game, Whirlwind Sprint and VATS showed no
   visible blur in OpenSky, only their tint. Motion blur follows only the camera's turn, not
