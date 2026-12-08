@@ -139,7 +139,7 @@ OpenSkyAssetCache         the asset cache folder: entries, staleness, size limit
                           FormID indexes
   ^
 OpenSkyPhysics            static and trigger collision, dynamic bodies, ragdolls, melee hit sweeps
-OpenSkyDiagnostics        memory footprint; needs nothing
+OpenSkyDiagnostics        memory footprint, frame profile recordings in SQLite
 OpenSkyAgentControl       agent control protocol, socket server and client, command router;
                           needs nothing, the app adapts the game to its port
   ^

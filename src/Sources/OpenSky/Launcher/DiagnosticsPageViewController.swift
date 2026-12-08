@@ -1,5 +1,6 @@
 // The launcher's Diagnostics page: what a problem report needs. It writes the
-// logs to a folder and copies a system report with the newest benchmark result.
+// logs to a folder, copies a system report with the newest benchmark result, and
+// switches the frame profile recording.
 
 import AppKit
 import Metal
@@ -16,6 +17,11 @@ final class DiagnosticsPageViewController: NSViewController {
     let reportLabel = LauncherText(labelWithString: "")
     let benchmarkButton = LauncherButton(title: "Open Benchmark", target: nil, action: nil)
     lazy var benchmarkLabel = layout.line("DiagnosticsBenchmarkStatsLabel")
+    let profileCheckbox = NSButton(
+        checkboxWithTitle: "Record frame profile", target: nil, action: nil
+    )
+    lazy var profileLabel = layout.line("DiagnosticsFrameProfileStatsLabel")
+    let profileButton = LauncherButton(title: "Open Recordings", target: nil, action: nil)
     private(set) var report = DiagnosticsPageViewController.currentReport()
     private var installCheck: Task<Void, Never>?
     private let context: LauncherContext
@@ -47,7 +53,10 @@ final class DiagnosticsPageViewController: NSViewController {
         view = layout.makeView(title: "Diagnostics", groups: [
             layout.group("Logs", [logsLabel, layout.buttons([logsButton])]),
             layout.group("System report", [reportLabel, layout.buttons([copyButton])]),
-            layout.group("Benchmark", [benchmarkLabel, layout.buttons([benchmarkButton])])
+            layout.group("Benchmark", [benchmarkLabel, layout.buttons([benchmarkButton])]),
+            layout.group("Frame profile", [
+                profileLabel, layout.toggle(profileCheckbox), layout.buttons([profileButton])
+            ])
         ])
         refreshReport()
     }
@@ -55,6 +64,7 @@ final class DiagnosticsPageViewController: NSViewController {
     override func viewWillAppear() {
         super.viewWillAppear()
         refreshBenchmark()
+        refreshFrameProfile()
         checkInstall()
     }
 
@@ -102,6 +112,7 @@ final class DiagnosticsPageViewController: NSViewController {
             )
             button.toolTip = toolTip
         }
+        configureProfileControls()
         logsLabel.stringValue = "Logs: not written yet"
         reportLabel.font = PanelMetrics.monoFont
         reportLabel.textColor = LauncherStyle.textDim

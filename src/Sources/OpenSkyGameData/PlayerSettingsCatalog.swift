@@ -283,6 +283,9 @@ nonisolated extension PlayerSettingID {
     public static let agentControl = Self("developer.agentControl")
     /// The console key shows the developer console window (docs/tools/game-console.md).
     public static let developerConsole = Self("developer.console")
+    /// Records each frame's stage times to SQLite while a game runs
+    /// (docs/tools/frame-profiler.md).
+    public static let frameProfiler = Self("developer.frameProfiler")
     /// Actors blink on their own.
     public static let characterBlinking = Self("characters.blinking")
     /// Actors' eyes drift by the emotion they show.

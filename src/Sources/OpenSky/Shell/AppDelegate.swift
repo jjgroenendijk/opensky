@@ -28,6 +28,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private var settingsController: SettingsWindowController?
     private var agentControl: AgentControlHost?
+    private var frameProfileSwitch: FrameProfileSwitch?
     private let benchmarkHost = BenchmarkRunHost()
     let referenceSession = ReferenceGameSession()
 
@@ -49,6 +50,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // appearance keeps every system control on the charcoal palette.
         NSApplication.shared.appearance = NSAppearance(named: .darkAqua)
         agentControl = AgentControlHost(currentGame: { [weak self] in self?.gameWindows.game })
+        frameProfileSwitch = FrameProfileSwitch(currentGame: { [weak self] in
+            self?.gameWindows.game
+        })
         benchmarkHost.onLauncherRunFinished = { [weak self] in
             self?.launcher?.showPage(id: "benchmark")
         }

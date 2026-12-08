@@ -62,13 +62,13 @@ extension GameSession.ClockSteps {
     /// Both the live and offscreen loops use this seam so the fly benchmark
     /// measures the same Papyrus VM work the shipping frame loop performs.
     public func updateWorldSim(deltaTime: Float) {
-        session.assetDrains(())
+        session.renderer.profiler.measure("assetDrains") { session.assetDrains(()) }
         guard !session.worldTick.isEmpty else {
             session.lastScriptUpdateMS = 0
             return
         }
         let started = Stopwatch()
-        session.worldTick(deltaTime)
+        session.renderer.profiler.measure("worldTick") { session.worldTick(deltaTime) }
         session.lastScriptUpdateMS =
             started.milliseconds
     }

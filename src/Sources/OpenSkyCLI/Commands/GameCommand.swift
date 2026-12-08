@@ -93,13 +93,7 @@ enum GameCommand {
             print(output(failure, options: options))
             exit(2)
         }
-        if request.command == "screenshot" {
-            request
-                .args["out"] = try .string(
-                    GameScreenshotPath
-                        .resolve(request.args["out"]?.stringValue)
-                )
-        }
+        try GameOutputPath.resolve(&request)
         let session = try session ?? connect(options)
         let reply: AgentReply
         do {
@@ -198,8 +192,28 @@ enum GameCommand {
 
 /// `screenshot` without `--out` writes to `.logs/game-screenshot/<UTC>/`,
 /// the run-directory layout of `tools/run-dir.sh`.
-enum GameScreenshotPath {
-    static func resolve(_ out: String?) throws -> String {
+/// The app writes where the CLI says, so a file the app makes lands in this checkout's `.logs/`.
+enum GameOutputPath {
+    static func resolve(_ request: inout AgentRequest) throws {
+        switch request.command {
+        case "screenshot":
+            request.args["out"] = try .string(
+                path(
+                    request.args["out"]?.stringValue,
+                    run: "game-screenshot",
+                    file: "screenshot.png"
+                )
+            )
+        case "debug.profile" where request.args["on"]?.boolValue ?? true:
+            request.args["out"] = try .string(
+                path(request.args["out"]?.stringValue, run: "frame-profile", file: "profile.sqlite")
+            )
+        default:
+            break
+        }
+    }
+
+    private static func path(_ out: String?, run: String, file: String) throws -> String {
         let current = URL(
             filePath: FileManager.default.currentDirectoryPath,
             directoryHint: .isDirectory
@@ -208,7 +222,6 @@ enum GameScreenshotPath {
             return URL(filePath: out, relativeTo: current).standardizedFileURL
                 .path(percentEncoded: false)
         }
-        let run = try RunDirectory.create("game-screenshot")
-        return run.appending(path: "screenshot.png").path(percentEncoded: false)
+        return try RunDirectory.create(run).appending(path: file).path(percentEncoded: false)
     }
 }

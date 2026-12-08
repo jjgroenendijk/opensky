@@ -27,6 +27,20 @@ struct AgentCommandCatalogTests {
         }
     }
 
+    @Test func aProfileRecordingTakesItsSwitchAndFile() throws {
+        let request = try AgentCommandLine.request(["debug", "profile", "on", "--out", "/a.sqlite"])
+        #expect(request.command == "debug.profile")
+        #expect(request.args == ["on": true, "out": "/a.sqlite"])
+        let command = try AgentDebugCommand.parse(
+            "profile", AgentArguments(command: request.command, values: request.args)
+        )
+        #expect(command == .profile(on: true, out: "/a.sqlite"))
+        #expect(try AgentStateQuery.parse(
+            "profile",
+            AgentArguments(command: "state.profile", values: [:])
+        ) == .profile)
+    }
+
     @Test func aMissingRequiredPositionalIsAUsageError() {
         #expect(throws: AgentFailure.self) { try AgentCommandLine.request(["state", "quest"]) }
         #expect(throws: AgentFailure.self) { try AgentCommandLine.request(["input", "hold"]) }

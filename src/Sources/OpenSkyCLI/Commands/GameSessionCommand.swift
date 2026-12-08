@@ -150,13 +150,7 @@ enum GameScriptRun {
         options: GameCommandOptions
     ) throws {
         var request = step.request
-        if request.command == "screenshot" {
-            request
-                .args["out"] = try .string(
-                    GameScreenshotPath
-                        .resolve(request.args["out"]?.stringValue)
-                )
-        }
+        try GameOutputPath.resolve(&request)
         let reply: AgentReply
         do {
             reply = try session.call(

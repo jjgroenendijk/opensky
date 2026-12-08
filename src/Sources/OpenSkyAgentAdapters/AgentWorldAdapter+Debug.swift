@@ -137,12 +137,15 @@ extension AgentWorldAdapter {
                 return try owner.done(owner.menuDebug(command))
             case let .benchmark(request):
                 return try owner.view.benchmark(request)
-            case .favor, .teammate, .relationship:
-                return try owner.done(owner.objects.followerDebug(command))
+            case let .profile(on, out):
+                return try owner.done(AgentFrameProfileAdapter(hub: owner.hub).perform(
+                    on: on,
+                    out: out
+                ))
+            case .favor, .teammate, .relationship, .subGraphEvent, .subGraphVariable:
+                return try owner.done(owner.objects.objectDebug(command))
             case .sit, .stand, .passTime:
                 return try owner.done(owner.behaviour.performFurniture(command))
-            case .subGraphEvent, .subGraphVariable:
-                return try owner.done(owner.objects.driveSubGraphs(command))
             }
         }
     }

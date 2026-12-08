@@ -9,7 +9,8 @@ let settingReaders =
 
 /// Each file creates a queue that has its row in docs/decisions/concurrency.md.
 let queueOwners =
-    "src/Sources/(OpenSkyGameData/AssetLoader|OpenSkyAudio/WorldAudioEngine|OpenSkyCells/CellBuildRunner)\\.swift$"
+    "src/Sources/(OpenSkyGameData/AssetLoader|OpenSkyAudio/WorldAudioEngine|OpenSkyCells/CellBuildRunner"
+    + "|OpenSkyDiagnostics/FrameProfileWriter)\\.swift$"
 
 /// Shallow handlers come from tools/shallow-handlers/Handlers.swift, which this checker
 /// compiles too, so the gap report and the gate judge a body the same way.

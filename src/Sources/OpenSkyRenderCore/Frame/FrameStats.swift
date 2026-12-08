@@ -108,6 +108,8 @@ nonisolated public final class FrameStats {
     private var gpuTotalNS: UInt64 = 0
     private var gpuFrameCount = 0
     private var signpostState: OSSignpostIntervalState?
+    /// Mean GPU milliseconds of the spans the last `endFrame` took; nil when none arrived.
+    public private(set) var lastGPUMS: Double?
 
     public init() {}
 
@@ -142,6 +144,7 @@ nonisolated public final class FrameStats {
         }
         lastFrameEndNS = now
         let gpu = gpuSpans.take()
+        lastGPUMS = Self.averageMS(gpu.totalNS, count: gpu.count)
         gpuTotalNS += gpu.totalNS
         gpuFrameCount += gpu.count
         frameCount += 1

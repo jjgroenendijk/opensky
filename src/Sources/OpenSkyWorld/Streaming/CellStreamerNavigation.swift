@@ -4,6 +4,7 @@
 // navigation-specific callbacks.
 
 import OpenSkyCells
+import OpenSkyFormatsCore
 import OpenSkyGameData
 public import OpenSkyNavigation
 import OpenSkyPlayer
@@ -64,9 +65,12 @@ extension CellStreamer.NavigationSteps {
     }
 
     func advanceWorldSystems(frameTime: Float, player: PlayerCapsuleState?) {
-        streamer.physics.advancePhysics(frameTime: frameTime, player: player)
-        streamer.actors.advanceNPCMovement(frameTime: frameTime)
-        advanceNavigation()
+        let profiler = streamer.profiler
+        profiler.measure("physics") {
+            streamer.physics.advancePhysics(frameTime: frameTime, player: player)
+        }
+        profiler.measure("npcMovement") { streamer.actors.advanceNPCMovement(frameTime: frameTime) }
+        profiler.measure("navigation") { advanceNavigation() }
     }
 
     public func advanceNavigation() {

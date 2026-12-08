@@ -135,6 +135,9 @@ public final class GameSession: RenderFrameDriver {
         gameTime = RendererGameTime(clock: GameClock(hour: timeOfDay))
         self.input = input
         renderer.frameDriver = self
+        frameSteps.profiler = renderer.profiler
+        worldTick.profiler = renderer.profiler
+        assetDrains.profiler = renderer.profiler
     }
 
     /// `scene` nil -> synthetic DemoScene; `camera` nil -> its demo camera; `input` nil ->
@@ -321,15 +324,16 @@ extension GameSession {
 
         func prepareLiveFrame() -> RenderFrameInput {
             let frameSteps = owner.frameSteps
+            let profiler = owner.renderer.profiler
             let started = Stopwatch()
-            owner.movementSteps.advanceCamera()
+            profiler.measure("camera") { owner.movementSteps.advanceCamera() }
             // Streaming may setScene synchronously before this frame encodes.
-            frameSteps(owner.freeFlyCamera.position)
-            owner.clockSteps.advanceGameClockFromWallClock()
-            owner.clockSteps.updateWorldSimFromWallClock()
-            owner.weatherSteps.updateWeatherFromWallClock()
+            profiler.measure("frameSteps") { frameSteps(owner.freeFlyCamera.position) }
+            profiler.measure("gameClock") { owner.clockSteps.advanceGameClockFromWallClock() }
+            profiler.measure("worldSim") { owner.clockSteps.updateWorldSimFromWallClock() }
+            profiler.measure("weather") { owner.weatherSteps.updateWeatherFromWallClock() }
             owner.lastSimulationMS = started.milliseconds
-            return owner.frameInput
+            return profiler.measure("frameInput") { owner.frameInput }
         }
 
         var frameInput: RenderFrameInput {

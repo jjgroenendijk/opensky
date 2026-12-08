@@ -73,10 +73,11 @@ nonisolated extension AgentCommandCatalog {
             "state.mount", "The player's mount: kind, phase, motion, and a dragon's orders."
         ),
         command("state.cloth", "The cape cloth switch and the capes stepped last frame."),
+        command("state.profile", "The frame profile recording and its file."),
         command("state.grab", "The grab switch, the Activate phase, and what the player holds."),
         command(
             "state.paired",
-            "Each paired animation playing: its idle, and each actor's role and paired clips."
+            "Paired animations: idle, actor roles, and clips."
         ),
         command(
             "state.impulses",
@@ -271,7 +272,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "debug.relationship",
-            "Set an actor's relationship rank toward the player, as SetRelationshipRank does.",
+            "Set an actor's relationship rank toward the player.",
             positionals: [
                 requiredText("ref", refHelp),
                 required("rank", "The rank, from -4 (Archnemesis) to 4 (Lover).")
@@ -287,6 +288,11 @@ nonisolated extension AgentCommandCatalog {
         command(
             "debug.sound", "Mute or unmute the game's sound.",
             positionals: [required("on", "Either on or off.")]
+        ),
+        command(
+            "debug.profile", "Record a frame profile to SQLite.",
+            positionals: [required("on", "Either on or off.")],
+            options: [value("out", "file", "A new .sqlite file.")]
         ),
         command(
             "debug.setting", "Apply player settings over the saved ones until the next call.",
