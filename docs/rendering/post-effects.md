@@ -149,7 +149,8 @@ trace skips its normal and its colour. `state frame` shows the switch under
 ## Volumetric light
 
 `[Display] bVolumetricLightingEnable` and `iVolumetricLightingQuality`. Sun light that falls
-through the air between the camera and a surface makes shafts where shadows break it.
+through the air between the camera and a surface makes shafts where shadows break it. By
+default the game draws none in interiors.
 
 Each weather names 4 `VOLI` volumetric lighting records in `WTHR` `HNAM`, one per time of
 day ([UESP VOLI](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/VOLI)). They blend with
