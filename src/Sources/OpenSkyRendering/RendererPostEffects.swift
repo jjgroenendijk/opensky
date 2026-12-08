@@ -48,6 +48,7 @@ extension Renderer {
         }
         if postEffects.volumetricLight {
             uniforms.effects |= UInt32(PostEffectFlag.volumetricLight.rawValue)
+            setHistoryCamera(&uniforms)
             setVolumetricLight(&uniforms)
         }
         if postEffects.depthOfField, parameters.depthOfField.x > 0 {
@@ -95,8 +96,9 @@ extension Renderer {
         )
     }
 
-    /// Traces the occlusion and the indirect light the composite reads, after the scene
-    /// copies. Each pass uses its history only when last frame traced into it.
+    /// Traces the occlusion, the indirect light, and the applied volumetric light the
+    /// composite reads, after the scene copies and the grid. Each pass uses its history
+    /// only when last frame traced into it.
     func encodeHistoryPasses(
         _ encoder: any MTL4ComputeCommandEncoder,
         post: inout PostEffectUniforms?,
@@ -104,50 +106,45 @@ extension Renderer {
         slot: Int
     ) {
         guard var uniforms = post else { return }
-        let passes = [
-            HistoryPassEntry(
-                pass: imageSpacePass.occlusion, flag: .ambientOcclusion, index: .postOcclusion
-            ),
-            HistoryPassEntry(
-                pass: imageSpacePass.indirectLight, flag: .indirectLight, index: .postIndirectLight
-            )
-        ]
-        let ready = passes.filter { entry in
+        let ready = historyPassEntries.filter { entry in
             guard uniforms.effects & UInt32(entry.flag.rawValue) != 0 else { return false }
             guard entry.pass.prepare(matching: inputs.scene, residency: targetResidency) else {
                 uniforms.effects &= ~UInt32(entry.flag.rawValue)
                 return false
             }
             let holds: Float = entry.pass.historyHolds(frame: frameIndex) ? 1 : 0
-            if entry.flag == .ambientOcclusion {
-                uniforms.previousCamera.w = holds
-            } else {
-                uniforms.indirectLight.w = holds
+            switch entry.flag {
+            case .ambientOcclusion: uniforms.previousCamera.w = holds
+            case .indirectLight: uniforms.indirectLight.w = holds
+            default: uniforms.volumetricLight.y = holds
             }
             return true
         }
         post = uniforms
         guard !ready.isEmpty else { return }
         encoder.barrier(
-            afterEncoderStages: .blit, beforeEncoderStages: .dispatch, visibilityOptions: .device
+            afterEncoderStages: [.blit, .dispatch], beforeEncoderStages: .dispatch,
+            visibilityOptions: .device
         )
         let address = postUniformAddress(slot: slot)
         let surface = imageSpacePass.surface
-        guard
-            surface.prepare(matching: inputs.scene, residency: targetResidency),
-            let normals = surface.normals, let depthPyramid = surface.depthPyramid
-        else {
-            for entry in ready {
-                uniforms.effects &= ~UInt32(entry.flag.rawValue)
+        let tracesSurfaces = ready.contains { $0.flag != .volumetricLight }
+        if tracesSurfaces {
+            guard surface.prepare(matching: inputs.scene, residency: targetResidency) else {
+                for entry in ready {
+                    uniforms.effects &= ~UInt32(entry.flag.rawValue)
+                }
+                post = uniforms
+                return
             }
-            post = uniforms
-            return
+            surface.encode(encoder, uniforms: address, depth: inputs.depth)
+            markComputeStep(.postSurface, encoder: encoder)
         }
-        surface.encode(encoder, uniforms: address, depth: inputs.depth)
-        markComputeStep(.postSurface, encoder: encoder)
         let traced = PostHistoryInputs(
-            uniforms: address, depth: inputs.depth, scene: inputs.scene, normals: normals,
-            depthPyramid: depthPyramid
+            uniforms: address, depth: inputs.depth, scene: inputs.scene,
+            normals: tracesSurfaces ? surface.normals : nil,
+            depthPyramid: tracesSurfaces ? surface.depthPyramid : nil,
+            volumetricGrid: imageSpacePass.volumetricLight.grid
         )
         for entry in ready {
             entry.pass.encode(encoder, inputs: traced, frame: frameIndex) {
@@ -160,13 +157,31 @@ extension Renderer {
         }
     }
 
+    private var historyPassEntries: [HistoryPassEntry] {
+        [
+            HistoryPassEntry(
+                pass: imageSpacePass.occlusion, flag: .ambientOcclusion, index: .postOcclusion,
+                timed: .ambientOcclusion, timedBlur: .ambientOcclusionBlur
+            ),
+            HistoryPassEntry(
+                pass: imageSpacePass.indirectLight, flag: .indirectLight, index: .postIndirectLight,
+                timed: .indirectLight, timedBlur: .indirectLightBlur
+            ),
+            HistoryPassEntry(
+                pass: imageSpacePass.volumetricApply, flag: .volumetricLight,
+                index: .postVolumetricLight,
+                timed: .volumetricLightApply, timedBlur: .volumetricLightBlur
+            )
+        ]
+    }
+
     /// This slot's `PostEffectUniforms` on the GPU.
     func postUniformAddress(slot: Int) -> UInt64 {
         imageSpacePass.postUniformBuffer.gpuAddress
             + UInt64(ImageSpacePassResources.postUniformStride * slot)
     }
 
-    /// Fills the volumetric light grid from the sun cascades, for the composite to read.
+    /// Fills the volumetric light grid from the sun cascades, for the apply pass to read.
     func encodeVolumetricLight(
         _ encoder: any MTL4ComputeCommandEncoder,
         post: inout PostEffectUniforms?,
@@ -178,7 +193,7 @@ extension Renderer {
         let pass = imageSpacePass.volumetricLight
         guard
             pass.prepare(postEffects.volumetricGrid, device: device, residency: targetResidency),
-            let grid = pass.grid
+            pass.grid != nil
         else {
             uniforms.effects &= ~flag
             post = uniforms
@@ -193,10 +208,6 @@ extension Renderer {
             )
         )
         markComputeStep(.volumetricLight, encoder: encoder)
-        argumentTable.setTexture(
-            grid.gpuResourceID,
-            index: TextureIndex.postVolumetricLight.rawValue
-        )
     }
 
     /// Runs the image-based lens flare on the scene copy, for the composite to add.
@@ -287,12 +298,6 @@ private struct HistoryPassEntry {
     let pass: PostHistoryPass
     let flag: PostEffectFlag
     let index: TextureIndex
-
-    var timed: GPUPass {
-        flag == .ambientOcclusion ? .ambientOcclusion : .indirectLight
-    }
-
-    var timedBlur: GPUPass {
-        flag == .ambientOcclusion ? .ambientOcclusionBlur : .indirectLightBlur
-    }
+    let timed: GPUPass
+    let timedBlur: GPUPass
 }

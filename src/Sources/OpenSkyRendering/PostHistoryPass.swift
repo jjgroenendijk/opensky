@@ -1,6 +1,6 @@
 // A screen effect traced in compute between the scene copy and the composite, blended
-// with last frame, and optionally blurred: ambient occlusion and indirect light
-// (docs/rendering/post-effects.md).
+// with last frame, and optionally blurred: ambient occlusion, indirect light, and the
+// volumetric light's apply step (docs/rendering/post-effects.md).
 
 public import Metal
 import OpenSkyRenderResources
@@ -26,6 +26,13 @@ struct PostHistoryKernels {
         label: "IndirectLight", trace: "indirectLightTrace",
         blurs: ("indirectBlurHorizontal", "indirectBlurVertical"),
         historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 1
+    )
+    /// The game blurs the applied light depth-aware, across and down; its weights are not
+    /// known, so it shares the occlusion blur.
+    static let volumetricLight = Self(
+        label: "VolumetricLight", trace: "volumetricLightApply",
+        blurs: ("occlusionBlurHorizontal", "occlusionBlurVertical"),
+        historyFormat: .rg16Float, resultFormat: .r16Float, pixelStep: 1
     )
 }
 
@@ -56,7 +63,7 @@ final class PostHistoryPass {
         }
         let table = MTL4ArgumentTableDescriptor()
         table.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
-        table.maxTextureBindCount = PostComputeTextureIndex.depthPyramid.rawValue + 1
+        table.maxTextureBindCount = PostComputeTextureIndex.volumetricGrid.rawValue + 1
         argumentTable = try compiler.device.makeArgumentTable(descriptor: table)
     }
 
@@ -153,13 +160,18 @@ final class PostHistoryPass {
         table.setTexture(inputs.scene.gpuResourceID, index: PostComputeTextureIndex.scene.rawValue)
         table.setTexture(previous.gpuResourceID, index: PostComputeTextureIndex.history.rawValue)
         table.setTexture(traced.gpuResourceID, index: PostComputeTextureIndex.output.rawValue)
-        table.setTexture(
-            inputs.normals.gpuResourceID,
-            index: PostComputeTextureIndex.normal.rawValue
-        )
-        table.setTexture(
-            inputs.depthPyramid.gpuResourceID, index: PostComputeTextureIndex.depthPyramid.rawValue
-        )
+        if let normals = inputs.normals, let depthPyramid = inputs.depthPyramid {
+            table.setTexture(normals.gpuResourceID, index: PostComputeTextureIndex.normal.rawValue)
+            table.setTexture(
+                depthPyramid.gpuResourceID, index: PostComputeTextureIndex.depthPyramid.rawValue
+            )
+        }
+        if let grid = inputs.volumetricGrid {
+            table.setTexture(
+                grid.gpuResourceID,
+                index: PostComputeTextureIndex.volumetricGrid.rawValue
+            )
+        }
         dispatch(encoder, trace, size: traced)
         afterTrace()
         result = traced
@@ -195,12 +207,13 @@ final class PostHistoryPass {
     }
 }
 
-/// What the trace reads: this frame's uniforms, the scene copies, the normals, and the
-/// depth pyramid.
+/// What the trace reads: this frame's uniforms, the scene copies, the normals, the depth
+/// pyramid, and the volumetric light grid when it was filled.
 struct PostHistoryInputs {
     let uniforms: UInt64
     let depth: any MTLTexture
     let scene: any MTLTexture
-    let normals: any MTLTexture
-    let depthPyramid: any MTLTexture
+    let normals: (any MTLTexture)?
+    let depthPyramid: (any MTLTexture)?
+    let volumetricGrid: (any MTLTexture)?
 }
