@@ -49,6 +49,35 @@ openskycli game debug profile off
 openskycli profile report .logs/frame-profile/latest/profile.sqlite --quest MQ101
 ```
 
+## Record a fixed start
+
+`openskycli profile record` makes a recording that a later run can repeat, for a before
+and after pair. It opens the app in a window, starts a new game, and waits until the loading
+cover and any screen fade lift. The cart ride opens on a black fade of about 20 seconds.
+It then pauses the game and steps every frame at 1/60 s of game time: first the warm-up
+frames, then the recorded ones. So two runs record the same game moments, whatever each
+frame costs on the machine. Last, it saves the frame on screen as `frame.png`, beside
+`profile.sqlite`, and quits the app.
+
+| Option | What it does |
+| --- | --- |
+| none | Picks New on the title menu, even when a save exists: the opening cart ride, `MQ101` |
+| `--at <start>` | Starts at a place, as `game debug newgame --at` takes it, without the race menu. Example: `cell:RiftenRaggedFlagon` |
+| `--frames <n>` | Frames to record, 600 by default |
+| `--warm-up <n>` | Frames to step after the load and before the recording, 60 by default |
+| `--set <id=value,...>` | Player settings for this run only, as `game debug setting` takes them |
+| `--out <dir>` | A new folder for the two files. Default: `.logs/profile-record/<UTC time>/` |
+| `--hidden` | Keeps the window off the screen |
+| `--keep-open` | Leaves the app open |
+
+Example, a setting off and on:
+
+```sh
+openskycli profile record --out .logs/ao-off --set graphics.bSAOEnable=off
+openskycli profile record --out .logs/ao-on --set graphics.bSAOEnable=on
+openskycli profile compare .logs/ao-off/profile.sqlite .logs/ao-on/profile.sqlite
+```
+
 ## The stages
 
 A stage is a named span of main-thread work. A stage that runs inside another one is stored

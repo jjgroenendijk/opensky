@@ -10,6 +10,7 @@ game launch: it opens the app window, which the user sees.
 game run: it needs a running app, and the probe opens no app.
 graphics preset: it writes the user's graphics settings.
 profile compare: it needs two recordings the running app wrote.
+profile record: it opens the app window and plays a new game for minutes.
 profile report: it needs a recording the running app wrote.
 reference answer: it needs a running reference game with a message box open.
 reference capture: it needs the running app and the reference game window.

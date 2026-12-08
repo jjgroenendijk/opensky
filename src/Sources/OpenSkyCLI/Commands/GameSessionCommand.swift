@@ -5,24 +5,38 @@ import Foundation
 import OpenSkyAgentControl
 import OpenSkyCLIArguments
 
+/// What `GameLaunch.start` opens.
+struct GameLaunchPlan {
+    let app: URL
+    let title: Bool
+    let hidden: Bool
+    let survivalMode: String
+    let dataRoot: String?
+}
+
 enum GameLaunch {
     static let retrySeconds = 0.5
 
     static func run(arguments: GameArguments.Launch) throws {
         let options = GameCommandOptions(arguments.game)
-        let wait = arguments.wait
-        // An app already serving the socket is attached to, not launched twice. One that
-        // is closing after `game quit` is waited out, then a new one starts.
+        let plan = try GameLaunchPlan(
+            app: locateApp(arguments.app), title: arguments.title, hidden: arguments.hidden,
+            survivalMode: arguments.survivalMode.rawValue, dataRoot: arguments.global.dataRoot
+        )
+        let status = try start(plan, options: options, wait: arguments.wait)
+        print(GameCommand.output(status, options: options))
+    }
+
+    /// Opens the app unless one already serves the socket, and waits for it to be ready.
+    /// One that is closing after `game quit` is waited out, then a new one starts.
+    static func start(
+        _ plan: GameLaunchPlan, options: GameCommandOptions, wait: Double
+    ) throws -> AgentJSON {
         try waitForQuittingApp(options, seconds: wait)
         if (try? AgentClientSession(path: options.socketPath, connectTimeout: 2)) == nil {
-            try open(
-                app: locateApp(arguments.app),
-                arguments: arguments,
-                socket: options.socketPath
-            )
+            try open(plan, socket: options.socketPath)
         }
-        let status = try waitForWorld(options, seconds: wait, onTitle: arguments.title)
-        print(GameCommand.output(status, options: options))
+        return try waitForWorld(options, seconds: wait, onTitle: plan.title)
     }
 
     /// `--app`, then the app this binary is installed in, then the app built beside it,
@@ -48,21 +62,19 @@ enum GameLaunch {
         return installed
     }
 
-    private static func open(
-        app: URL, arguments launch: GameArguments.Launch, socket: String
-    ) throws {
+    private static func open(_ plan: GameLaunchPlan, socket: String) throws {
         // -g keeps a hidden app in the background, so the app in front keeps the focus.
-        var arguments = launch.hidden ? ["-g"] : []
+        var arguments = plan.hidden ? ["-g"] : []
         arguments += [
-            "-n", app.path(percentEncoded: false),
+            "-n", plan.app.path(percentEncoded: false),
             "--env", "OPENSKY_AGENT_CONTROL=1",
             "--env", "OPENSKY_SKIP_LAUNCHER=1",
-            "--env", "OPENSKY_START_AT_TITLE=\(launch.title ? 1 : 0)",
-            "--env", "OPENSKY_SURVIVAL_MODE=\(launch.survivalMode.rawValue)",
+            "--env", "OPENSKY_START_AT_TITLE=\(plan.title ? 1 : 0)",
+            "--env", "OPENSKY_SURVIVAL_MODE=\(plan.survivalMode)",
             "--env", "OPENSKY_AGENT_SOCKET=\(socket)",
-            "--env", "OPENSKY_HIDDEN_WINDOW=\(launch.hidden ? 1 : 0)"
+            "--env", "OPENSKY_HIDDEN_WINDOW=\(plan.hidden ? 1 : 0)"
         ]
-        if let dataRoot = launch.global.dataRoot {
+        if let dataRoot = plan.dataRoot {
             arguments += ["--env", "OPENSKY_DATA_ROOT=\(dataRoot)"]
         }
         let process = Process()

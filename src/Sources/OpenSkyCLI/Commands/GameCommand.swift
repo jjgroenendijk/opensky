@@ -23,6 +23,12 @@ struct GameCommandOptions {
         text = arguments.text
         recordPath = arguments.record
     }
+
+    /// The socket alone, for a command that drives the app in several requests.
+    init(socket: String?) {
+        socketPath = socket ?? AgentSocketLocation.path()
+        text = false
+    }
 }
 
 enum GameCommand {
