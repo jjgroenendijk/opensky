@@ -142,7 +142,10 @@ extension Renderer {
             + UInt64(ImageSpacePassResources.postUniformStride * slot)
         let traced = PostHistoryInputs(uniforms: address, depth: inputs.depth, scene: inputs.scene)
         for entry in ready {
-            entry.pass.encode(encoder, inputs: traced, frame: frameIndex)
+            entry.pass.encode(encoder, inputs: traced, frame: frameIndex) {
+                markComputeStep(entry.timed, encoder: encoder)
+            }
+            markComputeStep(entry.timedBlur, encoder: encoder)
             if let result = entry.pass.result {
                 argumentTable.setTexture(result.gpuResourceID, index: entry.index.rawValue)
             }
@@ -173,6 +176,7 @@ extension Renderer {
         let address = imageSpacePass.postUniformBuffer.gpuAddress
             + UInt64(ImageSpacePassResources.postUniformStride * slot)
         pass.encode(encoder, uniforms: address, scene: scene, frame: frameIndex)
+        markComputeStep(.imageFlare, encoder: encoder)
         if let result = pass.result {
             argumentTable.setTexture(
                 result.gpuResourceID, index: TextureIndex.postImageFlare.rawValue
@@ -233,4 +237,12 @@ private struct HistoryPassEntry {
     let pass: PostHistoryPass
     let flag: PostEffectFlag
     let index: TextureIndex
+
+    var timed: GPUPass {
+        flag == .ambientOcclusion ? .ambientOcclusion : .indirectLight
+    }
+
+    var timedBlur: GPUPass {
+        flag == .ambientOcclusion ? .ambientOcclusionBlur : .indirectLightBlur
+    }
 }

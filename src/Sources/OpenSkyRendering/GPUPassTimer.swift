@@ -15,6 +15,16 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case opaque
     /// The rest of the world: water, blended geometry, refraction, and particles.
     case world
+    /// The split image-space pass copies the scene colour and depth.
+    case postCopy
+    /// The ambient occlusion trace.
+    case ambientOcclusion
+    case ambientOcclusionBlur
+    /// The screen-space indirect light trace.
+    case indirectLight
+    case indirectLightBlur
+    /// The image-based lens flare.
+    case imageFlare
     /// The image space composite, when it needs its own encoder.
     case imageSpace
     /// The temporal scaler's reactive mask: the held-out surfaces and the particles.
@@ -83,6 +93,12 @@ public final class GPUPassTimer {
         commandBuffer.writeTimestamp(counterHeap: heaps[slot], index: index)
     }
 
+    /// Ends `pass` inside a compute encoder, once the work before it finished.
+    func mark(_ pass: GPUPass, encoder: any MTL4ComputeCommandEncoder) {
+        guard let index = nextIndex(for: pass) else { return }
+        encoder.writeTimestamp(granularity: .precise, counterHeap: heaps[slot], index: index)
+    }
+
     /// The main pass starts as `opaque`; each split names the encoder after it.
     func beginMainPass() {
         openSegment = .opaque
@@ -143,6 +159,11 @@ extension Renderer {
     /// Ends the open main-pass segment at an encoder boundary and names the next one.
     func markScenePassSegment(next: GPUPass) {
         passTimer?.markSegment(next: next, commandBuffer: commandBuffer)
+    }
+
+    /// Ends a step of the image-space compute encoder.
+    func markComputeStep(_ pass: GPUPass, encoder: any MTL4ComputeCommandEncoder) {
+        passTimer?.mark(pass, encoder: encoder)
     }
 
     /// Starts or stops pass timing; the first frames after a start have no samples yet.
