@@ -1,8 +1,8 @@
 ---
 type: Subsystem
 title: Hit reactions
-description: How the game decides whether a hit makes its target recoil, stagger, or block, and
-  how it works out the stagger's magnitude and direction.
+description: How the game decides whether a hit makes its target recoil, stagger, or block, how
+  it works out the stagger's magnitude and direction, and the pain reaction to damage.
 tags: [engine, combat, animation, behaviour-graph]
 ---
 
@@ -90,6 +90,33 @@ The rule reads no other stagger setting. `fStaggerBlockBase`, `fStaggerBlockMult
    target's heading to the attacker, as a part of a full turn (0 to 1). With no attacker it is 0.
 5. The target performs Stagger Start (`AAS1`). On success it is marked staggered, for at most 3
    seconds.
+
+## Pain reaction
+
+Some damage starts a pain reaction on the hurt actor:
+
+- drowning, without a spoken line;
+- damaging water, when the loss is above 0;
+- a hard landing, when the fall damage is above 0;
+- the start of a hostile magic effect that is not on an ability and has no "painless" flag.
+
+No weapon hit starts one. A dead actor, an actor knocked down, in a ragdoll, or in bleedout gets
+none. Two reactions of one actor are at least `fPainDelay` (1.5 s) apart; a reaction that passes
+this limit restarts the clock.
+
+For the player a reaction:
+
+- starts the image-space modifier `GetHit` (`IMAD` 0x162, a 0.25 s radial blur) at a constant
+  strength of `fGetHitPainMult` (1.5), whatever the damage. It is skipped while VATS runs;
+- runs the right, high-frequency controller motor at `fRumblePainStrength` (0.75) for
+  `fRumblePainTime` (0.5 s), unless the game is paused.
+
+An NPC gets the same limit, but no flash and no rumble. It speaks its combat Hit line, except when
+it drowns. In god mode the player still gets the flash from damaging water, while the health loss
+is skipped.
+
+Example: a player under water at 0 breath takes drowning damage every frame, but sees the blur and
+feels the rumble only once every 1.5 s.
 
 ## In OpenSky
 

@@ -262,8 +262,8 @@ stops at 0. Only the player drowns: an actor that is not the player takes no dam
 Each frame at 0 breath, the player loses the whole-number base `Health` x 0.08 x the frame
 seconds, scaled by the difficulty's damage-taken multiplier. Example: with 100 base health, a 26
 second dive costs 6 seconds at 8 health a second, which is 48 health at the Adept difficulty. In
-god mode the player loses nothing. Each damage frame also shows the usual pain flash and shakes
-the controller, limited by `fPainDelay`.
+god mode the player loses nothing. Each damage frame also starts a
+[pain reaction](hit-reactions.md#pain-reaction), without a spoken line.
 
 The drowning sound `NPCHumanDrowning` is an `SNDR` that plays one of its 3 files once, in 3D at
 the player. Each frame at 0 breath, a new one starts when the last has ended, so the clips play
@@ -279,7 +279,13 @@ breathing, and death let it finish. It is cut off only when the player's object 
   `CWaterLarge`), with particles unless the [water type](../formats/water.md#water-type) is
   damaging.
 - In damaging water, an actor loses the water type's damage value x the frame seconds of health
-  each frame.
+  each frame. Any wetness of 1 % of its height or more counts, and water walking stops it. The
+  player and NPCs alike lose it, scaled by the difficulty: the damage taken by the player, or the
+  damage dealt by the player to an NPC. An invulnerable actor, the player in god mode too, loses
+  nothing. Water breathing does not help. The loss has no attacker, so it gives no kill credit and
+  no `OnHit`. When the loss is above 0, a [pain reaction](hit-reactions.md#pain-reaction) with the
+  Hit line follows. Example: at the Adept difficulty, whose multiplier is 1, water with damage 20
+  costs the player 20 health a second.
 - An actor that is not the player and runs low on breath starts to swim up. It starts when its
   breath left is below 1.5 x (depth below the surface / its movement speed) + 1 seconds.
 

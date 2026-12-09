@@ -27,10 +27,18 @@ install with a field census.
 | `SNAM` | FormID | `SNDR` loop sound |
 | `DNAM` | 4 bytes | uint16 master particle system cap, uint16 flags (`0x1` master particle system, `0x2` always loaded) |
 
-Without `DNAM` the cap and the flags are 0. With `0x1`, the node's model is attached once to one
-shared master particle system. Without it, each reference gets its own copy of the model. With
-`0x2`, the game loads the model when the game data loads, and builds the master particle system
-then when `0x1` is set too. The early texture loading of the model's `MODT` hashes skips a node
+Without `DNAM` the cap and the flags are 0. With `0x1`, there is one copy of the node's model for
+the `ADDN`: one shared master particle system. Each reference's addon node is an emitter position
+in its list, and drops out when it is hidden or its reference unloads. Each emitter step spawns
+the particles at the listed positions, from one particle pool, and shares the step's particle
+count out over the active positions. At most 20 positions are active at once. When the emitter's
+limit is below the number of positions, only the positions nearest one point emit, most likely the
+camera. Where the game reads the cap is not known. Without `0x1`, each reference gets its own copy
+of the model.
+
+With `0x2`, the game loads the model when the game data loads, and with `0x1` builds the master
+particle system then and never frees it. Without `0x2`, the master is built the first time a
+reference needs it and freed when no reference uses it. The early texture loading of the model's `MODT` hashes skips a node
 with `0x2`, because its model is already loaded.
 
 ### Node index table

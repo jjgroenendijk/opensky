@@ -177,9 +177,19 @@ These placeable base objects share the fields that matter here:
 
 `KNAM` limits who may use the object. With no `KNAM`, any actor may. With one, only an actor
 that has the keyword may use the furniture, or enter or use the activator, such as a trigger
-box. In `Skyrim.esm`, 35 of the 39 `ACTI` keywords are `PlayerKeyword`, so those triggers
-react only to the player. 373 `FURN` use `ActorTypeNPC`, and 6 dragon perches use
-`ActorTypeDragon`. The game reads `FURN` `KNAM` from form version 37 on.
+box. An actor has the keyword when its base's, its reference's, or its race's keywords hold it;
+magic effect keywords do not count. A projectile has it when its spell or item does. In
+`Skyrim.esm`, 35 of the 39 `ACTI` keywords are `PlayerKeyword`, so those triggers react only to
+the player. 373 `FURN` use `ActorTypeNPC`, and 6 dragon perches use `ActorTypeDragon`. The game
+reads `FURN` `KNAM` from form version 37 on. `TACT` and `FLOR` `KNAM` are kept, but nothing reads
+them.
+
+- An activator's trigger gives an actor without the keyword nothing at all: no `OnTriggerEnter`
+  and no `OnTriggerLeave`. The same holds for a trap hit from that activator and for a projectile's
+  hit event on it.
+- The AI's furniture searches skip furniture whose keyword the actor lacks. When an NPC is told to
+  use it, the use fails and the NPC says a favour `Refuse` line. The player's activation does
+  nothing, with no message.
 
 ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
 DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT

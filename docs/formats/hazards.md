@@ -64,9 +64,37 @@ The game stores `XSCL` as a whole number of hundredths, rounded: 1.234 becomes 1
 the image-space radius, the light, the rune's trigger radius, the projectile's collision, or the
 explosion. Nothing reads the `HAZD` image-space radius at offset 12.
 
-A hazard made by a launch, such as from a spell or an explosion, takes the radius and lifetime the
-launch gives; the lifetime may be unlimited. Without them it falls back to the `HAZD` values, and
-only a launch applies the `HAZD` count limit. A placed `PHZD` behaves like this:
+The `HAZD` radius is in feet. The game multiplies it by 22 to get world units, for its targets
+and for its spacing. A lifetime of 0 or less never expires.
+
+A hazard made by a launch takes the radius and lifetime the launch passes, when the passed value
+is above 0; else it takes the `HAZD` value:
+
+- A spell's projectile places the hazard of the impact (`IPCT` `NAM2`) its impact data set picks
+  for the surface it struck. With flag `0x08` it passes the largest area of the spell's effects,
+  in feet. With flag `0x02` it passes the longest duration of the spell's effects, in seconds;
+  effect conditions are not checked. On a dual cast of an effect with "power affects duration",
+  the duration is multiplied by the projectile's power.
+- The Spawn Hazard effect works the same way, and places the hazard at its target. Its dual-cast
+  factor is the effect's dual-cast scale.
+- An explosion's placed hazard passes nothing, so it takes the `HAZD` values and has no creator.
+  The `EXPL` radius is not used.
+
+Example: a spell with a 10-foot effect area and a 6-second duration lands on a `HAZD` of radius
+5 with flags `0x0A`. The hazard covers 10 x 22 = 220 units and lasts 6 s. Without the flags it
+covers 110 units and lasts its `HAZD` lifetime.
+
+Rules for a new launched hazard:
+
+- The count limit applies only to a hazard whose creator is the player. When the player already
+  has that many live copies of the `HAZD`, the oldest is removed first. A limit of 0 means none.
+  An NPC's hazards have no limit.
+- A projectile's impact makes no hazard when the same creator already has the same `HAZD` whose
+  centre is closer than 22 x radius x sqrt(`fHazardSpacingMult`) (0.8).
+- A concentration spell's impact makes no hazard when less than `fHazardMinimumSpawnInterval`
+  (0.1 s) has passed since any hazard was made.
+
+A placed `PHZD` behaves like this:
 
 - It takes the `HAZD` radius, has no time limit, and counts toward no limit.
 - With `HAZD` flag `0x10` (drop to ground), the first time its model loads the game casts a ray

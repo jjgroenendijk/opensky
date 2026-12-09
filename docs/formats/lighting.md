@@ -94,9 +94,15 @@ stopped first. It stops, with a 1 second fade, when the 3D is removed, the light
 the cell detaches. The light's flags, "off by default" included, do not stop it. A light an actor
 carries, such as a torch, does not play it.
 
-The time is each carried light's starting burn time. While an actor holds the light, the
-time left drops by the frame time. At 0 or below, the light is unequipped and one is removed
-from the inventory. A negative time never runs out.
+The time is a carried light's burn time, in seconds. Only the player's light burns down; an NPC's
+torch never does. The time left is kept on the equipped item, and is set back to the full time each
+time the torch model is attached to the player's hand: on equip, on a rebuild of the player's
+model, and when the torch comes back after swimming. So a torch equipped again starts from the full
+time. The time left drops by the frame time in the player's own update, so not in a menu. A
+sheathed torch still burns. At 0 or below, the torch is unequipped from that hand and one is
+removed from the inventory, with no message and no other torch equipped. A negative time never runs
+out. Example: a torch with time 240 equipped for 100 s, unequipped, and equipped again burns for
+another 240 s.
 
 The game sets flag `0x001` itself when the light's model is set up, from the model's nodes,
 so the record's value does not matter. Flag `0x020` makes a light that no actor holds skip
