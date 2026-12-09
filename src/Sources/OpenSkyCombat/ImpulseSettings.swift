@@ -54,6 +54,9 @@ nonisolated extension ImpulseSettings {
             ("fProjectileKnockMultProp", \.projectileKnock.prop),
             ("fProjectileKnockMultTrap", \.projectileKnock.trap),
             ("fProjectileKnockMinMass", \.projectileKnockMinMass),
+            ("fConeProjectileForceBase", \.coneForceBase),
+            ("fConeProjectileForceMultLinear", \.coneLinearMult),
+            ("fConeProjectileForceMultAngular", \.coneAngularMult),
             ("fPhysicsDamageSpeedMin", \.physicsDamageSpeedMin),
             ("fPhysicsDamageSpeedBase", \.physicsDamageSpeedBase),
             ("fPhysicsDamageSpeedMult", \.physicsDamageSpeedMult)

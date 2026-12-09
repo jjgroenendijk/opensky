@@ -2,10 +2,10 @@ import Foundation
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
 import OpenSkyCells
-import OpenSkyCombat
+public import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyEffects
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 import OpenSkyMagicInterface
@@ -106,6 +106,11 @@ extension EffectsBlastsAdapter {
 
     public func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {
         game.scripts.bridge?.damageDestructible(object, amount: amount, forced: false) ?? false
+    }
+
+    /// The spell targets whose collision overlaps `bounds`, then the trigger volumes.
+    public func coneObjects(overlapping bounds: ModelBounds) -> [ConeObject] {
+        ConeObjects(game: game).objects(overlapping: bounds)
     }
 
     /// A new reference at the blast, in its cell or the cell around the point, owned
@@ -285,6 +290,54 @@ extension EffectsBlastsAdapter {
             )
             let shot = ProjectileShot(profile: profile, payload: .arrow(payload))
             return runtime.projectiles.fire(shot, from: shooter) != nil
+        }
+    }
+}
+
+/// The placed objects a cone treats on its own. See docs/engine/spell-delivery.md#cones-and-walls.
+struct ConeObjects {
+    /// The base records that take a cone's spell.
+    static let spellTargetTypes: Set<FourCC> = ["ACTI", "TACT", "FLOR", "FURN", "DOOR", "CONT"]
+
+    let game: any EffectsBlastsHost
+
+    func objects(overlapping bounds: ModelBounds) -> [ConeObject] {
+        spellTargets(overlapping: bounds) + triggers(overlapping: bounds)
+    }
+
+    private func spellTargets(overlapping bounds: ModelBounds) -> [ConeObject] {
+        let streamer = game.streamer
+        guard let records = streamer.placedRecords else { return [] }
+        var boxes: [FormID: ModelBounds] = [:]
+        var order: [FormID] = []
+        for shape in streamer.collision.collisionCandidates(overlapping: bounds) {
+            if let box = boxes[shape.reference] {
+                boxes[shape.reference] = box.union(shape.bounds)
+            } else {
+                boxes[shape.reference] = shape.bounds
+                order.append(shape.reference)
+            }
+        }
+        return order.compactMap { reference in
+            guard
+                let box = boxes[reference],
+                let entry = streamer.referenceEntry(formID: reference),
+                let base = entry.placedReference?.base,
+                let type = records.recordType(ofBase: base),
+                Self.spellTargetTypes.contains(type)
+            else { return nil }
+            return ConeObject(key: entry.key, reference: reference, bounds: box, kind: .spellTarget)
+        }
+    }
+
+    private func triggers(overlapping bounds: ModelBounds) -> [ConeObject] {
+        var seen: Set<ReferenceKey> = []
+        return game.streamer.collision.triggerCandidates(overlapping: bounds).compactMap { volume in
+            guard seen.insert(volume.reference).inserted else { return nil }
+            return ConeObject(
+                key: volume.reference, reference: volume.formID, bounds: volume.bounds,
+                kind: .hitEventOnly
+            )
         }
     }
 }

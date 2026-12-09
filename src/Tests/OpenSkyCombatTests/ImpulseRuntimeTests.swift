@@ -3,6 +3,7 @@
 
 import OpenSkyCombat
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
@@ -22,6 +23,11 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     var damage: [ReferenceKey: Float] = [:]
     var splashes: [SplashEvent] = []
     var ripples: [SIMD3<Float>] = []
+    var cones: [ConeObject] = []
+
+    func coneObjects(overlapping _: ModelBounds) -> [ConeObject] {
+        cones
+    }
 
     func impulseBodies() -> [ImpulseBody] {
         bodies

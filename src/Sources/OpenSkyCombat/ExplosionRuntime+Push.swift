@@ -65,7 +65,7 @@ extension ExplosionRuntime {
     }
 
     /// Three values in -1...1 for an explosion's random turn.
-    private func nextSpin() -> SIMD3<Float> {
+    func nextSpin() -> SIMD3<Float> {
         SIMD3(nextRoll(), nextRoll(), nextRoll()) * 2 - 1
     }
 

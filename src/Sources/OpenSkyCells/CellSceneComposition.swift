@@ -309,7 +309,7 @@ nonisolated public struct CellSceneComposition {
 
     /// Trigger broadphase over resident cells, so a volume on a seam is found from either
     /// side. Cells go in (x, y) order, because script event order must be stable.
-    func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
+    public func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
         orderedCells().flatMap { $0.triggerVolumes.candidates(overlapping: bounds) }
     }
 

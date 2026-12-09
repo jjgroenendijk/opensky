@@ -199,8 +199,6 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
 
-    public func placeImpactHazard(_: FormID, at _: SIMD3<Float>, launch _: HazardLaunch) {}
-
     public func showDefaultBlood(on _: ReferenceKey, at _: SIMD3<Float>, melee _: Bool) {}
 
     /// Puts one arrow into `target`'s inventory. False where nothing holds items.

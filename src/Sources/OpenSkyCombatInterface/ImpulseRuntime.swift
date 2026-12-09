@@ -15,5 +15,5 @@ nonisolated public enum ImpulseEvent: Equatable, Sendable {
 
 /// What set a push off, for the readout.
 nonisolated public enum ImpulseCause: String, Equatable, Sendable {
-    case melee, ranged, explosion, projectile, water, debug
+    case melee, ranged, explosion, projectile, cone, water, debug
 }

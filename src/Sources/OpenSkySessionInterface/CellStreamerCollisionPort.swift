@@ -14,6 +14,7 @@ import simd
 /// Ground, water, and collision queries against the resident cells. Part of `CellStreamerPort`.
 public protocol CellStreamerCollisionPort {
     func collisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape]
+    func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume]
     func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit?
     func sampleTerrain(at position: SIMD2<Float>) -> TerrainGroundSample?
     func sampleWaterHeight(at position: SIMD2<Float>) -> Float?

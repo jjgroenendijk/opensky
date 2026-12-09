@@ -137,5 +137,6 @@ struct CellStreamerPhysicsTests {
         let bounds = ModelBounds(min: SIMD3(-40, -40, 60), max: SIMD3(40, 40, 140))
         #expect(streamer.collision.collisionCandidates(overlapping: bounds).count == 1)
         #expect(streamer.collision.staticCollisionCandidates(overlapping: bounds).isEmpty)
+        #expect(streamer.collision.triggerCandidates(overlapping: bounds).isEmpty)
     }
 }

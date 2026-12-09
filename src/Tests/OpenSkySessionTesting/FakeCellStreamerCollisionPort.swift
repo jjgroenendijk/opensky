@@ -10,6 +10,8 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeCellStreamerCollisionPort: CellStreamerCollisionPort {
     public var collisionCandidatesCalls: [ModelBounds] = []
     public var collisionCandidatesResult: [StaticCollisionShape] = []
+    public var triggerCandidatesCalls: [ModelBounds] = []
+    public var triggerCandidatesResult: [TriggerVolume] = []
     public var nearestCollisionHitCalls: [InteractionRay] = []
     public var nearestCollisionHitResult: InteractionRayHit?
     public var sampleTerrainCalls: [SIMD2<Float>] = []
@@ -34,6 +36,11 @@ nonisolated extension FakeCellStreamerCollisionPort {
     public func collisionCandidates(overlapping bounds: ModelBounds) -> [StaticCollisionShape] {
         collisionCandidatesCalls.append(bounds)
         return collisionCandidatesResult
+    }
+
+    public func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
+        triggerCandidatesCalls.append(bounds)
+        return triggerCandidatesResult
     }
 
     public func nearestCollisionHit(ray: InteractionRay) -> InteractionRayHit? {

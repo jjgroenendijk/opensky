@@ -166,6 +166,7 @@ public final class ProjectileRuntime {
             }
             if projectile.profile.isCone {
                 ProjectileAreaHits(owner: self).lookDown(&projectile, dt: dt)
+                ProjectileAreaHits(owner: self).coneObjects(of: &projectile, from: previous)
                 finished += ProjectileAreaHits(owner: self)
                     .coneHits(of: &projectile, from: previous).map {
                         resolve(projectile, impact: $0)

@@ -102,6 +102,8 @@ extension CombatAcceptanceChain: ProjectileWorld {
         false
     }
 
+    func placeImpactHazard(_: FormID, at _: SIMD3<Float>, launch _: HazardLaunch) {}
+
     func playerSetsOffMine() -> Bool {
         true
     }
