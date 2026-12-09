@@ -67,6 +67,12 @@ extension ActorWorldAdapter {
         gameSession.worldTick.register(.breath) { [weak self, weak gameSession] delta in
             guard let gameSession else { return }
             self?.breathStep.advanceBreath(delta: delta, gameSession: gameSession)
+            if let self {
+                breathStep.advanceDamagingWater(
+                    delta: delta, actors: combatActors(), holder: actorValueHolder(for:)
+                )
+            }
+            self?.game.inventory.advanceTorch(delta: delta)
         }
     }
 }

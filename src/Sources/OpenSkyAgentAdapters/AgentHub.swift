@@ -34,7 +34,8 @@ import OpenSkyWorldState
 public typealias AgentWorldHosts =
     AgentActorReadoutHost & AgentActorsHost & AgentBehaviourHost & AgentCaptureHost &
     AgentChangesHost & AgentDestructionHost &
-    AgentEventsHost & AgentFrameReadoutHost & AgentInputHost & AgentItemsHost &
+    AgentEventsHost & AgentFrameReadoutHost & AgentGameplayReadoutHost & AgentInputHost &
+    AgentItemsHost &
     AgentMenuReadoutHost &
     AgentMotionHost & AgentObjectsHost & AgentPlayerReadoutHost & AgentRenderHost &
     AgentScreensHost & AgentSocialHost & AgentViewHost & AgentWorldHost

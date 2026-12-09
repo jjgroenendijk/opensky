@@ -8,6 +8,7 @@ import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyInventoryInterface
 import OpenSkyMenusInterface
 import OpenSkyPlayer
 import OpenSkyScriptingInterface
@@ -21,7 +22,7 @@ final class AgentHost: RendererSlotHost, AgentActorReadoutHost, AgentActorsHost,
     AgentCaptureHost, AgentChangesHost, AgentEventsHost, AgentFrameReadoutHost, AgentInputHost,
     AgentItemsHost,
     AgentMenuReadoutHost, AgentMotionHost, AgentDestructionHost, AgentObjectsHost, AgentSocialHost,
-    AgentPlayerReadoutHost,
+    AgentPlayerReadoutHost, AgentGameplayReadoutHost,
     AgentRenderHost, AgentScreensHost, AgentViewHost, AgentWorldHost, BenchmarkTourSettingsHost,
     BenchmarkWorldHost
 {
@@ -69,7 +70,12 @@ final class AgentHost: RendererSlotHost, AgentActorReadoutHost, AgentActorsHost,
     let fakeFurniture = FakeFurniturePort()
     let fakeHud = FakeHUDPort()
     let fakeIdleWorld = FakeIdleWorldPort()
-    let fakeInventory = FakeInventoryPort()
+    let fakeInventory = {
+        let fake = FakeInventoryPort()
+        fake.torchBurnValue = TorchBurn()
+        return fake
+    }()
+
     let fakeInventoryMenu = FakeInventoryMenuPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
     let fakeJournalMenu = FakeJournalMenuPort()

@@ -112,6 +112,9 @@ nonisolated public struct ItemDefinition: Equatable, Sendable {
     public var isPlayable = true
     /// `OBND`: a dropped item needs its 3D radius of room (docs/engine/dropped-items.md).
     public var bounds: ObjectBounds?
+    /// A carried light's `DATA` time: the seconds it burns in the player's hand. Negative
+    /// never runs out. Nil on every other item (docs/formats/lighting.md).
+    public var burnSeconds: Float?
 
     /// The same definition with a FULL string ID replaced by its text. A missing
     /// table or ID keeps the ID, so callers still fall back to the editor ID.
@@ -134,6 +137,7 @@ nonisolated public struct ItemDefinition: Equatable, Sendable {
         resolved.description = described.description
         resolved.isPlayable = isPlayable
         resolved.bounds = bounds
+        resolved.burnSeconds = burnSeconds
         return resolved
     }
 
@@ -513,6 +517,7 @@ nonisolated enum ItemDefinitionViews {
             modelPath: light.details.model?.path
         )
         definition.bounds = light.details.bounds
+        definition.burnSeconds = Float(light.time)
         return definition
     }
 

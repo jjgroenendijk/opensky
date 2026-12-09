@@ -256,6 +256,8 @@ struct AgentPlayerStatusFlags {
                     "cause": game.controllerRumble.lastRumbleCause.map(AgentJSON.string) ?? .null
                 ]
             } ?? .null,
+            "pain": AgentGameplayReadout(game: hub.hosts).painState(),
+            "torch": AgentGameplayReadout(game: hub.hosts).torchState(),
             "soundRumble": [
                 "small": .init(game.controllerRumble.soundMotors.small),
                 "big": .init(game.controllerRumble.soundMotors.big)

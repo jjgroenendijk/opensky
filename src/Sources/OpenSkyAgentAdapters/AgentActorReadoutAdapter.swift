@@ -151,6 +151,7 @@ extension AgentActorReadoutAdapter {
                     .mapValues(AgentJSON.init)
             ),
             "graph": graphState(of: actor.key),
+            "voice": AgentGameplayReadout(game: hub.hosts).voiceState(of: actor.key),
             "bands": details.bands(of: actor.key, distance: distance)
         ]
     }

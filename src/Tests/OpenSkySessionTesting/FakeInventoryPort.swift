@@ -48,6 +48,8 @@ public final class FakeInventoryPort: InventoryPort {
     public var teammateTrades: TeammateTrades = FakeInventoryTeammateTradesPort()
     public var alchemySelection: [FormID]?
     public var equipment: EquipmentRuntime?
+    public var torchBurnValue: TorchBurn?
+    public var advanceTorchCalls: [Float] = []
     public var locks: LockCoordinator = FakeLockPort()
     public var nameCalls: [FormID] = []
     public var nameResult = ""
@@ -61,6 +63,19 @@ public final class FakeInventoryPort: InventoryPort {
 }
 
 extension FakeInventoryPort {
+    public var torchBurn: TorchBurn {
+        get {
+            guard let torchBurnValue
+            else { preconditionFailure("FakeInventoryPort.torchBurn is unset") }
+            return torchBurnValue
+        }
+        set { torchBurnValue = newValue }
+    }
+
+    public func advanceTorch(delta: Float) {
+        advanceTorchCalls.append(delta)
+    }
+
     public func name(of item: FormID) -> String {
         nameCalls.append(item)
         return nameResult
