@@ -10,6 +10,8 @@ nonisolated public struct RecordFields {
     public let recordType: FourCC
     /// The TES4 localized flag of the plugin that holds the record.
     public let localized: Bool
+    /// The record header's form version.
+    public let formVersion: UInt16
     public let fields: [ESMField]
     private var used: [Bool]
     private var tally = FieldTally()
@@ -27,6 +29,7 @@ nonisolated public struct RecordFields {
         formID = FormID(record.formID)
         recordType = record.type
         self.localized = localized
+        formVersion = record.header.version
         fields = try record.fields()
         used = Array(repeating: false, count: fields.count)
     }
@@ -213,13 +216,16 @@ nonisolated extension RecordFields {
         alternates: FourCC = "MODS"
     ) -> ModelData? {
         guard let modelPath = read(at: index, { try $0.readZString() }) else { return nil }
-        var hashData: Data?
+        var hashFields: [Data] = []
         var alternateTextures: [ModelData.AlternateTexture]?
         var next = index + 1
         while next < fields.count, !used[next] {
             let type = fields[next].type
-            if type == hashes, hashData == nil {
-                hashData = read(at: next) { try $0.read(count: $0.bytesRemaining) }
+            if type == hashes {
+                // A second MODT for the same model appends to its list.
+                if let field = read(at: next, { try $0.read(count: $0.bytesRemaining) }) {
+                    hashFields.append(field)
+                }
             } else if type == alternates, alternateTextures == nil {
                 alternateTextures = read(at: next) { try ModelData.alternateTextures(&$0) } ?? []
             } else {
@@ -229,7 +235,8 @@ nonisolated extension RecordFields {
         }
         return ModelData(
             path: modelPath,
-            textureHashes: hashData,
+            textureHashFields: hashFields,
+            formVersion: formVersion,
             alternateTextures: alternateTextures ?? []
         )
     }
