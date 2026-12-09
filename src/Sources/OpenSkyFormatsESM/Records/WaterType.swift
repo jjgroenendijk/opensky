@@ -106,7 +106,7 @@ nonisolated public struct WaterDetails: Equatable, Sendable {
     let spell: FormID?
     public let imageSpace: FormID?
     /// DATA — damage per second.
-    let damagePerSecond: UInt16?
+    public let damagePerSecond: UInt16?
     /// GNAM — daytime, nighttime, and underwater waters; xEdit marks them unused.
     let relatedWaters: [FormID]
     /// NAM0/NAM1 — linear and angular velocity.

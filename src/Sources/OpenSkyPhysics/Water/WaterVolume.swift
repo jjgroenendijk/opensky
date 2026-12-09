@@ -15,6 +15,8 @@ nonisolated public struct WaterVolume: Sendable {
     public let waterType: FormID?
     /// `WATR` flag 0x1.
     public let isDangerous: Bool
+    /// `WATR` `DATA`: the health an actor in it loses each second.
+    public var damagePerSecond: Float = 0
     public let bounds: ModelBounds
     private let inverse: float4x4
 
@@ -63,6 +65,8 @@ nonisolated public struct WaterReading: Equatable, Sendable {
     public var current: SIMD3<Float>
     public var waterType: FormID?
     public var isDangerous: Bool
+    /// `WATR` `DATA`: the health an actor in it loses each second.
+    public var damagePerSecond: Float = 0
 
     public init(
         surface: Float, current: SIMD3<Float> = .zero, waterType: FormID? = nil,
@@ -130,10 +134,12 @@ nonisolated extension Sequence<WaterVolume> {
         }
         guard let best, let surface = best.surface else { return nil }
         let current = point.z <= surface ? (best.currents + planes).velocity(at: point) : .zero
-        return WaterReading(
+        var reading = WaterReading(
             surface: surface, current: current, waterType: best.waterType,
             isDangerous: best.isDangerous
         )
+        reading.damagePerSecond = best.damagePerSecond
+        return reading
     }
 }
 

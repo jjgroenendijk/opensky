@@ -55,11 +55,13 @@ nonisolated extension CellSceneBuilder.CellWaterVolumeBuilder {
         let type = water.waterType
             .flatMap { owner.waterBuilder.waterTypeIndexBuildingIfNeeded()[$0.rawValue] }
         let currents = type.map { [Self.cellCurrent($0.details)] } ?? []
-        return WaterVolume(
+        var volume = WaterVolume(
             transform: MatrixMath.translation(centre), halfExtents: half, surface: water.height,
             currents: currents, waterType: water.waterType,
             isDangerous: type.map { $0.details.flags & 0x1 != 0 } ?? false
         )
+        volume?.damagePerSecond = Float(type?.details.damagePerSecond ?? 0)
+        return volume
     }
 
     private static func cellCurrent(_ details: WaterDetails) -> WaterCurrent {
@@ -111,12 +113,14 @@ nonisolated extension CellSceneBuilder.CellWaterVolumeBuilder {
             let local = NIFCollisionModel.bounds(of: shape.geometry)
         else { return nil }
         let centre = (local.min + local.max) / 2
-        return WaterVolume(
+        var volume = WaterVolume(
             transform: transform * shape.transform * MatrixMath.translation(centre),
             halfExtents: (local.max - local.min) / 2, surface: ref.placement.position.z,
             currents: WaterCurrentList.decode(ref.details.waterVelocities), waterType: type,
             isDangerous: record.map { $0.details.flags & 0x1 != 0 } ?? false
         )
+        volume?.damagePerSecond = Float(record?.details.damagePerSecond ?? 0)
+        return volume
     }
 
     /// One box over the model's root collision, holding a plane current per
