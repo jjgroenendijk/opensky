@@ -1323,7 +1323,7 @@ targets += composition(
         "OpenSkyCrimeInterface",
         "OpenSkyDialogueInterface", "OpenSkyEngineTesting", "OpenSkyFormatsAnimation",
         "OpenSkyFormatsCore",
-        "OpenSkyFormatsESM", "OpenSkyFormatsTesting", "OpenSkyGameData",
+        "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyFormatsTesting", "OpenSkyGameData",
         "OpenSkyInventoryInterface",
         "OpenSkyMagicInterface", "OpenSkyPerceptionInterface",
         "OpenSkyPhysics", "OpenSkyProgressionInterface", "OpenSkyQuestsInterface",
@@ -1449,8 +1449,8 @@ targets += composition(
     ],
     tests: [
         "OpenSkyConditions", "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
-        "OpenSkyGameData", "OpenSkyInventoryInterface", "OpenSkyMagicInterface",
-        "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyRendering",
+        "OpenSkyFormatsTesting", "OpenSkyGameData", "OpenSkyInventoryInterface",
+        "OpenSkyMagicInterface", "OpenSkyPerceptionInterface", "OpenSkyPhysics", "OpenSkyRendering",
         "OpenSkyRuntimeState", "OpenSkyScripting",
         "OpenSkyScriptingInterface", "OpenSkySessionInterface", "OpenSkySessionTesting",
         "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyWorldTesting"

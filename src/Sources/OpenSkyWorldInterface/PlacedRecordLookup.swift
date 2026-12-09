@@ -112,6 +112,18 @@ nonisolated public struct PlacedRecordLookup: Sendable {
         return points
     }
 
+    /// The `ACTI KNAM` keyword an actor needs before the activator's trigger sees it.
+    /// Nil when the reference's base is no activator or names no keyword.
+    public func activatorKeyword(for key: ReferenceKey) -> FormID? {
+        guard
+            let base = entry(for: key)?.placedReference?.base,
+            let found = index.record(withFormID: base), found.record.type == "ACTI"
+        else { return nil }
+        return attempt { try found.decode { try ModelBase(record: $0, localized: found.localized) }
+        }?
+            .interactionKeyword
+    }
+
     /// The record type of the base object `base`, such as `STAT` or `DOOR`.
     public func recordType(ofBase base: FormID) -> FourCC? {
         index.record(withFormID: base)?.record.type

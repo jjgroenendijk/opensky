@@ -48,12 +48,14 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
 nonisolated extension ModelBase {
     /// Flag bits: UESP "Skyrim Mod:Mod File Format/FURN" and the Creation Kit wiki "Furniture".
     var furnitureRules: FurnitureRules {
-        FurnitureRules(
+        var rules = FurnitureRules(
             childCanUse: headerFlags & 0x2000_0000 != 0,
             mustExitToTalk: headerFlags & 0x1000_0000 != 0,
             isPerch: (furnitureFlags ?? 0) & 0x0400_0000 != 0,
             ignoredBySandbox: (details.flags ?? 0) & 0x02 != 0,
             associatedSpell: details.associatedSpell
         )
+        rules.useKeyword = interactionKeyword
+        return rules
     }
 }

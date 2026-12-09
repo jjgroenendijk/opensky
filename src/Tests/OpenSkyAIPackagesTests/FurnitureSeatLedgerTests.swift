@@ -37,6 +37,18 @@ struct FurnitureSeatLedgerTests {
         #expect(farmerSeat?.index == 0)
     }
 
+    @Test func furnitureWithAUseKeywordIsKeptFromActorsWithoutIt() {
+        var ledger = FurnitureSeatLedger()
+        var keyed = seat()
+        keyed.rules.useKeyword = guardKeyword
+        let farmerSeat = ledger.reserve(in: chair, seats: [keyed], actor: farmer) { _ in false }
+        #expect(farmerSeat == nil)
+        let guardSeat = ledger.reserve(in: chair, seats: [keyed], actor: guardActor) {
+            $0 == guardKeyword
+        }
+        #expect(guardSeat?.index == 0)
+    }
+
     @Test func onlyTheHolderFreesASeat() throws {
         var ledger = FurnitureSeatLedger()
         let seats = [seat()]

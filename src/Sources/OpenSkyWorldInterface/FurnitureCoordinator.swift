@@ -22,4 +22,6 @@ nonisolated public enum FurnitureUseRefusal: String, Error, Equatable, Sendable 
     case noSeats
     case noFreeSeat
     case alreadySeated
+    /// The actor lacks the furniture's `KNAM` keyword. The player gets no message.
+    case lacksKeyword
 }

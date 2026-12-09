@@ -191,6 +191,10 @@ them.
   use it, the use fails and the NPC says a favour `Refuse` line. The player's activation does
   nothing, with no message.
 
+OpenSky applies the trigger rule, the AI search rule, and the player's silent refusal. It does
+not yet check the keyword for a trap hit or a projectile's hit event, and an NPC told to use the
+furniture does not yet say the `Refuse` line.
+
 ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
 DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT
 4492-4521, DOOR 4908-4933, FURN 5205-5260, MSTT 5409-5437, TREE 10221-10253. CONT contents
