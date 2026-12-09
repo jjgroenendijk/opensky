@@ -19,6 +19,14 @@ public protocol EffectsWorldPort: AnyObject, PapyrusEffectPresenting, PapyrusTra
         -> Bool
     func nextHazardKey() -> ReferenceKey
     func placeAtMe(_ base: ReferenceKey, at anchor: ReferenceKey, count: Int) -> ReferenceKey?
+    /// Places a spell's `HAZD` at a point with what its launch passes. False when none.
+    @discardableResult func placeLaunchedHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, launch: HazardLaunch
+    ) -> Bool
+    /// The same at a reference's position, as the Spawn Hazard effect places it.
+    @discardableResult func spawnLaunchedHazard(
+        _ hazard: ReferenceKey, on anchor: ReferenceKey, launch: HazardLaunch
+    ) -> Bool
     func projectileAndFlashLights() -> [RenderPointLight]
     func race(of actor: ReferenceKey) -> Race?
     func renderLight(_ key: ReferenceKey, at position: SIMD3<Float>, strength: Float)

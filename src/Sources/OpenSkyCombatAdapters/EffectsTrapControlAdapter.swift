@@ -7,7 +7,7 @@ import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
-import OpenSkyMagicInterface
+public import OpenSkyMagicInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyRendering
@@ -119,6 +119,24 @@ extension EffectsTrapControlAdapter {
 }
 
 extension EffectsTrapControlAdapter {
+    @discardableResult
+    public func placeLaunchedHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, launch: HazardLaunch
+    ) -> Bool {
+        guard let spec = game.hazardWorld.hazardSpec(for: hazard) else { return false }
+        return game.hazards.spawn(HazardPlacement(
+            id: state.nextHazardKey(), spec: spec, position: position, launch: launch
+        ))
+    }
+
+    @discardableResult
+    public func spawnLaunchedHazard(
+        _ hazard: ReferenceKey, on anchor: ReferenceKey, launch: HazardLaunch
+    ) -> Bool {
+        guard let position = locator.trapPosition(of: anchor) else { return false }
+        return placeLaunchedHazard(hazard, at: position, launch: launch)
+    }
+
     public func placeAtMe(
         _ base: ReferenceKey,
         at anchor: ReferenceKey,

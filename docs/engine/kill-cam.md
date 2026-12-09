@@ -141,8 +141,8 @@ OpenSky's own. The game's strength rule:
 Example: strength 0.5 at 1500 units has a near distance of 1000, so it shakes at
 `0.5 * (1 - 500 / 1250) = 0.3`.
 
-[WARNING] OpenSky does not follow this rule yet: its shake falls linearly to zero at 2,048 units,
-and a duration of zero or less uses 1 second.
+OpenSky follows this rule and reads the five settings from the install. It measures the distance
+from the player, not from the camera. An animation's `CameraShake` event uses `fCameraShakeTime`.
 
 The shake adds to whatever pose is active: the player camera, the dialogue camera, or a
 kill cam. `Game.ForceFirstPerson` and `Game.ForceThirdPerson` set the camera mode directly.

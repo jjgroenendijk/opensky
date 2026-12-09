@@ -121,6 +121,8 @@ struct VisualRecordTests {
         #expect(node.nodeIndex == 7)
         #expect(node.masterParticleSystemCap == 40)
         #expect(node.flags == 1)
+        #expect(node.sharesMasterParticleSystem)
+        #expect(!node.isAlwaysLoaded)
         let effect = try VisualEffect(record: Fixture.record("RFCT", fields: [
             ("DATA", Fixture.u32(0x40, 0x41, 0x02))
         ]))

@@ -17,6 +17,14 @@ public protocol HazardWorld: AnyObject, SpellHitApplying {
     func hazardPayload(spell: ReferenceKey, hazard: ReferenceKey) -> SpellPayload?
     /// Whether `actor` already carries an effect of `spell`.
     func actor(_ actor: ReferenceKey, hasSpell spell: ReferenceKey) -> Bool
+    /// The plugins' spacing and spawn interval settings for a launched hazard.
+    var hazardLaunchSettings: HazardLaunchSettings { get }
+}
+
+extension HazardWorld {
+    public var hazardLaunchSettings: HazardLaunchSettings {
+        HazardLaunchSettings()
+    }
 }
 
 /// The last hit one hazard landed.
@@ -48,8 +56,22 @@ public final class HazardCoordinator {
         }
     }
 
-    public func spawn(_ placement: HazardPlacement) {
-        runtime.place(placement.spec, id: placement.id, at: placement.position, source: .spawned)
+    /// Places a spawned hazard. A launch passes its area and duration, and may be refused by
+    /// the spacing and interval rules. False when nothing was placed.
+    @discardableResult
+    public func spawn(_ placement: HazardPlacement) -> Bool {
+        let spec = placement.launch.map(placement.spec.launched) ?? placement.spec
+        if let launch = placement.launch {
+            let settings = world?.hazardLaunchSettings ?? HazardLaunchSettings()
+            guard runtime.admits(
+                spec, at: placement.position, launch: launch, settings: settings
+            ) else { return false }
+        }
+        runtime.place(
+            spec, id: placement.id, at: placement.position, source: .spawned,
+            creator: placement.launch?.creator
+        )
+        return true
     }
 
     /// Advances every hazard by `seconds` of world time and applies its hits.

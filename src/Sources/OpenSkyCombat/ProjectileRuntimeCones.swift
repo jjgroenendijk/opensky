@@ -83,7 +83,7 @@ extension ProjectileAreaHits {
     private func playConeMark(_ impact: ProjectileImpact, of projectile: LiveProjectile) {
         guard let world = owner.world, let impacts = owner.impacts else { return }
         let material = impact.material
-        let resolved = projectile.payload.spell?.impactDataSet.flatMap {
+        let resolved = projectile.payload.spell?.launchedImpactDataSet.flatMap {
             impacts.resolve(dataSet: $0, material: material)
         }
         guard var resolved else { return }

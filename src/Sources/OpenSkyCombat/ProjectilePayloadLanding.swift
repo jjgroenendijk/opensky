@@ -148,6 +148,20 @@ struct ProjectilePayloadLanding {
         ))
     }
 
+    /// The `IPCT` hazard the spell's impact data set picks for the surface struck.
+    private func placeImpactHazard(
+        of spell: SpellPayload?, at position: SIMD3<Float>, material: FormID?
+    ) {
+        guard
+            let world, let impacts, let spell,
+            let dataSet = spell.launchedImpactDataSet,
+            let hazard = impacts.impact(dataSet: dataSet, material: material)?.hazard
+        else { return }
+        var launch = HazardLaunch(payload: spell)
+        launch.fromProjectile = true
+        world.placeImpactHazard(hazard, at: position, launch: launch)
+    }
+
     /// The IPCT chain for a hit, played where the world can play it.
     private func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
         guard let world, let impacts else { return }
@@ -156,9 +170,10 @@ struct ProjectilePayloadLanding {
         // ammunition's chain; AMMO has no INAM, so it carries the unarmed profile's
         // nil data set.
         let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
-        let spellImpact = payload.spell?.impactDataSet.flatMap {
+        let spellImpact = payload.spell?.launchedImpactDataSet.flatMap {
             impacts.resolve(dataSet: $0, material: material)
         }
+        placeImpactHazard(of: payload.spell, at: impact.position, material: material)
         guard var resolved = spellImpact ?? impacts.resolve(weapon: .unarmed, material: material)
         else {
             if let target = impact.target {

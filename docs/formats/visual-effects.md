@@ -38,8 +38,13 @@ of the model.
 
 With `0x2`, the game loads the model when the game data loads, and with `0x1` builds the master
 particle system then and never frees it. Without `0x2`, the master is built the first time a
-reference needs it and freed when no reference uses it. The early texture loading of the model's `MODT` hashes skips a node
-with `0x2`, because its model is already loaded.
+reference needs it and freed when no reference uses it. The early texture loading of the
+model's `MODT` hashes skips a node with `0x2`, because its model is already loaded.
+
+OpenSky keeps one copy of the model for each reference, but with `0x1` only the 20 emitters
+nearest the camera emit, counted over all master systems together. The others keep their live
+particles and spawn no new ones. OpenSky does not read the cap. With `0x2`, OpenSky loads the
+model when it builds the node table, before the first cell.
 
 ### Node index table
 

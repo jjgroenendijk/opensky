@@ -26,6 +26,10 @@ nonisolated public final class FakeEffectsWorldPort: EffectsWorldPort {
     public var nextHazardKeyResult: ReferenceKey?
     public var placeAtMeCalls: [PlaceAtMeCall] = []
     public var placeAtMeResult: ReferenceKey?
+    public var placeLaunchedHazardCalls: [PlaceLaunchedHazardCall] = []
+    public var placeLaunchedHazardResult = false
+    public var spawnLaunchedHazardCalls: [SpawnLaunchedHazardCall] = []
+    public var spawnLaunchedHazardResult = false
     public var projectileAndFlashLightsCallCount = 0
     public var projectileAndFlashLightsResult: [RenderPointLight] = []
     public var raceCalls: [ReferenceKey] = []
@@ -100,6 +104,34 @@ extension FakeEffectsWorldPort {
                 "base: " + String(describing: base),
                 "anchor: " + String(describing: anchor),
                 "count: " + String(describing: count)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct PlaceLaunchedHazardCall: CustomStringConvertible {
+        public let hazard: ReferenceKey
+        public let position: SIMD3<Float>
+        public let launch: HazardLaunch
+
+        public var description: String {
+            [
+                "hazard: " + String(describing: hazard),
+                "position: " + String(describing: position),
+                "launch: " + String(describing: launch)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct SpawnLaunchedHazardCall: CustomStringConvertible {
+        public let hazard: ReferenceKey
+        public let anchor: ReferenceKey
+        public let launch: HazardLaunch
+
+        public var description: String {
+            [
+                "hazard: " + String(describing: hazard),
+                "anchor: " + String(describing: anchor),
+                "launch: " + String(describing: launch)
             ].joined(separator: ", ")
         }
     }
@@ -280,6 +312,30 @@ nonisolated extension FakeEffectsWorldPort {
     ) -> ReferenceKey? {
         placeAtMeCalls.append(PlaceAtMeCall(base: base, anchor: anchor, count: count))
         return placeAtMeResult
+    }
+
+    @discardableResult
+    public func placeLaunchedHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, launch: HazardLaunch
+    ) -> Bool {
+        placeLaunchedHazardCalls.append(PlaceLaunchedHazardCall(
+            hazard: hazard,
+            position: position,
+            launch: launch
+        ))
+        return placeLaunchedHazardResult
+    }
+
+    @discardableResult
+    public func spawnLaunchedHazard(
+        _ hazard: ReferenceKey, on anchor: ReferenceKey, launch: HazardLaunch
+    ) -> Bool {
+        spawnLaunchedHazardCalls.append(SpawnLaunchedHazardCall(
+            hazard: hazard,
+            anchor: anchor,
+            launch: launch
+        ))
+        return spawnLaunchedHazardResult
     }
 
     public func projectileAndFlashLights() -> [RenderPointLight] {

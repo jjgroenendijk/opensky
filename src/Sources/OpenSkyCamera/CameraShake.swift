@@ -1,32 +1,71 @@
-// `Game.ShakeCamera`: a decaying wobble of the eye. The masters carry no
-// fCameraShakeTime, so the default duration and the falloff are OpenSky's
-// choice: docs/engine/kill-cam.md#camera-shake.
+// `Game.ShakeCamera`: a decaying wobble of the eye. The strength and duration
+// rule is the game's; the wobble shape and its size are OpenSky's:
+// docs/engine/kill-cam.md#camera-shake.
 
 import Foundation
+public import OpenSkyGameData
 import simd
 
+/// The `fCameraShake*` game settings, at their built-in values.
+nonisolated public struct CameraShakeSettings: Equatable, Sendable {
+    public var distanceFadeStart: Float = 2000
+    public var minimumDistance: Float = 300
+    public var distanceFadeDelta: Float = 2500
+    public var minimumMultiplier: Float = 0
+    public var defaultDuration: Float = 1.25
+
+    public init() {}
+
+    public static func resolve(store: GameSettingStore) -> Self {
+        var settings = Self()
+        store.read("fCameraShakeDistFadeStart", into: &settings, \.distanceFadeStart)
+        store.read("fCameraShakeDistMin", into: &settings, \.minimumDistance)
+        store.read("fCameraShakeDistFadeDelta", into: &settings, \.distanceFadeDelta)
+        store.read("fCameraShakeMultMin", into: &settings, \.minimumMultiplier)
+        store.read("fCameraShakeTime", into: &settings, \.defaultDuration)
+        return settings
+    }
+}
+
 nonisolated public struct CameraShake: Equatable, Sendable {
-    public static let defaultDuration: Double = 1
     /// Eye travel at full strength, in game units.
     public static let maximumOffset: Float = 6
-    /// Beyond this distance from the source the player feels nothing.
-    public static let falloffDistance: Float = 2048
 
     public let strength: Float
     public let duration: Double
     public let startedAt: Double
 
-    /// `strength` is clamped to 0...1; a duration of zero or less uses the default.
-    public init(strength: Float, duration: Double, startedAt: Double) {
-        self.strength = min(max(strength.isFinite ? strength : 0, 0), 1)
-        self.duration = duration > 0 ? duration : Self.defaultDuration
+    /// `strength` is clamped to 0...1; a duration of zero or less uses `fCameraShakeTime`.
+    public init(
+        strength: Float,
+        duration: Double,
+        startedAt: Double,
+        settings: CameraShakeSettings = CameraShakeSettings()
+    ) {
+        self.strength = Self.clamped(strength)
+        self.duration = duration > 0 ? duration : Double(settings.defaultDuration)
         self.startedAt = startedAt
     }
 
-    /// Strength felt at `distance` from the source: linear to zero at the falloff.
-    public static func strength(_ strength: Float, atDistance distance: Float?) -> Float {
-        guard let distance else { return strength }
-        return strength * max(0, 1 - distance / falloffDistance)
+    /// Strength felt at `distance` from the source. Nil distance means the player is the source.
+    /// Example: strength 0.5 at 1500 units gives 0.3.
+    public static func strength(
+        _ strength: Float,
+        atDistance distance: Float?,
+        settings: CameraShakeSettings = CameraShakeSettings()
+    ) -> Float {
+        let strength = clamped(strength)
+        guard strength > 0, let distance else { return strength }
+        let near = max(settings.distanceFadeStart * strength, settings.minimumDistance)
+        if distance <= near { return strength }
+        let fade = settings.distanceFadeDelta * strength
+        guard fade > 0, distance <= near + fade else { return 0 }
+        let felt = strength * (1 - (distance - near) / fade)
+        return min(max(felt, settings.minimumMultiplier), 1)
+    }
+
+    private static func clamped(_ strength: Float) -> Float {
+        min(max(strength.isFinite ? strength : 0, 0), 1)
     }
 
     public func isFinished(at time: Double) -> Bool {

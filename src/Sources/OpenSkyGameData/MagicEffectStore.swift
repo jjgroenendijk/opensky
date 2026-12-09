@@ -16,6 +16,12 @@ nonisolated public struct ResolvedMagicEffect: Equatable, Sendable {
     public internal(set) var localizedDescription: String?
     /// The `DUAL` the effect names: the art a dual cast uses in place of its own.
     public internal(set) var dualCastArt: DualCastData.Art?
+    /// The plugin that wrote the `DUAL`, which its links are relative to.
+    public internal(set) var dualCastPlugin: String?
+    /// The `RFCT` hit visuals, whose shader and art come before the effect's own.
+    public internal(set) var hitVisuals: VisualEffect?
+    /// The plugin that wrote the `RFCT`, which its links are relative to.
+    public internal(set) var hitVisualsPlugin: String?
 
     /// Runtime identity of this record, which is how an active effect names its MGEF.
     public var key: ReferenceKey {
@@ -69,9 +75,18 @@ nonisolated public struct MagicEffectStore: Sendable {
                     localizedName: names.text(effect.name, plugin: plugin),
                     localizedDescription: names.text(effect.description, plugin: plugin)
                 )
-                resolved.dualCastArt = Self.dualCastArt(
-                    effect.data?.dualCastArt, fromPlugin: plugin, index: index
+                let dual = Self.linked(
+                    effect.data?.dualCastArt, fromPlugin: plugin, index: index,
+                    decode: DualCastData.init(record:)
                 )
+                resolved.dualCastArt = dual?.record.art
+                resolved.dualCastPlugin = dual?.plugin
+                let visuals = Self.linked(
+                    effect.data?.hitVisuals, fromPlugin: plugin, index: index,
+                    decode: VisualEffect.init(record:)
+                )
+                resolved.hitVisuals = visuals?.record
+                resolved.hitVisualsPlugin = visuals?.plugin
                 return resolved
             }
         )
@@ -82,17 +97,19 @@ nonisolated public struct MagicEffectStore: Sendable {
     }
 
     public init(plugins: [(name: String, file: ESMFile)]) {
-        self.init(index: RecordIndex(plugins: plugins, recordTypes: ["MGEF", "DUAL"]))
+        self.init(index: RecordIndex(plugins: plugins, recordTypes: ["MGEF", "DUAL", "RFCT"]))
     }
 
-    private static func dualCastArt(
-        _ link: FormID?, fromPlugin plugin: String, index: RecordIndex
-    ) -> DualCastData.Art? {
+    /// The record a link names, with the plugin that wrote it.
+    private static func linked<Record>(
+        _ link: FormID?, fromPlugin plugin: String, index: RecordIndex,
+        decode: (ESMRecord) throws -> Record
+    ) -> (record: Record, plugin: String)? {
         guard
             let id = index.resolvedID(link, fromPlugin: plugin),
-            case let .decoded(dual, _) = index.decode(id, using: DualCastData.init(record:))
+            case let .decoded(record, source) = index.decode(id, using: decode)
         else { return nil }
-        return dual.art
+        return (record, source)
     }
 
     public func effect(_ id: ResolvedFormID) -> ResolvedMagicEffect? {

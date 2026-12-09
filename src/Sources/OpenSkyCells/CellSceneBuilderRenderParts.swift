@@ -27,7 +27,8 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
                     surface: instance.surface,
                     placementTransform: instance.transform,
                     formID: instance.formID,
-                    emittance: instance.emittance
+                    emittance: instance.emittance,
+                    masterGroup: instance.masterParticleGroup
                 )))
             } catch {
                 let reason = String(describing: error)

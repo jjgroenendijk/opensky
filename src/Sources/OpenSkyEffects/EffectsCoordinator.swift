@@ -231,8 +231,8 @@ public final class EffectsCoordinator {
     /// The lasting look of an actor's race abilities: hit shaders and art that stay.
     public func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey) {
         for link in links {
-            for effect in [link.hitShader, link.hitEffectArt] {
-                guard let key = records.resolve(effect, fromPlugin: link.plugin) else { continue }
+            for (effect, plugin) in link.hitEffects {
+                guard let key = records.resolve(effect, fromPlugin: plugin) else { continue }
                 attach(key, to: .actor(actor), cause: .race, duration: nil)
             }
         }
@@ -265,9 +265,9 @@ public final class EffectsCoordinator {
     private func attachHitEffects(_ link: SpellHitEffectLinks, to targets: [ReferenceKey]) -> Int {
         guard goreEnabled || !link.isGory else { return 0 }
         var attached = 0
-        for effect in [link.hitShader, link.hitEffectArt] {
+        for (effect, plugin) in link.hitEffects {
             guard
-                let key = records.resolve(effect, fromPlugin: link.plugin),
+                let key = records.resolve(effect, fromPlugin: plugin),
                 let spec = records.visualEffectSpec(key)
             else { continue }
             let instant = link.isAbsorb && absorbVisualSeconds > 0

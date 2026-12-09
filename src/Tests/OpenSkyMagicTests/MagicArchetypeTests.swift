@@ -255,7 +255,10 @@ struct MagicArchetypeTests {
         let hazard = ReferenceKey(resolved: ResolvedFormID(
             plugin: ActiveEffectFixture.pluginName, objectID: Archetype.hazard
         ))
-        #expect(coordinator.frameStep.takeCommands() == [.spawnHazard(hazard, at: .player)])
+        let launch = HazardLaunch(creator: .player, area: 0, duration: 0)
+        #expect(coordinator.frameStep.takeCommands() == [
+            .spawnHazard(hazard, at: .player, launch: launch)
+        ])
     }
 
     /// "You may only have one cloak spell active at any given time."

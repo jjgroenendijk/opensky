@@ -19,22 +19,52 @@ nonisolated public struct HazardHit: Equatable, Sendable {
 nonisolated public struct HazardRuntime: Equatable, Sendable {
     public private(set) var active: [ReferenceKey: ActiveHazard] = [:]
     private var spawnOrder: [ReferenceKey] = []
+    /// Seconds since the last spawned hazard.
+    public private(set) var secondsSinceSpawn: Float = .infinity
 
     public init() {}
 
-    /// Adds or replaces a hazard. A spawn past its record's limit drops the oldest copy.
+    /// Adds or replaces a hazard. A player's spawn at its record's limit drops the player's
+    /// oldest copy first; an NPC's spawn has no limit.
     public mutating func place(
-        _ spec: HazardSpec, id: ReferenceKey, at position: SIMD3<Float>, source: HazardSource
+        _ spec: HazardSpec, id: ReferenceKey, at position: SIMD3<Float>, source: HazardSource,
+        creator: ReferenceKey? = nil
     ) {
         if source == .spawned {
-            let copies = spawnOrder.filter { active[$0]?.spec.hazard == spec.hazard }
-            if spec.limit > 0, copies.count >= Int(spec.limit), let oldest = copies.first {
+            let copies = spawnOrder.filter {
+                active[$0]?.spec.hazard == spec.hazard && active[$0]?.creator == .player
+            }
+            if
+                creator == .player, spec.limit > 0, copies.count >= Int(spec.limit),
+                let oldest = copies.first
+            {
                 remove(oldest)
             }
             spawnOrder.removeAll { $0 == id }
             spawnOrder.append(id)
+            secondsSinceSpawn = 0
         }
-        active[id] = ActiveHazard(id: id, spec: spec, position: position, source: source)
+        var hazard = ActiveHazard(id: id, spec: spec, position: position, source: source)
+        hazard.creator = creator
+        active[id] = hazard
+    }
+
+    /// Whether a launch may place `spec` at `position`. A projectile's copy too near one of
+    /// the same creator's, or a concentration spell's within the minimum interval, is not
+    /// made. See docs/formats/hazards.md.
+    public func admits(
+        _ spec: HazardSpec, at position: SIMD3<Float>, launch: HazardLaunch,
+        settings: HazardLaunchSettings
+    ) -> Bool {
+        if launch.isConcentration, secondsSinceSpawn < settings.minimumSpawnInterval {
+            return false
+        }
+        guard launch.fromProjectile else { return true }
+        let spacing = spec.radius * max(settings.spacingMultiplier, 0).squareRoot()
+        return !active.values.contains {
+            $0.source == .spawned && $0.creator == launch.creator
+                && $0.spec.hazard == spec.hazard && simd_distance($0.position, position) < spacing
+        }
     }
 
     public mutating func remove(_ id: ReferenceKey) {
@@ -62,6 +92,7 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
         }
     ) -> [HazardHit] {
         guard seconds > 0, seconds.isFinite else { return [] }
+        secondsSinceSpawn += seconds
         var hits: [HazardHit] = []
         for id in active.keys.sorted() {
             guard var hazard = active[id] else { continue }

@@ -92,7 +92,7 @@ nonisolated public struct MagicEffectData: Equatable, Sendable {
     /// The size of a dual cast's projectile and explosion.
     public let dualCastScale: Float
     public let enchantArt: FormID?
-    let hitVisuals: FormID?
+    public let hitVisuals: FormID?
     public let enchantVisuals: FormID?
     public let equipAbility: FormID?
     public let imageSpaceModifier: FormID?

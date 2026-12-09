@@ -101,12 +101,27 @@ struct HazardRuntimeTests {
         #expect(runtime.active.count == 1)
     }
 
-    @Test func theLimitDropsTheOldestSpawn() {
+    @Test func theLimitDropsThePlayersOldestSpawn() {
         var runtime = HazardRuntime()
         for objectID in UInt32(1) ... 3 {
-            runtime.place(Self.spec(limit: 2), id: Self.id(objectID), at: .zero, source: .spawned)
+            runtime.place(
+                Self.spec(limit: 2), id: Self.id(objectID), at: .zero, source: .spawned,
+                creator: .player
+            )
         }
         #expect(Set(runtime.active.keys) == [Self.id(2), Self.id(3)])
+    }
+
+    /// Only the player's hazards count toward the limit.
+    @Test func anNPCsSpawnsHaveNoLimit() {
+        var runtime = HazardRuntime()
+        for objectID in UInt32(1) ... 3 {
+            runtime.place(
+                Self.spec(limit: 2), id: Self.id(objectID), at: .zero, source: .spawned,
+                creator: Self.npc
+            )
+        }
+        #expect(runtime.active.count == 3)
     }
 
     @Test func unloadingACellDropsOnlyItsHazards() {

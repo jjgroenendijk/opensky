@@ -4,5 +4,5 @@ public import OpenSkyMagicInterface
 public protocol HazardPort: AnyObject {
     associatedtype HazardRuntime: HazardRuntimePort
     var runtime: HazardRuntime { get }
-    func spawn(_ placement: HazardPlacement)
+    @discardableResult func spawn(_ placement: HazardPlacement) -> Bool
 }

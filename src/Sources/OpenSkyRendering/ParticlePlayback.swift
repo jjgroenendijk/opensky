@@ -419,6 +419,8 @@ nonisolated public final class ParticlePlayback: Sendable {
     public let capacity: Int
     /// The bolt of a lightning controller; nil for a particle system.
     let lightning: LightningBolt?
+    /// The `ADDN` node index of the shared master particle system this emitter belongs to.
+    public let masterGroup: UInt32?
     private let seed: UInt64
     /// Advanced on the main actor after the build queue hands the scene over.
     private let state: Mutex<State>
@@ -440,10 +442,12 @@ nonisolated public final class ParticlePlayback: Sendable {
         emittance: EmittanceSource? = nil,
         seed: UInt64,
         sourcePath: String = "(synthetic)",
-        meshModel: RenderModel? = nil
+        meshModel: RenderModel? = nil,
+        masterGroup: UInt32? = nil
     ) throws {
         name = definition.name ?? "Unnamed emitter"
         self.sourcePath = sourcePath
+        self.masterGroup = masterGroup
         self.meshModel = meshModel
         self.texture = texture
         self.effect = RenderEffectMaterial.forParticles(effect, isStrip: definition.isStrip)

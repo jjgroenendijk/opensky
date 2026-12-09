@@ -77,6 +77,10 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
         shared.pendingCommands.append(.playImpact(impact, at: position))
     }
 
+    func placeImpactHazard(_ hazard: FormID, at position: SIMD3<Float>, launch: HazardLaunch) {
+        shared.pendingCommands.append(.placeLaunchedHazard(hazard, at: position, launch: launch))
+    }
+
     func noteProjectileSound(level: UInt32?, at position: SIMD3<Float>, by shooter: ReferenceKey) {
         shared.pendingCommands.append(.detectionEvent(owner: shooter, level: level, at: position))
     }

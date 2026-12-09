@@ -75,7 +75,7 @@ nonisolated extension CellSceneBuilder {
             .loadOrderRecords(of: "ADDN") { record, _ in try AddonNode(record: record) }
         let models = AddonNodeTable.slots(of: records.sorted { $0.key < $1.key }.map(\.value))
             .compactMapValues { node in
-                (node.flags ?? 0) & AddonNode.alwaysLoadedFlag == 0 ? node.model : nil
+                node.isAlwaysLoaded ? nil : node.model
             }
         caches.addOnWarmupModels = models
         return models

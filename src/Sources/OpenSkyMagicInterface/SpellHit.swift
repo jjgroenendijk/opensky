@@ -97,6 +97,11 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
         isDualCast ? dualCastArt?.projectile ?? projectile : projectile
     }
 
+    /// The `IPDS` an impact shows: a dual cast's `DUAL` impact data set when it sets one.
+    public var launchedImpactDataSet: FormID? {
+        isDualCast ? dualCastArt?.impactDataSet ?? impactDataSet : impactDataSet
+    }
+
     /// The `EXPL` a landing sets off, given the `PROJ`'s own.
     public func explosion(projectileExplosion: FormID?) -> FormID? {
         isDualCast ? dualCastArt?.explosion ?? projectileExplosion : projectileExplosion
