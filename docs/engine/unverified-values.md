@@ -162,6 +162,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
 | Under-the-world placement | A spot with a surface above it and no ground within 4,096 units below stands on the surface above | [player camera](player-camera.md) |
+| `ADDN` node index order | Nodes join the index table in load-order FormID order, as the record order in the plugins is not kept | [visual effects](../formats/visual-effects.md#node-index-table) |
 | New game start hour | Midnight | [game clock](game-clock.md) |
 | Launcher start places | Map markers of type City, Town, Settlement, Orc Stronghold, the nine hold Capitol types, Raven Rock, and Tel Mithryn | [main menu](main-menu.md#new-game-at-a-chosen-place) |
 | Time scale ceiling | 10,000 | [game clock](game-clock.md) |
