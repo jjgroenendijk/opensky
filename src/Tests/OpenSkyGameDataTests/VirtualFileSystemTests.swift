@@ -83,6 +83,20 @@ struct VirtualFileSystemTests {
             .archivePath(for: ArchiveResourceID(path: "textures\\a.dds")) == "textures\\a.dds")
     }
 
+    @Test func warmUpLeavesEveryFileReadable() throws {
+        let archive = try writeArchive(named: "base.bsa", files: [
+            .init(folder: "textures", name: "a.dds", stored: Data("archive".utf8))
+        ])
+        try writeLooseFile("Textures/B.dds", "loose")
+        let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [archive])
+
+        for path in ["textures\\a.dds", "textures\\b.dds", "textures\\missing.dds", ""] {
+            vfs.warmUp(path: path)
+        }
+        #expect(try vfs.contents(forPath: "textures\\a.dds") == Data("archive".utf8))
+        #expect(try vfs.contents(forPath: "textures\\b.dds") == Data("loose".utf8))
+    }
+
     @Test func lookupIsCaseAndSeparatorInsensitive() throws {
         let archive = try writeArchive(named: "base.bsa", files: [
             .init(folder: "meshes\\clutter", name: "cup.nif", stored: Data("mesh".utf8))

@@ -136,6 +136,20 @@ struct CellBuildRunnerTests {
     }
 
     @Test
+    func warmUpRunsOnTheBuildQueueWithoutBuilding() {
+        let provider = FakeProvider()
+        let runner = SerialCellBuildRunner(provider: provider)
+        let cell = coordinate(1, 1)
+
+        runner.enqueueWarmUp([])
+        runner.enqueueWarmUp([cell])
+        runner.waitUntilIdle()
+
+        #expect(provider.buildCount(cell) == 0)
+        #expect(runner.drainCompleted().isEmpty)
+    }
+
+    @Test
     func enqueueEvictionRoutesDropSetsToTheProvider() {
         let provider = FakeProvider()
         let runner = SerialCellBuildRunner(provider: provider)

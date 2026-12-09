@@ -37,6 +37,11 @@ nonisolated public final class CellWarmupReader: Sendable {
         }
     }
 
+    /// Blocks until every hint sent so far has gone out. Never call it on the reader's queue.
+    func waitUntilIdle() {
+        queue.sync {}
+    }
+
     private static func read(
         _ path: String, kind: AssetCacheKind, cache: AssetCacheReader?, files: any GameFileSource
     ) {
