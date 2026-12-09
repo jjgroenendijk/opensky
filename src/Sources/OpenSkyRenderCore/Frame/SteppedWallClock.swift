@@ -2,7 +2,8 @@
 // frame clock reads the renderer's `WallClock`, so freezing this one freezes
 // the whole simulation while the window keeps drawing (docs/tools/agent-control.md).
 
-public import QuartzCore
+public import Foundation
+import QuartzCore
 
 public final class SteppedWallClock: WallClock {
     private let source: any WallClock
@@ -65,5 +66,11 @@ public final class SteppedWallClock: WallClock {
     private func rebase() {
         base = now
         anchor = source.now
+    }
+
+    /// This clock as a date, for the frame steps that age the world: a paused game stepped by
+    /// frames ages them by exactly those frames.
+    public var dateNow: () -> Date {
+        { [self] in Date(timeIntervalSinceReferenceDate: now) }
     }
 }

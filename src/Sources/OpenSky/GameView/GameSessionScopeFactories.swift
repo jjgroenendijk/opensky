@@ -37,6 +37,7 @@ import OpenSkyPlayer
 import OpenSkyProgression
 import OpenSkyProgressionAdapters
 import OpenSkyQuests
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
 import OpenSkyScriptAdapters
@@ -271,6 +272,15 @@ extension GameSessionScopeFactories {
         )
     }
 
+    /// Debris and effects age by the simulation clock, so a stepped frame ages them by one frame.
+    func makeEffectsWorld() -> EffectsWorldAdapter {
+        EffectsWorldAdapter(
+            game: scope.ports,
+            stage: scope.stage,
+            now: scope.simulationClock.dateNow
+        )
+    }
+
     func makeHazardWorld() -> HazardWorldAdapter {
         HazardWorldAdapter(
             HazardWorldDependencies(
@@ -279,7 +289,7 @@ extension GameSessionScopeFactories {
                 magic: { [unowned scope] in scope.magic },
                 spellHits: { [unowned scope] in scope.magicWorld },
                 gameSession: { [unowned scope] in scope.gameSession },
-                now: { Date() },
+                now: scope.simulationClock.dateNow,
                 projectileProfile: { [unowned scope] key in
                     scope.effects.records.loadOrderFormID(key)
                         .flatMap { scope.combat.items?.projectileProfile($0) }

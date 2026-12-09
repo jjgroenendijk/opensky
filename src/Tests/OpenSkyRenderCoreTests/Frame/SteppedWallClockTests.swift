@@ -1,6 +1,7 @@
 // The agent clock: frozen time stands still, a step moves it by exactly one
 // frame, and resuming or scaling never jumps.
 
+import Foundation
 import OpenSkyEngineTesting
 import OpenSkyRenderCore
 import Testing
@@ -13,6 +14,7 @@ struct SteppedWallClockTests {
         let clock = SteppedWallClock(source: source)
         source.advance(by: 0.5)
         #expect(clock.now == 100.5)
+        #expect(clock.dateNow() == Date(timeIntervalSinceReferenceDate: 100.5))
     }
 
     @Test func aFrozenClockOnlyMovesOnSteppedFrames() {
