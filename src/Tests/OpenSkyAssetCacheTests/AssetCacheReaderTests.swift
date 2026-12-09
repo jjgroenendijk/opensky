@@ -97,6 +97,16 @@ struct AssetCacheReaderTests {
         #expect(reader.takeRebuildItems().count == 1)
     }
 
+    @Test func entryURLNamesTheStoreEntryWhileTheKindIsOn() throws {
+        let reader = try makeReader()
+        let source = try #require(reader.stamp(forPath: path))
+        #expect(reader.entryURL(forPath: path, kind: .texture)
+            == reader.store.entryURL(kind: .texture, source: source))
+        #expect(reader.entryURL(forPath: "textures\\missing.dds", kind: .texture) == nil)
+        reader.isEnabled = false
+        #expect(reader.entryURL(forPath: path, kind: .texture) == nil)
+    }
+
     @Test func aCacheTurnedOffAlwaysLoadsTheOriginal() throws {
         let reader = try makeReader()
         try store([1], in: reader)

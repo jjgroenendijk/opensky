@@ -3,10 +3,30 @@
 
 import Foundation
 @testable import OpenSkyCells
+import OpenSkyEngineTesting
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
+import OpenSkyGameData
+import Synchronization
 import Testing
+
+nonisolated private final class WarmUpLog: WrappingFileSource {
+    let base: any GameFileSource = InMemoryFileSource()
+    let paths = Mutex<Set<String>>([])
+
+    func exists(_ path: String) -> Bool {
+        base.exists(path)
+    }
+
+    func contents(forPath path: String) throws -> Data {
+        try base.contents(forPath: path)
+    }
+
+    func warmUp(path: String) {
+        paths.withLock { _ = $0.insert(path) }
+    }
+}
 
 struct CellWarmupPlanTests {
     private typealias Fixture = ESMFixture
@@ -71,5 +91,23 @@ struct CellWarmupPlanTests {
         )
         #expect(plan.meshes == ["meshes\\a.nif"])
         #expect(plan.textures == [Self.wall])
+    }
+
+    @Test func emptyPlanHasNoFiles() {
+        #expect(CellWarmupPlan().fileCount == 0)
+    }
+
+    @Test func readerHintsEveryFileWithoutACache() {
+        let plan = CellWarmupPlan(
+            models: [Self.model("a.nif", textures: [Self.wall, Self.moss])],
+            textureSets: [:], addOns: [:], archivePath: Self.path
+        )
+        let files = WarmUpLog()
+        let reader = CellWarmupReader()
+        reader.read(plan, files: files, meshCache: nil, textureCache: nil)
+        reader.waitUntilIdle()
+
+        #expect(plan.fileCount == 3)
+        #expect(files.paths.withLock { $0 } == ["meshes\\a.nif", Self.wall, Self.moss])
     }
 }

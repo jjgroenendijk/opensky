@@ -41,20 +41,6 @@ nonisolated public struct ModelData: Equatable, Sendable {
 
     public init(
         path: String,
-        textureHashes: Data? = nil,
-        formVersion: UInt16 = ModelTextureList.headerFormVersion,
-        alternateTextures: [AlternateTexture] = []
-    ) {
-        self.init(
-            path: path,
-            textureHashFields: textureHashes.map { [$0] } ?? [],
-            formVersion: formVersion,
-            alternateTextures: alternateTextures
-        )
-    }
-
-    public init(
-        path: String,
         textureHashFields: [Data],
         formVersion: UInt16,
         alternateTextures: [AlternateTexture]
