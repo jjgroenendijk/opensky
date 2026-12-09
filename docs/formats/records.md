@@ -267,8 +267,8 @@ node is skipped. A node with flag `0x2` (always loaded) is skipped, because ever
 loaded once per session when the first game starts. A worn slot and a head part load only
 their textures, without addons.
 
-An `ADDN` whose `DATA` index is -1 or already used by another node gets the first free index,
-or a new one at the end. The node read first keeps its index.
+An `ADDN` whose `DATA` index is -1 or already used by another node moves to another index
+([node index table](visual-effects.md#node-index-table)).
 
 When a model is queued, the game also loads every `TX00` to `TX07` path of each `TXST` in its
 `MODS`. A slot with an empty path is skipped, and `TX05` loads as a cube map.

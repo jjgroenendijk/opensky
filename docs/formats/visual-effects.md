@@ -33,6 +33,20 @@ shared master particle system. Without it, each reference gets its own copy of t
 then when `0x1` is set too. The early texture loading of the model's `MODT` hashes skips a node
 with `0x2`, because its model is already loaded.
 
+### Node index table
+
+The game keeps one table from node index to `ADDN`, with a 16-bit size. Each `ADDN` joins the
+table when it loads. Its `DATA` index is its slot, with two exceptions: index -1, and a slot that
+a different `ADDN` already holds. Then the node takes the first empty slot, or a new slot at the
+end when none is empty, and its `DATA` index changes to that slot. So the node that loads first
+keeps its index.
+
+A mesh's addon index is a slot in this table. An index past the end, or an empty slot, gives no
+addon and no error.
+
+OpenSky adds the nodes in load-order FormID order. That order is its own choice
+([unverified values](../engine/unverified-values.md#world-time-and-sound)).
+
 ## RFCT
 
 `DATA` is 12 bytes: an `ARTO` effect art, an `EFSH` shader, and uint32 flags (0x01 rotate
