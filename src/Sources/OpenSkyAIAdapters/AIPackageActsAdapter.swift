@@ -40,6 +40,7 @@ public struct AIPackageActsAdapter {
     public let game: any AIPackageActsHost
     let packageMoves: AIPackageMovesAdapter
     public let navigation: AINavigationAdapter
+    let shout: AIPackageShoutAdapter
 }
 
 extension AIPackageActsAdapter {
@@ -86,8 +87,7 @@ extension AIPackageActsAdapter {
             guard let spell = selector.flatMap(references.selectedForm) else { return .failed }
             return bridge.castSpell(spell, from: actor, at: target, blame: nil) ? .done : .failed
         case let .shout(selector, target):
-            guard let spell = references.shoutSpell(for: selector) else { return .failed }
-            return bridge.castSpell(spell, from: actor, at: target, blame: nil) ? .done : .failed
+            return shout.shout(selector, by: actor, at: target, references: references)
         default:
             return .failed
         }

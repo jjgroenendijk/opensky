@@ -321,6 +321,9 @@ nonisolated public struct PackageProcedureMachine: Equatable, Sendable {
             found = references
             state = .complete
             return []
+        case let .retry(seconds):
+            state = .searching(retrySeconds: max(seconds, 0))
+            return []
         case .failed where kind == .guardArea:
             // A guard with no trespass line still counts the warning.
             state = .waiting

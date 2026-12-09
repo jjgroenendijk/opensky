@@ -45,6 +45,12 @@ extension MagicCoordinator {
         /// The shout the machine is voicing, fixed at the press.
         var voicedShout: ReferenceKey?
         var lastShout = ShoutOutcome.idle
+        /// The NPC voice casts in progress, by actor.
+        var npcVoices: [ReferenceKey: NPCVoiceCast] = [:]
+        /// Seconds left before each NPC's voice is free again.
+        var npcRecovery: [ReferenceKey: Float] = [:]
+        /// The NPCs whose graph fired the spell event since the last frame.
+        var npcFireHeard: Set<ReferenceKey> = []
     }
 
     struct RuneState {

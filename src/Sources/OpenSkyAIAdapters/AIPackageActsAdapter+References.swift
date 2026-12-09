@@ -67,20 +67,20 @@ extension AIPackageActsAdapter {
             return resolveForm(FormID(selector.value))
         }
 
-        /// The spell of the first word of the shout a selector names.
+        /// The spell of the highest word of the shout a selector names.
         public func shoutSpell(for selector: Package.Target?) -> ReferenceKey? {
             selector.flatMap(selectedForm).flatMap(shoutSpell(of:))
         }
 
-        /// The spell of the shout's first word; nil when the shouts are not loaded.
+        /// The spell of the shout's highest word that has one; an NPC never checks which
+        /// words it knows. Nil when the shouts are not loaded.
         public func shoutSpell(of key: ReferenceKey) -> ReferenceKey? {
             guard
                 let shouts = game.aiRecords?.shoutStore,
                 let shout = shouts.shouts.values
-                    .first(where: { ReferenceKey(resolved: $0.id) == key }),
-                let spell = shout.words.first?.spell
+                    .first(where: { ReferenceKey(resolved: $0.id) == key })
             else { return nil }
-            return ReferenceKey(resolved: spell.id)
+            return AIPackageShoutAdapter.highestSpell(of: shout)
         }
 
         /// The nearest resident reference within `reach` of `point` that passes `matches`.

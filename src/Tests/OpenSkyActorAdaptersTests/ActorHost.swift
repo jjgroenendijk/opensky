@@ -12,7 +12,8 @@ import OpenSkyWorldInterface
 import simd
 
 @MainActor
-final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGraphWorldHost,
+final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGraphVoiceHost,
+    ActorGraphWorldHost,
     ActorNamesHost,
     ActorWorldHost,
     AnimationEventWorldHost, ClothWorldHost, BeastFormWorldHost, DragonFlightCandidatesHost,

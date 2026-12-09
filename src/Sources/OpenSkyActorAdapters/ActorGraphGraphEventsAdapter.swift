@@ -39,6 +39,8 @@ public protocol ActorGraphGraphEventsHost: AnyObject, SendableMetatype {
 public struct ActorGraphGraphEventsAdapter {
     public let game: any ActorGraphGraphEventsHost
     public let state: ActorGraphPartState
+    /// Hears an NPC's `Voice_SpellFire_Event`; nil in a session without magic.
+    public var voice: (any MagicShoutVoicePort)?
 }
 
 extension ActorGraphGraphEventsAdapter {
@@ -49,6 +51,7 @@ extension ActorGraphGraphEventsAdapter {
         game.idleWorld.handleFurnitureEvent(name, from: actor)
         game.scripts.runtime?.queueAnimationEvent(sender: actor, name: name)
         game.combat.loop?.hearGraphEvent(name, from: actor)
+        voice?.hearNPCGraphEvent(name, from: actor)
         guard
             let feet = game.actorWorld.combatActor(key: actor)?.feet,
             let footsteps = game.gameSession?.footstepDirector

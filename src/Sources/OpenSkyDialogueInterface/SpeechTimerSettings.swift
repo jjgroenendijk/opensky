@@ -14,6 +14,9 @@ nonisolated public enum NPCSpeechLine: Hashable, Sendable {
     case playerAction(FourCC)
     case knockOver
     case bump
+    /// A shout's voice power line, by its `DIAL` subtype (`VPSS`, `VPSL`, `VPES`, `VPEL`).
+    /// The shout's clock times it, so no wait holds it back. See docs/engine/shouts.md.
+    case voicePower(FourCC)
 
     /// The DIAL subtype the line is picked from; nil for a force greet.
     public var subtype: FourCC? {
@@ -27,6 +30,7 @@ nonisolated public enum NPCSpeechLine: Hashable, Sendable {
         case let .playerAction(subtype): subtype
         case .knockOver: "KNOO"
         case .bump: "ACAC"
+        case let .voicePower(subtype): subtype
         }
     }
 }
@@ -150,6 +154,7 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
         case .playerAction: finite(playerActionCommentSeconds)
         case .knockOver: finite(knockOverCommentSeconds)
         case .bump: finite(bumpLineSeconds)
+        case .voicePower: 0
         }
         return Double(seconds)
     }
@@ -160,7 +165,7 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
         switch line {
         case .hello: Double(finite(exclusiveGreetingSeconds))
         case .idleChatter, .playerAction, .knockOver: wait(after: line, unit: unit)
-        case .forceGreeting, .combatAttack, .combatHit, .combatTaunt, .bump: nil
+        case .forceGreeting, .combatAttack, .combatHit, .combatTaunt, .bump, .voicePower: nil
         }
     }
 
@@ -170,7 +175,7 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
         case .combatAttack: attackLineChance
         case .combatHit: hitLineChance
         case .combatTaunt: tauntChance
-        case .forceGreeting, .hello, .idleChatter, .playerAction, .knockOver, .bump: 1
+        case .forceGreeting, .hello, .idleChatter, .playerAction, .knockOver, .bump, .voicePower: 1
         }
         return chance.isFinite ? min(max(chance, 0), 1) : 0
     }

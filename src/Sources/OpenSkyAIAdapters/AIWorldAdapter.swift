@@ -49,7 +49,7 @@ public protocol AIWorldHost: AnyObject, SendableMetatype {
 
 /// Every host an `AIWorldAdapter` part reads, all one object.
 public typealias AIWorldHosts = AIBumpsHost & AIDetectionSenseHost & AINavigationHost &
-    AIPackageActsHost & AIPackageMovesHost & AIPackageStateHost &
+    AIPackageActsHost & AIPackageMovesHost & AIPackageShoutHost & AIPackageStateHost &
     AIPerceptionSenseHost & AISeatingHost & AIWorldHost
 
 public final class AIWorldAdapter {
@@ -134,7 +134,8 @@ final class AIFrameSteps {
 
     var packageActs: AIPackageActsAdapter {
         AIPackageActsAdapter(
-            game: hosts, packageMoves: packageMoves, navigation: navigation
+            game: hosts, packageMoves: packageMoves, navigation: navigation,
+            shout: AIPackageShoutAdapter(game: hosts)
         )
     }
 

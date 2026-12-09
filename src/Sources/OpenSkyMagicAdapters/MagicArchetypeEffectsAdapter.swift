@@ -39,6 +39,7 @@ public struct MagicArchetypeEffectsAdapter {
     public let state: MagicPartState
     let heldMagic: MagicHeldMagicAdapter
     let spellDelivery: MagicSpellDeliveryAdapter
+    let voiceLines: MagicVoiceLinesAdapter
 }
 
 extension MagicArchetypeEffectsAdapter {
@@ -82,12 +83,14 @@ extension MagicArchetypeEffectsAdapter {
             game.scripts.runtime?.queueWardHit(
                 holder: hit.holder, caster: caster, spell: spell, status: hit.status.rawValue
             )
-        case let .spawnHazard(hazard, key): spawnHazard(hazard, at: key)
+        case let .spawnHazard(hazard, key, launch): spawnHazard(hazard, at: key, launch: launch)
         case let .playerGrab(body, held): game.scripts.runtime?.queueGrab(of: body, held: held)
         case let .playerGraphEvent(name): game.gameSession?.locomotion.raise(name)
         case let .actorGraphEvent(name, actor): game.actorGraphs.raise(name, on: actor)
         case let .actorGraphFlag(name, value, actor):
             game.actorGraphs.setVariable(.bool(value), named: name, on: actor)
+        case let .voicePowerLine(subtype, actor):
+            voiceLines.speakVoicePower(subtype, by: actor)
         case let .detonateRune(payload, position): spellDelivery.detonateRune(
                 payload,
                 at: position
@@ -114,8 +117,8 @@ extension MagicArchetypeEffectsAdapter {
     }
 
     @discardableResult
-    func spawnHazard(_ hazard: ReferenceKey, at key: ReferenceKey) -> Bool {
-        game.effectsWorld.placeAtMe(hazard, at: key, count: 1) != nil
+    func spawnHazard(_ hazard: ReferenceKey, at key: ReferenceKey, launch: HazardLaunch) -> Bool {
+        game.effectsWorld.spawnLaunchedHazard(hazard, on: key, launch: launch)
     }
 
     public func cloakTargets(around key: ReferenceKey, radius: Float) -> [ReferenceKey] {
@@ -260,4 +263,8 @@ struct MagicCloakReach {
             )
         }
     }
+}
+
+extension MagicArchetypeEffectsAdapter {
+    // A shout's voice power line, picked from its topic like any combat line.
 }

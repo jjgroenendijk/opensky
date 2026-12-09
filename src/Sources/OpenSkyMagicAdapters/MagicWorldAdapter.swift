@@ -39,7 +39,8 @@ public protocol MagicWorldHost: AnyObject, SendableMetatype {
 /// Answers `MagicWorld` from the session systems `game` owns.
 /// Every host a `MagicWorldAdapter` part reads, all one object.
 public typealias MagicWorldHosts = MagicArchetypeEffectsHost & MagicHeldMagicHost &
-    MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicWorldFactsHost & MagicWorldHost
+    MagicSpellDeliveryHost & MagicSummonedActorsHost & MagicVoiceLinesHost & MagicWorldFactsHost &
+    MagicWorldHost
 
 public final class MagicWorldAdapter {
     public let game: any MagicWorldHost
@@ -190,7 +191,7 @@ final class MagicFrameSteps {
     var archetypeEffects: MagicArchetypeEffectsAdapter {
         MagicArchetypeEffectsAdapter(
             game: hosts, state: state, heldMagic: heldMagic,
-            spellDelivery: spellDelivery
+            spellDelivery: spellDelivery, voiceLines: MagicVoiceLinesAdapter(game: hosts)
         )
     }
 
@@ -264,6 +265,7 @@ final class MagicFrameSteps {
                 events: events,
                 isPlayerControlled: isPlayerControlled
             ))
+            self?.archetypeEffects.run(coordinator.shoutVoice.advanceNPCShouts(delta: delta))
         }
     }
 }
