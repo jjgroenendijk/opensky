@@ -48,10 +48,21 @@ the rest of the record still decodes.
 | `MGEF` | `DATA` offset `0x74` | enchant art |
 | `DUAL` | `DATA` offset `0x0C` | hit-effect art of a dual cast |
 
-When the `MGEF` names hit visuals, their effect shader and art come before the `MGEF`'s own
-hit shader and hit-effect art. The `DUAL` record counts only when the spell is dual cast. Each
-non-empty `DUAL` link then replaces the effect's own projectile, explosion, hit shader, hit-effect
-art, and impact data set, hit visuals included ([spellcasting](../engine/spellcasting.md)).
+The hit shader and the hit-effect art are each chosen on their own:
+
+1. On a dual cast, a non-empty `DUAL` link wins.
+2. Else, when the `MGEF` names hit visuals (`DATA` offset `0x78`, an `RFCT`), the `RFCT`'s shader
+   or art is used, even when that field is empty.
+3. Only an `MGEF` with no hit visuals uses its own hit shader and hit-effect art.
+
+Example: an `RFCT` with art and no shader gives the hit its art and no shader at all. Of the
+`RFCT` flags only `0x1` (rotate to face target) is read: the hit art then turns to face the caster.
+
+The `DUAL` record counts only when the spell is dual cast. Each non-empty `DUAL` link then
+replaces the effect's own projectile, explosion, hit shader, hit-effect art, and impact data set
+([spellcasting](../engine/spellcasting.md)). The `DUAL` impact data set covers every projectile
+impact, a cone's ground marks too. An area explosion's impacts come from its `EXPL`, so a dual
+cast changes them only through the `DUAL` explosion.
 
 `MGEF DATA` offset `0x6C` is the dual-cast art. It names a `DUAL`, not an `ARTO`. Each link
 resolves relative to the plugin that wrote it, like every other FormID link.

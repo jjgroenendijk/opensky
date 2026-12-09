@@ -74,38 +74,69 @@ as the holds that reach the second and third word. The values fit the UESP text 
 
 ## An NPC shout
 
-The Shout package procedure (<https://ck.uesp.net/wiki/Shout_(Procedure)>) needs a shout record
-and a target; a generic shout type is matched against the actor's own spells, and with no match the
-procedure fails. Until there is a target, it waits. Each update it looks at the target and equips
-the shout. It is ready when:
+The Shout package procedure (<https://ck.uesp.net/wiki/Shout_(Procedure)>) has five parameters:
 
-- without Just Headtrack, the actor stands at the location and faces the target within
+| # | Type | Name | Use |
+| --- | --- | --- | --- |
+| 0 | Single reference | Location | Not read by the shout step |
+| 1 | Target selector | Shout | A specific `SHOU`, or the shout type (0x1C) |
+| 2 | Single reference | Target | Who to shout at; with none, the procedure waits |
+| 3 | Bool | Hold When Blocked | Missing means false |
+| 4 | Bool | Just Headtrack | Missing means false |
+
+The shout type takes the first shout in the actor base's `NPC_` spell list that passes one more
+check, which is not known. Any other selector, or
+no match, fails the procedure. `dunCGAlduinPerchShoutTemplate` names `DragonFireBreathShout01`,
+with Just Headtrack on.
+
+Each update the actor looks at the target and equips the shout. It is ready when:
+
+- without Just Headtrack, the actor turns its body and faces the target within
   `fAIShoutToleranceDegrees` (5°);
-- with Just Headtrack, the head aims at the target within 5°;
+- with Just Headtrack, the body does not turn; the head aims at the target within 5°, and the aim
+  time builds up to `fAIShoutMinAimSeconds` (2 s);
 - with Hold When Blocked, no other live actor stands nearer than the target within
   `fAIAimBlockedToleranceDegrees` (10°) of the line to it.
 
-Once ready, and when the voice is free, the actor casts the word of its chosen word count (1 to 3)
-at the target. The procedure then waits for the spell to fire and the voice to be free, and is
-done. After `fAIShoutRetryDelaySeconds` (4 s) with nothing happening, it tries again.
+Once ready, and when the voice is free, the actor casts the shout at the target. The procedure then
+waits for the spell to fire and the voice to be free, and is done. After
+`fAIShoutRetryDelaySeconds` (4 s) with nothing happening, it tries again.
 
-The cast runs this way:
+An NPC always shouts the highest word slot, from 3 down to 1, that has both a word and a spell.
+No NPC path checks which words are unlocked, and the procedure has no word count.
 
-1. The actor plays the voice action. For a dragon the idle tree picks `shoutStart`, or
+The voice cast is the same for every actor, humanoid or dragon:
+
+1. The caster sets the graph bool `bWantCastVoice`. A voice cast needs the graph bool
+   `bVoiceReady` true and the recovery at 0. For a dragon the idle tree picks `shoutStart`, or
    `shoutStartFireball` by a condition.
-2. The graph raises `BeginCastVoice`. After `fShoutTime1` (0.2 s) the first word is reached, and
-   after `fShoutTime2` (0.9 s) the second or third. An NPC takes the word count it chose; only the
-   player holds the key.
-3. At each word the actor speaks a line of the combat voice power topics. This is where a dragon's
-   shouted words come from.
-4. `Voice_SpellFire_Event` from the exhale clip fires the spell, and the recovery starts. The event
-   in the wrong step, or with no spell, stops the cast.
-5. A shout that has not fired after `fShoutTimeout` (8 s) is cancelled.
+2. The graph's start event starts the shout's clock.
+3. At `fShoutTime1` (0.2 s) and `fShoutTime2` (0.9 s) the actor speaks a combat voice power line,
+   by the number of words:
+
+   | Time | One word | Two words | Three words |
+   | --- | --- | --- | --- |
+   | 0.2 s | `VoicePowerStartShort` | `VoicePowerStartLong` | `VoicePowerStartLong` |
+   | 0.9 s | none | `VoicePowerEndShort` | `VoicePowerEndLong` |
+
+   A line is picked from the topic's `INFO` records by their conditions. This is where a dragon's
+   shouted words come from. The player's shout runs the same code; a key let go early skips the
+   wait.
+4. `Voice_SpellFire_Event` fires the spell, and the recovery starts: the word's recovery time x the
+   actor value `ShoutRecoveryMult`. The event while the cast is not ready, or with no spell, ends
+   the shout.
+5. The game then reads the graph bool `IsShouting`. When it is false, the shout ends. While it is
+   true, a shout that has not ended after `fShoutTimeout` (8 s) is cancelled.
+
+Papyrus `Cast` and `RemoteCast` of a word's spell use the instant caster: no voice cast, no lines,
+no graph events, and no recovery.
 
 Outside a Shout package, the combat AI lists a shout as one of its usable items. Only shouts in
-the base `NPC_` spell list count, at the highest word the actor knows, and only when the race's
-`QNAM` has `Voice`. A chosen shout holds the voice for at least 3 s
-([combat equipment choice](combat-equipment.md)).
+the base `NPC_` spell list count, at the highest word slot with a spell, and only when the race's
+`QNAM` has `Voice`. A shout is a candidate only while the actor's voice recovery left is at most
+`fCombatInventoryShoutMaxRecoveryTime` (5 s). A chosen shout holds the voice for at least
+`fCombatInventoryMinEquipTimeShout` (3 s) ([combat equipment choice](combat-equipment.md)).
+`fCombatShoutShortRecoveryTime` and `fCombatShoutLongRecoveryTime` are never read.
 
 ## Rumble
 

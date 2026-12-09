@@ -45,7 +45,7 @@ race's), the shouts in the base `NPC_` spell list, and the default unarmed weapo
 | `ARMO` | Shields only |
 | `LIGH` | Torches; the slot must pass the race check |
 | `ALCH` | The `Potion` slot must pass the race check |
-| `SHOU` | The highest word the actor knows; the slot is `Voice` |
+| `SHOU` | The highest word slot with a spell; no unlock check; only while the voice recovery left is at most 5 s; the slot is `Voice` |
 | `WEAP` bow or crossbow | One entry for each carried `AMMO` of its kind, arrows or bolts; no ammo, no entry |
 | `WEAP` staff | Needs an enchantment |
 | `WEAP` other | A melee entry |

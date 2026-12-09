@@ -122,10 +122,13 @@ whatever the ray reaches, once at the start and once per second held. The ray is
 every application, so moving the beam off a target stops applying to it while the cast keeps running
 and costing.
 
-A `PROJ` of type flame or cone, such as the one of `Flames`, `FrostSpray`, or the Unrelenting Force
-shout, meets the world in another way. On every step it handles each object its sphere overlaps,
-and each object only once per cone. It does not stop at walls. The rules for what it hits are in
-[cones and walls](#cones-and-walls). The game's rule for the ground below a cone:
+A `PROJ` of type cone, such as the one of the Unrelenting Force shout or `Disarm`, meets the world
+in another way. On every step it handles each object its sphere overlaps, and each object only once
+per cone. It does not stop at walls. The rules for what it hits are in
+[cones and walls](#cones-and-walls). A `PROJ` of type flame, such as the one of `Flames`,
+`FrostSpray`, or a dragon's breath, is not a cone. It meets actors and objects by the normal contact
+rule of a projectile, and has none of the cone's push, object list, clear-line test, or object spell.
+The game's rule for the ground below a cone:
 
 - Each frame the cone adds the frame time to a counter. When the counter reaches
   `fConeProjectileEnvironmentTimer` (0.125 s in `Skyrim.esm`; 0.1 built in), it goes back to 0, so
@@ -154,22 +157,55 @@ at most 1.
 On each step the cone goes through every object its sphere overlaps. It handles each object at most
 once per cone:
 
-- An actor is hit, once, when a clear line reaches it (below).
-- A movable physics object, such as loose clutter, is pushed with a force that depends on the angle.
-  This also needs a clear line.
-- A non-actor object that a spell can target gets the spell, after the same clear-line test.
-- A trigger volume, a trap gas volume, and some objects with special collision get a hit event
-  and nothing more.
+- An actor, alive or dead, is hit once, when a clear line reaches it (below). A cone never pushes
+  an actor's body; Unrelenting Force pushes actors through its magic effects.
+- A movable physics object, such as loose clutter, is pushed, once per body, when the one ray to
+  its contact point is clear. The object itself can block that ray.
+- An activator, talking activator, flora, furniture, door, or container gets the cone's spell when
+  the ray to its contact point is clear. This ray ignores the object itself. When the push already
+  passed its ray, that result is used again. The spell goes on through the normal step of a
+  projectile hit on a target: its effects start on the object, and its area searches for actors
+  around the contact point. No `OnHit` is sent.
+- An object on the trigger, projectile zone, or gas trap collision layer, and a rune or mine
+  projectile whose `PROJ` collision layer is a trigger volume, gets an `OnHit` and nothing more:
+  no push and no spell. Its arguments are the shooter, the weapon or else the spell, and the
+  `PROJ`; the power, sneak, bash, and blocked flags are false. An activator whose `KNAM` names a
+  keyword gets it only when the cone's spell has that keyword.
 - Static geometry, such as a wall, a floor, a rock, or a tree, does nothing. The cone does not
   stop, is not removed, and does not explode. It flies on through the wall until it passes its
   range. No ray is cast ahead of the cone.
 
-The clear line starts at the cone's launch point. That point is taken once, when the cone is fired,
-not from the cone's place now and not from the caster's place now. The game casts up to three rays:
+A body moves when its motion type is dynamic, or its collision layer is large debris. A keyframed
+or fixed body does not. A body that belongs to no reference is still pushed. The push:
+
+- force F = `fConeProjectileForceBase` (0.5) x the `PROJ` impact force. The impact forces in
+  `Skyrim.esm` are 50, 65, and 85 for the three words of Unrelenting Force, 10 for `Disarm`, and
+  60 for Frost Storm. A term (90 - angle) x `fConeProjectileForceMult` is meant to add to it, but
+  the angle is converted to radians twice and then raised to at least 90, so the term is always 0;
+- F is multiplied by the factor of the body's collision layer, and by mass / 5 when the mass is
+  below `fGameplayImpulseMinMass` (5), then by `fGameplayImpulseScale` (150);
+- the impulse points from the launch point to the contact point. Its size is F x
+  `fConeProjectileForceMultLinear` (1), in physics units (1 / 69.99 of a world unit);
+- each axis of the spin is a random number from -1 to 1 x F x `fConeProjectileForceMultAngular`
+  (0.5), in physics units.
+
+| Collision layer | Factor | Built in | `Skyrim.esm` |
+| --- | --- | --- | --- |
+| biped, dead biped, biped without controller | `fGameplayImpulseMultBiped` | 0.2 | 0.04 |
+| props | `fGameplayImpulseMultProp` | 0.1 | 0.1 |
+| trap | `fGameplayImpulseMultTrap` | 0.15 | not set |
+| large debris | `fGameplayImpulseMultDebrisLarge` | 1 | 1 |
+| any other, such as clutter | `fGameplayImpulseMultClutter` | 1 | 1 |
+
+Example: the first word of Unrelenting Force pushes a 2 kg clay pot on the clutter layer with
+0.5 x 50 x 1 x (2 / 5) x 150 = 1,500, which is 21.4 in physics units.
+
+The clear line to an actor starts at the cone's launch point. That point is taken once, when the
+cone is fired, not from the cone's place now and not from the caster's place now. The game casts up
+to three rays:
 
 1. to the point where the sphere touches the target;
-2. if that ray is blocked and the target is an actor: to the actor's position raised by half its
-   height;
+2. if that ray is blocked: to the actor's position raised by half its height;
 3. if that ray is blocked too: to the actor's position raised by its full height, its top.
 
 One clear ray is enough. A ray meets only static, animated static, tree, prop, terrain, and ground
@@ -177,14 +213,9 @@ collision. Actors, clutter, debris, and water never block it. A hit blocks the r
 belongs to a placed object that is neither the caster nor the target; collision that no placed
 object owns does not block. No `PROJ` flag changes any of this.
 
-Example: a Flames cone fired at two bandits, one in the open and one fully behind a wall, burns
-the first. It flies through the wall, but no ray reaches the second bandit, so the second is not
-hit. A bandit whose head shows over the wall is hit, because the third ray reaches its top.
-
-OpenSky follows the actor rule: each actor is hit once, the cone flies on, and a hit needs one of
-the three clear rays. Its line test uses the static collision of placed objects, and the land
-does not block. OpenSky does not yet push movable objects with a cone or apply a cone's spell to
-objects that are not actors.
+Example: an Unrelenting Force fired at two bandits, one in the open and one fully behind a wall,
+reaches the first. It flies through the wall, but no ray reaches the second bandit, so the second
+is not hit. A bandit whose head shows over the wall is hit, because the third ray reaches its top.
 
 There is no aim assist. Vanilla nudges a cast toward a target, and OpenSky aims exactly where the
 camera points, as it does for arrows. The game's rule is in [combat assist](combat-assist.md).
