@@ -139,4 +139,18 @@ struct CombatOutcomesTests {
         #expect(director.playSoundCalls.map(\.formID) == [FormID(0x52), FormID(0x51)])
         #expect(perception.noteSoundEventCalls.map(\.owner) == [.player, Self.foe])
     }
+
+    @Test func thePlayerFeelsPainAndAnNPCSaysAHitLine() {
+        let session = FakeGameSessionPort()
+        session.imageSpaceValue = ImageSpaceState()
+        host.gameSession = session
+        adapter.run([
+            .painReaction(PainReaction(actor: .player, cause: .hardLanding, settings: .vanilla)),
+            .painReaction(PainReaction(actor: Self.foe, cause: .hostileEffect, settings: .vanilla)),
+            .painReaction(PainReaction(actor: Self.foe, cause: .drowning, settings: .vanilla))
+        ])
+        #expect(host.fakeEffects.startModifierCalls.first?.strength == 1.5)
+        #expect(host.fakeControllerRumble.painCalls.count == 1)
+        #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe])
+    }
 }

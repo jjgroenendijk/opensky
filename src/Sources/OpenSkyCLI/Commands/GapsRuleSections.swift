@@ -85,6 +85,8 @@ extension GapsGatherer {
             _ = ExplosionImageSpaceSwap.resolve(store: store)
             _ = WaterImpactSettings.resolve(store: store, text: { _ in nil })
             _ = FallDamageSettings.resolve(store: store)
+            _ = PainSettings.resolve(store: store)
+            _ = CameraShakeSettings.resolve(store: store)
             _ = BloodEffectSettings.resolve(store: store)
         }
     }
@@ -92,6 +94,7 @@ extension GapsGatherer {
     /// The readers of spell, shout, enchanting, and alchemy settings.
     enum MagicSettingReaders {
         static func read(store: GameSettingStore) {
+            _ = HazardLaunchSettings.resolve(store: store)
             _ = SoulTrapSettings.resolve(store: store)
             _ = EnchantingSettings.resolve(store: store)
             _ = ShoutSettings.resolve(store: store)

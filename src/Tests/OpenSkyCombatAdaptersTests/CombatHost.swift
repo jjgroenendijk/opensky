@@ -12,7 +12,8 @@ import simd
 
 @MainActor
 final class CombatHost: CinematicCameraWorldHost, CombatActorFactsHost, CombatGearHost,
-    CombatImpactEffectsHost, CombatMotionHost, CombatOutcomesHost, CombatReportsHost,
+    CombatImpactEffectsHost, CombatMotionHost, CombatOutcomesHost, CombatPainHost,
+    CombatReportsHost,
     CombatSpellCastsHost, CombatWorldHost, EffectsBlastsHost, EffectsBodyImpulsesHost,
     EffectsDestructionHost,
     EffectsEffectPlacementHost, EffectsLocatorHost, EffectsTrapControlHost, EffectsWorldHost,

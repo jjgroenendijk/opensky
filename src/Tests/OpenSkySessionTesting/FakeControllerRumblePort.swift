@@ -11,6 +11,7 @@ nonisolated public final class FakeControllerRumblePort: ControllerRumblePort {
     public var shoutCalls: [Int] = []
     public var soundMotorsValue: SoundRumble?
     public var weaponCalls: [Weapon.Rumble] = []
+    public var painCalls: [(strength: Float, seconds: Float)] = []
     public var lastRumbleCause: String?
     public var followCalls: [SoundRumble] = []
 
@@ -33,6 +34,10 @@ nonisolated extension FakeControllerRumblePort {
 
     public func weapon(_ rumble: Weapon.Rumble) {
         weaponCalls.append(rumble)
+    }
+
+    public func pain(strength: Float, seconds: Float) {
+        painCalls.append((strength: strength, seconds: seconds))
     }
 
     public func follow(_ motors: SoundRumble) {

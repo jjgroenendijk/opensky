@@ -20,6 +20,7 @@ final class CombatShared {
     let stamina: StaminaSettings
     let staggers: StaggerSettings
     let falls: FallDamageSettings
+    let pain: PainSettings
     let combatAI: CombatAISettings
     var difficulty = DifficultyLevel.default
     /// What this step asked of the app. A frame step returns and empties it.
@@ -35,6 +36,9 @@ final class CombatShared {
     var actorCastCount = 0
     /// Seconds each caster still waits before it casts a spell with a Script effect.
     var scriptSpellWaits: [ReferenceKey: Float] = [:]
+    var painWaits = PainWaits()
+    /// The last pain reactions, newest last, for the `state player` read.
+    var painReactions: [PainReaction] = []
     /// The last hits and their reactions, oldest first, for the readout.
     var hitReactions: [HitReactionReport] = []
 
@@ -60,6 +64,7 @@ final class CombatShared {
         staggers = data?.staggers ?? .vanilla
         combatAI = data?.combatAI ?? .vanilla
         falls = data?.falls ?? .vanilla
+        pain = data?.pain ?? .vanilla
         perks = CombatPerkTerms(world: world, items: data?.items, staggers: staggers)
         perks.unarmedCriticalMult = weaponDamage.unarmedCriticalMult
     }

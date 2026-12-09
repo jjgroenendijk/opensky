@@ -26,6 +26,7 @@ public struct CombatSessionData {
     /// The cone look ahead, read from the magic settings.
     public var magicWorld = MagicWorldSettings.vanilla
     public var falls = FallDamageSettings.vanilla
+    public var pain = PainSettings.vanilla
 
     public init(
         combat: CombatSettings,

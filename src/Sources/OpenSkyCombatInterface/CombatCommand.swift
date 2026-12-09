@@ -1,5 +1,6 @@
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyMagicInterface
 import simd
 
 /// One change to the world outside the combat domain.
@@ -35,6 +36,10 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     case incrementStat(String)
     /// The player swung or fired this `WEAP`: one use for Favorite Weapon.
     case playerUsedWeapon(FormID)
+    /// A spell projectile's impact places its `IPCT` hazard, a load-order `HAZD`.
+    case placeLaunchedHazard(FormID, at: SIMD3<Float>, launch: HazardLaunch)
+    /// The player's screen flash and rumble, or an NPC's Hit line.
+    case painReaction(PainReaction)
 }
 
 /// What the player did with a weapon outside a fight.

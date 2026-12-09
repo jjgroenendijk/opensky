@@ -32,6 +32,7 @@ import simd
 /// What `CombatReportsAdapter` reads from the session.
 @MainActor
 public protocol CombatReportsHost: AnyObject, SendableMetatype {
+    var combat: any CombatPort { get }
     var controllerRumble: any ControllerRumblePort { get }
     var crime: any CrimePort { get }
     var dialogue: any DialoguePort { get }
@@ -73,6 +74,10 @@ extension CombatReportsAdapter {
         }
         game.scripts.bridge?.recordHit(hit, targetWasHostile: wasHostile)
         CombatHitLines(game: game, actorFacts: actorFacts).speakCombatLines(for: hit)
+        // An NPC's Hit line for a painful spell is spoken above.
+        if hit.target == .player, hit.delivery == .spell, hit.causesPain {
+            game.combat.reactToPain(.player, cause: .hostileEffect)
+        }
         rumbleWeapon(for: hit)
         return game.scripts.runtime?.queueOnHit(hit) ?? 0
     }

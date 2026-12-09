@@ -37,6 +37,14 @@ final class ControllerRumble {
         ), cause: "weapon")
     }
 
+    /// The pain reaction: the right motor, the small one, alone.
+    func pain(strength: Float, seconds: Float) {
+        guard strength > 0, seconds > 0 else { return }
+        play(ShoutRumble(
+            bigSeconds: 0, bigStrength: 0, smallSeconds: seconds, smallStrength: strength
+        ), cause: "pain")
+    }
+
     /// Sets both motors to the sounds' strengths this frame; silent stops them.
     func follow(_ motors: SoundRumble) {
         let motors = isEnabled() ? motors : .silent
