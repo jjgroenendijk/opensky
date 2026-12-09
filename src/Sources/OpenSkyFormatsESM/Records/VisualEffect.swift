@@ -6,6 +6,9 @@ import Foundation
 public import OpenSkyFormatsCore
 
 nonisolated public struct AddonNode: Equatable, Sendable {
+    /// `DNAM` flag: the game loads the node once per session, not with each model.
+    public static let alwaysLoadedFlag: UInt16 = 0x2
+
     public let formID: FormID
     public let editorID: String?
     public let bounds: ObjectBounds?

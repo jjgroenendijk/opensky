@@ -16,17 +16,52 @@ nonisolated public struct ModelData: Equatable, Sendable {
 
     /// Relative to `Data/meshes`.
     public let path: String
-    /// MODT. Its layout changes with the form version, so the bytes stay raw.
-    public let textureHashes: Data?
+    /// Every MODT of the model, raw, in file order; `textureList` decodes them.
+    public let textureHashFields: [Data]
+    /// The form version of the record, which sets the MODT layout.
+    public let formVersion: UInt16
     public let alternateTextures: [AlternateTexture]
+
+    public var textureHashes: Data? {
+        textureHashFields.first
+    }
+
+    /// The textures and addon nodes the game loads with the model; empty when no MODT
+    /// parses.
+    public var textureList: ModelTextureList {
+        textureHashFields.reduce(into: ModelTextureList()) { list, field in
+            if
+                let decoded =
+                attempt({ try ModelTextureList(data: field, formVersion: formVersion) })
+            {
+                list.append(decoded)
+            }
+        }
+    }
 
     public init(
         path: String,
         textureHashes: Data? = nil,
+        formVersion: UInt16 = ModelTextureList.headerFormVersion,
         alternateTextures: [AlternateTexture] = []
     ) {
+        self.init(
+            path: path,
+            textureHashFields: textureHashes.map { [$0] } ?? [],
+            formVersion: formVersion,
+            alternateTextures: alternateTextures
+        )
+    }
+
+    public init(
+        path: String,
+        textureHashFields: [Data],
+        formVersion: UInt16,
+        alternateTextures: [AlternateTexture]
+    ) {
         self.path = path
-        self.textureHashes = textureHashes
+        self.textureHashFields = textureHashFields
+        self.formVersion = formVersion
         self.alternateTextures = alternateTextures
     }
 

@@ -38,9 +38,12 @@ extension ESMFixture {
         _ type: String,
         formID: UInt32 = 0x800,
         flags: UInt32 = 0,
+        version: UInt16 = 44,
         fields: [(String, Data)]
     ) throws -> ESMRecord {
-        try parseRecord(recordBytes(type, formID: formID, flags: flags, fields: fields))
+        try parseRecord(recordBytes(
+            type, formID: formID, flags: flags, version: version, fields: fields
+        ))
     }
 
     /// The unparsed bytes of `record(_:formID:flags:fields:)`, for a fixture plugin.
@@ -48,9 +51,10 @@ extension ESMFixture {
         _ type: String,
         formID: UInt32 = 0x800,
         flags: UInt32 = 0,
+        version: UInt16 = 44,
         fields: [(String, Data)]
     ) -> Data {
         let bytes = fields.reduce(Data()) { $0 + field($1.0, $1.1) }
-        return record(type, formID: formID, flags: flags, data: bytes)
+        return record(type, formID: formID, flags: flags, version: version, data: bytes)
     }
 }
