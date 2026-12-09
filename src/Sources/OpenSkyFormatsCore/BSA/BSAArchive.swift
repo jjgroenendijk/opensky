@@ -204,6 +204,14 @@ nonisolated public struct BSAArchive: Sendable {
         entriesByPath[key].map { entries[$0] }
     }
 
+    /// Asks the kernel to read `entry`'s bytes into the page cache, and returns at once.
+    public func adviseRead(of entry: Entry, when option: LoadOptimisations) {
+        let start = Int(entry.offset)
+        FileReadAhead.advise(
+            data, range: start ..< min(start + Int(entry.packedSize), data.count), when: option
+        )
+    }
+
     /// Extracts and (if needed) decompresses one file's payload.
     public func contents(of entry: Entry) throws -> Data {
         let start = Int(entry.offset)

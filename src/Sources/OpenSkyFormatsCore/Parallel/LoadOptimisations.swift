@@ -23,10 +23,12 @@ nonisolated public struct LoadOptimisations: OptionSet, Sendable, Hashable {
     public static let prebuildIndexes = Self(rawValue: 1 << 4)
     /// Each plugin's FormID index is saved and read back next session.
     public static let recordIndexCache = Self(rawValue: 1 << 5)
+    /// Before a cell builds, the files of the next cells start reading into the page cache.
+    public static let textureWarmup = Self(rawValue: 1 << 6)
 
     public static let all: Self = [
         .pluginReadAhead, .archiveReadAhead, .parallelRecords, .parallelFormIDIndex,
-        .prebuildIndexes, .recordIndexCache
+        .prebuildIndexes, .recordIndexCache, .textureWarmup
     ]
 
     private static let current = Atomic<UInt32>(all.rawValue)
