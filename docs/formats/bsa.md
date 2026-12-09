@@ -85,6 +85,35 @@ size is checked against the decompressed size instead.
 In the vanilla mesh and texture archives, every compressed file is an LZ4 frame. Most use
 independent blocks (`FLG 0x60`). About 1,000 use linked blocks (`FLG 0x40`).
 
+## Resource IDs
+
+The game gives every archive file a 12-byte resource ID, worked out from the name tables when
+the archive opens. The stored 64-bit name hashes play no part in it. The model texture lists
+in plugins (`MODT`, [records](records.md#model-texture-hashes)) are lists of these IDs. All
+three parts are little-endian uint32 values:
+
+| Offset | Part | Input |
+| --- | --- | --- |
+| 0x00 | File hash | The file name up to its last dot |
+| 0x04 | Extension | The characters after the last dot, at most 4, the first in the low byte, the rest 0 |
+| 0x08 | Folder hash | The folder path as the archive stores it, with `textures\` and without `data\`; one trailing slash removed |
+
+Before use, `/` becomes `\` and `A` to `Z` become lower case; nothing else changes. Only bytes
+below 128 give a defined result. A file name with no dot has a file hash of 0 and an extension
+of 0. Hashing stops at a NUL.
+
+The hash is CRC-32 with the reflected polynomial `0xEDB88320`, a start value of 0 (not
+`0xFFFFFFFF`), and no final XOR. Per character:
+`crc = table[(crc ^ c) & 0xFF] ^ (crc >> 8)`.
+
+Example: `textures\architecture\farmhouse\farmhouse01.dds` has folder input
+`textures\architecture\farmhouse` (`0x12BE284E`), file input `farmhouse01` (`0xDA388DCE`),
+and extension `dds` (`0x00736464`). On disk: `ce 8d 38 da 64 64 73 00 4e 28 be 12`. This is a
+triple of `Farmhouse01` in `Skyrim.esm`.
+
+Every archive adds its files to one table of IDs, mesh and sound archives too. When two
+archives hold the same ID, the archive opened later wins, as with archive overrides.
+
 ## Not supported
 
 - Computing the TES4 name hash. OpenSky looks files up by name. The hash is needed only

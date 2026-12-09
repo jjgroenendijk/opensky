@@ -240,15 +240,45 @@ member belongs to the opener just before it, so these groups are read in file or
 uint32 count, then per entry a uint32-length shape name, a `TXST` FormID, and an int32
 shape index.
 
-`MODT` (and `MO2T` to `MO5T`, `DMDT`) changes layout with the form version. Below form
-version 38 the game ignores it. In versions 38 and 39 it is a plain run of 12-byte hash
-triples. From form version 40 it starts with three uint32 values: N, the texture count, and
-the addon count. The data starts at byte `4 * (N + 1)`. It holds one 12-byte hash triple per
-texture, then one uint32 index per addon. A second `MODT` for the same model adds to the
-list. The game keeps only the triples that name a file in a loaded archive. When the model is
-queued to load, the game starts loading those textures early. For each addon index it also
-queues the textures of that `ADDN` node's model, unless the node has its flag `0x2` set. The
-`CLMT` loader skips its night-sky `MODT`.
+### Model texture hashes
+
+`MODT` (and `MO2T` to `MO5T`, `DMDT`) lists the textures of a model, so the game can load them
+before it reads the mesh. Below form version 38 the game ignores it. In versions 38 and 39 it is
+a plain run of 12-byte triples. From form version 40 it starts with a uint32 N. The texture
+count follows only when N is at least 1, and the addon count only when N is at least 2;
+otherwise each count is 0. The data starts at byte `4 * (N + 1)`. It holds one 12-byte triple
+per texture, then one uint32 addon index per addon. In the base game masters N is always 2.
+
+A model keeps at most 65,535 textures and 255 addons. A second `MODT` for the same model
+appends to both lists. In `ARMA`, `MO2T` to `MO5T` belong to `MOD2` to `MOD5` by number, not by
+order.
+
+Each triple is an [archive resource ID](bsa.md#resource-ids). When the record is read, the game
+looks up each triple among the files of every loaded archive and drops a triple with no match.
+It never checks it again. Loose files under `Data/` never match.
+
+The early load starts in the background 3D load job of a reference, a tree, a helmet, a head
+part, an animation object, an impact set, or a worn equipment slot. Before the job queues the
+model file, it does a full texture load of each matched triple, in list order, at the job's
+priority. The loads belong to the job and are released with it. Then, for each addon index, the
+job finds the `ADDN` whose `DATA` holds that index and queues its textures and its model file
+with that model's `MODS` sets. It does not follow that model's own addons. An index with no
+node is skipped. A node with flag `0x2` (always loaded) is skipped, because every such node is
+loaded once per session when the first game starts. A worn slot and a head part load only
+their textures, without addons.
+
+An `ADDN` whose `DATA` index is -1 or already used by another node gets the first free index,
+or a new one at the end. The node read first keeps its index.
+
+When a model is queued, the game also loads every `TX00` to `TX07` path of each `TXST` in its
+`MODS`. A slot with an empty path is skipped, and `TX05` loads as a cube map.
+
+`PROJ`, `DEBR`, and `DMDT` lists are read but never used: those models are queued by path only.
+The `CLMT` loader skips its night-sky `MODT`.
+
+The early load opens the archive copy directly. So while it is held, a loose file of the same
+name may be shadowed by the archive copy. This comes from the program and is not yet seen in
+the game.
 
 ### Object bounds
 
