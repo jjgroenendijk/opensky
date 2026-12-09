@@ -8,12 +8,15 @@ nonisolated public final class FakeHazardPort: HazardPort {
     public typealias HazardRuntime = FakeHazardRuntimePort
     public var runtime: HazardRuntime = FakeHazardRuntimePort()
     public var spawnCalls: [HazardPlacement] = []
+    public var spawnResult = false
 
     public init() {}
 }
 
 nonisolated extension FakeHazardPort {
-    public func spawn(_ placement: HazardPlacement) {
+    @discardableResult
+    public func spawn(_ placement: HazardPlacement) -> Bool {
         spawnCalls.append(placement)
+        return spawnResult
     }
 }

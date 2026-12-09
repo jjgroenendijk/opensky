@@ -182,16 +182,19 @@ struct MagicDeliveryTests {
     }
 
     @Test func eachCommandReachesTheSystemThatShowsIt() {
-        host.fakeEffectsWorld.placeAtMeResult = Self.foe
+        host.fakeEffectsWorld.spawnLaunchedHazardResult = true
         adapter.archetypeEffects.run([
             .notice("Too heavy"),
             .stagger(Self.foe, magnitude: 1),
-            .spawnHazard(Self.friend, at: Self.foe),
+            .spawnHazard(
+                Self.friend, at: Self.foe,
+                launch: HazardLaunch(creator: Self.friend, area: 5, duration: 3)
+            ),
             .playerShouted(words: 2)
         ])
         #expect(host.fakeHUD.showNotificationCalls == ["Too heavy"])
         #expect(loop.noteStaggerCalls == [Self.foe])
-        #expect(host.fakeEffectsWorld.placeAtMeCalls.count == 1)
+        #expect(host.fakeEffectsWorld.spawnLaunchedHazardCalls.count == 1)
         #expect(host.fakeStoryWorld.commentOnPlayerCalls.count == 1)
         #expect(host.fakeControllerRumble.shoutCalls == [2])
     }

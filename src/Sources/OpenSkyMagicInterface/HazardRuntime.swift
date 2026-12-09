@@ -13,15 +13,22 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
     public let name: String
     /// The `SPEL` it applies, or nil when the record names none.
     public let spell: ReferenceKey?
-    public let radius: Float
+    /// World units: the `HAZD` feet x `unitsPerFoot`.
+    public private(set) var radius: Float
     /// Seconds a spawned hazard lasts. At or below zero it lasts until removed.
-    public let lifetime: Float
+    public private(set) var lifetime: Float
     public let targetInterval: Float
     /// How many spawned copies may exist at once. Zero means no limit.
     public let limit: UInt32
     public let affectsPlayerOnly: Bool
     /// `HAZD` flag 0x10: a placed hazard moves down to the ground when it first loads.
     public var dropsToGround = false
+    /// `HAZD` flags 0x08 and 0x02: a launch passes its spell's area and duration.
+    public var inheritsRadius = false
+    public var inheritsDuration = false
+
+    /// The game's hazard radius unit: one foot.
+    public static let unitsPerFoot: Float = 22
 
     public init(
         hazard: ReferenceKey,
@@ -43,6 +50,49 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
         self.limit = limit
         self.affectsPlayerOnly = affectsPlayerOnly
     }
+
+    /// The spec a launch places: its area and duration win when the flags ask for them and
+    /// they are above 0. See docs/formats/hazards.md.
+    public func launched(_ launch: HazardLaunch) -> HazardSpec {
+        var spec = self
+        if inheritsRadius, launch.area > 0, launch.area.isFinite {
+            spec.radius = launch.area * Self.unitsPerFoot
+        }
+        if inheritsDuration, launch.duration > 0, launch.duration.isFinite {
+            spec.lifetime = launch.duration
+        }
+        return spec
+    }
+}
+
+/// What a launch passes to the hazard it places.
+nonisolated public struct HazardLaunch: Equatable, Sendable {
+    /// Who made the hazard. Only the player's hazards count toward the `HAZD` limit.
+    public var creator: ReferenceKey?
+    /// The largest area of the spell's effects, feet.
+    public var area: Float
+    /// The longest duration of the spell's effects, seconds.
+    public var duration: Float
+    /// A projectile's impact: a copy too near another of the same creator is not made.
+    public var fromProjectile = false
+    /// A concentration spell's impact: hazards are made at most every minimum interval.
+    public var isConcentration = false
+
+    public init(creator: ReferenceKey?, area: Float, duration: Float) {
+        self.creator = creator
+        self.area = area
+        self.duration = duration
+    }
+
+    /// The spell's largest area and longest duration, conditions not checked.
+    public init(payload: SpellPayload) {
+        self.init(
+            creator: payload.caster,
+            area: Float(payload.entries.map(\.area).max() ?? 0),
+            duration: Float(payload.entries.map(\.duration).max() ?? 0)
+        )
+        isConcentration = payload.isConcentration
+    }
 }
 
 /// One hazard in the world.
@@ -51,6 +101,8 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public let spec: HazardSpec
     public let position: SIMD3<Float>
     public let source: HazardSource
+    /// Who launched it; nil for a placed hazard or one an explosion or a script made.
+    public var creator: ReferenceKey?
     public package(set) var age: Float = 0
     /// Seconds until each actor in the radius may be hit again.
     public package(set) var cooldowns: [ReferenceKey: Float] = [:]

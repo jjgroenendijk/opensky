@@ -18,7 +18,7 @@ nonisolated extension CellSceneBuilder.CellIndexPreparation {
         _ = owner.interiorLighting.lightIndexBuildingIfNeeded()
         _ = owner.terrainBuilder.grass.landTextureIndexBuildingIfNeeded()
         _ = owner.terrainBuilder.grass.grassIndexBuildingIfNeeded()
-        _ = owner.objectBuilder.addOnModelIndexBuildingIfNeeded()
+        owner.objectBuilder.loadAlwaysLoadedAddOns()
         if LoadOptimisations.isOn(.textureWarmup) {
             _ = owner.addOnWarmupModelsBuildingIfNeeded()
             owner.loadPhases.measure(.resourceIndex) {

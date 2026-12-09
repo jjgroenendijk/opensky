@@ -21,7 +21,8 @@ nonisolated extension MeshLibrary {
         surface: ModelSurfaceOverride? = nil,
         placementTransform: float4x4,
         formID: UInt32,
-        emittance: EmittanceSource? = nil
+        emittance: EmittanceSource? = nil,
+        masterGroup: UInt32? = nil
     ) throws -> [ParticlePlayback] {
         let pathKey = try meshKey(for: path)
         let key = cacheKey(path: pathKey, terrainLODClipMask: nil, surface: surface)
@@ -46,7 +47,12 @@ nonisolated extension MeshLibrary {
                 emittance: emittance,
                 seed: seed,
                 sourcePath: pathKey,
-                meshModel: particleMeshModel(pathKey: pathKey, definition: definition, index: index)
+                meshModel: particleMeshModel(
+                    pathKey: pathKey,
+                    definition: definition,
+                    index: index
+                ),
+                masterGroup: masterGroup
             ))
         }
         return playbacks

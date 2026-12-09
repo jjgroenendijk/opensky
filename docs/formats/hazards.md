@@ -94,6 +94,9 @@ Rules for a new launched hazard:
 - A concentration spell's impact makes no hazard when less than `fHazardMinimumSpawnInterval`
   (0.1 s) has passed since any hazard was made.
 
+OpenSky follows these launch rules. Its spell entries carry the dual-cast scale already, so the
+passed area and duration need no extra factor.
+
 A placed `PHZD` behaves like this:
 
 - It takes the `HAZD` radius, has no time limit, and counts toward no limit.

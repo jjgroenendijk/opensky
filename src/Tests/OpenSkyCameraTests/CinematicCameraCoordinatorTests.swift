@@ -116,7 +116,7 @@ struct CinematicCameraCoordinatorTests {
         let camera = CinematicCameraCoordinator(world: world)
 
         #expect(!camera.startShake(
-            source: SIMD3(CameraShake.falloffDistance * 2, 0, 0),
+            source: SIMD3(5000, 0, 0),
             strength: 1,
             duration: 1
         ))
@@ -124,5 +124,21 @@ struct CinematicCameraCoordinatorTests {
         #expect(simd_length(camera.tick(realSeconds: 0.25).shake) > 0)
         #expect(camera.tick(realSeconds: 1).shake == .zero)
         #expect(camera.shake == nil)
+    }
+}
+
+struct CameraShakeSettingsTests {
+    @Test func theShakeSettingsComeFromTheGameSettings() throws {
+        let file = try GameSettingFixture.plugin(settings: [
+            "fCameraShakeDistFadeStart": .float(1000), "fCameraShakeDistMin": .float(100),
+            "fCameraShakeDistFadeDelta": .float(500), "fCameraShakeMultMin": .float(0.2),
+            "fCameraShakeTime": .float(2)
+        ])
+        let settings = CameraShakeSettings.resolve(
+            store: GameSettingStore(plugins: [("C.esp", file)])
+        )
+        #expect(settings.distanceFadeStart == 1000 && settings.minimumDistance == 100)
+        #expect(settings.distanceFadeDelta == 500 && settings.minimumMultiplier == 0.2)
+        #expect(settings.defaultDuration == 2)
     }
 }

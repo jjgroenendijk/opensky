@@ -59,7 +59,10 @@ extension MagicCoordinator.ArchetypeActions {
             guard let hazard = coordinator.associatedItem(of: action.effect) else { return }
             coordinator.pendingCommands.append(.spawnHazard(
                 ReferenceKey(resolved: hazard),
-                at: action.target.key
+                at: action.target.key,
+                launch: HazardLaunch(
+                    creator: action.caster, area: Float(action.area), duration: action.duration
+                )
             ))
         case (.boundWeapon, .began):
             conjureBoundWeapon(action)

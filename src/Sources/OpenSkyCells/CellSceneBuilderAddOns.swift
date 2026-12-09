@@ -20,31 +20,56 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
             let models = addOnModelIndexBuildingIfNeeded()
             for node in nodes {
                 guard
-                    let path = models[node.index],
-                    let model = attempt({ try owner.meshes.model(path: path) })
+                    let addOn = models[node.index],
+                    let model = attempt({ try owner.meshes.model(path: addOn.path) })
                 else { continue }
-                added.append(ResolvedInstance(
-                    sortKey: attempt { try VirtualFileSystem.normalize(path) } ?? path,
+                var addOn1 = ResolvedInstance(
+                    sortKey: attempt { try VirtualFileSystem.normalize(addOn.path) } ?? addOn.path,
                     formID: instance.formID,
-                    modelPath: path,
+                    modelPath: addOn.path,
                     model: model,
                     surface: plain,
                     transform: instance.transform * node.transform
-                ))
+                )
+                addOn1.masterParticleGroup = addOn.sharesMasterParticles ? node.index : nil
+                added.append(addOn1)
             }
         }
         return added
     }
 
-    func addOnModelIndexBuildingIfNeeded() -> [UInt32: String] {
+    func addOnModelIndexBuildingIfNeeded() -> [UInt32: AddOnModel] {
         if let addOnModelIndex = owner.caches.addOnModelIndex {
             return addOnModelIndex
         }
         let records = owner.recordIndex
             .loadOrderRecords(of: "ADDN") { record, _ in try AddonNode(record: record) }
         let index = AddonNodeTable.slots(of: records.sorted { $0.key < $1.key }.map(\.value))
-            .compactMapValues(\.model?.path)
+            .compactMapValues(AddOnModel.init(node:))
         owner.caches.addOnModelIndex = index
         return index
+    }
+
+    /// Loads the always-loaded add-on models, as the game does when its data loads.
+    func loadAlwaysLoadedAddOns() {
+        for addOn in addOnModelIndexBuildingIfNeeded().values where addOn.isAlwaysLoaded {
+            _ = attempt { try owner.meshes.model(path: addOn.path) }
+        }
+    }
+}
+
+/// One `ADDN` as a cell build uses it. See docs/formats/visual-effects.md#addn.
+nonisolated struct AddOnModel: Equatable, Sendable {
+    let path: String
+    /// `DNAM` 0x1: the references' nodes are emitters of one shared particle system.
+    let sharesMasterParticles: Bool
+    /// `DNAM` 0x2: loaded with the game data, not with the first model that names it.
+    let isAlwaysLoaded: Bool
+
+    init?(node: AddonNode) {
+        guard let path = node.model?.path else { return nil }
+        self.path = path
+        sharesMasterParticles = node.sharesMasterParticleSystem
+        isAlwaysLoaded = node.isAlwaysLoaded
     }
 }

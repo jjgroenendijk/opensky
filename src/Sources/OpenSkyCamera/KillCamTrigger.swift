@@ -27,6 +27,7 @@ nonisolated public struct KillCamSettings: Equatable, Sendable {
     /// fVATSCameraDollyMin and fVATSCameraDollyTime, at their built-in values.
     public var glideMinimumDistance: Float = 256
     public var glideSeconds: Float = 1
+    public var shake = CameraShakeSettings()
 
     public init() {}
 
@@ -41,6 +42,7 @@ nonisolated public struct KillCamSettings: Equatable, Sendable {
         store.read("fKillCamBaseOdds", into: &settings, \.baseOdds)
         store.read("fVATSCameraDollyMin", into: &settings, \.glideMinimumDistance)
         store.read("fVATSCameraDollyTime", into: &settings, \.glideSeconds)
+        settings.shake = CameraShakeSettings.resolve(store: store)
         return settings
     }
 }

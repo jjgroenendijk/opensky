@@ -25,6 +25,8 @@ nonisolated public struct ResolvedInstance {
     var animated: BehaviorProjectAsset?
     /// The reference's `XEMI`, for external-emittance shapes.
     var emittance: EmittanceSource?
+    /// An `ADDN` with `DNAM` 0x1: its node index, the shared particle system it emits for.
+    var masterParticleGroup: UInt32?
     /// A door whose `Open` and `Close` sequences move its leaves.
     public var isSequenceDoor = false
     /// What drives the sequence door's open state.

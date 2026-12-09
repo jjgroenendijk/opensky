@@ -188,14 +188,17 @@ public final class CinematicCameraCoordinator {
 
     // MARK: - Shake
 
-    /// `source` nil shakes at full strength. A far source shakes less.
+    /// `source` nil means the player is the source. A far source shakes less; a new shake
+    /// replaces the old one.
     @discardableResult
     public func startShake(source: SIMD3<Float>?, strength: Float, duration: Float) -> Bool {
         let playerPosition = world?.playerPosition
         let distance = source.flatMap { from in playerPosition.map { simd_distance(from, $0) } }
-        let scaled = CameraShake.strength(strength, atDistance: distance)
+        let scaled = CameraShake.strength(strength, atDistance: distance, settings: settings.shake)
         guard scaled > 0 else { return false }
-        shake = CameraShake(strength: scaled, duration: Double(duration), startedAt: time)
+        shake = CameraShake(
+            strength: scaled, duration: Double(duration), startedAt: time, settings: settings.shake
+        )
         return true
     }
 

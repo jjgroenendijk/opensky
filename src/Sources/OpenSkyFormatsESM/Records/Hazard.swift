@@ -23,7 +23,7 @@ nonisolated public struct Hazard: Equatable, Sendable {
             flags & 0x01 != 0
         }
 
-        var inheritsDurationFromSpell: Bool {
+        public var inheritsDurationFromSpell: Bool {
             flags & 0x02 != 0
         }
 
@@ -31,7 +31,7 @@ nonisolated public struct Hazard: Equatable, Sendable {
             flags & 0x04 != 0
         }
 
-        var inheritsRadiusFromSpell: Bool {
+        public var inheritsRadiusFromSpell: Bool {
             flags & 0x08 != 0
         }
 

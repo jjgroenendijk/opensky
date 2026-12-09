@@ -21,12 +21,12 @@ struct SpellPayloadDualCastTests {
     }
 
     private static func art(
-        projectile: FormID? = nil, explosion: FormID? = nil,
+        projectile: FormID? = nil, explosion: FormID? = nil, impactDataSet: FormID? = nil,
         inherits: DualCastData.InheritScale = []
     ) -> DualCastData.Art {
         DualCastData.Art(
             projectile: projectile, explosion: explosion, effectShader: FormID(0x950),
-            hitEffectArt: FormID(0x951), impactDataSet: nil, inheritScale: inherits
+            hitEffectArt: FormID(0x951), impactDataSet: impactDataSet, inheritScale: inherits
         )
     }
 
@@ -62,6 +62,17 @@ struct SpellPayloadDualCastTests {
         #expect(payload.explosion(projectileExplosion: FormID(0x903)) == FormID(0x902))
         #expect(payload.projectileScale == 1)
         #expect(payload.explosionScale == 2)
+    }
+
+    @Test func aDualCastShowsTheDualImpactDataSet() {
+        var payload = Self.payload()
+        payload.impactDataSet = FormID(0x960)
+        payload.dualCastArt = Self.art(impactDataSet: FormID(0x961))
+        #expect(payload.launchedImpactDataSet == FormID(0x960))
+        payload = payload.dualCast(payload.entries)
+        #expect(payload.launchedImpactDataSet == FormID(0x961))
+        payload.dualCastArt = Self.art()
+        #expect(payload.launchedImpactDataSet == FormID(0x960))
     }
 
     @Test func aChainExplosionSkipsTheAreaSearch() {
@@ -104,5 +115,34 @@ struct SpellPayloadDualCastTests {
         let links = store.hitEffectLinks(of: payload)
         #expect(links.map(\.hitShader).map { $0 == nil } == [true, false])
         #expect(links.map(\.hitEffectArt).map { $0 == nil } == [true, false])
+    }
+
+    /// The fixture `MGEF` links hit shader 0x102, hit art 0x203, `DUAL` 0x205, and `RFCT` 0x207.
+    @Test func hitLinksTakeTheDualThenTheHitVisualsEvenWhenEmpty() throws {
+        let file = try SpellStoreFixture.plugin(records: [
+            Self.effect(0x800, flags: .hostile),
+            ESMFixture.record(
+                "RFCT", formID: 0x207,
+                data: ESMFixture.field("DATA", ESMFixture.words([0x300, 0, 0]))
+            ),
+            ESMFixture.record(
+                "DUAL", formID: 0x205,
+                data: ESMFixture.field("DATA", ESMFixture.words([0, 0, 0x400, 0, 0x401, 0]))
+            )
+        ])
+        let store = MagicEffectStore(plugins: [("Base.esm", file)])
+        let payload = SpellPayload(
+            spell: .player, sourcePlugin: "Base.esm", caster: .player,
+            entries: [MagicItemEffect(effect: FormID(0x800), magnitude: 1, area: 0, duration: 0)],
+            isHostile: true, ignoresResistance: false, projectile: nil, name: "Spark"
+        )
+        let single = try #require(store.hitEffectLinks(of: payload).first)
+        // The RFCT names no shader, so the effect's own 0x102 is not used.
+        #expect(single.hitShader == nil)
+        #expect(single.hitEffectArt == FormID(0x300))
+        let dual = try #require(store.hitEffectLinks(of: payload.dualCast(payload.entries)).first)
+        #expect(dual.hitShader == FormID(0x400))
+        #expect(dual.hitEffectArt == FormID(0x300))
+        #expect(dual.hitEffects.map(\.plugin) == ["Base.esm", "Base.esm"])
     }
 }

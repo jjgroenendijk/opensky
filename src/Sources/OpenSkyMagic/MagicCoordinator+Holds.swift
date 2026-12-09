@@ -82,13 +82,17 @@ extension MagicCoordinator.HoldEffects {
         ))
     }
 
-    /// The MGEF's hit shader and the plugin its link is written in.
+    /// The hit shader, from the `RFCT` hit visuals when the effect has them, even when they
+    /// name none, else the MGEF's own, and the plugin its link is written in.
     private func hitShader(of effect: ReferenceKey) -> (form: FormID, plugin: String)? {
-        guard
-            let resolved = coordinator.effects?.effects.effect(key: effect),
-            let shader = resolved.effect.data?.hitShader
-        else { return nil }
-        return (shader, resolved.sourcePlugin)
+        guard let resolved = coordinator.effects?.effects.effect(key: effect) else { return nil }
+        if let visuals = resolved.hitVisuals {
+            guard
+                let shader = visuals.shader,
+                let plugin = resolved.hitVisualsPlugin else { return nil }
+            return (shader, plugin)
+        }
+        return resolved.effect.data?.hitShader.map { ($0, resolved.sourcePlugin) }
     }
 
     // MARK: - Telekinesis

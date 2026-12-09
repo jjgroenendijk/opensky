@@ -16,13 +16,15 @@ nonisolated extension HazardStore {
             hazard: key,
             name: record.record.editorID ?? key.description,
             spell: links(of: record).spell.map { ReferenceKey(resolved: $0.target) },
-            radius: properties.radius,
+            radius: properties.radius * HazardSpec.unitsPerFoot,
             lifetime: properties.lifetime,
             targetInterval: properties.targetInterval,
             limit: properties.limit,
             affectsPlayerOnly: properties.affectsPlayerOnly
         )
         spec.dropsToGround = properties.dropsToGround
+        spec.inheritsRadius = properties.inheritsRadiusFromSpell
+        spec.inheritsDuration = properties.inheritsDurationFromSpell
         return spec
     }
 

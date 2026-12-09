@@ -8,6 +8,7 @@ import OpenSkyBehavior
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
+import OpenSkyMagicInterface
 @testable import OpenSkyPhysics
 import OpenSkyProgressionInterface
 @testable import OpenSkyWorldState
@@ -64,9 +65,12 @@ struct CombatHitPartsTests {
         coordinator.projectileWorld.playProjectileImpact(impact, at: at)
         coordinator.projectileWorld.noteProjectileSound(level: 3, at: at, by: .player)
         coordinator.projectileWorld.showArcheryNotice("No arrows")
+        let launch = HazardLaunch(creator: .player, area: 10, duration: 5)
+        coordinator.projectileWorld.placeImpactHazard(FormID(0x52), at: at, launch: launch)
         #expect(coordinator.takeCommands() == [
             .playImpact(impact, at: at), .detectionEvent(owner: .player, level: 3, at: at),
-            .showNotification("No arrows")
+            .showNotification("No arrows"),
+            .placeLaunchedHazard(FormID(0x52), at: at, launch: launch)
         ])
     }
 

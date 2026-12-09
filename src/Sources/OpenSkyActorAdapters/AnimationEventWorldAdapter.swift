@@ -79,9 +79,7 @@ extension AnimationEventWorldAdapter: AnimationEventWorld {
     }
 
     public func shakeCamera(from position: SIMD3<Float>, strength: Float) {
-        game.cinematicCamera.startShake(
-            source: position, strength: strength, duration: Float(CameraShake.defaultDuration)
-        )
+        game.cinematicCamera.startShake(source: position, strength: strength, duration: 0)
     }
 
     public func setHeadTracking(_ enabled: Bool, for actor: ReferenceKey) {

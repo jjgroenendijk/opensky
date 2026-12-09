@@ -132,6 +132,8 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
     func projectileLaunched(_ projectile: LiveProjectile)
     /// Plays one resolved impact at the contact point.
     func playProjectileImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>)
+    /// Places the `HAZD` a spell projectile's impact names, with what its launch passes.
+    func placeImpactHazard(_ hazard: FormID, at position: SIMD3<Float>, launch: HazardLaunch)
     /// A projectile of `shooter` made a sound at `position` by its impact or its
     /// explosion. `level` is the record's sound level.
     func noteProjectileSound(level: UInt32?, at position: SIMD3<Float>, by shooter: ReferenceKey)
@@ -196,6 +198,8 @@ public protocol ProjectileWorld: ScriptHitReporting, SkillUseReporting, SpellHit
 
 extension ProjectileWorld {
     public func projectileLaunched(_: LiveProjectile) {}
+
+    public func placeImpactHazard(_: FormID, at _: SIMD3<Float>, launch _: HazardLaunch) {}
 
     public func showDefaultBlood(on _: ReferenceKey, at _: SIMD3<Float>, melee _: Bool) {}
 

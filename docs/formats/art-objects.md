@@ -58,6 +58,9 @@ The hit shader and the hit-effect art are each chosen on their own:
 Example: an `RFCT` with art and no shader gives the hit its art and no shader at all. Of the
 `RFCT` flags only `0x1` (rotate to face target) is read: the hit art then turns to face the caster.
 
+OpenSky follows this order for the hit shader and the hit-effect art. It does not yet turn the
+hit art to face the caster.
+
 The `DUAL` record counts only when the spell is dual cast. Each non-empty `DUAL` link then
 replaces the effect's own projectile, explosion, hit shader, hit-effect art, and impact data set
 ([spellcasting](../engine/spellcasting.md)). The `DUAL` impact data set covers every projectile

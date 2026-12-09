@@ -13,6 +13,9 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public let imageSpaceModifier: FormID?
     public let hitShader: FormID?
     public let hitEffectArt: FormID?
+    /// The plugin a `DUAL` or `RFCT` hit link is written in; nil means `plugin`.
+    public var hitShaderPlugin: String?
+    public var hitEffectArtPlugin: String?
     public let explosion: FormID?
     /// The MGEF's On Hit sound, a load-order `SNDR`: it "plays when this effect is
     /// applied to its target" (CK wiki "Magic Effect").
@@ -47,6 +50,13 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     }
 }
 
+nonisolated extension SpellHitEffectLinks {
+    /// The hit shader and the hit effect art, each with the plugin its link is written in.
+    public var hitEffects: [(link: FormID?, plugin: String)] {
+        [(hitShader, hitShaderPlugin ?? plugin), (hitEffectArt, hitEffectArtPlugin ?? plugin)]
+    }
+}
+
 /// One landed spell, after its effects were applied.
 nonisolated public struct SpellHitEvent: Equatable, Sendable {
     public let hit: SpellHit
@@ -73,17 +83,35 @@ nonisolated extension MagicEffectStore {
                 let resolved = resolve(entry, fromPlugin: payload.sourcePlugin),
                 let effect = resolved.effect.data
             else { return nil }
-            let dual = payload.isDualCast ? resolved.dualCastArt : nil
             let shows = !effect.flags.contains(.noHitEffect)
+            let dual = payload.isDualCast
+            let shader = shows
+                ? Self.hitLink(
+                    of: resolved,
+                    dualCast: dual,
+                    (\.effectShader, \.shader),
+                    own: effect.hitShader
+                )
+                : nil
+            let art = shows
+                ? Self.hitLink(
+                    of: resolved,
+                    dualCast: dual,
+                    (\.hitEffectArt, \.effectArt),
+                    own: effect.hitEffectArt
+                )
+                : nil
             var links = SpellHitEffectLinks(
                 plugin: resolved.sourcePlugin,
                 imageSpaceModifier: effect.imageSpaceModifier,
-                hitShader: shows ? dual?.effectShader ?? effect.hitShader : nil,
-                hitEffectArt: shows ? dual?.hitEffectArt ?? effect.hitEffectArt : nil,
+                hitShader: shader?.link,
+                hitEffectArt: art?.link,
                 explosion: effect.explosion,
                 area: entry.area,
                 duration: entry.duration
             )
+            links.hitShaderPlugin = shader?.plugin
+            links.hitEffectArtPlugin = art?.plugin
             links.isAbsorb = effect.archetype == .absorb
             links.isMain = index == main
             links.isGory = effect.flags.contains(.goryVisuals)
@@ -93,5 +121,23 @@ nonisolated extension MagicEffectStore {
                 .flatMap(loadOrderFormID)
             return links
         }
+    }
+
+    /// One hit link: a dual cast's `DUAL` link first. Else an `RFCT`, when the effect has one,
+    /// decides alone, even with the field empty; only without it the effect's own link counts.
+    /// See docs/formats/art-objects.md.
+    private static func hitLink(
+        of resolved: ResolvedMagicEffect,
+        dualCast: Bool,
+        _ link: (dual: KeyPath<DualCastData.Art, FormID?>, visuals: KeyPath<VisualEffect, FormID?>),
+        own: FormID?
+    ) -> (link: FormID, plugin: String?)? {
+        if dualCast, let link = resolved.dualCastArt?[keyPath: link.dual] {
+            return (link, resolved.dualCastPlugin)
+        }
+        if let visuals = resolved.hitVisuals {
+            return visuals[keyPath: link.visuals].map { ($0, resolved.hitVisualsPlugin) }
+        }
+        return own.map { ($0, nil) }
     }
 }

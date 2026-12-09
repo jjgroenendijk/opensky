@@ -59,6 +59,7 @@ public final class HazardWorldAdapter {
 
     private let dependencies: HazardWorldDependencies
     public private(set) var store: HazardStore?
+    public private(set) var hazardLaunchSettings = HazardLaunchSettings()
     var lastFrame: Date?
 
     public init(_ dependencies: HazardWorldDependencies) {
@@ -70,6 +71,7 @@ public final class HazardWorldAdapter {
         self.init(dependencies)
         guard let stage else { return }
         store = stage.data.rules.lockTrapData.hazards
+        hazardLaunchSettings = HazardLaunchSettings.resolve(store: stage.data.gameSettings)
         stage.streamer.events.cellHazards.register(.hazards) { [weak self] event in
             self?.load(event)
         }
@@ -111,7 +113,7 @@ public final class HazardWorldAdapter {
         return start - SIMD3(0, 0, hit.distance)
     }
 
-    /// Steps by wall-clock time, and not at all while a menu pauses the world.
+    /// Steps by the simulation clock, and not at all while a menu pauses the world.
     func tick(paused: Bool) {
         let now = dependencies.now()
         defer { lastFrame = paused ? nil : now }

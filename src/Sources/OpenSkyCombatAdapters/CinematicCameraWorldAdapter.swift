@@ -54,11 +54,13 @@ public final class CinematicCameraWorldAdapter {
         self.now = now
     }
 
-    /// The install's base odds; the rest stay at their defaults.
+    /// The install's base odds and camera shake settings; the rest stay at their defaults.
     public static func killCamSettings(_ data: (any CombatRecordsPort)?) -> KillCamSettings {
         var settings = KillCamSettings()
         if let store = data?.gameSettings {
-            settings.baseOdds = KillCamSettings.resolve(store: store).baseOdds
+            let resolved = KillCamSettings.resolve(store: store)
+            settings.baseOdds = resolved.baseOdds
+            settings.shake = resolved.shake
         }
         return settings
     }
