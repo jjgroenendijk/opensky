@@ -19,7 +19,7 @@ nonisolated public struct AddonNode: Equatable, Sendable {
     public let sound: FormID?
     /// DNAM first half.
     public let masterParticleSystemCap: UInt16?
-    /// DNAM second half: 1 master particle system, 3 always loaded.
+    /// DNAM second half: 0x1 master particle system, 0x2 always loaded.
     public let flags: UInt16?
     public let skipped: FieldTally
 
