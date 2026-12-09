@@ -150,13 +150,22 @@ extension AISeatingAdapter {
         )
     }
 
-    /// `KWDA` of the actor's base, as the Papyrus `HasKeyword` reads it.
+    /// The keywords of the actor's base and reference, as the Papyrus `HasKeyword` reads
+    /// them, and of its race: `ActorTypeNPC` is a race keyword.
     public func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {
         guard
             let bridge = game.scripts.bridge,
             let keywordKey = bridge.referenceKey(forFormID: keyword)
         else { return false }
-        return bridge.formHasKeyword(actor, keyword: keywordKey) == true
+        if bridge.formHasKeyword(actor, keyword: keywordKey) == true {
+            return true
+        }
+        guard
+            let holder = game.actorWorld.actorValueHolder(for: actor),
+            let race = game.actorValues.runtime?.baseline(of: holder).race,
+            let raceKey = bridge.referenceKey(forFormID: race)
+        else { return false }
+        return bridge.formHasKeyword(raceKey, keyword: keywordKey) == true
     }
 
     public func furnitureExitIsLoading(_ actor: ReferenceKey) -> Bool {

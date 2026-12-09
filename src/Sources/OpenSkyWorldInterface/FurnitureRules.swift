@@ -14,6 +14,9 @@ nonisolated public struct FurnitureRules: Equatable, Sendable {
     public var ignoredBySandbox = false
     /// `NAM1`: a spell on the actor while it uses the furniture.
     public var associatedSpell: FormID?
+    /// `KNAM`: only an actor with this keyword may use the furniture
+    /// (docs/formats/world-records.md).
+    public var useKeyword: FormID?
 
     public init(
         childCanUse: Bool = false, mustExitToTalk: Bool = false, isPerch: Bool = false,

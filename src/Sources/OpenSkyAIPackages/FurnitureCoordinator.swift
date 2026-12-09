@@ -85,6 +85,12 @@ public final class FurnitureCoordinator {
         guard occupancies[actor] == nil else { return .failure(.alreadySeated) }
         guard let seats = world?.furnitureSeats(of: furniture) else { return .failure(.notLoaded) }
         guard seats.contains(where: \.isEnabled) else { return .failure(.noSeats) }
+        if
+            let keyword = seats.first?.rules.useKeyword,
+            world?.furnitureActorHasKeyword(actor, keyword) != true
+        {
+            return .failure(.lacksKeyword)
+        }
         guard
             let seat = reserve(in: furniture, for: actor, animation: nil),
             let occupancy = sit(actor, in: seat)

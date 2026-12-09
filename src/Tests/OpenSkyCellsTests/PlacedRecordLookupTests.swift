@@ -107,4 +107,32 @@ struct PlacedRecordLookupTests {
         #expect(lookup.placedSpace(of: key(0x212)) == .interior(FormID(0x2000)))
         #expect(lookup.placedSpace(of: .player) == nil)
     }
+
+    /// An activator's `KNAM` is the keyword an actor needs to set off its trigger.
+    @Test
+    func anActivatorNamesItsTriggerKeyword() throws {
+        let refs = fixtures.refrRecord(formID: 0x210, base: 0x300)
+            + fixtures.refrRecord(formID: 0x211, base: 0x301)
+        let plugin = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("ACTI", contents: ESMFixture.recordBytes(
+                    "ACTI", formID: 0x300, fields: [("KNAM", ESMFixture.u32(0x400))]
+                ))
+                + ESMFixture.topGroup(
+                    "STAT",
+                    contents: ESMFixture.record("STAT", formID: 0x301, data: Data())
+                )
+                + ESMFixture.topGroup(
+                    "CELL",
+                    contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+                )
+        )
+        let lookup = PlacedRecordLookup(index: LoadOrderRecordIndex(
+            plugins: [("Skyrim.esm", plugin)]
+        ))
+        let key = { (id: UInt32) in ReferenceKey.plugin(name: "skyrim.esm", objectID: id) }
+        #expect(lookup.activatorKeyword(for: key(0x210)) == FormID(0x400))
+        #expect(lookup.activatorKeyword(for: key(0x211)) == nil)
+        #expect(lookup.activatorKeyword(for: key(0x999)) == nil)
+    }
 }

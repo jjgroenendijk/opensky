@@ -38,6 +38,7 @@ nonisolated public struct FurnitureSeatLedger: Sendable {
         }
         let allowed = free.filter {
             seats[$0].rules.admits(traits) && seats[$0].keyword.map(hasKeyword) ?? true
+                && seats[$0].rules.useKeyword.map(hasKeyword) ?? true
         }
         let keyed = allowed.filter { seats[$0].keyword != nil }
         let open = allowed.filter { seats[$0].keyword == nil }

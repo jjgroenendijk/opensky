@@ -31,8 +31,10 @@ private final class FakeFurnitureWorld: FurnitureWorld {
         positions[actor]
     }
 
-    func furnitureActorHasKeyword(_: ReferenceKey, _: FormID) -> Bool {
-        false
+    var keywords: [ReferenceKey: Set<FormID>] = [:]
+
+    func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {
+        keywords[actor]?.contains(keyword) == true
     }
 
     func furnitureActorTraits(_ actor: ReferenceKey) -> FurnitureActorTraits {
@@ -353,5 +355,22 @@ struct FurnitureCoordinatorTests {
             return seat
         }
         #expect(furniture.sandboxSeat(for: farmer, in: Self.area) == nil)
+    }
+}
+
+extension FurnitureCoordinatorTests {
+    @Test func thePlayerWithoutTheUseKeywordCannotSit() throws {
+        let world = world()
+        let npcKeyword = FormID(0x13794)
+        world.seats[bench] = world.seats[bench]?.map {
+            var seat = $0
+            seat.rules.useKeyword = npcKeyword
+            return seat
+        }
+        let furniture = FurnitureCoordinator(world: world)
+        #expect(furniture.use(bench, by: .player) == .failure(.lacksKeyword))
+        #expect(world.seated[.player] == nil)
+        world.keywords[.player] = [npcKeyword]
+        #expect(try furniture.use(bench, by: .player).get().seat.index == 1)
     }
 }

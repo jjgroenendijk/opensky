@@ -71,6 +71,8 @@ protocol SessionPortSet:
     AgentObjectsHost,
     AgentSocialHost,
     AgentMenuReadoutHost, AgentScreensHost, AgentEventsHost, AgentPlayerReadoutHost,
+    AgentGameplayReadoutHost, ActorGraphVoiceHost, CombatPainHost, MagicVoiceLinesHost,
+    AIPackageShoutHost,
     AgentFrameReadoutHost, AgentActorReadoutHost, AgentItemsHost, AgentViewHost, AgentInputHost,
     AgentCaptureHost, AgentChangesHost, ScriptActorBindingsHost, ScriptPerkBindingsHost,
     ScriptSessionBindingsHost,
@@ -123,6 +125,7 @@ protocol GameSessionParts {
     func makeActorGraphs() -> ActorGraphCoordinator
     func makeScenes() -> SceneCoordinator
     func makeStoryManager() -> StoryManagerCoordinator
+    func makeEffectsWorld() -> EffectsWorldAdapter
     func makeHazardWorld() -> HazardWorldAdapter
     func makeTrapControl() -> TrapControlAdapter
     func makeFactionWorld() -> FactionWorldAdapter
