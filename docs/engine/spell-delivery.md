@@ -146,7 +146,7 @@ The game's rule for the ground below a cone:
 
 The cone is a sphere that grows as it flies: radius = `PROJ` collision radius + distance flown ×
 tan(`PROJ` cone spread in degrees); a spread of 0 or less does not grow. It is removed once the
-distance flown passes the `PROJ` range. Example: a flame cone 100 units above a stone floor leaves a
+distance flown passes the `PROJ` range. Example: a cone 100 units above a stone floor leaves a
 scorch mark below it every 0.125 s; at 250 units above the floor it leaves none.
 
 OpenSky follows this rule. A ripple's size becomes a water ring whose strength is the size ÷ 100,
@@ -199,6 +199,10 @@ or fixed body does not. A body that belongs to no reference is still pushed. The
 
 Example: the first word of Unrelenting Force pushes a 2 kg clay pot on the clutter layer with
 0.5 x 50 x 1 x (2 / 5) x 150 = 1,500, which is 21.4 in physics units.
+
+OpenSky pushes bodies, casts the spell on objects, and sends `OnHit` to trigger objects by these
+rules. It does not yet check an activator's `KNAM` against the spell's keywords, and it sends no
+`OnHit` to a rune or mine projectile.
 
 The clear line to an actor starts at the cone's launch point. That point is taken once, when the
 cone is fired, not from the cone's place now and not from the caster's place now. The game casts up

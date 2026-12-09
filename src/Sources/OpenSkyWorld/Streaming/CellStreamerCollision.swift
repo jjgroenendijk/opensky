@@ -47,6 +47,14 @@ extension CellStreamer.CollisionSteps {
             + streamer.dynamicBodies.placedShapes(overlapping: bounds)
     }
 
+    /// The trigger volumes whose bounds overlap `bounds`. A loaded interior answers alone.
+    public func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
+        if let interior = streamer.interiorScene {
+            return interior.triggerVolumes.candidates(overlapping: bounds)
+        }
+        return streamer.composition.triggerCandidates(overlapping: bounds)
+    }
+
     /// What a character's capsule collides with: the same, without the light clutter
     /// a character walks through.
     public func characterCollisionCandidates(

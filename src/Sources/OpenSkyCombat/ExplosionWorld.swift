@@ -3,6 +3,7 @@
 // image-space modifier, and places hazards. See docs/formats/explosions.md.
 
 public import OpenSkyCombatInterface
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyPhysics
@@ -32,6 +33,9 @@ public protocol ExplosionWorld: AnyObject {
     func explosionObstruction(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Float?
     /// The resident destructible objects within `radius` of `center`, by their origin.
     func explosionObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
+    /// The resident placed objects a cone treats on its own whose collision overlaps
+    /// `bounds`: spell targets and trigger volumes. Actors and loose bodies are left out.
+    func coneObjects(overlapping bounds: ModelBounds) -> [ConeObject]
     /// Deals `amount` destruction damage to `object`. False when it is not destructible.
     @discardableResult
     func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool
@@ -57,6 +61,10 @@ extension ExplosionWorld {
     }
 
     public func explosionObjects(within _: Float, of _: SIMD3<Float>) -> [MeleeTarget] {
+        []
+    }
+
+    public func coneObjects(overlapping _: ModelBounds) -> [ConeObject] {
         []
     }
 

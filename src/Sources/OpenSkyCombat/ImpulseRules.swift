@@ -227,6 +227,28 @@ nonisolated public enum GameplayImpulse {
         )
     }
 
+    /// The push a cone gives a body it overlaps: along the line from the cone's launch point
+    /// to the contact point, with a random turn. `force.spin` is three values in -1...1.
+    /// See docs/engine/spell-delivery.md#cones-and-walls.
+    public static func cone(
+        force cone: (impact: Float, spin: SIMD3<Float>),
+        line: (launch: SIMD3<Float>, contact: SIMD3<Float>),
+        body: ImpulseBody, settings: ImpulseSettings
+    ) -> BodyImpulse? {
+        let force = settings.coneForceBase * cone.impact
+            * settings.gameplayImpulse.value(for: body.kind)
+            * massScale(body.mass, minimum: settings.gameplayImpulseMinMass)
+            * settings.gameplayImpulseScale
+        let offset = line.contact - line.launch
+        guard force.isFinite, force > 0, simd_length(offset) > 0.001 else { return nil }
+        let turn = simd_clamp(cone.spin, SIMD3(repeating: -1), SIMD3(repeating: 1))
+        return BodyImpulse(
+            key: body.key, linear: simd_normalize(offset) * force * settings.coneLinearMult,
+            point: body.position, angularScale: 0,
+            angular: turn * force * settings.coneAngularMult * havokScale
+        )
+    }
+
     /// A body lighter than `minimum` takes the velocity change a body of `minimum` would.
     static func massScale(_ mass: Float, minimum: Float) -> Float {
         guard mass.isFinite, mass > 0, minimum.isFinite, minimum > mass else { return 1 }

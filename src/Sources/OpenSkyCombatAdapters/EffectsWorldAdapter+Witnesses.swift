@@ -6,11 +6,11 @@ import OpenSkyCells
 public import OpenSkyCombat
 public import OpenSkyCombatInterface
 import OpenSkyEffects
-import OpenSkyFormatsCore
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 public import OpenSkyGameData
-import OpenSkyMagicInterface
+public import OpenSkyMagicInterface
 import OpenSkyMenusInterface
 public import OpenSkyPhysics
 import OpenSkyPlayer
@@ -137,6 +137,20 @@ extension EffectsWorldAdapter {
         trapControl.placeAtMe(base, at: anchor, count: count)
     }
 
+    @discardableResult
+    public func placeLaunchedHazard(
+        _ hazard: ReferenceKey, at position: SIMD3<Float>, launch: HazardLaunch
+    ) -> Bool {
+        trapControl.placeLaunchedHazard(hazard, at: position, launch: launch)
+    }
+
+    @discardableResult
+    public func spawnLaunchedHazard(
+        _ hazard: ReferenceKey, on anchor: ReferenceKey, launch: HazardLaunch
+    ) -> Bool {
+        trapControl.spawnLaunchedHazard(hazard, on: anchor, launch: launch)
+    }
+
     public func applyImpulse(_ impulse: SIMD3<Float>, to reference: ReferenceKey) -> Bool {
         trapControl.applyImpulse(impulse, to: reference)
     }
@@ -261,6 +275,10 @@ extension EffectsWorldAdapter {
 
     public func explosionObjects(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget] {
         blasts.explosionObjects(within: radius, of: center)
+    }
+
+    public func coneObjects(overlapping bounds: ModelBounds) -> [ConeObject] {
+        blasts.coneObjects(overlapping: bounds)
     }
 
     public func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {

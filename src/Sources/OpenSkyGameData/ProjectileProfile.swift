@@ -72,7 +72,7 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
             collisionRadius: record.collisionRadius
         )
         impactForce = Self.clean(record.impactForce)
-        isCone = record.kind == .flame || record.kind == .cone
+        isCone = record.kind == .cone
         coneSpread = Self.clean(record.coneSpread)
         kind = record.kind
         correctsCombatAim = !record.flags.contains(.disableCombatAimCorrection)

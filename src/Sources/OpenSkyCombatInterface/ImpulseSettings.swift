@@ -85,6 +85,11 @@ nonisolated public struct ImpulseSettings: Equatable, Sendable {
     public var projectileKnock = ImpulseKindMultipliers(
         biped: 0.25, clutter: 0.15, prop: 1, debrisLarge: 0.15, trap: 0.05
     )
+    /// `fConeProjectileForceBase`: a cone's push per point of `PROJ` impact force.
+    public var coneForceBase: Float = 0.5
+    /// `fConeProjectileForceMultLinear` and `...Angular`.
+    public var coneLinearMult: Float = 1
+    public var coneAngularMult: Float = 0.5
     /// `fProjectileKnockMinMass`.
     public var projectileKnockMinMass: Float = 5
     /// `fPhysicsDamage1Mass` to `3`, and their damage: the heaviest tier a body reaches.

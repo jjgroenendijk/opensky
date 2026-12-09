@@ -62,6 +62,8 @@ final class FakeProjectileWorld: ProjectileWorld {
     private(set) var impacts: [ResolvedMeleeImpact] = []
     private(set) var raised: [String] = []
     private(set) var spellHits: [SpellHit] = []
+    private(set) var scriptHits: [ScriptHitEvent] = []
+    private(set) var impactHazards: [FormID] = []
     /// The id of each projectile the runtime launched.
     private(set) var launched: [Int] = []
 
@@ -217,6 +219,17 @@ final class FakeProjectileWorld: ProjectileWorld {
 
     func arrowRecoveryMultiplier(of _: ReferenceKey) -> Float {
         recoveryMultiplier
+    }
+
+    func placeImpactHazard(_ hazard: FormID, at _: SIMD3<Float>, launch: HazardLaunch) {
+        if launch.fromProjectile {
+            impactHazards.append(hazard)
+        }
+    }
+
+    func reportScriptHit(_ hit: ScriptHitEvent) -> Int {
+        scriptHits.append(hit)
+        return 1
     }
 
     /// Records the landed spell instead of applying it. What the
