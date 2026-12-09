@@ -64,6 +64,8 @@ nonisolated public protocol CellSceneProvider {
     func readTextureLevels(_ request: TextureLevelRequest) -> TextureLevelBytes?
     /// Entries in the builder's texture and mesh caches.
     var cachedAssetCounts: CachedAssetCounts { get }
+    /// Starts reading the files of cells a later build will need; returns at once.
+    func warmUp(cells: [CellCoordinate])
 }
 
 nonisolated extension CellSceneProvider {
@@ -107,6 +109,8 @@ nonisolated extension CellSceneProvider {
     public func readTextureLevels(_: TextureLevelRequest) -> TextureLevelBytes? {
         nil
     }
+
+    public func warmUp(cells _: [CellCoordinate]) {}
 }
 
 /// Adapts `CellSceneBuilder` to the provider seam. It holds the current worldspace,
@@ -141,6 +145,10 @@ nonisolated public struct BuilderCellSceneProvider: CellSceneProvider {
                 state: state
             )
         }
+    }
+
+    public func warmUp(cells: [CellCoordinate]) {
+        builder.warmUp(cells: cells, worldspaceEditorID: worldspace)
     }
 
     public func evict(
@@ -226,6 +234,8 @@ nonisolated public protocol CellBuildRunning: AnyObject {
     /// - Parameter state: the world-state snapshot the build runs against,
     ///   captured by the caller before the work leaves the main thread.
     func enqueue(_ coordinate: CellCoordinate, state: WorldStateSnapshot)
+    /// Queues a read-ahead of the files of `cells`, to run before the next queued build.
+    func enqueueWarmUp(_ cells: [CellCoordinate])
     /// Returns and clears everything finished since the last drain.
     func drainCompleted() -> [CellBuildResult]
     /// Schedules an eviction pass on the build executor (after queued builds),
@@ -274,6 +284,8 @@ nonisolated extension CellBuildRunning {
     }
 
     public func enqueueWorldspaceChange(_: String) {}
+
+    public func enqueueWarmUp(_: [CellCoordinate]) {}
 
     public func enqueueActorProp(_: ActorPropRequest) {}
     public func drainCompletedActorProps() -> [ActorPropLoadResult] {
@@ -346,6 +358,13 @@ nonisolated public final class SerialCellBuildRunner: CellBuildRunning, Sendable
                 coordinate: coordinate, result: result, worldspaceEditorID: worldspace
             )
             results.withLock { $0.cells.append(entry) }
+        }
+    }
+
+    public func enqueueWarmUp(_ cells: [CellCoordinate]) {
+        guard !cells.isEmpty else { return }
+        queue.async { [self] in
+            provider.withLock { $0.warmUp(cells: cells) }
         }
     }
 

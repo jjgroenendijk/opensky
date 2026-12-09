@@ -10,6 +10,7 @@ nonisolated public enum LoadingOptimisationSetting: String, CaseIterable, Sendab
     case parallelFormIDIndex
     case prebuildIndexes
     case recordIndexCache
+    case textureWarmup
 
     public var id: PlayerSettingID {
         PlayerSettingID("loading.\(rawValue)")
@@ -23,6 +24,7 @@ nonisolated public enum LoadingOptimisationSetting: String, CaseIterable, Sendab
         case .parallelFormIDIndex: .parallelFormIDIndex
         case .prebuildIndexes: .prebuildIndexes
         case .recordIndexCache: .recordIndexCache
+        case .textureWarmup: .textureWarmup
         }
     }
 
@@ -39,6 +41,7 @@ nonisolated public enum LoadingOptimisationSetting: String, CaseIterable, Sendab
         case .parallelFormIDIndex: "Index plugins on every core"
         case .prebuildIndexes: "Build record indexes during the world load"
         case .recordIndexCache: "Keep plugin record indexes in the asset cache"
+        case .textureWarmup: "Read the next cells' models and textures ahead"
         }
     }
 
@@ -51,6 +54,8 @@ nonisolated public enum LoadingOptimisationSetting: String, CaseIterable, Sendab
         case .prebuildIndexes: "Build the cell builder's indexes before the first cell loads"
         case .recordIndexCache:
             "Save each plugin's record index and read it back while the plugin is unchanged"
+        case .textureWarmup:
+            "While one cell builds, ask the disk for the files of the next two cells"
         }
     }
 

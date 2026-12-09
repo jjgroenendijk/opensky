@@ -4,7 +4,7 @@
 
 public import Foundation
 
-nonisolated public struct FolderOverlayFileSource: GameFileSource {
+nonisolated public struct FolderOverlayFileSource: WrappingFileSource {
     public let base: any GameFileSource
     public let folder: URL
 
@@ -29,17 +29,5 @@ nonisolated public struct FolderOverlayFileSource: GameFileSource {
             return try base.contents(forPath: path)
         }
         return try Data(contentsOf: url)
-    }
-
-    public func archiveEntries() -> [VFSEntry] {
-        base.archiveEntries()
-    }
-
-    public func fileNames(inDirectory directory: String) -> [String] {
-        base.fileNames(inDirectory: directory)
-    }
-
-    public func provenance(forPath path: String) -> GameFileProvenance? {
-        base.provenance(forPath: path)
     }
 }

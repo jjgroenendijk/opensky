@@ -2,6 +2,7 @@
 // synthetic BSA blobs built in code (AGENTS.md "Legal & IP boundary").
 
 import Foundation
+import OpenSkyFormatsCore
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
@@ -55,6 +56,18 @@ struct VirtualFileSystemTests {
 
         #expect(try vfs.contents(forPath: "textures\\a.dds") == Data("patch".utf8))
         #expect(try vfs.contents(forPath: "textures\\only-base.dds") == Data("unshadowed".utf8))
+    }
+
+    @Test func aResourceIDFindsItsArchivePathButNotALooseFile() throws {
+        let archive = try writeArchive(named: "base.bsa", files: [
+            .init(folder: "textures\\walls", name: "stone.dds", stored: Data("archive".utf8))
+        ])
+        try writeLooseFile("Textures/Walls/Loose.dds", "loose")
+        let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [archive])
+
+        let stone = ArchiveResourceID(path: "textures\\walls\\stone.dds")
+        #expect(vfs.archivePath(for: stone) == "textures\\walls\\stone.dds")
+        #expect(vfs.archivePath(for: ArchiveResourceID(path: "textures\\walls\\loose.dds")) == nil)
     }
 
     @Test func lookupIsCaseAndSeparatorInsensitive() throws {

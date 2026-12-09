@@ -49,6 +49,8 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     private let dataURL: URL
     private let cache: Mutex<Cache>
+    /// Archive paths by resource ID, built on first use; the highest-priority path wins.
+    private let resourceIndex = Mutex<[ArchiveResourceID: String]?>(nil)
     public let archiveCount: Int
 
     /// - Parameter archiveURLs: archives in open order — first is opened
@@ -146,6 +148,28 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
             }
         }
         return result.sorted { $0.path < $1.path }
+    }
+
+    public func archivePath(for id: ArchiveResourceID) -> String? {
+        resourceIndex.withLock { index in
+            if index == nil {
+                index = archiveEntries().reduce(into: [:]) { paths, entry in
+                    let id = ArchiveResourceID(path: entry.path)
+                    paths[id] = paths[id] ?? entry.path
+                }
+            }
+            return index?[id]
+        }
+    }
+
+    /// A loose file wins over the archives, as in `contents(forPath:)`.
+    public func warmUp(path: String) {
+        guard let normalized = attempt({ try Self.normalize(path) }) else { return }
+        if let url = looseFileURL(for: normalized) {
+            FileReadAhead.start(url, when: .textureWarmup)
+        } else if let (archive, entry) = archiveEntry(for: normalized) {
+            archive.adviseRead(of: entry, when: .textureWarmup)
+        }
     }
 
     /// Sorted VFS keys of files directly inside `directory`, from loose files and all

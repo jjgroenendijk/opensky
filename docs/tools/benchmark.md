@@ -286,6 +286,7 @@ before the cold pass, which holds the index builds that `prebuildIndexes` moves 
 | `loading.parallelFormIDIndex` | Each plugin's FormID index, and each large group in it, builds on its own core |
 | `loading.prebuildIndexes` | The cell builder builds its record and actor indexes during the world load |
 | `loading.recordIndexCache` | Each plugin's FormID index is saved in the asset cache and read back while the plugin is unchanged |
+| `loading.textureWarmup` | Before a cell builds, the files of the next two requested cells start reading into the page cache ([cell streaming](../engine/cell-streaming.md#warm-up)) |
 
 Every switch gives the same result as the path it replaces; only the time changes. The
 parallel paths merge in load order, so a later plugin still wins.

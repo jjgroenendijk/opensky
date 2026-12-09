@@ -2,6 +2,7 @@
 // a test passes an in-memory one instead of writing files to disk.
 
 public import Foundation
+public import OpenSkyFormatsCore
 
 /// Resolves resource paths to bytes. Paths are case- and separator-insensitive,
 /// as in `VirtualFileSystem.normalize(_:)` (docs/formats/vfs.md).
@@ -17,6 +18,11 @@ nonisolated public protocol GameFileSource: Sendable {
     /// The same files without load phase timing, for reads on decode workers. The phase
     /// recorder keeps one stack of open phases, so only the build thread may time a read.
     var untimed: any GameFileSource { get }
+    /// The archive file a resource ID names (docs/formats/bsa.md#resource-ids); nil when
+    /// no archive holds it. Loose files never match.
+    func archivePath(for id: ArchiveResourceID) -> String?
+    /// Asks the disk to read `path` into the page cache and returns at once.
+    func warmUp(path: String)
 }
 
 /// The file that provides one resource: an archive, or `loose` for a file under `Data/`.
@@ -43,5 +49,39 @@ nonisolated extension GameFileSource {
 
     public var untimed: any GameFileSource {
         self
+    }
+
+    public func archivePath(for _: ArchiveResourceID) -> String? {
+        nil
+    }
+
+    public func warmUp(path _: String) {}
+}
+
+/// A file source that changes how files are read but takes every listing and lookup
+/// from `base`.
+nonisolated public protocol WrappingFileSource: GameFileSource {
+    var base: any GameFileSource { get }
+}
+
+nonisolated extension WrappingFileSource {
+    public func archiveEntries() -> [VFSEntry] {
+        base.archiveEntries()
+    }
+
+    public func fileNames(inDirectory directory: String) -> [String] {
+        base.fileNames(inDirectory: directory)
+    }
+
+    public func provenance(forPath path: String) -> GameFileProvenance? {
+        base.provenance(forPath: path)
+    }
+
+    public func archivePath(for id: ArchiveResourceID) -> String? {
+        base.archivePath(for: id)
+    }
+
+    public func warmUp(path: String) {
+        base.warmUp(path: path)
     }
 }

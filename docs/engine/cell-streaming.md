@@ -136,6 +136,41 @@ cannot pile up behind a slow read from an external disk.
 The runner also removes duplicates: a coordinate stays pending until the main thread collects
 its result, not only until the build returns.
 
+## Warm-up
+
+A cold build waits for the disk. The asset cache measurements show a texture batch takes
+about 7 times longer cold than warm ([asset cache](asset-cache.md#measurements)). So before
+each build, the streamer queues a warm-up of the next two requested cells on the build queue.
+It runs before the build. The build queue reads those cells' records and works out the files
+their models will load. It then asks the kernel to read them, and returns at once. The disk
+reads them while the current cell builds, and the later build finds them in the page cache.
+
+The files come from records, before any mesh is read, in the order the game queues them
+([model texture hashes](../formats/records.md#model-texture-hashes)):
+
+1. the textures a model's `MODT` names, found by their
+   [resource IDs](../formats/bsa.md#resource-ids) in the archives;
+2. for each addon node index, that node's textures, `MODS` texture sets, and model, unless the
+   node is always loaded;
+3. the textures of each `TXST` in the model's `MODS`;
+4. the model file.
+
+A file with a cache entry is read from the entry, and any other file from the archive or the
+loose file. A whole file is asked for with `F_RDADVISE`, and an archive file's byte range with
+`madvise(MADV_WILLNEED)`, because archives are mapped.
+
+The warm-up only gives hints. It makes no GPU resource and does not change the mesh or texture
+library caches, so a build gives the same result with it on or off. A wrong hint costs one read.
+Page cache pages are clean file memory, so they do not count in the physical footprint.
+
+Each requested cell is warmed once. A cell leaves the warmed set when its build is queued, or
+when it is no longer requested.
+
+The game does more than this: it loads the textures in full when a reference's 3D load job
+starts. OpenSky keeps loads inside the cell build, so only the disk read moves earlier.
+
+The setting `loading.textureWarmup` turns it off ([benchmark](../tools/benchmark.md)).
+
 ## Empty and failed cells
 
 The bookkeeping core has four sets: resident (built), in flight (building), void (no `CELL`

@@ -3,7 +3,7 @@
 
 public import Foundation
 
-nonisolated public struct PhaseTimedFileSource: GameFileSource {
+nonisolated public struct PhaseTimedFileSource: WrappingFileSource {
     public let base: any GameFileSource
     public let recorder: LoadPhaseRecorder
 
@@ -18,18 +18,6 @@ nonisolated public struct PhaseTimedFileSource: GameFileSource {
 
     public func contents(forPath path: String) throws -> Data {
         try recorder.measure(.archive) { try base.contents(forPath: path) }
-    }
-
-    public func archiveEntries() -> [VFSEntry] {
-        base.archiveEntries()
-    }
-
-    public func fileNames(inDirectory directory: String) -> [String] {
-        base.fileNames(inDirectory: directory)
-    }
-
-    public func provenance(forPath path: String) -> GameFileProvenance? {
-        base.provenance(forPath: path)
     }
 
     public var untimed: any GameFileSource {

@@ -16,6 +16,10 @@ import OpenSkyWorldState
 import simd
 
 extension CellStreamer.BuildSteps {
+    /// How many of the next requested cells a build warms up
+    /// (docs/engine/cell-streaming.md#warm-up).
+    static let warmUpCellCount = 2
+
     /// Pushes the current exterior center cell's XCLR regions to the weather
     /// feed when they change. Only fires for a resident exterior center: the
     /// interior path returns before this (regions left unchanged — weather is
@@ -47,6 +51,11 @@ extension CellStreamer.BuildSteps {
         if !streamer.requests.isEmpty {
             let coordinate = streamer.requests.removeFirst()
             streamer.activeBuild = coordinate
+            streamer.warmedCells.remove(coordinate)
+            // Queued first, so the next cells' reads overlap this build.
+            let upcoming = streamer.requests.prefix(Self.warmUpCellCount)
+                .filter { streamer.warmedCells.insert($0).inserted }
+            streamer.runner.enqueueWarmUp(upcoming)
             streamer.runner.enqueue(coordinate, state: streamer.stateSource())
             return
         }
@@ -203,6 +212,7 @@ extension CellStreamer.BuildSteps {
         streamer.pending.removeAll()
         streamer.queuedAttachments.removeAll()
         streamer.requests.removeAll()
+        streamer.warmedCells.removeAll()
         streamer.rebuildRequests.removeAll()
         streamer.cellMutationSequence.removeAll()
         streamer.core = CellStreamCore()

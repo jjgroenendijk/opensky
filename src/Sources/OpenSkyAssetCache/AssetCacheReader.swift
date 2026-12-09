@@ -119,6 +119,14 @@ nonisolated public final class AssetCacheReader: Sendable {
         )
     }
 
+    /// Where the entry for `path` would be, while `kind` reads from the cache; it may not
+    /// exist or may be stale. For a read-ahead hint, which needs no checked entry.
+    public func entryURL(forPath path: String, kind: AssetCacheKind) -> URL? {
+        let enabled = state.withLock { $0.isEnabled && $0.kinds.contains(kind) }
+        guard enabled, let source = stamp(forPath: path) else { return nil }
+        return store.entryURL(kind: kind, source: source)
+    }
+
     /// The decoded entry for `path`, or nil when the caller must load the original.
     public func value<Value>(forPath path: String, decoder: AssetCacheDecoder<Value>) -> Value? {
         entry(forPath: path, decoder: decoder)?.value

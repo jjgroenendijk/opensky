@@ -94,6 +94,8 @@ public final class CellStreamer {
     /// than a player-driven move, which suppresses the camera teleport.
     public var interiorRebuildInFlight = false
     var activeBuild: CellCoordinate?
+    /// Requested cells whose files a warm-up already asked for; a cell leaves on dispatch.
+    var warmedCells: Set<CellCoordinate> = []
 
     /// Finished builds drained from the runner, awaiting integration. Bounded
     /// by the grid size: at most one entry per in-flight cell. Readable (not
@@ -530,6 +532,7 @@ extension CellStreamer.FrameUpdate {
         ) {
             let actions = owner.core.apply(diff: diff)
             owner.requests.removeAll { !owner.core.inFlight.contains($0) }
+            owner.warmedCells.formIntersection(owner.requests)
             owner.runtimeStates.pruneRebuildState()
             owner.coverage.discardStagedCells(outside: owner.grid.desiredCells)
             // A cell a ring leaves out stays until a ring covers its place.

@@ -25,6 +25,8 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
     /// The cells each LOD request leaves out, newest per center.
     public private(set) var requestedLODHiddenCells: [CellCoordinate: Set<CellCoordinate>] = [:]
     public private(set) var enqueuedWorldspaces: [String] = []
+    /// The cells each warm-up asked for, in request order.
+    public private(set) var enqueuedWarmUps: [[CellCoordinate]] = []
     private var ready: [CellBuildResult] = []
     private var readyDoorTransitions: [DoorTransitionBuildResult] = []
     private var readyLOD: [DistantLODBuildResult] = []
@@ -53,6 +55,10 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
 
     public func enqueueWorldspaceChange(_ editorID: String) {
         enqueuedWorldspaces.append(editorID)
+    }
+
+    public func enqueueWarmUp(_ cells: [CellCoordinate]) {
+        enqueuedWarmUps.append(cells)
     }
 
     public func drainCompleted() -> [CellBuildResult] {
