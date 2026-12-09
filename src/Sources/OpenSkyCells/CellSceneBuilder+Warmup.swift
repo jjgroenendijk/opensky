@@ -73,14 +73,10 @@ nonisolated extension CellSceneBuilder {
         }
         let records = recordIndex
             .loadOrderRecords(of: "ADDN") { record, _ in try AddonNode(record: record) }
-        var models: [UInt32: ModelData] = [:]
-        for node in records.values.sorted(by: { $0.formID.rawValue < $1.formID.rawValue }) {
-            guard
-                let index = node.nodeIndex, let model = node.model,
-                (node.flags ?? 0) & AddonNode.alwaysLoadedFlag == 0
-            else { continue }
-            models[index] = models[index] ?? model
-        }
+        let models = AddonNodeTable.slots(of: records.sorted { $0.key < $1.key }.map(\.value))
+            .compactMapValues { node in
+                (node.flags ?? 0) & AddonNode.alwaysLoadedFlag == 0 ? node.model : nil
+            }
         caches.addOnWarmupModels = models
         return models
     }
