@@ -38,6 +38,12 @@ public protocol ActorGraphWorldHost: AnyObject, SendableMetatype {
     var vehicleWorld: any VehicleWorldPort { get }
 }
 
+/// What the graph events need from magic: the NPC voice cast.
+@MainActor
+public protocol ActorGraphVoiceHost: AnyObject, SendableMetatype {
+    var magic: any MagicPort { get }
+}
+
 public final class ActorGraphWorldAdapter {
     public let game: any ActorGraphWorldHost
     public var graphs: any ActorGraphPort {
@@ -51,16 +57,19 @@ public final class ActorGraphWorldAdapter {
     ]
 
     public let graphEventsHost: any ActorGraphGraphEventsHost
+    let voiceHost: any ActorGraphVoiceHost
 
     public var graphEvents: ActorGraphGraphEventsAdapter {
         ActorGraphGraphEventsAdapter(
             game: graphEventsHost,
-            state: state
+            state: state,
+            voice: voiceHost.magic.shoutVoice
         )
     }
 
-    public init(game: some ActorGraphWorldHost & ActorGraphGraphEventsHost) {
+    public init(game: some ActorGraphWorldHost & ActorGraphGraphEventsHost & ActorGraphVoiceHost) {
         graphEventsHost = game
+        voiceHost = game
         self.game = game
     }
 

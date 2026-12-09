@@ -8,13 +8,15 @@ import OpenSkySessionInterface
 import OpenSkySessionTesting
 
 @MainActor
-final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicSpellDeliveryHost,
+final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicVoiceLinesHost,
+    MagicSpellDeliveryHost,
     MagicHeldMagicHost, MagicSummonedActorsHost, MagicWorldFactsHost
 {
     let fakeActorGraphs = FakeActorGraphPort()
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()
     let fakeCombat = FakeCombatPort()
+    let fakeDialogue = FakeDialoguePort()
     let fakeCombatWorld = FakeCombatWorldPort()
     let fakeControllerRumble = FakeControllerRumblePort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
@@ -126,6 +128,10 @@ final class MagicHost: MagicWorldHost, MagicArchetypeEffectsHost, MagicSpellDeli
 
     var scripts: any ScriptPort {
         fakeScripts
+    }
+
+    var dialogue: any DialoguePort {
+        fakeDialogue
     }
 
     var storyWorld: any StoryWorldPort {

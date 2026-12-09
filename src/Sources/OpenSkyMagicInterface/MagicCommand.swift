@@ -1,3 +1,4 @@
+public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
 /// One change to the world outside the magic domain, raised by a magic effect.
@@ -9,13 +10,15 @@ nonisolated public enum MagicCommand: Equatable, Sendable {
     /// The player's Telekinesis took hold of a body, or let it go: `OnGrab` and `OnRelease`.
     case playerGrab(ReferenceKey, held: Bool)
     /// A Spawn Hazard effect began: the hazard is placed at the actor.
-    case spawnHazard(ReferenceKey, at: ReferenceKey)
+    case spawnHazard(ReferenceKey, at: ReferenceKey, launch: HazardLaunch)
     /// Raise this event on the player's behaviour graph.
     case playerGraphEvent(String)
     /// Raise this event on an NPC's behaviour graph.
     case actorGraphEvent(String, actor: ReferenceKey)
     /// Write this boolean variable of an NPC's behaviour graph, such as `bWantCastRight`.
     case actorGraphFlag(String, value: Bool, actor: ReferenceKey)
+    /// An NPC's shout speaks one voice power line, by its `DIAL` subtype.
+    case voicePowerLine(FourCC, actor: ReferenceKey)
     /// A rune went off: set off its `PROJ`'s explosion at the point.
     case detonateRune(SpellPayload, at: SIMD3<Float>)
     /// Start or stop a casting hand's sound, a load-order `SNDR`, at the caster.

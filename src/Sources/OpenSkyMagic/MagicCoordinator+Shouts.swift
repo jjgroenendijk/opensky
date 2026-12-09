@@ -72,19 +72,99 @@ extension MagicCoordinator.ShoutVoice {
         }
     }
 
-    /// An NPC shouts `spell`, a word's spell, along its facing. No cooldown is kept here;
-    /// the combat machine keeps the word's recovery time.
+    /// An NPC starts a voice cast of `spell`, a word's spell. False while its voice
+    /// recovers or casts, or when no shout has the spell. See docs/engine/shouts.md.
     @discardableResult
     public func npcShout(_ spell: ReferenceKey, by holder: ActorValueHolder) -> Bool {
+        let key = holder.key
+        guard
+            coordinator.caster != nil,
+            coordinator.shoutState.npcVoices[key] == nil,
+            (coordinator.shoutState.npcRecovery[key] ?? 0) <= 0,
+            let slot = wordSlot(of: spell)
+        else { return false }
+        coordinator.shoutState.npcVoices[key] = NPCVoiceCast(spell: spell, words: slot.words)
+        coordinator.shoutState.npcFireHeard.remove(key)
+        coordinator.pendingCommands.append(
+            .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: true, actor: key)
+        )
+        return true
+    }
+
+    public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
+        guard
+            coordinator.shoutState.npcVoices[actor] != nil,
+            event.caseInsensitiveCompare(ShoutGraphNames.spellFire) == .orderedSame
+        else { return }
+        coordinator.shoutState.npcFireHeard.insert(actor)
+    }
+
+    public func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout? {
+        let recovery = coordinator.shoutState.npcRecovery[actor] ?? 0
+        let cast = coordinator.shoutState.npcVoices[actor]
+        guard cast != nil || recovery > 0 else { return nil }
+        return NPCVoiceCastReadout(
+            spell: cast?.spell, words: cast?.words ?? 0, seconds: cast?.clock ?? 0,
+            recoverySeconds: recovery
+        )
+    }
+
+    public func advanceNPCShouts(delta: Float) -> [MagicCommand] {
+        let step = delta.isFinite ? max(delta, 0) : 0
+        var state = coordinator.shoutState
+        state.npcRecovery = state.npcRecovery.compactMapValues { $0 - step > 0 ? $0 - step : nil }
+        for (actor, var cast) in state.npcVoices.sorted(by: { $0.key < $1.key }) {
+            let steps = cast.advance(
+                delta: step, heardFire: state.npcFireHeard.contains(actor),
+                settings: coordinator.rules.shouts
+            )
+            state.npcVoices[actor] = cast
+            for voiceStep in steps {
+                switch voiceStep {
+                case let .line(line):
+                    coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: actor))
+                case .fire:
+                    state.npcVoices[actor] = nil
+                    state.npcRecovery[actor] = fireNPCShout(cast, by: actor)
+                    coordinator.pendingCommands.append(.actorGraphFlag(
+                        NPCVoiceGraphNames.wantCastVoice, value: false, actor: actor
+                    ))
+                }
+            }
+        }
+        state.npcFireHeard = []
+        coordinator.shoutState = state
+        return coordinator.frameStep.takeCommands()
+    }
+
+    /// Fires the word's spell and returns the voice's recovery: the word's recovery time
+    /// times the actor's `Shout Recovery Mult`.
+    private func fireNPCShout(_ cast: NPCVoiceCast, by actor: ReferenceKey) -> Float? {
         guard
             let caster = coordinator.caster,
-            let word = coordinator.shouts.values.lazy.flatMap(\.words)
-                .first(where: { $0.spell?.key == spell }),
-            let resolved = word.spell
-        else { return false }
+            let holder = coordinator.world.actorValueHolder(for: actor),
+            let slot = wordSlot(of: cast.spell),
+            let resolved = slot.word.spell
+        else { return nil }
         _ = caster.apply(resolved, caster: holder)
-        coordinator.casterBridge.spellWasCast(spell, by: holder.key)
-        return true
+        coordinator.casterBridge.spellWasCast(cast.spell, by: actor)
+        let multiplier = ActorValueIdentity.index(named: "Shout Recovery Mult")
+            .flatMap { coordinator.effects?.values.value(at: $0, on: holder) } ?? 1
+        let recovery = ShoutCore.cooldown(
+            recovery: slot.word.entry.recoveryTime,
+            multiplier: multiplier
+        )
+        return recovery > 0 ? recovery : nil
+    }
+
+    /// The shout word whose spell is `spell`, and its slot counted from 1.
+    private func wordSlot(of spell: ReferenceKey) -> (word: ResolvedShoutWord, words: Int)? {
+        for shout in coordinator.shouts.values {
+            if let index = shout.words.firstIndex(where: { $0.spell?.key == spell }) {
+                return (shout.words[index], index + 1)
+            }
+        }
+        return nil
     }
 
     /// Entry point 82 on a base of 0: `AllowShoutingPerk` adds 1 once its quest stage is done.

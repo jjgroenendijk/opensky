@@ -14,6 +14,11 @@ nonisolated public final class FakeMagicShoutVoicePort: MagicShoutVoicePort {
     public var restoreShoutCooldownCalls: [Float] = []
     public var advanceShoutCalls: [AdvanceShoutCall] = []
     public var advanceShoutResult: [MagicCommand] = []
+    public var advanceNPCShoutsCalls: [Float] = []
+    public var advanceNPCShoutsResult: [MagicCommand] = []
+    public var hearNPCGraphEventCalls: [(event: String, actor: ReferenceKey)] = []
+    public var npcVoiceCastCalls: [ReferenceKey] = []
+    public var npcVoiceCastResult: NPCVoiceCastReadout?
 
     public init() {}
 }
@@ -65,5 +70,19 @@ nonisolated extension FakeMagicShoutVoicePort {
             isPlayerControlled: isPlayerControlled
         ))
         return advanceShoutResult
+    }
+
+    public func advanceNPCShouts(delta: Float) -> [MagicCommand] {
+        advanceNPCShoutsCalls.append(delta)
+        return advanceNPCShoutsResult
+    }
+
+    public func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey) {
+        hearNPCGraphEventCalls.append((event: event, actor: actor))
+    }
+
+    public func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout? {
+        npcVoiceCastCalls.append(actor)
+        return npcVoiceCastResult
     }
 }

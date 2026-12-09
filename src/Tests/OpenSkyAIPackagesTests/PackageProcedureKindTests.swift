@@ -35,6 +35,19 @@ struct PackageProcedureKindTests {
         #expect(!wait.hasReachedArea(Self.place))
     }
 
+    /// A shout acts where the actor stands, and asks again while the actor still turns.
+    @Test func aShoutRetriesUntilTheCastStarts() {
+        var machine = Self.machine(.shout) { $0.targets = [Self.first] }
+        let shout = PackageProcedureCommand.act(.shout(nil, at: Self.first))
+        #expect(machine.start() == [shout])
+        #expect(machine.handle(.acted(.retry(afterSeconds: 0.5))).isEmpty)
+        #expect(machine.handle(.tick(0.25)).isEmpty)
+        #expect(machine.handle(.tick(0.3)) == [shout])
+        #expect(machine.handle(.acted(.lasts(seconds: 1.5))).isEmpty)
+        _ = machine.handle(.tick(1.6))
+        #expect(machine.isFinished)
+    }
+
     @Test func lockDoorsActsWithoutAWalk() {
         var machine = Self.machine(.lockDoors)
         #expect(machine.start() == [.act(.setDoorsLocked(true, center: Self.place, radius: 300))])

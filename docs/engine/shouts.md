@@ -156,5 +156,9 @@ stronger of the two. The frequency setting is used as the strength, which is Ope
 - When no graph raises `Voice_SpellFire_Event` within 1.5 s of the release, the spell fires
   anyway. This keeps a shout working on a body with no graph. The game has no such wait.
 - The graph picks the exhale clip; the engine does not tell it how many words were shouted.
-- Only the player shouts. An NPC's shout package is not cast, so a dragon in a scene neither
-  shouts nor speaks its words.
+- An NPC's Shout package turns the actor to the target and casts the shout. It does not read
+  Hold When Blocked or Just Headtrack, so it never waits for a clear line and always turns the
+  body.
+- An NPC's voice cast does not read `bVoiceReady` or `IsShouting`, and the combat AI does not
+  check the 5 s recovery limit before it picks a shout.
+- The player speaks no voice power lines; only an NPC does.

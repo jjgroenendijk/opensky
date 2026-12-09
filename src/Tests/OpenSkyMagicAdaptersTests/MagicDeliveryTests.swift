@@ -3,6 +3,7 @@
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -275,5 +276,10 @@ struct MagicDeliveryTests {
         #expect(host.fakeInventoryWorld.forgetPickpocketCatchCalls == [Self.foe])
         adapter.noteSpellCast(Self.foe, by: .player)
         #expect(adapter.shoutCooldown(recovery: 10, multiplier: 1) > 0)
+    }
+
+    @Test func aShoutingNPCAsksForItsVoicePowerLine() {
+        adapter.archetypeEffects.run([.voicePowerLine("VPSL", actor: Self.foe)])
+        #expect(host.fakeDialogue.npcLineCalls.map(\.speaker) == [Self.foe])
     }
 }

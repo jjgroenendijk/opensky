@@ -23,7 +23,7 @@ import simd
 extension ActorGraphWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
     public convenience init(
-        game: some ActorGraphWorldHost & ActorGraphGraphEventsHost,
+        game: some ActorGraphWorldHost & ActorGraphGraphEventsHost & ActorGraphVoiceHost,
         stage: SessionStage?
     ) {
         self.init(game: game)

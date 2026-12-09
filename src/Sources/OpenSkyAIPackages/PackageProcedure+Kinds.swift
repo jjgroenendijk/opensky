@@ -39,7 +39,7 @@ nonisolated extension PackageProcedureMachine {
 
     /// Kinds that act at once, without a walk first.
     private static let actsInPlace: Set<PackageProcedureKind> = [
-        .lockDoors, .unlockDoors, .find, .say
+        .lockDoors, .unlockDoors, .find, .say, .shout
     ]
 
     /// Kinds that watch their target and move when it does.
