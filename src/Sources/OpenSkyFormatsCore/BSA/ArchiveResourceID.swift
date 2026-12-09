@@ -17,12 +17,26 @@ nonisolated public struct ArchiveResourceID: Hashable, Sendable {
     public init(path: String) {
         let bytes = Array(path.utf8.prefix { $0 != 0 }.map(Self.fold))
         let slash = bytes.lastIndex(of: UInt8(ascii: "\\"))
-        var folderBytes = slash.map { Array(bytes[..<$0]) } ?? []
-        if folderBytes.count > 1, folderBytes.last == UInt8(ascii: "\\") {
-            folderBytes.removeLast()
-        }
+        let folderBytes = slash.map { Array(bytes[..<$0]) } ?? []
         let name = slash.map { Array(bytes[($0 + 1)...]) } ?? bytes
-        folder = Self.hash(folderBytes)
+        self.init(folderHash: Self.hashFolder(folderBytes), foldedName: name)
+    }
+
+    /// The ID of `name` in a folder whose `folderHash(_:)` is known, so a whole
+    /// archive hashes each folder once.
+    public init(folderHash: UInt32, name: String) {
+        self.init(
+            folderHash: folderHash, foldedName: Array(name.utf8.prefix { $0 != 0 }.map(Self.fold))
+        )
+    }
+
+    /// The folder part of the ID, for a folder path without the file name.
+    public static func folderHash(_ folder: String) -> UInt32 {
+        hashFolder(Array(folder.utf8.prefix { $0 != 0 }.map(fold)))
+    }
+
+    private init(folderHash: UInt32, foldedName name: [UInt8]) {
+        folder = folderHash
         guard let dot = name.lastIndex(of: UInt8(ascii: ".")) else {
             file = 0
             fileExtension = 0
@@ -32,6 +46,14 @@ nonisolated public struct ArchiveResourceID: Hashable, Sendable {
         fileExtension = name[(dot + 1)...].prefix(4).enumerated().reduce(0) { packed, element in
             packed | UInt32(element.element) << (8 * UInt32(element.offset))
         }
+    }
+
+    private static func hashFolder(_ folded: [UInt8]) -> UInt32 {
+        var bytes = folded
+        if bytes.count > 1, bytes.last == UInt8(ascii: "\\") {
+            bytes.removeLast()
+        }
+        return hash(bytes)
     }
 
     private static func fold(_ byte: UInt8) -> UInt8 {

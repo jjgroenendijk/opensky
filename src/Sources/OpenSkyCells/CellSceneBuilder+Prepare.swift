@@ -3,6 +3,7 @@
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
+import OpenSkyGameData
 
 nonisolated extension CellSceneBuilder.CellIndexPreparation {
     /// Every load-order index a cell build reads. With `worldspace`, also that
@@ -18,6 +19,12 @@ nonisolated extension CellSceneBuilder.CellIndexPreparation {
         _ = owner.terrainBuilder.grass.landTextureIndexBuildingIfNeeded()
         _ = owner.terrainBuilder.grass.grassIndexBuildingIfNeeded()
         _ = owner.objectBuilder.addOnModelIndexBuildingIfNeeded()
+        if LoadOptimisations.isOn(.textureWarmup) {
+            _ = owner.addOnWarmupModelsBuildingIfNeeded()
+            owner.loadPhases.measure(.resourceIndex) {
+                owner.fileSystem?.buildResourceIndexIfNeeded()
+            }
+        }
         _ = owner.waterBuilder.worldspaceIndexBuildingIfNeeded()
         _ = owner.waterBuilder.waterTypeIndexBuildingIfNeeded()
         _ = owner.actorBuilder.resolver.actorResolversBuildingIfNeeded()

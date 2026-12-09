@@ -49,8 +49,9 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     private let dataURL: URL
     private let cache: Mutex<Cache>
-    /// Archive paths by resource ID, built on first use; the highest-priority path wins.
-    private let resourceIndex = Mutex<[ArchiveResourceID: String]?>(nil)
+    /// Archive slot and entry index by resource ID, built on first use; the
+    /// highest-priority archive wins, as the archive opened last does in the game.
+    let resourceIndex = Mutex<[ArchiveResourceID: (slot: Int, entry: Int)]?>(nil)
     public let archiveCount: Int
 
     /// - Parameter archiveURLs: archives in open order — first is opened
@@ -150,28 +151,6 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
         return result.sorted { $0.path < $1.path }
     }
 
-    public func archivePath(for id: ArchiveResourceID) -> String? {
-        resourceIndex.withLock { index in
-            if index == nil {
-                index = archiveEntries().reduce(into: [:]) { paths, entry in
-                    let id = ArchiveResourceID(path: entry.path)
-                    paths[id] = paths[id] ?? entry.path
-                }
-            }
-            return index?[id]
-        }
-    }
-
-    /// A loose file wins over the archives, as in `contents(forPath:)`.
-    public func warmUp(path: String) {
-        guard let normalized = attempt({ try Self.normalize(path) }) else { return }
-        if let url = looseFileURL(for: normalized) {
-            FileReadAhead.start(url, when: .textureWarmup)
-        } else if let (archive, entry) = archiveEntry(for: normalized) {
-            archive.adviseRead(of: entry, when: .textureWarmup)
-        }
-    }
-
     /// Sorted VFS keys of files directly inside `directory`, from loose files and all
     /// archives. Opens every archive, so use it only for small known folders such as
     /// Interface/Translations.
@@ -237,7 +216,7 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     // MARK: - Loose files
 
-    private func looseFileURL(for normalized: String) -> URL? {
+    func looseFileURL(for normalized: String) -> URL? {
         let components = normalized.split(separator: "\\").map(String.init)
         var url = dataURL
         var directoryKey = ""
@@ -281,7 +260,7 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     // MARK: - Archives
 
-    private func archiveEntry(for normalized: String) -> (BSAArchive, BSAArchive.Entry)? {
+    func archiveEntry(for normalized: String) -> (BSAArchive, BSAArchive.Entry)? {
         for index in 0 ..< archiveCount {
             guard let archive = openedArchive(at: index) else { continue }
             if let entry = archive.entry(forNormalizedPath: normalized) {
@@ -309,7 +288,7 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
 
     /// Opens (parses tables of) the archive on first use. A failed open is
     /// logged once and the slot skipped from then on.
-    private func openedArchive(at index: Int) -> BSAArchive? {
+    func openedArchive(at index: Int) -> BSAArchive? {
         cache.withLock { cache in
             let slot = cache.archives[index]
             if let archive = slot.archive {

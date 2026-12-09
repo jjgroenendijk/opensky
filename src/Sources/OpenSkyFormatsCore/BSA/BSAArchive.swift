@@ -204,6 +204,19 @@ nonisolated public struct BSAArchive: Sendable {
         entriesByPath[key].map { entries[$0] }
     }
 
+    /// The resource ID of each entry, in entry order (docs/formats/bsa.md#resource-ids).
+    public func resourceIDs() -> [ArchiveResourceID] {
+        var folder: String?
+        var folderHash: UInt32 = 0
+        return entries.map { entry in
+            if entry.folder != folder {
+                folder = entry.folder
+                folderHash = ArchiveResourceID.folderHash(entry.folder)
+            }
+            return ArchiveResourceID(folderHash: folderHash, name: entry.name)
+        }
+    }
+
     /// Asks the kernel to read `entry`'s bytes into the page cache, and returns at once.
     public func adviseRead(of entry: Entry, when option: LoadOptimisations) {
         let start = Int(entry.offset)

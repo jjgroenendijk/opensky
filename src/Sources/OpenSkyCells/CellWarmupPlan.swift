@@ -15,6 +15,10 @@ nonisolated public struct CellWarmupPlan: Equatable, Sendable {
 
     private var seen = Set<String>()
 
+    public var fileCount: Int {
+        meshes.count + textures.count
+    }
+
     public init() {}
 
     /// - Parameters:

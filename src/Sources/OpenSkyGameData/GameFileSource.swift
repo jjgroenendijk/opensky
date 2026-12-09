@@ -21,6 +21,8 @@ nonisolated public protocol GameFileSource: Sendable {
     /// The archive file a resource ID names (docs/formats/bsa.md#resource-ids); nil when
     /// no archive holds it. Loose files never match.
     func archivePath(for id: ArchiveResourceID) -> String?
+    /// Builds the index `archivePath(for:)` reads, if it is not built yet.
+    func buildResourceIndexIfNeeded()
     /// Asks the disk to read `path` into the page cache and returns at once.
     func warmUp(path: String)
 }
@@ -55,6 +57,8 @@ nonisolated extension GameFileSource {
         nil
     }
 
+    public func buildResourceIndexIfNeeded() {}
+
     public func warmUp(path _: String) {}
 }
 
@@ -79,6 +83,10 @@ nonisolated extension WrappingFileSource {
 
     public func archivePath(for id: ArchiveResourceID) -> String? {
         base.archivePath(for: id)
+    }
+
+    public func buildResourceIndexIfNeeded() {
+        base.buildResourceIndexIfNeeded()
     }
 
     public func warmUp(path: String) {

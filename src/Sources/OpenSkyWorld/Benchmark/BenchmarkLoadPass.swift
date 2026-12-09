@@ -26,17 +26,21 @@ nonisolated public struct BenchmarkLoadPass: Codable, Equatable, Sendable {
     public let setupMS: Double
     public let phases: LoadPhaseTimes
     public let cells: [BenchmarkCellLoad]
+    /// Files the cell warm-up asked the disk for; nil in results from before it.
+    public let warmedFiles: Int?
 
     public init(
         totalMS: Double,
         setupMS: Double,
         phases: LoadPhaseTimes,
-        cells: [BenchmarkCellLoad]
+        cells: [BenchmarkCellLoad],
+        warmedFiles: Int? = nil
     ) {
         self.totalMS = totalMS
         self.setupMS = setupMS
         self.phases = phases
         self.cells = cells
+        self.warmedFiles = warmedFiles
     }
 }
 

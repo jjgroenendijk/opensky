@@ -25,6 +25,7 @@ import simd
 /// Single-threaded, like the libraries it drives.
 nonisolated public final class CellSceneBuilder {
     public let caches = CellSceneCaches()
+    let warmupReader = CellWarmupReader()
     public static let logger = EngineLogger(
         subsystem: "nl.jjgroenendijk.opensky",
         category: "CellScene"

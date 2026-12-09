@@ -68,7 +68,8 @@ nonisolated public enum BenchmarkLoadPasses {
         let coldMS = milliseconds(since: started)
         let cold = BenchmarkLoadPass(
             totalMS: coldMS, setupMS: setupMS,
-            phases: recorder.snapshot().completed(totalMS: coldMS), cells: coldCells
+            phases: recorder.snapshot().completed(totalMS: coldMS), cells: coldCells.loads,
+            warmedFiles: coldCells.warmedFiles
         )
         recorder.reset()
         let warmStart = Stopwatch()
@@ -76,7 +77,8 @@ nonisolated public enum BenchmarkLoadPasses {
         let warmMS = milliseconds(since: warmStart)
         let warm = BenchmarkLoadPass(
             totalMS: warmMS, setupMS: 0,
-            phases: recorder.snapshot().completed(totalMS: warmMS), cells: warmCells
+            phases: recorder.snapshot().completed(totalMS: warmMS), cells: warmCells.loads,
+            warmedFiles: warmCells.warmedFiles
         )
         return (cold, warm)
     }
@@ -88,14 +90,22 @@ nonisolated public enum BenchmarkLoadPasses {
         }
     }
 
+    /// Before each exterior build, the next two cells are warmed up once, as the streamer
+    /// does (docs/engine/cell-streaming.md#warm-up).
     private static func pass(
         place: BenchmarkPlace, builder: CellSceneBuilder, plugins: LoadOrderPlugins
-    ) -> [BenchmarkCellLoad] {
+    ) -> (loads: [BenchmarkCellLoad], warmedFiles: Int) {
         switch place {
         case let .exterior(worldspace, x, y):
             let cells = block(around: x, y)
-            var loads = cells.map { cell in
+            var warmed = Set<CellCoordinate>()
+            var warmedFiles = 0
+            var loads = cells.enumerated().map { index, cell in
                 timed("\(worldspace) (\(cell.x),\(cell.y))") {
+                    let upcoming = cells.dropFirst(index + 1).prefix(2)
+                        .filter { warmed.insert($0).inserted }
+                    warmedFiles += builder.warmUp(cells: upcoming, worldspaceEditorID: worldspace)
+                        .fileCount
                     try builder.textures.batchLoads {
                         _ = try builder.buildScene(
                             worldspaceEditorID: worldspace, gridX: cell.x, gridY: cell.y
@@ -112,9 +122,9 @@ nonisolated public enum BenchmarkLoadPasses {
                     )
                 }
             })
-            return loads
+            return (loads, warmedFiles)
         case let .interior(cell):
-            return [timed("interior \(cell)") {
+            return ([timed("interior \(cell)") {
                 guard
                     case let .interior(formID, _)? = CellDirectory.find(
                         editorID: cell, in: plugins
@@ -125,7 +135,7 @@ nonisolated public enum BenchmarkLoadPasses {
                 try builder.textures.batchLoads {
                     _ = try builder.interiorBuilder.buildInteriorScene(cellFormID: formID)
                 }
-            }]
+            }], 0)
         }
     }
 

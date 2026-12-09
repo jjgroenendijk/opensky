@@ -49,6 +49,9 @@ enum LoadPassCommand {
             let passes = try await BenchmarkLoadPasses.run(place: scene.place, inputs: inputs)
             print(row(run: run, pass: "cold", passes.cold))
             print(row(run: run, pass: "warm", passes.warm))
+            print(
+                "[INFO] run \(run): the cold pass warmed up \(passes.cold.warmedFiles ?? 0) files"
+            )
         }
     }
 
