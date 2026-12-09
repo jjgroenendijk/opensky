@@ -119,6 +119,7 @@ than Release, so the numbers are an upper bound.
 | Cell builds | Serial worker, `Mutex` mailbox | Collision: average 81 ms, maximum 949 ms per cell. Actors: average 336 ms, 95th percentile 1532 ms. Many frames each |
 | Asset decode for cells (NIF, DDS, meshes, textures, collision) | Inside the cell build worker, fanned out on all cores but two | Loading. It fills the same caches as the cell build, so the workers only turn values into values. See [parallel decode](#parallel-decode-inside-a-cell-build) |
 | Distant LOD and door transitions | Inside the cell build worker | Loading. Same caches and same queue as cell builds |
+| Cell warm-up read hints | Serial worker of its own, four lanes | A read hint waits for its read when the pages are not in memory: about 780 ms per cold 3 by 3 block on the build thread. The hints touch only the file system and the files, never the build caches ([warm-up](../engine/cell-streaming.md#warm-up)) |
 | Animation clips, behavior graphs, camera tracks | Serial worker, `Mutex` mailbox | Loading during play |
 | Player behavior graph clips | Serial worker, `Mutex` mailbox | Loading during play. The clips the start states reach are prefetched when the graph is built. While a clip loads, the graph keeps its last full pose |
 | Papyrus script files | Serial worker, `Mutex` mailbox | Loading during play |

@@ -24,6 +24,10 @@ nonisolated public enum LoadPhase: String, CaseIterable, Codable, Sendable {
     case cellLookup
     /// Fitting a worldspace's terrain LOD brightness curve from sampled cells.
     case lodBrightness
+    /// The first-use index of archive files by resource ID.
+    case resourceIndex
+    /// Working out the files of the next cells and asking the disk for them.
+    case warmup
 }
 
 /// Milliseconds spent in each phase, plus the time no phase claimed.
@@ -39,6 +43,8 @@ nonisolated public struct LoadPhaseTimes: Codable, Equatable, Sendable {
     var actorIndexMS: Double?
     var cellLookupMS: Double?
     var lodBrightnessMS: Double?
+    var resourceIndexMS: Double?
+    var warmupMS: Double?
     public var otherMS: Double
 
     public init(
@@ -69,6 +75,8 @@ nonisolated public struct LoadPhaseTimes: Codable, Equatable, Sendable {
             case .actorIndex: actorIndexMS ?? 0
             case .cellLookup: cellLookupMS ?? 0
             case .lodBrightness: lodBrightnessMS ?? 0
+            case .resourceIndex: resourceIndexMS ?? 0
+            case .warmup: warmupMS ?? 0
             }
         }
         set {
@@ -82,6 +90,8 @@ nonisolated public struct LoadPhaseTimes: Codable, Equatable, Sendable {
             case .actorIndex: actorIndexMS = newValue
             case .cellLookup: cellLookupMS = newValue
             case .lodBrightness: lodBrightnessMS = newValue
+            case .resourceIndex: resourceIndexMS = newValue
+            case .warmup: warmupMS = newValue
             }
         }
     }

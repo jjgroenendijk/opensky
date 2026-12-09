@@ -70,6 +70,19 @@ struct VirtualFileSystemTests {
         #expect(vfs.archivePath(for: ArchiveResourceID(path: "textures\\walls\\loose.dds")) == nil)
     }
 
+    @Test func aResourceIDNamesTheHighestPriorityArchive() throws {
+        let base = try writeArchive(named: "base.bsa", files: [
+            .init(folder: "textures", name: "a.dds", stored: Data("base".utf8))
+        ])
+        let patch = try writeArchive(named: "patch.bsa", files: [
+            .init(folder: "textures", name: "a.dds", stored: Data("patch".utf8))
+        ])
+        let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [base, patch])
+
+        #expect(vfs
+            .archivePath(for: ArchiveResourceID(path: "textures\\a.dds")) == "textures\\a.dds")
+    }
+
     @Test func lookupIsCaseAndSeparatorInsensitive() throws {
         let archive = try writeArchive(named: "base.bsa", files: [
             .init(folder: "meshes\\clutter", name: "cup.nif", stored: Data("mesh".utf8))

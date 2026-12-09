@@ -265,6 +265,8 @@ once ([concurrency](../decisions/concurrency.md#parallel-decode-inside-a-cell-bu
 | `actorIndex` | First-use actor indexes: the template and look resolvers over `NPC_`, `RACE`, `ARMO`, and their lists |
 | `cellLookup` | First-use cell lookups: a worldspace's exterior cells by grid, and its persistent references |
 | `lodBrightness` | Fitting a worldspace's terrain LOD brightness curve from sampled cells ([surface shading](../rendering/surface-shading.md#albedo)) |
+| `resourceIndex` | Indexing every archive file by its resource ID, on first use ([BSA](../formats/bsa.md#resource-ids)) |
+| `warmup` | Working out the files of the next cells and asking the disk for them ([cell streaming](../engine/cell-streaming.md#warm-up)) |
 | `other` | Everything else: per-cell record decoding, actors, lighting, setup |
 
 The four first-use phases run once per builder, so a warm pass shows them near zero. A result

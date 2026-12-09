@@ -47,30 +47,22 @@ nonisolated extension CellSceneBuilder {
         )
     }
 
-    /// Starts reading the meshes and textures of `coordinates` into the page cache and
-    /// returns at once. A file with a cache entry reads the entry instead.
-    public func warmUp(cells coordinates: [CellCoordinate], worldspaceEditorID: String) {
+    /// Works out the files of `coordinates` and asks the disk for them on the warm-up
+    /// reader's queue, so the build thread does not wait for the reads. Returns the plan.
+    @discardableResult
+    public func warmUp(
+        cells coordinates: [CellCoordinate], worldspaceEditorID: String
+    ) -> CellWarmupPlan {
         guard LoadOptimisations.isOn(.textureWarmup), !coordinates.isEmpty, let files = fileSystem
-        else { return }
-        let plan = warmupPlan(for: coordinates, worldspaceEditorID: worldspaceEditorID)
-        for path in plan.meshes {
-            Self.warmUp(path, kind: .mesh, cache: meshes.assetCache, files: files)
+        else { return CellWarmupPlan() }
+        let plan = loadPhases.measure(.warmup) {
+            loadPhases.measure(.resourceIndex) { files.buildResourceIndexIfNeeded() }
+            return warmupPlan(for: coordinates, worldspaceEditorID: worldspaceEditorID)
         }
-        for path in plan.textures {
-            Self.warmUp(path, kind: .texture, cache: textures.assetCache, files: files)
-        }
-    }
-
-    private static func warmUp(
-        _ path: String, kind: AssetCacheKind, cache: AssetCacheReader?, files: any GameFileSource
-    ) {
-        if
-            let entry = cache?.entryURL(forPath: path, kind: kind),
-            FileReadAhead.start(entry, when: .textureWarmup)
-        {
-            return
-        }
-        files.warmUp(path: path)
+        warmupReader.read(
+            plan, files: files, meshCache: meshes.assetCache, textureCache: textures.assetCache
+        )
+        return plan
     }
 
     /// `ADDN` models by `DATA` index, without the always-loaded nodes the game loads

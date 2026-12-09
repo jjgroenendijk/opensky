@@ -159,6 +159,26 @@ A file with a cache entry is read from the entry, and any other file from the ar
 loose file. A whole file is asked for with `F_RDADVISE`, and an archive file's byte range with
 `madvise(MADV_WILLNEED)`, because archives are mapped.
 
+Both calls wait for the read when the pages are not in memory. On the build thread they cost
+about 780 ms per cold 3 by 3 block, more than they saved. So the build thread only works out the
+plan (about 6 ms per block), and a queue of its own sends the hints, four at a time
+([concurrency](../decisions/concurrency.md#decision-per-subsystem)).
+
+The resource ID index is built once, during the world load with the other first-use indexes.
+It hashes each folder once and each file name once, one archive per core: about 165 ms for the
+base game archives.
+
+Measured with `openskycli load-pass --scene whiterun --evict --runs 2`, archives only, two
+alternating pairs on 2026-12-09 (Release). Each cold pass loads the 3 by 3 Whiterun block and
+its distant LOD:
+
+| Warm-up | Cold total | Texture phase |
+| --- | --- | --- |
+| On | 3307 to 3393 ms | 360 to 389 ms |
+| Off | 3535 to 3696 ms | 711 to 746 ms |
+
+The cold total holds the index build, because each pass opens the archives anew.
+
 The warm-up only gives hints. It makes no GPU resource and does not change the mesh or texture
 library caches, so a build gives the same result with it on or off. A wrong hint costs one read.
 Page cache pages are clean file memory, so they do not count in the physical footprint.
@@ -169,7 +189,9 @@ when it is no longer requested.
 The game does more than this: it loads the textures in full when a reference's 3D load job
 starts. OpenSky keeps loads inside the cell build, so only the disk read moves earlier.
 
-The setting `loading.textureWarmup` turns it off ([benchmark](../tools/benchmark.md)).
+The setting `loading.textureWarmup` turns it off ([benchmark](../tools/benchmark.md)). The
+benchmark's load pass warms up the same way before each cell of its block, and
+`openskycli load-pass` prints how many files its cold pass asked for.
 
 ## Empty and failed cells
 

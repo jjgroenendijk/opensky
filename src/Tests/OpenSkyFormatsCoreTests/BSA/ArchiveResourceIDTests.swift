@@ -32,6 +32,14 @@ struct ArchiveResourceIDTests {
         #expect(id.folder == ArchiveResourceID(path: "textures\\x.dds").folder)
     }
 
+    @Test func aKnownFolderHashGivesTheSameID() {
+        let folder = ArchiveResourceID.folderHash("Textures\\Architecture\\Farmhouse\\")
+        #expect(
+            ArchiveResourceID(folderHash: folder, name: "Farmhouse01.dds")
+                == ArchiveResourceID(path: "textures\\architecture\\farmhouse\\farmhouse01.dds")
+        )
+    }
+
     @Test func aRootFileHasAFolderHashOfZero() {
         #expect(ArchiveResourceID(path: "x.dds").folder == 0)
     }
