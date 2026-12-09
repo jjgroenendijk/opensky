@@ -37,6 +37,7 @@ import OpenSkyPlayer
 import OpenSkyProgression
 import OpenSkyProgressionAdapters
 import OpenSkyQuests
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
 import OpenSkyScripting
@@ -218,7 +219,7 @@ final class GameSessionScope {
         world: cinematicWorld, settings: CinematicCameraWorldAdapter.killCamSettings(worldData)
     )
     lazy var cinematicWorld = CinematicCameraWorldAdapter(
-        game: ports, stage: stage, now: { Date() }
+        game: ports, stage: stage, now: simulationClock.dateNow
     )
     lazy var loadingScreens = LoadingScreenCoordinator(world: loadingWorld)
     lazy var loadingWorld = factories.makeLoadingWorld()
@@ -235,7 +236,7 @@ final class GameSessionScope {
     lazy var hazardWorld = factories.makeHazardWorld()
     /// Without effect records it plays nothing.
     lazy var effects = factories.makeEffects()
-    lazy var effectsWorld = EffectsWorldAdapter(game: ports, stage: stage, now: { Date() })
+    lazy var effectsWorld = factories.makeEffectsWorld()
     lazy var trapControl = factories.makeTrapControl()
     /// The player graphs, the body, and the locomotion and first-person readouts.
     lazy var player = PlayerCoordinator(
