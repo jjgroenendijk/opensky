@@ -48,7 +48,8 @@ public protocol CombatWorldHost: AnyObject, SendableMetatype {
 /// Every host a `CombatWorldAdapter` part reads, all one object.
 public typealias CombatWorldHosts = CombatActorFactsHost & CombatGearHost &
     CombatImpactEffectsHost &
-    CombatMotionHost & CombatOutcomesHost & CombatReportsHost & CombatSpellCastsHost &
+    CombatMotionHost & CombatOutcomesHost & CombatPainHost & CombatReportsHost &
+    CombatSpellCastsHost &
     CombatWorldHost
 
 public final class CombatWorldAdapter {
@@ -132,6 +133,7 @@ public struct CombatSessionBuilder {
             store: settings, materials: provider.materialTypes, text: text
         )
         data.falls = FallDamageSettings.resolve(store: settings)
+        data.pain = PainSettings.resolve(store: settings)
         data.magicWorld = MagicWorldSettings.resolve(store: settings)
         return data
     }
@@ -179,7 +181,8 @@ final class CombatFrameSteps {
 
     var outcomes: CombatOutcomesAdapter {
         CombatOutcomesAdapter(
-            game: hosts, motion: motion, impactEffects: impactEffects
+            game: hosts, motion: motion, impactEffects: impactEffects,
+            pain: CombatPainAdapter(game: hosts)
         )
     }
 

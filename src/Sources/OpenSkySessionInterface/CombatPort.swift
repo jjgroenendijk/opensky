@@ -17,6 +17,9 @@ public protocol CombatPort: AnyObject {
     func adjustingForDifficulty(_ use: SkillUseEvent) -> SkillUseEvent
     func advanceLoop(by delta: Float) -> [CombatCommand]
     @discardableResult func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float
+    @discardableResult func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool
+    @discardableResult func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool
+    var painReactions: [PainReaction] { get }
     @discardableResult func applyHealthDamage(
         _ amount: Float,
         to target: ReferenceKey,

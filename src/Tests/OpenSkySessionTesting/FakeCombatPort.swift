@@ -23,6 +23,11 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var advanceLoopResult: [CombatCommand] = []
     public var applyFallCalls: [ApplyFallCall] = []
     public var applyFallResult: Float = 0
+    public var reactToPainCalls: [(actor: ReferenceKey, cause: PainCause)] = []
+    public var reactToPainResult = false
+    public var applyEnvironmentDamageCalls: [(amount: Float, target: ReferenceKey)] = []
+    public var applyEnvironmentDamageResult = false
+    public var painReactions: [PainReaction] = []
     public var applyHealthDamageCalls: [ApplyHealthDamageCall] = []
     public var applyHealthDamageResult = false
     public var archery: ArcheryRuntime?
@@ -157,6 +162,18 @@ nonisolated extension FakeCombatPort {
     public func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
         applyFallCalls.append(ApplyFallCall(height: height, speed: speed, actor: actor))
         return applyFallResult
+    }
+
+    @discardableResult
+    public func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
+        reactToPainCalls.append((actor: actor, cause: cause))
+        return reactToPainResult
+    }
+
+    @discardableResult
+    public func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+        applyEnvironmentDamageCalls.append((amount: amount, target: target))
+        return applyEnvironmentDamageResult
     }
 
     @discardableResult

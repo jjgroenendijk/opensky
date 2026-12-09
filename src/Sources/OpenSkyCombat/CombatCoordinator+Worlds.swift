@@ -59,7 +59,51 @@ extension CombatCoordinator {
 
     @discardableResult
     public func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
-        shared.damage.applyFall(height: height, speed: speed, to: actor)
+        let damage = shared.damage.applyFall(height: height, speed: speed, to: actor)
+        if damage > 0 {
+            reactToPain(actor, cause: .hardLanding)
+        }
+        return damage
+    }
+
+    /// Health lost to the world, such as damaging water: no attacker, no `OnHit`, and the
+    /// difficulty of damage taken by the player or dealt by the player to an NPC.
+    @discardableResult
+    public func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+        guard amount > 0 else { return false }
+        let isPlayer = target == .player
+        let scaled = DifficultyDamage.scaled(
+            amount, attackerIsPlayer: !isPlayer, targetIsPlayer: isPlayer,
+            multipliers: shared.damage.difficultyMultipliers
+        )
+        return scaled > 0 && shared.world.damageHealth(by: scaled, of: target)
+    }
+
+    /// Starts a pain reaction unless `actor` reacted within `fPainDelay`.
+    /// See docs/engine/hit-reactions.md#pain-reaction.
+    @discardableResult
+    public func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
+        guard
+            shared.loop?.world?.combatActor(key: actor)?.isDead != true,
+            !shared.world.movement.isKnockedDown(actor),
+            shared.painWaits.react(actor, delay: shared.pain.delaySeconds)
+        else { return false }
+        let reaction = PainReaction(actor: actor, cause: cause, settings: shared.pain)
+        shared
+            .painReactions = Array(
+                (shared.painReactions + [reaction])
+                    .suffix(Self.painReadoutLimit)
+            )
+        shared.pendingCommands.append(.painReaction(reaction))
+        return true
+    }
+
+    /// The pain reactions the state read keeps.
+    static let painReadoutLimit = 8
+
+    /// The last pain reactions, oldest first.
+    public var painReactions: [PainReaction] {
+        shared.painReactions
     }
 
     @discardableResult

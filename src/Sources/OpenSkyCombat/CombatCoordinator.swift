@@ -109,6 +109,7 @@ public final class CombatCoordinator {
         shared.scriptSpellWaits = shared.scriptSpellWaits.compactMapValues {
             $0 > delta ? $0 - delta : nil
         }
+        shared.painWaits.advance(by: delta)
         shared.loop?.advance(by: delta)
         return takeCommands()
     }

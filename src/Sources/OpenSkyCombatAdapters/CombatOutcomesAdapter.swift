@@ -47,6 +47,7 @@ public struct CombatOutcomesAdapter {
     public let game: any CombatOutcomesHost
     public let motion: CombatMotionAdapter
     public let impactEffects: CombatImpactEffectsAdapter
+    public let pain: CombatPainAdapter
 }
 
 extension CombatOutcomesAdapter {
@@ -67,8 +68,6 @@ extension CombatOutcomesAdapter {
             case let .playImpact(impact, position): motion.playImpact(impact, at: position)
             case let .detectionEvent(owner, level, position):
                 noteSoundEvent(owner: owner, level: level, at: position)
-            case let .removeReference(key): game.worldState.reset(key)
-            case .resetRagdolls: game.ragdoll.runtime?.reset()
             case let .setCombatMusic(active): game.audio.musicDirector?.setCombatActive(active)
             case let .playerAttackedOutsideCombat(use):
                 game.storyWorld.commentOnPlayer(.playerAction(use == .swing ? "SWMW" : "FIWE"))
@@ -76,7 +75,22 @@ extension CombatOutcomesAdapter {
                 showImpact(command)
             case .incrementStat, .playerUsedWeapon: countStat(command)
             case .weaponFired, .rangedKillCam, .playerBowShot: runShot(command)
+            case .placeLaunchedHazard, .removeReference, .resetRagdolls, .painReaction:
+                changeWorld(command)
             }
+        }
+    }
+
+    private func changeWorld(_ command: CombatCommand) {
+        switch command {
+        case let .placeLaunchedHazard(hazard, position, launch):
+            if let key = game.scripts.bridge?.referenceKey(forFormID: hazard) {
+                game.effectsWorld.placeLaunchedHazard(key, at: position, launch: launch)
+            }
+        case let .removeReference(key): game.worldState.reset(key)
+        case .resetRagdolls: game.ragdoll.runtime?.reset()
+        case let .painReaction(reaction): pain.feelPain(reaction)
+        default: return
         }
     }
 
