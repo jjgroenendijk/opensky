@@ -25,6 +25,8 @@ public final class InventoryCoordinator {
     /// while it is still open.
     public internal(set) var sessionName: String?
     var lastAction = ItemActionOutcome.idle
+    /// The light burning in the player's hand.
+    public internal(set) var torchBurn = TorchBurn()
     /// `Apparatus.SetQuality` values. A base-form change lasts until the game loads again,
     /// so it is not saved.
     var apparatusQualities: [FormID: Int32] = [:]

@@ -104,6 +104,9 @@ removed from the inventory, with no message and no other torch equipped. A negat
 out. Example: a torch with time 240 equipped for 100 s, unequipped, and equipped again burns for
 another 240 s.
 
+OpenSky burns the player's torch by this rule. It sets the full time back only on equip, not on a
+model rebuild or after swimming.
+
 The game sets flag `0x001` itself when the light's model is set up, from the model's nodes,
 so the record's value does not matter. Flag `0x020` makes a light that no actor holds skip
 creation. Flag `0x2000` is passed to the renderer's shadow-light setup when the light is made;

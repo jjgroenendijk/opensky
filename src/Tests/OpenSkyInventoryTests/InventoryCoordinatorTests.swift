@@ -569,4 +569,13 @@ extension InventoryCoordinatorTests {
             return value * (perkFactors[entryPoint] ?? 1)
         }
     }
+
+    /// Nothing that burns is in hand, so no light burns down.
+    @Test func withoutALightInHandNothingBurns() throws {
+        let harness = try Self.harness()
+        harness.coordinator.advanceTorch(delta: 1)
+        #expect(harness.coordinator.torchBurn.item == nil)
+        InventoryCoordinator(world: FakeWorld(), lockWorld: FakeLockWorld(), data: nil)
+            .advanceTorch(delta: 1)
+    }
 }

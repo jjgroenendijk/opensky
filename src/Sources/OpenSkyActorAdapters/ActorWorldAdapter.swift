@@ -329,6 +329,37 @@ struct ActorBreathStep {
         )
         if damage > 0 {
             game.combat.applyHealthDamage(damage, to: .player, attacker: nil)
+            game.combat.reactToPain(.player, cause: .drowning)
+        }
+    }
+
+    /// Every actor wet in damaging water loses its damage each second, then reacts to
+    /// the pain. God mode keeps the player whole (docs/engine/walk-mode.md).
+    func advanceDamagingWater(
+        delta: Float,
+        actors: [CombatActorObservation],
+        holder: (ReferenceKey) -> ActorValueHolder?
+    ) {
+        guard delta > 0 else { return }
+        let runtime = game.actorValues.runtime
+        let waterWalking = ActorValueIdentity.index(named: "Water Walking")
+        for actor in actors where !actor.isDead {
+            guard let water = game.streamer.collision.water(at: actor.feet) else { continue }
+            let walks = waterWalking.flatMap { index in
+                holder(actor.key)
+                    .flatMap { runtime?.value(at: index, on: $0) }
+            }.map { $0 > 0 } ?? false
+            let loss = DamagingWater.loss(
+                wetness: (water.surface - actor.feet.z, actor.capsule.height),
+                damagePerSecond: water.damagePerSecond, seconds: delta, walksOnWater: walks
+            )
+            guard loss > 0 else { continue }
+            // God mode skips the health loss, but the player still gets the flash.
+            if actor.key == ReferenceKey.player, runtime?.godMode == true {
+                game.combat.reactToPain(actor.key, cause: .damagingWater)
+            } else if game.combat.applyEnvironmentDamage(loss, to: actor.key) {
+                game.combat.reactToPain(actor.key, cause: .damagingWater)
+            }
         }
     }
 }
