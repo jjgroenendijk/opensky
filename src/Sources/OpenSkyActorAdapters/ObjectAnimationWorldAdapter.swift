@@ -19,7 +19,15 @@ import OpenSkyWorldState
 import simd
 
 /// What `ObjectAnimationWorldAdapter` reads from the session. `GameViewController` conforms.
+/// What the trap contact step reads beside `ObjectAnimationWorldHost`: actor keywords.
 @MainActor
+public protocol ObjectTrapContactHost: AnyObject, SendableMetatype {
+    var aiWorld: any AIWorldPort { get }
+}
+
+/// Every host an `ObjectAnimationWorldAdapter` reads, all one object.
+public typealias ObjectAnimationWorldHosts = ObjectAnimationWorldHost & ObjectTrapContactHost
+
 public protocol ObjectAnimationWorldHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var actorGraphWorld: any ActorGraphWorldPort { get }
@@ -36,7 +44,7 @@ public protocol ObjectAnimationWorldHost: AnyObject, SendableMetatype {
 }
 
 public final class ObjectAnimationWorldAdapter {
-    public let game: any ObjectAnimationWorldHost
+    public let game: any ObjectAnimationWorldHosts
     public var objects: any ObjectBehaviorPort {
         game.objectBehaviors
     }
@@ -55,7 +63,7 @@ public final class ObjectAnimationWorldAdapter {
     public var sequenceDoors: () -> [CellSequenceDoor] = { [] }
     public var nodeAnimations: () -> [CellNodeAnimation] = { [] }
 
-    public init(game: any ObjectAnimationWorldHost) {
+    public init(game: any ObjectAnimationWorldHosts) {
         self.game = game
     }
 

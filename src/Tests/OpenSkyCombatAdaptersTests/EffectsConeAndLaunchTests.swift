@@ -62,6 +62,17 @@ struct EffectsConeAndLaunchTests {
         #expect(objects.map(\.kind) == [.hitEventOnly])
     }
 
+    /// Any of the spell's forms with the keyword passes; no bridge, no keyword.
+    @Test func theSpellOrAnEffectCarriesTheKeyword() {
+        let keyword = ReferenceKey.generated(40)
+        #expect(!adapter.formsHaveKeyword([Self.fire], keyword: keyword))
+        let bridge = FakePapyrusWorldStateBridgePort()
+        bridge.formHasKeywordResult = true
+        host.fakeScripts.bridge = bridge
+        #expect(adapter.formsHaveKeyword([Self.fire], keyword: keyword))
+        #expect(!CombatWorldAdapter(game: host).movement.isRagdolling(Self.fire))
+    }
+
     @Test func withoutPlacedRecordsNoShapeIsASpellTarget() {
         host.fakeStreamer.collision.collisionCandidatesResult = [StaticCollisionShape(
             reference: FormID(0x211), transform: matrix_identity_float4x4,

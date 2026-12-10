@@ -7,41 +7,6 @@ import Foundation
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 
-/// The ENCH link a weapon or armor carries, resolved against the load order when
-/// a resolver was supplied.
-nonisolated public struct ItemEnchantment: Equatable, Sendable {
-    /// EITM exactly as the record writes it, relative to its own plugin.
-    let link: FormID
-    /// EAMT, the fully charged value. Weapons only: ARMO has no charge field.
-    public let charge: UInt16?
-    /// The winning ENCH identity, or nil when no resolver was supplied or the
-    /// link is dangling.
-    public let resolvedID: ResolvedFormID?
-}
-
-/// Resolves an item's EITM through an `EnchantmentStore`. Held by
-/// `ItemDefinitionStore` so the per-record projections can name the winning
-/// enchantment without each of them knowing about the load order.
-nonisolated public struct ItemEnchantmentResolver: Sendable {
-    public let store: EnchantmentStore
-    /// The plugin the records being indexed came from; EITM is relative to it.
-    public let pluginName: String
-
-    func resolve(_ link: FormID?, charge: UInt16?) -> ItemEnchantment? {
-        guard let link else { return nil }
-        return ItemEnchantment(
-            link: link,
-            charge: charge,
-            resolvedID: store.resolvedID(link, fromPlugin: pluginName)
-        )
-    }
-
-    public init(store: EnchantmentStore, pluginName: String) {
-        self.store = store
-        self.pluginName = pluginName
-    }
-}
-
 /// One carryable base record, reduced to what inventory needs from all of
 /// them. The `family` tag says which record type it came from, so a consumer
 /// that needs the full decode can go back to the typed record.
@@ -182,6 +147,8 @@ nonisolated public final class ItemDefinitionStore {
     /// PROJ decodes, keyed by raw FormID. Not carryable, but an arrow's shot needs
     /// its PROJ, so it is indexed here.
     public let projectiles: [UInt32: Projectile]
+    /// The raw FormIDs of the `COLL` layers with the trigger flag.
+    public let triggerLayers: Set<UInt32>
 
     /// The pickup and putdown sounds of items that name none of their own.
     public internal(set) var soundDefaults = ItemSoundDefaults()
@@ -256,6 +223,7 @@ nonisolated public final class ItemDefinitionStore {
         projectiles = Self.decodeAll("PROJ", in: loadOrder, skipped: &skipped) { record, _ in
             try Projectile(record: record)
         }
+        triggerLayers = Self.triggerLayers(in: loadOrder, skipped: &skipped)
         skippedRecords = skipped
         // The family loop above already counted these decoders' failures.
         var repeated = SkippedRecords()
@@ -366,7 +334,10 @@ nonisolated public final class ItemDefinitionStore {
         guard let projectile = projectiles[id.rawValue], projectile.isBallistic else {
             return nil
         }
-        return ProjectileProfile(record: projectile)
+        var profile = ProjectileProfile(record: projectile)
+        profile.isOnTriggerLayer = projectile.collisionLayer
+            .map { triggerLayers.contains($0.rawValue) } ?? false
+        return profile
     }
 
     /// Every definition of one family, in FormID order — a stable listing for
@@ -395,6 +366,15 @@ nonisolated public final class ItemDefinitionStore {
             try Book(record: $0, localized: $1)
         }
         return (books, bookModelPaths(books, in: loadOrder))
+    }
+
+    /// The raw FormIDs of the `COLL` layers with the trigger flag.
+    private static func triggerLayers(
+        in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
+    ) -> Set<UInt32> {
+        Set(decodeAll("COLL", in: loadOrder, skipped: &skipped) {
+            try CollisionLayer(record: $0, localized: $1)
+        }.filter { $0.value.flags.contains(.triggerVolume) }.keys)
     }
 
     private static func decodeAll<Value>(

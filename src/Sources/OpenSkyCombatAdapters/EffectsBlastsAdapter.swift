@@ -113,6 +113,11 @@ extension EffectsBlastsAdapter {
         ConeObjects(game: game).objects(overlapping: bounds)
     }
 
+    public func formsHaveKeyword(_ forms: [ReferenceKey], keyword: ReferenceKey) -> Bool {
+        guard let bridge = game.scripts.bridge else { return false }
+        return forms.contains { bridge.formHasKeyword($0, keyword: keyword) == true }
+    }
+
     /// A new reference at the blast, in its cell or the cell around the point, owned
     /// as its source is.
     public func placeExplosionObject(_ placement: ExplosionObjectPlacement) -> Bool {
@@ -332,12 +337,17 @@ struct ConeObjects {
 
     private func triggers(overlapping bounds: ModelBounds) -> [ConeObject] {
         var seen: Set<ReferenceKey> = []
+        let records = game.streamer.placedRecords
         return game.streamer.collision.triggerCandidates(overlapping: bounds).compactMap { volume in
             guard seen.insert(volume.reference).inserted else { return nil }
-            return ConeObject(
+            var object = ConeObject(
                 key: volume.reference, reference: volume.formID, bounds: volume.bounds,
                 kind: .hitEventOnly
             )
+            object.keyword = records?.activatorKeyword(for: volume.reference)
+                .flatMap { game.scripts.bridge?.referenceKey(forFormID: $0) }
+            object.takesSpell = object.keyword != nil
+            return object
         }
     }
 }

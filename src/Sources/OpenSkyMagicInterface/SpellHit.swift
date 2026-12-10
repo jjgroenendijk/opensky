@@ -63,6 +63,8 @@ nonisolated public struct SpellPayload: Equatable, Sendable {
     /// The target reacts with pain: the spell is no ability and has a hostile entry that
     /// is not painless (docs/formats/magic-records.md#mgef-data).
     public var causesPain = true
+    /// The spell and its magic effects: a `KNAM` check passes when any has the keyword.
+    public var keywordForms: [ReferenceKey] = []
 
     public var source: ActiveEffectSource {
         ActiveEffectSource(kind: .spell, record: spell)

@@ -1,6 +1,6 @@
 // What a cone does to the objects its sphere overlaps, besides actors: it pushes loose
-// bodies, casts its spell on activators, flora, furniture, doors, and containers, and sends
-// `OnHit` to trigger volumes. Each object is handled once per cone.
+// bodies, casts its spell on activators, flora, furniture, doors, and containers, sends
+// `OnHit` to trigger volumes on every step, and detonates runes.
 // See docs/engine/spell-delivery.md#cones-and-walls.
 
 import Foundation
@@ -25,6 +25,10 @@ nonisolated public struct ConeObject: Equatable, Sendable {
     public let reference: FormID
     public let bounds: ModelBounds
     public let kind: Kind
+    /// The activator's `KNAM`: a trigger's `OnHit` needs a spell with this keyword.
+    public var keyword: ReferenceKey?
+    /// A keyed trigger whose base also takes a cone's spell, such as an activator.
+    public var takesSpell = false
 
     public init(key: ReferenceKey, reference: FormID, bounds: ModelBounds, kind: Kind) {
         self.key = key
@@ -42,16 +46,32 @@ extension ProjectileAreaHits {
             radius: projectile.profile.coneRadius(travelled: projectile.state.travelled)
         )
         pushBodies(of: &projectile, sphere: sphere)
+        triggerRunes(by: projectile, sphere: sphere)
         guard let objects = owner.explosions?.world?.coneObjects(overlapping: sphere.bounds)
         else { return }
-        for object in objects where !projectile.coneHandled.contains(object.key) {
+        for object in objects {
             guard let contact = sphere.contact(withBox: object.bounds) else { continue }
-            projectile.coneHandled.insert(object.key)
-            switch object.kind {
-            case .hitEventOnly: sendHit(of: projectile, to: object)
-            case .spellTarget: castSpell(of: projectile, on: object, at: contact)
+            switch handling(of: object, by: projectile) {
+            case .hitEventOnly:
+                sendHit(of: projectile, to: object)
+            case .spellTarget where projectile.coneHandled.insert(object.key).inserted:
+                castSpell(of: projectile, on: object, at: contact)
+            case .spellTarget, nil:
+                break
             }
         }
+    }
+
+    /// A keyed trigger the spell lacks the keyword for is handled like any other object.
+    private func handling(
+        of object: ConeObject, by projectile: LiveProjectile
+    ) -> ConeObject.Kind? {
+        guard object.kind == .hitEventOnly, let keyword = object.keyword else { return object.kind }
+        let forms = projectile.payload.spell?.keywordForms ?? []
+        if let world = owner.explosions?.world, world.formsHaveKeyword(forms, keyword: keyword) {
+            return .hitEventOnly
+        }
+        return object.takesSpell ? .spellTarget : nil
     }
 
     private func pushBodies(of projectile: inout LiveProjectile, sphere: ConeSphere) {
@@ -81,9 +101,13 @@ extension ProjectileAreaHits {
     }
 
     /// `OnHit` with the shooter, the arrow's weapon if any, and the `PROJ`; flags false.
-    private func sendHit(of projectile: LiveProjectile, to object: ConeObject) {
+    func sendHit(of projectile: LiveProjectile, to object: ConeObject) {
+        sendHit(of: projectile, to: object.key)
+    }
+
+    func sendHit(of projectile: LiveProjectile, to target: ReferenceKey) {
         owner.world?.reportScriptHit(ScriptHitEvent(
-            target: object.key, aggressor: projectile.shooter,
+            target: target, aggressor: projectile.shooter,
             source: projectile.payload.arrow?.weapon, projectile: projectile.profile.projectile
         ))
     }

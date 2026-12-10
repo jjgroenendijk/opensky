@@ -17,11 +17,11 @@ import simd
 
 /// The trap contact pass of `ObjectAnimationWorldAdapter`.
 final class ObjectTrapContactStep {
-    let game: any ObjectAnimationWorldHost
+    let game: any ObjectAnimationWorldHosts
     /// Which scripted traps touch which actors.
     private var trapContact = TrapContactTracker()
 
-    init(game: any ObjectAnimationWorldHost) {
+    init(game: any ObjectAnimationWorldHosts) {
         self.game = game
     }
 
@@ -49,7 +49,8 @@ final class ObjectTrapContactStep {
             }
             let points = trapContact.points(of: entry.key, positions: positions, delta: delta)
             let events = trapContact.step(
-                trap: entry.key, points: points, targets: targets, delta: delta
+                trap: entry.key, points: points, targets: keyed(targets, for: entry.key),
+                delta: delta
             )
             for event in events {
                 switch event {
@@ -64,6 +65,16 @@ final class ObjectTrapContactStep {
             }
         }
         trapContact.retain(resident)
+    }
+
+    /// A trap whose activator has a `KNAM` counts only actors with the keyword.
+    func keyed(
+        _ all: [TrapContactTarget], for trap: ReferenceKey
+    ) -> [TrapContactTarget] {
+        guard let keyword = game.streamer.placedRecords?.activatorKeyword(for: trap) else {
+            return all
+        }
+        return all.filter { game.aiWorld.furnitureActorHasKeyword($0.key, keyword) }
     }
 
     private func trapTargets() -> [TrapContactTarget] {

@@ -281,6 +281,10 @@ extension EffectsWorldAdapter {
         blasts.coneObjects(overlapping: bounds)
     }
 
+    public func formsHaveKeyword(_ forms: [ReferenceKey], keyword: ReferenceKey) -> Bool {
+        blasts.formsHaveKeyword(forms, keyword: keyword)
+    }
+
     public func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool {
         blasts.applyDestructionDamage(amount, to: object)
     }

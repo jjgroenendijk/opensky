@@ -24,9 +24,14 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     var splashes: [SplashEvent] = []
     var ripples: [SIMD3<Float>] = []
     var cones: [ConeObject] = []
+    var formsWithKeyword: Set<ReferenceKey> = []
 
     func coneObjects(overlapping _: ModelBounds) -> [ConeObject] {
         cones
+    }
+
+    func formsHaveKeyword(_ forms: [ReferenceKey], keyword _: ReferenceKey) -> Bool {
+        forms.contains(where: formsWithKeyword.contains)
     }
 
     func impulseBodies() -> [ImpulseBody] {
