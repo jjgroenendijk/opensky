@@ -75,6 +75,8 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     public var starsAxis: SIMD3<Float>
     /// Radians the stars have turned about `starsAxis`.
     public var starsAngle: Float
+    /// 1 at night, 0 by day: the night weight of the time of day blend.
+    public var starsTimeFade: Float
     public var moons: [MoonState]
     public var auroras: [AuroraState]
     /// Relative to `textures\`.
@@ -117,6 +119,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
             starsAxis: axisLength > 1e-6 ? settings.starsRotateAxis / axisLength : SIMD3(0, 0, 1),
             // Negative turn: a star on the east horizon climbs, as the sun does.
             starsAngle: -2 * .pi * (rotation - rotation.rounded(.down)),
+            starsTimeFade: TimeOfDayWeights(hour: hour, timing: climate?.timing).night,
             moons: moons(tracks: moonTracks ?? fresh, settings),
             auroras: auroras(
                 weathers, hour: hour, sunBearing: atan2(sun.y, sun.x), settings: settings
@@ -139,8 +142,10 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
         return source
     }
 
+    /// The moon cards stand this many units from the eye.
+    static let moonDistance: Float = 512
+
     private static func moons(tracks: MoonTracks, _ settings: SkySettings) -> [MoonState] {
-        let distance = max(abs(settings.sunXExtreme), 1)
         let tunings: [(Moon, MoonSettings)] = [
             (.masser, settings.masser),
             (.secunda, settings.secunda)
@@ -153,7 +158,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
                 phase: track.phase,
                 pathDegrees: track.pathDegrees,
                 direction: moonDirection(pathAngle: angle, tuning: tuning),
-                halfSize: tuning.size * 0.5 / distance,
+                halfSize: tuning.size / moonDistance,
                 alpha: moonFade(pathAngle: angle, tuning: tuning)
             )
         }

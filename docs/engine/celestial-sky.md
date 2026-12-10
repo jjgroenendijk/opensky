@@ -288,8 +288,11 @@ The sky objects draw after the sky gradient and before the cloud layers, so clou
 They follow the camera and use no depth test. The order is stars, aurora, sun glare, sun, moons.
 Stars, aurora, sun, and glare add light; a moon covers what is behind it. A star or aurora
 shape shades as any effect mesh does: base colour, greyscale palette, view-angle falloff, and
-vertex colour and alpha ([NIF materials](../formats/nif-materials.md)). The game's stars do not
-([stars and aurora](#stars-and-aurora)). It skips the soft fade and
+vertex colour and alpha ([NIF materials](../formats/nif-materials.md)). The stars instead use the
+game's star shading ([stars and aurora](#stars-and-aurora)): no vertex colour, the sky scale
+term, and the time and height fades. The time fade is the night weight of the time-of-day
+blend. A moon card is `iMasserSize` or `iSecundaSize` wide on each side at 512 units. It skips the
+soft fade and
 the scene light, since nothing lies behind the sky. Before each moon,
 `textures\sky\moonshadow.dds` paints the sky colour back where the moon will be, so stars do
 not show through its dark side. The colour is the weather's sky-lower to sky-upper colour by the

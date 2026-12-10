@@ -114,10 +114,23 @@ struct CelestialSkyTests {
             "sky\\masser_half_wan.dds",
             "sky\\secunda_half_wan.dds"
         ])
-        // iMasserSize 90 over the 400-unit sun reach.
-        #expect(abs(both.moons[0].halfSize - 45.0 / 400) < 1e-6)
+        // iMasserSize 90 is the half width of a card 512 units out.
+        #expect(abs(both.moons[0].halfSize - 90.0 / 512) < 1e-6)
         let secundaOnly = try sky(hour: 1, climate: Self.climate(moons: 0x83))
         #expect(secundaOnly.moons.map(\.moon) == [.secunda])
+    }
+
+    @Test func theStarsFadeOutAcrossTheWidenedSunrise() {
+        func fade(_ hour: Float) -> Float {
+            CelestialSky.resolve(
+                at: (hour, 0), climate: nil, weathers: [], settings: .vanilla
+            ).starsTimeFade
+        }
+        // Default windows: sunrise 05:00-07:00, widened to 04:30, middle 05:45.
+        #expect(fade(2) == 1)
+        #expect(abs(fade(5.125) - 0.5) < 1e-5)
+        #expect(fade(12) == 0)
+        #expect(fade(19.5) == 1)
     }
 
     @Test func aMoonFadesByItsHeightAlongItsTiltedPath() {

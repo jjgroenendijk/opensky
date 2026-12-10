@@ -80,6 +80,8 @@ typedef NS_ENUM(EnumBackingType, SkyObjectFlag)
     SkyObjectFlagAdditive = 1 << 0,
     /// Only the texture's alpha is used; the colour is the tint alone.
     SkyObjectFlagAlphaOnly = 1 << 1,
+    /// The star shading: no effect terms or vertex colour, faded by height.
+    SkyObjectFlagStars = 1 << 2,
 };
 
 /// A sun, glare, or moon card, or a star or aurora mesh, drawn behind everything.
@@ -101,7 +103,8 @@ typedef struct
     unsigned int flags;
     /// EffectFlag bits; 0 for a card.
     unsigned int effectFlags;
-    unsigned int padding;
+    /// Stars only: the image space sky scale.
+    float skyScale;
     /// Mesh only: UV offset in xy, scale in zw.
     vector_float4 uvTransform;
 } SkyObjectUniforms;
