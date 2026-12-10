@@ -17,6 +17,9 @@ nonisolated public struct StaticCollisionShape: Sendable {
     /// The MATT material type of this surface, resolved from the Havok material at
     /// build time. Nil when the mesh names none or no MATT matches.
     public let material: FormID?
+    /// Another character's controller body: a wall that never counts as ground
+    /// (docs/engine/character-contacts.md).
+    public var isCharacterController = false
 
     public init(
         reference: FormID,

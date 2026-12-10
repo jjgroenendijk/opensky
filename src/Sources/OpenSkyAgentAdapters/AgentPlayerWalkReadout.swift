@@ -29,6 +29,13 @@ extension AgentPlayerStatusReadout {
             "stepSupport": walk.activeStepSupport.map { .init($0.height) } ?? .null,
             "heldAtEdge": .bool(walk.isHeldAtEdge),
             "unresolvedPenetration": .bool(walk.hasUnresolvedPenetration),
+            // The push another character's controller gives the player, units per second.
+            "characterPush": walk.characterPushSeconds > 0
+                ? .array([
+                    .number(Double(walk.characterPush.x)),
+                    .number(Double(walk.characterPush.y))
+                ])
+                : .null,
             "terrain": Self.terrainState(sample?(SIMD2(feet.x, feet.y))),
             "terrainAhead": Self.terrainState(sample?(ahead))
         ]

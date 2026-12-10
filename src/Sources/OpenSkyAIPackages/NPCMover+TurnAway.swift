@@ -1,5 +1,5 @@
 // A long body whose end touches another character turns away from it for a short time
-// (docs/engine/walk-mode.md#touching-other-characters).
+// (docs/engine/character-contacts.md).
 
 import OpenSkyPhysics
 import OpenSkyPlayer

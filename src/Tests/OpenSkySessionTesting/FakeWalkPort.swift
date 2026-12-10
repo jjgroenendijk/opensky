@@ -14,6 +14,8 @@ nonisolated public final class FakeWalkPort: WalkPort {
     public var activeStepSupport: CapsuleStepSupport?
     public var isHeldAtEdge = false
     public var hasUnresolvedPenetration = false
+    public var characterPush: SIMD2<Float> = .zero
+    public var characterPushSeconds: Float = 0
 
     public init() {}
 }

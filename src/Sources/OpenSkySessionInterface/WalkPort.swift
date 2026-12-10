@@ -11,4 +11,7 @@ public protocol WalkPort {
     var activeStepSupport: CapsuleStepSupport? { get }
     var isHeldAtEdge: Bool { get }
     var hasUnresolvedPenetration: Bool { get }
+    /// The push another character gives the player, in units per second, while it lasts.
+    var characterPush: SIMD2<Float> { get }
+    var characterPushSeconds: Float { get }
 }

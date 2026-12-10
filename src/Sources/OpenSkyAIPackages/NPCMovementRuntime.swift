@@ -41,6 +41,9 @@ public struct NPCMovementWorld {
         ActorMovementSpeeds()
     }
 
+    /// False for an actor whose race has `DATA` flag `0x400`, which no character pushes.
+    public var isPushable: (ReferenceKey) -> Bool = { _ in true }
+
     public init(
         sampleGround: @escaping WalkController.GroundSampler,
         collisionQuery: @escaping WalkController.CollisionQuery,
@@ -109,7 +112,7 @@ public struct NPCMovementRuntime {
     /// A walking or pushed actor's fall ended on the ground.
     public var onLanding: ((ReferenceKey, WalkLanding) -> Void)?
 
-    private var movers: [ReferenceKey: NPCMover] = [:]
+    var movers: [ReferenceKey: NPCMover] = [:]
     /// When each mover's banded step is due (`NPCMovementRuntime+Bands.swift`).
     var moverClocks = NPCMoverClocks()
     /// Walks started and stopped per actor, for the readout.
@@ -122,7 +125,10 @@ public struct NPCMovementRuntime {
     /// Mounts the player rides. Nothing else moves or turns them.
     var ridden: [ReferenceKey: NPCRiddenHold] = [:]
     /// Standing actors a push slides. A walking actor takes the push on its own mover.
-    private var slides: [ReferenceKey: NPCKnockbackSlide] = [:]
+    var slides: [ReferenceKey: NPCKnockbackSlide] = [:]
+    /// Pushes this step gave characters that neither walk nor slide, such as the player and
+    /// standing actors, for the world to hand on (`takeCharacterPushes`).
+    var pendingCharacterPushes: [NPCCharacterPush] = []
 
     /// The turn rate each new mover and turn on the spot gets: `fActorDefaultTurningSpeed`.
     public var turnRate = MovementSpeedSettings.vanilla.defaultTurnRate
@@ -247,27 +253,14 @@ public struct NPCMovementRuntime {
                 movers[key] = mover
             }
         }
+        pushTouchedCharacters(world: world)
     }
 
     /// Every mover where it stood at the start of this step, and the standing actors the
     /// world names. One snapshot, so the order movers step in does not change who avoids whom.
-    private func neighbourSnapshot(world: NPCMovementWorld) -> [NPCNeighbour] {
+    func neighbourSnapshot(world: NPCMovementWorld) -> [NPCNeighbour] {
         guard !movers.isEmpty else { return [] }
-        let walking = movers.keys.sorted().compactMap { key -> NPCNeighbour? in
-            guard let mover = movers[key] else { return nil }
-            let feet = mover.controller.feetPosition
-            let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
-            var neighbour = NPCNeighbour(
-                key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
-                speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
-            )
-            neighbour.longBody = mover.longBody.map {
-                NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
-            }
-            return neighbour
-        }
-        let walkers = Set(movers.keys)
-        return walking + world.standingActors().filter { !walkers.contains($0.key) }
+        return crowd(standing: world.standingActors())
     }
 
     public mutating func persistForSave() {
@@ -415,6 +408,26 @@ public struct NPCMovementRuntime {
 }
 
 extension NPCMovementRuntime {
+    /// Every walker where it stands, with its long body, then the standing actors that do
+    /// not walk.
+    public func crowd(standing: [NPCNeighbour]) -> [NPCNeighbour] {
+        let walking = movers.keys.sorted().compactMap { key -> NPCNeighbour? in
+            guard let mover = movers[key] else { return nil }
+            let feet = mover.controller.feetPosition
+            let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
+            var neighbour = NPCNeighbour(
+                key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
+                speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
+            )
+            neighbour.longBody = mover.longBody.map {
+                NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
+            }
+            return neighbour
+        }
+        let walkers = Set(movers.keys)
+        return walking + standing.filter { !walkers.contains($0.key) }
+    }
+
     public func readouts() -> [NPCMovementReadout] {
         let live = movers.values.map(\.readout) + facings.values.map(\.readout)
             + ridden.values.map(\.readout) + slides.values.map(\.readout)
@@ -466,6 +479,19 @@ extension NPCMovementRuntime {
             )
         }
         slides[actor]?.knock(velocity)
+        return true
+    }
+
+    /// Gives `actor` another character's push for `CharacterPush.seconds`: a walking actor on
+    /// its mover, a standing one through a short slide. False for a ridden actor.
+    @discardableResult
+    public mutating func push(
+        _ start: NPCFaceStart, velocity: SIMD2<Float>,
+        configuration: PlayerMovementConfiguration
+    ) -> Bool {
+        guard knock(start, velocity: .zero, configuration: configuration) else { return false }
+        movers[start.actor]?.controller.takeCharacterPush(velocity)
+        slides[start.actor]?.takeCharacterPush(velocity)
         return true
     }
 

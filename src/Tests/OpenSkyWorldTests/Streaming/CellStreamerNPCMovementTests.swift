@@ -112,6 +112,20 @@ struct CellStreamerNPCMovementTests {
         _ = streamer.actors.takeRiddenActor(Self.actor)
     }
 
+    /// Another character's push reaches a pushable resident; one that is not resident takes
+    /// none. A streamer without obstacle pieces reports no navmesh cuts.
+    @Test
+    func aPushableStandingActorTakesAPush() throws {
+        let streamer = try Self.streamerWithWalker()
+        streamer.actors.npcIsPushable = { _ in true }
+        #expect(streamer.actors.npcIsPushable?(Self.actor) == true)
+        streamer.actors.onPlayerPushed = { _ in }
+        #expect(streamer.actors.onPlayerPushed != nil)
+        _ = streamer.actors.pushActor(Self.actor, velocity: SIMD2(50, 0))
+        #expect(!streamer.actors.pushActor(.generated(999), velocity: SIMD2(50, 0)))
+        #expect(streamer.navigationObstacleCuts(near: .zero, radius: 1000).isEmpty)
+    }
+
     /// `beforeAttach` runs on the streamer before its one cell attaches.
     /// An open door flags the navmesh, and a walk asks the door check about it.
     @Test

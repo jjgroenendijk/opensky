@@ -1,5 +1,5 @@
 // A long body meets another walker's long body, and turns away when an end touches it
-// (docs/engine/walk-mode.md#touching-other-characters).
+// (docs/engine/character-contacts.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore

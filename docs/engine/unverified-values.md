@@ -96,6 +96,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Driven actor stands still | Below 0.5 units per second | [riding](riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](package-schedules.md) |
+| Character touch distance | Two characters touch, and one pushes the other, when their ground-plane circles are less than 2 units apart | [character contacts](character-contacts.md) |
 | Aim and light points on a body | A spell aims at the capsule's middle; detection reads light at half the eye height | [detection](detection.md) |
 
 ## Animation graphs

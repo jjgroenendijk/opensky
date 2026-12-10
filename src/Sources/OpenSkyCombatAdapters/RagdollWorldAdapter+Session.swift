@@ -3,6 +3,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface
+import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombat
 import OpenSkyCombatInterface
@@ -33,6 +34,16 @@ extension RagdollWorldAdapter {
         self.init(game: game)
         guard let stage else { return }
         registerRagdoll(stage: stage)
+        let streamer = stage.streamer
+        stage.gameSession.motion.characterBodies = { [weak self, weak streamer] bounds, feet in
+            guard let self, let streamer else { return [] }
+            let standing = streamer.actors.npcStandingActors?() ?? []
+            return characterBodies(standing: standing, overlapping: bounds) { excluded in
+                streamer.actors.npcMovement.characterBodies(
+                    standing: standing, feetHeight: feet, excluding: excluded
+                )
+            }
+        }
     }
 
     private func registerRagdoll(stage: SessionStage) {

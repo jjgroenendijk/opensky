@@ -58,6 +58,12 @@ extension AIWorldAdapter {
         streamer.actors.npcWaterPushRace = { [weak game] actor in
             game?.effectsWorld.waterPushRace(of: actor) ?? .normal
         }
+        streamer.actors.npcIsPushable = { [weak game] actor in
+            !(game?.effectsWorld.race(of: actor)?.flags.contains(.notPushable) ?? false)
+        }
+        streamer.actors.onPlayerPushed = { [weak gameSession] velocity in
+            gameSession?.walkController.takeCharacterPush(velocity)
+        }
         AINPCMovementSteps(hosts: game).register(on: streamer.actors)
         gameSession.motion.playerFurniture = furnitureWorlds
         frames.registerAIPackages(stage: stage)
