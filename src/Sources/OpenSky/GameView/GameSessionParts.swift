@@ -52,7 +52,8 @@ import OpenSkyWorldState
 
 /// Every adapter host the session ports answer, so each adapter sees only its part.
 protocol SessionPortSet:
-    AIWorldHost, ActivationRefusalWorldHost, ActorGraphWorldHost, ActorNamesHost, ActorWorldHost,
+    AIWorldHost, ActivationRefusalWorldHost, ActorGraphWorldHost, ActorBreathHost, ActorNamesHost,
+    ActorWorldHost,
     AgentWorldHost,
     AnimationEventWorldHost, AudioWorldHost, BeastFormWorldHost, BenchmarkWorldHost,
     CinematicCameraWorldHost, CombatWorldHost, ContainerMenuHost, CrimeWorldHost,

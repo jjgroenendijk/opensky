@@ -79,6 +79,10 @@ extension CombatCoordinator {
         return scaled > 0 && shared.world.damageHealth(by: scaled, of: target)
     }
 
+    public func isInKillMove(_ key: ReferenceKey) -> Bool {
+        shared.world.isInKillMove(key)
+    }
+
     /// Starts a pain reaction unless `actor` reacted within `fPainDelay`.
     /// See docs/engine/hit-reactions.md#pain-reaction.
     @discardableResult
@@ -86,6 +90,7 @@ extension CombatCoordinator {
         guard
             shared.loop?.world?.combatActor(key: actor)?.isDead != true,
             !shared.world.movement.isKnockedDown(actor),
+            !shared.world.movement.isRagdolling(actor),
             shared.painWaits.react(actor, delay: shared.pain.delaySeconds)
         else { return false }
         let reaction = PainReaction(actor: actor, cause: cause, settings: shared.pain)

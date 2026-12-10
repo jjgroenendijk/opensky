@@ -121,9 +121,9 @@ Example: a player under water at 0 breath takes drowning damage every frame, but
 feels the rumble only once every 1.5 s.
 
 OpenSky starts the reaction for drowning, damaging water, a hard landing, and a hostile spell hit
-on the player. It skips a dead or knocked-down actor, but not one in a ragdoll or in bleedout, and
-it does not skip the flash while VATS runs. `openskycli game state player` lists the last 8
-reactions under `pain`.
+on the player. It skips a dead, knocked-down, or ragdolling actor, but not one in bleedout. It
+does not skip an actor outside full AI detail. OpenSky has no VATS, so it skips the flash while
+the kill cam plays. `openskycli game state player` lists the last 8 reactions under `pain`.
 
 ## In OpenSky
 

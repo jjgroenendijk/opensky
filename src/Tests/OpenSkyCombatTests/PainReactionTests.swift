@@ -36,6 +36,24 @@ struct PainReactionTests {
         ) == 10)
     }
 
+    @Test func waterSparesGodModeGhostsAndInvulnerableNPCsButNotInAKillMove() {
+        func spares(
+            player: Bool, god: Bool = false, invulnerable: Bool = false, ghost: Bool = false,
+            killMove: Bool = false
+        ) -> Bool {
+            DamagingWater.spares(DamagingWater.Actor(
+                isPlayer: player, godMode: god, invulnerable: invulnerable, ghost: ghost,
+                inKillMove: killMove
+            ))
+        }
+        #expect(spares(player: true, god: true) && spares(player: true, ghost: true))
+        #expect(!spares(player: true, invulnerable: true), "the player's base flag is not read")
+        #expect(spares(player: false, invulnerable: true) && spares(player: false, ghost: true))
+        #expect(!spares(player: false, god: true), "god mode is the player's only")
+        #expect(!spares(player: true, god: true, killMove: true))
+        #expect(!spares(player: false))
+    }
+
     @Test func aDryOrWaterWalkingActorLosesNothing() {
         #expect(DamagingWater.loss(
             wetness: (1, 128), damagePerSecond: 20, seconds: 1, walksOnWater: false
@@ -64,6 +82,13 @@ struct PainCoordinatorTests {
         #expect(commands.first == .painReaction(PainReaction(
             actor: .player, cause: .drowning, settings: PainSettings.vanilla
         )))
+    }
+
+    @Test func theCoordinatorAnswersWhoIsInAKillMove() {
+        let world = FakeCoordinatorWorld()
+        world.inKillMove = [Self.npc]
+        let combat = CombatCoordinator(world: world, data: nil)
+        #expect(combat.isInKillMove(Self.npc) && !combat.isInKillMove(.player))
     }
 
     @Test func environmentDamageSkipsZeroAndHitsEachActor() {
