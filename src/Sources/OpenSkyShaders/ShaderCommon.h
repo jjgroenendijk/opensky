@@ -299,7 +299,7 @@ static inline float2 fogAt(float3 worldPosition, constant FrameUniforms &frame)
     float distanceToCamera = distance(worldPosition, frame.cameraPosition);
     float range = max(frame.fogDistances.y - frame.fogDistances.x, 0.0001);
     float linear = saturate((distanceToCamera - frame.fogDistances.x) / range);
-    float amount = pow(linear, max(frame.fogDistances.z, 0.01)) * frame.fogDistances.w;
+    float amount = min(pow(linear, max(frame.fogDistances.z, 0.01)), frame.fogDistances.w);
     return float2(linear, saturate(amount));
 }
 
