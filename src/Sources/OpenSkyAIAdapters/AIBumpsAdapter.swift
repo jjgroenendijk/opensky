@@ -88,16 +88,20 @@ extension AIBumpsAdapter {
         var actors = game.actorWorld.combatActors().filter {
             !$0.isDead && links[$0.key] == nil
         }.map {
-            NPCNeighbour(
+            var actor = NPCNeighbour(
                 key: $0.key, position: SIMD2($0.feet.x, $0.feet.y),
                 radius: $0.capsule.radius * max($0.scale, 0)
             )
+            actor.span = $0.feet.z ... $0.feet.z + $0.capsule.height * max($0.scale, 0)
+            return actor
         }
         if links[.player] == nil, let feet = game.gameSession?.locomotion.status.feetPosition {
-            actors.append(NPCNeighbour(
+            var player = NPCNeighbour(
                 key: .player, position: SIMD2(feet.x, feet.y),
                 radius: PlayerCapsule.standard.radius
-            ))
+            )
+            player.span = feet.z ... feet.z + PlayerCapsule.standard.height
+            actors.append(player)
         }
         return actors
     }

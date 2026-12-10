@@ -59,7 +59,10 @@ extension NPCMovementRuntime {
                 )
                 guard
                     allowed,
-                    let away = CharacterPush.contact(pusher: pusher.parts, touched: other.parts)
+                    let away = CharacterPush.contact(
+                        pusher: pusher.pushBody,
+                        touched: other.pushBody
+                    )
                 else { continue }
                 let velocity = CharacterPush.velocity(
                     pusherSpeed: wanted, pusherAirborne: airborne, away: away
@@ -81,8 +84,10 @@ extension NPCMovementRuntime {
 }
 
 nonisolated extension NPCNeighbour {
-    /// The circles the body covers on the ground plane.
-    var parts: [(centre: SIMD2<Float>, radius: Float)] {
-        longBody?.footprint ?? [(centre: position, radius: radius)]
+    /// The circles the body covers on the ground plane, as tall as its span.
+    var pushBody: CharacterPushBody {
+        CharacterPushBody(
+            parts: longBody?.footprint ?? [(centre: position, radius: radius)], span: span
+        )
     }
 }

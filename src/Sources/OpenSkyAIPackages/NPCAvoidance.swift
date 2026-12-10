@@ -20,6 +20,8 @@ nonisolated public struct NPCNeighbour: Equatable, Sendable {
     /// The long body of a walker such as a horse, which collides with its end spheres and
     /// body capsule in place of an upright capsule of `radius`.
     public var longBody: NPCNeighbourLongBody?
+    /// From the feet to the top of the body, when known.
+    public var span: ClosedRange<Float>?
 
     public init(key: ReferenceKey, position: SIMD2<Float>, radius: Float, speed: Float = 0) {
         self.key = key
