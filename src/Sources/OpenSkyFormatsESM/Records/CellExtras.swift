@@ -20,7 +20,7 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     /// XNAM.
     var waterNoiseTexture: String?
     /// XWEM.
-    var waterEnvironmentMap: String?
+    public internal(set) var waterEnvironmentMap: String?
     /// XWCN or XWCS, the declared XWCU count.
     var waterVelocityCount: UInt32?
     /// XWCU.

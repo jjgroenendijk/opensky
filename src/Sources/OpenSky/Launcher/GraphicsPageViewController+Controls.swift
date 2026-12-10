@@ -48,11 +48,7 @@ extension GraphicsPageViewController {
             roomCullingControl, "RoomCulling",
             "Inside, skip rooms the camera cannot see through a doorway"
         )
-        checkbox(
-            waterDepthControl,
-            "WaterDepth",
-            "Shallow water shows the ground below; costs one depth copy"
-        )
+        configureWaterCheckboxes()
         checkbox(
             terrainNormalMapsControl, "TerrainNormalMaps",
             "Light the ground with the land textures' normal maps"
@@ -88,6 +84,18 @@ extension GraphicsPageViewController {
             "Large textures keep only the levels the camera needs; saves GPU memory"
         )
         configureShadingCheckboxes()
+    }
+
+    private func configureWaterCheckboxes() {
+        checkbox(
+            waterDepthControl,
+            "WaterDepth",
+            "Shallow water shows the ground below; costs one depth copy"
+        )
+        checkbox(
+            waterCubeMapsControl, "WaterCubeMaps",
+            "Water reflects the cube map its cell or worldspace names"
+        )
     }
 
     private func configureEffectCheckboxes() {
@@ -226,7 +234,8 @@ extension GraphicsPageViewController {
     var plainCheckboxSettings: [(NSButton, PlayerSettingID)] {
         [
             (gpuCullingControl, .gpuCulling), (roomCullingControl, .roomCulling),
-            (waterDepthControl, .waterDepth), (terrainNormalMapsControl, .terrainNormalMaps),
+            (waterDepthControl, .waterDepth), (waterCubeMapsControl, .waterCubeMaps),
+            (terrainNormalMapsControl, .terrainNormalMaps),
             (impactEffectsControl, .impactEffects), (screenBloodControl, .screenBlood),
             (lowHealthPulseControl, .lowHealthPulse),
             (generatedTerrainLODControl, .generatedTerrainLOD),

@@ -323,6 +323,8 @@ public final class Renderer: NSObject {
     var eyeAdaptationClock = FrameSimClock()
     /// Scene depth under the water surface (RendererWaterPass.swift).
     public var waterDepth = WaterDepthState()
+    /// Water reflects its cube map; off keeps the reflection colour.
+    public var waterCubeMapsEnabled = true
     /// Screen-space effects the composite draws (RendererPostEffects.swift).
     public var postEffects = PostEffectSettings()
     /// The weather's `VOLI` look of the volumetric light.

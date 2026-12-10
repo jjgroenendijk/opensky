@@ -236,6 +236,9 @@ nonisolated extension PlayerSettingID {
     public static let roomCulling = Self("rendering.roomCulling")
     /// Water reads the scene depth, so shallow water shows the ground below it.
     public static let waterDepth = Self("rendering.waterDepth")
+    /// Water reflects the cube map its cell or worldspace names, as the game's cube map
+    /// reflection option on.
+    public static let waterCubeMaps = Self("rendering.waterCubeMaps")
     /// Terrain lighting follows the land textures' normal maps.
     public static let terrainNormalMaps = Self("rendering.terrainNormalMaps")
     /// A hit or a step shows its impact model: dust, sparks, or blood spray.

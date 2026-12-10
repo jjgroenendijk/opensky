@@ -38,7 +38,8 @@ typedef struct
     /// TextureIndexWaterFlowMap and TextureIndexWaterFlowNoise, y the flow map scale,
     /// z 1 for the blend normals variant, w the depth normals value.
     vector_float4 flow;
-    /// x, y, z 1 when the flow map of the cell east, south, and south-east is bound.
+    /// x, y, z 1 when the flow map of the cell east, south, and south-east is bound; w 1
+    /// when the water cube map is bound at TextureIndexWaterCubeMap.
     vector_float4 flowNeighbours;
     /// Each ring: x, y, age in seconds, strength.
     vector_float4 ripples[WaterConstantMaxRipples];

@@ -233,7 +233,9 @@ struct AgentRenderStateReads {
         return [
             "planes": .init(session.renderer.scene.water.count),
             "flowMaps": .array(maps.map { .string($0.path) }),
-            "loaded": .init(maps.filter(\.loaded).count)
+            "loaded": .init(maps.filter(\.loaded).count),
+            "cubeMaps": .array(session.renderer.waterCubeMaps().map { .string($0.path) }),
+            "cubeMapsLoaded": .init(session.renderer.waterCubeMaps().filter(\.loaded).count)
         ]
     }
 

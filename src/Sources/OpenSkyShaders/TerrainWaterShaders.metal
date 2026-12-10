@@ -436,6 +436,7 @@ fragment float4 waterFragment(
     texture2d<float> flowEast [[texture(TextureIndexWaterFlowEast)]],
     texture2d<float> flowSouth [[texture(TextureIndexWaterFlowSouth)]],
     texture2d<float> flowSouthEast [[texture(TextureIndexWaterFlowSouthEast)]],
+    texturecube<float> environment [[texture(TextureIndexWaterCubeMap)]],
     sampler trilinear [[sampler(SamplerIndexTrilinear)]])
 {
     if (debugViewActive) {
@@ -497,6 +498,10 @@ fragment float4 waterFragment(
     float reflection = saturate(fresnel * draw.surface.z);
     float3 sky = mix(draw.reflectionColor, frame.fogFarColor, 0.35);
     float3 mirrored = reflect(-view, normal);
+    if (draw.flowNeighbours.w > 0.5) {
+        // The game's cube map reflection, 1.2 times the map (docs/rendering/water.md).
+        sky = toGamma(environment.sample(trilinear, mirrored).rgb) * 1.2;
+    }
     if (frame.screenSpaceReflections != 0 && draw.depthAndSun.w > 0.5) {
         float4 hit =
             waterScreenReflection(in.worldPosition, mirrored, frame, draw, sceneDepth, sceneColor);

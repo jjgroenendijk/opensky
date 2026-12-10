@@ -91,10 +91,21 @@ extension Renderer {
             item.look.shading.noiseTextures + [item.look.shading.flowNoiseTexture]
                 + (item.flowMap.map { [$0] } ?? []) + item.flowNeighbours.compactMap(\.self)
         }.filter { !$0.isEmpty })
-        let added = recordTextures.prepare(paths)
+        var added = recordTextures.prepare(paths)
+        if waterCubeMapsEnabled {
+            let cubes = Set(scene.water.compactMap(\.environmentMap))
+            added += recordTextures.prepare(cubes, usage: .cube)
+        }
         guard !added.isEmpty else { return }
         residencySet.addAllocations(added)
         residencySet.commit()
+    }
+
+    /// The distinct cube maps the scene's water reflects, and whether each loaded.
+    public func waterCubeMaps() -> [(path: String, loaded: Bool)] {
+        Set(scene.water.compactMap(\.environmentMap)).sorted().map { path in
+            (path, waterCubeMapsEnabled && recordTextures?.texture(path) != nil)
+        }
     }
 
     /// Each water plane's flow map in the scene, and whether it and its flow noise loaded.

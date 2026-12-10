@@ -383,6 +383,7 @@ nonisolated public struct RenderScene: Sendable {
         grass: [GrassRenderPlacement] = [],
         particles: [ParticlePlayback] = [],
         placedWaterLook: WaterLook = .fallback,
+        placedWaterEnvironmentMap: String? = nil,
         rooms: RoomPortalGraph? = nil
     ) {
         var opaque = GroupAccumulator()
@@ -396,10 +397,12 @@ nonisolated public struct RenderScene: Sendable {
                 guard mesh.materialSlot < model.materials.count else { continue }
                 let material = model.materials[mesh.materialSlot]
                 if material.waterSurface {
-                    water.append(WaterDrawItem(
+                    var item = WaterDrawItem(
                         mesh: mesh, modelMatrix: placement.transform * mesh.localTransform,
                         look: placedWaterLook, bounds: placement.bounds
-                    ))
+                    )
+                    item.environmentMap = placedWaterEnvironmentMap
+                    water.append(item)
                     continue
                 }
                 let faceMorph = placement.faceMorphs[ObjectIdentifier(mesh)]

@@ -73,7 +73,7 @@ extension Renderer {
         at cursor: (slot: Int, draw: Int),
         item: WaterDrawItem,
         depthBound: Bool,
-        bound: (noise: Bool, flow: SIMD3<Float>?)
+        bound: WaterBoundMaps
     ) -> Int {
         let (slot, draw) = cursor
         let offset = Self.alignedDrawUniformsSize * (slot * drawUniformSlotCapacity + draw)
@@ -112,7 +112,7 @@ extension Renderer {
                 bound.flow == nil ? 0 : 1, shading.flowMapScale,
                 shading.flowBlendsNormals ? 1 : 0, shading.flowDepthNormals
             ),
-            flowNeighbours: SIMD4(bound.flow ?? .zero, 0),
+            flowNeighbours: SIMD4(bound.flow ?? .zero, bound.cube ? 1 : 0),
             ripples: (.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero)
         )
         WaterRippleField.write(rings, into: &uniforms.ripples)
@@ -171,9 +171,14 @@ extension Renderer {
             }
         }
         let flowMapped = bindFlowMaps(item)
+        let cube = waterCubeMapsEnabled
+            ? item.environmentMap.flatMap { recordTextures?.texture($0) } : nil
+        argumentTable.setTexture(
+            (cube ?? blackCube).gpuResourceID, index: TextureIndex.waterCubeMap.rawValue
+        )
         let uniformOffset = updateWaterDrawUniforms(
             at: (state.slot, state.drawCursor), item: item, depthBound: depthBound,
-            bound: (noise != nil, flowMapped)
+            bound: WaterBoundMaps(noise: noise != nil, flow: flowMapped, cube: cube != nil)
         )
         state.drawCursor += 1
         state.stats.drawCalls += 1
@@ -253,4 +258,12 @@ extension Renderer {
         }
         return split
     }
+}
+
+/// Which of the water's optional maps a draw bound: the noise, the flow neighbours, and the
+/// cube map.
+struct WaterBoundMaps {
+    let noise: Bool
+    let flow: SIMD3<Float>?
+    let cube: Bool
 }

@@ -91,7 +91,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     /// NNAM, unused by the game.
     var canopyShadow: String?
     var waterNoiseTexture: String?
-    var waterEnvironmentMap: String?
+    public internal(set) var waterEnvironmentMap: String?
     /// TNAM and UNAM.
     var hdLODDiffuseTexture: String?
     var hdLODNormalTexture: String?
