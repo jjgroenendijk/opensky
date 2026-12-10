@@ -126,39 +126,29 @@ nonisolated public enum MusicPlaylistAdvance: String, Equatable, Sendable {
 /// One MUST track reduced to what playback needs.
 nonisolated public struct PlayableMusicTrack: Equatable, Sendable {
     let editorID: String?
-    /// Canonical VFS key of the ANAM stream. Nil on a silent track.
+    /// Canonical VFS key of the ANAM stream. Nil on a silent track and a palette.
     public let path: String?
     /// A silent track's `FLTV`: seconds of silence before the next track.
     public var silenceSeconds: Float?
-    /// The palette a track was played from: it stops after the palette's `FLTV` seconds,
-    /// fading out over its `DNAM`.
-    public var paletteLimit: MusicPaletteLimit?
+    /// `BNAM`, the finale a cue point stop plays.
+    public var finalePath: String?
+    /// `FNAM`, seconds.
+    public var cuePoints: [Float] = []
+    /// `LNAM`.
+    public var loop: MusicLoop?
+    /// A palette plays its layers instead of a file.
+    public var palette: MusicPalette?
 
     public init(
         editorID: String?,
         path: String?,
         silenceSeconds: Float? = nil,
-        paletteLimit: MusicPaletteLimit? = nil
+        palette: MusicPalette? = nil
     ) {
         self.editorID = editorID
         self.path = path
         self.silenceSeconds = silenceSeconds
-        self.paletteLimit = paletteLimit
-    }
-}
-
-/// How long a palette's tracks play, and the fade at the end (CK "Music Track").
-nonisolated public struct MusicPaletteLimit: Equatable, Sendable {
-    public let seconds: Float
-    public let fadeOutSeconds: Float
-
-    /// Nil when the palette authors no positive duration: its tracks play to their end.
-    init?(palette: MusicTrack) {
-        guard let duration = palette.duration, duration.isFinite, duration > 0 else {
-            return nil
-        }
-        seconds = duration
-        fadeOutSeconds = max(palette.fadeOut ?? 0, 0)
+        self.palette = palette
     }
 }
 
@@ -166,20 +156,25 @@ nonisolated public struct MusicPaletteLimit: Equatable, Sendable {
 /// contributes in play order, and the transition policy. Equatable so the
 /// director can skip a restart when a new context resolves to the same music.
 nonisolated public struct MusicSelection: Equatable, Sendable {
-    /// Crossfade used when the MUSC authors no WNAM fade duration.
-    public static let defaultCrossfadeSeconds: Float = 2
-    /// Depth bound on palette (MUST-of-MUSTs) expansion.
+    /// Depth bound on nested palettes, OpenSky's own guard.
     static let maximumPaletteDepth = 4
 
     public let state: MusicState
     /// The MUSC that won; nil when nothing was selectable.
     public let musicType: FormID?
     public let editorID: String?
-    /// Play order. Truncated to one entry unless `advance` is `.cycle`.
+    /// Play order for a cycling type; the other types pick from it at random.
     public let tracks: [PlayableMusicTrack]
     public let advance: MusicPlaylistAdvance
-    /// Seconds the director crossfades over when swapping to this selection.
+    /// Seconds this type's track fades over when another type stops it.
     public let crossfadeSeconds: Float
+    /// The low byte of `PNAM`; 100 without one.
+    public var priority = MusicPlayRules.noMusicPriority
+    /// "Ducks Current Track": the playing track is lowered, not stopped.
+    public var ducksCurrentTrack = false
+    /// The lowered track's gain while this type plays.
+    public var duckedGain: Float = 1
+    public var doesNotQueue = false
 
     public var isSilent: Bool {
         tracks.isEmpty
@@ -201,7 +196,7 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
             editorID: nil,
             tracks: [],
             advance: .stopAfterOne,
-            crossfadeSeconds: defaultCrossfadeSeconds
+            crossfadeSeconds: MusicPlayRules.minimumStopFadeSeconds
         )
     }
 
@@ -210,7 +205,7 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
     /// tracks, the advance policy and the crossfade are the record's, and only
     /// the state — a game-system fact, not a record one — is imposed.
     public func labelled(_ state: MusicState) -> MusicSelection {
-        MusicSelection(
+        var labelled = MusicSelection(
             state: state,
             musicType: musicType,
             editorID: editorID,
@@ -218,6 +213,11 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
             advance: advance,
             crossfadeSeconds: crossfadeSeconds
         )
+        labelled.priority = priority
+        labelled.ducksCurrentTrack = ducksCurrentTrack
+        labelled.duckedGain = duckedGain
+        labelled.doesNotQueue = doesNotQueue
+        return labelled
     }
 
     /// Walks the precedence chain for `context` and resolves the winner. An
@@ -258,20 +258,26 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
         }
         let type = resolved.musicType
         let state = derivedState(isInterior: isInterior, editorID: type.editorID)
-        let expanded = expandPalettes(resolved.tracks, musicStore: musicStore)
-        let playable = playableTracks(expanded, musicStore: musicStore)
+        let playable = resolved.tracks.compactMap {
+            playable($0, musicStore: musicStore, depth: 0)
+        }
         let ordered = type.flags.contains(.maintainTrackOrder)
             ? playable
             : deterministicOrder(playable, seed: seed)
         let advance = advancePolicy(flags: type.flags)
-        return MusicSelection(
+        var selection = MusicSelection(
             state: state,
             musicType: type.formID,
             editorID: type.editorID,
-            tracks: advance == .cycle ? ordered : Array(ordered.prefix(1)),
+            tracks: ordered,
             advance: advance,
-            crossfadeSeconds: crossfade(for: type)
+            crossfadeSeconds: MusicPlayRules.stopFadeSeconds(fadeDuration: type.fadeDuration)
         )
+        selection.priority = MusicPlayRules.priority(type.priority)
+        selection.ducksCurrentTrack = type.flags.contains(.ducksCurrentTrack)
+        selection.duckedGain = MusicPlayRules.duckedGain(ducking: (type.duckingDecibels ?? 0) * 100)
+        selection.doesNotQueue = type.flags.contains(.doesNotQueue)
+        return selection
     }
 
     // MARK: - Precedence
@@ -333,83 +339,45 @@ nonisolated public struct MusicSelection: Equatable, Sendable {
         return flags.contains(.cycleTracks) ? .cycle : .repeatCurrent
     }
 
-    /// WNAM when authored, else the two-second default. "Abrupt Transition"
-    /// forces a hard cut, which is the same code path with a zero-length ramp.
-    private static func crossfade(for type: MusicType) -> Float {
-        if type.flags.contains(.abruptTransition) {
-            return 0
-        }
-        return max(type.fadeDuration ?? defaultCrossfadeSeconds, 0)
-    }
-
-    /// Flattens palette tracks (a MUST whose CNAM is the palette tag carries
-    /// SNAM children instead of an ANAM). Bounded by `maximumPaletteDepth` and
-    /// by a visited set, so a palette that references itself terminates. A child
-    /// keeps the limit of the outermost palette that sets one.
-    private static func expandPalettes(
-        _ tracks: [MusicTrack],
-        musicStore: MusicRecordStore
-    ) -> [ExpandedTrack] {
-        var expansion = Expansion(musicStore: musicStore)
-        for track in tracks {
-            appendExpanded(track, limit: nil, depth: 0, into: &expansion)
-        }
-        return expansion.out
-    }
-
-    private struct ExpandedTrack {
-        let track: MusicTrack
-        let limit: MusicPaletteLimit?
-    }
-
-    private struct Expansion {
-        let musicStore: MusicRecordStore
-        var visited: Set<UInt32> = []
-        var out: [ExpandedTrack] = []
-    }
-
-    private static func appendExpanded(
-        _ track: MusicTrack,
-        limit: MusicPaletteLimit?,
-        depth: Int,
-        into expansion: inout Expansion
-    ) {
-        guard track.trackType == .palette, depth < maximumPaletteDepth else {
-            expansion.out.append(ExpandedTrack(track: track, limit: limit))
-            return
-        }
-        guard expansion.visited.insert(track.formID.rawValue).inserted else { return }
-        let childLimit = limit ?? MusicPaletteLimit(palette: track)
-        for childID in track.tracks {
-            guard let child = expansion.musicStore.musicTrack(childID) else { continue }
-            appendExpanded(child, limit: childLimit, depth: depth + 1, into: &expansion)
-        }
-    }
-
     /// A silent track becomes its `FLTV` seconds of silence, and is dropped without a
-    /// positive duration. A single track keeps its file, and is dropped when the file
-    /// name fails the `music\` path rules. Order is preserved.
-    private static func playableTracks(
-        _ tracks: [ExpandedTrack],
-        musicStore: MusicRecordStore
-    ) -> [PlayableMusicTrack] {
-        tracks.compactMap { expanded in
-            let track = expanded.track
-            switch track.trackType {
-            case .silentTrack:
-                guard let seconds = track.duration, seconds.isFinite, seconds > 0 else {
-                    return nil
-                }
-                return PlayableMusicTrack(
-                    editorID: track.editorID, path: nil, silenceSeconds: seconds,
-                    paletteLimit: expanded.limit
-                )
-            case .singleTrack, .palette, .unknown, nil:
-                guard let path = musicStore.audioPaths(for: track).first else { return nil }
-                return PlayableMusicTrack(
-                    editorID: track.editorID, path: path, paletteLimit: expanded.limit
-                )
+    /// positive duration. A palette keeps its layers. A single track keeps its file,
+    /// finale, cue points, and loop, and is dropped when the file name fails the
+    /// `music\` path rules.
+    private static func playable(
+        _ track: MusicTrack, musicStore: MusicRecordStore, depth: Int
+    ) -> PlayableMusicTrack? {
+        switch track.trackType {
+        case .silentTrack:
+            guard let seconds = track.duration, seconds.isFinite, seconds > 0 else {
+                return nil
             }
+            return PlayableMusicTrack(editorID: track.editorID, path: nil, silenceSeconds: seconds)
+        case .palette:
+            guard depth < maximumPaletteDepth else { return nil }
+            let children = track.tracks.map { id -> [PlayableMusicTrack]? in
+                guard id.nonNull != nil else { return nil }
+                guard
+                    let child = musicStore.musicTrack(id),
+                    let played = playable(child, musicStore: musicStore, depth: depth + 1)
+                else { return [] }
+                // A nested palette's children join this layer (OpenSky's choice).
+                return played.palette?.layers.flatMap(\.self) ?? [played]
+            }
+            let layers = MusicPalette.layers(children).map { $0.flatMap(\.self) }
+            let palette = MusicPalette(
+                layers: layers, duration: track.duration, fadeOut: track.fadeOut
+            )
+            return PlayableMusicTrack(editorID: track.editorID, path: nil, palette: palette)
+        case .singleTrack, .unknown, nil:
+            guard let path = track.trackFileName.flatMap(MusicRecordStore.canonicalMusicPath)
+            else { return nil }
+            var playable = PlayableMusicTrack(editorID: track.editorID, path: path)
+            playable.finalePath = track.finaleFileName.flatMap(MusicRecordStore.canonicalMusicPath)
+            playable.cuePoints = track.cuePoints
+            playable.loop = track.loopData.flatMap {
+                MusicLoop(begin: $0.beginSeconds, end: $0.endSeconds, count: $0.count)
+            }
+            return playable
         }
     }
 

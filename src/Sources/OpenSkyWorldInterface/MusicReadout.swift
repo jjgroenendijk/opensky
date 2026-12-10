@@ -19,6 +19,12 @@ public struct MusicReadout: Equatable, Sendable {
     public var scriptedMusic: [FormID] = []
     public var enabled = true
     public var refusal: String?
+    /// The types a ducking type lowered, oldest first.
+    public var duckedTypes: [String] = []
+    /// The files that sound for the top type: one track, or a palette's layers.
+    public var layerTracks: [String] = []
+    /// Stopped tracks still waiting for a cue point, a finale, or a palette's end.
+    public var stoppingTracks = 0
 
     public init() {}
 }

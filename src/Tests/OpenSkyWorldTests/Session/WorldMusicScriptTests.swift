@@ -82,12 +82,4 @@ struct WorldMusicPriorityTests {
         director.removeScriptedMusic(FormID(0x20))
         #expect(director.currentTrackName == "music\\town\\c.xwm")
     }
-
-    @Test func equalPrioritiesPlayTheNewest() {
-        let top = ScriptedMusicStack.top([FormID(1), FormID(2), FormID(3)]) { id in
-            id == FormID(3) ? 80 : nil
-        }
-        #expect(top == FormID(3))
-        #expect(ScriptedMusicStack.top([FormID(1), FormID(2)]) { _ in nil } == FormID(2))
-    }
 }

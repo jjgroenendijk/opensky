@@ -26,6 +26,8 @@ public enum MusicFixture {
         public var tracks: [UInt32] = []
         /// PNAM priority, 1 highest; nil omits the field.
         public var priority: UInt16?
+        /// PNAM ducking in hundredths of a dB, written with the priority.
+        public var ducking: UInt16 = 0
 
         public init(
             formID: UInt32,
@@ -45,6 +47,19 @@ public enum MusicFixture {
     }
 
     /// One synthetic MUST.
+    /// A track's `LNAM` loop: begin and end in seconds, and how many times it repeats.
+    public struct LoopSpec {
+        public let begin: Float
+        public let end: Float
+        public let count: UInt32
+
+        public init(begin: Float, end: Float, count: UInt32) {
+            self.begin = begin
+            self.end = end
+            self.count = count
+        }
+    }
+
     public struct TrackSpec {
         public let formID: UInt32
         public var editorID = "Track"
@@ -58,6 +73,12 @@ public enum MusicFixture {
         public var duration: Float?
         /// DNAM, a palette's fade-out seconds.
         public var fadeOut: Float?
+        /// BNAM, the finale file.
+        public var finale: String?
+        /// FNAM cue points in seconds.
+        public var cuePoints: [Float] = []
+        /// LNAM begin, end, and count.
+        public var loop: LoopSpec?
 
         public init(
             formID: UInt32,
@@ -97,6 +118,21 @@ public enum MusicFixture {
         if let file = track.file {
             fields += ESMFixture.field("ANAM", ESMFixture.zstring(file))
         }
+        if let finale = track.finale {
+            fields += ESMFixture.field("BNAM", ESMFixture.zstring(finale))
+        }
+        if !track.cuePoints.isEmpty {
+            var fnam = Data()
+            track.cuePoints.forEach { fnam.appendFloat32($0) }
+            fields += ESMFixture.field("FNAM", fnam)
+        }
+        if let loop = track.loop {
+            var lnam = Data()
+            lnam.appendFloat32(loop.begin)
+            lnam.appendFloat32(loop.end)
+            lnam.appendUInt32(loop.count)
+            fields += ESMFixture.field("LNAM", lnam)
+        }
         if !track.children.isEmpty {
             fields += ESMFixture.field(
                 "SNAM", track.children.reduce(Data()) { $0 + uint32($1) }
@@ -121,7 +157,7 @@ public enum MusicFixture {
             if let priority = type.priority {
                 var pnam = Data()
                 pnam.appendUInt16(priority)
-                pnam.appendUInt16(0)
+                pnam.appendUInt16(type.ducking)
                 fields += ESMFixture.field("PNAM", pnam)
             }
             if !type.tracks.isEmpty {

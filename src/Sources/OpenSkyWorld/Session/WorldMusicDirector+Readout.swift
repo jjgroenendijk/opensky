@@ -14,11 +14,17 @@ extension WorldMusicDirector {
         music.trackCount = desiredSelection.tracks.count
         music.elapsedSeconds = currentTrackElapsedSeconds
         music.paused = pauses > 0
-        music.combat = preCombatSelection != nil
-        music.interruptedBySpecial = preSpecialSelection?.displayName
+        music.combat = isCombatMusicActive
+        music.interruptedBySpecial = desiredSelection.state == .special
+            ? ducked.last?.selection.displayName : nil
         music.scriptedMusic = scriptedMusic
         music.enabled = musicEnabled
         music.refusal = lastMusicError
+        music.duckedTypes = ducked.map(\.selection.displayName)
+        music.layerTracks = playing?.sourceIDs.compactMap { id in
+            engine.sources.first { $0.id == id }?.name
+        } ?? []
+        music.stoppingTracks = outgoing.count
         return music
     }
 }

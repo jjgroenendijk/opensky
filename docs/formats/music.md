@@ -46,7 +46,8 @@ Both sources agree on every field below, unless the table says otherwise.
 
 Priority 1 is the highest and 100 the lowest (UESP). The game keeps only the low byte of the
 priority, and its list always holds a built-in "no music" entry at 100
-([the game's music list](../engine/music.md#the-games-music-list)). Ducking is stored times 100, so 126
+([the game's music list](../engine/music.md#the-games-music-list)). Ducking is stored times 100, so
+126
 means 1.26 dB. The highest value the editor allows is 10000 (100.00 dB).
 
 | Flag | Meaning |
@@ -125,7 +126,8 @@ does not enforce this.
 A palette is older than `MUSC` and works like a playlist inside a track. It has `SNAM`
 instead of `ANAM`. A null FormID in `SNAM` separates layers. It is not a broken link (UESP
 MUST). The game plays at most three layers, at the same time
-([palettes](../engine/music.md#palettes)). So OpenSky keeps null entries in `SNAM` and `TNAM` when it reads them, and drops
+([palettes](../engine/music.md#palettes)). So OpenSky keeps null entries in `SNAM` and `TNAM` when
+it reads them, and drops
 them only when it builds the playlist.
 
 ## World links
