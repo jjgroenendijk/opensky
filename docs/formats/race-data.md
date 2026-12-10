@@ -64,10 +64,11 @@ More `DATA` flags:
 | `0x10` | The movement controller tilts the body left and right to the ground | Mudcrab, spiders, mammoth |
 | `0x20` | No live reader | Ice wraith, magic anomaly |
 | `0x200` | The actor cannot move, and its AI does not move it. Setting its heading adds the X turn into Z | `dunMiddenEmptyRace` |
+| `0x400` | Another character's controller never pushes this one | Dragons, `DLC1LD_ForgemasterRace`, `DLC2GhostFrostGiantRace`, `DLC2MiraakRace` |
 | `0x800` | In combat, a swimming race (`0x40`) with this bit swims only while its combat state says so (below) | |
 | `0x8000` | Head tracking through the behaviour graph ([head tracking](../engine/head-tracking.md)) | |
 | `0x10000` | Spell aim follows the magic node's orientation | |
-| `0x40000` | The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED` | |
+| `0x40000` | The body uses layer 33 `BIPED_NO_CC` instead of 8 `BIPED` | Dragons, ice wraith, witchlight, swarm, magic anomaly, soul wisp, spriggan swarm, spectral dragon |
 | `0x80000` | Health regenerates at the full rate in combat ([actor values](../engine/actor-values.md)) | Trolls, werewolf |
 | `0x100000` | The actor never opens doors | |
 | `0x200000` | The player may talk to the actor, unless overridden | |
@@ -117,10 +118,11 @@ What the flags do in detail:
   ([interaction](../engine/interaction.md#actors)). Other characters' controllers do collide with
   it, while they pass through `BIPED`.
 - `0x1000000`: the proxy controller is the kind the player gets, instead of the rigid-body
-  controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind. The
-  rigid-body kind pushes a character it touches sideways; the proxy kind does not
-  ([walk mode](../engine/walk-mode.md#touching-other-characters)). Whether a proxy is pushed, and
-  any other difference, is not confirmed.
+  controller. The player, or `bUseCharacterRB:HAVOK` at 0, gives every actor the proxy kind. Both
+  kinds push a character they touch by the same rule; the flag does not stop the push
+  ([character contacts](../engine/character-contacts.md)).
+- `0x400`: set on the character controller when it is built, and never changed. A controller with
+  the mark is never pushed. Dragons do not push each other only because both have it.
 - `0x20000000`: when a shader effect starts on an actor, each running shader effect that
   matches it ends first, so the new one replaces it. A match has the same effect shader `EFSH`,
   the same target, and is not already finishing, and the target's race lacks `0x20000000`. With

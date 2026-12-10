@@ -101,16 +101,36 @@ Otherwise the first valid actor wins. A valid target:
 - is within 120 degrees either side of the looker's heading, measured flat. There is no angle
   limit for the looker's current target;
 - is not a non-player actor closer than 100 units;
-- is detected by the looker, at detection level 1 or more. A player who is already the target
-  must also still be seen;
+- is detected by the looker, at detection level 1 or more. This is the test `GetDetected` makes
+  ([condition functions](condition-functions.md)). A player who is already the target must also
+  pass the looker's line-of-sight flag, described below;
+- is in the looker's line of sight, when the looker moves at 5 units per second or more;
 - is not, together with the looker, sitting or lying.
 
 The distance counts only for the pick. Once the player is the default target, no distance test
 drops the player: the player stays until another valid candidate is picked, or until the looker's
-detection of the player falls below 1, which clears the target at once. Example: the player
-steps in front of an NPC, 350 units away and 60 degrees off its heading, and is picked at the next
-check. The player then walks 900 units away while still detected, and stays the target; only the
-neck limits stop the visible turn.
+line-of-sight flag is off, which clears the target at once. That test runs on every run of the
+actor's head tracking update, not only when its check timer runs out, and it leaves the hold timer
+as it is. An actor outside the distance gate, or past the frame's limit of actors, skips the update
+that frame.
+
+Each detection update stores three facts about the looker and the player:
+
+| Fact | True when |
+| --- | --- |
+| Level | The detection level; -1000 means none |
+| In view | The player is within the looker's detection distance, passes the line-of-sight test, and is within half the view cone of the looker's facing |
+| Line of sight | The player is within the looker's detection distance and passes the line-of-sight test, whatever way the looker faces |
+
+The last one is the flag that keeps a tracked player. It changes only when detection updates, not
+every frame. The view cone is a game setting with a default of 190 degrees, so half is 95 degrees;
+`Skyrim.esm` does not set it. The detection distance is the looker's base distance; past a set angle
+from the looker's facing it shrinks gradually, down to a fixed rear factor directly behind.
+
+Example: the player steps in front of an NPC, 350 units away and 60 degrees off its heading, and is
+picked at the next check. The player then walks behind the NPC, 900 units away, still in the line
+of sight and within detection distance. The player stays the target; only the neck limits stop the
+visible turn.
 
 One link between the two actors, perhaps riding, lifts the angle, close-range, and detection
 tests. Which link it is, and one more state test, are not known. The game has an interior
@@ -151,12 +171,12 @@ looks at its path point, and any other actor's graph head tracking is cleared.
 OpenSky keeps three of the slots: dialogue, script, and default. The other three have no known
 source. Its differences:
 
-- The default target of the head is the player, within 384 units and for
-  `fAIHoldDefaultHeadTrackTimer` seconds after the player leaves that distance. The game picks
-  within 400 units and keeps a detected player at any distance. The social pass
-  adds the rules above for NPC targets
+- The social pass picks the default target by the rules above
   ([random conversations](random-conversations.md#where-opensky-differs)), with the first valid
-  candidate in place of the score, and the player tested first.
+  candidate in place of the score, and the player tested first. OpenSky reads "level 1 or more" as
+  its own `GetDetected` test: the looker has detected the player. The flag that keeps a tracked
+  player is the line-of-sight result of OpenSky's last detection evaluation of the pair. An NPC
+  candidate needs the line of sight alone, because OpenSky has no detection of one NPC by another.
 - The script cycle always runs while the script target is the strongest one, because the game's
   extra conditions are not known.
 - `Actor.SetLookAt` with pathing is treated as one without.

@@ -22,6 +22,13 @@ from the install.
 Without a bound, the game uses a half size of 25 on every axis. A model flagged to use the
 default gets (23, 17.5, 64).
 
+The controller shape is not the only collision a character has. When the controller of a living
+actor is built, the collision bodies of its skeleton, its hit bodies, are made animation-driven
+(keyframed): they follow the animated bones. A dead actor's bodies are made dynamic, which is its
+ragdoll. Race `DATA` flag `0x40000` puts the hit bodies on the solid layer `L_BIPED_NO_CC`, which
+other characters' controllers collide with
+([character contacts](character-contacts.md)).
+
 ## Upright bodies
 
 When the height half size, hz, is at least both horizontal half sizes, the shape is an upright
@@ -62,7 +69,7 @@ A long body has no upright capsule. The three capsules are the whole shape:
 - A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
   and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
 - An end that touches another character turns the long body away from it for a short time
-  ([touching other characters](walk-mode.md#touching-other-characters)).
+  ([touching other characters](character-contacts.md)).
 
 An upright body's capsule never turns or tilts.
 

@@ -142,33 +142,8 @@ A paused frame does nothing: no graph update, no event, and no movement
 
 ### Touching other characters
 
-Both controller kinds treat another character as a wall:
-
-- When the controller touches another character's controller body, the vertical part of the
-  contact normal is set to 0 and the normal is made unit length again. The other character pushes
-  only sideways and never counts as ground. So the player cannot stand on a horse or on any other
-  actor.
-- A character controller does not collide with `L_BIPED` hit bodies at all. The `L_CHARCONTROLLER`
-  collision layer record in `Skyrim.esm` lists `L_CHARCONTROLLER` and `L_BIPED_NO_CC`, but not
-  `L_BIPED` or `L_DEADBIP`. So a dragon's hit bodies, on `L_BIPED_NO_CC`, do block characters: the
-  player bumps into its wings and neck, not only its capsule.
-- When the controller has no support, it casts down 1 Havok unit, about 70 game units. If the cast
-  finds something, the controller keeps its state with 4 times gravity instead of starting a fall.
-  This is what makes a character slide off another quickly.
-
-The rigid-body controller pushes the character it touches sideways, along the flattened normal. The
-push is about a quarter of the pusher's horizontal speed, and it holds for 0.01 s. It is given only
-when the pusher's priority is at least the other's, and the other has no "do not push" mark. The
-proxy controller does not push. Whether a proxy is pushed by rigid-body characters, and any
-difference in step height or slopes, is not confirmed.
-
-A long body ([character shapes](character-shapes.md#long-bodies)) whose end sphere touches another
-character turns away from it: up to 2 radians a second, for 0.2 s. OpenSky starts the turn when an
-end sphere overlaps another character on the ground plane, and turns the way that moves that end
-away. Another walking long body counts with its end spheres and its body capsule.
-
-OpenSky's capsules do not stand on each other either: a walker's ground tests read only the world's
-collision, not other actors.
+How one character's controller meets another, and pushes it, is on
+[character contacts](character-contacts.md).
 
 ## Gaits, jump, and swim
 
