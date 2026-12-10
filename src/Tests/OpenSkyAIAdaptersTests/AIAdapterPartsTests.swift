@@ -141,7 +141,9 @@ struct AIAdapterPartsTests {
         #expect(adapter.worlds
             .packageAction(.cast(target, at: Self.actor), actor: Self.actor) == .failed)
         #expect(adapter.worlds
-            .packageAction(.shout(target, at: Self.actor), actor: Self.actor) == .failed)
+            .packageAction(
+                .shout(target, at: Self.actor, options: ShoutPackageOptions()), actor: Self.actor
+            ) == .failed)
         let find = PackageAction.find(target, center: .zero, radius: 0)
         #expect(adapter.worlds.packageAction(find, actor: Self.actor) == .found([]))
         let weapons = Package.Target(rawKind: 2, value: 11, countOrDistance: 0)

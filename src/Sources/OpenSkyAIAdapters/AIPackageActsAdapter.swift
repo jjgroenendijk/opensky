@@ -86,8 +86,11 @@ extension AIPackageActsAdapter {
         case let .cast(selector, target):
             guard let spell = selector.flatMap(references.selectedForm) else { return .failed }
             return bridge.castSpell(spell, from: actor, at: target, blame: nil) ? .done : .failed
-        case let .shout(selector, target):
-            return shout.shout(selector, by: actor, at: target, references: references)
+        case let .shout(selector, target, options):
+            return shout.shout(
+                AIPackageShoutAdapter.Request(selector: selector, target: target, options: options),
+                by: actor, references: references
+            )
         default:
             return .failed
         }

@@ -172,9 +172,8 @@ stronger of the two. The frequency setting is used as the strength, which is Ope
 - When no graph raises `Voice_SpellFire_Event` within 1.5 s of the release, the spell fires
   anyway. This keeps a shout working on a body with no graph. The game has no such wait.
 - The graph picks the exhale clip; the engine does not tell it how many words were shouted.
-- An NPC's Shout package turns the actor to the target and casts the shout. It does not read
-  Hold When Blocked or Just Headtrack, so it never waits for a clear line and always turns the
-  body.
-- An NPC's voice cast does not read `bVoiceReady` or `IsShouting`, and the combat AI does not
-  check the 5 s recovery limit before it picks a shout.
-- The player speaks no voice power lines; only an NPC does.
+- A Shout package that has started its own cast ends at its next look, because the voice is
+  busy. It does not wait for the spell and the free voice, and it does not start again after 4 s
+  of an idle voice.
+- A body with no behaviour graph has no `bVoiceReady` to read, so the combat AI lets it shout.
+- The player's lines use the word count the hold has reached at 0.2 s and 0.9 s from the press.

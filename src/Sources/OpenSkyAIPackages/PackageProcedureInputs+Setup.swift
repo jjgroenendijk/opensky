@@ -40,7 +40,8 @@ extension PackageProcedureInputs {
         setup.height = number(at: parameters.height) ?? 0
         setup.flag = (number(at: parameters.flag) ?? 0) != 0
         setup.startsCombat = (number(at: parameters.combat) ?? 0) != 0
-        setup.walks = setup.destination != nil
+        setup.justHeadtracks = (number(at: parameters.headtrack) ?? 0) != 0
+        setup.walks = setup.destination != nil && !setup.justHeadtracks
         if let count = parameters.count {
             setup.activationCount = Int(number(at: count) ?? 1)
             setup.countInput = index(at: count)

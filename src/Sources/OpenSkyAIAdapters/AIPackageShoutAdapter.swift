@@ -1,10 +1,12 @@
-// The Shout package procedure: the actor turns to face its target, then voice casts
-// the highest word of the shout. See docs/engine/shouts.md#an-npc-shout.
+// The Shout package procedure: the actor turns to face its target, or only its head,
+// waits while another actor blocks the line, then voice casts the highest word of the
+// shout. See docs/engine/shouts.md#an-npc-shout.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyMagicInterface
 public import OpenSkySessionInterface
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -14,7 +16,9 @@ import simd
 @MainActor
 public protocol AIPackageShoutHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var headTracking: any HeadTrackingPort { get }
     var magic: any MagicPort { get }
+    var ragdoll: any RagdollPort { get }
     var streamer: any CellStreamerPort { get }
 }
 
@@ -27,27 +31,63 @@ extension AIPackageShoutAdapter {
     /// `PTDA` object type code of a shout.
     static let shoutObjectType: UInt32 = 0x1C
 
+    /// What one Shout procedure step asks for.
+    struct Request {
+        let selector: Package.Target?
+        let target: ReferenceKey?
+        let options: ShoutPackageOptions
+    }
+
     func shout(
-        _ selector: Package.Target?, by actor: ReferenceKey, at target: ReferenceKey?,
-        references: AIPackageActsAdapter.References
+        _ request: Request, by actor: ReferenceKey, references: AIPackageActsAdapter.References
     ) -> PackageActionResult {
         guard
             let holder = game.actorWorld.actorValueHolder(for: actor),
-            let spell = spell(of: selector, holder: holder, references: references)
+            let spell = spell(of: request.selector, holder: holder, references: references)
         else { return .failed }
-        guard
-            let target,
-            let shouter = game.actorWorld.combatActor(key: actor),
-            let aim = game.actorWorld.combatActor(key: target)?.feet
-        else { return .retry(afterSeconds: ShoutPackageAim.retrySeconds) }
-        guard ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) else {
-            game.streamer.faceActor(actor, towards: aim)
-            return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+        if let wait = readiness(of: actor, for: request) {
+            return wait
+        }
+        // A voice already busy ends the procedure without a shout.
+        guard (game.magic.shoutVoice.npcVoiceCast(of: actor)?.words ?? 0) == 0 else {
+            return .done
         }
         guard game.magic.shoutVoice.npcShout(spell, by: holder) else {
             return .retry(afterSeconds: ShoutPackageAim.retrySeconds)
         }
         return .lasts(seconds: ShoutPackageAim.castSeconds)
+    }
+
+    /// Nil once the actor is ready: it faces the target, or only looks at it with Just
+    /// Headtrack, and nobody blocks a Hold When Blocked shout.
+    private func readiness(of actor: ReferenceKey, for request: Request) -> PackageActionResult? {
+        guard
+            let target = request.target,
+            let shouter = game.actorWorld.combatActor(key: actor),
+            let aim = game.actorWorld.combatActor(key: target)?.feet
+        else { return .retry(afterSeconds: ShoutPackageAim.retrySeconds) }
+        if request.options.justHeadtracks {
+            game.headTracking.setLookTarget(target, for: actor)
+        } else if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
+            game.streamer.faceActor(actor, towards: aim)
+            return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
+        }
+        if request.options.holdsWhenBlocked, isBlocked(shouter, target: target, at: aim) {
+            return .retry(afterSeconds: ShoutPackageAim.blockedCheckSeconds)
+        }
+        return nil
+    }
+
+    private func isBlocked(
+        _ shouter: CombatActorObservation, target: ReferenceKey, at aim: SIMD3<Float>
+    ) -> Bool {
+        let others = game.actorWorld.combatActors().filter { other in
+            other.key != shouter.key && other.key != target && !other.isDead
+                && !game.ragdoll.knockdowns.isKnockedDown(other.key)
+        }
+        return ShoutPackageAim.isBlocked(
+            shouter: (shouter.feet, shouter.yaw), target: aim, others: others.map(\.feet)
+        )
     }
 
     /// The highest word of the named shout, or of the first shout the actor has for
