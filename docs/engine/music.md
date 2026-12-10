@@ -65,22 +65,24 @@ Only one state is written anywhere in the records, so the others are derived:
 Combat does not come from the cell. When combat starts, the director selects the battle music
 of the default objects (`DOBJ` `BTMS`, see below). A load order without it falls back to the
 first `MUSC` whose editor ID starts with `MUSCombat` (ignoring case), found by FormID so the
-choice is the same every run. It remembers the selection it interrupted. When combat ends, it
-returns to exactly that selection, without selecting again. So a fight that started in a town ends
-with the town's playlist. A cell crossed during the fight changes what combat will return to, but
+choice is the same every run. In the game, `MUSCombat` ducks the playing track by 100 dB over
+1 s. That track keeps running under it. When combat ends, the track fades back over 4 s from the
+place it has reached, or a new track is picked if it ended ([the game's music list](#the-games-music-list)).
+So a fight that started in a town ends with the town's playlist. A cell crossed during the fight changes what combat will return to, but
 does not interrupt the fight music. A load order with no combat playlist keeps the current music and
 says why. The `MUSCombat` prefix has the same limits as the town prefix. See
 [combat](combat.md).
 
 ### Scripted music
 
-Scripts add music with `MusicType.Add()` and take it away with `MusicType.Remove()`. The
-director keeps these types in a stack. The type with the highest `MUSC` priority (`PNAM`, 1 is
-the highest) plays over the cell's music; on a tie the newest one plays. A type without `PNAM`
-ranks as 100, the lowest; that default is OpenSky's choice. A cell change only updates what the
-stack returns to. Removing the playing type plays the next top, or the cell's music when the
-stack is empty. Combat still wins: scripted music waits for the fight to end. The stack is not
-saved. An interface sound name that names a `MUSC` adds that type to the same stack
+Scripts add music with `MusicType.Add()` and take it away with `MusicType.Remove()`. The game
+keeps every type in one priority list ([the game's music list](#the-games-music-list)). The
+type with the best `MUSC` priority (`PNAM`, 1 is the best) plays over the cell's music. On a tie
+the entry already on top keeps playing; a newer one does not win. A type without `PNAM` ranks
+as 100, the lowest; that default is OpenSky's choice. A cell change only updates what the list
+returns to. Removing the playing type plays the next top, or the cell's music when the list is
+empty. Combat is priority 2 in the same list, so a priority 1 type plays over combat. The list
+is not saved. An interface sound name that names a `MUSC` adds that type to the same stack
 ([sound names](../formats/sound.md#soun)).
 
 ### Dungeons
@@ -105,8 +107,9 @@ The default objects (`DOBJ`) name the music of single moments
 
 Each plugin's `DOBJ` is merged by tag; the last plugin wins. A special moment plays one track
 and does not loop. When the track ends, the music it interrupted comes back. A cell change during
-the moment changes only what comes back. Combat cuts the moment short and later returns to what
-the moment interrupted. During combat, a special moment does not start.
+the moment changes only what comes back. Combat has priority 2. So combat does not cut
+`MUSSpecialSuccess` short, because its priority 1 is better. `MUSDungeonCleared` has priority 2,
+the same as combat, so whichever of the two is already on top keeps playing.
 
 A clean-room read of `SkyrimSE.exe` 1.7.104.0 (2026-11-06, behaviour only) gave these rules:
 
@@ -179,18 +182,27 @@ track types:
 | --- | --- |
 | Single track | Its `ANAM` file |
 | Silent track | Silence for its `FLTV` seconds, "periods of silence in between traditional Music Tracks" |
-| Palette | Its children. Each plays until the palette's `FLTV` seconds are up, then fades out over the palette's `DNAM` |
+| Palette | Its children, in up to three layers at the same time. At `FLTV` − `DNAM` seconds every playing child fades out over `DNAM`; at `FLTV` the palette ends |
 
 A silent track without a positive `FLTV` has nothing to play and is dropped. So is a single track
 whose file name breaks the `music\` path rules. The rest keep their order. A playlist that loses
 every track gives silence, but the music state still names the `MUSC`. Whether the file exists is
 not checked here, because selection reads no files. A missing file fails later, when it loads.
 
-The wiki says a palette's layers play "simultaneously". OpenSky plays a palette's children one
-after another, each limited to the palette's duration. When palettes nest, the outermost palette
-with a duration sets the limit.
+The wiki says a palette's layers play "simultaneously", and the game does so
+([palettes](#palettes)). OpenSky plays a palette's children one after another, each limited to
+the palette's duration. When palettes nest, the outermost palette with a duration sets the
+limit. The 4-level limit and the visited set are OpenSky's own; the game has neither.
 
 Order:
+
+In the game, without `Cycle Tracks` each pick is random among the tracks whose conditions pass,
+and leaves out the track that just played when the type has more than one track. With
+`Cycle Tracks` the type uses a play order, shuffled, or in `TNAM` order with `Maintain Track
+Order`. The order is built again only when the type is (re)started from the list and the order is
+empty. So a cycling type that stays on top goes silent after it has used every eligible track.
+
+OpenSky:
 
 - `Maintain Track Order` (`0x0008`) keeps the `TNAM` order.
 - Without it, the order is a fixed shuffle. It is a Fisher-Yates shuffle with SplitMix64,
@@ -201,11 +213,11 @@ What happens at the end of a track:
 
 - `Plays One Selection` (`0x0001`): play one track, then silence.
 - `Cycle Tracks` (`0x0004`): go through the list and start again at the end.
-- Neither flag: repeat the one track while the selection stays the same. That is how a
-  single-track `MUSC` behaves.
+- Neither flag: repeat the one track while the selection stays the same. In the game, only a
+  one-track type repeats its track.
 
-`Ducks Current Track` and `Does Not Queue` are decoded but not used. They
-matter only when two playlists can play at once.
+`Ducks Current Track` and `Does Not Queue` both matter in the game
+([the game's music list](#the-games-music-list)). OpenSky decodes them but does not use them.
 
 ## Finding the shipped file
 
@@ -231,7 +243,12 @@ playing source is named after the file that loaded, so the music state shows the
 
 ## Crossfades
 
-A crossfade starts the new source at zero gain, fades the old source to silence and stops it,
+In the game, the new music does not fade in: it starts at full volume. The outgoing type fades
+over the larger of its own `WNAM` and 4 s; the new type's `WNAM` is not used. "Abrupt
+Transition" has no effect. A track with cue points or a palette delays the new music
+([the game's music list](#the-games-music-list)).
+
+OpenSky: a crossfade starts the new source at zero gain, fades the old source to silence and stops it,
 and fades the new source up over the same time. Both fades move only with the renderer's frame
 time, which is zero while paused. So a crossfade freezes in menu mode instead of skipping ahead.
 
@@ -243,6 +260,108 @@ The new selection sets the duration:
 
 Turning music off with the toggle stops at once instead of fading. A context that resolves to
 silence still fades out over 2 seconds.
+
+## The game's music list
+
+A clean-room read of `SkyrimSE.exe` (2026-12-10, behaviour only) gave these rules.
+
+### The priority list
+
+- The list is a priority heap. Priority 1 is the best. Only the low byte of the `PNAM` priority
+  is kept.
+- On a tie, the entry already on top stays on top.
+- The list always holds a built-in "no music" entry with priority 100. A type with priority 100
+  ties with it and usually never plays.
+- Adding a type that is already in the list, and not stopping, adds a second copy.
+- A type with `Does Not Queue` (`0x40`) is dropped unless its priority number is smaller than
+  the priority of the current top entry. Without it, the type always joins the list.
+
+On each update, when the top entry is not the playing type:
+
+- If the new top has `Ducks Current Track` (`0x20`), the playing track is ducked over 1 s, and
+  the new type starts at once.
+- Otherwise the playing type is asked to stop, with a fade of the larger of its `WNAM` and 4 s.
+  The new type starts when the old track reports done. A single track without cue points reports
+  done at once, so the new music starts in the same update while the old one fades under it. A
+  track with cue points reports done after its cue point and finale steps. A palette reports
+  done after its full `FLTV`. A silent track reports done at once.
+- The new track has no fade-in. Any ducking it still has fades back over 4 s.
+
+The interrupted type stays in the list unless it was being removed. When it is on top again, a
+ducked type fades back up, and a stopped type starts again with a new pick. When a "plays one
+selection" type ends, it is removed from the list, and the next top entry plays. When only the
+"no music" entry is left, there is silence.
+
+### Ducking
+
+- The fade-down time is 1 s and the fade-back time 4 s. Both are INI defaults of the audio
+  section, not game settings.
+- The ducking value (dB × 100) is subtracted from the sound's level in hundredths of a dB:
+  level = 2000 × log10(base volume) − ducking − other attenuations, capped to −10000 to 0, and
+  gain = 10^(level / 2000). So 6000 gives −60 dB, a gain of 0.001.
+- The fade is a straight line in dB over the fade time, not in amplitude. The shortest fade is
+  100 ms.
+- A new ducking value replaces the old one as the target; values do not add up.
+- A plain fade-out moves the level to −40 dB and then stops the sound. So a track ducked by 60 dB
+  that is then faded out rises to −40 dB during the fade.
+- The ducked track keeps playing and its position moves on. Only the type on top is updated, so
+  its loop jumps, cue point checks, and next-track choice wait. If it reaches its end while
+  ducked, it goes quiet; on top again, it fades back over 4 s and then picks a new track.
+- Only single tracks are ducked. A palette or a silent track ignores ducking, so an exploration
+  palette keeps sounding at full volume under a ducking type.
+
+### Palettes
+
+- A palette has at most three layers, played at the same time. A null entry in `SNAM` moves on
+  to the next layer. A leading null leaves layer 1 empty, and two nulls in a row make an empty
+  layer.
+- When the palette starts, each layer picks one child. The pick is random among the children
+  whose conditions pass, with the player as subject and target; a child with no conditions
+  always passes. With more than one child, the child that just played is left out. When a child
+  ends, its layer picks again at once. If no child passes, the layer stays silent and tries again
+  on each update.
+- `FLTV` and `DNAM` belong to the whole palette. On load, `DNAM` is cut down to `FLTV`. Time is
+  real clock time from the palette's start, without paused time. At `FLTV` − `DNAM` the palette
+  asks every playing child to stop, with a fade of `DNAM` seconds, and starts no new child. At
+  `FLTV` it is over. With `FLTV` 0 or missing, it ends almost at once.
+- A child palette runs by its own `FLTV` and `DNAM`. A child silent track holds its layer silent
+  for its own `FLTV`. A child single track with cue points, when stopped, follows the cue point
+  stop, but a stopping palette no longer updates its children, so that stop may never finish.
+- Only `FLTV` running out ends a palette. A stop request fades its children, but the palette
+  reports done only when `FLTV` has passed. So a palette stopped early leaves the list waiting,
+  silent, until its full `FLTV` is up.
+- A palette does not loop by itself. Its music type picks the next track, which may be the same
+  palette again.
+- The game has no depth limit and no loop check for nested palettes.
+
+### Stops, finales, and loops
+
+A normal stop of a playing type happens when a type with a better priority and without
+`Ducks Current Track` reaches the top, when the playing type is removed (a script's `Remove()`,
+combat music ending, a combat reset), or when it is added again while it stops. Menus do not stop
+music; it pauses only on its pause event, such as the game window losing focus.
+
+- A track without cue points fades over the larger of its type's `WNAM` and 4 s.
+- A track with cue points (`FNAM`) waits for the first cue point after its position, until
+  playback is within 50 ms of it. With a `BNAM` finale, the main file fades out over 6 s and the
+  finale fades in from its start over 3 s; both are INI defaults. Without one, playback jumps to
+  the last cue point and plays on. The track is done when the main file stops, so the next type
+  can start while the finale still sounds.
+- With no cue point after the position, the track plays on to its end.
+- A track paused during a cue point stop fades out over 500 ms and is done at once. A stop asked
+  while the track is paused fades instead of using cue points.
+- A loop (`LNAM`) jumps only while the track plays normally and is on top. Resuming after a pause
+  sets the counter back to the full count. Any stop ends the looping at once.
+
+### Combat music
+
+When battle music becomes wanted ([combat strength](combat-strength.md)), the game adds `DOBJ`
+`BTMS` (vanilla `MUSCombat`) to the same list, by the same path as scripts. `MUSCombat` has
+priority 2, flags `0x24` (Cycle Tracks and Ducks Current Track), ducking 100 dB, and `WNAM` 9. On
+top, it ducks the playing track by 100 dB over 1 s and starts at once at full volume. Below a
+priority 1 type, it waits in the list. When music is no longer wanted, after the 5 s stop timer,
+`BTMS` is removed and its track stops by cue point and finale. A full combat reset removes it the
+same way. Loading a save during combat adds it again.
 
 ## Lifetime
 

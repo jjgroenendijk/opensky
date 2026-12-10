@@ -284,6 +284,25 @@ an acquaintance (rank 0) does not. `INFO` favour levels 1, 2, and 3 read the glo
 slot, which a later `XFVC` overwrites. `XMBO` and `XIS2` are stored and never read. `XOCP`,
 `XIBS`, and `XMBP` are dropped at load.
 
+## Attached references
+
+`XATR` names the reference this one hangs from, its attach parent. In the masters only
+`Dawnguard.esm` and `Dragonborn.esm` use it. The game attaches the child when the child's model
+finishes loading while the parent's model is loaded, and again for each attached child when the
+parent's model loads:
+
+1. It searches the parent's model, depth first, for the first node named by
+   `sRefAttachNodeName`, `REF_ATTACH_NODE`. Without one, nothing happens.
+2. The child's model becomes a child of that node, with:
+   - local rotation = inverse of the node's world rotation x the reference's own rotation;
+   - local scale = |reference scale / node world scale|;
+   - local position = inverse node rotation x (reference position - node world position) /
+     node world scale.
+
+So the child keeps its placed world position as of the moment it attaches, and then moves with
+the node. When the node's rotation is close to singular (determinant at most 0.000001), the
+inverse is not divided by the determinant.
+
 ## Room lighting
 
 The third `XRMR` byte marks the main room of a linked group:

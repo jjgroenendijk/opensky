@@ -134,12 +134,46 @@ colour drawn so far, and the water reflects it:
   `(1 - c²) * (1 - L)`, where `c` is twice the hit's distance from the screen centre (at most
   1) and `L` is the screen distance from the water pixel to the hit. So the weight is 0 half a
   screen from the centre. A ray that leaves the screen or finds no hit keeps the colour.
-- The game marches 16 even steps over a fixed screen length and then refines between the
-  last two, and the scale of its length fade is not known; the march above and the scale of
-  1 per screen are OpenSky's. Clean-room read of the game's shaders, 2026-11-06.
+- The game's water traces no rays of its own; see below. The march above and the scale of 1
+  per screen are OpenSky's.
 
 The water and the blended layers after it are not in the copy, so they do not reflect. With the
 water depth switch off, nothing is copied and the reflection stays a colour.
+
+## The game's reflection
+
+With the game's cube map reflection option on, its built-in default, which no preset changes,
+water whose type has the reflection flag reflects a cube map:
+
+- Interior water uses the cell's `XWEM`. When the cell has none, it uses `sDefaultCubeMap`,
+  `Cubemaps\CaveGreenCube_e.dds` in `Skyrim.esm`.
+- Exterior water uses the worldspace's `XWEM`. When the worldspace has none, no file is chosen,
+  and the water likely renders a cube map of its own at run time: it sets up six faces.
+- `Cubemaps\QuickSky_e.dds` is used only when there is neither a cell nor a worldspace.
+- The named file must exist. A missing interior file likely gives no reflection map.
+
+With the option off, the game renders a real reflection view instead.
+
+In the cube map shader:
+
+- The normal is first flattened: `N' = (0, 0, 1 - a) + a x N`, with `a` a constant of the water.
+  `N'` is not normalised again.
+- The cube map is read with the view ray reflected about `N'`, times 1.2.
+- The screen-space reflection exists only in the cube map shaders. The water reads the shared
+  reflection buffer of the lit surfaces ([game screen effects](game-screen-effects.md#screen-space-reflections))
+  at the screen position plus `N.xy x 0.05`, mixing the plain and the blurred buffer with 0.3 of
+  the blurred one (INI defaults). The weight is `saturate(distance factor x 1.3 x buffer alpha)`,
+  with 1.3 the INI water intensity, and 0 when the option is off.
+- `reflection = lerp(cube x 1.2, screen colour, weight)`, then
+  `lerp(reflection colour, reflection, reflection amount)`.
+- The fresnel is `F0 + (1 - F0) x (1 - saturate(N . V))^5`. The body is
+  `lerp(shallow colour, deep colour, fresnel) x saturate(N . L)`. The result mixes the body and
+  the reflection by a fresnel weight that, far away, moves towards fresnel times a depth term.
+- Two sun highlights are added: `pow(saturate(R . sun), p1)` and
+  `pow(saturate(N . (-0.099, -0.099, 0.99)), p2)`, each times the sun colour and a magnitude.
+- Then the vertex fog, a final scale, a clamp at 1, and alpha 0.
+
+Which `WATR` field feeds each constant is [not found].
 
 ## Where OpenSky differs
 

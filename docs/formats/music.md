@@ -44,7 +44,9 @@ Both sources agree on every field below, unless the table says otherwise.
 | `WNAM` | float32 | Fade time in seconds |
 | `TNAM` | FormID list | `MUST` tracks, in order |
 
-Priority 1 is the highest and 100 the lowest (UESP). Ducking is stored times 100, so 126
+Priority 1 is the highest and 100 the lowest (UESP). The game keeps only the low byte of the
+priority, and its list always holds a built-in "no music" entry at 100
+([the game's music list](../engine/music.md#the-games-music-list)). Ducking is stored times 100, so 126
 means 1.26 dB. The highest value the editor allows is 10000 (100.00 dB).
 
 | Flag | Meaning |
@@ -58,11 +60,14 @@ means 1.26 dB. The highest value the editor allows is 10000 (100.00 dB).
 | `0x40` | Doesn't queue; see below. Only `MUSSpecialWordOfPower` sets it |
 
 When a type with `0x20` becomes the top request, the track that plays is not stopped. It is
-lowered by ducking / 100 dB, over a fade time from a game setting. When the ducking type ends and
-the old track is on top again, its volume comes back over a second game setting's time. Every
+lowered by ducking / 100 dB over 1 s. When the ducking type ends and the old track is on top
+again, its volume comes back over 4 s. Both times are INI defaults of the audio section. The
+level changes in a straight line in dB, and the gain is 10^(level / 2000), with the level in
+hundredths of a dB. Only single tracks are ducked; a palette or a silent track ignores it. Every
 vanilla type with nonzero ducking sets `0x20`; 25 types set it. Values on the masters are 0, 300,
-1200, 2000, 3000, 6000, and 10000. Without `0x20`, the playing track is stopped, abruptly when the
-new type has `0x02`, and the new type plays once the old track has stopped.
+1200, 2000, 3000, 6000, and 10000. Without `0x20`, the playing track is stopped with a fade of the
+larger of the outgoing type's `WNAM` and 4 s; `0x02` does not make it abrupt. The new type starts
+when the old track reports done, which for a plain track is at once.
 
 A type with `0x40` that is asked for while other music waits or plays is dropped, unless its
 priority beats the top entry (a smaller number). Without `0x40` it joins the priority list and
@@ -99,24 +104,28 @@ Cue points shape a stop. When a track with cue points is asked to stop:
 
 1. The game finds the next cue point after the play position.
 2. It waits until playback is within 50 ms of that point.
-3. A track with a `BNAM` finale fades the main file out and the finale in, each over a game
-   setting's time. A track without one jumps to its last cue point, so the track's own ending
+3. A track with a `BNAM` finale fades the main file out over 6 s and the finale in over 3 s,
+   both INI defaults. A track without one jumps to its last cue point, so the track's own ending
    plays.
 
-Without cue points, a stop is a plain fade, 500 ms for an immediate stop. On the masters 19
-tracks have cue points, all combat or boss music.
+The track counts as done when the main file stops. With no cue point after the play position,
+the track plays on to its end. Without cue points, a stop is a fade over the larger of the type's
+`WNAM` and 4 s, and 500 ms for an immediate stop. A fade-out lowers the level to −40 dB and then
+stops the sound. On the masters 19 tracks have cue points, all combat or boss music.
 
 `LNAM` makes a track repeat a part. When play starts with loop end above loop begin and above 0,
 the loop counter is set to the count. When playback comes within 50 ms of the loop end, it
 jumps back to the loop begin and the counter goes down by 1. After the last pass the track plays
-on to its end. Only `MUSSovngardeChantLP` has `LNAM`: 0 to 209.24 s, 90 times.
+on to its end. Resuming from a pause sets the counter back to the full count, and any stop ends
+the looping. Only `MUSSovngardeChantLP` has `LNAM`: 0 to 209.24 s, 90 times.
 
 UESP says silent and palette tracks have `FLTV`, and palette tracks have `DNAM`. OpenSky
 does not enforce this.
 
 A palette is older than `MUSC` and works like a playlist inside a track. It has `SNAM`
 instead of `ANAM`. A null FormID in `SNAM` separates layers. It is not a broken link (UESP
-MUST). So OpenSky keeps null entries in `SNAM` and `TNAM` when it reads them, and drops
+MUST). The game plays at most three layers, at the same time
+([palettes](../engine/music.md#palettes)). So OpenSky keeps null entries in `SNAM` and `TNAM` when it reads them, and drops
 them only when it builds the playlist.
 
 ## World links
