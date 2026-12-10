@@ -74,22 +74,41 @@ final class CombatAttackTravelAdapter {
     }
 
     func attackTravel(of key: ReferenceKey, right: CombatHandType, left: CombatHandType) -> Float {
+        guard case let (loaded, set?)? = attackSet(of: key, right: right, left: left) else {
+            return 0
+        }
+        return AttackTravel.travel(
+            events: impactEffects.attacks(of: key).compactMap(\.event),
+            set: set, clips: AttackClipData(clips: loaded.clips, motions: loaded.motions),
+            scale: game.actorWorld.combatActor(key: key)?.scale ?? 1
+        )
+    }
+
+    /// An entry is a candidate only when the project has clips for its event at the actor's
+    /// hand types (docs/engine/attack-data.md#attack-events-in-the-game).
+    func attackEvents(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Set<String>? {
+        guard case let (_, set)? = attackSet(of: key, right: right, left: left) else {
+            return nil
+        }
+        return Set((set?.attacks ?? []).map { $0.event.lowercased() })
+    }
+
+    /// The loaded project and the attack set its hand types pick, which is nil when none
+    /// matches. Nil while the project loads.
+    private func attackSet(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> (AttackTravelProject, AnimationSet?)? {
         if projects == nil, let files = game.combatRecords?.scriptFileSystem {
             projects = AttackTravelProjects(files: files)
         }
         guard
             let project = project(of: key),
             let loaded = projects?.project(project)
-        else { return 0 }
+        else { return nil }
         let hands = ["iRightHandType": Int(right.rawValue), "iLeftHandType": Int(left.rawValue)]
-        guard
-            let set = loaded.sets.first(where: { !$0.attacks.isEmpty && $0.matches(hands) })
-        else { return 0 }
-        return AttackTravel.travel(
-            events: impactEffects.attacks(of: key).compactMap(\.event),
-            set: set, clips: AttackClipData(clips: loaded.clips, motions: loaded.motions),
-            scale: game.actorWorld.combatActor(key: key)?.scale ?? 1
-        )
+        return (loaded, loaded.sets.first { !$0.attacks.isEmpty && $0.matches(hands) })
     }
 
     /// The forward (Y) half size of the actor base's `OBND`.

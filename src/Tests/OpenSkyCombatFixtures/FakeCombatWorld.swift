@@ -119,6 +119,8 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var actorEvents: [(name: String, key: ReferenceKey)] = []
     /// NPCs with a running graph, which takes every event raised on them.
     public var graphActors: Set<ReferenceKey> = []
+    /// The lowercased attack events each actor's project has clips for; nil for no data.
+    public var clippedAttackEvents: [ReferenceKey: Set<String>] = [:]
     public var torchBearers: Set<ReferenceKey> = []
     public var graphless: Set<ReferenceKey> = []
     public private(set) var actorVariables: [ReferenceKey: [String: BehaviorVariableValue]] = [:]
@@ -517,6 +519,12 @@ public struct AggroLook: Hashable, Sendable {
 extension FakeCombatWorld {
     public func combatAttacks(of attacker: ReferenceKey) -> [RaceAttack] {
         raceAttacks[attacker] ?? []
+    }
+
+    public func combatAttackEvents(
+        of key: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> Set<String>? {
+        clippedAttackEvents[key]
     }
 
     public func combatStamina(of key: ReferenceKey) -> Float? {

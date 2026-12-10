@@ -66,6 +66,16 @@ struct ConditionMotionFunctionTests {
         #expect(try Self.outcome(704, equals: 0, subject: standing) == .true)
     }
 
+    /// Below 5 units a second a body stands; a strafe 60 degrees right answers right.
+    @Test func movementDirectionNeedsFiveUnitsASecond() throws {
+        let creeping = ReferenceMotionFacts(position: .zero, velocity: SIMD3(0, 4.9, 0))
+        #expect(try Self.outcome(589, equals: 0, subject: creeping) == .true)
+        let strafing = ReferenceMotionFacts(
+            position: .zero, velocity: SIMD3(200 * sin(Float.pi / 3), 200 * cos(Float.pi / 3), 0)
+        )
+        #expect(try Self.outcome(589, equals: 2, subject: strafing) == .true)
+    }
+
     @Test func pathReadsTheNextWaypoint() throws {
         #expect(try Self.outcome(704, equals: 1) == .true)
         #expect(try Self.outcome(621, equals: 150) == .true)

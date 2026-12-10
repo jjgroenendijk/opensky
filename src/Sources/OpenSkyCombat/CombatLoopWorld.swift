@@ -153,6 +153,11 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatCarriedWeapons(of key: ReferenceKey) -> [CombatCarriedWeapon]
     /// Equips `item` on `key` the normal way. False when it could not.
     func equipCombatWeapon(_ item: FormID, on key: ReferenceKey) -> Bool
+    /// The lowercased attack events `key`'s project has clips for at these hand types, or nil
+    /// while that data is not loaded.
+    func combatAttackEvents(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Set<String>?
     /// How far `key`'s attack clips carry it up to their hits, for these hand types.
     func combatAttackTravel(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
@@ -443,6 +448,12 @@ nonisolated extension CombatLoopWorld {
 
     public func equipCombatWeapon(_: FormID, on _: ReferenceKey) -> Bool {
         false
+    }
+
+    public func combatAttackEvents(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> Set<String>? {
+        nil
     }
 
     /// A world without attack clips gives no travel.

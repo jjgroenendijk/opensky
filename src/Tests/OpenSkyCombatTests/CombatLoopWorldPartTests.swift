@@ -111,6 +111,7 @@ struct CombatLoopWorldPartTests {
         #expect(part.combatDiseaseResist(of: Self.foe) == nil)
         #expect(!part.contractCombatDisease(Self.ally, on: Self.foe))
         #expect(part.unarmedImpactDataSet(of: Self.foe) == nil)
+        #expect(part.combatAttackEvents(of: Self.foe, right: .sword, left: .handToHand) == nil)
     }
 
     @Test func aLoopBlowWithoutAnAttackerLandsOnTheWorld() {

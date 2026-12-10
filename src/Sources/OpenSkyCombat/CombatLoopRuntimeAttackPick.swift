@@ -2,6 +2,7 @@
 // in `NPCAttackPick`; see docs/engine/attack-data.md ("The AI's pick").
 
 import Foundation
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 import OpenSkyConditions
 import OpenSkyFormatsESM
@@ -17,7 +18,7 @@ extension CombatLoopRuntime.BehaviorInputReads {
     ) -> NPCAttack? {
         owner.swings.pickedAttacks[actor.key] = nil
         guard !swing.shoots else { return nil }
-        let list = world.combatAttacks(of: actor.key)
+        let list = clipped(world.combatAttacks(of: actor.key), of: actor.key, world: world)
         guard !list.isEmpty else { return nil }
         let now = owner.stepSeconds
         var situation = NPCAttackSituation()
@@ -42,6 +43,23 @@ extension CombatLoopRuntime.BehaviorInputReads {
         }
         owner.attackUses[actor.key, default: [:]][attack.event.lowercased()] = now
         return attack
+    }
+}
+
+extension CombatLoopRuntime.BehaviorInputReads {
+    /// The entries whose event the actor's project has clips for at its hand types now;
+    /// all of them while that data is not loaded.
+    func clipped(
+        _ list: [RaceAttack], of actor: ReferenceKey, world: any CombatLoopWorld
+    ) -> [RaceAttack] {
+        let left = world.combatLeftWeapon(of: actor)?.handType
+            ?? (world.combatWearsShield(actor) ? .shield : .handToHand)
+        guard
+            let events = world.combatAttackEvents(
+                of: actor, right: world.combatWeapon(of: actor).handType, left: left
+            )
+        else { return list }
+        return list.filter { $0.event.map { events.contains($0.lowercased()) } ?? false }
     }
 }
 

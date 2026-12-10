@@ -208,6 +208,12 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
         WorldReads(owner: self).equipCombatWeapon(item, on: key)
     }
 
+    func combatAttackEvents(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Set<String>? {
+        shared.world.attackEvents(of: key, right: right, left: left)
+    }
+
     func combatAttackTravel(
         of key: ReferenceKey, right: CombatHandType, left: CombatHandType
     ) -> Float {

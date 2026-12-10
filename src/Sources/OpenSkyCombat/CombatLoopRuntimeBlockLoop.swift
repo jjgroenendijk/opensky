@@ -43,11 +43,14 @@ extension CombatLoopRuntime.BehaviorInputReads {
             weapons: [world.combatWeapon(of: actor.key)],
             shoots: false
         )
-        guard pickAttack(for: swing, bash: true, by: actor, at: target, world: world) != nil else {
+        guard
+            let bash = pickAttack(for: swing, bash: true, by: actor, at: target, world: world)
+        else {
             owner.cancelBash(of: actor.key)
             return false
         }
         world.sayCombatBash(by: actor.key, to: target.key)
+        guard !world.raiseCombatEvent(bash.event, on: actor.key) else { return true }
         let clip: CombatActorClip = world.combatShieldRating(of: actor.key) == nil ? .bash
             : .shieldBash
         if !world.playCombatClip(clip, on: actor.key) {

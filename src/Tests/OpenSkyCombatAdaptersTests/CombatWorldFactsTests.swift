@@ -25,6 +25,11 @@ struct CombatWorldFactsTests {
     private static let foeSeen = CombatActorObservation(key: foe, feet: SIMD3(100, 0, 0))
 
     /// Without a script bridge no `DEST` stage can hold the actor, so the hit stands.
+    /// Without combat records no behaviour project loads, so no attack events are known.
+    @Test func withoutRecordsAnActorHasNoAttackEvents() {
+        #expect(adapter.attackEvents(of: Self.foe, right: .sword, left: .handToHand) == nil)
+    }
+
     @Test func aHealthHitLandsWithoutAScriptBridge() {
         let runtime = FakeActorValueRuntimePort()
         runtime.damageKindByOnResult = ActorValueState(current: ActorValues(repeating: 50))
