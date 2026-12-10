@@ -53,4 +53,43 @@ struct SocialLookTimingTests {
         look([actor(first, x: 0), actor(second, x: 900)], now: 8, settings, &state)
         #expect(state.looks[first]?.target == second)
     }
+
+    /// One look pass with the player 200 units ahead, and the detection facts given.
+    private func lookAtPlayer(
+        now: Double, detects: Set<ReferenceKey>, sees: Set<ReferenceKey>,
+        _ state: inout SocialState
+    ) -> [SocialEventCommand] {
+        var frame = SocialFrame(
+            actors: [actor(first, x: 0)], now: now, isInterior: false,
+            playerInConversation: false, player: SIMD3(0, 200, 0)
+        )
+        frame.detectsPlayer = detects
+        frame.seesPlayer = sees
+        return SocialEventCore.hellos(frame, settings: settings, state: &state) { _, _ in true }
+    }
+
+    /// The player is picked only by a looker that detects the player, and the pick goes to
+    /// head tracking as the default target.
+    @Test func onlyALookerThatDetectsThePlayerPicksThePlayer() {
+        var state = SocialState()
+        let unseen = lookAtPlayer(now: 0, detects: [], sees: [first], &state)
+        #expect(state.looks[first]?.target == nil)
+        #expect(unseen.isEmpty)
+        let seen = lookAtPlayer(now: 10, detects: [first], sees: [first], &state)
+        #expect(state.looks[first]?.target == .player)
+        #expect(seen.contains(.defaultLook(first, at: .player)))
+    }
+
+    /// A tracked player stays while the looker keeps the line of sight, and is let go at
+    /// once when it is lost, hold time or not.
+    @Test func aTrackedPlayerIsDroppedWhenTheLineOfSightIsLost() {
+        var state = SocialState()
+        _ = lookAtPlayer(now: 0, detects: [first], sees: [first], &state)
+        let kept = lookAtPlayer(now: 0.5, detects: [], sees: [first], &state)
+        #expect(state.looks[first]?.target == .player)
+        #expect(!kept.contains(.defaultLook(first, at: nil)))
+        let lost = lookAtPlayer(now: 1, detects: [first], sees: [], &state)
+        #expect(state.looks[first]?.target == nil)
+        #expect(lost.contains(.defaultLook(first, at: nil)))
+    }
 }

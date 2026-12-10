@@ -39,6 +39,7 @@ public protocol StorySocialSearchHost: AnyObject, SendableMetatype {
 public struct StorySocialSearchAdapter {
     public let game: any StorySocialSearchHost
     public let sceneCast: StorySceneCastAdapter
+    public let detection: StoryPlayerDetectionAdapter
 }
 
 extension StorySocialSearchAdapter {
@@ -135,6 +136,10 @@ extension StorySocialSearchAdapter {
             playerInConversation: game.dialogue.conversationSpeaker != nil,
             player: game.gameSession?.walkController.feetPosition
         )
+        if let player = detection.playerDetection(of: actors.map(\.key)) {
+            frame.detectsPlayer = player.detects
+            frame.seesPlayer = player.sees
+        }
         let loaded = Set(actors.map(\.key))
         for partner in partners where !loaded.contains(partner) {
             frame.absentPartners[partner] = game.aiWorld.packageActorPosition(partner)

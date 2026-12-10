@@ -14,7 +14,7 @@ final class StoryHost: CrimeActorsHost, CrimeFactionsHost, CrimeJailHost, CrimeW
     DialogueCameraFocusHost, DialogueOutcomesHost, DialogueSpeakersHost, DialogueWorldHost,
     MiscStatsDaysHost,
     StoryAmbientTalkHost, StorySceneCastHost, StorySceneLinesHost, StorySocialSearchHost,
-    StorySocialActsHost, StoryWorldHost
+    StorySocialActsHost, StoryWorldHost, StoryPlayerDetectionHost
 {
     let fakeActorValues = FakeActorValuePort()
     let fakeActorWorld = FakeActorWorldPort()

@@ -82,6 +82,12 @@ nonisolated public struct SocialFrame: Sendable {
     public var player: SIMD3<Float>?
     /// Where a conversation partner with no loaded body stands, when the world knows.
     public var absentPartners: [ReferenceKey: SIMD3<Float>] = [:]
+    /// The actors whose detection of the player is at level 1 or more. Nil when the world
+    /// has no detection, so every looker counts as detecting the player.
+    public var detectsPlayer: Set<ReferenceKey>?
+    /// The actors whose last detection update found a line of sight to the player within
+    /// detection range, whatever their facing. Nil when the world has no detection.
+    public var seesPlayer: Set<ReferenceKey>?
 
     public init(
         actors: [SocialActor], now: Double, isInterior: Bool, playerInConversation: Bool,
@@ -138,13 +144,12 @@ nonisolated public enum SocialEventCore {
     ) -> [SocialEventCommand] {
         guard let playerFeet = frame.player else { return [] }
         let player = SocialActor(key: .player, feet: playerFeet, interruptFlags: nil)
-        var commands: [SocialEventCommand] = []
+        var commands = dropUnseenPlayer(frame, settings: settings, state: &state)
         var checks = 0
         for looker in frame.actors where looker.isFree {
             guard
                 checks < settings.lookChecksPerPass,
-                simd_distance(looker.feet, playerFeet) <= (looker.isLargeCreature
-                    ? settings.largeCreatureLookDistance : settings.lookPlayerDistance)
+                withinLookGate(looker, of: playerFeet, settings: settings)
             else { continue }
             let last = state.looks[looker.key]
             guard frame.now >= (last?.nextCheck ?? -.infinity) else { continue }
@@ -159,29 +164,76 @@ nonisolated public enum SocialEventCore {
             look.heldUntil = last?.heldUntil ?? -.infinity
             defer { state.looks[looker.key] = look }
             guard !state.isBusy(looker.key) else {
+                if look.target != nil {
+                    commands.append(.defaultLook(looker.key, at: nil))
+                }
                 look.target = nil
                 continue
             }
             // A new pick waits until the hold is over, and no candidate keeps the old target.
             guard frame.now > look.heldUntil else { continue }
             let old = look.target
+            let walks = last.map {
+                isMoving(from: $0.feet, at: $0.checkedAt, to: looker.feet, now: frame.now)
+            } ?? false
             let candidates = [player] + frame.actors
             let reach = looker.isLargeCreature
                 ? settings.largeCreatureLookDistance : settings.lookDistance
-            let target = candidates.first {
-                isLookTarget($0, of: looker, old: old, reach: reach) && canSee(looker, $0)
+            // A moving looker needs the line of sight to the player too.
+            let target = candidates.first { candidate in
+                guard
+                    isLookTarget(candidate, of: looker, old: old, reach: reach),
+                    detects(candidate, by: looker, frame: frame)
+                else { return false }
+                return candidate.key == .player && !walks || canSee(looker, candidate)
             }
             guard let target else { continue }
             look.target = target.key
             look.heldUntil = frame.now + Double(settings.lookHoldSeconds)
+            if target.key != old {
+                commands.append(.defaultLook(looker.key, at: target.key))
+            }
             guard target.key != .player else { continue }
-            commands.append(.look(looker.key, at: target.key))
-            let walks = last.map {
-                isMoving(from: $0.feet, at: $0.checkedAt, to: looker.feet, now: frame.now)
-            } ?? false
             if target.key != old, walks, looker.allowsConversation, !target.isInScene {
                 commands.append(.reportStoryEvent(event("AHEL", looker.key, target.key)))
             }
+        }
+        return commands
+    }
+
+    /// The distance gate of the look update: only actors this near the player check.
+    static func withinLookGate(
+        _ looker: SocialActor, of playerFeet: SIMD3<Float>, settings: SocialSettings
+    ) -> Bool {
+        simd_distance(looker.feet, playerFeet) <= (looker.isLargeCreature
+            ? settings.largeCreatureLookDistance : settings.lookPlayerDistance)
+    }
+
+    /// The player is picked only when the looker detects the player. OpenSky has no
+    /// detection of one NPC by another, so an NPC candidate needs the line of sight alone.
+    static func detects(
+        _ candidate: SocialActor,
+        by looker: SocialActor,
+        frame: SocialFrame
+    ) -> Bool {
+        candidate.key != .player || frame.detectsPlayer?.contains(looker.key) ?? true
+    }
+
+    /// Each looker within the gate whose target is the player, and whose last detection
+    /// update lost the line of sight to the player, lets the player go at once. The hold
+    /// timer stays.
+    static func dropUnseenPlayer(
+        _ frame: SocialFrame, settings: SocialSettings, state: inout SocialState
+    ) -> [SocialEventCommand] {
+        guard let playerFeet = frame.player, let seeing = frame.seesPlayer else { return [] }
+        var commands: [SocialEventCommand] = []
+        for looker in frame.actors where state.looks[looker.key]?.target == .player {
+            guard
+                withinLookGate(looker, of: playerFeet, settings: settings),
+                !seeing.contains(looker.key)
+            else { continue }
+            state.looks[looker.key]?.target = nil
+            commands.append(.defaultLook(looker.key, at: nil))
         }
         return commands
     }

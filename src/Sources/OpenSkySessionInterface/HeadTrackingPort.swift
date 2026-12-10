@@ -9,6 +9,8 @@ public protocol HeadTrackingPort: AnyObject {
         seconds: Float?,
         dialogue: Bool
     )
+    /// The target the actor looks at when nothing stronger holds its eye; nil clears it.
+    func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey)
     var isEnabled: Bool { get set }
     func tick(deltaTime: Float)
 }

@@ -118,7 +118,7 @@ struct SocialEventCoreTests {
             player: SIMD3(0, 1000, 0)
         )
         #expect(events(commands) == ["AHEL"])
-        #expect(commands.contains(.look(first, at: second)))
+        #expect(commands.contains(.defaultLook(first, at: second)))
         let again = pass(
             [actor(first, x: 80), actor(second, x: 300, flags: 0)], now: 8, state: &state,
             player: SIMD3(0, 1000, 0)

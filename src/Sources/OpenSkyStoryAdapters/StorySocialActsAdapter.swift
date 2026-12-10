@@ -54,6 +54,8 @@ public struct StorySocialActsAdapter {
                 game.headTracking.setLookTarget(
                     target, for: actor, seconds: target.map { _ in Self.lookSeconds }
                 )
+            case let .defaultLook(actor, target):
+                game.headTracking.setDefaultLookTarget(target, for: actor)
             case let .hold(actor):
                 game.packages.holdCommanded(actor)
             case let .release(actor):
