@@ -87,6 +87,13 @@ nonisolated extension PlayerSettingsCatalog {
             applied: true
         ),
         row(
+            ("rendering.waterCubeMaps", .opensky),
+            .toggle,
+            "Water reflects cube maps",
+            1,
+            applied: true
+        ),
+        row(
             ("rendering.terrainNormalMaps", .opensky),
             .toggle,
             "Terrain normal maps",

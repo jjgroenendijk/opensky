@@ -27,6 +27,8 @@ nonisolated public final class CellSceneCaches {
     var directionalMaterials = DirectionalMaterialCache()
     /// Door transitions, base objects, and cells read the load order through it.
     var loadOrderIndex: LoadOrderRecordIndex?
+    /// `sDefaultCubeMap` over the load order, read on the first water build.
+    var waterCubeMapSettings: WaterCubeMapSettings?
     /// MSTT/TREE/FURN/ACTI/CONT/DOOR; checked when a base is not a STAT.
     public var modelBaseIndex: [UInt32: ModelBase]?
     /// The scripts of the other scripted base types (`ScriptData.otherScriptedBaseTypes`).

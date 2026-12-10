@@ -36,9 +36,8 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     /// Per-draw SWF uniforms (SWFDrawUniforms), one 256-byte-aligned slot per
     /// display-list draw.
     BufferIndexSWFUniforms = 12,
-    /// World-space debug-overlay vertex stream (OverlayVertex), indexed by
-    /// [[vertex_id]]; the existing FrameUniforms supplies its world-to-clip
-    /// transform.
+    /// World-space debug-overlay vertex stream (OverlayVertex), indexed by [[vertex_id]];
+    /// the existing FrameUniforms supplies its world-to-clip transform.
     BufferIndexOverlayVertices = 13,
     /// Per-actor FaceGen position + normal deltas. A separate stream keeps
     /// cached RenderMesh geometry immutable while actors sharing it use
@@ -148,9 +147,11 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// The FaceGen tint or the multi-layer inner layer.
     TextureIndexSurfaceLayer = 6,
     TextureIndexSurfaceBackLight = 7,
-    /// Water binds a river cell's flow map and the flow noise in two free surface slots.
+    /// Water binds a river cell's flow map and the flow noise in two free surface slots,
+    /// and its cube map in the free diffuse slot.
     TextureIndexWaterFlowMap = 4,
     TextureIndexWaterFlowNoise = 5,
+    TextureIndexWaterCubeMap = 0,
     /// The flow maps of the cells east, south, and south-east of the river cell.
     TextureIndexWaterFlowEast = 6,
     TextureIndexWaterFlowSouth = 7,
@@ -394,8 +395,7 @@ typedef struct
     /// Tree wind: xy direction, z speed 0 to 1, w distance where leaf flutter ends.
     vector_float4 treeWind;
     /// DebugViewMode for this frame. Read only by pipelines that define
-    /// FunctionConstantDebugView; DebugViewModeOff outside the Render Debug
-    /// section.
+    /// FunctionConstantDebugView; DebugViewModeOff outside the Render Debug section.
     unsigned int debugMode;
     /// ShadingTerm bits the frame allows; each can be turned off.
     unsigned int shadingTerms;

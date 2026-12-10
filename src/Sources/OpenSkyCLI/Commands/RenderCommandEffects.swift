@@ -256,6 +256,7 @@ enum RenderEffectsReadout {
         print(
             "[INFO] water: \(renderer.scene.water.count) planes, "
                 + "flow maps [\(flowMaps.joined(separator: ", "))], "
+                + "cube maps [\(renderer.waterCubeMaps().map(\.path).joined(separator: ", "))], "
                 + "failed \(renderer.recordTextures?.failedPaths ?? [])"
         )
     }

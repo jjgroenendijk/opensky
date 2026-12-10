@@ -90,6 +90,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         // The LOD water type falls back to DefaultWater, not the cell water type.
         let look = owner.waterBuilder
             .resolvedWaterLook(for: source.lodWater ?? WaterType.defaultFormID)
+        let cubeMap = owner.waterBuilder.environmentMap(cell: nil, worldspace: world)
         let cell = TerrainMeshBuilder.cellSize
         return LODWaterLayout.rectangles(area: area, hidden: hiddenCells).map { rectangle in
             let origin = SIMD3(
@@ -100,7 +101,11 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
             ))
             let bounds = ModelBounds(min: .zero, max: SIMD3(cell, cell, 0))
                 .transformed(by: transform)
-            return WaterDrawItem(mesh: mesh, modelMatrix: transform, look: look, bounds: bounds)
+            var item = WaterDrawItem(
+                mesh: mesh, modelMatrix: transform, look: look, bounds: bounds
+            )
+            item.environmentMap = cubeMap
+            return item
         }
     }
 }

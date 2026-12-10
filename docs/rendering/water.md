@@ -140,6 +140,20 @@ colour drawn so far, and the water reflects it:
 The water and the blended layers after it are not in the copy, so they do not reflect. With the
 water depth switch off, nothing is copied and the reflection stays a colour.
 
+## Cube map reflection
+
+With "Water reflects cube maps" on (the Graphics page), water reflects a cube map:
+
+- Interior water uses the cell's `XWEM`, else `sDefaultCubeMap`.
+- Exterior water and distant water use the worldspace's `XWEM`. Without one, the water keeps
+  its reflection colour, because OpenSky renders no cube map of its own.
+- A missing file gives no cube map.
+
+The shader reads the map with the view ray reflected about the water normal, times 1.2, in place
+of the reflection colour ([unverified values](../engine/unverified-values.md)). A screen-space
+hit still wins where it lands. `openskycli game state frame` lists the maps under
+`waterFlow.cubeMaps`.
+
 ## The game's reflection
 
 With the game's cube map reflection option on, its built-in default, which no preset changes,

@@ -130,24 +130,23 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         var nodes = owner.objectBuilder.animated.animatedNodes(&instances)
         let objects = owner.objectBuilder.animated.animatedObjects(instances)
         let particles = renderParts.particlePlaybacks(instances: instances, nodes: &nodes)
-        // A simulated reference draws at its live pose, so it keeps its FormID.
-        let simulated = Set(geometry.dynamicBodies.map(\.reference.rawValue))
-            .union(geometry.vehicleFollowers)
-        let placed = renderParts.renderPlacements(instances, simulated: simulated)
+        let placed = renderPlacements(instances, geometry: geometry)
         let bounds = renderParts
             .unionedBounds(placements: placed + geometry.actors.placements, geometry: geometry)
+        let water = waterParts(cell: cell.found.cell, geometry: geometry)
         let renderScene = RenderScene(
             instances: placed + geometry.actors.placements,
             animations: geometry.actors.animations + objects.map(\.playback)
                 + vehicles.map(\.playback) + doors.map(\.playback) + nodes.map(\.playback),
             terrain: geometry.terrain?.items ?? [],
-            water: geometry.water.map { [$0.item] } ?? [],
+            water: water.items,
             sky: cell.found.cell.isInterior ? nil : geometry.sky,
             lighting: geometry.lighting,
             pointLights: geometry.pointLights,
             grass: geometry.grass?.renderPlacements ?? [],
             particles: particles,
             placedWaterLook: geometry.water?.item.look ?? .fallback,
+            placedWaterEnvironmentMap: water.cubeMap,
             rooms: geometry.rooms
         )
         let summary = renderParts.makeSummary(
@@ -184,6 +183,26 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.sequenceDoors = doors.map(\.door)
         scene.nodeAnimations = nodes.map(\.mesh)
         return scene
+    }
+
+    /// A simulated reference draws at its live pose, so it keeps its FormID.
+    nonisolated private func renderPlacements(
+        _ instances: [ResolvedInstance], geometry: CellGeometryBuild
+    ) -> [RenderPlacement] {
+        let simulated = Set(geometry.dynamicBodies.map(\.reference.rawValue))
+            .union(geometry.vehicleFollowers)
+        return renderParts.renderPlacements(instances, simulated: simulated)
+    }
+
+    /// The cell's water item with the cube map it reflects, and that cube map.
+    nonisolated private func waterParts(
+        cell: Cell, geometry: CellGeometryBuild
+    ) -> (items: [WaterDrawItem], cubeMap: String?) {
+        let cubeMap = owner.waterBuilder
+            .environmentMap(cell: cell, worldspace: geometry.world?.worldspace)
+        guard var item = geometry.water?.item else { return ([], cubeMap) }
+        item.environmentMap = cubeMap
+        return ([item], cubeMap)
     }
 }
 

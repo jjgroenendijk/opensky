@@ -215,6 +215,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Thin-feature hold stillness | The weight falls to 0 as a pixel's motion grows to 0.125 output pixels, because MetalFX already blends a moving pixel | [upscaling](../rendering/upscaling.md#the-hold) |
 | Thin-feature hold change | The history gives way as a gamma channel steps from 0.02 to 0.08, and is always clamped to the 3×3 | [upscaling](../rendering/upscaling.md#the-hold) |
 | Reactive mask cover | A particle writes its alpha; an additive one its brightness times its alpha | [upscaling](../rendering/upscaling.md#reactive-mask) |
+| Water cube map reflection | The cube map times 1.2 replaces the water's reflection colour; the normal is not flattened first, because which `WATR` field holds the flatten constant is not known | [water](../rendering/water.md#cube-map-reflection) |
 | Precipitation box placement | Particles fixed in the world, wrapped into the box ahead of the camera; centre offset turned in the ground plane; rain streak twice size X wide, longer by size Y at each end; snow half size the mean of X and Y; a record in both weathers of a change drawn once at the larger density | [precipitation](../rendering/precipitation.md#the-box) |
 | Strip particle order | One band through the particles in birth order | [particles](../rendering/particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](../rendering/particles.md#mesh-particles) |

@@ -48,6 +48,7 @@ final class GraphicsPageViewController: NSViewController {
         target: nil,
         action: nil
     )
+    let waterCubeMapsControl = makeCheckbox("Water reflects cube maps")
     let terrainNormalMapsControl = NSButton(
         checkboxWithTitle: "Terrain normal maps", target: nil, action: nil
     )
@@ -177,7 +178,8 @@ final class GraphicsPageViewController: NSViewController {
                 layout.toggle(rayTracedShadowsControl), rayTracingLabel,
                 layout.toggle(meshShaderGrassControl), layout.toggle(gpuCullingControl),
                 layout.toggle(roomCullingControl),
-                layout.toggle(waterDepthControl), layout.toggle(terrainNormalMapsControl),
+                layout.toggle(waterDepthControl), layout.toggle(waterCubeMapsControl),
+                layout.toggle(terrainNormalMapsControl),
                 layout.toggle(impactEffectsControl), layout.toggle(screenBloodControl),
                 layout.toggle(toneMappingControl), layout.toggle(lowHealthPulseControl),
                 layout.toggle(lightAnimationControl), layout.toggle(shadowLightsControl),
