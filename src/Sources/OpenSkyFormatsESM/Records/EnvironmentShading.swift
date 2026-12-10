@@ -13,7 +13,7 @@ nonisolated public struct ShaderParticleGeometry: Equatable, Sendable {
         public let particleSize: SIMD2<Float>
         public let centerOffsetMinimum: Float
         public let centerOffsetMaximum: Float
-        let initialRotationRange: Float
+        public let initialRotationRange: Float
         public let subtextureCount: SIMD2<UInt32>
         /// 0 rain, 1 snow.
         public let type: UInt32

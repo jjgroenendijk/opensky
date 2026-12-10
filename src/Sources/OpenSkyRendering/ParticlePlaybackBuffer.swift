@@ -50,11 +50,6 @@ nonisolated extension ParticlePlayback {
         if let viewer, blendMode.dependsOnOrder {
             particles = ParticleDrawOrder.backToFront(particles, viewer: viewer, at: \.position)
         }
-        let aspect = streakAspect
-        if aspect > 0 {
-            return ParticleRibbons.streaks(particles, aspect: aspect)
-                .map { $0.instance(alongTextureV: true) }
-        }
         let offsets = simulator.definition.subtextureOffsets
         return particles.map { particle in
             let uv = offsets.indices.contains(particle.atlasIndex)

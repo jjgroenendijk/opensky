@@ -19,8 +19,8 @@ on [game screen effects](game-screen-effects.md).
 
 ## Rain and snow
 
-OpenSky draws a hand-tuned particle volume around the camera. The game draws a fixed grid of
-quads that scrolls [confirmed].
+The game draws a fixed grid of quads that scrolls [confirmed]. OpenSky draws the same
+([precipitation](precipitation.md)).
 
 ### Record data
 

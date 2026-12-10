@@ -1,4 +1,4 @@
-// Precipitation math, roof occlusion, camera volume, and particle-pass proof.
+// Precipitation math, roof occlusion, the record boxes, and particle-pass proof.
 
 import Metal
 import MetalKit
@@ -57,32 +57,32 @@ struct PrecipitationTests {
 
     @Test(.enabled(if: Self.device != nil))
     @MainActor
-    func volumeFollowsCameraUsesWindAndStopsUnderRoof() throws {
+    func volumeDrawsTheRecordsAndStopsUnderRoof() throws {
         let device = try #require(Self.device)
         let volume = try PrecipitationVolume(device: device)
-        for _ in 0 ..< 10 {
-            volume.update(update(camera: SIMD3(10, 20, 30), state: .init(.rainy)))
-        }
-        #expect(volume.anchor == SIMD3(10, 20, 630))
-        #expect(volume.snapshot.rainLiveCount > 0)
+        volume.update(update(camera: SIMD3(10, 20, 30), state: .init(.rainy)))
+        #expect(volume.snapshot.rainLiveCount == 1000)
         #expect(volume.snapshot.snowLiveCount == 0)
+        // The wind pushes 500 x its speed sideways, so the rain falls slanted.
+        let fall = PrecipitationGrid.velocity(
+            fallSpeed: PrecipitationParticles.fallbackRain.fallSpeed,
+            wind: WindState(direction: SIMD2(1, 0), speed: 0.7, meanderRange: 10)
+        )
+        #expect(simd_distance(volume.fallDirection, simd_normalize(fall)) < 1e-4)
 
-        volume.update(update(camera: SIMD3(110, 220, 30), state: .init(.rainy)))
-        #expect(volume.anchor == SIMD3(110, 220, 630))
+        volume.update(update(camera: SIMD3(110, 220, 30), state: .init(.snow)))
+        #expect(volume.snapshot.snowLiveCount == 3000)
+        #expect(volume.snapshot.rainLiveCount == 0)
 
-        for _ in 0 ..< 10 {
-            volume.update(update(camera: SIMD3(110, 220, 30), state: .init(.snow)))
-        }
-        #expect(volume.snapshot.snowLiveCount > 0)
+        let heavy = PrecipitationDraw(particles: .fallbackRain, density: 4)
+        volume.update(update(camera: .zero, state: .init(.rainy), draws: [heavy]))
+        #expect(volume.snapshot.rainLiveCount == 4000)
 
         var roofed = update(camera: SIMD3(110, 220, 30), state: .init(.rainy))
         roofed = PrecipitationUpdate(
-            cameraPosition: roofed.cameraPosition,
-            state: roofed.state,
-            wind: roofed.wind,
-            deltaTime: roofed.deltaTime,
-            exterior: true,
-            enabled: true,
+            cameraPosition: roofed.cameraPosition, cameraForward: roofed.cameraForward,
+            state: roofed.state, draws: [], wind: roofed.wind, deltaTime: roofed.deltaTime,
+            exterior: true, enabled: true,
             roofAbove: {
                 PrecipitationRoofOcclusion.isOccluded(
                     above: $0, query: { _ in [Self.roof(at: SIMD3(110, 220, 100))] }
@@ -93,23 +93,6 @@ struct PrecipitationTests {
         #expect(volume.snapshot.roofOccluded)
         #expect(volume.snapshot.rainLiveCount == 0)
         #expect(volume.drawItems.isEmpty)
-    }
-
-    @Test(.enabled(if: Self.device != nil))
-    @MainActor
-    func teleportDropsTheFlakesOfTheOldPlace() throws {
-        let device = try #require(Self.device)
-        let volume = try PrecipitationVolume(device: device)
-        for _ in 0 ..< 10 {
-            volume.update(update(camera: .zero, state: .init(.snow)))
-        }
-        #expect(volume.snapshot.snowLiveCount > 0)
-
-        volume.update(update(camera: SIMD3(500, 0, 0), state: .none))
-        #expect(volume.snapshot.snowLiveCount > 0)
-
-        volume.update(update(camera: SIMD3(60000, 0, 0), state: .none))
-        #expect(volume.snapshot.snowLiveCount == 0)
     }
 
     @Test(.enabled(if: Self.device != nil))
@@ -126,12 +109,10 @@ struct PrecipitationTests {
         )
 
         let rainy = try ShadowSceneFixture.makeRenderer(device: device)
-        for _ in 0 ..< 15 {
-            rainy.precipitation.update(update(
-                camera: rainy.frameInput.view.position,
-                state: .init(.rainy)
-            ))
-        }
+        let heavy = PrecipitationDraw(particles: .fallbackRain, density: 10)
+        rainy.precipitation.update(update(
+            camera: rainy.frameInput.view.position, state: .init(.rainy), draws: [heavy]
+        ))
         let rainyPixels = try ShadowSceneFixture.readPixels(
             texture: rainy.renderOffscreen(
                 width: ShadowSceneFixture.width,
@@ -176,11 +157,14 @@ extension PrecipitationTests {
 
     private func update(
         camera: SIMD3<Float>,
-        state: PrecipitationState
+        state: PrecipitationState,
+        draws: [PrecipitationDraw] = []
     ) -> PrecipitationUpdate {
         PrecipitationUpdate(
             cameraPosition: camera,
+            cameraForward: SIMD3(1, 0, 0),
             state: state,
+            draws: draws,
             wind: WindState(direction: SIMD2(1, 0), speed: 0.7, meanderRange: 10),
             deltaTime: 0.05,
             exterior: true,

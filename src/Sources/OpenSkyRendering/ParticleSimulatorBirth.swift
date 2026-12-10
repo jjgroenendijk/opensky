@@ -27,11 +27,8 @@ nonisolated extension ParticleSimulator {
         let direction = directionLength > .ulpOfOne
             ? transformedDirection / directionLength : SIMD3<Float>(0, 0, 1)
         let speed = max(emitter.speed + random.signed() * emitter.speedVariation, 0)
-            * spawnScale.speed
         let lifetime = max(emitter.lifeSpan + random.signed() * emitter.lifeSpanVariation, 0.01)
-            / spawnScale.speed
         let radius = max(emitter.initialRadius + random.signed() * emitter.radiusVariation, 0.01)
-            * spawnScale.size
         let atlasCount = max(definition.subtextureOffsets.count, 1)
         let initialRampColour = colourRamp?.colour(at: 0) ?? SIMD4(repeating: 1)
         var particle = SimulatedParticle(

@@ -235,9 +235,9 @@ enum RenderEffectsReadout {
         print(
             "[INFO] effects: membranes drawn \(renderer.effects.lastMembraneDraws), "
                 + "weather \(gameSession.weather?.currentWeatherEditorID ?? "none"), "
-                + "rain live \(precipitation.rainLiveCount), "
-                + "snow live \(precipitation.snowLiveCount), "
-                + "spgd \(renderer.precipitation.tuning.source ?? "fallback")"
+                + "rain drawn \(precipitation.rainLiveCount), "
+                + "snow drawn \(precipitation.snowLiveCount), "
+                + "spgd [\(precipitation.records.joined(separator: "; "))]"
         )
         if let sky = gameSession.sky.celestialSky {
             let moons = sky.moons

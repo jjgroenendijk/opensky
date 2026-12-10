@@ -70,8 +70,8 @@ nonisolated public struct Weather: Sendable {
         public let transDelta: Float // 0-0.25
         public let sunGlare: Float // 0-1
         let sunDamage: Float // 0-1
-        let precipitationBeginFadeIn: Float // 0-1
-        let precipitationEndFadeOut: Float // 0-1
+        public let precipitationBeginFadeIn: Float // 0-1
+        public let precipitationEndFadeOut: Float // 0-1
         let thunderBeginFadeIn: Float // 0-1
         let thunderEndFadeOut: Float // 0-1
         let thunderFrequency: UInt8 // raw: 255 low .. 15 high

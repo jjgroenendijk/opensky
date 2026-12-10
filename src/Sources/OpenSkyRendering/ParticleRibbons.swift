@@ -1,5 +1,5 @@
 // Ribbon particle shapes: a camera-facing band between two points. A strip particle
-// system joins its particles in birth order, and rain stretches each drop along its fall.
+// system joins its particles in birth order.
 // See docs/rendering/particles.md#ribbons.
 
 import OpenSkyFormatsCore
@@ -39,24 +39,6 @@ nonisolated enum ParticleRibbons {
                 startWidth: from.radius * 2, endWidth: to.radius * 2,
                 color: (from.color + to.color) * 0.5,
                 along: SIMD2(Float(index) / last, Float(index + 1) / last)
-            )
-        }
-    }
-
-    /// Each drop as a streak along its velocity. `aspect` is length over width; the area
-    /// stays that of the square billboard.
-    static func streaks(_ particles: [SimulatedParticle], aspect: Float) -> [RibbonSegment] {
-        let ratio = max(aspect, 1).squareRoot()
-        return particles.compactMap { particle in
-            let speed = simd_length(particle.velocity)
-            guard speed > 1e-4 else { return nil }
-            let direction = particle.velocity / speed
-            let half = particle.radius * ratio
-            let width = particle.radius * 2 / ratio
-            return RibbonSegment(
-                start: particle.position - direction * half,
-                end: particle.position + direction * half,
-                startWidth: width, endWidth: width, color: particle.color, along: SIMD2(0, 1)
             )
         }
     }

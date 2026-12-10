@@ -1,21 +1,33 @@
-// The `SPGD` the current weather blend names, for the precipitation volumes,
-// and its `VOLI` for the readout.
-// See docs/formats/environment-shading.md, section "Precipitation mapping".
+// The `SPGD` records the weather change draws, with their densities.
+// See docs/rendering/precipitation.md, section "Weather changes".
 
-public import OpenSkyFormatsESM
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 public import OpenSkyGameData
-import OpenSkyRendering
+public import OpenSkyRenderCore
 
 nonisolated extension WeatherSystem {
-    /// The `MNAM` record of the heaviest weather in the blend that names one.
-    public func precipitationParticles(
+    /// The new weather's record fades in after its fade-in begin, and the old weather's
+    /// fades out by its fade-out end. A settled weather draws its record whole.
+    public func precipitationDraws(
         in records: EffectRecordStore,
         plugin: String
-    ) -> ShaderParticleGeometry? {
-        blendedWeathers.sorted { $0.weight > $1.weight }
-            .lazy
-            .compactMap { self.store.weather($0.weather)?.sky.precipitation }
-            .compactMap { records.shaderParticles.resolve($0, fromPlugin: plugin)?.record }
-            .first
+    ) -> [PrecipitationDraw] {
+        func particles(_ id: FormID?) -> (PrecipitationParticles, Weather.WeatherData?)? {
+            guard
+                let id, let weather = store.weather(id),
+                let link = weather.sky.precipitation,
+                let record = records.shaderParticles.resolve(link, fromPlugin: plugin)?.record,
+                let particles = PrecipitationParticles(record: record)
+            else { return nil }
+            return (particles, weather.data)
+        }
+        let new = particles(currentWeatherID)
+        let old = particles(outgoingWeatherID)
+        return PrecipitationDraw.crossFade(
+            from: old.map { ($0.0, $0.1?.precipitationEndFadeOut ?? 1) },
+            to: new.map { ($0.0, $0.1?.precipitationBeginFadeIn ?? 0) },
+            progress: outgoingWeatherID == nil ? 1 : transitionFraction
+        )
     }
 }

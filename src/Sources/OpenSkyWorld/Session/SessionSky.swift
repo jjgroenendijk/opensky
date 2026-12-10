@@ -22,8 +22,9 @@ public final class SessionSky {
     public var moonTracks = MoonTracks()
     /// The GMSTs the celestial sky reads; vanilla values until weather is attached.
     public var skySettings = SkySettings.vanilla
-    /// The weather's rain or snow particles; nil until the weather links are wired.
-    public internal(set) var precipitationTuning: PrecipitationTuning?
+    /// The weather's rain and snow records, with a script's; nil until the weather links
+    /// are wired.
+    public internal(set) var precipitationDraws: [PrecipitationDraw]?
     /// The precipitation a script applied with `ShaderParticleGeometry.Apply`.
     public var scriptParticles = ScriptParticleGeometry()
     /// Data-driven sky/fog/light/wind + precipitation-input A/B.

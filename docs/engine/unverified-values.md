@@ -215,7 +215,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Thin-feature hold stillness | The weight falls to 0 as a pixel's motion grows to 0.125 output pixels, because MetalFX already blends a moving pixel | [upscaling](../rendering/upscaling.md#the-hold) |
 | Thin-feature hold change | The history gives way as a gamma channel steps from 0.02 to 0.08, and is always clamped to the 3×3 | [upscaling](../rendering/upscaling.md#the-hold) |
 | Reactive mask cover | A particle writes its alpha; an additive one its brightness times its alpha | [upscaling](../rendering/upscaling.md#reactive-mask) |
-| Rain streak shape | Length over width from the `SPGD` size Y over X, 1 to 16, with the square's area | [precipitation](../rendering/precipitation.md#streaks) |
+| Precipitation box placement | Particles fixed in the world, wrapped into the box ahead of the camera; centre offset turned in the ground plane; rain streak twice size X wide, longer by size Y at each end; snow half size the mean of X and Y; a record in both weathers of a change drawn once at the larger density | [precipitation](../rendering/precipitation.md#the-box) |
 | Strip particle order | One band through the particles in birth order | [particles](../rendering/particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](../rendering/particles.md#mesh-particles) |
 | Billboard minimised turn (modes 0, 3) | Shortest turn of own +Z to the target, from nif.xml's "minimized rotation" | [NIF sequences](../formats/nif-sequences.md#billboard-nodes) |

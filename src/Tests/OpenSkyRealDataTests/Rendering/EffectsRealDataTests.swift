@@ -71,26 +71,26 @@ struct EffectsRealDataTests {
     }
 
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
-    func rainAndSnowRecordsGivePlausibleScales() throws {
+    func rainAndSnowRecordsMatchTheFallbacks() throws {
         let (_, records) = try Self.load()
         let rain = try #require(records.shaderParticles.record(editorID: "RainParticles")?.record)
-        let rainTuning = PrecipitationTuning(record: rain)
-        #expect(rainTuning.source == "RainParticles")
-        #expect(abs(rainTuning.rain.speed - 1) < 0.01)
-        #expect(abs(rainTuning.rain.size - 1) < 0.01)
-        #expect(rainTuning.snow == .identity)
-        let snow = try #require(records.shaderParticles.record(editorID: "SnowParticlesMed")?
-            .record)
-        #expect(abs(PrecipitationTuning(record: snow).snow.density - 1) < 0.01)
+        let snow = try #require(
+            records.shaderParticles.record(editorID: "SnowParticlesMed")?.record
+        )
+        let rainParticles = try #require(PrecipitationParticles(record: rain))
+        let snowParticles = try #require(PrecipitationParticles(record: snow))
+        #expect(rainParticles.kind == .rain)
+        #expect(rainParticles.fallSpeed == PrecipitationParticles.fallbackRain.fallSpeed)
+        #expect(rainParticles.boxSize == PrecipitationParticles.fallbackRain.boxSize)
+        #expect(snowParticles.kind == .snow)
+        #expect(snowParticles.density == PrecipitationParticles.fallbackSnow.density)
         for geometry in records.shaderParticles.records.map(\.record) {
-            let tuning = PrecipitationTuning(record: geometry)
-            for scale in [tuning.rain, tuning.snow] {
-                #expect(PrecipitationScale.range.contains(scale.speed))
-                #expect(PrecipitationScale.range.contains(scale.size))
-            }
+            guard let particles = PrecipitationParticles(record: geometry) else { continue }
+            #expect(particles.boxSize > 0)
+            #expect(particles.density > 0)
             print(
-                "[INFO] \(tuning.source ?? "fallback"): "
-                    + tuning.readoutLines.dropFirst().joined(separator: " | ")
+                "[INFO] " + PrecipitationDraw(particles: particles, density: particles.density)
+                    .readoutLine
             )
         }
     }

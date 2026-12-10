@@ -237,16 +237,15 @@ struct AgentRenderStateReads {
         ]
     }
 
-    /// The snow look the weather's `SPGD` asks for, and the one drawn now.
+    /// The `SPGD` records the rain and snow box draws, and how many particles it drew.
     func precipitationState() -> AgentJSON {
         guard let session = game.gameSession else { return .null }
-        let volume = session.renderer.precipitation
-        let path = { (look: PrecipitationLook?) in look.map { AgentJSON.string($0.texturePath) } }
+        let snapshot = session.renderer.precipitation.snapshot
         return [
-            "source": volume.tuning.source.map(AgentJSON.string) ?? .null,
-            "snowTexture": path(volume.tuning.snowLook) ?? .null,
-            "drawnSnowTexture": path(volume.snowLook) ?? .null,
-            "snowCells": .init(volume.snowLook.map { $0.columns * $0.rows } ?? 1)
+            "records": .array(snapshot.records.map(AgentJSON.string)),
+            "rainParticles": .init(snapshot.rainLiveCount),
+            "snowParticles": .init(snapshot.snowLiveCount),
+            "roofOccluded": .bool(snapshot.roofOccluded)
         ]
     }
 

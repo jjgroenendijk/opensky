@@ -770,7 +770,7 @@ targets += domain(
 targets += domain(
     "OpenSkyWeather",
     dependencies: [
-        "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyRendering",
+        "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyGameData",
         "OpenSkyShaderTypes", "OpenSkyWorldState", "OpenSkyRenderCore",
         "OpenSkyWorldInterface"
     ],

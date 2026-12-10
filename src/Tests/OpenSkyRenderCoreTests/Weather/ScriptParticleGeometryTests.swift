@@ -7,7 +7,7 @@ import Testing
 
 struct ScriptParticleGeometryTests {
     @Test func snowFadesInAndOutOverTheWeather() throws {
-        let snow = try PrecipitationTuningTests.geometry(
+        let snow = try PrecipitationGridTests.geometry(
             type: 1, gravity: 1, size: [1, 1], density: 1
         )
         var overlay = ScriptParticleGeometry()
@@ -25,7 +25,7 @@ struct ScriptParticleGeometryTests {
     }
 
     @Test func rainAppliedAtOnceShowsFully() throws {
-        let rain = try PrecipitationTuningTests.geometry(
+        let rain = try PrecipitationGridTests.geometry(
             type: 0, gravity: 1, size: [1, 1], density: 1
         )
         var overlay = ScriptParticleGeometry()

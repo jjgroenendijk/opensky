@@ -1,28 +1,32 @@
-// Camera-following rain and snow, fed through the shared particle simulator and
-// billboard pipeline. No game texture: streak and flake masks are generated at runtime.
+// Rain and snow as the game draws them: for each `SPGD` record in the weather, a fixed
+// grid of particles in layers that scrolls through a box ahead of the camera
+// (docs/rendering/precipitation.md). The grid math lives in `PrecipitationGrid`.
 
 public import Metal
 import OpenSkyFormatsMesh
 public import OpenSkyRenderCore
 import OpenSkyRenderResources
+import OpenSkyShaderTypes
 import simd
 
 nonisolated public struct PrecipitationRuntimeSnapshot: Equatable, Sendable {
     public let state: PrecipitationState
     public let roofOccluded: Bool
+    /// Rain and snow particles drawn this frame, over every layer.
     public let rainLiveCount: Int
     public let snowLiveCount: Int
+    /// One line per record drawn.
+    public let records: [String]
 
     public init(
-        state: PrecipitationState,
-        roofOccluded: Bool,
-        rainLiveCount: Int,
-        snowLiveCount: Int
+        state: PrecipitationState, roofOccluded: Bool, rainLiveCount: Int, snowLiveCount: Int,
+        records: [String] = []
     ) {
         self.state = state
         self.roofOccluded = roofOccluded
         self.rainLiveCount = rainLiveCount
         self.snowLiveCount = snowLiveCount
+        self.records = records
     }
 }
 
@@ -31,7 +35,10 @@ public typealias PrecipitationRoofCheck = (SIMD3<Float>) -> Bool
 
 nonisolated struct PrecipitationUpdate {
     let cameraPosition: SIMD3<Float>
+    let cameraForward: SIMD3<Float>
     let state: PrecipitationState
+    /// The weather's records; empty draws the fallback records by `state`.
+    let draws: [PrecipitationDraw]
     let wind: WindState
     let deltaTime: Float
     let exterior: Bool
@@ -40,263 +47,224 @@ nonisolated struct PrecipitationUpdate {
     let roofAbove: PrecipitationRoofCheck?
 }
 
+/// One record's box: its grid, its texture, and its share of the instance buffers.
+nonisolated final class PrecipitationField {
+    static let capacity = PrecipitationGrid.particlesPerSide
+        * PrecipitationGrid.particlesPerSide * PrecipitationGrid.particlesPerSide
+        * PrecipitationGrid.layerCount
+
+    var grid: PrecipitationGrid
+    var texture: any MTLTexture
+    /// True once the record's own texture replaced the generated one.
+    var hasRecordTexture = false
+    let pool: Int
+    private(set) var instances: [ParticleGPUInstance] = []
+
+    init(grid: PrecipitationGrid, texture: any MTLTexture, pool: Int) {
+        self.grid = grid
+        self.texture = texture
+        self.pool = pool
+    }
+
+    var particles: PrecipitationParticles {
+        grid.particles
+    }
+
+    var drawsStreaks: Bool {
+        particles.kind == .rain
+    }
+
+    func build(draw: PrecipitationDraw, centre: SIMD3<Float>, velocity: SIMD3<Float>) {
+        let points = grid.drawnPoints(centre: centre, density: draw.density)
+        let cells = particles.look?.cellRects ?? [SIMD4(0, 0, 1, 1)]
+        let shade = 1 / Float(1.2)
+        let size = particles.size
+        let back = velocity * PrecipitationGrid.streakSeconds
+        let speed = simd_length(velocity)
+        let along = speed > 1e-4 ? velocity / speed : SIMD3<Float>(0, 0, -1)
+        instances = points.map { point in
+            let cell = cells.indices.contains(point.cell) ? cells[point.cell] : cells[0]
+            let color = SIMD4(shade, shade, shade, point.alpha)
+            guard drawsStreaks else {
+                return ParticleGPUInstance(
+                    positionSize: SIMD4(point.position, (size.x + size.y) * 0.5),
+                    color: color, uvRect: cell,
+                    rotation: SIMD4(cos(point.turn), sin(point.turn), 0, 0)
+                )
+            }
+            // A cell streak: the ribbon shader reads the cell origin and height from
+            // uvRect, its width from rotation.w, and one band width from positionSize.w.
+            let tail = point.position - back - along * size.y
+            let head = point.position + along * size.y
+            return ParticleGPUInstance(
+                positionSize: SIMD4(tail, size.x * 2), color: color,
+                uvRect: SIMD4(cell.x, cell.y, 3, cell.w),
+                rotation: SIMD4(head, cell.z)
+            )
+        }
+    }
+}
+
 nonisolated public final class PrecipitationVolume {
-    private let device: any MTLDevice
-    private let rain: ParticlePlayback
-    private var snow: ParticlePlayback
-    private let generatedSnowTexture: any MTLTexture
-    /// The `SPGD` look the snow draws with; nil for the generated flake.
-    public private(set) var snowLook: PrecipitationLook?
-    private(set) var anchor: SIMD3<Float>?
+    /// Boxes drawn at once: rain and snow through a weather change, and a script's.
+    static let poolSize = 4
+
+    private let instanceBuffers: [any MTLBuffer]
+    private let effectBuffer: any MTLBuffer
+    private let generatedRain: any MTLTexture
+    private let generatedSnow: any MTLTexture
+    private(set) var fields: [PrecipitationField] = []
     public private(set) var snapshot = PrecipitationRuntimeSnapshot(
         state: .none, roofOccluded: false, rainLiveCount: 0, snowLiveCount: 0
     )
-    private(set) var drawItems: [ParticlePlayback] = []
-    /// Unit direction the stronger of rain and snow falls, for the roof occlusion view.
+    /// Unit direction the densest record falls, for the roof occlusion view.
     private(set) var fallDirection = SIMD3<Float>(0, 0, -1)
-    /// The active weather's `SPGD` scales; the hand-tuned look when it names none.
-    public var tuning = PrecipitationTuning.fallback {
-        didSet {
-            rain.setSpawnScale(tuning.rain)
-            snow.setSpawnScale(tuning.snow)
-            rain.setStreakAspect(tuning.rainStreakAspect)
-        }
-    }
+    /// The weather's records this frame; set from the frame input.
+    public var draws: [PrecipitationDraw] = []
 
     public var residencyAllocations: [any MTLAllocation] {
-        rain.residencyAllocations + snow.residencyAllocations
+        instanceBuffers + [effectBuffer, generatedRain, generatedSnow]
+    }
+
+    var drawItems: [PrecipitationField] {
+        fields.filter { !$0.instances.isEmpty }
     }
 
     public init(device: any MTLDevice) throws {
-        self.device = device
-        generatedSnowTexture = try Self.makeSnowTexture(device: device)
-        rain = try ParticlePlayback(
-            device: device,
-            definition: Self.rainDefinition,
-            placementTransform: matrix_identity_float4x4,
-            texture: Self.makeRainTexture(device: device),
-            effect: .precipitation,
-            seed: 0x5241_494E,
-            sourcePath: "(generated rain)"
-        )
-        snow = try Self.makeSnow(
-            device: device, texture: generatedSnowTexture, look: nil
-        )
-        rain.setStreakAspect(tuning.rainStreakAspect)
-    }
-
-    private static func makeSnow(
-        device: any MTLDevice, texture: any MTLTexture, look: PrecipitationLook?
-    ) throws -> ParticlePlayback {
-        try ParticlePlayback(
-            device: device,
-            definition: definition(snowConfig, cells: look?.cellRects ?? []),
-            placementTransform: matrix_identity_float4x4,
-            texture: texture,
-            effect: .precipitation,
-            seed: 0x534E_4F57,
-            sourcePath: look?.texturePath ?? "(generated snow)"
-        )
-    }
-
-    /// Draws snow with `look`'s texture and cells, or the generated flake for nil. The
-    /// falling flakes start over. Returns the allocations the swap retired and added.
-    func setSnowLook(
-        _ look: PrecipitationLook?, texture: any MTLTexture?
-    ) throws -> (retired: [any MTLAllocation], added: [any MTLAllocation]) {
-        let look = texture == nil ? nil : look
-        guard look != snowLook else { return ([], []) }
-        let retired = snow.residencyAllocations
-        snow = try Self.makeSnow(
-            device: device, texture: texture ?? generatedSnowTexture, look: look
-        )
-        snow.setSpawnScale(tuning.snow)
-        // A new playback's emitter starts at the origin; the volume sits at the anchor.
-        snow.translate(by: anchor ?? .zero)
-        snowLook = look
-        if drawItems.count == 2 {
-            drawItems = [rain, snow]
+        generatedRain = try Self.makeRainTexture(device: device)
+        generatedSnow = try Self.makeSnowTexture(device: device)
+        let length = PrecipitationField.capacity * GPUFactory.maxFramesInFlight
+            * MemoryLayout<ParticleGPUInstance>.stride
+        instanceBuffers = try (0 ..< Self.poolSize).map { index in
+            guard let buffer = device.makeBuffer(length: length, options: .storageModeShared)
+            else { throw RendererError.bufferAllocationFailed }
+            buffer.label = "Precipitation instances \(index)"
+            return buffer
         }
-        return (retired, snow.residencyAllocations)
+        guard
+            let effect = device.makeBuffer(
+                length: ParticlePlayback.effectStride * GPUFactory.maxFramesInFlight,
+                options: .storageModeShared
+            )
+        else { throw RendererError.bufferAllocationFailed }
+        effect.label = "Precipitation effect"
+        effectBuffer = effect
     }
 
     func update(_ update: PrecipitationUpdate) {
         guard update.exterior, update.enabled else {
-            clear()
+            clear(state: .none)
             return
         }
-
-        recenter(around: update.cameraPosition)
-        let roofOccluded = update.state.intensity > 0 && update
-            .roofAbove?(update.cameraPosition) == true
-        guard !roofOccluded else {
-            rain.reset()
-            snow.reset()
-            drawItems = []
-            snapshot = PrecipitationRuntimeSnapshot(
-                state: update.state, roofOccluded: true, rainLiveCount: 0, snowLiveCount: 0
+        let wanted = PrecipitationDraw.merged(
+            update.draws.isEmpty ? PrecipitationDraw.fallback(for: update.state) : update.draws
+        )
+        let roofed = !wanted.isEmpty && update.roofAbove?(update.cameraPosition) == true
+        guard !roofed else {
+            clear(state: update.state, roofOccluded: true)
+            return
+        }
+        fields = place(wanted.prefix(Self.poolSize))
+        var counts = (rain: 0, snow: 0)
+        var densest: (density: Float, velocity: SIMD3<Float>)?
+        for (field, draw) in zip(fields, wanted) {
+            let velocity = PrecipitationGrid.velocity(
+                fallSpeed: field.particles.fallSpeed, wind: update.wind
             )
-            return
+            field.grid.advance(deltaTime: update.deltaTime, velocity: velocity)
+            let centre = field.grid.centre(
+                eye: update.cameraPosition, forward: update.cameraForward
+            )
+            field.build(draw: draw, centre: centre, velocity: velocity)
+            if field.particles.kind == .rain {
+                counts.rain += field.instances.count
+            } else {
+                counts.snow += field.instances.count
+            }
+            if densest.map({ draw.density > $0.density }) ?? true {
+                densest = (draw.density, velocity)
+            }
         }
-
-        rain.advance(
-            deltaTime: update.deltaTime,
-            wind: update.wind,
-            // Shared NIF fallback caps base birth rate at 60/s; weather
-            // volumes need denser coverage across their much larger box.
-            emissionScale: update.state.rainIntensity * PrecipitationBase.rain.emission
-                * tuning.rain.density
-        )
-        snow.advance(
-            deltaTime: update.deltaTime,
-            wind: update.wind,
-            emissionScale: update.state.snowIntensity * PrecipitationBase.snow.emission
-                * tuning.snow.density
-        )
-        drawItems = [rain, snow]
-        fallDirection = update.state.rainIntensity >= update.state.snowIntensity
-            ? Self.fallDirection(of: Self.rainDefinition, wind: update.wind)
-            : Self.fallDirection(of: Self.snowDefinition, wind: update.wind)
+        if let velocity = densest?.velocity, simd_length(velocity) > 1e-4 {
+            fallDirection = simd_normalize(velocity)
+        }
         snapshot = PrecipitationRuntimeSnapshot(
-            state: update.state,
-            roofOccluded: false,
-            rainLiveCount: rain.liveCount,
-            snowLiveCount: snow.liveCount
+            state: update.state, roofOccluded: false, rainLiveCount: counts.rain,
+            snowLiveCount: counts.snow, records: wanted.map(\.readoutLine)
         )
     }
 
-    private func recenter(around cameraPosition: SIMD3<Float>) {
-        let next = cameraPosition + SIMD3<Float>(0, 0, 600)
-        let delta = next - (anchor ?? .zero)
-        let jumped = anchor != nil && simd_length(delta) > Self.teleportDistance
-        anchor = next
-        rain.translate(by: delta)
-        snow.translate(by: delta)
-        // Flakes from before a teleport belong to the old place and its weather.
-        if jumped {
-            rain.reset()
-            snow.reset()
+    /// Keeps the box of a record still drawn, so its scroll goes on, and gives a new
+    /// record a free pool slot.
+    private func place(_ wanted: ArraySlice<PrecipitationDraw>) -> [PrecipitationField] {
+        var kept = fields.filter { field in wanted.contains { $0.particles == field.particles } }
+        var free = Array(0 ..< Self.poolSize)
+            .filter { index in !kept.contains { $0.pool == index } }
+        return wanted.map { draw in
+            if let field = kept.first(where: { $0.particles == draw.particles }) {
+                return field
+            }
+            let field = PrecipitationField(
+                grid: PrecipitationGrid(
+                    particles: draw.particles, seed: Self.seed(draw.particles.source)
+                ),
+                texture: draw.particles.kind == .rain ? generatedRain : generatedSnow,
+                pool: free.removeFirst()
+            )
+            kept.append(field)
+            return field
         }
     }
 
-    /// Half the smallest volume width: no walk or flight covers it in one frame.
-    static let teleportDistance: Float = 1100
+    /// FNV-1a of the record name, so a record's grid is the same every run.
+    static func seed(_ source: String) -> UInt64 {
+        source.utf8.reduce(0xCBF2_9CE4_8422_2325) { ($0 ^ UInt64($1)) &* 0x100_0000_01B3 }
+    }
 
-    private func clear() {
-        rain.reset()
-        snow.reset()
-        drawItems = []
+    /// Writes the field's instances into the slot's range of its pool buffer.
+    func prepareBuffer(_ field: PrecipitationField, slot: Int) -> (address: UInt64, count: Int) {
+        let buffer = instanceBuffers[field.pool]
+        let offset = slot * PrecipitationField.capacity * MemoryLayout<ParticleGPUInstance>.stride
+        let instances = field.instances.prefix(PrecipitationField.capacity)
+        Array(instances).withUnsafeBytes { bytes in
+            guard let base = bytes.baseAddress else { return }
+            unsafe buffer.contents().advanced(by: offset)
+                .copyMemory(from: base, byteCount: bytes.count)
+        }
+        return (buffer.gpuAddress + UInt64(offset), instances.count)
+    }
+
+    /// The effect uniforms every box shares: unlit, the particle colour only, and hidden
+    /// under a roof by the occlusion map.
+    func prepareEffect(slot: Int) -> UInt64 {
+        let effect = RenderEffectMaterial.precipitation
+        var uniforms = ParticleEffectUniforms(
+            flags: effect.flags, pointLightCount: 0, baseColorScale: effect.baseColorScale,
+            softDepth: effect.softDepth, baseColor: effect.baseColor, falloff: effect.falloff,
+            lighting: SIMD4(0, 0, 0, 0), emittance: SIMD4(0, 0, 0, 0)
+        )
+        let offset = slot * ParticlePlayback.effectStride
+        unsafe effectBuffer.contents().advanced(by: offset)
+            .copyMemory(from: &uniforms, byteCount: MemoryLayout<ParticleEffectUniforms>.size)
+        return effectBuffer.gpuAddress + UInt64(offset)
+    }
+
+    private func clear(state: PrecipitationState, roofOccluded: Bool = false) {
+        for field in fields {
+            field.build(
+                draw: PrecipitationDraw(particles: field.particles, density: 0),
+                centre: .zero,
+                velocity: .zero
+            )
+        }
         snapshot = PrecipitationRuntimeSnapshot(
-            state: .none, roofOccluded: false, rainLiveCount: 0, snowLiveCount: 0
+            state: roofOccluded ? state : .none, roofOccluded: roofOccluded,
+            rainLiveCount: 0, snowLiveCount: 0
         )
     }
 }
 
 nonisolated extension PrecipitationVolume {
-    fileprivate struct DefinitionConfig {
-        let name: String
-        let capacity: Int
-        let speed: Float
-        let speedVariation: Float
-        let declinationVariation: Float
-        let color: SIMD4<Float>
-        let radius: Float
-        let radiusVariation: Float
-        let lifeSpan: Float
-        let lifeVariation: Float
-        let volume: SIMD3<Float>
-        let windStrength: Float
-    }
-
-    fileprivate static let rainDefinition = definition(DefinitionConfig(
-        name: "Rain volume",
-        capacity: 1024,
-        speed: PrecipitationBase.rain.speed,
-        speedVariation: 180,
-        declinationVariation: 0.05,
-        color: SIMD4(0.68, 0.78, 0.9, 0.72),
-        radius: PrecipitationBase.rain.radius,
-        radiusVariation: 3,
-        lifeSpan: 0.8,
-        lifeVariation: 0.1,
-        volume: SIMD3(2200, 2200, 700),
-        windStrength: 950
-    ))
-
-    fileprivate static let snowDefinition = definition(snowConfig)
-
-    fileprivate static let snowConfig = DefinitionConfig(
-        name: "Snow volume",
-        capacity: 768,
-        speed: PrecipitationBase.snow.speed,
-        speedVariation: 90,
-        declinationVariation: 0.22,
-        // The sprite is unlit, so a grey tint keeps a near flake below the sky's brightness.
-        color: SIMD4(0.8, 0.82, 0.86, 0.8),
-        radius: PrecipitationBase.snow.radius,
-        radiusVariation: 2,
-        lifeSpan: 3.2,
-        lifeVariation: 0.5,
-        volume: SIMD3(2400, 2400, 900),
-        windStrength: 620
-    )
-
-    /// The mean path of a drop: its fall speed down and the wind's push over half its life.
-    static func fallDirection(
-        of definition: ParticleSystemDefinition, wind: WindState
-    ) -> SIMD3<Float> {
-        guard
-            let emitter = definition.emitters.first,
-            case let .wind(strength)? = definition.modifiers.first?.kind
-        else { return SIMD3(0, 0, -1) }
-        let push = wind.direction * wind.speed * strength * emitter.lifeSpan * 0.5
-        let path = SIMD3(push.x, push.y, -max(emitter.speed, 1))
-        return simd_normalize(path)
-    }
-
-    fileprivate static func definition(
-        _ config: DefinitionConfig, cells: [SIMD4<Float>] = []
-    ) -> ParticleSystemDefinition {
-        ParticleSystemDefinition(
-            name: config.name,
-            worldTransform: matrix_identity_float4x4,
-            worldSpace: true,
-            maxParticles: config.capacity,
-            emitters: [ParticleEmitter(
-                name: config.name,
-                order: 0,
-                active: true,
-                speed: config.speed,
-                speedVariation: config.speedVariation,
-                declination: .pi,
-                declinationVariation: config.declinationVariation,
-                planarAngle: 0,
-                planarAngleVariation: .pi,
-                initialColor: config.color,
-                initialRadius: config.radius,
-                radiusVariation: config.radiusVariation,
-                lifeSpan: config.lifeSpan,
-                lifeSpanVariation: config.lifeVariation,
-                shape: .box(
-                    width: config.volume.x,
-                    height: config.volume.y,
-                    depth: config.volume.z
-                )
-            )],
-            modifiers: [ParticleModifier(
-                name: "Weather wind",
-                order: 1,
-                active: true,
-                kind: .wind(strength: config.windStrength)
-            )],
-            subtextureOffsets: cells,
-            shaderPropertyRef: -1,
-            alphaPropertyRef: -1,
-            effectShader: nil,
-            alphaProperty: nil
-        )
-    }
-
     fileprivate static func makeRainTexture(device: any MTLDevice) throws -> any MTLTexture {
         let width = 8
         let height = 32
@@ -305,12 +273,11 @@ nonisolated extension PrecipitationVolume {
             for x in 2 ... 5 {
                 let edge: Float = x == 2 || x == 5 ? 0.35 : 1
                 let taper = sin(Float(y + 1) / Float(height + 1) * .pi)
-                let alpha = UInt8(255 * edge * taper)
                 let offset = (y * width + x) * 4
                 pixels[offset] = 210
                 pixels[offset + 1] = 228
                 pixels[offset + 2] = 255
-                pixels[offset + 3] = alpha
+                pixels[offset + 3] = UInt8(255 * edge * taper)
             }
         }
         return try makeTexture(
@@ -318,6 +285,7 @@ nonisolated extension PrecipitationVolume {
         )
     }
 
+    /// A soft round spot, standing in for the game's soft smoke texture.
     fileprivate static func makeSnowTexture(device: any MTLDevice) throws -> any MTLTexture {
         let size = 16
         var pixels = [UInt8](repeating: 0, count: size * size * 4)
@@ -325,12 +293,11 @@ nonisolated extension PrecipitationVolume {
         for y in 0 ..< size {
             for x in 0 ..< size {
                 let distance = simd_length(SIMD2(Float(x) - center, Float(y) - center)) / center
-                let alpha = UInt8(255 * simd_clamp(1 - distance, 0, 1))
                 let offset = (y * size + x) * 4
                 pixels[offset] = 255
                 pixels[offset + 1] = 255
                 pixels[offset + 2] = 255
-                pixels[offset + 3] = alpha
+                pixels[offset + 3] = UInt8(255 * simd_clamp(1 - distance, 0, 1))
             }
         }
         return try makeTexture(
@@ -339,17 +306,11 @@ nonisolated extension PrecipitationVolume {
     }
 
     fileprivate static func makeTexture(
-        device: any MTLDevice,
-        size: (width: Int, height: Int),
-        pixels: [UInt8],
-        label: String
+        device: any MTLDevice, size: (width: Int, height: Int), pixels: [UInt8], label: String
     ) throws -> any MTLTexture {
         let (width, height) = size
         let descriptor = MTLTextureDescriptor.texture2DDescriptor(
-            pixelFormat: .rgba8Unorm,
-            width: width,
-            height: height,
-            mipmapped: false
+            pixelFormat: .rgba8Unorm, width: width, height: height, mipmapped: false
         )
         descriptor.usage = .shaderRead
         guard let texture = device.makeTexture(descriptor: descriptor) else {
@@ -359,10 +320,8 @@ nonisolated extension PrecipitationVolume {
         pixels.withUnsafeBytes { bytes in
             guard let base = bytes.baseAddress else { return }
             unsafe texture.replace(
-                region: MTLRegionMake2D(0, 0, width, height),
-                mipmapLevel: 0,
-                withBytes: base,
-                bytesPerRow: width * 4
+                region: MTLRegionMake2D(0, 0, width, height), mipmapLevel: 0,
+                withBytes: base, bytesPerRow: width * 4
             )
         }
         return texture
