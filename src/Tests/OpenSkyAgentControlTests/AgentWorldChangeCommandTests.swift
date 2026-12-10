@@ -37,6 +37,10 @@ struct AgentWorldChangeCommandTests {
             spell: "12FCD", reference: "player", hands: ["right"], equipped: false
         )))
         #expect(throws: (any Error).self) { try parse(["equipspell", "12FCD", "--hand", "x"]) }
+        #expect(try parse(["shout", "13E09"]) == .world(.shout(shout: "13E09", words: 3)))
+        #expect(try parse(["shout", "13E09", "--words", "1"])
+            == .world(.shout(shout: "13E09", words: 1)))
+        #expect(throws: (any Error).self) { try parse(["shout", "13E09", "--words", "4"]) }
         #expect(try parse(["disable", "1A2B"]) == .world(.enable(
             reference: "1A2B",
             enabled: false

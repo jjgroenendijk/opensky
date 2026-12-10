@@ -32,6 +32,9 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     /// Readies a spell in a hand, or clears the hand, as `Actor.EquipSpell` and
     /// `UnequipSpell` do. `hands` holds `left`, `right`, or both.
     case equipSpell(spell: String, reference: String, hands: [String], equipped: Bool)
+    /// Gives the player a shout, teaches and unlocks its first `words`, and readies it, as
+    /// `AddShout`, `UnlockWord`, and `EquipShout` do.
+    case shout(shout: String, words: Int)
     /// Enables or disables a reference, as `ObjectReference.Enable` and `Disable` do.
     case enable(reference: String, enabled: Bool)
     /// Deletes a reference, as `ObjectReference.Delete` does.
@@ -87,8 +90,15 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
         case "spawn":
             try .spawn(base: args.string("base"), anchor: args.optionalString("at") ?? "player")
         case "detectionevent": try parseDetectionEvent(args)
+        case "shout": try parseShout(args)
         default: nil
         }
+    }
+
+    private static func parseShout(_ args: AgentArguments) throws(AgentFailure) -> Self {
+        let words = try args.optionalInt("words") ?? 3
+        guard (1 ... 3).contains(words) else { throw args.invalid("words", "1 to 3") }
+        return try .shout(shout: args.string("shout"), words: words)
     }
 
     private static func parseDetectionEvent(

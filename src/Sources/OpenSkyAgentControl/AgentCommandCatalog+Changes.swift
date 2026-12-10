@@ -2,9 +2,9 @@
 // console line would, and the music read.
 
 nonisolated extension AgentCommandCatalog {
-    private static let formHelp = "A load-order hex FormID, as the console takes it."
+    private static let formHelp = "A load-order hex FormID."
     private static let anyRefHelp =
-        "The player, the target under the crosshair, or any reference's hex FormID."
+        "The player, the crosshair target, or any reference's hex FormID."
 
     static let worldChanges: [AgentCommandSpec] = [
         command(
@@ -41,6 +41,11 @@ nonisolated extension AgentCommandCatalog {
                 value("ref", "ref", "The actor. Default: player."),
                 flag("off", "Take the spell out of the hand, as UnequipSpell does.")
             ]
+        ),
+        command(
+            "debug.shout", "Give the player a shout and ready it, as AddShout does.",
+            positionals: [requiredText("shout", "The SHOU. " + formHelp)],
+            options: [value("words", "n", "Words to unlock, 1 to 3. Default: 3.")]
         ),
         command(
             "debug.enable", "Enable a reference, as ObjectReference.Enable does.",
