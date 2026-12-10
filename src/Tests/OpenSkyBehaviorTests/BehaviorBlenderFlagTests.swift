@@ -154,11 +154,12 @@ struct BehaviorBlenderFlagTests {
             at: 0x300
         )
         let graph = BehaviorFixture.instance(
-            root: root, table: table, clips: BehaviorClipTable(byName: ["walk": walk])
+            root: root, table: table, data: BehaviorFixture.graphData(events: ["FootLeft"]),
+            clips: BehaviorClipTable(byName: ["walk": walk])
         )
         var footsteps = 0
         for _ in 0 ..< 30 {
-            footsteps += graph.update(deltaTime: 0.1).unboundEvents.filter { $0 == "FootLeft" }
+            footsteps += graph.update(deltaTime: 0.1).firedEvents.filter { $0.name == "FootLeft" }
                 .count
         }
         #expect(footsteps == 3)
@@ -181,11 +182,12 @@ struct BehaviorBlenderFlagTests {
             at: 0x300
         )
         let graph = BehaviorFixture.instance(
-            root: root, table: table, clips: BehaviorClipTable(byName: ["walk": walk])
+            root: root, table: table, data: BehaviorFixture.graphData(events: ["FootLeft"]),
+            clips: BehaviorClipTable(byName: ["walk": walk])
         )
         var footsteps = 0
         for _ in 0 ..< 30 {
-            footsteps += graph.update(deltaTime: 0.1).unboundEvents.filter { $0 == "FootLeft" }
+            footsteps += graph.update(deltaTime: 0.1).firedEvents.filter { $0.name == "FootLeft" }
                 .count
         }
         #expect(footsteps == 3)

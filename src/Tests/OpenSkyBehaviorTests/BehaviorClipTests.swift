@@ -201,21 +201,19 @@ struct BehaviorClipTests {
         #expect(graph.update(deltaTime: 0.1).firedEvents.isEmpty)
     }
 
-    /// A graph that declares no event by the annotation's name is not an error: the
-    /// graph does not react, but the engine still reads the name, as it reads
-    /// `SoundPlay.<editor ID>` in any clip. It comes out on the update that crossed it.
-    @Test func anAnnotationTheGraphDoesNotDeclareComesOutUnbound() throws {
+    /// `SoundPlay.<editor ID>` raises the graph's `SoundPlay` with the editor ID as its
+    /// payload, and the whole text also reaches the listeners, on the update that crossed it.
+    @Test func aDottedAnnotationAlsoComesOutWhole() throws {
         let (graph, _) = try annotatedGraph(
-            annotations: [(time: 0.5, text: "SoundPlay.TestClap")], events: ["somethingElse"]
+            annotations: [(time: 0.5, text: "SoundPlay.TestClap")], events: ["SoundPlay"]
         )
-        var fired = 0
-        var unbound: [String] = []
+        var (fired, unbound) = (0, [String]())
         for _ in 0 ..< 30 {
             let result = graph.update(deltaTime: 0.1)
             fired += result.firedEvents.count
             unbound += result.unboundEvents
         }
-        #expect(fired == 0)
+        #expect(fired == 3)
         #expect(unbound == Array(repeating: "SoundPlay.TestClap", count: 3))
     }
 

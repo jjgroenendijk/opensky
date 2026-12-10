@@ -316,8 +316,23 @@ nonisolated extension BehaviorGraphInstance.Clips {
         graph.events.raise(named: own, payload: payload)
     }
 
+    /// The game's match of an annotation against the clip's own graph: the whole text, or
+    /// else the part before the first dot with the rest as its payload, which also reaches
+    /// the listeners through `unboundEvents` with its whole text. Any other name is dropped.
+    private func raiseAnnotation(_ text: String) {
+        if graph.events.raise(named: text) {
+            return
+        }
+        guard let dot = text.firstIndex(of: ".") else { return }
+        let head = String(text[..<dot])
+        let payload = String(text[text.index(after: dot)...])
+        if graph.events.raise(named: head, payload: payload) {
+            graph.unboundEvents.append(text)
+        }
+    }
+
     /// Raises each clip annotation the update stepped over, by name, measured from the
-    /// window start; an undeclared name goes to `unboundEvents`. The seeding update is
+    /// window start (`raiseAnnotation`). The seeding update is
     /// closed at its start, so `1HM_Equip.hkx`'s `BeginWeaponDraw` at 0.0 fires.
     private func fireAnnotations(
         _ clip: any BehaviorClip,
@@ -339,8 +354,8 @@ nonisolated extension BehaviorGraphInstance.Clips {
             }
             if let prefix = graph.nodeMemory.syncTrackPrefix {
                 raiseSynchronized(annotation.text, prefix: prefix, payload: nil)
-            } else if !graph.events.raise(named: annotation.text) {
-                graph.unboundEvents.append(annotation.text)
+            } else {
+                raiseAnnotation(annotation.text)
             }
         }
     }

@@ -35,8 +35,6 @@ nonisolated public protocol BehaviorClip {
     /// The name of each transform track, in track order, where the clip names them.
     /// A paired clip names its tracks after the bones of both actors.
     var trackNames: [String?] { get }
-    /// The annotations of the tracks in `tracks` only, earliest first.
-    func annotations(onTracks tracks: Set<Int>) -> [HKAAnnotation]
 }
 
 nonisolated extension BehaviorClip {
@@ -65,10 +63,6 @@ nonisolated extension BehaviorClip {
     }
 
     public var trackNames: [String?] {
-        []
-    }
-
-    public func annotations(onTracks _: Set<Int>) -> [HKAAnnotation] {
         []
     }
 }
@@ -147,13 +141,6 @@ nonisolated public struct SplineBehaviorClip: BehaviorClip, Sendable {
     /// Havok exports one annotation track per transform track, named after its bone.
     public var trackNames: [String?] {
         animation.annotationTracks.map(\.name)
-    }
-
-    public func annotations(onTracks tracks: Set<Int>) -> [HKAAnnotation] {
-        animation.annotationTracks.enumerated()
-            .filter { tracks.contains($0.offset) }
-            .flatMap(\.element.annotations)
-            .sorted { $0.time < $1.time }
     }
 
     public func samples(at time: Float) -> [HKABoneTransformSample] {
