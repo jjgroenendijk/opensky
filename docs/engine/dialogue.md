@@ -243,7 +243,9 @@ themselves (`DialogueFollowerFollowTopic`, `DialogueFollowerWaitTopic`, the favo
 Their result scripts call `SetDoingFavor`. When that call changes an actor's favour state, the
 actor says its `SHOW` line on entry and its `FEXT` line on exit. Entry starts command mode, where
 the follower says `AGRE`, `REFU`, or `MREF` for the target the player picks
-([Follower commands](follower-commands.md)).
+([Follower commands](follower-commands.md)). For furniture it says `MREF` when the use would be
+trespass and the furniture has a bed marker, and `REFU` when it lacks the furniture's `KNAM`
+keyword or no marker is free. It says the line to the player, and command mode stays on.
 
 ## Result scripts
 

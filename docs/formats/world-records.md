@@ -178,18 +178,25 @@ These placeable base objects share the fields that matter here:
 `KNAM` limits who may use the object. With no `KNAM`, any actor may. With one, only an actor
 that has the keyword may use the furniture, or enter or use the activator, such as a trigger
 box. An actor has the keyword when its base's, its reference's, or its race's keywords hold it;
-magic effect keywords do not count. A projectile has it when its spell or item does. In
+magic effect keywords do not count. A projectile has it when its spell's own keywords, or the
+keywords of any of the spell's magic effects, hold it. The ammunition and the weapon are not
+checked, so an arrow or bolt never has it. In
 `Skyrim.esm`, 35 of the 39 `ACTI` keywords are `PlayerKeyword`, so those triggers react only to
 the player. 373 `FURN` use `ActorTypeNPC`, and 6 dragon perches use `ActorTypeDragon`. The game
 reads `FURN` `KNAM` from form version 37 on. `TACT` and `FLOR` `KNAM` are kept, but nothing reads
 them.
 
 - An activator's trigger gives an actor without the keyword nothing at all: no `OnTriggerEnter`
-  and no `OnTriggerLeave`. The same holds for a trap hit from that activator and for a projectile's
-  hit event on it.
-- The AI's furniture searches skip furniture whose keyword the actor lacks. When an NPC is told to
-  use it, the use fails and the NPC says a favour `Refuse` line. The player's activation does
-  nothing, with no message.
+  and no `OnTriggerLeave`.
+- A trap counts only contacts from an actor with the keyword, by its base and its race. Without
+  it no trap contact is recorded, so no `OnTrapHitStart` or `OnTrapHit` is sent.
+- A projectile's hit event on an overlapped trigger, projectile-zone, or gas-trap object needs the
+  keyword. When the check fails, only the event is dropped. A solid activator that a projectile
+  really hits goes through the normal impact step, which does not read `KNAM`.
+- The AI's furniture searches skip furniture whose keyword the actor lacks. When the player's
+  follower command points the follower at it, the follower says `REFU` to the player, and command
+  mode goes on ([follower commands](../engine/follower-commands.md)). A package or a Papyrus
+  `Activate` gives no line. The player's activation does nothing, with no message.
 
 OpenSky applies the trigger rule, the AI search rule, and the player's silent refusal. It does
 not yet check the keyword for a trap hit or a projectile's hit event, and an NPC told to use the
@@ -238,29 +245,7 @@ OpenSky decodes. `FloraSwampFungalPod01` gives `SwampFungalPod01`, and the tree 
 
 ## Workbench data
 
-FURN `WBDT` is 2 bytes (xEdit FURN line 5129, `wbSkillEnum` line 3473):
-
-| offset | type | meaning |
-| --- | --- | --- |
-| `0x00` | uint8 | bench type |
-| `0x01` | int8 | skill, as an actor-value index; -1 means none |
-
-Bench types: 0 none, 1 create object, 2 smithing weapon, 3 enchanting, 4 enchanting
-experiment, 5 alchemy, 6 alchemy experiment, 7 smithing armor. The skill range in xEdit is 6
-(One-Handed) to 23 (Enchanting). An unknown bench type or skill keeps its raw value.
-
-Which recipes a station offers comes from its keywords, not from the bench type. A recipe's
-`BNAM` names a keyword ([recipes](recipes.md)), and the station carries it in
-`KWDA`. A forge is a create-object bench with `CraftingSmithingForge`.
-
-In the five masters, 47 FURN bases have a bench type other than none: 39 create object, 4
-enchanting, 2 alchemy, 1 smithing weapon (`CraftingBlacksmithSharpeningWheel`, skill
-Smithing), and 1 smithing armor (`CraftingBlacksmithArmorWorkbench`). The enchanting count
-includes `DisenchantmentFont01` and `DLC2ApocryphaFountain`, which train no skill. Many
-Hearthfire furnishings are create-object benches, each with its own
-`BYOHBuildingInteriorPart...` keyword.
-
-A field that is too short is counted as malformed, and the rest of the record still decodes.
+FURN `WBDT` holds the bench type and skill of a crafting station ([recipes](recipes.md#workbench-data)).
 
 ## CELL extras
 

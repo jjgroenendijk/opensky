@@ -281,10 +281,14 @@ breathing, and death let it finish. It is cut off only when the player's object 
 - In damaging water, an actor loses the water type's damage value x the frame seconds of health
   each frame. Any wetness of 1 % of its height or more counts, and water walking stops it. The
   player and NPCs alike lose it, scaled by the difficulty: the damage taken by the player, or the
-  damage dealt by the player to an NPC. An invulnerable actor, the player in god mode too, loses
-  nothing. Water breathing does not help. The loss has no attacker, so it gives no kill credit and
-  no `OnHit`. When the loss is above 0, a [pain reaction](hit-reactions.md#pain-reaction) with the
-  Hit line follows. Example: at the Adept difficulty, whose multiplier is 1, water with damage 20
+  damage dealt by the player to an NPC. The player loses nothing in god mode or as a ghost; the
+  player's base Invulnerable flag is not read. An NPC loses nothing with the base `ACBS`
+  Invulnerable flag (0x80000000), or as a ghost (base flag 0x20000000, or set by a script). No
+  actor loses health during a kill move. Essential and protected actors are not spared. Water
+  breathing does not help. The loss has no attacker, so it gives no kill credit and no `OnHit`.
+  When the damage x the frame seconds is above 0, a
+  [pain reaction](hit-reactions.md#pain-reaction) with the Hit line follows, also for a spared
+  actor. Example: at the Adept difficulty, whose multiplier is 1, water with damage 20
   costs the player 20 health a second.
   OpenSky applies this rule to every resident actor, but it does not yet read the invulnerable
   flag of an NPC.

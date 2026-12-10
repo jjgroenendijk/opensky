@@ -36,6 +36,32 @@ xEdit allows these created-object types: `ALCH`, `AMMO`, `ARMO`, `BOOK`, `INGR`,
 store reads a missing count as 1. A field that is too short is counted as malformed, and the
 rest of the recipe still decodes.
 
+## Workbench data
+
+FURN `WBDT` is 2 bytes (xEdit FURN line 5129, `wbSkillEnum` line 3473):
+
+| offset | type | meaning |
+| --- | --- | --- |
+| `0x00` | uint8 | bench type |
+| `0x01` | int8 | skill, as an actor-value index; -1 means none |
+
+Bench types: 0 none, 1 create object, 2 smithing weapon, 3 enchanting, 4 enchanting
+experiment, 5 alchemy, 6 alchemy experiment, 7 smithing armor. The skill range in xEdit is 6
+(One-Handed) to 23 (Enchanting). An unknown bench type or skill keeps its raw value.
+
+Which recipes a station offers comes from its keywords, not from the bench type. A recipe's
+`BNAM` names a keyword (above), and the station carries it in
+`KWDA`. A forge is a create-object bench with `CraftingSmithingForge`.
+
+In the five masters, 47 FURN bases have a bench type other than none: 39 create object, 4
+enchanting, 2 alchemy, 1 smithing weapon (`CraftingBlacksmithSharpeningWheel`, skill
+Smithing), and 1 smithing armor (`CraftingBlacksmithArmorWorkbench`). The enchanting count
+includes `DisenchantmentFont01` and `DLC2ApocryphaFountain`, which train no skill. Many
+Hearthfire furnishings are create-object benches, each with its own
+`BYOHBuildingInteriorPart...` keyword.
+
+A field that is too short is counted as malformed, and the rest of the record still decodes.
+
 ## How OpenSky indexes recipes
 
 The recipe store keeps the winning definition of each COBJ in load order. It answers two

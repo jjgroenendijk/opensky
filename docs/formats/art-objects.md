@@ -57,6 +57,11 @@ The hit shader and the hit-effect art are each chosen on their own:
 
 Example: an `RFCT` with art and no shader gives the hit its art and no shader at all. Of the
 `RFCT` flags only `0x1` (rotate to face target) is read: the hit art then turns to face the caster.
+Every frame, the art's +Z axis points from the hit actor's centre to the caster's centre, a full
+3D direction that replaces the art's world orientation. An actor's centre is its feet plus half
+its height, or its feet when dead; an object's is its model's position. The roll around +Z
+follows the world axes. When the two points meet, the art takes the plain world orientation. When
+the caster is gone, the art keeps its last orientation.
 
 OpenSky follows this order for the hit shader and the hit-effect art. It does not yet turn the
 hit art to face the caster.

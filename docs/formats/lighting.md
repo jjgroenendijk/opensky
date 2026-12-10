@@ -104,6 +104,12 @@ removed from the inventory, with no message and no other torch equipped. A negat
 out. Example: a torch with time 240 equipped for 100 s, unequipped, and equipped again burns for
 another 240 s.
 
+A rebuild of the player's model is the worn-item build when the player's 3D loads again, such as
+after loading a save. While the player swims, the hand models come off: they leave when the
+player's wet share reaches 0.7 of its height, and come back when swimming ends. The items stay
+equipped. The time keeps burning while the torch is off, and a torch that runs out under water is
+removed as usual. Its return sets the full time again, so a swim refills the torch.
+
 OpenSky burns the player's torch by this rule. It sets the full time back only on equip, not on a
 model rebuild or after swimming.
 

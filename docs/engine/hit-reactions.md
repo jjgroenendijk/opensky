@@ -96,20 +96,22 @@ The rule reads no other stagger setting. `fStaggerBlockBase`, `fStaggerBlockMult
 Some damage starts a pain reaction on the hurt actor:
 
 - drowning, without a spoken line;
-- damaging water, when the loss is above 0;
+- damaging water, whenever its damage x the frame seconds is above 0, even for a spared actor;
 - a hard landing, when the fall damage is above 0;
 - the start of a hostile magic effect that is not on an ability and has no "painless" flag.
 
-No weapon hit starts one. A dead actor, an actor knocked down, in a ragdoll, or in bleedout gets
-none. Two reactions of one actor are at least `fPainDelay` (1.5 s) apart; a reaction that passes
-this limit restarts the clock.
+No weapon hit starts one. A dying, dead, downed essential, or reanimated actor, an actor in any
+knock state (ragdoll, down, getting up), and an actor not at full AI detail get none. Plain
+bleedout and an unconscious actor still get one. Two reactions of one actor are at least
+`fPainDelay` (1.5 s) apart; a reaction that passes this limit restarts the clock.
 
 For the player a reaction:
 
 - starts the image-space modifier `GetHit` (`IMAD` 0x162, a 0.25 s radial blur) at a constant
   strength of `fGetHitPainMult` (1.5), whatever the damage. It is skipped while VATS runs;
 - runs the right, high-frequency controller motor at `fRumblePainStrength` (0.75) for
-  `fRumblePainTime` (0.5 s), unless the game is paused.
+  `fRumblePainTime` (0.5 s), unless the game is paused or the controller vibration option is off.
+  VATS does not skip it.
 
 An NPC gets the same limit, but no flash and no rumble. It speaks its combat Hit line, except when
 it drowns. In god mode the player still gets the flash from damaging water, while the health loss
