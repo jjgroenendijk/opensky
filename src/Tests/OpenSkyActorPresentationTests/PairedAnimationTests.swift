@@ -19,6 +19,8 @@ final class PairedIdleWorld: IdleWorld {
     var raised: [(event: String, actor: ReferenceKey)] = []
     var poses: [ReferenceKey: PairedActorPose] = [:]
     var marks: [ReferenceKey: BehaviorSynchronizedMark] = [:]
+    var held: Set<ReferenceKey> = []
+    var killCamCancels = 0
 
     func idleReferencePlacements() -> [IdleReferencePlacement]? {
         nil
@@ -70,6 +72,18 @@ final class PairedIdleWorld: IdleWorld {
 
     func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark? {
         marks[actor]
+    }
+
+    func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey) {
+        if hold {
+            held.insert(actor)
+        } else {
+            held.remove(actor)
+        }
+    }
+
+    func cancelKillCam() {
+        killCamCancels += 1
     }
 }
 
@@ -200,5 +214,141 @@ struct PairedAnimationTests {
         #expect(!PairedAnimationCore.isPaired(event: "IdleCannibalFeedStanding"))
         #expect(!Self.play("pa_VampireFeedStanding_Front").isKillMove)
         #expect(Self.play("PA_KILLMOVE2HMSLASH").isKillMove)
+    }
+
+    private static func startedPair(
+        killer: PairedActorPose, victim: PairedActorPose, play: PairedAnimationPlay = play()
+    ) -> (PairedIdleWorld, IdleCoordinator) {
+        let world = PairedIdleWorld()
+        world.takesEvent = [play.lead, play.partner]
+        world.poses = [play.lead: killer, play.partner: victim]
+        let idles = IdleCoordinator(world: world, data: nil)
+        IdleCoordinator.PairedStart(owner: idles).fire(play, trace: [])
+        return (world, idles)
+    }
+
+    @Test func bothClipsHoldUntilThePartnerStandsOnTheMark() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: SIMD3(100, 0, 0), heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0)
+        )
+        #expect(world.held == [Self.killer, Self.victim])
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 0.3, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: rule, Self.victim: rule]
+        idles.approachMarks(now: 0.1)
+        #expect(world.held == [Self.killer, Self.victim])
+        idles.approachMarks(now: 0.3)
+        #expect(idles.pairs.first?.isAtMark == true)
+        #expect(world.held.isEmpty)
+    }
+
+    @Test func aPartnerAlreadyWithinTheThresholdIsInPlaceAtOnce() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: SIMD3(0.05, 0, 0), heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0)
+        )
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 1, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: rule, Self.victim: rule]
+        idles.approachMarks(now: 0.01)
+        #expect(idles.pairs.first?.isAtMark == true)
+    }
+
+    @Test func withoutReorientThePartnerWaitsOutTheGetToMarkTime() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: SIMD3(10, 0, 0), heading: 2),
+            victim: PairedActorPose(feet: .zero, heading: 0.3)
+        )
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 0.5, reorientsSupportCharacter: false)
+        world.marks = [Self.killer: rule, Self.victim: rule]
+        idles.approachMarks(now: 0.1)
+        #expect(world.poses[Self.victim] == PairedActorPose(feet: SIMD3(10, 0, 0), heading: 0.3))
+        #expect(idles.pairs.first?.isAtMark == false)
+        idles.approachMarks(now: 0.5)
+        #expect(idles.pairs.first?.isAtMark == true)
+    }
+
+    @Test func after3SecondsThePairCountsAsAtItsMarks() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: SIMD3(100, 0, 0), heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0)
+        )
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 10, reorientsSupportCharacter: true)
+        world.marks = [Self.killer: rule, Self.victim: rule]
+        idles.approachMarks(now: 2.9)
+        #expect(idles.pairs.first?.isAtMark == false)
+        idles.approachMarks(now: 3)
+        #expect(idles.pairs.first?.isAtMark == true)
+    }
+
+    @Test func aPartnerWithTheOnlyLeadFlagLeadsAndTheStarterMoves() {
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: .zero, heading: 0),
+            victim: PairedActorPose(feet: SIMD3(20, 0, 0), heading: 1)
+        )
+        world.marks = [
+            Self.killer: BehaviorSynchronizedMark(
+                getToMarkTime: 0,
+                reorientsSupportCharacter: true
+            ),
+            Self.victim: BehaviorSynchronizedMark(
+                getToMarkTime: 0, reorientsSupportCharacter: true, leadsPair: true
+            )
+        ]
+        idles.approachMarks(now: 0.1)
+        #expect(idles.pairs.first?.mover == Self.killer)
+        #expect(world.poses[Self.killer] == PairedActorPose(feet: SIMD3(20, 0, 0), heading: 1))
+        #expect(world.poses[Self.victim] == PairedActorPose(feet: SIMD3(20, 0, 0), heading: 1))
+    }
+
+    @Test func thePlayerTakesTheMarksHeadingAtOnce() {
+        let play = PairedAnimationPlay(
+            lead: Self.killer, partner: .player, idle: "Feed", event: "pa_Feed", start: 0
+        )
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: SIMD3(100, 0, 0), heading: 1.5),
+            victim: PairedActorPose(feet: .zero, heading: 0), play: play
+        )
+        let rule = BehaviorSynchronizedMark(getToMarkTime: 1, reorientsSupportCharacter: false)
+        world.marks = [Self.killer: rule, .player: rule]
+        idles.approachMarks(now: 0.1)
+        #expect(world.poses[.player]?.heading == 1.5)
+    }
+
+    @Test func aClipThatStopsEarlyWithThePlayerCancelsTheKillCam() {
+        let play = PairedAnimationPlay(
+            lead: .player, partner: Self.victim, idle: "KillMove", event: "pa_KillMoveC", start: 0
+        )
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: .zero, heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0), play: play
+        )
+        world.marks = [
+            .player: BehaviorSynchronizedMark(
+                getToMarkTime: 0, reorientsSupportCharacter: true, clipProgress: 0.13
+            ),
+            Self.victim: BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
+        ]
+        idles.endFinishedPairs(now: 0.4)
+        world.marks[.player] = nil
+        idles.endFinishedPairs(now: 0.5)
+        #expect(idles.pairs.isEmpty)
+        #expect(world.killCamCancels == 1)
+    }
+
+    @Test func aClipThatStopsLateLeavesTheKillCam() {
+        let play = PairedAnimationPlay(
+            lead: .player, partner: Self.victim, idle: "KillMove", event: "pa_KillMoveC", start: 0
+        )
+        let (world, idles) = Self.startedPair(
+            killer: PairedActorPose(feet: .zero, heading: 0),
+            victim: PairedActorPose(feet: .zero, heading: 0), play: play
+        )
+        world.marks = [.player: BehaviorSynchronizedMark(
+            getToMarkTime: 0, reorientsSupportCharacter: true, clipProgress: 0.5
+        )]
+        idles.endFinishedPairs(now: 1.5)
+        world.marks = [:]
+        idles.endFinishedPairs(now: 1.6)
+        #expect(world.killCamCancels == 0)
     }
 }

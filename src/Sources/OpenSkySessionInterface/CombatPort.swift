@@ -47,6 +47,8 @@ public protocol CombatPort: AnyObject {
     var meleeCombatSnapshot: MeleeCombatSnapshot { get }
     @discardableResult func notePlayerSneaking(_ isSneaking: Bool) -> SpellHitReport?
     var playerActionFacts: ActorActionFacts? { get }
+    /// Ends the player's swing in progress, so `GetAttackState` reads 0.
+    func clearPlayerAttackState()
     func playerWeapon() -> Weapon?
     func prepareForPersistence() -> [CombatCommand]
     var projectileShooter: ProjectileShooter { get }

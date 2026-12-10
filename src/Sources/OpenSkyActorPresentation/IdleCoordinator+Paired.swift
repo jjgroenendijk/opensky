@@ -14,18 +14,34 @@ extension IdleCoordinator {
         pairs.first { $0.involves(actor) }
     }
 
-    /// Moves each partner toward its mark. A partner whose graph shows no synchronized
-    /// clip one update after the start stands on the mark at once.
+    /// Moves each pair's mover toward its mark, and holds the synchronized clips until
+    /// it stands there. A partner whose graph shows no synchronized clip one update
+    /// after the start stands on the mark at once.
     func approachMarks(now: Float) {
         PairedApproach(host: self).approachMarks(now: now)
     }
 
-    /// Ends each pair whose first synchronized clip stopped, or that ran too long.
+    /// Ends each pair whose first synchronized clip stopped, or that ran too long. A
+    /// clip that stops early with the player in the pair cancels the kill cam.
     func endFinishedPairs(now: Float, actors: [ReferenceKey: IdleActorPresence] = [:]) {
         var finished: [PairedAnimationPlay] = []
         for index in pairs.indices {
+            let play = pairs[index]
+            var marks: [ReferenceKey: BehaviorSynchronizedMark] = [:]
+            for actor in [play.lead, play.partner] {
+                marks[actor] = world?.synchronizedMark(of: actor)
+            }
             let stopped = PairedAnimationCore.clipStopped(in: &pairs[index]) {
-                world?.synchronizedMark(of: $0) != nil
+                marks[$0] != nil
+            }
+            if stopped, [play.lead, play.partner].contains(where: {
+                marks[$0] == nil && play.synchronizedActors.contains($0)
+                    && PairedAnimationCore.stoppedEarly(play, stopped: $0)
+            }) {
+                world?.cancelKillCam()
+            }
+            for (actor, mark) in marks {
+                pairs[index].clipProgress[actor] = mark.clipProgress
             }
             if stopped || PairedAnimationCore.hasExpired(pairs[index], now: now) {
                 finished.append(pairs[index])
@@ -40,6 +56,9 @@ extension IdleCoordinator {
     /// of the pair is dead. See docs/engine/paired-animations.md#ending-a-pair.
     func finishPair(_ play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]) {
         endPairs(involving: play.lead)
+        for actor in [play.lead, play.partner] {
+            world?.holdSynchronizedClips(false, of: actor)
+        }
         let anyDead = [play.lead, play.partner].contains { actors[$0]?.isDead == true }
         for actor in [play.lead, play.partner] {
             let took = world?.raiseIdleEvent(
@@ -59,28 +78,49 @@ extension IdleCoordinator {
 extension IdleCoordinator {
     /// Moves actors to their paired idle marks.
     struct PairedApproach {
+        /// After this long, every actor of the pair counts as at its mark, seconds.
+        static let markTimeout: Float = 3
+
         let host: IdleCoordinator
 
         func approachMarks(now: Float) {
             for index in host.pairs.indices where !host.pairs[index].isAtMark {
-                let play = host.pairs[index]
-                guard
-                    let world = host.world, let start = play.partnerStart,
-                    let mark = world.pairedActorPose(of: play.lead)
-                else { continue }
-                let synchronized = world.synchronizedMark(of: play.partner)
-                if synchronized == nil, !play.waitedForMark, play.partnerTookEvent {
-                    host.pairs[index].waitedForMark = true
+                guard let world = host.world else { return }
+                var play = host.pairs[index]
+                defer {
+                    host.pairs[index] = play
+                    for actor in [play.lead, play.partner] {
+                        world.holdSynchronizedClips(!play.isAtMark, of: actor)
+                    }
+                }
+                let leadRule = world.synchronizedMark(of: play.lead)
+                let partnerRule = world.synchronizedMark(of: play.partner)
+                if partnerRule == nil, !play.waitedForMark, play.partnerTookEvent {
+                    play.waitedForMark = true
                     continue
                 }
-                let rule = synchronized
+                let partnerLeads = leadRule?.leadsPair != true && partnerRule?.leadsPair == true
+                let (anchor, mover) = partnerLeads
+                    ? (play.partner, play.lead) : (play.lead, play.partner)
+                if play.mover != mover {
+                    play.mover = mover
+                    play.moverStart = mover == play.partner
+                        ? play.partnerStart ?? world.pairedActorPose(of: mover)
+                        : world.pairedActorPose(of: mover)
+                }
+                guard
+                    let start = play.moverStart, let mark = world.pairedActorPose(of: anchor)
+                else { continue }
+                let rule = (partnerLeads ? leadRule : partnerRule)
                     ?? BehaviorSynchronizedMark(getToMarkTime: 0, reorientsSupportCharacter: true)
                 let seconds = now - play.start
-                world.placePairedActor(
-                    play.partner,
-                    at: PairedAnimationCore.approach(from: start, to: mark, after: seconds, rule)
-                )
-                host.pairs[index].isAtMark = PairedAnimationCore.reachesMark(after: seconds, rule)
+                var pose = PairedAnimationCore.approach(from: start, to: mark, after: seconds, rule)
+                if mover == .player {
+                    pose = PairedActorPose(feet: pose.feet, heading: mark.heading)
+                }
+                world.placePairedActor(mover, at: pose)
+                play.isAtMark = seconds >= Self.markTimeout
+                    || PairedAnimationCore.reachesMark(pose, mark, after: seconds, rule)
             }
         }
     }
@@ -102,7 +142,12 @@ extension IdleCoordinator.PairedStart {
         let (lead, partner) = (play.lead, play.partner)
         owner.endPairs(involving: lead)
         owner.endPairs(involving: partner)
+        for actor in [lead, partner] {
+            owner.world?.holdSynchronizedClips(true, of: actor)
+        }
         guard owner.world?.raiseIdleEvent(play.event, state: nil, on: lead) == true else {
+            owner.world?.holdSynchronizedClips(false, of: lead)
+            owner.world?.holdSynchronizedClips(false, of: partner)
             return owner.record(IdleReport(
                 actor: lead, source: IdleCoordinator.pairedSource, trace: trace, chosen: play.idle,
                 plan: nil, seconds: 0, failure: "the lead's graph did not take \(play.event)"

@@ -69,24 +69,30 @@ nonisolated extension BehaviorGraphInstance.Clips {
     }
 
     /// `BSSynchronizedClipGenerator`: runs its wrapped clip on this actor's tracks of a
-    /// paired clip (`m_SyncAnimPrefix`, BehaviorPairedClip.swift). The alignment of the
-    /// two actors (`m_fGetToMarkTime`) needs the other actor, so it is tallied instead.
+    /// paired clip (`m_SyncAnimPrefix`, BehaviorPairedClip.swift). The world aligns the
+    /// actors from the mark this publishes, and holds the clip until all are in place.
     func evaluateSynchronizedClip(
         _ generator: BSSynchronizedClipGenerator,
         depth: Int,
         deltaTime: Float
     ) -> BehaviorPose {
-        graph.synchronizedMarkThisUpdate = graph
-            .synchronizedMarkThisUpdate ?? BehaviorSynchronizedMark(
-                getToMarkTime: generator.getToMarkTime,
-                reorientsSupportCharacter: generator.reorientSupportChar
-            )
         let outer = graph.nodeMemory.syncTrackPrefix
+        let outerHold = graph.nodeMemory.holdsSynchronizedClip
         graph.nodeMemory.syncTrackPrefix = generator.syncAnimPrefix ?? ""
-        defer { graph.nodeMemory.syncTrackPrefix = outer }
-        return graph.evaluateGenerator(
+        graph.nodeMemory.holdsSynchronizedClip = graph.holdsSynchronizedClips
+        defer {
+            graph.nodeMemory.syncTrackPrefix = outer
+            graph.nodeMemory.holdsSynchronizedClip = outerHold
+        }
+        let pose = graph.evaluateGenerator(
             at: generator.clipGenerator, depth: depth, deltaTime: deltaTime
         )
+        graph.synchronizedMarkThisUpdate = graph
+            .synchronizedMarkThisUpdate ?? BehaviorSynchronizedMark(
+                generator,
+                clipProgress: generator.clipGenerator.flatMap { graph.nodeStates[$0]?.phase } ?? 0
+            )
+        return pose
     }
 
     /// This actor's view of `clip` while a synchronized clip runs: its own tracks,
@@ -112,11 +118,39 @@ nonisolated extension BehaviorGraphInstance.Clips {
 /// How a `BSSynchronizedClipGenerator` brings its actor to the shared mark: over
 /// `m_fGetToMarkTime` seconds, turning too when `m_bReorientSupportChar` is set.
 nonisolated public struct BehaviorSynchronizedMark: Equatable, Sendable {
+    /// `m_fMarkErrorThreshold`'s default, for a mark built without a generator.
+    public static let defaultMarkErrorThreshold: Float = 0.1
+
     public let getToMarkTime: Float
     public let reorientsSupportCharacter: Bool
+    /// How far, per component, an actor may stand from the mark and count as in place.
+    public let markErrorThreshold: Float
+    /// `m_bLeadCharacter`: the pair aligns to this actor.
+    public let leadsPair: Bool
+    /// How much of its clip the generator has played, 0 to 1.
+    public let clipProgress: Float
 
-    public init(getToMarkTime: Float, reorientsSupportCharacter: Bool) {
+    public init(
+        getToMarkTime: Float,
+        reorientsSupportCharacter: Bool,
+        markErrorThreshold: Float = defaultMarkErrorThreshold,
+        leadsPair: Bool = false,
+        clipProgress: Float = 0
+    ) {
         self.getToMarkTime = getToMarkTime
         self.reorientsSupportCharacter = reorientsSupportCharacter
+        self.markErrorThreshold = markErrorThreshold
+        self.leadsPair = leadsPair
+        self.clipProgress = clipProgress
+    }
+
+    init(_ generator: BSSynchronizedClipGenerator, clipProgress: Float) {
+        self.init(
+            getToMarkTime: generator.getToMarkTime,
+            reorientsSupportCharacter: generator.reorientSupportChar,
+            markErrorThreshold: generator.markErrorThreshold,
+            leadsPair: generator.leadCharacter,
+            clipProgress: clipProgress
+        )
     }
 }

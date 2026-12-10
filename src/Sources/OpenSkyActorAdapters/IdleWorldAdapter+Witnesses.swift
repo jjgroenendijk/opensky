@@ -53,6 +53,14 @@ extension IdleWorldAdapter {
         placement.synchronizedMark(of: actor)
     }
 
+    public func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey) {
+        placement.holdSynchronizedClips(hold, of: actor)
+    }
+
+    public func cancelKillCam() {
+        placement.cancelKillCam()
+    }
+
     public func runsOwnGraph(_ actor: ReferenceKey) -> Bool {
         placement.runsOwnGraph(actor)
     }

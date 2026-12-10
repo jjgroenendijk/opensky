@@ -316,9 +316,6 @@ game speed back to 1, and clears the player's attack state. It does not set the 
 itself. Example: a hit on the killer 0.4 s into a 3 s kill move ends
 the pair early, and the kill cam leaves at once.
 
-- [WARNING] OpenSky cancels the kill cam and restores the game speed, but does not clear the
-  player's attack state.
-
 - [WARNING] OpenSky counts a graph as taking `PairEnd` when it declares the event.
 - [WARNING] A pair whose synchronized clips never stop ends after
   `PairedAnimationCore.maximumSeconds` (30 s). The game has no time limit.

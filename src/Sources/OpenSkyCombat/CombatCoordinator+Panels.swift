@@ -11,6 +11,10 @@ extension CombatCoordinator {
         set { shared.melee?.setWeaponDrawn(newValue) }
     }
 
+    public func clearPlayerAttackState() {
+        shared.melee?.clearAttackState()
+    }
+
     public var meleeCombatSnapshot: MeleeCombatSnapshot {
         MeleeCombatSnapshot(melee: shared.melee)
     }

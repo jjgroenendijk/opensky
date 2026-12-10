@@ -46,13 +46,16 @@ nonisolated extension BehaviorGraphInstance.Clips {
         guard window.length > 0 else { return graph.skeleton.restPose }
 
         var state = graph.markReached(target)
-        let wasSeeded = state.hasSeeded
+        let held = graph.nodeMemory.holdsSynchronizedClip
+        let wasSeeded = state.hasSeeded && !state.isHeldAtStart
         let play = BehaviorClipPlay(generator: generator, clip: clip, window: window)
         seedIfNeeded(&state, play: play, bound: bound)
-        let advance = step(generator, bound: bound, window: window, deltaTime: deltaTime)
+        state.isHeldAtStart = held && !wasSeeded
+        let advance = held
+            ? 0 : step(generator, bound: bound, window: window, deltaTime: deltaTime)
         state.previousLocalTime = state.localTime
         var wrapped = advanceTime(&state, by: advance, play: play, bound: bound)
-        let jumped = applySyncPhase(&state, window: window, justSeeded: !wasSeeded)
+        let jumped = !held && applySyncPhase(&state, window: window, justSeeded: !wasSeeded)
         if jumped {
             wrapped = false
         }
@@ -81,8 +84,10 @@ nonisolated extension BehaviorGraphInstance.Clips {
             )
         } ?? rootMotion(&state, clip: clip, samples: samples, crossing: crossing)
         pose.rootMotion = mirror?.mirroring(motion) ?? motion
-        fireTriggers(generator, state: state, window: window, crossing: crossing)
-        fireAnnotations(clip, state: state, window: window, crossing: crossing)
+        if !state.isHeldAtStart {
+            fireTriggers(generator, state: state, window: window, crossing: crossing)
+            fireAnnotations(clip, state: state, window: window, crossing: crossing)
+        }
         graph.nodeStates[target] = state
         return pose
     }
