@@ -21,7 +21,7 @@ struct MusicCatalogPlaylistTests {
         #expect(selection.tracks.map(\.editorID) == ["TrackA", "TrackB"])
     }
 
-    @Test func playsOneSelectionTruncatesTheListAndStops() {
+    @Test func playsOneSelectionKeepsEveryTrackToPickFrom() {
         let store = MusicFixture.makeStore(
             types: [MusicFixture.TypeSpec(
                 formID: 0x40, flags: 0x0001, tracks: [0x100, 0x101]
@@ -37,7 +37,7 @@ struct MusicCatalogPlaylistTests {
             weatherStore: nil
         )
         #expect(selection.advance == .stopAfterOne)
-        #expect(selection.tracks.count == 1)
+        #expect(selection.tracks.count == 2)
     }
 
     @Test func noCycleFlagRepeatsASingleTrack() {
@@ -47,7 +47,6 @@ struct MusicCatalogPlaylistTests {
             weatherStore: nil
         )
         #expect(selection.advance == .repeatCurrent)
-        #expect(selection.tracks.count == 1)
     }
 
     /// Without "maintain track order" the order is shuffled, but from a seed
@@ -90,7 +89,7 @@ struct MusicCatalogPlaylistTests {
 
     // MARK: - Palettes and playability
 
-    @Test func paletteTracksExpandIntoTheirChildren() {
+    @Test func aPaletteKeepsItsChildrenAsALayer() {
         let store = MusicFixture.makeStore(
             types: [MusicFixture.TypeSpec(
                 formID: 0x40, flags: 0x000C, tracks: [0x100]
@@ -111,7 +110,15 @@ struct MusicCatalogPlaylistTests {
             musicStore: store,
             weatherStore: nil
         )
-        #expect(selection.tracks.map(\.editorID) == ["Leaf1", "Leaf2"])
+        #expect(selection.tracks.map(\.editorID) == ["Palette"])
+        #expect(selection.tracks.first?.palette?.layers.map { $0.map(\.editorID) }
+            == [["Leaf1", "Leaf2"]])
+    }
+
+    /// A null `SNAM` entry starts the next layer; the game plays at most three.
+    @Test func nullEntriesSplitAPaletteIntoLayers() {
+        #expect(MusicPalette.layers([1, nil, 2, 3, nil, nil, 4]) == [[1], [2, 3], []])
+        #expect(MusicPalette.layers([nil, 1]) == [[], [1]])
     }
 
     @Test func selfReferencingPaletteTerminates() {
@@ -132,7 +139,8 @@ struct MusicCatalogPlaylistTests {
             musicStore: store,
             weatherStore: nil
         )
-        #expect(selection.tracks.map(\.editorID) == ["Leaf"])
+        let leaves = selection.tracks.first?.palette?.layers.first?.map(\.editorID) ?? []
+        #expect(!leaves.isEmpty && leaves.allSatisfy { $0 == "Leaf" })
     }
 
     /// A silent track with an `FLTV` becomes that many seconds of silence; one without a
@@ -162,8 +170,8 @@ struct MusicCatalogPlaylistTests {
         #expect(selection.tracks.first?.silenceSeconds == 30)
     }
 
-    /// A palette's children play for its `FLTV` seconds and fade out over its `DNAM`.
-    @Test func paletteChildrenCarryThePaletteLimit() {
+    /// A palette lasts its `FLTV` seconds and fades its children over its `DNAM`.
+    @Test func aPaletteCarriesItsDurationAndFade() {
         let store = MusicFixture.makeStore(
             types: [MusicFixture.TypeSpec(formID: 0x40, flags: 0x000C, tracks: [0x100])],
             tracks: [
@@ -179,9 +187,9 @@ struct MusicCatalogPlaylistTests {
             musicStore: store,
             weatherStore: nil
         )
-        let limit = selection.tracks.first?.paletteLimit
-        #expect(limit?.seconds == 90)
-        #expect(limit?.fadeOutSeconds == 4)
+        let palette = selection.tracks.first?.palette
+        #expect(palette?.durationSeconds == 90)
+        #expect(palette?.fadeOutSeconds == 4)
     }
 
     /// A playlist whose every track is unplayable resolves to silence rather
@@ -210,7 +218,7 @@ struct MusicCatalogPlaylistTests {
             musicStore: MusicFixture.makeDefaultStore(),
             weatherStore: nil
         )
-        #expect(selection.crossfadeSeconds == 3)
+        #expect(selection.crossfadeSeconds == 4, "a WNAM of 3 s fades over at least 4 s")
     }
 
     @Test func crossfadeFallsBackToTheDefaultWhenUnauthored() {
@@ -219,10 +227,11 @@ struct MusicCatalogPlaylistTests {
             musicStore: MusicFixture.makeDefaultStore(),
             weatherStore: nil
         )
-        #expect(selection.crossfadeSeconds == MusicSelection.defaultCrossfadeSeconds)
+        #expect(selection.crossfadeSeconds == MusicPlayRules.minimumStopFadeSeconds)
     }
 
-    @Test func abruptTransitionForcesAHardCut() {
+    /// "Abrupt Transition" has no effect in the game.
+    @Test func abruptTransitionStillFadesOverWNAM() {
         let store = MusicFixture.makeStore(
             types: [MusicFixture.TypeSpec(
                 formID: 0x40, flags: 0x0002, fadeSeconds: 5, tracks: [0x100]
@@ -234,7 +243,7 @@ struct MusicCatalogPlaylistTests {
             musicStore: store,
             weatherStore: nil
         )
-        #expect(selection.crossfadeSeconds == 0)
+        #expect(selection.crossfadeSeconds == 5)
     }
 
     // MARK: - Equality (the director's restart guard)

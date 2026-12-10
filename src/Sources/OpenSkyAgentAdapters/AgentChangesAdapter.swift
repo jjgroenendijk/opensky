@@ -80,7 +80,10 @@ extension AgentChangesAdapter {
             "elapsedSeconds": .init(music.elapsedSeconds), "paused": .bool(music.paused),
             "combat": .bool(music.combat), "special": .init(music.interruptedBySpecial),
             "scripted": .array(music.scriptedMusic.map { .formID($0.rawValue) }),
-            "enabled": .bool(music.enabled), "refusal": .init(music.refusal)
+            "enabled": .bool(music.enabled), "refusal": .init(music.refusal),
+            "ducked": .array(music.duckedTypes.map(AgentJSON.string)),
+            "layers": .array(music.layerTracks.map(AgentJSON.string)),
+            "stopping": .init(music.stoppingTracks)
         ]
     }
 

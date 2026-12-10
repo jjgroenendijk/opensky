@@ -19,9 +19,9 @@ nonisolated public struct MusicType: Sendable {
         public static let cycleTracks = Flags(rawValue: 0x0004)
         /// Only meaningful together with `cycleTracks` (UESP MUSC).
         public static let maintainTrackOrder = Flags(rawValue: 0x0008)
-        static let ducksCurrentTrack = Flags(rawValue: 0x0020)
+        public static let ducksCurrentTrack = Flags(rawValue: 0x0020)
         /// Skyrim Special Edition only; named "Unknown 6" in older games.
-        static let doesNotQueue = Flags(rawValue: 0x0040)
+        public static let doesNotQueue = Flags(rawValue: 0x0040)
     }
 
     public let formID: FormID
@@ -116,9 +116,9 @@ nonisolated public struct MusicTrack: Sendable {
 
     /// LNAM, a 12-byte struct.
     public struct LoopData: Equatable, Sendable {
-        let beginSeconds: Float
-        let endSeconds: Float
-        let count: Int
+        public let beginSeconds: Float
+        public let endSeconds: Float
+        public let count: Int
     }
 
     public let formID: FormID

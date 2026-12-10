@@ -1,18 +1,20 @@
-// Combat music: entering combat swaps in the combat playlist, and leaving restores
-// what it interrupted. See docs/engine/music.md.
+// Combat music: the battle music type joins the priority list while combat music is
+// wanted. See docs/engine/music.md#combat-music.
 
 import OpenSkyAudio
 public import OpenSkyWorldInterface
 
 extension WorldMusicDirector {
-    /// Switches the combat playlist on and off. Entering selects a `MUSCombat...`
-    /// record directly and remembers the interrupted selection; leaving restores it.
-    /// With no combat playlist the music stays. See docs/engine/music.md.
-    /// - Returns: nil on success, or a short reason the selection did not change.
+    /// Adds the battle music type to the list, or removes it. On top, it ducks the
+    /// playing track; removed, its track stops by cue point and finale.
+    /// - Returns: nil on success, or a short reason the list did not change.
     @discardableResult
     public func setCombatActive(_ active: Bool) -> MusicRefusal? {
-        guard active else { return leaveCombat() }
-        guard preCombatSelection == nil else { return nil }
+        guard active else {
+            removeFromList(.combat)
+            return nil
+        }
+        guard !isCombatMusicActive else { return nil }
         guard let musicStore else {
             lastMusicRefusal = .noMusicData
             return lastMusicRefusal
@@ -28,24 +30,12 @@ extension WorldMusicDirector {
             lastMusicRefusal = .noPlayableCombatTrack
             return lastMusicRefusal
         }
-        // Combat cuts a special moment short and returns to what that interrupted.
-        preCombatSelection = preSpecialSelection ?? desiredSelection
-        preSpecialSelection = nil
-        adopt(selection, force: true)
         lastMusicRefusal = nil
-        return nil
+        return addToList(MusicListEntry(kind: .combat, selection: selection))
     }
 
-    /// Whether the combat playlist is the current selection.
+    /// Whether the battle music type is in the list.
     public var isCombatMusicActive: Bool {
-        preCombatSelection != nil
-    }
-
-    /// Restores the selection combat interrupted.
-    private func leaveCombat() -> MusicRefusal? {
-        guard let previous = preCombatSelection else { return nil }
-        preCombatSelection = nil
-        adopt(previous, force: true)
-        return nil
+        listEntries.contains { $0.kind == .combat }
     }
 }

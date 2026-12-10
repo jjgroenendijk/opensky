@@ -47,7 +47,8 @@ no link, or a playlist with no playable track) the result is silence, and the di
 
 Cell streaming builds a music key from the center cell and sends it only when it changes. So a
 frame with no change costs one comparison. The location is looked up only when the rest of the
-key changes, or when the center cell finishes loading. It is sent from the same places as the ambience
+key changes, or when the center cell finishes loading. It is sent from the same places as the
+ambience
 context: each frame for an exterior move, and on entering or leaving an interior. Entering an
 interior clears the old key first, so an interior entered twice still sends it.
 
@@ -67,8 +68,10 @@ of the default objects (`DOBJ` `BTMS`, see below). A load order without it falls
 first `MUSC` whose editor ID starts with `MUSCombat` (ignoring case), found by FormID so the
 choice is the same every run. In the game, `MUSCombat` ducks the playing track by 100 dB over
 1 s. That track keeps running under it. When combat ends, the track fades back over 4 s from the
-place it has reached, or a new track is picked if it ended ([the game's music list](#the-games-music-list)).
-So a fight that started in a town ends with the town's playlist. A cell crossed during the fight changes what combat will return to, but
+place it has reached, or a new track is picked if it ended ([the game's music
+list](#the-games-music-list)).
+So a fight that started in a town ends with the town's playlist. A cell crossed during the fight
+changes what combat will return to, but
 does not interrupt the fight music. A load order with no combat playlist keeps the current music and
 says why. The `MUSCombat` prefix has the same limits as the town prefix. See
 [combat](combat.md).
@@ -172,8 +175,8 @@ Mine (15); and Generic for the capitals, Fort Greymoor (6), Pinewatch (30), and 
 The winning `MUSC` gives an ordered list of playable tracks.
 
 A `MUST` whose `CNAM` is the palette type has `SNAM` children instead of an `ANAM` file. It is a
-nested playlist. Nesting is expanded at most 4 levels deep, with a set of visited records. So a
-palette that names itself stops instead of looping.
+nested playlist. OpenSky reads nesting at most 4 levels deep, so a palette that names itself
+stops instead of looping.
 
 The Creation Kit wiki "Music Track" page (<https://ck.uesp.net/wiki/Music_Track>) gives the
 track types:
@@ -189,10 +192,10 @@ whose file name breaks the `music\` path rules. The rest keep their order. A pla
 every track gives silence, but the music state still names the `MUSC`. Whether the file exists is
 not checked here, because selection reads no files. A missing file fails later, when it loads.
 
-The wiki says a palette's layers play "simultaneously", and the game does so
-([palettes](#palettes)). OpenSky plays a palette's children one after another, each limited to
-the palette's duration. When palettes nest, the outermost palette with a duration sets the
-limit. The 4-level limit and the visited set are OpenSky's own; the game has neither.
+The wiki says a palette's layers play "simultaneously", and the game and OpenSky do so
+([palettes](#palettes)). OpenSky does not test the children's conditions. A child palette's
+children join the layer of the outer palette, and the 4-level limit is OpenSky's own; the game
+runs a child palette by its own clock and has no limit.
 
 Order:
 
@@ -202,22 +205,17 @@ and leaves out the track that just played when the type has more than one track.
 Order`. The order is built again only when the type is (re)started from the list and the order is
 empty. So a cycling type that stays on top goes silent after it has used every eligible track.
 
-OpenSky:
+OpenSky picks the same way, with SplitMix64. A cycling type keeps one fixed order: `TNAM` order
+with `Maintain Track Order`, else a Fisher-Yates shuffle seeded by an FNV-1a hash of the
+interior flag, the three links, and the cell. It wraps at the end of the order instead of going
+silent. What happens at the end of a track:
 
-- `Maintain Track Order` (`0x0008`) keeps the `TNAM` order.
-- Without it, the order is a fixed shuffle. It is a Fisher-Yates shuffle with SplitMix64,
-  seeded by an FNV-1a hash of the interior flag, the three links, and the cell. Swift's `Hasher`
-  is not used, because it is seeded per process, so two runs of the same scene would differ.
+- `Plays One Selection` (`0x0001`), and every special moment: play one track, then leave the list.
+- `Cycle Tracks` (`0x0004`): the next track of the order.
+- Neither flag: a random pick, without the track that just played; a one-track type repeats.
 
-What happens at the end of a track:
-
-- `Plays One Selection` (`0x0001`): play one track, then silence.
-- `Cycle Tracks` (`0x0004`): go through the list and start again at the end.
-- Neither flag: repeat the one track while the selection stays the same. In the game, only a
-  one-track type repeats its track.
-
-`Ducks Current Track` and `Does Not Queue` both matter in the game
-([the game's music list](#the-games-music-list)). OpenSky decodes them but does not use them.
+OpenSky follows `Ducks Current Track` and `Does Not Queue` as the game does
+([the game's music list](#the-games-music-list)).
 
 ## Finding the shipped file
 
@@ -248,18 +246,13 @@ over the larger of its own `WNAM` and 4 s; the new type's `WNAM` is not used. "A
 Transition" has no effect. A track with cue points or a palette delays the new music
 ([the game's music list](#the-games-music-list)).
 
-OpenSky: a crossfade starts the new source at zero gain, fades the old source to silence and stops it,
-and fades the new source up over the same time. Both fades move only with the renderer's frame
-time, which is zero while paused. So a crossfade freezes in menu mode instead of skipping ahead.
-
-The new selection sets the duration:
-
-- `MUSC` `WNAM`, in seconds, when present;
-- 2 seconds when not;
-- zero with `Abrupt Transition` (`0x0002`). Both ends apply at once.
-
-Turning music off with the toggle stops at once instead of fading. A context that resolves to
-silence still fades out over 2 seconds.
+OpenSky follows these rules, with cue points, finales, palette clocks, and ducking. The cell's
+music sits below every type in the list; where the game puts it is not known. A duck or an
+unduck ramps the gain in a straight line, not in dB, and a loop (`LNAM`) jumps only when it
+begins at 0, by starting the file again, because a music stream cannot seek. The fades move with
+the music's own frame time, which runs on in menus. Turning music off with the toggle stops at
+once instead of fading. `openskycli game state music` shows the `ducked` types, the `layers` that
+sound, and the `stopping` tracks.
 
 ## The game's music list
 

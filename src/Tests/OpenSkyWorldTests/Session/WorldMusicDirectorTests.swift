@@ -13,7 +13,7 @@ import Testing
 struct WorldMusicDirectorTests {
     // MARK: - Start
 
-    @Test func firstContextStartsTheSelectedTrackFadingIn() throws {
+    @Test func firstContextStartsTheSelectedTrackAtFullVolume() throws {
         let engine = try MusicDirectorFixture.makeRunningEngine()
         let director = MusicDirectorFixture.makeDirector(engine: engine)
         director.handleMusicContext(MusicFixture.context(cellMusicType: 0x20))
@@ -23,9 +23,9 @@ struct WorldMusicDirectorTests {
         let source = try #require(engine.sources.first { $0.id == ids[0] })
         #expect(source.name == "music\\explore\\a.xwm")
         #expect(source.routing == .nonPositional)
-        // Music starts silent and ramps up over the MUSC fade duration.
-        #expect(source.fadeGain == 0)
-        #expect(engine.isFading(id: source.id))
+        // The game's new music has no fade-in.
+        #expect(source.fadeGain == 1)
+        #expect(!engine.isFading(id: source.id))
         #expect(director.currentStateName == "exploration")
         #expect(director.currentTrackName == "music\\explore\\a.xwm")
         #expect(director.currentMusicDescription.hasPrefix("MUSExplore"))
@@ -80,51 +80,27 @@ struct WorldMusicDirectorTests {
 
     // MARK: - Crossfade
 
-    @Test func selectionChangeCrossfadesOutgoingOutAndIncomingIn() throws {
+    /// The outgoing type fades over its `WNAM` of 3 s, raised to 4 s; the new type
+    /// starts at once at full volume.
+    @Test func selectionChangeFadesTheOutgoingTypeAndStartsTheNewOne() throws {
         let engine = try MusicDirectorFixture.makeRunningEngine()
         let director = MusicDirectorFixture.makeDirector(engine: engine)
         director.handleMusicContext(MusicFixture.context(cellMusicType: 0x20))
         let outgoing = try #require(MusicDirectorFixture.musicSourceIDs(engine).first)
-        // Finish the fade-in so the outgoing ramp starts from full gain.
-        engine.advanceFades(deltaTime: 3)
-        #expect(engine.fadeGain(of: outgoing) == 1)
 
         director.handleMusicContext(MusicFixture.context(cellMusicType: 0x30))
         let ids = MusicDirectorFixture.musicSourceIDs(engine)
-        #expect(ids.count == 2, "both tracks sound during the crossfade")
+        #expect(ids.count == 2, "the old track fades under the new one")
         let incoming = try #require(ids.last)
-        #expect(engine.fadeGain(of: incoming) == 0)
-        #expect(engine.isFading(id: incoming))
-        #expect(engine.isFading(id: outgoing))
-
-        // Halfway: the ramps are opposite and neither source has been dropped.
-        engine.advanceFades(deltaTime: MusicSelection.defaultCrossfadeSeconds / 2)
-        let outgoingGain = try #require(engine.fadeGain(of: outgoing))
-        let incomingGain = try #require(engine.fadeGain(of: incoming))
-        #expect(abs(outgoingGain - 0.5) < 0.05)
-        #expect(abs(incomingGain - 0.5) < 0.05)
-
-        // End of the window: the outgoing source retired itself, the incoming
-        // one is at full gain.
-        engine.advanceFades(deltaTime: MusicSelection.defaultCrossfadeSeconds)
-        #expect(!engine.sources.contains { $0.id == outgoing })
         #expect(engine.fadeGain(of: incoming) == 1)
-        #expect(director.currentStateName == "town")
-    }
+        #expect(!engine.isFading(id: incoming))
 
-    @Test func abruptTransitionCutsWithoutARamp() throws {
-        let store = MusicFixture.makeStore(
-            types: [MusicFixture.TypeSpec(
-                formID: 0x40, flags: 0x0002, tracks: [0x100]
-            )],
-            tracks: [MusicFixture.TrackSpec(formID: 0x100, file: "Music\\a.xwm")]
-        )
-        let engine = try MusicDirectorFixture.makeRunningEngine()
-        let director = MusicDirectorFixture.makeDirector(engine: engine, musicStore: store)
-        director.handleMusicContext(MusicFixture.context(cellMusicType: 0x40))
-        let id = try #require(MusicDirectorFixture.musicSourceIDs(engine).first)
-        #expect(engine.fadeGain(of: id) == 1)
-        #expect(!engine.isFading(id: id))
+        engine.advanceFades(deltaTime: 2)
+        let outgoingGain = try #require(engine.fadeGain(of: outgoing))
+        #expect(abs(outgoingGain - 0.5) < 0.05)
+        engine.advanceFades(deltaTime: 2.1)
+        #expect(!engine.sources.contains { $0.id == outgoing })
+        #expect(director.currentStateName == "town")
     }
 
     // MARK: - Playlist advance
@@ -287,7 +263,7 @@ struct WorldMusicDirectorTests {
         director.handleMusicContext(MusicFixture.context(cellMusicType: 0x20))
         director.stopMusic()
         // The fade-out is in flight until the ramp completes.
-        engine.advanceFades(deltaTime: MusicSelection.defaultCrossfadeSeconds)
+        engine.advanceFades(deltaTime: MusicPlayRules.minimumStopFadeSeconds + 0.1)
         #expect(engine.sources.isEmpty)
         #expect(director.currentMusicDescription == "none")
     }

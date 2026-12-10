@@ -1,5 +1,5 @@
-// Music director: subscribes to the streamer's music context, resolves it
-// through `MusicSelection`, and owns the non-positional sources that play it.
+// Music director: subscribes to the streamer's music context, keeps the game's priority
+// list of music types over it, and owns the non-positional sources that play them.
 // Separate from `WorldAudioSoundDirector`, because music sources have their own
 // lifetime rules. Failures degrade to silence with a reason.
 // See docs/engine/music.md.
@@ -18,60 +18,62 @@ public final class WorldMusicDirector {
         category: "WorldMusicDirector"
     )
 
-    private let engine: WorldAudioEngine
+    let engine: WorldAudioEngine
     let musicStore: MusicRecordStore?
     private let weatherStore: WeatherStore?
     /// Tracks load off the main actor in production; tests load on the caller.
-    private let trackSource: TrackSource
-    /// The playlist entry whose file is still loading; `tick` starts it once loaded.
-    private var waitingTrackIndex: Int?
+    let trackSource: TrackSource
     /// Pauses nest: the music comes back when the last one ends.
-    private(set) var pauses = 0
+    var pauses = 0
     static let pauseFadeSeconds: Float = 0.5
 
-    /// Music playback. Toggling takes effect immediately: off fades the current
-    /// track out, on restarts the selection the last context resolved.
+    /// Music playback. Toggling takes effect immediately: off stops every music
+    /// source, on starts the type on top of the list again.
     public var musicEnabled = true {
         didSet {
             guard musicEnabled != oldValue else { return }
-            applyMusicState()
+            restartTop()
         }
     }
 
-    /// Selection the last context (or force control) resolved to, whether or
-    /// not it is playing. Diffed against a fresh context to skip no-op
-    /// restarts, and re-used as what to start when music is switched back on.
+    /// The type on top of the list, whether or not it sounds.
     private(set) var desiredSelection = MusicSelection.silent(state: .exploration)
-    /// The selection combat interrupted, held for as long as the fight lasts.
-    /// Non-nil is also what "combat music is playing" means.
-    /// The selection a special moment, such as a level up, interrupted.
-    var preSpecialSelection: MusicSelection?
-    var preCombatSelection: MusicSelection?
-    /// The music types scripts added with `MusicType.Add`, newest last. The newest plays
-    /// over the cell's music until a script removes it.
-    public internal(set) var scriptedMusic: [FormID] = []
-    /// What the cell's music chain chose, kept for when the scripted music ends.
+    /// The types over the cell's music, in the order they joined: scripts, combat, and
+    /// special moments. The best priority plays; on a tie the one on top stays.
+    var listEntries: [MusicListEntry] = []
+    /// The music types scripts added with `MusicType.Add`, oldest first.
+    public var scriptedMusic: [FormID] {
+        listEntries.compactMap { if case let .scripted(id) = $0.kind { id } else { nil } }
+    }
+
+    /// What the cell's music chain chose; it plays when the list is empty.
     var contextSelection = MusicSelection.silent(state: .exploration)
-    /// Index into `desiredSelection.tracks` of the track that should sound.
-    private(set) var trackIndex = 0
-    /// The one source this director considers current. Nil while silent.
-    private var currentSourceID: Int?
-    /// Sources fading out on their way to retirement. Tracked separately so a
-    /// departing track's disappearance is never mistaken for the current track
-    /// finishing.
-    private var retiringSourceIDs: [Int] = []
-    /// Seconds of a silent track still to wait before the next track. Nil while a file
-    /// plays or nothing does.
-    private var silenceRemaining: Float?
-    /// Seconds the current track has been sounding, advanced from the frame
-    /// delta so it freezes with the world sim.
-    public private(set) var currentTrackElapsedSeconds: Float = 0
+    /// What sounds for `desiredSelection`.
+    var playing: PlayingMusic?
+    /// Types lowered by a ducking type, newest last. Each fades back up when on top again.
+    var ducked: [PlayingMusic] = []
+    /// Tracks that still finish their stop: a cue point and finale, or a palette's clock.
+    var outgoing: [OutgoingMusic] = []
+    /// Sources fading out on their way to retirement.
+    var retiringSourceIDs: [Int] = []
+    /// Waits for `outgoing` to finish before the top type starts.
+    var startWaits = false
+    var pickSeed: UInt64 = 0x5E_ED0F_0005
 
     /// Most recent failure; nil when the last start succeeded.
     public internal(set) var lastMusicRefusal: MusicRefusal?
 
     public var lastMusicError: String? {
         lastMusicRefusal?.text
+    }
+
+    /// Seconds the current track has been sounding, advanced from the frame delta.
+    public var currentTrackElapsedSeconds: Float {
+        playing?.elapsedSeconds ?? 0
+    }
+
+    var trackIndex: Int {
+        playing?.trackIndex ?? 0
     }
 
     init(
@@ -118,92 +120,37 @@ public final class WorldMusicDirector {
 
     // MARK: - Streamer event hook
 
-    /// `CellStreamer.onMusicContextChanged` subscriber. Resolves the playlist
-    /// and, when it differs from the current one, crossfades to it. A context
-    /// that resolves to the same selection is a no-op (the track keeps playing
-    /// across a cell boundary); one that arrives while music is off is
-    /// remembered but not started.
+    /// `CellStreamer.onMusicContextChanged` subscriber. A context that resolves to the
+    /// same selection is a no-op, so the track keeps playing across a cell boundary.
     public func handleMusicContext(_ context: MusicContext) {
-        let selection = MusicSelection.resolve(
+        contextSelection = MusicSelection.resolve(
             context: context, musicStore: musicStore, weatherStore: weatherStore
         )
-        contextSelection = selection
-        guard scriptedMusic.isEmpty else { return }
-        // A cell crossed mid-fight updates what leaving combat will return to
-        // rather than interrupting the fight's own music.
-        guard preCombatSelection == nil else {
-            preCombatSelection = selection
-            return
-        }
-        guard preSpecialSelection == nil else {
-            preSpecialSelection = selection
-            return
-        }
-        adopt(selection)
+        refreshTop()
     }
 
-    /// Per-frame drive. `deltaTime` is the renderer's paused-aware delta, so a
-    /// paused world neither advances the elapsed readout nor rolls the playlist
-    /// over. Playlist advance is detected by the current source having left the
-    /// engine: `WorldAudioEngine.tick` retires a stream that reached its end.
+    /// Per-frame drive. `deltaTime` is the renderer's paused-aware delta.
     public func tick(deltaTime: Float) {
         pruneRetiringSources()
-        if let waiting = waitingTrackIndex {
-            waitingTrackIndex = nil
-            applyMusicState(at: waiting)
-        }
-        if let remaining = silenceRemaining {
-            tickSilence(remaining, deltaTime: deltaTime)
+        tickOutgoing(deltaTime: deltaTime)
+        if startWaits {
+            guard outgoing.isEmpty else { return }
+            startWaits = false
+            startDesired()
             return
         }
-        guard let sourceID = currentSourceID else { return }
-        guard engine.sources.contains(where: { $0.id == sourceID }) else {
-            currentSourceID = nil
-            advancePlaylist()
-            return
-        }
-        if deltaTime > 0 {
-            currentTrackElapsedSeconds += deltaTime
-        }
-        endPaletteTrackOnTime()
-    }
-
-    /// A silent track waits out its seconds, then the playlist moves on.
-    private func tickSilence(_ remaining: Float, deltaTime: Float) {
-        let left = remaining - max(deltaTime, 0)
-        currentTrackElapsedSeconds += max(deltaTime, 0)
-        guard left <= 0 else {
-            silenceRemaining = left
-            return
-        }
-        silenceRemaining = nil
-        currentTrackElapsedSeconds = 0
-        advancePlaylist()
-    }
-
-    /// A track from a palette stops when the palette's duration is up, fading out over
-    /// the palette's fade-out (CK "Music Track").
-    private func endPaletteTrackOnTime() {
-        let tracks = desiredSelection.tracks
-        guard
-            tracks.indices.contains(trackIndex),
-            let limit = tracks[trackIndex].paletteLimit,
-            currentTrackElapsedSeconds >= limit.seconds
-        else { return }
-        retireMusicSources(overSeconds: limit.fadeOutSeconds)
-        advancePlaylist()
+        tickPlaying(deltaTime: deltaTime)
     }
 
     /// The game's music plays on in menus, so a paused world still fades, ends, and
     /// starts this director's own tracks; every other sound stays frozen.
     public func tickWhilePaused(deltaTime: Float) {
-        let owned = Set(retiringSourceIDs + [currentSourceID].compactMap(\.self))
-        engine.advanceFades(deltaTime: deltaTime, only: owned)
-        engine.retireFinishedSources(only: owned)
+        engine.advanceFades(deltaTime: deltaTime, only: ownedSourceIDs)
+        engine.retireFinishedSources(only: ownedSourceIDs)
         tick(deltaTime: deltaTime)
     }
 
-    // MARK: - Readout entry points (stage 4 verification surface)
+    // MARK: - Readout entry points
 
     /// MUSC editor ids the readout can offer, sorted. Empty without music data.
     public var selectableMusicTypeNames: [String] {
@@ -214,9 +161,7 @@ public final class WorldMusicDirector {
             .sorted()
     }
 
-    /// Forces a crossfade to a named MUSC, bypassing the precedence chain. The
-    /// forced selection becomes the remembered one, so toggling music off and
-    /// on restarts it. Returns nil on success or a short failure reason.
+    /// Forces the named MUSC to play as the cell's music, bypassing the precedence chain.
     @discardableResult
     public func forcePlayMusicType(named name: String) -> MusicRefusal? {
         guard let musicStore else {
@@ -232,8 +177,6 @@ public final class WorldMusicDirector {
         return forcePlayMusicType(formID: match.formID)
     }
 
-    /// Forces a crossfade to a MUSC by FormID. Mirrors
-    /// `WorldAudioSoundDirector.forcePlaySound(formID:position:)`.
     @discardableResult
     public func forcePlayMusicType(formID: FormID) -> MusicRefusal? {
         guard let musicStore else {
@@ -245,7 +188,10 @@ public final class WorldMusicDirector {
             lastMusicRefusal = .noPlayableTrack(formID)
             return lastMusicRefusal
         }
-        adopt(selection, force: true)
+        contextSelection = selection
+        if listEntries.isEmpty {
+            switchTo(selection, force: true)
+        }
         return lastMusicRefusal
     }
 
@@ -255,9 +201,7 @@ public final class WorldMusicDirector {
         handleMusicContext(.empty)
     }
 
-    /// What the readout shows. Derived from live engine sources: the id
-    /// is dropped first if the engine already retired it, so the readout can
-    /// never claim music that stopped. "none" when nothing of ours is playing.
+    /// What the readout shows, derived from live engine sources.
     public var currentMusicDescription: String {
         guard let name = currentTrackName else { return "none" }
         return "\(desiredSelection.displayName) — \(name)"
@@ -265,8 +209,8 @@ public final class WorldMusicDirector {
 
     /// VFS path of the track currently sounding, or nil when silent.
     public var currentTrackName: String? {
-        guard let currentSourceID else { return nil }
-        return engine.sources.first { $0.id == currentSourceID }?.name
+        guard let id = playing?.sourceIDs.first else { return nil }
+        return engine.sources.first { $0.id == id }?.name
     }
 
     /// Name of the derived state (`exploration`, `town`, `interior`).
@@ -274,253 +218,130 @@ public final class WorldMusicDirector {
         desiredSelection.state.displayName
     }
 
-    // MARK: - State machine
+    // MARK: - The list
 
-    func adopt(_ selection: MusicSelection, force: Bool = false) {
+    /// The selection that should sound: the best list entry, or the cell's music.
+    func topSelection() -> MusicSelection {
+        var best: MusicListEntry?
+        for entry in listEntries
+            where best.map({ entry.selection.priority < $0.selection.priority }) ?? true
+        {
+            best = entry
+        }
+        // On a tie the entry already on top stays.
+        if
+            let best, let current = listEntries.first(where: { $0.selection == desiredSelection }),
+            current.selection.priority <= best.selection.priority
+        {
+            return current.selection
+        }
+        return best?.selection ?? contextSelection
+    }
+
+    /// The priority a "Does Not Queue" type must beat.
+    var topPriority: Int {
+        listEntries.isEmpty ? MusicPlayRules.noMusicPriority : topSelection().priority
+    }
+
+    func refreshTop(force: Bool = false) {
+        switchTo(topSelection(), force: force)
+    }
+
+    /// Moves the music to `selection`: a ducking type lowers the playing track, a
+    /// ducked type fades back up, and any other change stops the playing type first.
+    func switchTo(_ selection: MusicSelection, force: Bool = false) {
         guard force || selection != desiredSelection else { return }
+        let outgoingFade = desiredSelection.crossfadeSeconds
         desiredSelection = selection
-        trackIndex = 0
-        applyMusicState()
-    }
-
-    /// Single path from wanted state to playing state, shared by the context
-    /// change, the force control and the enable toggle so they cannot drift.
-    private func applyMusicState() {
-        applyMusicState(at: trackIndex)
-    }
-
-    private func applyMusicState(at index: Int) {
-        waitingTrackIndex = nil
-        silenceRemaining = nil
-        guard pauses == 0 else {
-            retireMusicSources(overSeconds: Self.pauseFadeSeconds)
+        guard pauses == 0, musicEnabled, engine.isRunning else {
+            stopEverything(overSeconds: pauses > 0 ? Self.pauseFadeSeconds : 0)
             return
         }
-        guard musicEnabled, engine.isRunning else {
-            // Switching music off (or losing the engine) stops now rather than
-            // fading: the user asked for silence, not for a slow one.
-            retireMusicSources(overSeconds: 0)
+        if selection.ducksCurrentTrack, var current = playing, !selection.isSilent {
+            for id in current.duckableSourceIDs {
+                engine.fadeSource(
+                    id: id, to: selection.duckedGain, overSeconds: MusicPlayRules.duckFadeSeconds
+                )
+            }
+            current.tracking = false
+            ducked.append(current)
+            playing = nil
+            startDesired()
             return
         }
-        startTrack(at: index)
+        if let current = playing {
+            stop(current, overSeconds: outgoingFade)
+            playing = nil
+        }
+        // Lowered types that are no longer wanted stop with the rest.
+        ducked.removeAll { entry in
+            guard entry.selection != selection, !listContains(entry.selection) else { return false }
+            stop(entry, overSeconds: entry.selection.crossfadeSeconds)
+            return true
+        }
+        if outgoing.isEmpty {
+            startDesired()
+        } else {
+            startWaits = true
+        }
     }
 
-    /// Starts the track at `index`, crossfading out whatever is playing. A
-    /// track whose file will not load is skipped and the next one tried, so one
-    /// missing asset cannot silence a whole playlist; the walk is bounded by
-    /// the playlist length.
-    private func startTrack(at index: Int) {
-        silenceRemaining = nil
-        let tracks = desiredSelection.tracks
-        guard !tracks.isEmpty else {
-            retireMusicSources(overSeconds: desiredSelection.crossfadeSeconds)
-            return
-        }
-        let duration = desiredSelection.crossfadeSeconds
-        for offset in 0 ..< tracks.count {
-            let candidate = (index + offset) % tracks.count
-            if let seconds = tracks[candidate].silenceSeconds {
-                retireMusicSources(overSeconds: duration)
-                silenceRemaining = seconds
-                trackIndex = candidate
-                lastMusicRefusal = nil
+    /// Starts or fades back up the top type.
+    func startDesired() {
+        if let index = ducked.lastIndex(where: { $0.selection == desiredSelection }) {
+            var resumed = ducked.remove(at: index)
+            let live = resumed.sourceIDs.filter { id in engine.sources.contains { $0.id == id } }
+            if !live.isEmpty {
+                for id in live {
+                    engine.fadeSource(id: id, to: 1, overSeconds: MusicPlayRules.unduckFadeSeconds)
+                }
+                resumed.tracking = true
+                playing = resumed
                 return
             }
-            let sourceID: Int
-            switch startSource(for: tracks[candidate]) {
-            case let .started(id): sourceID = id
-            case .waiting:
-                waitingTrackIndex = candidate
-                return
-            case .failed: continue
-            }
-            crossfade(incoming: sourceID, overSeconds: duration)
-            trackIndex = candidate
-            currentTrackElapsedSeconds = 0
-            lastMusicRefusal = nil
-            return
+            stop(resumed, overSeconds: 0)
         }
-        retireMusicSources(overSeconds: duration)
+        startTrack(pickFirst(desiredSelection))
     }
 
-    private func advancePlaylist() {
-        if desiredSelection.state == .special, let back = preSpecialSelection {
-            preSpecialSelection = nil
-            adopt(back, force: true)
-            return
+    private func listContains(_ selection: MusicSelection) -> Bool {
+        listEntries.contains { $0.selection == selection } || contextSelection == selection
+    }
+
+    /// Stops every music source and starts the top type again.
+    func restartTop() {
+        stopEverything(overSeconds: 0)
+        refreshTop(force: true)
+    }
+
+    func stopEverything(overSeconds seconds: Float) {
+        for entry in ducked + [playing].compactMap(\.self) {
+            for id in entry.sourceIDs {
+                retire(id, overSeconds: seconds)
+            }
         }
-        switch desiredSelection.advance {
-        case .cycle:
-            guard !desiredSelection.tracks.isEmpty else { return }
-            startTrack(at: (trackIndex + 1) % desiredSelection.tracks.count)
-        case .stopAfterOne, .repeatCurrent:
-            // One-selection playlists end in silence; a repeating one loops in
-            // the engine, so reaching here means it was retired for another
-            // reason. Either way there is nothing to start.
-            currentTrackElapsedSeconds = 0
+        for item in outgoing {
+            for id in item.sourceIDs {
+                retire(id, overSeconds: seconds)
+            }
         }
+        ducked = []
+        outgoing = []
+        playing = nil
+        startWaits = false
     }
 }
 
-/// Starting, crossfading, and retiring the music sources.
-extension WorldMusicDirector {
-    /// Fades the track out and holds the music until every pause has ended; the type
-    /// then plays its tracks again. A movie that mutes music pauses it.
-    public func pauseMusic() {
-        pauses += 1
-        if pauses == 1 {
-            applyMusicState()
-        }
+/// One type over the cell's music.
+struct MusicListEntry {
+    enum Kind: Equatable {
+        case scripted(FormID)
+        case combat
+        case special
     }
 
-    public func resumeMusic() {
-        guard pauses > 0 else { return }
-        pauses -= 1
-        if pauses == 0 {
-            applyMusicState()
-        }
-    }
-
-    /// Plays the default objects' music for `kind` once, then returns to the music it
-    /// interrupted. During combat the fight's music stays.
-    @discardableResult
-    public func playSpecialMusic(_ kind: SpecialMusic) -> MusicRefusal? {
-        guard let musicStore else {
-            lastMusicRefusal = .noMusicData
-            return lastMusicRefusal
-        }
-        guard let id = musicStore.specialMusic[kind] else {
-            lastMusicRefusal = .noSpecialMusic(kind.rawValue)
-            return lastMusicRefusal
-        }
-        return playMoment(id, musicStore: musicStore)
-    }
-
-    /// Plays the discovery music for a map marker of `TNAM` type `markerType` once, as
-    /// `playSpecialMusic` does. The game finds the type by editor ID.
-    @discardableResult
-    public func playDiscoveryMusic(markerType: UInt8) -> MusicRefusal? {
-        guard let musicStore else {
-            lastMusicRefusal = .noMusicData
-            return lastMusicRefusal
-        }
-        let name = DiscoveryMusic.editorID(markerType: markerType)
-        guard let id = musicStore.musicTypes.values.first(where: { $0.editorID == name })?.formID
-        else {
-            lastMusicRefusal = .unknownMusicType(name)
-            return lastMusicRefusal
-        }
-        return playMoment(id, musicStore: musicStore)
-    }
-
-    private func playMoment(_ id: FormID, musicStore: MusicRecordStore) -> MusicRefusal? {
-        let selection = MusicSelection.resolve(musicType: id, musicStore: musicStore)
-            .labelled(.special)
-        guard !selection.isSilent else {
-            lastMusicRefusal = .noPlayableTrack(id)
-            return lastMusicRefusal
-        }
-        guard preCombatSelection == nil else { return nil }
-        preSpecialSelection = preSpecialSelection ?? desiredSelection
-        adopt(selection, force: true)
-        return nil
-    }
-
-    /// The default objects' battle music; else the first MUSC whose editor id follows
-    /// the combat naming convention, by FormID so the choice is the same on every run.
-    static func combatMusicType(in store: MusicRecordStore) -> FormID? {
-        if let battle = store.specialMusic[.battle], store.musicType(battle) != nil {
-            return battle
-        }
-        return store.musicTypes.values
-            .filter {
-                $0.editorID?.lowercased().hasPrefix(MusicSelection.combatEditorIDPrefix) == true
-            }
-            .min { $0.formID.rawValue < $1.formID.rawValue }?
-            .formID
-    }
-
-    /// Starts one playable track as a non-positional music source. A failure sets
-    /// `lastMusicError`. `MusicRecordStore.loadAudioFile` falls back to the `.xwm`
-    /// sibling, and the source is named after the file that loaded.
-    private func startSource(for track: PlayableMusicTrack) -> TrackStart {
-        do {
-            guard let path = track.path else { return .failed }
-            guard let file = try loadTrack(path) else { return .waiting }
-            let id = try engine.playNonPositional(
-                asset: file.asset,
-                request: .nonPositional(
-                    name: file.name,
-                    category: .music,
-                    gain: 1,
-                    // `.repeatCurrent` has the engine rewind at end of file;
-                    // the other policies want the source to end so the director
-                    // sees the track finish.
-                    loops: desiredSelection.advance == .repeatCurrent
-                        && desiredSelection.state != .special
-                )
-            )
-            return .started(id)
-        } catch {
-            let refusal = MusicRefusal.trackFailed(
-                path: track.path ?? "", reason: String(describing: error)
-            )
-            lastMusicRefusal = refusal
-            let reason = refusal.text
-            Self.logger.warning(
-                "[WARNING] music start failed: \(reason, privacy: .public)"
-            )
-            return .failed
-        }
-    }
-
-    /// The track when it is loaded, nil while it loads. A started track is forgotten,
-    /// because a music file is large and plays for minutes.
-    private func loadTrack(_ path: String) throws -> MusicTrackAsset? {
-        switch trackSource {
-        case let .immediate(load):
-            let file = try MusicRecordStore.loadAudioFile(at: path, load: load)
-            return try MusicTrackAsset(name: file.key, asset: AudioFileAsset(data: file.data))
-        case let .loader(loader):
-            switch loader.state(of: path) {
-            case .loading: return nil
-            case let .failed(failure): throw failure
-            case let .ready(file):
-                loader.evict { $0 == path }
-                return file
-            }
-        }
-    }
-
-    /// The crossfade recipe: the incoming source starts silent, the outgoing
-    /// one ramps to silence and retires itself, and the incoming one ramps up
-    /// over the same window. A zero duration applies both ends immediately,
-    /// which is the "Abrupt Transition" flag's hard cut.
-    private func crossfade(incoming: Int, overSeconds duration: Float) {
-        engine.fadeSource(id: incoming, to: 0, overSeconds: 0)
-        retireMusicSources(overSeconds: duration)
-        engine.fadeSource(id: incoming, to: 1, overSeconds: duration)
-        currentSourceID = incoming
-    }
-
-    /// Fades every source this director owns out and hands it to the engine to
-    /// retire at the end of the ramp.
-    private func retireMusicSources(overSeconds duration: Float) {
-        if let currentSourceID {
-            engine.fadeOutAndStopSource(id: currentSourceID, overSeconds: duration)
-            retiringSourceIDs.append(currentSourceID)
-        }
-        currentSourceID = nil
-        currentTrackElapsedSeconds = 0
-        pruneRetiringSources()
-    }
-
-    /// Forgets ids the engine has already dropped, so the tracked set only ever
-    /// names sources that still exist.
-    private func pruneRetiringSources() {
-        let live = Set(engine.sources.map(\.id))
-        retiringSourceIDs.removeAll { !live.contains($0) }
-    }
+    let kind: Kind
+    let selection: MusicSelection
 }
 
 nonisolated struct MusicTrackAsset: Sendable {
@@ -528,13 +349,7 @@ nonisolated struct MusicTrackAsset: Sendable {
     let asset: AudioFileAsset
 }
 
-private enum TrackSource {
+enum TrackSource {
     case loader(AssetLoader<String, MusicTrackAsset>)
     case immediate((String) throws -> Data)
-}
-
-private enum TrackStart {
-    case started(Int)
-    case waiting
-    case failed
 }
