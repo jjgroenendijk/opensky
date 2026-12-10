@@ -45,17 +45,40 @@ static float2 skySunDiscAndGlow(float3 ray, constant FrameUniforms &frame)
     return float2(disc, glow);
 }
 
-// Weather sky: horizon -> sky-lower -> sky-upper vertical gradient, with the
-// sun disc and glow tinted by the weather sun and sun-glare colours, unless the
+// The weights of the horizon, sky-lower, and sky-upper colours on the rings of the game's
+// dome, out of 255, by elevation in degrees (docs/engine/celestial-sky.md).
+constant float skyRingElevations[13] = {0.0,   2.09,  3.58,  5.63, 9.67,  14.51, 18.0,
+                                        19.39, 26.84, 34.92, 47.0, 59.06, 73.9};
+constant float3 skyRingWeights[14] = {float3(255, 0, 0),   float3(255, 0, 0),   float3(238, 18, 0),
+                                      float3(205, 56, 0),  float3(125, 146, 0), float3(40, 232, 0),
+                                      float3(5, 255, 4),   float3(2, 255, 5),   float3(0, 196, 78),
+                                      float3(0, 120, 149), float3(0, 47, 212),  float3(0, 16, 240),
+                                      float3(0, 3, 251),   float3(0, 0, 255)};
+
+// Below the horizon the horizon colour stays: the game draws no sky there.
+static float3 skyRingWeight(float3 ray)
+{
+    float elevation = max(asin(clamp(ray.z, -1.0, 1.0)) * 57.29578, 0.0);
+    float lower = 0.0;
+    for (int ring = 0; ring < 13; ++ring) {
+        float upper = ring < 12 ? skyRingElevations[ring + 1] : 90.0;
+        if (elevation <= upper) {
+            float along = saturate((elevation - lower) / max(upper - lower, 1e-3));
+            return mix(skyRingWeights[ring], skyRingWeights[ring + 1], along) / 255.0;
+        }
+        lower = upper;
+    }
+    return float3(0, 0, 1);
+}
+
+// Weather sky: the game's dome weights of the horizon, sky-lower, and sky-upper colours,
+// with the sun disc and glow tinted by the weather sun and sun-glare colours, unless the
 // textured sun draws them (weatherSkyEnabled 2).
 static float4 weatherSky(float3 ray, constant FrameUniforms &frame)
 {
-    float height = skyHeight(ray);
-    float3 lower =
-        mix(frame.weatherHorizonColor, frame.weatherSkyLowerColor, smoothstep(0.0, 0.5, height));
-    float3 upper =
-        mix(frame.weatherSkyLowerColor, frame.weatherSkyUpperColor, smoothstep(0.5, 1.0, height));
-    float3 color = height < 0.5 ? lower : upper;
+    float3 weight = skyRingWeight(ray);
+    float3 color = weight.x * frame.weatherHorizonColor + weight.y * frame.weatherSkyLowerColor +
+                   weight.z * frame.weatherSkyUpperColor;
     if (frame.weatherSkyEnabled == 2) {
         return float4(toLinear(color), 1.0);
     }

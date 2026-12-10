@@ -279,10 +279,11 @@ degrees, and the sky-upper colour is whole only straight up.
 ## Drawing
 
 The sky gradient goes by the height of the view ray above the horizon, not by the place on
-the screen. The weather's horizon colour is at the horizon and below it, the sky-lower colour
-at 17.5 degrees, and the sky-upper colour from 35 degrees up. So the horizon colour meets the
-fogged far land at the true horizon, also when the camera looks down. The angles are OpenSky's:
-a level view used to show this span from the bottom to the top of the screen.
+the screen. It mixes the weather's horizon, sky-lower, and sky-upper colours with the weights of
+the [game's dome rings](#the-games-sky-dome), in a straight line between two rings. Below the
+horizon it keeps the horizon colour, where the game draws no sky; that is OpenSky's choice. So
+the horizon colour meets the fogged far land at the true horizon, also when the camera looks
+down. OpenSky draws the dome fully opaque, without the low rings' alpha.
 
 The sky objects draw after the sky gradient and before the cloud layers, so clouds cover them.
 They follow the camera and use no depth test. The order is stars, aurora, sun glare, sun, moons.
