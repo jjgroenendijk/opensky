@@ -19,6 +19,8 @@ public struct CellStreamerNavigationState {
     public var onRepath: ((NavigationRepathResponse) -> Void)?
     /// Most recently completed path, retained only as the debug-overlay source.
     public var lastPath: NavigationPath?
+    /// Seconds since the moving obstacle pieces were last cut.
+    public var secondsSinceMovingCut: Float = .infinity
 }
 
 extension CellStreamer.NavigationSteps {
@@ -72,6 +74,7 @@ extension CellStreamer.NavigationSteps {
             streamer.physics.advancePhysics(frameTime: frameTime, player: player)
         }
         profiler.measure("npcMovement") { streamer.actors.advanceNPCMovement(frameTime: frameTime) }
+        streamer.navigationState.secondsSinceMovingCut += max(frameTime, 0)
         profiler.measure("navigation") { advanceNavigation() }
     }
 
@@ -110,21 +113,29 @@ extension CellStreamer.NavigationSteps {
         }
     }
 
-    /// Cuts the navmesh again under an animated obstacle once one of its parts moved more
-    /// than 5 units or turned more than 5 degrees (docs/formats/navmesh.md#obstacle-references).
+    /// Cuts the navmesh again under an animated obstacle or an awake loose body once one of
+    /// its parts moved more than 5 units or turned more than 5 degrees, and 1 s has passed
+    /// since the last cut. A piece that comes, goes, or falls asleep cuts in the next batch;
+    /// batches come at most every 0.5 s (docs/formats/navmesh.md#obstacle-references).
     private func reconcileMovingObstacles(in scenes: [CellScene]) {
+        let state = streamer.navigationState
+        guard state.secondsSinceMovingCut >= NavigationObstaclePiece.batchSeconds else { return }
+        let loose = streamer.dynamicBodies.bodies.filter { !$0.definition.navigationPieces.isEmpty }
         let posed = scenes.flatMap(\.doorCollision).flatMap { collision in
             collision.obstaclePieces(
                 leafDeltas: streamer.sequenceDoorLeaves[collision.reference.rawValue]
             )
-        }
-        let cut = streamer.navigationState.graph.movingObstacles
-        let changed = posed.count != cut.count
-            || zip(posed, cut).contains { now, old in
-                now.reference != old.reference || now.needsRecut(since: old)
-            }
-        guard changed else { return }
-        streamer.navigationState.graph.setMovingObstacles(posed)
+        } + loose.filter { !$0.isSleeping }.flatMap(\.posedNavigationPieces)
+        let settled = loose.filter(\.isSleeping).flatMap(\.posedNavigationPieces)
+        let cut = state.graph.movingObstacles
+        let joined = posed.count != cut.count
+            || zip(posed, cut).contains { $0.reference != $1.reference }
+            || settled != state.graph.settledObstacles
+        let moved = state.secondsSinceMovingCut >= NavigationObstaclePiece.recutSeconds
+            && zip(posed, cut).contains { $0.needsRecut(since: $1) }
+        guard joined || moved else { return }
+        streamer.navigationState.graph.setMovingObstacles(posed, settled: settled)
+        streamer.navigationState.secondsSinceMovingCut = 0
     }
 
     private func residentNavigationScenes() -> [CellSceneLocation: CellScene] {

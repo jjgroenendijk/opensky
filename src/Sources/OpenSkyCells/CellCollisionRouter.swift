@@ -37,7 +37,13 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         let dynamic = dynamicPlacement(
             bodies: simulated.map(\.element),
             placement: placement,
-            materialTypes: materialTypes
+            materialTypes: materialTypes,
+            navigationPieces: placement.isNavmeshObstacle
+                ? localPieces(
+                    obstaclePieces(simulated, placement: placement, modelKey: modelKey),
+                    placement: placement
+                )
+                : []
         )
         if let dynamic {
             accumulator.dynamicBodies.append(dynamic)
@@ -68,9 +74,8 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
     }
 
-    /// Each fixed body on a layer with `COLL` `GNAM` 0x04, with its shapes' bounds in the
-    /// body's frame (docs/formats/navmesh.md#obstacle-references). A moving body does not
-    /// cut.
+    /// Each body on a layer with `COLL` `GNAM` 0x04, with its shapes' bounds in the body's
+    /// frame (docs/formats/navmesh.md#obstacle-references).
     nonisolated private func obstaclePieces(
         _ bodies: [(offset: Int, element: NIFCollisionBody)], placement: CellCollisionPlacement,
         modelKey: String
@@ -97,6 +102,19 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
         }
     }
 
+    /// Moves `pieces` from the world into the reference's frame, keeping its scale, so a
+    /// loose body can carry them.
+    nonisolated private func localPieces(
+        _ pieces: [NavigationObstaclePiece], placement: CellCollisionPlacement
+    ) -> [NavigationObstaclePiece] {
+        let toLocal = MatrixMath.scale(uniform: placement.scale) * placement.transform.inverse
+        return pieces.map { piece in
+            var local = piece
+            local.transform = toLocal * piece.transform
+            return local
+        }
+    }
+
     /// Which bodies simulate: the model's own choice, every body with mass after
     /// `SetMotionType(Motion_Dynamic)`, or none after `Motion_Keyframed`.
     nonisolated private static func simulates(
@@ -115,16 +133,18 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
     nonisolated private func dynamicPlacement(
         bodies: [NIFCollisionBody],
         placement: CellCollisionPlacement,
-        materialTypes: MaterialTypeIndex
+        materialTypes: MaterialTypeIndex,
+        navigationPieces: [NavigationObstaclePiece]
     ) -> DynamicBodyPlacement? {
         guard
             let key = placement.key,
             bodies.allSatisfy(\.constraints.isEmpty),
-            let definition = DynamicBodyDefinition(
+            var definition = DynamicBodyDefinition(
                 bodies: bodies, referenceScale: placement.scale, materials: materialTypes,
                 forcesSimulation: placement.motionType == .dynamic
             )
         else { return nil }
+        definition.navigationPieces = navigationPieces
         return DynamicBodyPlacement(
             key: key,
             reference: placement.reference,

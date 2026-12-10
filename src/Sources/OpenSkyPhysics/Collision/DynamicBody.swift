@@ -100,6 +100,9 @@ nonisolated public struct DynamicBodyDefinition: Sendable {
     public let collisionLayer: UInt8
     /// The material's `MATT` `BNAM`: 0 hangs in water, more floats.
     public var buoyancy: Float = 0
+    /// The bodies that cut the navmesh, in the frame of the reference's origin without its
+    /// rotation (docs/formats/navmesh.md#obstacle-references).
+    public var navigationPieces: [NavigationObstaclePiece] = []
 
     /// Vanilla clutter leaves the velocity ceilings at Havok's defaults, which
     /// are large enough that a body accelerating unchecked between two walls
@@ -365,6 +368,16 @@ nonisolated public struct DynamicBody: Sendable {
     /// override records and what a draw call places the mesh by.
     public var originPosition: SIMD3<Float> {
         position - orientation.act(definition.centerOfMass)
+    }
+
+    /// The navmesh-cutting pieces where the body stands now.
+    public var posedNavigationPieces: [NavigationObstaclePiece] {
+        let frame = MatrixMath.translation(originPosition) * simd_float4x4(orientation)
+        return definition.navigationPieces.map { piece in
+            var posed = piece
+            posed.transform = frame * piece.transform
+            return posed
+        }
     }
 
     /// World AABB of every volume at the current pose, inflated by the

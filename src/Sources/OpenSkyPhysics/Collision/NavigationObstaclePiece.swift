@@ -9,6 +9,10 @@ nonisolated public struct NavigationObstaclePiece: Equatable, Sendable {
     /// A piece is cut again once it moved this far, in game units, or turned this far.
     public static let recutDistance: Float = 5
     public static let recutAngle: Float = 5 * .pi / 180
+    /// And at least this long after its last cut, in seconds.
+    public static let recutSeconds: Float = 1
+    /// Cuts reach the navmesh in batches at most this often, in seconds.
+    public static let batchSeconds: Float = 0.5
 
     public let reference: FormID
     /// The body's shapes' bounds in the body's own frame, in game units.
