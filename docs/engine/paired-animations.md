@@ -201,6 +201,10 @@ time 0 fire on the first update after the wait. A waiting generator is still run
 does not end the pair. Example: a kill move whose victim needs 0.3 s to reach the mark holds both
 actors in their first pose for 0.3 s, then both clips play.
 
+The wait has a limit. 3 s after the last actor joins the pair, every actor counts as in place,
+wherever it stands. The INI default sets the 3 s. Example: a partner with a get-to-mark time of
+10 s starts its clip after 3 s, short of the mark.
+
 - [WARNING] OpenSky moves the partner to the mark by placement, not by a velocity on its
   controller. A partner whose graph shows no synchronized clip after one update stands on the mark
   at once, and counts as in place.
@@ -305,7 +309,10 @@ When the pair ends, the game goes through its actors in the order the pair lists
 
 1. Each actor gets `PairEnd`, the dead victim of a kill move too.
 2. An actor whose graph does not take `PairEnd`, while no actor of the pair is dead, then gets
-   `PairedStop`.
+   `PairedStop`. A graph takes the event when one of its active nodes handles it, so that a
+   transition fires; declaring the name is not enough. The send also fails when the name is not in
+   the project's table, or when the graph is not active. When several graphs listen on the actor,
+   any one that takes it is enough.
 3. The synced marks of each actor clear ([synced movement](#synced-movement)).
 
 A [kill cam](kill-cam.md) can run while the player is in a kill move. If a generator stops
@@ -316,9 +323,13 @@ game speed back to 1, and clears the player's attack state. It does not set the 
 itself. Example: a hit on the killer 0.4 s into a 3 s kill move ends
 the pair early, and the kill cam leaves at once.
 
-- [WARNING] OpenSky counts a graph as taking `PairEnd` when it declares the event.
+- OpenSky learns whether a graph handled `PairEnd` after the graph's next update, so it sends
+  `PairedStop` one update later than the game. The player's graph always counts as handling it.
 - [WARNING] A pair whose synchronized clips never stop ends after
   `PairedAnimationCore.maximumSeconds` (30 s). The game has no time limit.
+- OpenSky counts the 3 s mark limit from the start of the pair, because both actors join it in
+  the same frame. [WARNING] Whether the game's 3 s clock stops while a menu is open is not known.
+  OpenSky's clock is game time, which stops.
 
 While a pair plays, `GetPairedAnimation` is 1 for both actors
 ([condition functions](condition-functions.md)). `IsInKillMove` is true when the

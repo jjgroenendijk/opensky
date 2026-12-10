@@ -48,8 +48,15 @@ push = -0.25 * (pusher horizontal speed + 20 Havok units/s while the pusher is i
        * flattened contact normal
 ```
 
-so the touched character moves away from the pusher, at a quarter of the pusher's speed. The push
-is stored with a timer of 0.01 s, and a new contact replaces it only when the new push is larger.
+so the touched character moves away from the pusher, at a quarter of the pusher's speed. A pusher
+in the air adds the 20 Havok units/s (about 350 game units/s) even when it does not move
+sideways. The push is stored with a timer of 0.01 s, and a new contact replaces it only when the
+new push is strictly larger. So a push of 0 is never stored.
+
+A contact is any 3D physics contact between the two bodies. There is no test of the direction the
+pusher moves in, and no minimum speed. A rigid-body controller keeps contacts up to its contact
+tolerance of 0.1 Havok units, about 7 game units, away. A proxy keeps 0.05 Havok units (about 3.5
+game units) away from what it touches, and keeps contacts up to 0.1 Havok units away.
 In the on-ground step, the push is added to the velocity after the walk velocity is set, scaled by
 the time left on the timer. It does not replace the walk. The timer counts down after the update,
 and the push clears at 0. So one contact moves the character for about one update, and the
@@ -80,8 +87,12 @@ away. Another walking long body counts with its end spheres and its body capsule
 
 In OpenSky every walker's capsule is a wall to every other walker and to the player, and the
 player's capsule is one to the walkers. The wall's contact normal is flattened as above. A walker
-that touches another pushes it by the priority rule and the formula above. Two characters touch
-when their bodies, as circles on the ground plane, are less than 2 units apart. Their ground tests
+that touches another pushes it by the priority rule and the formula above. Each body is an upright
+capsule from its feet to the top of its controller, and two characters touch when their capsules
+are less than 0.1 Havok units (about 7 game units) apart in 3D. A long body tests each of its
+spheres as such a capsule. The push direction is the flattened line between the two touching
+parts. A walker counts as in the air when it is off the ground and moves up or down, so a
+walker that has not run its first fall step does not add the airborne speed. Their ground tests
 read only the world's collision, not other actors. A dragon's hit bodies follow its animated
 skeleton in the player's collision. A dead or ragdolled actor has no walking controller, so it
 takes no push, as in the first ignore-push state.
