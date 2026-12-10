@@ -40,6 +40,11 @@ extension ActorGraphCoordinator {
         return true
     }
 
+    public func handled(_ event: String, on actor: ReferenceKey) -> Bool? {
+        guard let entry = running[actor] else { return false }
+        return entry.instance.handledEvent(named: event)
+    }
+
     public func variable(named name: String, on actor: ReferenceKey) -> BehaviorVariableValue? {
         running[actor]?.instance.variable(named: name)
     }

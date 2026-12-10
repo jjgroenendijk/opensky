@@ -37,6 +37,9 @@ public protocol IdleWorld: AnyObject {
     /// Sends an idle's event to an actor that runs its own behavior graph. `state` is the
     /// graph state the event enters, when the graph walk found it. False when no graph took it.
     func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool
+    /// Whether the actor's graph handled the event `raiseIdleEvent` sent, with a transition.
+    /// Nil until its graph has updated since.
+    func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool?
     /// Each clip annotation an idle passes, in the order the clip passes them.
     func idleAnimationEvent(_ name: String, on actor: ReferenceKey)
     /// Where an actor of a pair stands now, or nil.
@@ -184,6 +187,8 @@ public final class IdleCoordinator {
     var dependents: [ReferenceKey: [ReferenceKey]] = [:]
     /// The paired animations playing now, oldest first.
     public internal(set) var pairs: [PairedAnimationPlay] = []
+    /// Actors sent `PairEnd` whose graph has not yet shown whether it handled it.
+    var pairEndChecks: [PairEndCheck] = []
     /// The last swing that asked for a kill move and started none, for the readout.
     public internal(set) var lastKillMoveMiss: KillMoveMiss?
     var reports: [ReferenceKey: IdleReport] = [:]
@@ -243,6 +248,7 @@ public final class IdleCoordinator {
         replaySavedPlays(actors: actors)
         releaseDeparted(actors: actors, now: now)
         advanceSitStates(now: now)
+        settlePairEnds()
         endFinishedPairs(now: now, actors: actors)
         approachMarks(now: now)
         claimMarkers(actors: actors)

@@ -68,4 +68,8 @@ extension IdleWorldAdapter {
     public func raiseIdleEvent(_ name: String, state: String?, on actor: ReferenceKey) -> Bool {
         placement.raiseIdleEvent(name, state: state, on: actor)
     }
+
+    public func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool? {
+        placement.idleEventHandled(name, on: actor)
+    }
 }

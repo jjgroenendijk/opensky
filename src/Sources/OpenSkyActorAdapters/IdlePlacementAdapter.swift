@@ -150,6 +150,13 @@ extension IdlePlacementAdapter {
         game.player.playIdle(named: name, state: state)
         return true
     }
+
+    public func idleEventHandled(_ name: String, on actor: ReferenceKey) -> Bool? {
+        guard actor == .player else {
+            return game.actorGraphWorld.graphs.handled(name, on: actor)
+        }
+        return true
+    }
 }
 
 /// The idle lists of packages and the places of resident references, for

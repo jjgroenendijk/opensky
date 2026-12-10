@@ -48,6 +48,7 @@ struct ActorGraphReadoutTests {
         #expect(graphs.readout(for: Self.actor)?.status == "failed: no file")
         let other = ReferenceKey.plugin(name: "test.esm", objectID: 0x501)
         #expect(graphs.readout(for: other) == nil)
+        #expect(graphs.handled("PairEnd", on: Self.actor) == false)
     }
 
     @Test func aTickStartsNoGraphForAnActorWithoutAPlayback() {

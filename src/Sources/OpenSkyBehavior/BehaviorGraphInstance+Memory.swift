@@ -60,5 +60,9 @@ nonisolated extension BehaviorGraphInstance {
         var syncTrackPrefix: String?
         /// True while a synchronized clip waits for its actors to reach the mark.
         var holdsSynchronizedClip = false
+        /// The update each event was last raised by name in.
+        var raisedInUpdate: [String: Int] = [:]
+        /// The events that started a transition since they were last raised by name.
+        var handledEventIDs: Set<Int> = []
     }
 }
