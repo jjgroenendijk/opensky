@@ -9,6 +9,8 @@ tags: [format, lod, terrain, tree, nif, rendering]
 
 LOD (level of detail) files hold simple terrain, objects, and trees for the area beyond the
 loaded cells. See [distant LOD](../engine/distant-lod.md) for how OpenSky draws them.
+A cell's `TVDT` can hide blocks that cannot be seen from it
+([visibility data](../engine/distant-lod.md#visibility-data)).
 
 References:
 

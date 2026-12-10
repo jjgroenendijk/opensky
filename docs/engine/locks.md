@@ -94,6 +94,34 @@ A carried key that opens a lock shows a notice too: `sOpenWithKey`, "Unlocked wi
 key's name for a door, and `sOpenedContainer` for a container. Which of the two the game shows for
 which target is OpenSky's reading of their words.
 
+## Cell lock lists
+
+An interior `CELL` can name a lock list in `XILL`: one `NPC_`, or a `FLST` of `NPC_`
+([world records](../formats/world-records.md#cell-extras)). An actor matches when its base is
+the `NPC_` or a direct member of the list. A list inside the list is not followed. An empty list
+counts as no list. The player matches only when the player's base is listed. A listed actor
+gets no way past a lock without a key.
+
+```mermaid
+stateDiagram-v2
+  [*] --> Idle
+  Idle --> Active: a listed actor gets a path out through a door of the cell
+  Active --> Idle: the last listed actor leaves; doors it owns lock again
+```
+
+- When a reference with a lock loads in the cell, its lock is set to locked. The lock level
+  does not change.
+- When a listed actor leaves the cell and no other listed actor is still active there, the
+  game locks every door of the cell that has a lock and that the actor owns again. The owner is
+  the actor's base, or a faction with a rank. The level stays the same, and the door's linked
+  door is locked too.
+- While the list is active, a listed actor in the cell may start combat with a living target
+  who is not the cell's owner.
+
+Example: a shopkeeper on the lock list walks out of the shop in the morning. The shop's front
+door, which the shopkeeper owns, locks behind them. When the shop next loads, every locked
+door and container in it is locked again.
+
 ## Papyrus
 
 `ObjectReference` natives read and write the same state as the gate:

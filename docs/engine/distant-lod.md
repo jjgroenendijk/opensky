@@ -252,3 +252,35 @@ see each LOD tree at its own depth, not the terrain behind it. Object LOD is in 
 
 Distant LOD does not cast or receive near shadows and ignores point lights. Sun, ambient, and fog
 still apply.
+
+## Visibility data
+
+An exterior `CELL` can hold `TVDT`, a bit set that says which distant LOD blocks can be seen
+from it ([world records](../formats/world-records.md#cell-extras)). The game uses it to hide
+distant terrain, object, tree, and water blocks. It never hides a loaded cell or a reference.
+
+Each bit stands for one node of the world's distant LOD tree. The root is node 0. The nodes are
+numbered depth first, and the four children of a node are taken south-west, north-west,
+south-east, north-east. Bit `i` is bit `i mod 32` of 32-bit word `i / 32`. A set bit means
+visible. A bit past the end of the data means not visible. A cell without `TVDT` sees every
+node.
+
+```mermaid
+flowchart TD
+  start[LOD tree node i] --> off{Test off?}
+  off -- yes --> show[Draw]
+  off -- no --> nine{Bit i set in the player's cell or one of its 8 neighbours?}
+  nine -- no --> skip[Skip the node and its children]
+  nine -- yes --> down[Visit the children]
+  down --> own{Bit i set in the player's own cell?}
+  own -- yes --> show
+  own -- no --> hide[Hide the node's loaded mesh]
+```
+
+A neighbour that is missing or not ready counts as visible. The test is off while the world map
+is open, when the player is outdoors and the camera is higher than the cell's highest point
+(from the [world height data](../formats/world-records.md#how-the-game-uses-the-worldspace-extras))
+plus a margin from the game's settings, and when there is no height data at that point.
+
+Nodes 1581, 1582, and 1586 are always visible when the player's cell has x at most -9 and y at
+least 23.

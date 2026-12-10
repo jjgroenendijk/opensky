@@ -37,6 +37,10 @@ water mesh in a cell without a water plane gets the same fallback.
   direction raised to the sun sparkle power, times the sun sparkle magnitude.
 - **Body.** The body color blends from the shallow color to the deep color over the fog near
   and far depths. Ambient light and some sunlight light it.
+- **Weather.** Every frame the game multiplies the water type's three colours by the weather's
+  water multiplier colour (`WTHR` `NAM0` component 14), blended by the time of day and the
+  transition. A weather with a form version below 36 gives white, so no change
+  ([weather records](../formats/weather.md#nam0-colors)).
 
 ## Flow maps
 

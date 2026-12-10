@@ -45,6 +45,23 @@ Component order (UESP and xEdit `wbWeatherColors`):
 | 7 | Sky lower | 16 | Moon glare |
 | 8 | Horizon | | |
 
+What the game does with some of them:
+
+- 2 is blended by time of day, but nothing reads it.
+- 9, effect lighting, takes the sunlight colour when it is zero. It lights effects and region
+  emittance.
+- 10 and 11 are the ambient and diffuse colours of a second light that has the sun's
+  direction; its third colour is the fog far colour. The scene keeps it as its second main
+  light, but no reader of it is known, so 10 and 11 have no known visible effect. Its fog far
+  colour goes into a shared block of shader values with the upper and lower sky colours.
+- 13 is the emittance colour of the weather's sky statics ([weather](../engine/weather.md#sky-statics)).
+- 14 multiplies the three water colours every frame ([water](../rendering/water.md)). A weather
+  with a form version below 36 gets white.
+- 15 colours the sun glare, and 16 the moons; a black moon glare colour hides the moons
+  ([celestial sky](../engine/celestial-sky.md#fade)).
+
+When `NAM0` is 192 bytes or less, fog far takes the fog near colour.
+
 ### FNAM: fog
 
 Eight float32 values: day near, day far, night near, night far, day power, night power, day
@@ -69,12 +86,14 @@ All values are uint8.
 | 10 | Thunder frequency | Raw. 255 is low, 15 is high |
 | 11 | Classification flags | Below |
 | 12-14 | Lightning RGB | / 255 |
-| 15-16 | Visual effect | Not used |
+| 15 | Visual effect begin | / 255; the transition progress at which the new effect starts |
+| 16 | Visual effect end | / 255; the progress at which this weather's effect stops when it fades out |
 | 17 | Wind direction | / 255 * 360 degrees |
 | 18 | Wind direction range | / 255 * 180 degrees |
 
 Classification: at most one of `0x01` pleasant, `0x02` cloudy, `0x04` rainy, `0x08` snow.
-None set means no class. A `DATA` of another size is ignored.
+None set means no class. A 17-byte `DATA` has no wind direction bytes, and the game gives it
+zero wind. A `DATA` of another size is ignored.
 
 ### DALC: directional ambient
 
@@ -97,16 +116,16 @@ weather has 32 cloud layers. Layer textures use the signatures `00TX` to `@0TX` 
 | --- | --- | --- |
 | `LNAM` | 4 | Max cloud layers |
 | `MNAM` | 4 | Precipitation, an `SPGD` ([environment shading](environment-shading.md)) |
-| `NNAM` | 4 | Visual effect, an `RFCT` ([visual effects](visual-effects.md)) |
+| `NNAM` | 4 | Visual effect, an `RFCT` ([visual effects](visual-effects.md), [weather](../engine/weather.md#weather-visual-effect)) |
 | `RNAM`, `QNAM` | 32 | Y and X speed per layer, uint8; 127 is no movement. xEdit shows `(raw - 127) / 1270`; the game's speed is in [weather](../engine/weather.md#clouds) |
 | `PNAM` | 512 | Color per layer: 4 times of day, RGBA bytes |
 | `JNAM` | 512 | Alpha per layer: 4 floats |
 | `NAM1` | 4 | Disabled layers, one bit per layer |
-| `SNAM` | 8 | A sound and its type (0 default, 1 precipitation, 2 wind, 3 thunder); repeated |
-| `TNAM` | 4 | A sky `STAT`; repeated |
+| `SNAM` | 8 | A sound and its type (0 default, 1 precipitation, 2 wind, 3 thunder); repeated ([weather sounds](../engine/weather.md#weather-sounds)) |
+| `TNAM` | 4 | A sky `STAT`; repeated ([sky statics](../engine/weather.md#sky-statics)) |
 | `IMSP` | 16 | 4 `IMGS`, one per time of day ([image spaces](image-spaces.md)) |
 | `HNAM` | 16 | 4 `VOLI`, one per time of day |
-| `NAM2`, `NAM3` | 16 | Sun and moon glare: 4 RGBA colors |
+| `NAM2`, `NAM3` | 16 | Glare: 4 RGBA colors. `NAM3` fills the sun glare (component 15) and `NAM2` the moon glare (component 16), the reverse of the common names. Only 10 weathers, all with a 14-component `NAM0`, have them |
 | `MODL` | model group | Aurora mesh |
 | `DNAM`, `CNAM`, `ANAM`, `BNAM` | zstring | Older names for the layer 0 to 3 cloud textures |
 | `ONAM` | 4 | Older cloud speeds, one byte per layer for layers 0 to 3 |
@@ -171,18 +190,17 @@ weather. The chance is a weight from 0 to 1. In `Skyrim.esm` it runs from 0.01 t
 its own". A wrong size or a null link is skipped, and an earlier value stays. See
 [music records](music.md).
 
-`RDWT` or `RDSA` with a size that is not a multiple of 12, or outside its area type, is
-skipped. `RPLI` opens an area with its uint32 edge falloff, and each `RPLD` after it adds
-float32 X, Y points to that area. `RDMP` is the map name (lstring); see below.
-`RDOT` object data is a list
-of 52-byte entries. When the size is not a whole multiple of 52, the game ignores the whole field.
-The int16 at offset 4 of an entry is a parent index: when it is 0 or more, the entry goes under
-the earlier entry with that index, and otherwise under the region's object area. An entry that
-fails to build is dropped. OpenSky keeps the field raw. `RDGS` is a list of 8-byte grass entries:
-a `GRAS` FormID and an `LTEX` landscape texture FormID (xEdit). OpenSky reads the list but
-places no grass from it, because the Creation Kit wiki says the region Grass tab is "Not used"
-([Region](https://ck.uesp.net/wiki/Region)). Skyrim places grass from the landscape texture
-instead. A list whose size is not a multiple of 8 is left unread. `RDMD` comes from Oblivion
+`RDWT` or `RDSA` with a size that is not a multiple of 12, or outside its area type, is skipped.
+`RPLI` opens an area with its uint32 edge falloff, and each `RPLD` after it adds float32 X, Y points
+to that area. `RDMP` is the map name (lstring); see below. `RDOT` object data is a list of 52-byte
+entries. The game builds no area for type 2 (objects), so it throws every `RDOT` after such an
+`RDAT` away at load, and no region places objects in play. 70 of the 362 regions in the load order
+have `RDOT`. OpenSky keeps the field raw. At run time the game builds areas only for types 3, 4, 5,
+6, and 7. `RDGS` is a list of 8-byte grass entries: a `GRAS` FormID and an `LTEX` landscape texture
+FormID (xEdit). The game builds the region's grass list from it at load, but nothing reads that
+list. Grass comes only from the land texture's `GNAM`
+([grass](../engine/grass.md#the-games-texture-rule)). OpenSky reads the list and places no grass
+from it either. A list whose size is not a multiple of 8 is left unread. `RDMD` comes from Oblivion
 and Skyrim SE does not use it.
 
 `RDMP` names a place in an exterior world. The game takes the first of these that gives a name:

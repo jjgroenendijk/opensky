@@ -42,6 +42,19 @@ For one `LAND` record:
 Bad values, zero density, a reversed slope range, or a missing `DATA` or model give no grass. The
 32-unit floor and the 128 cap limit bad input to 16,384 points per grass type per cell.
 
+## The game's texture rule
+
+The game places grass only from the land textures' `GNAM` lists; a region's `RDGS` grass list is
+never read ([weather records](../formats/weather.md#regn)). For each land texture under a point:
+
+- It takes the grasses of the texture's list in order, at most as many as a "maximum grass types
+  per texture" value in the game's settings.
+- Each grass's density is its `GRAS` density byte × 0.01.
+- The texture's share must be above a threshold from the game's settings at the point and at
+  its 8 neighbours. A threshold below 0 counts as 0, and one above 1 becomes 0.9. Grass is dropped
+  where a share is at or below the threshold, and dropped fully when the mean of the nine shares
+  is below it.
+
 ## Same result every time
 
 Each point's seed depends only on the point. So a cell rebuilt later gives exactly the same grass
@@ -77,8 +90,8 @@ cost too much there.
 - The candidate grid, SplitMix64 seeds, the 32-unit floor, and the 128 cap are OpenSky's.
 - Position range is used as spacing and random offset. The Creation Kit describes what it looks
   like, not the math.
-- Density is a chance per point times the texture coverage. How the game samples coverage is not
-  known.
+- Density is a chance per point times the texture coverage. OpenSky has no per-texture grass type
+  limit and no share threshold over the point and its neighbours.
 - Height and color changes are symmetric around scale 1 and darken only. The game's exact spread
   is not known.
 - The water rule names come from xEdit. How edges compare is OpenSky's reading. Unknown values
