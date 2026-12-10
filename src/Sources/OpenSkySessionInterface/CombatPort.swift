@@ -20,6 +20,7 @@ public protocol CombatPort: AnyObject {
     @discardableResult func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool
     @discardableResult func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool
     var painReactions: [PainReaction] { get }
+    func isInKillMove(_ key: ReferenceKey) -> Bool
     @discardableResult func applyHealthDamage(
         _ amount: Float,
         to target: ReferenceKey,

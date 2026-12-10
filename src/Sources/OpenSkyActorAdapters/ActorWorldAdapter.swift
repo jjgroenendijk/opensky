@@ -43,13 +43,18 @@ public protocol ActorWorldHost: AnyObject, SendableMetatype {
     var mounts: any MountPort { get }
 }
 
+/// What the damaging-water step reads beside `ActorWorldHost`: the actor flags.
+public protocol ActorBreathHost: AnyObject, SendableMetatype {
+    var scripts: any ScriptPort { get }
+}
+
 /// What the actor names read beside `ActorWorldHost`: the quest alias display names.
 public protocol ActorNamesHost: AnyObject, SendableMetatype {
     var messageWorld: any MessageWorldPort { get }
 }
 
 /// Every host an `ActorWorldAdapter` reads, all one object.
-public typealias ActorWorldHosts = ActorNamesHost & ActorWorldHost
+public typealias ActorWorldHosts = ActorBreathHost & ActorNamesHost & ActorWorldHost
 
 /// Answers `ActorValueWorld` and the resident-actor reads from the streamer.
 public final class ActorWorldAdapter {
@@ -304,7 +309,7 @@ extension ActorWorldAdapter {
 
 /// The player's breath under water, for `ActorWorldAdapter`.
 struct ActorBreathStep {
-    let game: any ActorWorldHost
+    let game: any ActorBreathHost & ActorWorldHost
 
     /// Drowning costs health once the breath runs out; the `Water Breathing` actor value
     /// above 0 and god mode keep the breath full.
@@ -354,12 +359,16 @@ struct ActorBreathStep {
                 damagePerSecond: water.damagePerSecond, seconds: delta, walksOnWater: walks
             )
             guard loss > 0 else { continue }
-            // God mode skips the health loss, but the player still gets the flash.
-            if actor.key == ReferenceKey.player, runtime?.godMode == true {
-                game.combat.reactToPain(actor.key, cause: .damagingWater)
-            } else if game.combat.applyEnvironmentDamage(loss, to: actor.key) {
-                game.combat.reactToPain(actor.key, cause: .damagingWater)
+            let flags = game.scripts.bridge?.actorFlags(of: actor.key) ?? []
+            let spared = DamagingWater.spares(DamagingWater.Actor(
+                isPlayer: actor.key == .player, godMode: runtime?.godMode == true,
+                invulnerable: flags.contains(.invulnerable), ghost: flags.contains(.ghost),
+                inKillMove: game.combat.isInKillMove(actor.key)
+            ))
+            if !spared {
+                game.combat.applyEnvironmentDamage(loss, to: actor.key)
             }
+            game.combat.reactToPain(actor.key, cause: .damagingWater)
         }
     }
 }

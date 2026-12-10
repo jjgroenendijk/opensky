@@ -18,4 +18,32 @@ nonisolated public enum DamagingWater {
         else { return 0 }
         return damagePerSecond * seconds
     }
+
+    /// True when the water takes no health from the actor, which still reacts in pain.
+    /// The player is spared by god mode or ghost; an NPC by its base's invulnerable
+    /// flag or ghost. Nobody is spared during a kill move; essential actors never are.
+    public static func spares(_ actor: Actor) -> Bool {
+        guard !actor.inKillMove else { return false }
+        return actor.ghost || (actor.isPlayer ? actor.godMode : actor.invulnerable)
+    }
+
+    /// What the spared rule reads of one actor.
+    public struct Actor: Sendable {
+        public var isPlayer: Bool
+        public var godMode = false
+        public var invulnerable = false
+        public var ghost = false
+        public var inKillMove = false
+
+        public init(
+            isPlayer: Bool, godMode: Bool = false, invulnerable: Bool = false, ghost: Bool = false,
+            inKillMove: Bool = false
+        ) {
+            self.isPlayer = isPlayer
+            self.godMode = godMode
+            self.invulnerable = invulnerable
+            self.ghost = ghost
+            self.inKillMove = inKillMove
+        }
+    }
 }

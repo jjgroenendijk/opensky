@@ -290,8 +290,7 @@ breathing, and death let it finish. It is cut off only when the player's object 
   [pain reaction](hit-reactions.md#pain-reaction) with the Hit line follows, also for a spared
   actor. Example: at the Adept difficulty, whose multiplier is 1, water with damage 20
   costs the player 20 health a second.
-  OpenSky applies this rule to every resident actor, but it does not yet read the invulnerable
-  flag of an NPC.
+  OpenSky applies this rule to every resident actor.
 - An actor that is not the player and runs low on breath starts to swim up. It starts when its
   breath left is below 1.5 x (depth below the surface / its movement speed) + 1 seconds.
 

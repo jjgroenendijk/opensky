@@ -63,6 +63,8 @@ public protocol CombatActorMotion {
     func packageWeaponDrawnActors() -> Set<ReferenceKey>
     /// True while `key` lies knocked down or gets up.
     func isKnockedDown(_ key: ReferenceKey) -> Bool
+    /// True while `key`'s body is a ragdoll.
+    func isRagdolling(_ key: ReferenceKey) -> Bool
 }
 
 extension CombatActorMotion {
@@ -109,6 +111,10 @@ extension CombatActorMotion {
     }
 
     public func isKnockedDown(_: ReferenceKey) -> Bool {
+        false
+    }
+
+    public func isRagdolling(_: ReferenceKey) -> Bool {
         false
     }
 

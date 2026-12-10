@@ -11,6 +11,7 @@ import OpenSkyWorldState
 /// What `CombatPainAdapter` reads from the session.
 @MainActor
 public protocol CombatPainHost: AnyObject, SendableMetatype {
+    var cinematicCamera: any CinematicCameraPort { get }
     var controllerRumble: any ControllerRumblePort { get }
     var dialogue: any DialoguePort { get }
     var effects: any EffectsPort { get }
@@ -34,7 +35,8 @@ extension CombatPainAdapter {
             }
             return
         }
-        if let gameSession = game.gameSession {
+        // The kill cam stands in for VATS, whose camera skips the flash but not the rumble.
+        if let gameSession = game.gameSession, !game.cinematicCamera.isPlaying {
             let modifier = ReferenceKey.plugin(
                 name: EffectsBasePlugin.name.lowercased(),
                 objectID: PainReaction.getHitModifier.rawValue

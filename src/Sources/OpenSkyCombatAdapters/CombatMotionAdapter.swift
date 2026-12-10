@@ -66,6 +66,10 @@ extension CombatMotionAdapter {
         game.ragdoll.knockdowns.isKnockedDown(key)
     }
 
+    public func isRagdolling(_ key: ReferenceKey) -> Bool {
+        game.ragdoll.runtime?.world.isRagdolling(key) == true
+    }
+
     @discardableResult
     public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
         game.streamer.actors.moveActor(key, to: point) == .started
