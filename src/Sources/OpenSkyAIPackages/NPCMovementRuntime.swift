@@ -422,6 +422,7 @@ extension NPCMovementRuntime {
             neighbour.longBody = mover.longBody.map {
                 NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
             }
+            neighbour.span = feet.z ... feet.z + mover.capsule.height
             return neighbour
         }
         let walkers = Set(movers.keys)

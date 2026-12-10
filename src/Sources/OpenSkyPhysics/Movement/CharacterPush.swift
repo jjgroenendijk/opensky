@@ -43,17 +43,21 @@ nonisolated public enum CharacterPush {
         return away / length * (share * speed)
     }
 
-    /// The direction from the nearest touching part pair, from the pusher to the touched
-    /// character, or nil when no part touches. Each part is a circle on the ground plane.
+    /// The direction on the ground plane from the nearest touching part pair, from the
+    /// pusher to the touched character, or nil when no part touches. Each part is an upright
+    /// capsule over its circle, as tall as its body's span.
     public static func contact(
-        pusher: [(centre: SIMD2<Float>, radius: Float)],
-        touched: [(centre: SIMD2<Float>, radius: Float)]
+        pusher: CharacterPushBody, touched: CharacterPushBody
     ) -> SIMD2<Float>? {
         var best: (gap: Float, away: SIMD2<Float>)?
-        for mine in pusher {
-            for other in touched {
+        for mine in pusher.parts {
+            for other in touched.parts {
                 let away = other.centre - mine.centre
-                let gap = simd_length(away) - mine.radius - other.radius
+                let rise = CharacterPushBody.verticalGap(
+                    pusher.core(radius: mine.radius), touched.core(radius: other.radius)
+                )
+                let gap = (simd_length_squared(away) + rise * rise).squareRoot()
+                    - mine.radius - other.radius
                 guard gap <= contactSlack, simd_length(away) > 1e-4 else { continue }
                 if best.map({ gap < $0.gap }) ?? true {
                     best = (gap, away)
@@ -61,5 +65,36 @@ nonisolated public enum CharacterPush {
             }
         }
         return best?.away
+    }
+}
+
+/// One character's body for the push contact test.
+nonisolated public struct CharacterPushBody: Sendable {
+    /// Circles on the ground plane.
+    public let parts: [(centre: SIMD2<Float>, radius: Float)]
+    /// From the feet to the top of the body, or nil to test on the ground plane alone.
+    public let span: ClosedRange<Float>?
+
+    public init(parts: [(centre: SIMD2<Float>, radius: Float)], span: ClosedRange<Float>? = nil) {
+        self.parts = parts
+        self.span = span
+    }
+
+    /// The heights of the segment inside a capsule of `radius` over the span.
+    func core(radius: Float) -> ClosedRange<Float>? {
+        guard let span else { return nil }
+        let low = span.lowerBound + radius
+        let high = span.upperBound - radius
+        let middle = (span.lowerBound + span.upperBound) / 2
+        return high >= low ? low ... high : middle ... middle
+    }
+
+    static func verticalGap(_ first: ClosedRange<Float>?, _ second: ClosedRange<Float>?) -> Float {
+        guard let first, let second else { return 0 }
+        return max(
+            0,
+            max(first.lowerBound, second.lowerBound)
+                - min(first.upperBound, second.upperBound)
+        )
     }
 }
