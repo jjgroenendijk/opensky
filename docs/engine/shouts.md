@@ -66,11 +66,12 @@ key is not confirmed.
    The spell of the shouted word fires on that frame, at full power and with no magicka cost.
 5. The cooldown is the word's recovery time times `Shout Recovery Mult`, whose base is 1.
 
-The hold picks the words: below `fShoutTime1` (0.2 s) one word, below `fShoutTime2` (0.9 s) two,
-and three after that, but never more than are unlocked.
-
-[WARNING] No source says how the game uses `fShoutTime1` and `fShoutTime2`. OpenSky reads them
-as the holds that reach the second and third word. The values fit the UESP text above.
+The hold picks the words, counted from the request. At `fShoutTime1` (0.2 s) with the key still
+down, the shout takes the highest unlocked word: with one word it fires there, with more the
+player says `VoicePowerStartLong`. At `fShoutTime2` (0.9 s) with the key down, it takes the
+highest word again and fires it. A key let go before 0.2 s gives one word, and one let go between
+0.2 s and 0.9 s gives two. The player speaks the same voice power lines as an NPC
+([An NPC shout](#an-npc-shout)): with a long shout the second line comes at the release.
 
 ## An NPC shout
 
@@ -93,24 +94,31 @@ Each update the actor looks at the target and equips the shout. It is ready when
 
 - without Just Headtrack, the actor turns its body and faces the target within
   `fAIShoutToleranceDegrees` (5°);
-- with Just Headtrack, the body does not turn; the head aims at the target within 5°, and the aim
-  time builds up to `fAIShoutMinAimSeconds` (2 s);
-- with Hold When Blocked, no other live actor stands nearer than the target within
-  `fAIAimBlockedToleranceDegrees` (10°) of the line to it.
+- with Just Headtrack, the body does not turn and the actor does not go to the location; the head
+  turns to the target, and the actor is ready at once. An aim time rises by the frame time while
+  the head's yaw and pitch to the target are both within 5°, falls (to no less than 0) outside,
+  and stops at `fAIShoutMinAimSeconds` (2 s), but nothing reads it;
+- with Hold When Blocked, no other actor blocks the shout. An actor blocks when it is nearer to
+  the shouter than the target, by straight 3D distance, and the yaw to it is within 10° of the
+  shouter's own body heading. Pitch does not count. The shouter, the target, disabled actors, and
+  dead or downed ones never block; allies and neutrals do. While blocked, the procedure waits and
+  tests again on each update.
 
-Once ready, and when the voice is free, the actor casts the shout at the target. The procedure then
-waits for the spell to fire and the voice to be free, and is done. After
-`fAIShoutRetryDelaySeconds` (4 s) with nothing happening, it tries again.
+Once ready, and when the voice is free, the actor casts the shout at the target. When the voice is
+already busy at that moment, the procedure stops that cast and ends without a shout. A refused
+start is tried again on the next update. The procedure then waits for the spell to fire and the
+voice to be free, and is done. When the voice goes idle for 4 s without the spell firing, the
+procedure starts again from its first step. The 4 s is built into the game, not a setting.
 
 An NPC always shouts the highest word slot, from 3 down to 1, that has both a word and a spell.
 No NPC path checks which words are unlocked, and the procedure has no word count.
 
 The voice cast is the same for every actor, humanoid or dragon:
 
-1. The caster sets the graph bool `bWantCastVoice`. A voice cast needs the graph bool
-   `bVoiceReady` true and the recovery at 0. For a dragon the idle tree picks `shoutStart`, or
-   `shoutStartFireball` by a condition.
-2. The graph's start event starts the shout's clock.
+1. The caster sets the graph bool `bWantCastVoice`. A voice cast needs the recovery at 0. For a
+   dragon the idle tree picks `shoutStart`, or `shoutStartFireball` by a condition.
+2. The shout's clock starts at the request. The graph's start event only lets the timed steps
+   below run.
 3. At `fShoutTime1` (0.2 s) and `fShoutTime2` (0.9 s) the actor speaks a combat voice power line,
    by the number of words:
 
@@ -125,8 +133,13 @@ The voice cast is the same for every actor, humanoid or dragon:
 4. `Voice_SpellFire_Event` fires the spell, and the recovery starts: the word's recovery time x the
    actor value `ShoutRecoveryMult`. The event while the cast is not ready, or with no spell, ends
    the shout.
-5. The game then reads the graph bool `IsShouting`. When it is false, the shout ends. While it is
-   true, a shout that has not ended after `fShoutTimeout` (8 s) is cancelled.
+5. After the spell fires, the game reads the graph bool `IsShouting` on the first update where no
+   voice line is still queued (or the spell is a concentration spell), the actor's 3D is loaded,
+   and the voice caster holds no spell. When it is false, or the graph lacks it, the shout ends.
+   A shout that has not ended 8 s after the request is cancelled: the voice cast, its sound, and
+   the current speech stop. This timeout also runs before the cast starts and before the spell
+   fires. A cancel keeps the recovery and the fired spell; a shout cancelled before firing has
+   neither.
 
 Papyrus `Cast` and `RemoteCast` of a word's spell use the instant caster: no voice cast, no lines,
 no graph events, and no recovery.
@@ -134,7 +147,10 @@ no graph events, and no recovery.
 Outside a Shout package, the combat AI lists a shout as one of its usable items. Only shouts in
 the base `NPC_` spell list count, at the highest word slot with a spell, and only when the race's
 `QNAM` has `Voice`. A shout is a candidate only while the actor's voice recovery left is at most
-`fCombatInventoryShoutMaxRecoveryTime` (5 s). A chosen shout holds the voice for at least
+`fCombatInventoryShoutMaxRecoveryTime` (5 s), so a shout with no recovery left always is. The
+combat AI casts it only when the recovery left is 0 and the graph bool `bVoiceReady` is true; a
+graph without it reads false, so such a body never shouts in combat. Until then it waits and
+tries again. A chosen shout holds the voice for at least
 `fCombatInventoryMinEquipTimeShout` (3 s) ([combat equipment choice](combat-equipment.md)).
 `fCombatShoutShortRecoveryTime` and `fCombatShoutLongRecoveryTime` are never read.
 

@@ -99,7 +99,10 @@ A locked door or container is unlocked first. The follower needs no lockpicks (U
 that needs a key is refused with `REFU`.
 
 The follower also refuses with `REFU` when the target is nothing, the follower itself, or an
-object that a script marked with `SetNoFavorAllowed`.
+object that a script marked with `SetNoFavorAllowed`. Furniture is checked in this order: a
+trespass use of furniture with a bed marker gets `MREF`; else, without the furniture's `KNAM`
+keyword (by its base or race) or a free marker it can use, the follower says `REFU`. Command mode
+goes on after a refusal ([world records](../formats/world-records.md)).
 
 ## Morality
 

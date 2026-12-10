@@ -166,11 +166,18 @@ once per cone:
   passed its ray, that result is used again. The spell goes on through the normal step of a
   projectile hit on a target: its effects start on the object, and its area searches for actors
   around the contact point. No `OnHit` is sent.
-- An object on the trigger, projectile zone, or gas trap collision layer, and a rune or mine
-  projectile whose `PROJ` collision layer is a trigger volume, gets an `OnHit` and nothing more:
-  no push and no spell. Its arguments are the shooter, the weapon or else the spell, and the
-  `PROJ`; the power, sneak, bash, and blocked flags are false. An activator whose `KNAM` names a
-  keyword gets it only when the cone's spell has that keyword.
+- An object on the trigger, projectile zone, or gas trap collision layer gets an `OnHit` and
+  nothing more: no push and no spell. Its arguments are the shooter, the weapon or else the spell,
+  and the `PROJ`; the power, sneak, bash, and blocked flags are false. It gets one on every step
+  the cone overlaps it, not once per cone. An activator whose `KNAM` names a keyword gets it only
+  when the spell or one of its magic effects has that keyword. When it does not, the activator is
+  handled like any other object: pushed if it moves, and given the spell if it can take one.
+- A live projectile whose `PROJ` collision layer has the trigger flag is detonated and gets the
+  same `OnHit`. In the data that layer is `L_SPELLTRIGGER`, which only spells and cones collide
+  with. Ten `PROJ` use it, all lobbers: the Fire, Frost, and Lightning rune spells, the three
+  `TrapRune*Projectile`, the Dragonborn Ash, Frenzy, and Poison runes, and
+  `DLC2ExpSpiderOilDecal`. A spell projectile that flies into a rune detonates it too. The rune
+  explodes once, on its own next update.
 - Static geometry, such as a wall, a floor, a rock, or a tree, does nothing. The cone does not
   stop, is not removed, and does not explode. It flies on through the wall until it passes its
   range. No ray is cast ahead of the cone.
