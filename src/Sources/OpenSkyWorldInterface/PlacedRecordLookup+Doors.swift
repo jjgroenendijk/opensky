@@ -55,11 +55,16 @@ nonisolated extension PlacedRecordLookup {
     }
 
     private func isMinimalUseDoor(_ base: FormID) -> Bool {
+        doorBase(base)?.isMinimalUseDoor ?? false
+    }
+
+    /// The `DOOR` record `base` names, or nil when it names another kind of record.
+    public func doorBase(_ base: FormID) -> ModelBase? {
         guard let found = index.record(withFormID: base), found.record.type == "DOOR" else {
-            return false
+            return nil
         }
         return attempt {
             try found.decode { try ModelBase(record: $0, localized: found.localized) }
-        }?.isMinimalUseDoor ?? false
+        }
     }
 }

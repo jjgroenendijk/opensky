@@ -55,6 +55,8 @@ nonisolated public struct ModelBase: Sendable {
     public let isAutomaticDoor: Bool
     /// DOOR FNAM bit 3: a quest route through the door costs `fMinimalUsePathingCost` more.
     public var isMinimalUseDoor = false
+    /// DOOR FNAM bit 5, Do Not Open in Combat Search: a path in combat does not use the door.
+    public var isClosedInCombat = false
     /// MODL — mesh path relative to Data/ (e.g. "meshes\\trees\\treepineforest01.nif").
     /// Nil for bases with no model (rare outside markers).
     public let modelPath: String?
@@ -134,6 +136,7 @@ nonisolated public struct ModelBase: Sendable {
         // disables activation.
         isAutomaticDoor = record.type == "DOOR" && fields.doorFlags & 0x02 != 0
         isMinimalUseDoor = record.type == "DOOR" && fields.doorFlags & 0x08 != 0
+        isClosedInCombat = record.type == "DOOR" && fields.doorFlags & 0x20 != 0
         allowsManualInteraction = !(record.type == "ACTI"
             && record.flags.rawValue & (1 << 20) != 0)
             && !(record.type == "DOOR" && fields.doorFlags & 0x02 != 0)
