@@ -11,6 +11,8 @@ nonisolated public final class FakeAIWorldPort: AIWorldPort {
     public var activateCalls: [(target: ReferenceKey, actor: ReferenceKey)] = []
     public var activateResult: PackageActionResult?
     public var dismountPackageActorCalls: [ReferenceKey] = []
+    public var furnitureActorHasKeywordCalls: [(actor: ReferenceKey, keyword: FormID)] = []
+    public var furnitureActorHasKeywordResult = false
     public var furnitureActorPositionCalls: [ReferenceKey] = []
     public var furnitureActorPositionResult: SIMD3<Float>?
     public var furnitureSeatsCalls: [ReferenceKey] = []
@@ -69,6 +71,11 @@ nonisolated extension FakeAIWorldPort {
 
     public func dismountPackageActor(_ rider: ReferenceKey) {
         dismountPackageActorCalls.append(rider)
+    }
+
+    public func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {
+        furnitureActorHasKeywordCalls.append((actor: actor, keyword: keyword))
+        return furnitureActorHasKeywordResult
     }
 
     public func furnitureActorPosition(_ actor: ReferenceKey) -> SIMD3<Float>? {

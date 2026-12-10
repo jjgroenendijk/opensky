@@ -15,6 +15,7 @@ private final class FakeFollowerWorld: FollowerCommandWorld {
     var positions: [ReferenceKey: SIMD3<Float>] = [:]
     var followerCommandPlayerPosition: SIMD3<Float>? = .zero
     var morality: Float = 3
+    var mayUse = true
     var lines: [String] = []
     var ended: [(ReferenceKey, Bool)] = []
     var moves: [SIMD3<Float>] = []
@@ -27,6 +28,10 @@ private final class FakeFollowerWorld: FollowerCommandWorld {
 
     func followerMorality(_: ReferenceKey) -> Float {
         morality
+    }
+
+    func followerMayUse(_: ReferenceKey, follower _: ReferenceKey) -> Bool {
+        mayUse
     }
 
     func sayFavorLine(_ subtype: FourCC, follower _: ReferenceKey) {
@@ -193,6 +198,30 @@ struct FollowerCommandCoordinatorTests {
         world.positions[follower] = SIMD3(950, 0, 0)
         commands.tick(0.1)
         #expect(world.performed.count == 1)
+    }
+
+    /// A trespass in a bed is a moral refusal at any morality; else keyed furniture the
+    /// follower may not use gets the Refuse line.
+    @Test func furnitureIsRefusedForATrespassBedOrAMissingKeyword() {
+        var bed = FollowerCommandTarget(key: .generated(9), kind: .furniture, position: .zero)
+        bed.isBed = true
+        bed.isOwned = true
+        bed.followerMayUse = false
+        #expect(FollowerCommandRules.decide(bed, follower: follower, morality: 0)
+            == .moralRefusal(.property))
+        bed.isOwned = false
+        #expect(FollowerCommandRules.decide(bed, follower: follower, morality: 0)
+            == .refuse(.cannotUse))
+    }
+
+    @Test func keyedFurnitureSaysRefuseAndKeepsCommandModeOpen() {
+        let (commands, world) = setUp()
+        world.mayUse = false
+        commands.command(FollowerCommandTarget(
+            key: .generated(9), kind: .furniture, position: .zero
+        ))
+        #expect(world.lines == ["REFU"])
+        #expect(commands.isChoosing)
     }
 
     @Test func aRefusalKeepsCommandModeOpen() {
