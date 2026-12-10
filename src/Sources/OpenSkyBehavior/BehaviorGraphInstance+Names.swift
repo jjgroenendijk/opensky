@@ -33,6 +33,13 @@ nonisolated extension BehaviorGraphInstance {
         events.index(of: name) != nil || referencedGraphDeclares(name)
     }
 
+    /// Whether any file of this graph's project declares the event: this graph, a graph
+    /// it references, or a graph above it. The game matches clip annotations against
+    /// one table per project (docs/engine/animation-events.md#sources).
+    func projectDeclares(_ name: String) -> Bool {
+        declaresEvent(named: name) || declaresAbove?(name) == true
+    }
+
     /// A referenced file counts whether its graph has run yet or not: the game joins the
     /// names of every file of the project when the project loads.
     func referencedGraphDeclares(_ name: String) -> Bool {

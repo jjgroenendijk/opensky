@@ -47,6 +47,8 @@ nonisolated public struct HKXAnnotationHearing: Sendable {
     private var annotations: [String: Set<String>] = [:]
     /// Project -> event names its graphs wait for, in lower case.
     private var listened: [String: Set<String>] = [:]
+    /// Project -> event names its graphs declare, in lower case.
+    private var declared: [String: Set<String>] = [:]
 
     public init() {}
 
@@ -57,6 +59,29 @@ nonisolated public struct HKXAnnotationHearing: Sendable {
     mutating func addListened(_ names: [String], graphPath: String) {
         listened[Self.project(of: graphPath), default: []]
             .formUnion(names.map { $0.lowercased() })
+    }
+
+    mutating func addDeclared(_ names: [String], graphPath: String) {
+        declared[Self.project(of: graphPath), default: []]
+            .formUnion(names.map { $0.lowercased() })
+    }
+
+    /// The annotation texts, in lower case, that no graph of their project declares, by
+    /// the whole text or by the part before the first dot. The game drops them
+    /// (docs/engine/animation-events.md#sources). A project with no graph is skipped.
+    public func silencedAnnotations() -> Set<String> {
+        var silenced = Set<String>()
+        for (project, texts) in annotations {
+            guard let names = declared[project] else { continue }
+            for text in texts where !names.contains(text) {
+                let head = text.split(separator: ".", maxSplits: 1).first.map(String.init)
+                if text.contains("."), let head, names.contains(head) {
+                    continue
+                }
+                silenced.insert(text)
+            }
+        }
+        return silenced
     }
 
     /// The folded events (`event(_:)`), in lower case, that a graph of the

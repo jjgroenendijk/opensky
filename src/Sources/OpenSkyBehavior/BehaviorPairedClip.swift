@@ -45,8 +45,8 @@ nonisolated public struct PairedTrackMap: Equatable, Sendable {
     }
 }
 
-/// One actor's view of a paired clip: its own tracks on its own bones, and the
-/// annotations of those tracks only.
+/// One actor's view of a paired clip: its own tracks on its own bones. It hears every
+/// annotation of the clip; the sync prefix filter decides which it raises.
 nonisolated public struct PairedBehaviorClip: BehaviorClip {
     public let base: any BehaviorClip
     public let map: PairedTrackMap
@@ -55,7 +55,7 @@ nonisolated public struct PairedBehaviorClip: BehaviorClip {
     init(_ base: any BehaviorClip, map: PairedTrackMap) {
         self.base = base
         self.map = map
-        annotations = base.annotations(onTracks: Set(map.bones.keys))
+        annotations = base.annotations
     }
 
     public var duration: Float {

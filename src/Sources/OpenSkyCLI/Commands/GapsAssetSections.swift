@@ -148,6 +148,9 @@ struct GapsAssetSections {
 extension GapsGatherer {
     /// The Havok classes, animation events, and graph variables the install's clips use.
     struct AnimationSections {
+        /// How many silenced annotation texts the report names.
+        static let silencedExamples = 40
+
         let gatherer: GapsGatherer
 
         func sections() -> [GapSection] {
@@ -190,7 +193,8 @@ extension GapsGatherer {
                     notes: [
                         "done means engine code reacts to it, a script registers for it, "
                             + "a graph of the clip's own folder or of an effect art waits for it, "
-                            + "or the game was seen to ignore it"
+                            + "or the game was seen to ignore it",
+                        Self.silencedNote(census)
                     ]
                 ),
                 GapSection(
@@ -209,6 +213,13 @@ extension GapsGatherer {
                     )
                 )
             ]
+        }
+
+        private static func silencedNote(_ census: HKXGapCensus) -> String {
+            let silenced = census.hearing.silencedAnnotations().sorted()
+            return "\(silenced.count) annotation texts no graph of their project declares, "
+                + "so no listener hears them: "
+                + silenced.prefix(silencedExamples).joined(separator: ", ")
         }
 
         /// How the done variables split: set by the engine, or one of the other roles.

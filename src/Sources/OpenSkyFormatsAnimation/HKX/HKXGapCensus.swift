@@ -78,6 +78,7 @@ nonisolated public struct HKXGapCensus: Sendable {
     ) {
         var listened: [String] = []
         defer { hearing.addListened(listened, graphPath: path) }
+        hearing.addDeclared(events.compactMap(\.self), graphPath: path)
         let declared = Set(names.compactMap(\.self))
         for ref in graph.objectRefs {
             let target = HKXPointerTarget(

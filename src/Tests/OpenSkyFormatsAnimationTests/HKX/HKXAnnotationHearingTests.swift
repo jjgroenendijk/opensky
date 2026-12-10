@@ -34,4 +34,18 @@ struct HKXAnnotationHearingTests {
         hearing.addListened(["TestCue.Loud"], graphPath: "m\\behaviors\\b.hkx")
         #expect(hearing.heardEvents() == ["testcue.*"])
     }
+
+    @Test func anAnnotationNoGraphOfItsProjectDeclaresIsSilenced() {
+        var hearing = HKXAnnotationHearing()
+        let clip = "meshes\\actors\\a\\animations\\x.hkx"
+        for text in ["TestHit", "TestCue.Loud", "TestLost", "TestLost.Quiet"] {
+            hearing.addAnnotation(text, clipPath: clip)
+        }
+        hearing.addAnnotation("TestAlone", clipPath: "meshes\\actors\\b\\animations\\y.hkx")
+        hearing.addDeclared(
+            ["TestHit", "TestCue"],
+            graphPath: "meshes\\actors\\a\\behaviors\\b.hkx"
+        )
+        #expect(hearing.silencedAnnotations() == ["testlost", "testlost.quiet"])
+    }
 }

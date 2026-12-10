@@ -1,5 +1,5 @@
 // A paired clip poses two actors: each one plays only its own tracks, found by bone name,
-// and hears only its own tracks' annotations.
+// and hears every annotation of the clip.
 
 @testable import OpenSkyBehavior
 @testable import OpenSkyFormatsAnimation
@@ -9,7 +9,7 @@ struct BehaviorPairedClipTests {
     private struct NamedClip: BehaviorClip {
         let duration: Float = 1
         let trackNames: [String?]
-        let trackAnnotations: [Int: [HKAAnnotation]]
+        let annotations: [HKAAnnotation]
 
         func samples(at _: Float) -> [HKABoneTransformSample] {
             trackNames.indices.map {
@@ -18,10 +18,6 @@ struct BehaviorPairedClipTests {
                     scale: SIMD3(1, 1, 1)
                 ))
             }
-        }
-
-        func annotations(onTracks tracks: Set<Int>) -> [HKAAnnotation] {
-            tracks.sorted().flatMap { trackAnnotations[$0] ?? [] }
         }
     }
 
@@ -43,17 +39,14 @@ struct BehaviorPairedClipTests {
         #expect(PairedTrackMap.boneName(of: "Bone_2", prefix: "") == "Bone_2")
     }
 
-    @Test func theViewRemapsSamplesAndKeepsItsOwnAnnotations() {
+    @Test func theViewRemapsSamplesAndKeepsEveryAnnotation() {
         let sound = HKAAnnotation(time: 0, text: "SoundPlay.NPCHorseMount")
-        let clip = NamedClip(
-            trackNames: Self.tracks, trackAnnotations: [2: [sound], 1: [HKAAnnotation(
-                time: 0.5, text: "HorseOnly"
-            )]]
-        )
+        let horse = HKAAnnotation(time: 0.5, text: "2_HorseOnly")
+        let clip = NamedClip(trackNames: Self.tracks, annotations: [sound, horse])
         let rider = PairedBehaviorClip(clip, map: PairedTrackMap(
             trackNames: Self.tracks, prefix: "", boneNames: ["NPC Root [Root]"]
         ))
         #expect(rider.samples(at: 0).map(\.boneIndex) == [0])
-        #expect(rider.annotations == [sound])
+        #expect(rider.annotations == [sound, horse])
     }
 }
