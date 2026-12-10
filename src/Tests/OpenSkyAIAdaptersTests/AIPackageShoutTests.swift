@@ -9,9 +9,11 @@ import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
+import OpenSkyMagicInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
+import simd
 import Testing
 
 @MainActor
@@ -45,8 +47,45 @@ struct AIPackageShoutTests {
         adapter = AIWorldAdapter(game: host, stage: nil)
     }
 
-    private func shout(_ selector: Package.Target) -> PackageActionResult {
-        adapter.worlds.packageAction(.shout(selector, at: Self.dragon), actor: Self.dragon)
+    private func shout(
+        _ selector: Package.Target, options: ShoutPackageOptions = ShoutPackageOptions()
+    ) -> PackageActionResult {
+        adapter.worlds.packageAction(
+            .shout(selector, at: Self.dragon, options: options), actor: Self.dragon
+        )
+    }
+
+    @Test func theWorldsAskTheSeatingForAnActorsKeyword() {
+        #expect(!adapter.worlds.furnitureActorHasKeyword(Self.dragon, FormID(0x13794)))
+    }
+
+    /// Hold When Blocked waits while a living actor stands nearer in the line.
+    @Test func aBlockedShoutWaits() {
+        voice.npcShoutsResult = Array(store.shouts.values)
+        voice.npcShoutResult = true
+        let options = ShoutPackageOptions(holdsWhenBlocked: true)
+        host.fakeActorWorld.combatActorsResult = [CombatActorObservation(
+            key: .generated(7), feet: SIMD3(-1, 0, 0), name: "guard"
+        )]
+        #expect(shout(Self.shoutType, options: options) != .retry(
+            afterSeconds: ShoutPackageAim.blockedCheckSeconds
+        ), "an actor behind the shouter does not block")
+    }
+
+    /// Just Headtrack turns only the head, and a voice already busy ends the procedure.
+    @Test func justHeadtrackLooksAndABusyVoiceEndsTheProcedure() {
+        voice.npcShoutsResult = Array(store.shouts.values)
+        voice.npcShoutResult = true
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.dragon, feet: SIMD3(0, 0, 0), name: "dragon"
+        )
+        #expect(shout(Self.shoutType, options: ShoutPackageOptions(justHeadtracks: true))
+            == .lasts(seconds: ShoutPackageAim.castSeconds))
+        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
+        voice.npcVoiceCastResult = NPCVoiceCastReadout(
+            spell: nil, words: 2, seconds: 1, recoverySeconds: 0
+        )
+        #expect(shout(Self.shoutType) == .done)
     }
 
     @Test func theShoutTypeCastsTheHighestWordOfTheFirstShout() {

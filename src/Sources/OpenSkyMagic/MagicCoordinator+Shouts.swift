@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyActorsInterface
 import OpenSkyConditions
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMagicInterface
@@ -85,6 +86,7 @@ extension MagicCoordinator.ShoutVoice {
         else { return false }
         coordinator.shoutState.npcVoices[key] = NPCVoiceCast(spell: spell, words: slot.words)
         coordinator.shoutState.npcFireHeard.remove(key)
+        coordinator.shoutState.voiceLines[key] = []
         coordinator.pendingCommands.append(
             .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: true, actor: key)
         )
@@ -99,36 +101,53 @@ extension MagicCoordinator.ShoutVoice {
         coordinator.shoutState.npcFireHeard.insert(actor)
     }
 
+    /// The actor's voice cast and recovery; for the player, the lines of its last shout.
     public func npcVoiceCast(of actor: ReferenceKey) -> NPCVoiceCastReadout? {
-        let recovery = coordinator.shoutState.npcRecovery[actor] ?? 0
-        let cast = coordinator.shoutState.npcVoices[actor]
-        guard cast != nil || recovery > 0 else { return nil }
-        return NPCVoiceCastReadout(
-            spell: cast?.spell, words: cast?.words ?? 0, seconds: cast?.clock ?? 0,
-            recoverySeconds: recovery
+        let state = coordinator.shoutState
+        let recovery = actor == .player
+            ? max(coordinator.shoutMachine.cooldown, 0) : state.npcRecovery[actor] ?? 0
+        let cast = state.npcVoices[actor]
+        let lines = state.voiceLines[actor] ?? []
+        guard cast != nil || recovery > 0 || !lines.isEmpty else { return nil }
+        var readout = NPCVoiceCastReadout(
+            spell: cast.flatMap { $0.hasFired ? nil : $0.spell }, words: cast?.words ?? 0,
+            seconds: cast?.clock ?? state.playerVoiceClock ?? 0, recoverySeconds: recovery
         )
+        readout.lines = lines.map(\.subtype.description)
+        return readout
     }
 
-    public func advanceNPCShouts(delta: Float) -> [MagicCommand] {
+    public func advanceNPCShouts(
+        delta: Float, isShouting: (ReferenceKey) -> Bool?
+    ) -> [MagicCommand] {
         let step = delta.isFinite ? max(delta, 0) : 0
         var state = coordinator.shoutState
         state.npcRecovery = state.npcRecovery.compactMapValues { $0 - step > 0 ? $0 - step : nil }
         for (actor, var cast) in state.npcVoices.sorted(by: { $0.key < $1.key }) {
             let steps = cast.advance(
                 delta: step, heardFire: state.npcFireHeard.contains(actor),
+                isShouting: cast.hasFired ? isShouting(actor) : nil,
                 settings: coordinator.rules.shouts
             )
             state.npcVoices[actor] = cast
             for voiceStep in steps {
                 switch voiceStep {
                 case let .line(line):
+                    state.voiceLines[actor, default: []].append(line)
                     coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: actor))
                 case .fire:
-                    state.npcVoices[actor] = nil
                     state.npcRecovery[actor] = fireNPCShout(cast, by: actor)
                     coordinator.pendingCommands.append(.actorGraphFlag(
                         NPCVoiceGraphNames.wantCastVoice, value: false, actor: actor
                     ))
+                case .end:
+                    // A cancel keeps the recovery of a fired spell; before firing there is none.
+                    state.npcVoices[actor] = nil
+                    if !cast.hasFired {
+                        coordinator.pendingCommands.append(.actorGraphFlag(
+                            NPCVoiceGraphNames.wantCastVoice, value: false, actor: actor
+                        ))
+                    }
                 }
             }
         }
@@ -217,7 +236,50 @@ extension MagicCoordinator.ShoutVoice {
             .append(.playerGraphEvent(ShoutGraphNames.release))
         case let .fire(words): fireShout(words: words)
         }
+        advancePlayerVoiceLines(delta: delta, unlocked: unlocked)
         return coordinator.frameStep.takeCommands()
+    }
+
+    /// The player speaks the same voice power lines as an NPC, at the same times from the
+    /// press. The word count is the one the hold has reached by then.
+    private func advancePlayerVoiceLines(delta: Float, unlocked: Int) {
+        let settings = coordinator.rules.shouts
+        guard
+            let before = coordinator.shoutState.playerVoiceClock,
+            before < settings.thirdWordHold
+        else { return }
+        let now = before + (delta.isFinite ? max(delta, 0) : 0)
+        coordinator.shoutState.playerVoiceClock = now
+        let words: Int = switch coordinator.shoutMachine.phase {
+        case let .inhaling(held): ShoutCore.words(
+                held: held,
+                unlocked: unlocked,
+                settings: settings
+            )
+        case let .exhaling(words, _): words
+        case .idle: lastShoutWords
+        }
+        var lines: [VoicePowerLine] = []
+        if before < settings.secondWordHold, now >= settings.secondWordHold {
+            lines.append(.start(words: words))
+        }
+        if
+            before < settings.thirdWordHold, now >= settings.thirdWordHold,
+            let end = VoicePowerLine.end(words: words)
+        {
+            lines.append(end)
+        }
+        for line in lines {
+            coordinator.shoutState.voiceLines[.player, default: []].append(line)
+            coordinator.pendingCommands.append(.voicePowerLine(line.subtype, actor: .player))
+        }
+    }
+
+    private var lastShoutWords: Int {
+        if case let .shouted(_, words, _) = coordinator.shoutState.lastShout {
+            return words
+        }
+        return 1
     }
 
     /// The press: every refusal is checked here, so a held key that was refused stays quiet.
@@ -232,6 +294,8 @@ extension MagicCoordinator.ShoutVoice {
         }
         coordinator.shoutState.voicedShout = coordinator.world.shoutKnowledge.equipped
         coordinator.shoutMachine.begin()
+        coordinator.shoutState.playerVoiceClock = 0
+        coordinator.shoutState.voiceLines[.player] = []
         return coordinator.shoutState.lastShout
     }
 

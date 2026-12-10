@@ -10,6 +10,8 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
     /// Seconds since the cast started.
     public let seconds: Float
     public let recoverySeconds: Float
+    /// The `DIAL` subtypes of the voice power lines spoken, in order.
+    public var lines: [String] = []
 
     public init(spell: ReferenceKey?, words: Int, seconds: Float, recoverySeconds: Float) {
         self.spell = spell
@@ -17,4 +19,14 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
         self.seconds = seconds
         self.recoverySeconds = recoverySeconds
     }
+}
+
+/// The graph bools a voice cast reads and writes (docs/engine/shouts.md#an-npc-shout).
+nonisolated public enum NPCVoiceGraphNames: Sendable {
+    /// Set to start a voice cast.
+    public static let wantCastVoice = "bWantCastVoice"
+    /// Read after the spell fired: false, or missing, ends the cast.
+    public static let isShouting = "IsShouting"
+    /// The combat AI casts a shout only while this is true; missing reads false.
+    public static let voiceReady = "bVoiceReady"
 }

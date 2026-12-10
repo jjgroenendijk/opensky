@@ -38,7 +38,9 @@ struct PackageProcedureKindTests {
     /// A shout acts where the actor stands, and asks again while the actor still turns.
     @Test func aShoutRetriesUntilTheCastStarts() {
         var machine = Self.machine(.shout) { $0.targets = [Self.first] }
-        let shout = PackageProcedureCommand.act(.shout(nil, at: Self.first))
+        let shout = PackageProcedureCommand.act(.shout(
+            nil, at: Self.first, options: ShoutPackageOptions()
+        ))
         #expect(machine.start() == [shout])
         #expect(machine.handle(.acted(.retry(afterSeconds: 0.5))).isEmpty)
         #expect(machine.handle(.tick(0.25)).isEmpty)

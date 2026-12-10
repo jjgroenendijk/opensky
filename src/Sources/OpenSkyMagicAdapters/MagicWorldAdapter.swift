@@ -3,6 +3,7 @@
 // session systems. The rules live in the coordinator (docs/engine/coordinators.md).
 
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 public import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyConditions
@@ -265,7 +266,11 @@ final class MagicFrameSteps {
                 events: events,
                 isPlayerControlled: isPlayerControlled
             ))
-            self?.archetypeEffects.run(coordinator.shoutVoice.advanceNPCShouts(delta: delta))
+            let graphs = self?.archetypeEffects.game.actorGraphs
+            self?.archetypeEffects.run(coordinator.shoutVoice.advanceNPCShouts(delta: delta) {
+                graphs?.instance(of: $0)?.variable(named: NPCVoiceGraphNames.isShouting)
+                    .map { $0.realValue != 0 }
+            })
         }
     }
 }

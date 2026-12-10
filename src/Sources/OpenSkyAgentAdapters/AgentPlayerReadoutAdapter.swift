@@ -258,6 +258,7 @@ struct AgentPlayerStatusFlags {
             } ?? .null,
             "pain": AgentGameplayReadout(game: hub.hosts).painState(),
             "torch": AgentGameplayReadout(game: hub.hosts).torchState(),
+            "voice": AgentGameplayReadout(game: hub.hosts).voiceState(of: .player),
             "soundRumble": [
                 "small": .init(game.controllerRumble.soundMotors.small),
                 "big": .init(game.controllerRumble.soundMotors.big)

@@ -13,6 +13,25 @@ nonisolated public enum ShoutPackageAim {
     /// The wait for the spell after the cast starts: the graph's fallback time.
     public static let castSeconds: Float = 1.5
 
+    /// The cone around the shouter's body heading in which a nearer actor blocks.
+    public static let blockRadians: Float = 10 * .pi / 180
+    /// How long a blocked shout waits before it looks again.
+    public static let blockedCheckSeconds: Float = 0.1
+
+    /// Hold When Blocked: another actor nearer than the target, by 3D distance, whose
+    /// yaw is within 10° of the shouter's body heading. The caller leaves out the shouter,
+    /// the target, and disabled, dead, or downed actors.
+    public static func isBlocked(
+        shouter: (feet: SIMD3<Float>, yaw: Float), target: SIMD3<Float>,
+        others: [SIMD3<Float>]
+    ) -> Bool {
+        let reach = simd_distance(shouter.feet, target)
+        return others.contains { other in
+            simd_distance(shouter.feet, other) < reach
+                && facingError(yaw: shouter.yaw, from: shouter.feet, to: other) <= blockRadians
+        }
+    }
+
     /// Whether an actor at `origin` with `yaw` faces `point` within the tolerance.
     public static func faces(
         yaw: Float,

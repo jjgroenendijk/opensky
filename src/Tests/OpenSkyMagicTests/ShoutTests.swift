@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyConditions
 import OpenSkyFeaturesTesting
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
@@ -95,6 +96,29 @@ struct ShoutTests {
         #expect(commands == [.playerGraphEvent(ShoutGraphNames.release), .playerShouted(words: 1)])
         #expect(trial.world.spellCasts == [spell(ShoutPluginFixture.Form.spell1)])
         #expect(trial.coordinator.shoutMachine.cooldownTotal == 20)
+        let recovery = trial.coordinator.shoutVoice.npcVoiceCast(of: .player)?.recoverySeconds
+        #expect(recovery == trial.coordinator.shoutMachine.cooldown, "the player's recovery")
+    }
+
+    /// The player speaks the voice power lines at 0.2 s and 0.9 s from the press, by the
+    /// words the hold reached: a tap says only the short start line.
+    @Test func thePlayerSpeaksTheVoicePowerLines() throws {
+        for (hold, lines) in [(Self.frame, ["VPSS"]), (Float(0.5), ["VPSL", "VPES"])] {
+            var trial = try session()
+            var commands = trial.shout(holding: hold)
+            for _ in 0 ..< 60 {
+                commands += trial.coordinator.shoutVoice.advanceShout(
+                    held: false, delta: Self.frame, events: [], isPlayerControlled: true
+                )
+            }
+            let spoken = commands.compactMap { command -> String? in
+                guard case let .voicePowerLine(subtype, actor) = command, actor == .player
+                else { return nil }
+                return subtype.description
+            }
+            #expect(spoken == lines)
+            #expect(trial.coordinator.shoutVoice.npcVoiceCast(of: .player)?.lines == lines)
+        }
     }
 
     /// The fixture has two words, so a hold past `fShoutTime1` releases by itself.

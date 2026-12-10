@@ -16,6 +16,8 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
     public var thirdWordHold: Float = 0.9
     /// Ours: a released shout fires after this long when no graph raises the event.
     public var fireWithoutGraphAfter: Float = 1.5
+    /// `fShoutTimeout`: a voice cast not ended this long after the request is cancelled.
+    public var timeout: Float = 8
 
     public static let vanilla = Self()
 
@@ -25,6 +27,7 @@ nonisolated public struct ShoutSettings: Equatable, Sendable {
         var settings = vanilla
         store.read("fShoutTime1", into: &settings, \.secondWordHold)
         store.read("fShoutTime2", into: &settings, \.thirdWordHold)
+        store.read("fShoutTimeout", into: &settings, \.timeout)
         return settings
     }
 }

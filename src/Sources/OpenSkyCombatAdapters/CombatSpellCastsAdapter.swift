@@ -1,4 +1,5 @@
 import OpenSkyActorsInterface
+import OpenSkyBehavior
 import OpenSkyCombat
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -10,6 +11,7 @@ public import OpenSkySessionInterface
 /// What `CombatSpellCastsAdapter` reads from the session.
 @MainActor
 public protocol CombatSpellCastsHost: AnyObject, SendableMetatype {
+    var actorGraphWorld: any ActorGraphWorldPort { get }
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
     var magic: any MagicPort { get }
@@ -52,9 +54,15 @@ extension CombatSpellCastsAdapter {
         return true
     }
 
+    /// The combat AI casts only while the graph's `bVoiceReady` is true; a graph without it
+    /// reads false. A body with no graph at all has nothing to read and may shout.
     @discardableResult
     public func shout(_ spell: ReferenceKey, by key: ReferenceKey) -> Bool {
         guard let holder = game.actorWorld.actorValueHolder(for: key) else { return false }
+        if let graph = game.actorGraphWorld.graphInstance(of: key) {
+            let ready = graph.variable(named: NPCVoiceGraphNames.voiceReady)
+            guard ready.map({ $0.realValue != 0 }) == true else { return false }
+        }
         return game.magic.shoutVoice.npcShout(spell, by: holder)
     }
 
@@ -123,7 +131,9 @@ extension CombatSpellCastsAdapter {
                 spells: runtime.spellbook.knownSpells(of: holder)
                     .map { candidate($0, runtime: runtime) }
                     + [staffCandidate(of: holder, runtime: runtime)].compactMap(\.self),
-                shouts: game.magic.shoutVoice.npcShouts(of: holder).compactMap(shoutOption)
+                shouts: CombatShoutChoice.allowsShouts(
+                    recoveryLeft: game.magic.shoutVoice.npcVoiceCast(of: key)?.recoverySeconds ?? 0
+                ) ? game.magic.shoutVoice.npcShouts(of: holder).compactMap(shoutOption) : []
             )
         }
 

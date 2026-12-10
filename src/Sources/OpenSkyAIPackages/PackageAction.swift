@@ -6,6 +6,19 @@ public import OpenSkyPhysics
 import OpenSkyWorldInterface
 import simd
 
+/// The Shout procedure's two bool parameters; a missing one is false.
+nonisolated public struct ShoutPackageOptions: Equatable, Sendable {
+    /// Wait while another actor stands in the line of the shout.
+    public var holdsWhenBlocked = false
+    /// Turn only the head; the body stays and the actor does not walk.
+    public var justHeadtracks = false
+
+    public init(holdsWhenBlocked: Bool = false, justHeadtracks: Bool = false) {
+        self.holdsWhenBlocked = holdsWhenBlocked
+        self.justHeadtracks = justHeadtracks
+    }
+}
+
 /// One act of a procedure. The world answers each with a `PackageActionResult`.
 nonisolated public enum PackageAction: Equatable, Sendable {
     /// LockDoors and UnlockDoors: the doors the actor owns in the place. No walk.
@@ -27,7 +40,7 @@ nonisolated public enum PackageAction: Equatable, Sendable {
     /// UseMagic: a cast of the selected spell at the target.
     case cast(Package.Target?, at: ReferenceKey?)
     /// Shout: the selected shout at the target.
-    case shout(Package.Target?, at: ReferenceKey?)
+    case shout(Package.Target?, at: ReferenceKey?, options: ShoutPackageOptions)
     /// Guard: draw the weapon and say a trespass line to the intruder. `level` counts
     /// the warnings, the first one 1.
     case warn(ReferenceKey, level: Int)

@@ -33,14 +33,16 @@ public struct AgentGameplayReadout {
         return ["item": .formID(item.rawValue), "secondsLeft": .init(burn.secondsLeft)]
     }
 
-    /// The NPC's voice cast and voice recovery (docs/engine/shouts.md#an-npc-shout).
+    /// The actor's voice cast, voice recovery, and the voice power lines of its last cast
+    /// (docs/engine/shouts.md#an-npc-shout).
     public func voiceState(of key: ReferenceKey) -> AgentJSON {
         guard let voice = game.magic.shoutVoice.npcVoiceCast(of: key) else { return .null }
         return [
             "spell": voice.spell.map { .string($0.description) } ?? .null,
             "words": .init(voice.words),
             "seconds": .init(voice.seconds),
-            "recovery": .init(voice.recoverySeconds)
+            "recovery": .init(voice.recoverySeconds),
+            "lines": .array(voice.lines.map(AgentJSON.string))
         ]
     }
 }

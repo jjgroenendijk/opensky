@@ -211,7 +211,9 @@ nonisolated extension PackageProcedureMachine {
         switch kind {
         case .useWeapon: .attack(target, startsCombat: setup.startsCombat)
         case .useMagic: .cast(setup.selector, at: target)
-        case .shout: .shout(setup.selector, at: target)
+        case .shout: .shout(setup.selector, at: target, options: ShoutPackageOptions(
+                holdsWhenBlocked: setup.flag, justHeadtracks: setup.justHeadtracks
+            ))
         default: nil
         }
     }

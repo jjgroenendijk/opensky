@@ -72,7 +72,9 @@ nonisolated extension FakeMagicShoutVoicePort {
         return advanceShoutResult
     }
 
-    public func advanceNPCShouts(delta: Float) -> [MagicCommand] {
+    public func advanceNPCShouts(
+        delta: Float, isShouting: (ReferenceKey) -> Bool?
+    ) -> [MagicCommand] {
         advanceNPCShoutsCalls.append(delta)
         return advanceNPCShoutsResult
     }

@@ -115,7 +115,10 @@ public protocol MagicShoutVoicePort {
         isPlayerControlled: Bool
     ) -> [MagicCommand]
     /// One frame of every NPC voice cast: its lines, its spell, and its recovery.
-    func advanceNPCShouts(delta: Float) -> [MagicCommand]
+    /// `isShouting` reads the actor graph's `IsShouting`, nil when it has none.
+    func advanceNPCShouts(
+        delta: Float, isShouting: (ReferenceKey) -> Bool?
+    ) -> [MagicCommand]
     /// An NPC graph fired `event`; the spell event fires that actor's voice cast.
     func hearNPCGraphEvent(_ event: String, from actor: ReferenceKey)
     /// The voice cast `actor` runs now, or nil.

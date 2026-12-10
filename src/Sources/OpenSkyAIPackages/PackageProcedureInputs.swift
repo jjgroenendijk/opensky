@@ -39,6 +39,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
     var flag: Int?
     var combat: Int?
     var count: Int?
+    var headtrack: Int?
 
     static let table: [PackageProcedureKind: Self] = [
         .travel: Self(place: 0), .wander: Self(place: 0), .sandbox: Self(place: 0),
@@ -59,7 +60,7 @@ nonisolated struct PackageProcedureParameters: Sendable {
         .lockDoors: Self(place: 0), .unlockDoors: Self(place: 0),
         .orbit: Self(place: 0, near: 1, far: 2, height: 3),
         .say: Self(target: 1, topic: 0),
-        .shout: Self(place: 0, target: 2, selector: 1),
+        .shout: Self(place: 0, target: 2, selector: 1, flag: 3, headtrack: 4),
         .useIdleMarker: Self(target: 0),
         .useMagic: Self(place: 0, target: 2, selector: 1),
         .useWeapon: Self(place: 0, target: 2, selector: 1, flag: 4, combat: 14)

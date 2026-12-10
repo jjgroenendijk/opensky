@@ -28,6 +28,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AINavigationHost, AIPacka
     let fakeFollowerCommands = FakeFollowerCommandPort()
     let fakeFurniture = FakeFurniturePort()
     let fakeHeadTracking = FakeHeadTrackingPort()
+    let fakeRagdoll = FakeRagdollPort()
     let fakeIdleWorld = FakeIdleWorldPort()
     let fakeInventory = FakeInventoryPort()
     let fakeInventoryWorld = FakeInventoryWorldPort()
@@ -108,6 +109,10 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AINavigationHost, AIPacka
 
     var headTracking: any HeadTrackingPort {
         fakeHeadTracking
+    }
+
+    var ragdoll: any RagdollPort {
+        fakeRagdoll
     }
 
     var idleWorld: any IdleWorldPort {

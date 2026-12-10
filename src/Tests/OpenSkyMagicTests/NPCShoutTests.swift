@@ -54,17 +54,17 @@ struct NPCShoutTests {
         #expect(!voice.npcShout(word, by: holder), "one voice cast at a time")
         #expect(voice.npcVoiceCast(of: Self.dragon)?.words == 2)
 
-        var commands = voice.advanceNPCShouts(delta: 0.5)
+        var commands = voice.advanceNPCShouts(delta: 0.5) { _ in nil }
         #expect(commands.contains(
             .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: true, actor: Self.dragon)
         ))
         #expect(commands.contains(.voicePowerLine("VPSL", actor: Self.dragon)))
-        commands = voice.advanceNPCShouts(delta: 0.5)
+        commands = voice.advanceNPCShouts(delta: 0.5) { _ in nil }
         #expect(commands.contains(.voicePowerLine("VPES", actor: Self.dragon)))
         #expect(world.spellCasts.isEmpty)
 
         voice.hearNPCGraphEvent("Voice_Spellfire_Event", from: Self.dragon)
-        commands = voice.advanceNPCShouts(delta: 0.1)
+        commands = voice.advanceNPCShouts(delta: 0.1) { _ in nil }
         #expect(commands.contains(
             .actorGraphFlag(NPCVoiceGraphNames.wantCastVoice, value: false, actor: Self.dragon)
         ))
@@ -74,8 +74,10 @@ struct NPCShoutTests {
         #expect(abs(readout.recoverySeconds - 45) < 0.001)
         #expect(!voice.npcShout(word, by: holder), "the voice recovers")
 
-        _ = voice.advanceNPCShouts(delta: 46)
-        #expect(voice.npcVoiceCast(of: Self.dragon) == nil)
+        _ = voice.advanceNPCShouts(delta: 46) { _ in nil }
+        let after = try #require(voice.npcVoiceCast(of: Self.dragon))
+        #expect(after.recoverySeconds == 0 && after.words == 0)
+        #expect(after.lines == ["VPSL", "VPES"])
         #expect(voice.npcShout(word, by: holder))
     }
 

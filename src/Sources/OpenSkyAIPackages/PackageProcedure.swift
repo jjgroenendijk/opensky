@@ -107,6 +107,8 @@ nonisolated public struct PackageProcedureSetup: Equatable, Sendable {
     var flag = false
     /// UseWeapon's "Allow Combat Start" input.
     var startsCombat = false
+    /// Shout's "Just Headtrack" input.
+    var justHeadtracks = false
     /// Activate's "Number to Activate" left, and the input that holds it, so a tree that
     /// starts again sees the activations already made.
     var activationCount = 1

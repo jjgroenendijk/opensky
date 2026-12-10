@@ -42,9 +42,11 @@ struct AgentGameplayReadoutTests {
         voice.npcVoiceCastResult = NPCVoiceCastReadout(
             spell: nil, words: 2, seconds: 0.5, recoverySeconds: 45
         )
+        voice.npcVoiceCastResult?.lines = ["VoicePowerStartLong", "VoicePowerEndLong"]
         let state = readout.voiceState(of: Self.dragon)
         #expect(state["words"]?.doubleValue == 2)
         #expect(state["recovery"]?.doubleValue == 45)
         #expect(state["spell"] == .null)
+        #expect(state["lines"] == .array(["VoicePowerStartLong", "VoicePowerEndLong"]))
     }
 }
