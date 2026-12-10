@@ -123,8 +123,8 @@ more things:
 
 Placed and effect systems draw far to near, by the distance from the camera to the emitter
 origin. Inside an alpha or multiply system, the particles also draw far to near. Additive
-systems are not sorted inside, because a sum does not depend on order. Rain and snow follow
-the camera and draw last.
+systems are not sorted inside, because a sum does not depend on order. Rain and snow are not
+particle systems: they draw last, through the same pipelines ([precipitation](precipitation.md)).
 
 ## Ribbons
 
@@ -137,10 +137,10 @@ and width, the end point and width, the colour, and the texture coordinate along
 | System | Bands |
 | --- | --- |
 | `BSStripParticleSystem` | One band through its particles in birth order, oldest first |
-| Rain | Each drop stretched along its velocity ([precipitation](precipitation.md#streaks)) |
+| Rain | Each drop as a streak along its velocity, in one texture cell ([precipitation](precipitation.md#drawing)) |
 
 A strip's texture runs from its oldest end, U 0, to its newest, U 1. A rain streak's
-texture runs along the band in V, because the generated streak mask is tall. A strip
+texture cell runs along the band in V, because the rain textures are tall. A strip
 system's particles are not sorted, because the band joins them in birth order.
 
 ## Lightning

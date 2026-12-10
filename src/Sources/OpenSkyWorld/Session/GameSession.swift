@@ -356,7 +356,7 @@ extension GameSession {
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather
             input.celestial = sky.celestialSky
-            input.precipitationTuning = sky.precipitationTuning
+            input.precipitationDraws = sky.precipitationDraws
             input.interiorFog = sky.interiorFogOverride
             input.roomLighting = sky.roomLighting.lighting(cell: owner.renderer.scene.lighting)
             input.imageSpace = owner.imageSpace

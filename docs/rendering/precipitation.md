@@ -1,53 +1,94 @@
 ---
 type: Subsystem
-title: Precipitation volumes
-description: Rain and snow as two camera-following particle volumes - intensity from the WTHR
-  classification and the weather transition, storm sky darkening, the moving volume, per-drop roof
-  occlusion, and the Weather controls.
+title: Precipitation
+description: Rain and snow as the game draws them - a fixed grid of particles from each SPGD
+  record, in layers by density, scrolling through a box ahead of the camera, the weather change
+  fade, storm sky darkening, and per-drop roof occlusion.
 tags: [rendering, precipitation, weather, particles, collision, metal]
 ---
 
-# Precipitation volumes
+# Precipitation
 
-Rain and snow are two particle playbacks owned by the renderer that follow the camera. They use the
-shared [particle simulation and billboard pass](particles.md), with alpha blending, depth
-testing, and the weather wind. The rain streak mask is generated into a texture when the renderer
-starts. Snow draws the texture its `SPGD` record names, one cell of its grid per flake
-([SPGD](../formats/environment-shading.md#precipitation-mapping)); a weather without one, or a
-texture that fails to load, keeps a generated flake.
+Rain and snow follow the game's own scheme ([game world effects](game-world-effects.md#rain-and-snow)):
+each `SPGD` record a weather names draws a fixed grid of particles that scrolls through a box
+ahead of the camera. There is no particle simulation and no spawn rate.
 
-## Intensity
+## Records
 
-A `WTHR` `DATA` field gives a classification, not a precipitation density. So Rainy means rain 1,
-Snow means snow 1, and Pleasant, Cloudy, or no weather means zero. Rain and snow values blend across
-the timed [weather](../engine/weather.md) transition. The transition progress is the intensity, so
-rain can fade into snow without a jump. The active weather's `SPGD` record then scales rain
-and snow speed, size, and density ([SPGD](../formats/environment-shading.md#precipitation-mapping)).
+The weather names its record in `WTHR MNAM` ([SPGD](../formats/environment-shading.md#spgd)).
+Type 0 is rain and type 1 is snow; any other type draws nothing. The record gives the fall
+speed, the spin speed and starting spin range, the size, the centre offset range, the texture
+and its grid of cells, the box size (4096 when left out), and the density (0 counts as 1).
 
-The settled intensity drives emission. The shared fallback rate caps the base at 60 births per
-second. Rain multiplies it by 6 and snow by 4 before the capacity clamp. These factors are OpenSky's
-visual choice, not known engine constants. Rain speeds up with the wind more than drifting snow does.
+The record draws whatever the weather's classification says. So the vanilla fog weathers draw
+`FogParticles`, a slow snow of 50-unit quads, and a Cloudy weather with a record draws it too.
+
+A frame that has rain or snow but no record, such as an offscreen test without game data,
+draws fallback records with the values of vanilla `RainParticles` and `SnowParticlesMed`,
+scaled by the rain and snow intensity.
+
+## Weather changes
+
+During a change with progress `t`, the new weather's record has density
+`(t - begin) / (1 - begin) x density` once `t` passes its fade-in begin, and the old weather's
+has `(1 - t / (end + 0.001)) x density`. `begin` and `end` are the `WTHR DATA` precipitation
+fade-in and fade-out bytes over 255. When both weathers name the same record, OpenSky draws it
+once, at the larger of the two densities; that is its own choice.
+
+A script's record (`ShaderParticleGeometry.Apply`) draws beside the weather's, at its density
+times its fade ([session natives](../engine/papyrus-session-natives.md)). At most four records
+draw at once.
+
+## Rain and snow intensity
+
+The rain and snow intensities still come from the `WTHR` `DATA` classification and the weather
+change: Rainy means rain 1, Snow means snow 1. They drive the rain rings on water, the weather
+sounds, and the storm sky darkening, not the particles.
 
 At full rain or snow, the sky's upper and lower colors, horizon, sun, and glare darken by up to 35
-percent. Authored fog, sunlight, ambient, and `DALC` do not change. Clear weather draws exactly as
-before.
+percent. Authored fog, sunlight, ambient, and `DALC` do not change.
 
-## The volume
+## The box
 
-| | Box (units) | Motion |
-| --- | --- | --- |
-| Rain | 2,200 by 2,200 by 700 | Falls down |
-| Snow | 2,400 by 2,400 by 900 | Falls slower, lives longer, turns more |
+Each record keeps one grid for as long as the weather draws it:
 
-The emitter sits 600 units above the camera. When the camera moves, the emitters and every live
-particle move by the same amount. So the density near the camera stays the same, and no trail is
-left behind while flying or walking. A move of more than 1,100 units in one frame, half the
-narrowest box, is a teleport: it drops every live particle, because those flakes belong to the
-old place and its weather. The new weather's particles then build up from the emitter.
+- 1000 particles on a 10 x 10 x 10 grid in the box, each moved by up to half a cell, with a
+  random turn in the spin range, a random centre offset, and a random texture cell.
+- 10 layers, each with its own random offset of up to one box.
+- The grid comes from a seed made from the record's name, so a record looks the same every run.
 
-The renderer owns the playbacks outside the render scene, so rebuilding cells does not reset a storm.
-An interior, a world space with no sky, or turning precipitation off clears the particles and skips
-drawing. Going back to clear weather sets the birth rate to zero, and existing particles age out.
+Each frame:
+
+- The velocity is the wind (500 x the weather's wind speed, along its wind direction) plus the
+  fall speed downwards. The scroll moves by the velocity and wraps by the box size. The spin
+  moves by the spin speed.
+- The box centre sits half a box ahead of the camera along the view.
+- A weather draws `ceil(density)` layers, at most 10. Layer `i` has alpha
+  `saturate(density - i)`.
+- The particles stay in place in the world while the box moves with the camera. A particle
+  that leaves the box on one side comes back on the other. This is OpenSky's reading of the
+  wrap.
+
+The centre offset moves each particle away from its grid point, by up to the offset range,
+in the direction of its turn plus the spin. So a snow flake circles its point as it falls. The
+game turns the offset along the quad's own turned axis; OpenSky turns it in the ground plane.
+
+## Drawing
+
+- Rain draws each particle as a streak from the particle back along the velocity by 1/15 of a
+  second, made longer at each end by the record's size Y. It is twice the size X wide and
+  faces the eye. It shows one cell of the texture, with the texture's V along the streak.
+- Snow draws a quad that faces the eye, turned by the particle's turn. Its half size is the
+  mean of size X and size Y; the vanilla records are square.
+- The colour is the texture times 1/1.2, and the alpha is the texture alpha times the layer
+  alpha. Nothing lights or tints it. The game's own fog still applies.
+- Until the record's `ICON` texture loads, and for a record without one, rain draws a generated
+  streak and snow a generated soft spot. The game uses a soft smoke texture for a record without
+  one.
+
+An interior, a world space with no sky, or turning precipitation off draws nothing.
+`openskycli game state frame` shows the records drawn and the particle counts under
+`precipitation`.
 
 ## Roof occlusion
 
@@ -58,12 +99,11 @@ the camera, from 8,192 units above the camera to 8,192 below, at 512 texels a si
 texel. Its centre moves in steps of 32 units. It keeps the highest caster over each texel, so
 slanted rain still stops at a roof edge. The square, the depth range, the step, and the slanted
 view are the game's ([game world effects](game-world-effects.md#rain-and-snow)). The game puts
-the square half a box ahead of the camera, because its rain box sits there. OpenSky's rain
-volume surrounds the camera, so its square does too.
+the square half a box ahead of the camera, because its box sits there. OpenSky keeps the
+square around the camera; it is larger than every vanilla box, so it covers the box too.
 
-OpenSky takes the fall direction from the stronger of rain and snow: the drop's speed down and
-the wind's push over half the drop's life. The view slants at most one unit across for each unit
-down. Both are OpenSky's own choices.
+The fall direction is the velocity of the record with the largest density. The view slants at
+most one unit across for each unit down, which is OpenSky's own choice.
 Actors are left out. The view lives in a second depth array beside the sun cascades,
 built the first time an option needs it.
 
@@ -75,14 +115,6 @@ When the GPU cannot make the depth array, one ray goes up from the camera, up to
 through the loaded [static collision](../engine/collision-world.md). Any hit clears the whole
 volume until the ray is open again. When the option is off, rain falls through roofs, as in the
 game.
-
-## Streaks
-
-Rain draws each drop as a band along its velocity, not as a square
-([ribbons](particles.md#ribbons)). The band's length over its width is the rain
-`SPGD` record's particle size Y over X, kept to 1 to 16, so a broken record still draws a
-streak. The band keeps the square's area. Snow stays a square flake. Changing the snow look
-starts the falling flakes over.
 
 ## Ground contact
 

@@ -85,9 +85,6 @@ nonisolated public struct ParticleSimulator: Sendable {
     public private(set) var placementTransform: float4x4
     public let capacity: Int
     public private(set) var particles: [SimulatedParticle] = []
-    /// Scales new particles' speed and size. A faster particle lives shorter, so it
-    /// still crosses the same distance. Existing particles keep their values.
-    var spawnScale = PrecipitationScale.identity
     /// Seconds simulated since the last reset or sequence switch; the controllers' clock.
     public private(set) var elapsed: Float = 0
     /// The controllers that play now: the default sequence's, or the played sequence's.
@@ -397,8 +394,6 @@ nonisolated public final class ParticlePlayback: Sendable {
     nonisolated private struct State {
         var simulator: ParticleSimulator
         var simulationTime: Float = 0
-        /// Length over width of a rain streak; 0 draws square billboards.
-        var streakAspect: Float = 0
         var lightningPlay = LightningBolt.Play()
     }
 
@@ -538,16 +533,6 @@ nonisolated public final class ParticlePlayback: Sendable {
         }
     }
 
-    func setSpawnScale(_ scale: PrecipitationScale) {
-        state.withLock { $0.simulator.spawnScale = scale }
-    }
-
-    /// Draws each particle as a streak along its velocity, `aspect` times as long as wide;
-    /// 0 goes back to square billboards.
-    public func setStreakAspect(_ aspect: Float) {
-        state.withLock { $0.streakAspect = aspect.isFinite ? max(aspect, 0) : 0 }
-    }
-
     /// The bolt's quads now, in the shape's own space; empty for a particle system.
     var lightningQuads: [LightningQuad] {
         guard let lightning else { return [] }
@@ -558,11 +543,7 @@ nonisolated public final class ParticlePlayback: Sendable {
     /// True when this system draws ribbon bands instead of square billboards.
     var drawsRibbons: Bool {
         let definition = simulator.definition
-        return lightning != nil || definition.isStrip || state.withLock { $0.streakAspect > 0 }
-    }
-
-    var streakAspect: Float {
-        state.withLock { $0.streakAspect }
+        return lightning != nil || definition.isStrip
     }
 
     func reset() {

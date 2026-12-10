@@ -59,12 +59,11 @@ extension Renderer {
             adoptedPoseRevision = input.instancePoses.revision
             mergeInstanceDeltas()
         }
-        if let tuning = input.precipitationTuning, tuning != precipitation.tuning {
-            precipitation.tuning = tuning
+        if let draws = input.precipitationDraws {
+            precipitation.draws = draws
         }
         prepareClouds()
         prepareCelestial()
         prepareWaterTextures()
-        preparePrecipitationLook()
     }
 }

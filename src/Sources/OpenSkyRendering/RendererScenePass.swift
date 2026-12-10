@@ -545,11 +545,7 @@ extension Renderer {
             layer: activeParticleLayer,
             state: &state
         )
-        encodeParticles(
-            items: precipitation.drawItems,
-            enabled: precipitationEnabled,
-            state: &state
-        )
+        encodePrecipitation(state: &state)
         encodeMenuScene(descriptor: descriptor, state: &state)
         encodeFirstPersonArms(descriptor: descriptor, state: &state)
         encodeBookModel(descriptor: descriptor, state: &state)

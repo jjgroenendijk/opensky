@@ -30,8 +30,8 @@ public struct RenderFrameInput {
     public var weather: ResolvedWeather?
     /// The sun path, moons, stars, and aurora; nil keeps the fixed camera sun.
     public var celestial: CelestialSky?
-    /// How the weather's rain or snow falls; nil keeps the current tuning.
-    public var precipitationTuning: PrecipitationTuning?
+    /// The weather's rain and snow records; nil keeps the current ones.
+    public var precipitationDraws: [PrecipitationDraw]?
     /// A script's fog for the loaded interior; ignored once the scene's lighting changes.
     public var interiorFog: InteriorFogOverride?
     /// The camera room's lighting, mid-blend too; nil keeps the scene's.

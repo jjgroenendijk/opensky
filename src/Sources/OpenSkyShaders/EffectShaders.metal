@@ -37,12 +37,11 @@ vertex ParticleVertexOut particleVertex(
     return out;
 }
 
-// A ribbon band (docs/rendering/particles.md#ribbons): the instance holds the start point
-// and width in positionSize, the end point and width in rotation, and the texture coordinate
-// along the band in uvRect.xy. uvRect.z picks the kind: 0 faces the eye with the texture's U
-// along the band, 1 faces the eye with V along it, and 2 is a lightning piece, which keeps
-// the side direction in color.xyz, with the start alpha in color.w and the end alpha in
-// uvRect.w.
+// A ribbon band (docs/rendering/particles.md#ribbons): positionSize holds the start point and
+// width, rotation the end point and width, uvRect.xy the coordinate along the band, and
+// uvRect.z the kind. 0 and 1 face the eye with U or V along the band; 2 is a lightning piece
+// (side in color.xyz, alphas in color.w and uvRect.w); 3 is a rain streak in one texture
+// cell (origin uvRect.xy, height uvRect.w, width rotation.w, band width positionSize.w).
 vertex ParticleVertexOut ribbonVertex(
     uint vertexID [[vertex_id]],
     uint instanceID [[instance_id]],
@@ -56,8 +55,10 @@ vertex ParticleVertexOut ribbonVertex(
     float3 start = band.positionSize.xyz;
     float3 end = band.rotation.xyz;
     float3 point = mix(start, end, corner.y);
-    float width = mix(band.positionSize.w, band.rotation.w, corner.y);
-    bool fixedSide = band.uvRect.z > 1.5;
+    bool cellStreak = band.uvRect.z > 2.5;
+    float width =
+        cellStreak ? band.positionSize.w : mix(band.positionSize.w, band.rotation.w, corner.y);
+    bool fixedSide = band.uvRect.z > 1.5 && !cellStreak;
     float3 side;
     if (fixedSide) {
         side = band.color.xyz;
@@ -75,6 +76,10 @@ vertex ParticleVertexOut ribbonVertex(
     float alongUV = mix(band.uvRect.x, band.uvRect.y, corner.y);
     float acrossUV = corner.x * 0.5 + 0.5;
     out.texcoord = band.uvRect.z > 0.5 ? float2(acrossUV, alongUV) : float2(alongUV, acrossUV);
+    if (cellStreak) {
+        out.texcoord =
+            band.uvRect.xy + float2(acrossUV, corner.y) * float2(band.rotation.w, band.uvRect.w);
+    }
     out.color =
         fixedSide ? float4(1.0, 1.0, 1.0, mix(band.color.w, band.uvRect.w, corner.y)) : band.color;
     return out;

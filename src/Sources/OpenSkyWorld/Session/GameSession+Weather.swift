@@ -70,6 +70,7 @@ extension GameSession.WeatherSteps {
             session.sky.celestialSky = nil
             session.sky.moonTracks.swapsAtOnce = true
             session.renderer.regionEmittance = [:]
+            session.sky.precipitationDraws = session.sky.imageSpaceLinks == nil ? nil : []
             return
         }
         weather.cloudSpeedMax = session.sky.skySettings.weatherCloudSpeedMax
@@ -84,14 +85,9 @@ extension GameSession.WeatherSteps {
             .applyingStormSkyDarkening()
         session.sky.celestialSky = celestialSky(of: weather)
         if let links = session.sky.imageSpaceLinks {
-            session.sky
-                .precipitationTuning = PrecipitationTuning(
-                    record: weather
-                        .precipitationParticles(
-                            in: links.records,
-                            plugin: links.weatherPlugin
-                        )
-                )
+            session.sky.precipitationDraws = weather.precipitationDraws(
+                in: links.records, plugin: links.weatherPlugin
+            )
         }
         applyScriptParticles(deltaTime: deltaTime)
     }
@@ -123,12 +119,20 @@ extension GameSession.WeatherSteps {
         updateWeather(deltaTime: delta)
     }
 
-    /// A script's `SPGD` replaces the weather's particle look while it shows, and adds
-    /// its rain or snow to the weather's.
+    /// A script's `SPGD` draws beside the weather's records, its density times its fade,
+    /// and adds its rain or snow to the weather's.
     private func applyScriptParticles(deltaTime: Float) {
         session.sky.scriptParticles.advance(deltaTime)
         guard let record = session.sky.scriptParticles.record else { return }
-        session.sky.precipitationTuning = PrecipitationTuning(record: record)
+        if let particles = PrecipitationParticles(record: record) {
+            let script = PrecipitationDraw(
+                particles: particles,
+                density: particles.density * session.sky.scriptParticles.strength
+            )
+            session.sky.precipitationDraws = PrecipitationDraw.merged(
+                (session.sky.precipitationDraws ?? []) + [script]
+            )
+        }
         if var resolved = session.sky.currentResolvedWeather {
             resolved.precipitation = session.sky.scriptParticles.adding(to: resolved.precipitation)
             session.sky.currentResolvedWeather = resolved

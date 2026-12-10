@@ -114,18 +114,6 @@ struct ParticleNodeAndRibbonTests {
         #expect(bands.last?.along == SIMD2(0.5, 1))
     }
 
-    @Test func aRainStreakLiesAlongItsFallAndKeepsItsArea() {
-        let drop = SimulatedParticle(
-            position: .zero, velocity: SIMD3(0, 0, -100), initialColor: SIMD4(repeating: 1),
-            color: SIMD4(repeating: 1), initialRadius: 4, radius: 4, age: 0, lifetime: 1,
-            atlasIndex: 0
-        )
-        let band = ParticleRibbons.streaks([drop], aspect: 4).first
-        #expect(band.map { simd_distance($0.start, [0, 0, 8]) < 1e-4 } == true)
-        #expect(band.map { abs($0.startWidth - 4) < 1e-4 } == true)
-        // 16 long by 4 wide is the 8 by 8 square's area.
-    }
-
     @Test func aSpinAngleWrapsAsInTheGame() {
         #expect(abs(ParticleSpin.advanced(1, by: 0.5) - 1.5) < 1e-6)
         #expect(abs(ParticleSpin.advanced(2 * .pi, by: 0.5) - 0.5) < 1e-5)
