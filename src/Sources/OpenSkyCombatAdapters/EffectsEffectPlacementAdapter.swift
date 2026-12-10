@@ -71,6 +71,24 @@ extension EffectsEffectPlacementAdapter {
         return Self.transform(feet: observed.feet, heading: observed.heading)
     }
 
+    /// Where an actor's centre sits, as a share of its height above the feet.
+    static let centreShare: Float = 0.5
+
+    /// An actor's feet plus half its height, or its feet when dead; an object's position.
+    public func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>? {
+        if reference == .player, let gameSession = game.gameSession {
+            let walk = gameSession.walkController
+            return walk.feetPosition + SIMD3(0, 0, walk.capsule.height * Self.centreShare)
+        }
+        if let observed = game.actorWorld.combatActor(key: reference) {
+            let height = observed.capsule.height * observed.scale
+            return observed.feet + SIMD3(0, 0, observed.isDead ? .zero : height * Self.centreShare)
+        }
+        return effectTransform(of: reference).map {
+            SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z)
+        }
+    }
+
     /// The pose in model space, placed where the actor's reference stands, as a script's
     /// node lookup places it.
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {

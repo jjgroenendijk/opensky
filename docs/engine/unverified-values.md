@@ -372,3 +372,4 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Kill cam actor middle | An actor's middle, for a shot's target percent, is half its capsule height above its feet | [kill cam](kill-cam.md#playing-a-shot) |
 | Kill cam near target point | The near target distance is measured to the target's chest, not to a chosen body part | [kill cam](kill-cam.md#playing-a-shot) |
 | Kill cam early end | A shot that ends early, at its aim point or near the target, still plays its min time | [kill cam](kill-cam.md#playing-a-shot) |
+| Face-caster art roll | The art's +X is world +Y crossed with its +Z (world +X when +Z runs along Y) | [art objects](../formats/art-objects.md) |

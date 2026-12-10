@@ -40,7 +40,7 @@ nonisolated public struct VisualEffectSpec: Equatable, Sendable {
     public let attachesToCamera: Bool
     /// `RFCT` flag 0x04: a camera effect turns with the view, not only moves with it.
     public let inheritsRotation: Bool
-    /// `RFCT` flag 0x01: the art turns its +Y toward the object it was played facing.
+    /// `RFCT` flag 0x01: the art turns its +Z toward the object it was played facing.
     public let facesTarget: Bool
 
     public init(
@@ -70,6 +70,8 @@ nonisolated public struct VisualEffectInstance: Equatable, Sendable {
     public let duration: Float?
     /// What a face-target effect turns toward; nil keeps the anchor's facing.
     public var facing: ReferenceKey?
+    /// The last turn toward `facing`, kept when `facing` is gone.
+    public internal(set) var turn: simd_float3x3?
     public internal(set) var elapsed: Float = 0
 
     public var isExpired: Bool {
@@ -193,19 +195,39 @@ nonisolated public struct VisualEffectRuntime: Sendable {
                 ? camera.map { $0.placement(turning: spec.inheritsRotation) } : nil
             guard let path = spec.artModel, var transform = onCamera ?? locate(instance.anchor)
             else { return nil }
-            if spec.facesTarget, let facing = instance.facing, let toward = locate(.actor(facing)) {
-                transform = Self.turning(transform, toward: toward.columns.3)
+            if let turn = instance.turn {
+                transform = float4x4(columns: (
+                    SIMD4(turn.columns.0, 0), SIMD4(turn.columns.1, 0), SIMD4(turn.columns.2, 0),
+                    transform.columns.3
+                ))
             }
             return VisualEffectModel(path: path, transform: transform, instanceID: instance.id)
         }
     }
 
-    /// `transform` at its own place, with +Y toward `target`.
-    static func turning(_ transform: float4x4, toward target: SIMD4<Float>) -> float4x4 {
-        let origin = SIMD3(transform.columns.3.x, transform.columns.3.y, transform.columns.3.z)
-        let look = SIMD3(target.x, target.y, target.z) - origin
-        guard simd_length_squared(look) > 1e-6 else { return transform }
-        return facing(origin, forward: look)
+    /// Turns each face-target effect's +Z from its owner's centre to the centre of what it
+    /// faces. `centre` gives a reference's centre, nil when it is gone; a gone target keeps
+    /// the last turn. See docs/formats/art-objects.md.
+    public mutating func aim(centre: (ReferenceKey) -> SIMD3<Float>?) {
+        for index in instances.indices {
+            guard
+                let facing = instances[index].facing,
+                let owner = instances[index].anchor.owner,
+                let from = centre(owner),
+                let toward = centre(facing)
+            else { continue }
+            instances[index].turn = Self.pointing(toward - from)
+        }
+    }
+
+    /// A turn whose +Z runs along `direction`, its roll set by the world axes. Two points
+    /// that meet give the plain world turn.
+    static func pointing(_ direction: SIMD3<Float>) -> simd_float3x3 {
+        guard simd_length_squared(direction) > 1e-6 else { return matrix_identity_float3x3 }
+        let ahead = simd_normalize(direction)
+        let reference: SIMD3<Float> = abs(ahead.y) > 0.999 ? SIMD3(1, 0, 0) : SIMD3(0, 1, 0)
+        let right = simd_normalize(simd_cross(reference, ahead))
+        return simd_float3x3(right, simd_cross(ahead, right), ahead)
     }
 
     /// At `position`, with +Y along `forward` and +Z as near world up as it can be,
@@ -256,6 +278,16 @@ nonisolated public struct VisualEffectRuntime: Sendable {
             guard let look = instance.spec.membrane, let on = target(instance.anchor)
             else { return nil }
             return look.draw(on: on, at: instance.elapsed)
+        }
+    }
+}
+
+nonisolated extension EffectAnchor {
+    /// The reference the anchor rides on; nil for a point in the world.
+    public var owner: ReferenceKey? {
+        switch self {
+        case let .actor(key), let .weapon(key), let .node(key, _): key
+        default: nil
         }
     }
 }

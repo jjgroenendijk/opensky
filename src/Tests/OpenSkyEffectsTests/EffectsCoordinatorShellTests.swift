@@ -50,6 +50,11 @@ struct EffectsCoordinatorShellTests {
         )
     }
 
+    /// Without its own answer, an actor's centre is its effect transform's position.
+    @Test func theCentreDefaultsToTheEffectTransform() {
+        #expect(PointWorld().effectCentre(of: .player) == SIMD3(1, 2, 3))
+    }
+
     @Test func playerSettingsTurnEachEffectOnOrOff() {
         let store = PlayerSettingsStore(persistence: nil)
         let effects = EffectsCoordinator()

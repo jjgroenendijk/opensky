@@ -37,7 +37,7 @@ struct AgentEffectsReadTests {
         #expect(visuals.count == 4)
         #expect(visuals.first == [
             "name": "FireGlow", "anchor": "weapon of player", "cause": "enchantment",
-            "secondsLeft": .null, "particles": .null
+            "secondsLeft": .null, "particles": .null, "facing": .null
         ])
         guard case let .object(head) = visuals[1] else { return }
         #expect(head["anchor"] == .string("node NPC Head of \(npc)"))

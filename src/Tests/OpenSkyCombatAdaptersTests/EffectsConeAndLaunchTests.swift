@@ -4,6 +4,7 @@
 import Foundation
 import OpenSkyCombat
 import OpenSkyCombatAdapters
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
@@ -102,5 +103,22 @@ struct EffectsConeAndLaunchTests {
         #expect(objects.map(\.key) == [Self.lever])
         #expect(objects.first?.bounds.max == SIMD3(30, 30, 30))
         #expect(objects.first?.kind == .spellTarget)
+    }
+
+    /// Face-caster art aims at an actor's middle, or at a dead actor's feet.
+    @Test func anActorsCentreIsHalfItsHeightUpUnlessDead() {
+        #expect(adapter.effectCentre(of: Self.fire) == nil)
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.fire, feet: SIMD3(1, 2, 3), capsule: PlayerCapsule(
+                radius: 20,
+                height: 120,
+                eyeHeight: 100
+            )
+        )
+        #expect(adapter.effectCentre(of: Self.fire) == SIMD3(1, 2, 63))
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.fire, feet: SIMD3(1, 2, 3), isDead: true
+        )
+        #expect(adapter.effectCentre(of: Self.fire) == SIMD3(1, 2, 3))
     }
 }

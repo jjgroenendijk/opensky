@@ -59,26 +59,35 @@ struct VisualEffectRuntimeTests {
         }
     }
 
-    @Test func aFaceTargetEffectTurnsTowardItsFacingObject() {
-        let target = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x701)
-        for faces in [true, false] {
-            var runtime = VisualEffectRuntime()
-            let beam = VisualEffectSpec(
-                name: "Beam", artModel: "fx/beam.nif", membrane: nil, facesTarget: faces
-            )
-            runtime.attach(
-                beam, to: .actor(Self.actor), cause: .script, duration: nil, facing: target
-            )
-            let transform = runtime.models { anchor in
-                var matrix = matrix_identity_float4x4
-                matrix.columns.3 = anchor == .actor(target)
-                    ? SIMD4(0, -100, 0, 1) : SIMD4(0, 0, 0, 1)
-                return matrix
-            }.first?.transform
-            #expect(transform?.columns.3 == SIMD4(0, 0, 0, 1))
-            #expect(transform?.columns.1 == (faces ? SIMD4(0, -1, 0, 0) : SIMD4(0, 1, 0, 0)))
-            #expect(transform?.columns.2 == SIMD4(0, 0, 1, 0))
+    /// +Z runs from the owner's centre to the caster's, every aim; a gone caster keeps the
+    /// last turn, and an effect with nothing to face keeps its anchor's turn.
+    @Test func aFaceCasterEffectPointsPlusZAtTheCaster() {
+        let caster = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x701)
+        var runtime = VisualEffectRuntime()
+        let art = VisualEffectSpec(name: "Hit", artModel: "fx/hit.nif", membrane: nil)
+        runtime.attach(art, to: .actor(Self.actor), cause: .spellHit, duration: nil, facing: caster)
+        runtime.attach(art, to: .point(.zero), cause: .spellHit, duration: 1)
+        let place = { (_: EffectAnchor) -> float4x4? in
+            var matrix = matrix_identity_float4x4
+            matrix.columns.3 = SIMD4(1, 2, 3, 1)
+            return matrix
         }
+        var centres: [ReferenceKey: SIMD3<Float>] = [
+            Self.actor: SIMD3(0, 0, 60),
+            caster: SIMD3(0, -100, 60)
+        ]
+        runtime.aim { centres[$0] }
+        var models = runtime.models(locate: place)
+        #expect(models.first?.transform.columns.2 == SIMD4(0, -1, 0, 0))
+        #expect(models.first?.transform.columns.3 == SIMD4(1, 2, 3, 1))
+        #expect(models.last?.transform.columns.2 == SIMD4(0, 0, 1, 0))
+        centres[caster] = nil
+        runtime.aim { centres[$0] }
+        models = runtime.models(locate: place)
+        #expect(models.first?.transform.columns.2 == SIMD4(0, -1, 0, 0))
+        let turn = VisualEffectRuntime.pointing(SIMD3(3, 4, 5))
+        #expect(simd_determinant(turn) > 0.999)
+        #expect(VisualEffectRuntime.pointing(.zero) == matrix_identity_float3x3)
     }
 
     @Test func aFacingAnchorPutsPlusYAlongTheShot() {

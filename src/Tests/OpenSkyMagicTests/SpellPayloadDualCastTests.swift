@@ -123,7 +123,7 @@ struct SpellPayloadDualCastTests {
             Self.effect(0x800, flags: .hostile),
             ESMFixture.record(
                 "RFCT", formID: 0x207,
-                data: ESMFixture.field("DATA", ESMFixture.words([0x300, 0, 0]))
+                data: ESMFixture.field("DATA", ESMFixture.words([0x300, 0, 1]))
             ),
             ESMFixture.record(
                 "DUAL", formID: 0x205,
@@ -140,6 +140,7 @@ struct SpellPayloadDualCastTests {
         // The RFCT names no shader, so the effect's own 0x102 is not used.
         #expect(single.hitShader == nil)
         #expect(single.hitEffectArt == FormID(0x300))
+        #expect(single.artFacesCaster, "RFCT flag 0x1 turns the art to the caster")
         let dual = try #require(store.hitEffectLinks(of: payload.dualCast(payload.entries)).first)
         #expect(dual.hitShader == FormID(0x400))
         #expect(dual.hitEffectArt == FormID(0x300))

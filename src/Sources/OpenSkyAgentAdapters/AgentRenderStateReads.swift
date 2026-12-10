@@ -211,6 +211,7 @@ struct AgentRenderStateReads {
             "name": .string(instance.spec.name),
             "anchor": .string(anchor),
             "cause": .string(instance.cause.rawValue),
+            "facing": instance.facing.map { .string(name($0)) } ?? .null,
             "secondsLeft": instance.duration
                 .map { AgentJSON(max(0, $0 - instance.elapsed)) } ?? .null
         ]
