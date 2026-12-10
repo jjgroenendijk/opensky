@@ -8,6 +8,7 @@ import OpenSkyAudio
 import OpenSkyCombatInterface
 import OpenSkyEffects
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyInventoryInterface
 import OpenSkyMagicInterface
 import OpenSkyRenderCore
@@ -26,6 +27,7 @@ public protocol AgentChangesHost: AnyObject, SendableMetatype {
     var combatWorld: any CombatWorldPort { get }
     var effects: any EffectsPort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var magic: any MagicPort { get }
     var perception: any PerceptionPort { get }
     var playerGrab: any PlayerGrabPort { get }
     var scripts: any ScriptPort { get }
@@ -49,7 +51,8 @@ extension AgentChangesAdapter {
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
-        case .release, .grab, .decal, .spawn, .damage, .detectionEvent: try performOther(change)
+        case .release, .grab, .decal, .spawn, .damage, .detectionEvent, .shout:
+            try performOther(change)
         }
     }
 
@@ -62,6 +65,7 @@ extension AgentChangesAdapter {
         case let .spawn(base, anchor): try spawn(base, at: anchor)
         case let .damage(reference, amount): try damage(reference, amount: amount)
         case let .detectionEvent(level): try makeDetectionEvent(level)
+        case let .shout(shout, words): try giveShout(shout, words: words)
         default: throw AgentFailure(.unsupported, "this change has no handler")
         }
     }
@@ -183,6 +187,36 @@ extension AgentChangesAdapter {
         return try [
             "ref": formJSON(actorKey), "equipped": .bool(equipped), "changed": .object(changed)
         ]
+    }
+
+    /// The scripted state the shout natives write; the word notices and stats are left out.
+    private func giveShout(_ text: String, words count: Int) throws(AgentFailure) -> AgentJSON {
+        let shoutKey = try form(text)
+        guard let shout = game.magic.shouts[shoutKey] else {
+            throw AgentFailure(.notFound, "\(text) is no shout")
+        }
+        let words = shout.words.compactMap(\.word).prefix(count)
+            .map { ReferenceKey(resolved: $0.id) }
+        try bridge.updateScriptedState(of: .player) { state in
+            Self.grant(shoutKey, words: Array(words), to: &state)
+        }
+        var taught: [AgentJSON] = []
+        for word in words {
+            try taught.append(formJSON(word))
+        }
+        return try ["shout": formJSON(shoutKey), "words": .array(taught)]
+    }
+
+    static func grant(
+        _ shout: ReferenceKey, words: [ReferenceKey], to state: inout ScriptedReferenceState
+    ) {
+        state.setFlag(ScriptedStateName.shout(shout), true)
+        for word in words {
+            state.setFlag(ScriptedStateName.wordKnown(word), true)
+            state.setFlag(ScriptedStateName.wordUnlocked(word), true)
+        }
+        state.setForm(ScriptedStateName.equippedShout, shout)
+        state.setFlag(ScriptedStateName.shoutUnequipped, nil)
     }
 
     private func setEnabled(_ text: String, enabled: Bool) throws(AgentFailure) -> AgentJSON {

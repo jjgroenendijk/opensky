@@ -4,7 +4,7 @@ import Foundation
 
 nonisolated extension AgentCommandCatalog {
     private static let refHelp =
-        "The player, the target under the crosshair, or a loaded reference's hex FormID."
+        "The player, the crosshair target, or a loaded reference's hex FormID."
 
     static let state: [AgentCommandSpec] = [
         command("state.player", "The player: position, cell, worldspace, weather, level, spells."),

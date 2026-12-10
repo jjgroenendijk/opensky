@@ -208,6 +208,7 @@ both games. A reference may also be one outside the loaded cells.
 | `debug cast <spell> [--ref <ref>] [--target <ref>]` | Casts a spell from a caster (default `player`) at a target, as `Spell.Cast` does |
 | `debug spell <spell> [on\|off] [--ref <ref>]` | Gives an actor (default `player`) a spell, as `Actor.AddSpell` does, or takes it with `off`. A disease shows the HUD notice |
 | `debug equipspell <spell> [--hand left\|right\|both] [--ref <ref>] [--off]` | Readies a spell in an actor's hand (default: the right hand of `player`), as `Actor.EquipSpell` does; the actor learns the spell first. `--off` clears the hand when it holds the spell, as `UnequipSpell` does. Answers `changed` per hand. The hand art shows once the hands are drawn |
+| `debug shout <shout> [--words <n>]` | Gives the player a shout and readies it, as `Actor.AddShout` and `EquipShout` do, and teaches and unlocks its first `--words` words (1 to 3, default 3), as `Game.UnlockWord` does. The word notices and the misc stats are left out. Answers the `shout` and the `words` taught. The `shout` action also needs `AllowShoutingPerk`, which the main quest gives: add it with `debug perk AllowShoutingPerk` in a new game |
 | `debug enable <ref>`, `debug disable <ref>` | Enables or disables a reference, as `ObjectReference.Enable` and `Disable` do. Answers `enabled` |
 | `debug activate <ref> [--by <ref>]` | Activates a reference, as `ObjectReference.Activate` does, with the player or `--by` as the activator. No aim is needed. Answers `queuedEvents`, the `OnActivate` events queued |
 | `debug grab [<ref>]` | Turns the view to a loose object or a dead body and holds it as holding Activate does, until `debug grab` with no reference or an Activate press. Fails when the "Grab objects" setting is off or the reference cannot be held |
@@ -261,6 +262,7 @@ both games. A reference may also be one outside the loaded cells.
 | `debug imod` | `state frame` `imageSpaceModifiers` and `lighting.imageSpace` |
 | `debug spell` | `state player` `spells`, and the HUD line in `state menu` `hud.notifications` |
 | `debug equipspell` | `state player` `casting.hands.<hand>.readied`, and `state effects` for the hand art graphs |
+| `debug shout` | `state player` `voice` after a `shout` press |
 | `debug enable`, `debug disable` | `state frame` `largeReferences` for a large reference's enable parent |
 | `debug decal` | `state actors` `skinDecals` |
 | `debug gamepad` | `state menu` `movie.focus`, `movie.focusLabel`, `movie.pointerTarget` (the clip a click reaches), `movie.pointerTop` (the topmost clip under the cursor), `movie.controllers`, and `movie.platform`; `gamepad.count` and `gamepad.lastUserEvent`, the last gameplay event a gamepad pressed, such as `Jump` |
