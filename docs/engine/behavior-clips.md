@@ -75,10 +75,11 @@ synchronised blend takes the blend's phase. So a walk that stops and starts agai
 first foot mark each time.
 
 A graph that declares no event by the annotation's name does not react to it. This is not an error:
-one animation is played by behavior files that care about different marks. The name still leaves
-the update in `unboundEvents`, because the engine reads some annotations no graph declares, such as
-`SoundPlay.<editor ID>` ([animation events](animation-events.md)). A child graph's event
-that its parent does not declare leaves the same way.
+one animation is played by behavior files that care about different marks. The listeners hear an
+annotation only when the graph's project declares its whole text, or the part before its first dot,
+such as `SoundPlay` for `SoundPlay.<editor ID>` ([animation events](animation-events.md#sources)).
+Any other annotation is dropped. A child graph's event that its parent does not declare reaches the
+listeners by the same test.
 
 One exception to the half-open interval applies to annotations only. The update that starts a clip
 covers the closed interval from its start time. Vanilla places marks on the first frame and means

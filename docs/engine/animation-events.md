@@ -43,9 +43,26 @@ The coordinator first passes every event on to the graphs of the effects on its 
 hand effect hears its caster's release event.
 
 A graph declares only some of these names as events. The vanilla player graph declares about a
-hundred `SoundPlay` names, such as the weapon draw sounds its states raise, but not the clip-only
-ones such as the crossbow reload. So a graph passes on an annotation it does not declare, beside
-its own events, and the coordinator reads both ([behavior clips](behavior-clips.md)).
+hundred `SoundPlay` names, such as the weapon draw sounds its states raise. When a clip loads, each
+annotation's text is matched against the declared event names, without case. The names come from
+one table per behaviour project, shared by every character that uses the project:
+
+1. The whole text is tried, such as `SoundPlay.NPCHumanClap`.
+2. Otherwise the part before the first dot is tried, such as `SoundPlay`, and the rest of the text
+   becomes the event's payload.
+3. Otherwise the annotation is dropped, with no message.
+
+When the clip starts, the event is mapped through the clip's own graph's event table. A graph that
+does not know it drops it, with a warning in the game's log. So a listener hears only events the
+graph declares, and an annotation no graph declares does nothing
+([behavior clips](behavior-clips.md)). Example: a graph that declares `SoundPlay` but
+not `SoundPlay.NPCHumanClap` raises `SoundPlay` with the payload `NPCHumanClap`; a graph that
+declares neither plays no sound.
+
+- [WARNING] Whether the project table holds names that only a nested behaviour file declares is
+  not known. OpenSky counts a name as declared when any graph of the project declares it: the
+  clip's graph, a graph it references, or a graph that references it. A name another graph
+  declares reaches the listeners with its whole text, but not the clip's graph.
 
 The action happens at the source's feet: the player's capsule, an NPC's moved or placed position,
 or an object's placed position. A source that is not loaded does nothing.
@@ -178,10 +195,8 @@ declare it. So `2_SoundPlay` and `NPCSoundPlay` play the sound once, at the acto
 it. The match is case-sensitive, and the prefix comes off once
 ([paired animations](paired-animations.md#whose-event-is-it)).
 
-Outside a paired clip, a listener hears only events the graph declares. A `SoundPlay.X`
-annotation plays only when the graph declares that whole text.
-
-- [WARNING] OpenSky also passes an annotation the graph does not declare to the listeners.
+Outside a paired clip, a listener hears only events the graph declares, by the match in
+[sources](#sources).
 
 ## Not handled yet
 

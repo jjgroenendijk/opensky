@@ -177,22 +177,33 @@ Example: a bandit with a sword swings at the player, on level ground. The swing 
 ## Reaching the mark
 
 Every track is relative to `PairedRoot`, so two actors on the same root line up. The mark is the
-lead's feet and heading. Once the partner's graph runs its `BSSynchronizedClipGenerator`, the
-partner moves from where it stood to the mark over the generator's `m_fGetToMarkTime`. Its
-progress grows by the frame time divided by that time, up to 1, so the move is linear, with no
-easing. A get-to-mark time of 0 puts it there at once. With `m_bReorientSupportChar` set it also
-turns from its own heading to the lead's, along the shorter way, and it is in place when its
-position and turn match. Without it, it keeps its heading, and it is in place when its root lies
-within `m_fMarkErrorThreshold` of the mark on each axis.
+lead's feet and heading. Once the partner's graph runs its `BSSynchronizedClipGenerator`, it goes
+to the mark in one of two ways:
 
-The lead is the first actor whose generator has `m_bLeadCharacter` set, or else the first actor.
-Every actor's clip stays frozen until every actor is in place; then each graph plays its own
-clip.
+- With `m_bReorientSupportChar` set, its position and scale move linearly from where it stood to
+  the mark over the generator's `m_fGetToMarkTime`, with no easing. Its progress grows by the frame
+  time divided by that time, up to 1. It turns from its own heading to the lead's along the
+  shorter way, normalised. It is in place when its translation, scale, and all four rotation
+  components each lie within `m_fMarkErrorThreshold` of the mark.
+- Without it, the partner's wanted position is the mark at once, with no move over time, and it
+  keeps its own heading. It is in place only when `m_fGetToMarkTime` has run out and its root lies
+  within `m_fMarkErrorThreshold` of the mark on each axis, x, y, and z.
 
-- [WARNING] OpenSky keeps the lead still, and a partner without `m_bReorientSupportChar` stands
-  on the mark at once. A partner whose graph shows no synchronized clip after one update also
-  stands on the mark at once.
-- [WARNING] OpenSky does not freeze the clips while the partner moves to the mark.
+The threshold's default is 0.1. A get-to-mark time of 0 makes the time test pass at once. The lead
+is the first actor whose generator has `m_bLeadCharacter` set, or else the first actor. When the
+actor that started the pair has no lead flag and the partner's generator has it, the partner leads:
+the mark is the partner's transform, and the starter moves to it. When the player is in the pair,
+the player's heading is set to the mark's heading.
+
+Until every actor is in place, no generator updates its clip. The clip's time stays where it was
+when the generator started, so each actor shows the clip's first pose, and the clip's events at
+time 0 fire on the first update after the wait. A waiting generator is still running, so the wait
+does not end the pair. Example: a kill move whose victim needs 0.3 s to reach the mark holds both
+actors in their first pose for 0.3 s, then both clips play.
+
+- [WARNING] OpenSky moves the partner to the mark by placement, not by a velocity on its
+  controller. A partner whose graph shows no synchronized clip after one update stands on the mark
+  at once, and counts as in place.
 
 The game waits until every actor has joined the pair. Then it picks the lead. Each other actor's
 target is the lead's whole world transform, height included, combined with the clip's start
@@ -274,8 +285,8 @@ lord feed has `NPCSoundPlay.NPCVampireLordFeed`. The mount clip holds one annota
 dropped under both halves. The rider's `MountSynced` state sends `NPCSoundPlay.NPCHorseMount`
 when it is entered. A state event is not filtered, so it goes out with its prefix.
 
-- [WARNING] OpenSky lets each actor hear only the annotations of the tracks it plays. The game
-  does not limit the annotations this way.
+Each actor hears every annotation of the clip, whatever track it is on; the prefix filter alone
+decides which ones it raises.
 
 `PlayAnim01` is on the human's root track of `Paired_WW_PairedMaulingWithHuman.hkx`, five
 times between 1.667 s and 3.333 s. No graph on the install has a transition on it, so it
@@ -297,13 +308,20 @@ When the pair ends, the game goes through its actors in the order the pair lists
    `PairedStop`.
 3. The synced marks of each actor clear ([synced movement](#synced-movement)).
 
-If a generator stops before 20% of its clip has played and the player is in the pair, the game
-also resets the camera.
+A [kill cam](kill-cam.md) can run while the player is in a kill move. If a generator stops
+before 20% of its clip has played, and the kill cam runs with the player in the pair, the game
+cancels the kill cam. The 20% compares the generator's time with the length of the clip bound to
+it. To cancel, the game drops the queued kill cam shots, starts the kill cam exit timer, sets the
+game speed back to 1, and clears the player's attack state. It does not set the camera view
+itself. Example: a hit on the killer 0.4 s into a 3 s kill move ends
+the pair early, and the kill cam leaves at once.
+
+- [WARNING] OpenSky cancels the kill cam and restores the game speed, but does not clear the
+  player's attack state.
 
 - [WARNING] OpenSky counts a graph as taking `PairEnd` when it declares the event.
 - [WARNING] A pair whose synchronized clips never stop ends after
   `PairedAnimationCore.maximumSeconds` (30 s). The game has no time limit.
-- [WARNING] OpenSky does not reset the camera on an early stop.
 
 While a pair plays, `GetPairedAnimation` is 1 for both actors
 ([condition functions](condition-functions.md)). `IsInKillMove` is true when the

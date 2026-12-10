@@ -286,3 +286,71 @@ knockdown push. These parts are not built yet:
   equipment choice. The travel is 0 until the project's clip files have loaded.
 
 `openskycli game state assist` lists each NPC's picked attack under `attackPicks`.
+
+## Attack events in the game
+
+An NPC's melee attack sends the event of a race attack entry ([attack data](attack-data.md)). The
+program picks the entry, copies its event text into the attack action, and sends that event to the
+actor's graph as it is. Because the action already has an event, the idle tree is not searched;
+the idle tree picks an event only for an action that has none.
+
+Every race attack entry is a candidate when all of these hold:
+
+- the project has clip data for the entry's event and the actor's current pair of hand
+  equipment types, left and right;
+- the entry's cooldown has run out;
+- a power entry needs Stamina above 0;
+- the target lies in the entry's angle window: the bearing to the target is within the entry's
+  strike angle, times a factor, of the attacker's heading plus the entry's attack angle. A dead
+  target gets a wider window;
+- the overall reach test passes.
+
+The weight is the entry's chance, times a combat style value: "attack staggered" against a
+staggered target, or "power attack staggered" for a power entry; otherwise "power attack
+blocking" for a power entry against a blocking target that faces the attacker. The pick is random
+by weight. An entry that then fails a final check is removed, and the pick runs again.
+
+So a directional power attack comes from each entry's attack angle compared with where the target
+stands, not from the actor's movement. An unarmed actor's candidates are the entries with
+unarmed clip data, such as `attackPowerStartForwardH2HRightHand`,
+`attackPowerStartForwardH2HLeftHand`, and `attackPowerStartH2HCombo`.
+
+The NordRace list also holds the sprint entries `attackStartSprint`, `attackStartSprintLeftHand`,
+`attackPowerStart_Sprint`, `attackPowerStart_SprintLeftHand`, `attackPowerStart_2HWSprint`, and
+`attackPowerStart_2HMSprint`. They are ordinary entries, and the pick has no sprint test.
+[WARNING] What keeps an NPC that does not sprint from picking them is not known.
+
+The idle tree turns an attack action without an event into a graph event. The player's attacks
+go this way:
+
+| Action | Idle | Event | Conditions |
+| --- | --- | --- | --- |
+| Right attack | `NormalAttack` | `attackStart` | Left hand not 7, with a `GetWantBlocking` check. A crossbow sorts earlier and never reaches it |
+| Right attack, unarmed | `AttackRightH2H` | `AttackStartH2HRight` | |
+| Right attack, sprinting | | `attackStartSprint` | |
+| Left attack | `LeftHandAttack` | `attackStartLeftHand` | `IsWeaponMagicOut` = 1, left hand 1 to 4 |
+| Left attack, unarmed | | `AttackStartH2HLeft` | |
+| Dual attack | `DualWieldPowerAttack` | `attackStartDualWield` | Both hands 1 to 4 |
+| Bash | | `bashStart`, `bashPowerStart` | A shield, or the guard up |
+
+There, a right power attack picks its event by `GetMovementDirection`:
+
+| Direction | 0 | 1 | 2 | 3 | 4 |
+| --- | --- | --- | --- | --- | --- |
+| Event | `attackPowerStartInPlace` | `attackPowerStartForward` | `attackPowerStartRight` | `attackPowerStartBackward` | `attackPowerStartLeft` |
+
+The left-hand power attacks are `attackPowerStartInPlaceLeftHand`, `attackPowerStartForwardLeftHand`,
+`attackPowerStartRightLeftHand`, `attackPowerStartBackLeftHand`, and `attackPowerStartLeftLeftHand`.
+The others are `attackPowerStartDualWield`; unarmed `attackPowerStartForwardH2HRightHand`,
+`attackPowerStartForwardH2HLeftHand`, and `attackPowerStartH2HCombo`; and sprinting
+`attackPowerStart_Sprint` and `attackPowerStart_SprintLeftHand`.
+
+In OpenSky an NPC with a running graph gets its picked entry's event; one whose graph does not
+take it plays the attack clip. The pick has no clip data test: it takes the entries of the hand
+the combat machine chose.
+
+When an event reaches an actor, the game matches it against the actor's attack data. A match sets
+`GetAttackState` to 1, to 6 for a bash entry, or to 8 for a bow or crossbow. `bowAttackStart` and
+`crossbowAttackStart` set 8 directly. An event that leads to `blockStart` or `blockStop` sets or
+clears the blocking flag. An archer's windup is timed by its graph
+([archery](archery.md#how-the-game-plays-one-shot)), not by the windup setting above.

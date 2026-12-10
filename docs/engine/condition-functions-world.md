@@ -173,7 +173,12 @@ letter: 88 X, 89 Y, 90 Z.
 - Angles are degrees in -180 to 180, rounded to a thousandth. A heading of 0 faces north
   (+Y) and grows clockwise, as a placement's Z rotation does.
 - `GetMovementDirection` (589) answers 0 standing, 1 forward, 2 right, 3 back, 4 left. A
-  body slower than 1 unit per second stands.
+  body slower than 5 units per second stands. Otherwise `a` is the move's angle from the facing,
+  0 straight ahead and growing clockwise, and the answer is `floor((a / 90 + 0.5) mod 4) + 1`:
+  -45 to 45 degrees is 1, 45 to 135 is 2, 135 to 225 is 3, and 225 to 315 is 4. An exact 45
+  degree boundary goes clockwise. For an AI actor the move is the direction its movement asks
+  for, or else its root motion; for the player it is the stick or key input. Example: a strafe
+  60 degrees right of the facing at 200 units per second answers 2.
 - `GetPathingTargetAngleOffset` (620) and the current-speed angle read the next waypoint.
   The turn speed about Z is 0 once the actor faces its waypoint. X and Y are always 0.
 - `IsMoving` (25) is 1 when `GetMovementDirection` is not 0.

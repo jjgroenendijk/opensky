@@ -114,13 +114,19 @@ More rules of the search:
 
   Otherwise the next pass runs, or the path fails. Example: with a goal radius of 64, a path
   ending 200 units away across and 40 units below is used, because 200 < 320 and 40 < 180.
-- A triangle with the obstacle flag is closed, unless the request allows obstacles. Every actor
-  request allows them, unless the race never opens doors (`DATA` `0x100000`). Then the door
-  check runs for each obstacle on the triangle: the first refusal closes the step, and each
-  passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The cost is
-  added after the preferred and water factors and before the bad triangle, avoid zone, and width
-  factors, so those multiply it. A flagged triangle with no obstacle left passes for free. Which
-  triangles a door flags is on [navmesh triangle flags](../formats/navmesh.md#nvnm-geometry).
+- A triangle with the obstacle flag is closed, unless the request allows obstacles and has an
+  obstacle handler. Requests allow obstacles by default; an option turns that off, and every
+  actor request turns it off when the race never opens doors (`DATA` `0x100000`). A new request
+  has no handler. With one, the handler is asked once for each obstacle on the triangle, in order:
+  the first refusal closes the step. The costs it returns are added together; for the door check
+  each passing door adds 1, or `fMinimalUsePathingCost` (409,600) for a Minimal Use door. The sum
+  is added after the preferred and water factors and before the bad triangle, avoid zone, extra
+  distance, and width factors, so those multiply it. A flagged triangle with no obstacle left
+  passes for free. Which triangles are flagged is on
+  [navmesh obstacles](../formats/navmesh.md#the-cut).
+- An obstacle stores only its reference's FormID. If the handler is the door check below, an
+  obstacle reference that is not a door finds no door and is refused, so it cannot be crossed.
+  [WARNING] Which handler the actor requests use is not confirmed.
 - The door check, for a navmesh door and for an obstacle: a missing, disabled, or deleted door
   is refused. An owner match (the actor, or its faction at the needed rank) passes whatever the
   lock. An unlocked door passes. A locked door passes when the actor carries the key or owns the
@@ -370,17 +376,9 @@ collision, paths, triggers, or drawing. The clip drive uses a small part of the 
 
 ## Debug overlay
 
-The renderer keeps an ordered list of overlay sources. Each frame, a source can add colored
-triangles, lines, or polylines to a draw list. Replacing a source keeps its place in the order.
-
-The navigation source reads the same graph as the search. It fills triangles with one color per
-cell, highlights the latest current corridor, and draws its waypoint line. A small lift in Z stops
-flicker against the ground. Both toggles are off by default.
-
-The overlay pass draws triangles, then lines, with premultiplied alpha and a read-only
-"less or equal" depth test. It runs after the 3D scene and before the UI, both on screen and
-offscreen. It draws at most 65,536 primitives per frame, and counts what it drew and dropped.
-`openskycli render --navmesh-overlay` captures it ([CLI](../tools/cli.md)).
+The navigation overlay reads the same graph as the search. It fills triangles with one colour per
+cell, highlights the latest current corridor, and draws its waypoint line. Both toggles are off by
+default. `openskycli render --navmesh-overlay` captures it ([CLI](../tools/cli.md)).
 
 ## What the game does the same way
 

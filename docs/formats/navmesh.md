@@ -93,7 +93,7 @@ Triangle flags (names from xEdit `wbNavmeshTriangleFlags`):
 | `0x200` | Water | A swim cost, or closed, by what the actor can do |
 | `0x400` | Door | No reader is known |
 | `0x800` | Found | No reader is known. Nearly every vanilla triangle has it |
-| `0x1000` | Obstacle | Never in a file. The game sets it on the triangles under an opening door ([door obstacles](#door-obstacles)) |
+| `0x1000` | Obstacle | Never in a file. The game sets it on the triangles under an opening door or an obstacle reference ([the cut](#the-cut)) |
 
 A neighbour value of -1 means no neighbour, with or without the link bit. With the bit, the
 value must be below the edge link count, and a link whose navmesh FormID is 0 gives no
@@ -133,13 +133,74 @@ When a door starts to open, the game marks the triangles under it with the obsta
 `0x1000`, so the path search runs the door check there
 ([search](../engine/navigation.md#search)). When the door closes, the flag is cleared. This is
 only done for a door that is not a load door and not a sliding door, whose 3D is loaded, and
-only while the setting `bCutDoors` is on. The area is the door's collision box. Its thinnest
-side is shrunk by 0.49 of its length on each side, so the area becomes a thin slab through the
-middle of the door. A triangle counts when it overlaps that slab and lies between 16 units
-below and 128 units above the box. A triangle with flag `0x20` is skipped. A door base with
-Minimal Use (`DOOR` `FNAM` `0x08`) costs `fMinimalUsePathingCost` (409,600) to cross, for every
-NPC request; the player has no such cost. Doors are opened by a detection box that is built
-again every 0.5 s, and each actor within 250 units is told when a door changes state.
+only while door cutting is on, which is the default (`bCutDoors`). A door base with Minimal Use
+(`DOOR` `FNAM` `0x08`) costs `fMinimalUsePathingCost` (409,600) to cross, for every NPC request;
+the player has no such cost. Doors are opened by a detection box that is built again every 0.5 s,
+and each actor within 250 units is told when a door changes state.
+
+### Obstacle references
+
+A reference whose base record has header flag `0x02000000` ("Obstacle" on the UESP page
+[Mod File Format](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format)) cuts the navmesh too.
+When its 3D loads, the game walks its node tree, and each collision body on a layer with `COLL`
+`GNAM` `0x04` ([COLL](records.md#coll)) becomes one obstacle piece. When the 3D unloads, the
+pieces go. A piece is kept only when its box in the world passes a size test. With h its vertical
+size and dx and dy its sizes along world x and y:
+
+1. h of 96 or more (twice the minimum height): an obstacle.
+2. Else h below 48 (the minimum height): not an obstacle.
+3. Else dx of 16 or more (the minimum width): an obstacle.
+4. Else dy below 16: an obstacle.
+5. Else not an obstacle.
+
+Step 4 reads "below" where step 3 reads "at least", so a piece 48 to 96 units tall is dropped only
+when it is thin along x and at least 16 units wide along y. Example: a crate 60 tall, 10 along x,
+and 40 along y is dropped; one 60 tall, 10 along x, and 10 along y is kept.
+
+A piece whose body moves, such as a pushed cart, is cut again once it has moved more than 5 units
+or turned more than 5 degrees since its last cut, and no sooner than a set time after it. It is
+also cut again when its body goes to sleep.
+
+A piece stores its body and the reference's FormID, nothing door-specific. Each cut triangle keeps
+a list of the pieces on it. A door and an obstacle reference look the same to the search; only the
+FormID tells them apart.
+
+### The cut
+
+Doors and obstacle references cut the same way. Each collision body is cut on its own:
+
+1. The shape's bounds are taken in the body's own space. Their 8 corners are turned by the body's
+   full world rotation and moved to its position.
+2. The corners are expressed in a frame that turns about z only. Its up is world up. Its facing is
+   one of the body's own axes, laid flat: the axis that follows the most vertical one.
+3. The box is the bounds of the corners in that frame. A second box in world axes is kept for the
+   first test below.
+4. The box's thinnest side, in its own frame, is shrunk by 0.49 of its length on each side, so
+   the box becomes a slab about 2% as thick, through the middle. No actor radius and no other
+   margin is added.
+5. In an exterior cell, a corner within 15 units of a cell border (a multiple of 4096 on x or y)
+   is pushed 30 units in the positive direction on that axis.
+
+A triangle that already has flag `0x20` is skipped. A triangle is tested in two steps:
+
+- Its height range is widened, from its lowest point + 16 to its highest point + 128. That range
+  must overlap the world-axes box.
+- At each point checked, a navmesh height z counts only when it lies from 128 units below the
+  box's bottom up to 16 units below the box's top.
+
+A triangle that overlaps the slab and passes both steps gets flag `0x1000`. Example: a door whose
+box runs from z = 0 to z = 200 cuts navmesh at heights from -128 to 184.
+
+On the install, 2 `STAT`, 57 `ACTI`, and 6 `MSTT` bases have the obstacle flag. Most are gates,
+portcullises, drawbridges, and retractable bridges, such as `PortGatePole01`, `NorPortcullis`, and
+`WRDrawBridge01`, so the cut follows the part as it opens and closes.
+
+In OpenSky an obstacle reference's fixed bodies cut when its cell loads, and the bodies of an
+animated part are cut again as the part moves. A cut triangle refuses every path request.
+
+- [WARNING] A simulated body, one the physics moves, does not cut in OpenSky.
+- [WARNING] OpenSky does not push corners near an exterior cell border, and has no minimum time
+  between two cuts of a moving part.
 
 ## The parent cell rule
 
