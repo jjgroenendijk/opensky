@@ -75,6 +75,22 @@ cast changes them only through the `DUAL` explosion.
 `MGEF DATA` offset `0x6C` is the dual-cast art. It names a `DUAL`, not an `ARTO`. Each link
 resolves relative to the plugin that wrote it, like every other FormID link.
 
+## Particle arrays
+
+An art model can name attach techniques in the `AttachT` string extra data on its root. One of
+them, `PArrayOnHand`, turns the art's particle emitters into a particle array on the target:
+
+- An entry may carry an argument after `&`.
+- The target's model can override an entry with extra data named `AttachT_<entry>`, where a
+  space is written `%SPC%`, `[` is `%LBR%`, and `]` is `%RBR%`.
+- The technique collects the particle emitters of the art model. It walks the whole target
+  model and adds each object as an emitter source for each emitter. By its mode, an emitter takes
+  only geometry, only one shape type, or any object, and never its own object.
+- It skips a node named in `sParticleArrayAttachExcludeList` (`Node1,Node2,Node3` in
+  `Skyrim.esm`), but still walks that node's children. The list is split on commas only, so
+  " Node2" with its space does not match `Node2`. Names are compared through the engine's shared
+  name table, which likely ignores case. The list is read again each time the technique starts.
+
 ## Confirmed on the real install
 
 The five masters (`Skyrim.esm`, `Update.esm`, `Dawnguard.esm`, `HearthFires.esm`,

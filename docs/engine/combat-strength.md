@@ -112,7 +112,8 @@ A group that does not target the player, the near-combat check:
 - If music does not play, the group needs a live member within 2500 units. For the first such
   group, the game checks whether the player detects any member, and that answer holds for the
   later groups of the same pass. The member strengths of every such group add to a sum N. Music
-  is wanted once the player detects a member and N > P.
+  is wanted once the player detects a member and N > factor × P. The factor is a game setting
+  that defaults to 1 and is not in `Skyrim.esm`.
 
 ```mermaid
 flowchart TD
@@ -138,7 +139,10 @@ flowchart TD
 
 ## Start and stop
 
-The battle music is the `DOBJ` `BTMS` music type.
+The battle music is the `DOBJ` `BTMS` music type. The game adds it to the shared priority list
+of [music types](music.md#combat-music), by the same path as scripts. On top, it ducks the
+playing track by 100 dB over 1 s and starts at once. Its stop uses cue points and finales. A full
+combat reset removes it.
 
 ```mermaid
 stateDiagram-v2
@@ -154,3 +158,15 @@ old timer keeps running, and a later loss can stop the music almost at once.
 
 The game also has a cap on the player's combat strength, 35000 by default. No rule was found that
 reads it.
+
+## Values
+
+Of the settings on this page, only two come from `Skyrim.esm`:
+
+- the music ratio, 1: music when P / S is below it (`fCombatMusicPlayerTargetedThreatRatio`);
+- the threat ratio interval, 5 seconds (`fCombatThreatRatioUpdateTime`).
+
+The others are program defaults. Each is a game setting a plugin could set, but no master does:
+the 1 s decision interval, the 5 s stop timer, the 2500 and 3500 near-combat distances, the
+fair-fight range 0.5 to 2 and its 1 s timer, the near-combat factor, and the player strength
+cap.

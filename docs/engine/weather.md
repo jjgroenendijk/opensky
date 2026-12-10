@@ -180,6 +180,34 @@ A missing field resolves to zero or "off" and does not throw. Two resolved weath
 by linear interpolation during a transition, and the transition sets the precipitation strength.
 See [precipitation volumes](../rendering/precipitation.md).
 
+## Fog
+
+The weather's `FNAM` gives the fog near and far distances, power, and maximum for day and for
+night. The game blends them by a day weight: it rises over the widened sunrise (from the sunrise
+begin less half an hour to the sunrise end), is 1 through the day, and falls over the widened
+sunset. The weather change then blends the result. The near colour is `NAM0` index 1, the far
+colour index 12. A far distance of 0 or less, or above 163,840, becomes 163,840; equal near and
+far distances give no fog ([sky modes](sky-modes.md#fog-distances)).
+
+The game fogs opaque surfaces in one full-screen pass after the lighting, with `z` the linear
+depth:
+
+- `f = min(saturate((z - near) / (far - near)) ^ power, maximum)`;
+- fog colour = `lerp(near colour, far colour, f)`;
+- result = `0.8333 x lerp(scene, fog colour, f)`.
+
+Only pixels with a depth below 0.999999 take fog, so the sky never does. Blended shapes, which
+draw later, take the same fog from their vertex distance, with the same 0.8333 scale and a clamp
+at 1.
+
+## Image spaces
+
+A weather names four image spaces in `IMSP`, one each for sunrise, day, sunset, and night. They
+blend by the same four time weights as the colours, and then with the outgoing weather by the
+change. A missing one is `DefaultImageSpace` (`0x167`). Every field blends in a straight line
+([image space](../rendering/image-space.md)). The sunlight scale multiplies the sun colour, and the
+sky scale is added to the sky and the stars.
+
 ## Wind
 
 Wind is a unit direction in XY, a speed from 0 to 1, and a range of meander in degrees, from

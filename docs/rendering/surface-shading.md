@@ -92,6 +92,28 @@ interior the single ambient colour is added while "Base ambient light" is on. Ca
 against the reference game give this split: outdoors the ground is about 1.5 times too bright
 with the single colour, and an inn is far too dark without it.
 
+## The game's lit surface
+
+A clean-room read of the game's lit shader gives these terms for an opaque lit surface:
+
+- Sun: `shadow x sun colour x saturate(N . L)`. The sun colour is the weather's sunlight colour
+  times the dimmer and the image space's sunlight scale.
+- Point lights: at most 7 per draw, at most 4 of them with shadows. Each adds
+  `colour x shadow x saturate(N . L) x (1 - saturate(distance / radius)^2)`.
+- Specular: `pow(saturate(N . H), glossiness) x normal-map alpha x specular strength x specular
+  colour`.
+- Directional ambient (`DALC`): the mean of the six colours, plus, for each axis, the normal's
+  part on that axis times (the second colour of the pair less the first) / 2. The pairs are in
+  file order: X+ then X-, Y+ then Y-, Z+ then Z-. So an up-facing normal gets the mean plus
+  (Z- less Z+) / 2.
+- Emissive: the colour times the emissive multiple, added.
+- Result: albedo times the light sum times the vertex colour. Fog follows in its own pass
+  ([weather fog](../engine/weather.md#fog)).
+
+An image-based term exists in the shader, but nothing that sets it was found, so it is likely 0.
+The weather's single ambient colour (`NAM0` 3) was traced only to the light objects, not into
+this shader.
+
 The emissive colour times its multiple adds to the light, scaled by the slot 2 glow map on a
 glow shape. An external-emittance shape uses the colour of its
 reference's `XEMI` light, or its `XEMI` region's weather colour at this hour

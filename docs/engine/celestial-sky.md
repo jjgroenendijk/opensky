@@ -39,7 +39,7 @@ The `_A` weathers, such as `SkyrimClear_A`, carry an aurora model.
 | `fSunDirXExtreme` | 200 | East-west reach of the light's source |
 | `fSunAlphaTransTime` | 0.5 | Game hours the sun disc fades in and out, centred on the horizon hours |
 | `fSunMinimumGlareScale` | 0.25 | Lowest glare size; the weather's `DATA` sun glare raises it |
-| `iMasserSize`, `iSecundaSize` | 90, 40 | Moon width in sky units, at the sun's distance |
+| `iMasserSize`, `iSecundaSize` | 90, 40 | Half the moon card's width, in sky units; the card stands 512 units out |
 | `fMasserAngleFadeStart`, `...End` | 35, 20 | Degrees of height along the moon's path where it starts and ends fading; Secunda's are the same |
 | `fMasserSpeed`, `fSecundaSpeed` | 0.25, 0.3 (CK default) | Times 60: degrees the moon moves along its path per game hour |
 | `fMasserZOffset`, `fSecundaZOffset` | 35, 50 (CK default) | Degrees the moon's path tilts east |
@@ -49,8 +49,23 @@ The `_A` weathers, such as `SkyrimClear_A`, carry an aurora model.
 | `fAuroraFadeOutStart`, `fAutoraFadeOut` | 5 (CK default), 6 | Hours the aurora fades out |
 | `fWeatherTransAccel` | 16 | See [weather scripts](weather.md#scripts) |
 
-Two settings are spelled "Autora" in the game. The game has no setting for the sun's size, so the
-sun card is 0.12 and the glare card 1.0 across, as tangents at full glare. These are OpenSky values.
+Two settings are spelled "Autora" in the game.
+
+## Sizes
+
+The sky objects are cards around the eye. Each size is a half width, so a card is twice as
+wide:
+
+| Object | Half width | Distance |
+| --- | --- | --- |
+| Moon | `iMasserSize` 90 or `iSecundaSize` 40 | 512 |
+| Sun disc | 425, from an INI setting for the sun's size | The sun path, about 402 at noon and at the horizon, 285 halfway |
+| Sun glare | 600 times the glare scale, from an INI setting | The same |
+| Sky dome | A mesh, `Meshes\Sky\Atmosphere.nif`, radius about 498, top at height 270 | |
+
+So Masser covers about 19.9 degrees of the sky and Secunda about 8.9 degrees. The built-in
+moon size is 94, but `Skyrim.esm` sets 90 and 40. The sun's visibility test uses a card 0.04 times
+the disc's size.
 
 ## The sun path
 
@@ -186,15 +201,80 @@ full alpha at 17:00 in clear weather. Day moons look faint because of their colo
 
 ## Stars and aurora
 
-The stars are the climate's night sky model. They turn about the star axis once per
-`fStarsRotateDays`, so a star on the east horizon climbs. Their colour is the weather's stars
-colour (`NAM0` index 6), which is black by day in the vanilla weathers.
+The stars are the climate's night sky model. They turn about the star axis, the normalised
+(`fStarsRotateXAxis`, `Y`, `Z`), by the angle `2 pi x fmod(days + hour / 24, fStarsRotateDays) /
+fStarsRotateDays`. So a star on the east horizon climbs. Their colour is the weather's stars
+colour (`NAM0` index 6), blended by the hour and the weather change. It is black by day in the
+vanilla weathers, and a black colour hides the stars.
+
+The game shades a star pixel this way:
+
+- `rgb = (texture rgb x stars colour + 0.8333 x sky scale) x 1.5`, with the sky scale of the
+  image space.
+- `alpha = texture alpha x time fade x height fade`.
+- The blend adds: source alpha, one.
+- The vertex colour and the vertex alpha of the stars model are not used.
+
+The height fade is `saturate((vertex height - eye height) / 17)`. The stars model has a radius of
+16, so this is about `0.94 x sin(elevation)`: 0 at the horizon, 0.47 at 30 degrees, and 0.94
+straight up.
+
+The time fade uses the climate's sunrise and sunset windows and a widening `E` of 0.5 hours, an
+INI default:
+
+- It is 1 until the sunrise begin minus `E`, then falls in a straight line to 0 at the middle
+  between that point and the sunrise end.
+- It stays 0 through the day, until the middle between the sunset begin and the sunset end plus
+  `E` (at most 23.99).
+- It then rises in a straight line to 1 at the sunset end plus `E`.
+
+Clouds, the sun's place, and cloud cover do not change it. The stars look faint at night because
+the height fade halves every star below 30 degrees, most of the texture alpha is low, the night
+cloud layers of `SkyrimClear` have alpha 1 and draw over the stars, and the night image space
+(`ISSkyrimClearNIGHT`: tint 0.8 toward (0.51, 0.53, 0.52), saturation 1.4, brightness 1.25,
+contrast 1.5) works on them. Its sky scale is only 0.02.
 
 Each weather of the blend that has an aurora model draws it, faded by its blend weight and by the
 hour: in from 19:00 to 20:00, out from 05:00 to 06:00. "Always Visible" (`DATA` flag `0x10`)
 keeps it at full strength by day. Two weathers with the same model add their weights. For
 "Follows Sun Position" (`0x20`), OpenSky turns the model about the up axis by the sun's bearing
 from east; that reading of the flag is a guess. `DLC1Eclipse` is the vanilla weather with it.
+
+## The game's sky dome
+
+The game draws the sky as a fixed mesh, `Meshes\Sky\Atmosphere.nif`. The weather colours
+reach it through the vertex colours: red, green, and blue are the weights of the horizon colour
+(`NAM0` 8), the sky-lower colour (7), and the sky-upper colour (0). The vertex alpha is the
+opacity. The colour is linear between the vertices.
+
+A pixel is `0.8333 x (red x horizon + green x lower + blue x upper) + 0.8333 x sky scale`, plus a
+dither from a noise texture that repeats every 8 pixels, scaled to plus or minus 1/128. The blend
+is source alpha over inverse source alpha. The sky takes no fog. Nothing is drawn below the
+horizon.
+
+The rings, with the weights out of 255:
+
+| Elevation | Horizon | Lower | Upper | Alpha |
+| --- | --- | --- | --- | --- |
+| 0 | 255 | 0 | 0 | 0 |
+| 0.47 | 255 | 0 | 0 | 56 |
+| 1.48 | 255 | 0 | 0 | 205 |
+| 2.09 | 255 | 0 | 0 | 255 |
+| 3.58 | 238 | 18 | 0 | 255 |
+| 5.63 | 205 | 56 | 0 | 255 |
+| 9.67 | 125 | 146 | 0 | 255 |
+| 14.51 | 40 | 232 | 0 | 255 |
+| 18.00 | 5 | 255 | 4 | 255 |
+| 19.39 | 2 | 255 | 5 | 255 |
+| 26.84 | 0 | 196 | 78 | 255 |
+| 34.92 | 0 | 120 | 149 | 255 |
+| 47.0 | 0 | 47 | 212 | 255 |
+| 59.06 | 0 | 16 | 240 | 255 |
+| 73.9 | 0 | 3 | 251 | 255 |
+| 90 | 0 | 0 | 255 | 255 |
+
+So the horizon colour is pure up to about 2 degrees, the sky-lower colour is strongest at 18
+degrees, and the sky-upper colour is whole only straight up.
 
 ## Drawing
 
@@ -208,7 +288,8 @@ The sky objects draw after the sky gradient and before the cloud layers, so clou
 They follow the camera and use no depth test. The order is stars, aurora, sun glare, sun, moons.
 Stars, aurora, sun, and glare add light; a moon covers what is behind it. A star or aurora
 shape shades as any effect mesh does: base colour, greyscale palette, view-angle falloff, and
-vertex colour and alpha ([NIF materials](../formats/nif-materials.md)). It skips the soft fade and
+vertex colour and alpha ([NIF materials](../formats/nif-materials.md)). The game's stars do not
+([stars and aurora](#stars-and-aurora)). It skips the soft fade and
 the scene light, since nothing lies behind the sky. Before each moon,
 `textures\sky\moonshadow.dds` paints the sky colour back where the moon will be, so stars do
 not show through its dark side. The colour is the weather's sky-lower to sky-upper colour by the

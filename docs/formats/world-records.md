@@ -302,9 +302,9 @@ data, not its own.
   ([locks](../engine/locks.md#cell-lock-lists)).
 - `XCCM` names the region whose weather an interior with a sky shows
   ([sky modes](../engine/sky-modes.md#the-weather-of-an-interior-with-a-sky)).
-- `XWEM` is the cube map for water reflections, used when `bUseCubeMapReflections:Water` is
-  on. Without one, the water uses `Data\Textures\Cubemaps\QuickSky_e.dds`. A worldspace
-  `XWEM` works the same way for its exterior water.
+- `XWEM` is the cube map water reflects with the game's cube map reflection option on. Interior
+  water without one uses `sDefaultCubeMap`, and a worldspace `XWEM` serves its exterior water
+  ([water](../rendering/water.md#the-games-reflection)).
 - `CELL` `MHDT` is the highest point of each 128 by 128 unit square of the cell, so a flying
   dragon can test its landing path against it ([dragon landing](../engine/dragon-landing.md#clearance-test)).
   Height = the float offset + byte * 128, with the byte unsigned. The bytes are x-major: the

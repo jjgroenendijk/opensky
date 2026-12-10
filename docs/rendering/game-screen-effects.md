@@ -106,40 +106,56 @@ On 2026-11-30 the reference game ran the High preset, with `bIBLFEnable` on:
 
 ## Screen-space reflections
 
-Shiny surfaces and wet ground reflect what is on screen. OpenSky reflects only on water.
+Shiny surfaces reflect what is on screen. The game's screen-space reflection option turns the
+effect on: it is off in the Low preset and on in Medium, High, and Ultra. No interior check was
+found, so interiors reflect too [confirmed].
 
 ### Mask
 
 The lit shader writes a reflection mask per pixel into a channel of the normal target
 [confirmed]:
 
-- `mask = smoothstep(a, b, x) x m`. `x` is the specular mask: the normal map alpha, or on
-  terrain the layer blend of it. A shader without a specular map uses 0.
-- `a` is about 0.1 and `b - a` is about 0, so by default the mask is close to a step at 0.1
-  [likely].
-- `m` is a material scale, [likely] 1.
+- `mask = smoothstep(begin - 0.00001, begin + span, x) x m`. `x` is the specular mask: the
+  normal map alpha, or on terrain the layer blend of it.
+- `begin` is 0.1 and `span` is 0, INI defaults, so the mask is close to a step at 0.1.
+- `m` is the material's specular strength when it has the specular flag, else 0.
+- The normal is stored in view space as `xy / sqrt(8 - 8z) + 0.5`.
 
 ### Trace
 
-- A ray takes at most 16 steps. The last steps sit at 0.875 and 0.9375 of the ray
-  [confirmed].
-- A ray that faces the camera, leaves the screen, or finds no hit writes 0 [confirmed].
-- Colour: `intensity x hit colour + a second input colour`, with an intensity of about 0.8
-  [likely].
-- Weight: `(1 - hit distance on screen x k) x mask x (1 - min(2 |hit uv - 0.5|, 1)^2)`, so it
-  falls off with the ray length and near the screen edge [confirmed].
+- The ray is 0.4 of the screen long, a fixed INI default [confirmed].
+- It takes 15 coarse steps, at `i / 16` of its length. A step hits when the scene is closer than
+  the ray point. Then up to 16 refine steps go from the last miss towards the hit, each 1/16 of
+  the way. A refine step counts only if the ray point lies less than 0.001 of depth behind the
+  scene, the INI thickness [confirmed].
+- The trace writes 0 when the mask is below 0.00001, the reflected ray points towards the camera
+  or backwards in view space, the ray moves down the screen, its depth gets smaller, or nothing
+  is hit [confirmed].
+- Colour: `a x second input at the hit + first input at the hit`. The first input is the lit
+  scene. `a` is 1, an INI default. The second input is another frame target, [not found].
+- Weight: `(1 - screen distance x 2.5) x mask x (1 - min(2 |hit uv - 0.5|, 1)^2)`. 2.5 is
+  1 / 0.4, so the weight is 0 at the end of the ray [confirmed].
+
+### History
+
+The result blends with the last frame's, read through the motion vectors, by
+`(0.95 - 0.85 x mask) x clamp(250 x (z - near) / (far - near), 0.1, 0.95) x c` [confirmed]. The
+blend is used only when the history alpha is 1 and the reprojected point is on screen; otherwise
+the new value stays. A debug switch fixes the weight at 0.95.
+
+### Joining the frame
+
+In the fog pass, and only on a frame where the trace ran, a pixel with a mask above 0.00001 and
+no wetness takes `scene += min(max(rgb x a x 0.64, 0), 0.4 x scene)` before its fog [confirmed].
+0.64 is 0.8 times the INI intensity of 0.8, and 0.4 is the INI clamp scale. So a reflection adds
+at most 40 percent of the pixel's own light.
 
 ### Wet ground
 
-A pixel whose wetness channel is at least 0.00001 counts as wet. A wet pixel always reflects:
-its mask is at least 1. It reflects with a fixed normal, [likely] up in view space, not with
-the surface normal [confirmed].
-
-### Composite
-
-The reflection joins the frame with the weight
-`(0.95 - 0.85 x mask) x clamp(250 x (z - near) / (far - near), 0.1, 0.95) x intensity`
-[confirmed], where `z` is the pixel's depth.
+A pixel whose wetness channel is at least 0.00001 has a mask of at least 1 and reflects with
+world up, in view space, as its normal. But every lit shader writes 0 to that channel, no shader
+that writes it was found, and the weather has no wetness input. The final add also skips wet
+pixels. So in the vanilla game wet ground shows no screen-space reflection [confirmed].
 
 ## Water flow maps
 
