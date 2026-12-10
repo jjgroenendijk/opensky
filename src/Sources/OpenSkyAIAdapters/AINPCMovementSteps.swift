@@ -68,31 +68,6 @@ struct AINPCMovementSteps {
     }
 
     /// An actor's height times its race's height, after its leveled template roll.
-    /// The door check of docs/engine/navigation.md#search, without the owner test.
-    private func registerDoorChecks(on streamer: any NPCMovementHooks) {
-        streamer.npcRefusedDoors = { [weak hosts] actor, doors in
-            guard let hosts else { return [] }
-            // Read once, and only when a locked door asks for its key.
-            var inventory: InventoryConditionResolution?
-            return Set(doors.filter { door in
-                guard let entry = hosts.streamer.referenceEntry(formID: door) else { return true }
-                let state = hosts.worldState.resolvedState(for: entry)
-                let lock = ReferenceLockState.resolve(
-                    baseline: entry.placedReference?.lock,
-                    delta: hosts.worldState.component(ReferenceLockState.self, for: entry.key)
-                )
-                return !ActorDoorRule.mayPass(
-                    isPresent: state.enableState.isEnabled && !state.deletion.isDeleted,
-                    isLocked: lock?.isLocked == true, key: lock?.key
-                ) { key in
-                    let items = inventory ?? hosts.runtimeState.conditionContext().inventory
-                    inventory = items
-                    return (items.count(of: key, in: actor) ?? 0) > 0
-                }
-            })
-        }
-    }
-
     private func registerHeights(on streamer: any NPCMovementHooks) {
         streamer.npcHeightScale = { [weak hosts] actor in
             guard
@@ -123,7 +98,7 @@ struct AINPCMovementSteps {
         }
         registerBodyShapes(on: streamer)
         registerHeights(on: streamer)
-        registerDoorChecks(on: streamer)
+        DoorChecks.register(on: streamer, hosts: hosts)
         RaceRules.register(on: streamer, hosts: hosts)
         registerMovementTypes(on: streamer)
     }
