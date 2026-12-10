@@ -87,6 +87,7 @@ struct ActorAdapterPartsTests {
         let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
         objects.advance(0.5)
         #expect(host.fakeNodeControllers.tickCalls == [0.5])
+        #expect(ObjectTrapContactStep(game: host).keyed([], for: .player).isEmpty)
     }
 
     @Test func withoutASessionNoMetersArePublished() {

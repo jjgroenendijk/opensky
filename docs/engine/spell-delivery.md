@@ -207,9 +207,10 @@ or fixed body does not. A body that belongs to no reference is still pushed. The
 Example: the first word of Unrelenting Force pushes a 2 kg clay pot on the clutter layer with
 0.5 x 50 x 1 x (2 / 5) x 150 = 1,500, which is 21.4 in physics units.
 
-OpenSky pushes bodies, casts the spell on objects, and sends `OnHit` to trigger objects by these
-rules. It does not yet check an activator's `KNAM` against the spell's keywords, and it sends no
-`OnHit` to a rune or mine projectile.
+OpenSky pushes bodies, casts the spell on objects, sends `OnHit` to trigger objects, checks a keyed
+activator, and sets off runes by these rules. The `OnHit` names the arrow's weapon, but not the
+spell. A rune that a spell cast has no reference in OpenSky, so only a rune the cell placed gets
+the `OnHit`.
 
 The clear line to an actor starts at the cone's launch point. That point is taken once, when the
 cone is fired, not from the cone's place now and not from the caster's place now. The game casts up

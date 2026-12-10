@@ -44,6 +44,9 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     public var correctsCombatAim = true
     /// What using the projectile does once it stands in the world.
     public var activation = ProjectileActivation()
+    /// Its `COLL` layer has the trigger flag, as `L_SPELLTRIGGER` for runes: a cone or a
+    /// spell projectile that touches it detonates it.
+    public var isOnTriggerLayer = false
 
     public init(
         projectile: FormID? = nil,

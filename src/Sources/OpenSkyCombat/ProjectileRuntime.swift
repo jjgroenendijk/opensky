@@ -40,6 +40,9 @@ public final class ProjectileRuntime {
     var pendingBounces: [LiveProjectile] = []
     /// Projectiles in the air, in id order.
     public internal(set) var live: [LiveProjectile] = []
+    /// Runes a cone or a spell touched; each goes off on its own next update, and stays
+    /// here until it leaves `live`, so it is hit only once.
+    var triggeredRunes: Set<Int> = []
     /// The most recent finished shots, oldest first.
     public private(set) var trace: [ProjectileTrace] = []
     /// Arrows standing in the world, oldest first, with the key each was
@@ -171,7 +174,16 @@ public final class ProjectileRuntime {
                     .coneHits(of: &projectile, from: previous).map {
                         resolve(projectile, impact: $0)
                     }
-            } else if !projectile.isPlaced, let impact = impact(of: projectile, from: previous) {
+            } else if !projectile.isPlaced, projectile.payload.spell != nil {
+                ProjectileAreaHits(owner: self).triggerRunes(by: projectile, sphere: ConeSphere(
+                    from: previous, to: projectile.position,
+                    radius: projectile.profile.collisionRadius
+                ))
+            }
+            if
+                !projectile.profile.isCone, !projectile.isPlaced,
+                let impact = impact(of: projectile, from: previous)
+            {
                 finished.append(resolve(projectile, impact: impact))
                 continue
             }
@@ -192,6 +204,7 @@ public final class ProjectileRuntime {
         }
         live = survivors + pendingBounces
         pendingBounces = []
+        triggeredRunes.formIntersection(live.map(\.id))
         return finished
     }
 

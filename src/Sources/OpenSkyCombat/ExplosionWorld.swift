@@ -36,6 +36,8 @@ public protocol ExplosionWorld: AnyObject {
     /// The resident placed objects a cone treats on its own whose collision overlaps
     /// `bounds`: spell targets and trigger volumes. Actors and loose bodies are left out.
     func coneObjects(overlapping bounds: ModelBounds) -> [ConeObject]
+    /// True when any of `forms` has `keyword` in its own keywords.
+    func formsHaveKeyword(_ forms: [ReferenceKey], keyword: ReferenceKey) -> Bool
     /// Deals `amount` destruction damage to `object`. False when it is not destructible.
     @discardableResult
     func applyDestructionDamage(_ amount: Float, to object: ReferenceKey) -> Bool
@@ -66,6 +68,10 @@ extension ExplosionWorld {
 
     public func coneObjects(overlapping _: ModelBounds) -> [ConeObject] {
         []
+    }
+
+    public func formsHaveKeyword(_: [ReferenceKey], keyword _: ReferenceKey) -> Bool {
+        false
     }
 
     public func applyDestructionDamage(_: Float, to _: ReferenceKey) -> Bool {

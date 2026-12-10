@@ -198,9 +198,8 @@ them.
   mode goes on ([follower commands](../engine/follower-commands.md)). A package or a Papyrus
   `Activate` gives no line. The player's activation does nothing, with no message.
 
-OpenSky applies the trigger rule, the AI search rule, and the player's silent refusal. It does
-not yet check the keyword for a trap hit or a projectile's hit event, and an NPC told to use the
-furniture does not yet say the `Refuse` line.
+OpenSky applies all of these rules. A projectile that is not a cone sends no hit event to an
+overlapped trigger at all, so only a cone's hit event is checked.
 
 ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
 DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT

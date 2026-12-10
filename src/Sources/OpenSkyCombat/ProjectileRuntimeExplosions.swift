@@ -21,6 +21,11 @@ extension ProjectileAreaHits {
         of projectile: inout LiveProjectile, dt: Float
     ) -> ProjectileImpact? {
         let profile = projectile.profile
+        if owner.triggeredRunes.contains(projectile.id) {
+            return ProjectileImpact(
+                distance: 0, position: projectile.position, target: nil, reference: nil
+            )
+        }
         guard profile.explosion != nil else { return nil }
         let timerFired = profile.explosionTimer > 0 && projectile.state.age >= profile
             .explosionTimer

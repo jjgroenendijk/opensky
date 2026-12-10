@@ -1,5 +1,5 @@
-// A cone casts its spell on an activator it reaches, sends OnHit to a trigger volume,
-// and pushes a loose body, each once.
+// A cone casts its spell on an activator it reaches and pushes a loose body, each once,
+// sends OnHit to a trigger volume on every step, checks a keyed trigger, and sets off runes.
 
 @testable import OpenSkyAudio
 @testable import OpenSkyCombat
@@ -67,8 +67,74 @@ struct ProjectileRuntimeConeObjectTests {
         }
 
         #expect(world.spellHits.count == 1)
-        #expect(world.scriptHits.map(\.target) == [Self.trigger])
+        #expect(world.scriptHits.count > 1, "one OnHit on every step the cone overlaps")
+        #expect(world.scriptHits.allSatisfy { $0.target == Self.trigger })
         #expect(impulseWorld.impulses.count == 1)
+    }
+
+    private static func coneProfile() -> ProjectileProfile {
+        var profile = ProjectileProfile(
+            speed: 1000, gravityFactor: 0, range: 400, collisionRadius: 2
+        )
+        profile.isCone = true
+        profile.coneSpread = 10
+        return profile
+    }
+
+    private static func run(
+        _ runtime: ProjectileRuntime, payload: SpellPayload = conePayload()
+    ) {
+        _ = runtime.fire(ProjectileShot(profile: coneProfile(), payload: .spell(payload)))
+        for _ in 0 ..< 60 {
+            _ = runtime.advance(by: 1.0 / 60)
+        }
+    }
+
+    /// A `PlayerKeyword` trigger gets no OnHit from a spell without the keyword; it takes
+    /// the spell as any activator does.
+    @Test func aKeyedTriggerNeedsTheKeywordForOnHit() {
+        for hasKeyword in [false, true] {
+            let world = FakeProjectileWorld()
+            let impulseWorld = FakeImpulseWorld()
+            var trigger = ConeObject(
+                key: Self.trigger, reference: FormID(0x31), bounds: Self.box(at: 300),
+                kind: .hitEventOnly
+            )
+            trigger.keyword = .generated(40)
+            trigger.takesSpell = true
+            impulseWorld.cones = [trigger]
+            var payload = Self.conePayload()
+            let effect = ReferenceKey.generated(41)
+            payload.keywordForms = [payload.spell, effect]
+            if hasKeyword {
+                impulseWorld.formsWithKeyword = [effect]
+            }
+            let runtime = ProjectileRuntime(settings: .synthetic, world: world)
+            runtime.explosions = ExplosionRuntime(world: impulseWorld)
+            withExtendedLifetime(impulseWorld) { Self.run(runtime, payload: payload) }
+            #expect(world.scriptHits.isEmpty == !hasKeyword)
+            #expect(world.spellHits.count == (hasKeyword ? 0 : 1))
+        }
+    }
+
+    /// A cone through a placed rune sends the rune an OnHit and sets it off.
+    @Test func aConeThroughARuneSetsItOff() {
+        let world = FakeProjectileWorld()
+        let impulseWorld = FakeImpulseWorld()
+        let runtime = ProjectileRuntime(settings: .synthetic, world: world)
+        runtime.explosions = ExplosionRuntime(world: impulseWorld)
+        var runeProfile = ProjectileProfile(speed: 0, gravityFactor: 0, collisionRadius: 10)
+        runeProfile.isOnTriggerLayer = true
+        let rune = ReferenceKey.generated(50)
+        runtime.loadPlacedRunes(
+            [PlacedRuneSpec(
+                key: rune, profile: runeProfile, position: SIMD3(250, 0, 0), ownerFaction: nil
+            )],
+            in: .interior(FormID(0x20))
+        )
+        withExtendedLifetime(impulseWorld) { Self.run(runtime) }
+        #expect(world.scriptHits.map(\.target) == [rune])
+        #expect(!runtime.live.contains { $0.isPlaced })
     }
 }
 
@@ -78,6 +144,7 @@ struct ProjectileWorldDefaultsTests {
     @Test func aWorldWithoutObjectsFindsNoneInACone() {
         let bounds = ModelBounds(min: SIMD3(repeating: -1), max: SIMD3(repeating: 1))
         #expect(FakeExplosionWorld().coneObjects(overlapping: bounds).isEmpty)
+        #expect(!FakeExplosionWorld().formsHaveKeyword([.player], keyword: .generated(1)))
     }
 
     /// A spell that lands on stone places the hazard its stone impact's `NAM2` names.

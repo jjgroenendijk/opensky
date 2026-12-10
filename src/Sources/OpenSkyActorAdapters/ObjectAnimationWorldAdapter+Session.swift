@@ -18,7 +18,7 @@ import simd
 
 extension ObjectAnimationWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
-    public convenience init(game: any ObjectAnimationWorldHost, stage: SessionStage?) {
+    public convenience init(game: any ObjectAnimationWorldHosts, stage: SessionStage?) {
         self.init(game: game)
         guard let stage else { return }
         registerObjectAnimation(stage: stage)

@@ -21,7 +21,8 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     DragonFlightWorldHost,
     EffectGraphWorldHost, IdlePlacementHost, IdleWorldHost, MountCandidateHost,
     MountDragonRidingHost, MountWorldHost,
-    ObjectAnimationWorldHost, PlayerFaceHost, PlayerFirstPersonHost, PlayerGrabHost,
+    ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
+    PlayerGrabHost,
     PlayerWorldHost, VehicleWorldHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
