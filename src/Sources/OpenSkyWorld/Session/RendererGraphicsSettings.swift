@@ -30,6 +30,7 @@ extension PostEffectSettings {
         imageFlare = store.bool(.imageFlare)
         fxaa = store.bool(.fxaa)
         indirectLight = store.bool(.indirectLight)
+        reflections = store.bool(.screenSpaceReflections)
         let quality = store.value(.volumetricQuality)
         volumetricQuality = quality.isFinite ? Int(min(max(quality, 0), 2)) : 1
     }

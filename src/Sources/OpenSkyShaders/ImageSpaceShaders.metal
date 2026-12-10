@@ -151,7 +151,8 @@ fragment float4 imageSpaceFragment(
     texture2d<float> flareMap [[texture(TextureIndexPostImageFlare)]],
     texture2d<float> volumetricMap [[texture(TextureIndexPostVolumetricLight)]],
     texture2d<float> bloomMap [[texture(TextureIndexPostBloom)]],
-    texture2d<float> focusMap [[texture(TextureIndexPostDepthOfField)]])
+    texture2d<float> focusMap [[texture(TextureIndexPostDepthOfField)]],
+    texture2d<float> reflectionMap [[texture(TextureIndexPostReflection)]])
 {
     constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
     float2 size = float2(scene.get_width(), scene.get_height());
@@ -175,7 +176,7 @@ fragment float4 imageSpaceFragment(
         PostPixel pixel = {uv, texel, in.position.xy, depth, postWorldPosition(uv, depth, post)};
         color = postApply(
             color, pixel, frame, post, scene, sceneDepth,
-            {occlusionMap, indirectMap, flareMap, volumetricMap, focusMap});
+            {occlusionMap, indirectMap, flareMap, volumetricMap, focusMap, reflectionMap});
     }
     // The game measures the frame after the volumetric light, so the adapted luminance,
     // which is also the contrast pivot, includes it.

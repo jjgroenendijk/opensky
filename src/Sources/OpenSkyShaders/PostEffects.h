@@ -4,7 +4,7 @@
 #ifndef PostEffects_h
 #define PostEffects_h
 
-#include "ShaderCommon.h"
+#include "SceneAlpha.h"
 
 constexpr sampler postNearest(filter::nearest, address::clamp_to_edge);
 constexpr sampler postLinear(filter::linear, address::clamp_to_edge);
@@ -376,6 +376,7 @@ struct PostTracedMaps
     texture2d<float> flare;
     texture2d<float> volumetric;
     texture2d<float> focusBlur;
+    texture2d<float> reflection;
 };
 
 static inline float3 postApply(
@@ -394,6 +395,12 @@ static inline float3 postApply(
     }
     if ((post.effects & PostEffectFlagIndirectLight) != 0 && !sky) {
         color += traced.indirect.sample(postLinear, pixel.uv).rgb;
+    }
+    if ((post.effects & PostEffectFlagReflection) != 0 && !sky &&
+        postReflectionMask(scene.sample(postNearest, pixel.uv).a) > 0.00001) {
+        // The game's intensity 0.8 twice, and at most 0.4 of the pixel's own light.
+        float3 reflected = traced.reflection.sample(postLinear, pixel.uv).rgb;
+        color += min(max(reflected * 0.64, 0.0), 0.4 * color);
     }
     if ((post.effects & PostEffectFlagAmbientOcclusion) != 0 && !sky) {
         // The game darkens the whole lit colour: sun, point lights, and ambient alike.

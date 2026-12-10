@@ -113,7 +113,7 @@ The GPU stages hang under one `gpu` root, one per `GPUPass`. The pass timer read
 pass times a few frames after it ran, so a GPU stage belongs to a frame a few frames back. The
 same holds for the frame's GPU time. The image-space pass splits into `postCopy`,
 `volumetricLight`, `postSurface`, `ambientOcclusion`, `ambientOcclusionBlur`,
-`indirectLight`, `indirectLightBlur`, `volumetricLightApply`, `volumetricLightBlur`,
+`indirectLight`, `indirectLightBlur`, `reflection`, `volumetricLightApply`, `volumetricLightBlur`,
 `imageFlare`, `depthOfField`, `bloom`, and the composite, `imageSpace`; a step that is off
 does not appear. A benchmark tour that ends
 while a recording runs turns the pass timer off, and the GPU stages stop until the next

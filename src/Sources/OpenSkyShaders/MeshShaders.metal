@@ -507,7 +507,7 @@ fragment float4 staticMeshFragment(
     float4 output = blendOutput(lit, alpha, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb);
     if (!alphaBlendEnabled && draw.additiveBlend == 0) {
-        output.a = snowCoverageAlpha(snowMask);
+        output.a = sceneAlpha(snowMask, reflectionMask(terms, normal.mask, draw.specular.rgb));
     }
     return shownPixel(output, screenDoorHidden, behind, draw.additiveBlend);
 }

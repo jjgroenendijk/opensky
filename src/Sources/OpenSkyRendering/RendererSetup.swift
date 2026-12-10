@@ -208,8 +208,8 @@ extension Renderer {
         let descriptor = MTL4ArgumentTableDescriptor()
         // Highest buffer index is the post-effect uniforms.
         descriptor.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
-        // The post-effect indirect light is the highest slot.
-        descriptor.maxTextureBindCount = TextureIndex.postDepthOfField.rawValue + 1
+        // The post-effect reflection is the highest slot.
+        descriptor.maxTextureBindCount = TextureIndex.postReflection.rawValue + 1
         // Trilinear + shadow-compare + UI clamp + SWF repeat.
         descriptor.maxSamplerStateBindCount = 4
         return try device.makeArgumentTable(descriptor: descriptor)
