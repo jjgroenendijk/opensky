@@ -30,6 +30,8 @@ public protocol IdlePlacementHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var actorRecords: (any ActorRecordsPort)? { get }
+    var cinematicCamera: any CinematicCameraPort { get }
+    var combat: any CombatPort { get }
 }
 
 /// Part of `IdleWorldAdapter`, over its own narrow host.
@@ -123,6 +125,18 @@ extension IdlePlacementAdapter {
             return game.gameSession?.playerGraph?.synchronizedMark
         }
         return game.actorGraphWorld.graphInstance(of: actor)?.synchronizedMark
+    }
+
+    public func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey) {
+        let graph = actor == .player
+            ? game.gameSession?.playerGraph
+            : game.actorGraphWorld.graphInstance(of: actor)
+        graph?.holdsSynchronizedClips = hold
+    }
+
+    public func cancelKillCam() {
+        game.cinematicCamera.cancelKillCam()
+        game.combat.clearPlayerAttackState()
     }
 
     public func runsOwnGraph(_ actor: ReferenceKey) -> Bool {

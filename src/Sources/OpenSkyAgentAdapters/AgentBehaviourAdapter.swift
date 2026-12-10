@@ -85,6 +85,7 @@ extension AgentBehaviourAdapter {
                 "killMove": .bool(play.isKillMove),
                 "partnerTookEvent": .bool(play.partnerTookEvent),
                 "partnerAtMark": .bool(play.isAtMark),
+                "mover": play.mover.map { .string("\($0)") } ?? .null,
                 "lead": actorJSON(play.lead), "partner": actorJSON(play.partner)
             ]
         })

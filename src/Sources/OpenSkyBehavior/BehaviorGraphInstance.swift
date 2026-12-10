@@ -75,14 +75,12 @@ nonisolated public struct BehaviorNodeState: Equatable, Sendable {
     var eventCount = 0
     /// Whether an event-driven modifier is currently running its wrapped one.
     var isModifierRunning = false
-    /// True once the node has run its one-time activation setup, which is not
-    /// the same as `isActivated`: activation marks the node reachable, seeding
-    /// is what each class does with its first update.
+    /// True once the node ran its one-time setup; `isActivated` only marks it reachable.
     var hasSeeded = false
-    /// `localTime` as a fraction of the clip window, for a clip generator. This
-    /// is what clip synchronization reads and writes, and it is kept beside
-    /// `localTime` rather than derived because the window length lives in the
-    /// generator rather than in the state.
+    /// True while a clip waits on its start pose; its time-0 events fire once it runs.
+    var isHeldAtStart = false
+    /// `localTime` as a fraction of the clip window, which clip synchronization reads and
+    /// writes; stored because the window length lives in the generator.
     var phase: Float = 0
     /// PID error terms, for a damping modifier. A scalar uses `x`.
     var errorSum = SIMD4<Float>()
@@ -229,6 +227,9 @@ nonisolated public final class BehaviorGraphInstance {
     /// How the last update's synchronized clip brings its actor to the mark, or nil.
     public private(set) var synchronizedMark: BehaviorSynchronizedMark?
     var synchronizedMarkThisUpdate: BehaviorSynchronizedMark?
+    /// Set by the world until every actor of a pair is in place: synchronized clips keep
+    /// their first pose (docs/engine/paired-animations.md#reaching-the-mark).
+    public var holdsSynchronizedClips = false
 
     /// What the update in progress raised that this graph declares no event for.
     public var unboundEvents: [String] = []

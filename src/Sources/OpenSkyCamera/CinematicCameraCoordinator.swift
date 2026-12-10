@@ -338,3 +338,11 @@ public final class CinematicCameraCoordinator {
         return player != nil && text.hasPrefix("playing")
     }
 }
+
+extension CinematicCameraCoordinator {
+    public func cancelKillCam() {
+        guard isPlaying else { return }
+        finish()
+        note("kill cam cancelled: a paired clip stopped early")
+    }
+}

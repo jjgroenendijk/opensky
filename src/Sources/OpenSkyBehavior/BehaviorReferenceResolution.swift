@@ -42,6 +42,7 @@ nonisolated extension BehaviorGraphInstance.ChildGraphs {
         let key = Self.referenceKey(name)
         pushVariables(into: child)
         pushEvents(into: child, key: key)
+        child.holdsSynchronizedClips = graph.holdsSynchronizedClips
         let result = child.update(deltaTime: deltaTime)
         if child.isWaitingForClip {
             graph.isWaitingForClip = true

@@ -186,6 +186,12 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
         }
     }
 
+    /// Ends the swing in progress, as a kill cam that stops early does
+    /// (docs/engine/paired-animations.md#ending-a-pair).
+    mutating func clearAttack() {
+        endSwing()
+    }
+
     /// Forgets everything, for a teleport or a graph re-attach. The weapon goes
     /// back to sheathed because the newly attached graph starts there.
     mutating func reset() {

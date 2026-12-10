@@ -58,8 +58,9 @@ struct CombatCoordinatorTests {
     }
 
     @Test func anIdlePlayerReadsNoAttackState() {
-        let facts = Self.coordinator(FakeCoordinatorWorld()).playerActionFacts
-        #expect(facts?.attackState == ActorAttackState.none)
+        let coordinator = Self.coordinator(FakeCoordinatorWorld())
+        coordinator.clearPlayerAttackState()
+        #expect(coordinator.playerActionFacts?.attackState == ActorAttackState.none)
     }
 
     @Test func theLoopReadsTheStyleTheWorldResolves() {

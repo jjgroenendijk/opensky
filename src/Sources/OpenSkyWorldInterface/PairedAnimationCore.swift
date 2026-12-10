@@ -15,10 +15,17 @@ nonisolated public struct PairedAnimationPlay: Equatable, Sendable {
     public let start: Float
     /// False when the partner's graph did not take the event, so only the lead plays.
     public package(set) var partnerTookEvent = true
-    /// Where the partner stood when the pair started; it moves from here to the mark.
+    /// Where the partner stood when the pair started.
     public package(set) var partnerStart: PairedActorPose?
-    /// True once the partner stands on the mark.
+    /// The actor that walks to the other's mark: the partner, unless only its
+    /// generator has the lead flag. Nil until the graphs show their generators.
+    public package(set) var mover: ReferenceKey?
+    /// Where the mover stood when the roles were chosen; it moves from here to the mark.
+    public package(set) var moverStart: PairedActorPose?
+    /// True once the mover stands on the mark: the synchronized clips then play.
     public package(set) var isAtMark = false
+    /// How much of its clip each actor's generator had played, at the last update.
+    package var clipProgress: [ReferenceKey: Float] = [:]
     /// True once an update ran without the partner's graph showing a synchronized clip.
     package var waitedForMark = false
     /// The actors whose graphs have run their synchronized clip in this pair.

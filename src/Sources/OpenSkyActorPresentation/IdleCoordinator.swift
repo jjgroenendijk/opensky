@@ -44,6 +44,10 @@ public protocol IdleWorld: AnyObject {
     func placePairedActor(_ actor: ReferenceKey, at pose: PairedActorPose)
     /// How the synchronized clip the actor's graph runs brings it to the mark, or nil.
     func synchronizedMark(of actor: ReferenceKey) -> BehaviorSynchronizedMark?
+    /// Keeps the actor's synchronized clips on their first pose while `hold` is true.
+    func holdSynchronizedClips(_ hold: Bool, of actor: ReferenceKey)
+    /// Ends a playing kill cam at once, as a paired clip that stops early does.
+    func cancelKillCam()
 }
 
 /// What the idle coordinator is built from.

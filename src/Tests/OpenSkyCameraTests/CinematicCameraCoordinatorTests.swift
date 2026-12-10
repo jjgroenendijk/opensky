@@ -111,6 +111,20 @@ struct CinematicCameraCoordinatorTests {
         ))
     }
 
+    /// A paired clip that stops early ends its kill cam; with no kill cam it does nothing.
+    @Test func aCancelledKillCamLetsGo() throws {
+        let world = try Self.world()
+        let camera = CinematicCameraCoordinator(world: world)
+        camera.cancelKillCam()
+        #expect(camera.lastOutcome == nil)
+        #expect(camera.playKillCam(
+            attacker: Self.attacker, target: Self.target, remainingHostiles: 0, force: true
+        ))
+        camera.cancelKillCam()
+        #expect(!camera.isPlaying)
+        #expect(camera.lastOutcome?.hasPrefix("kill cam cancelled") == true)
+    }
+
     @Test func shakeFadesWithDistanceAndEnds() throws {
         let world = try Self.world()
         let camera = CinematicCameraCoordinator(world: world)

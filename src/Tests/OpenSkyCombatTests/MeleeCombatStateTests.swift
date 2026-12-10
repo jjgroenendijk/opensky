@@ -160,6 +160,16 @@ struct MeleeCombatStateTests {
 
     /// A state with the weapon out, which is what every attack test starts
     /// from.
+    /// A kill cam that stops early ends the player's swing, so `GetAttackState` reads 0.
+    @Test func clearingTheAttackEndsTheSwingInProgress() {
+        var state = drawn()
+        state.handle(CombatGraphNames.attackStart)
+        state.handle(CombatGraphNames.hitFrame)
+        state.clearAttack()
+        #expect(state.attackPhase == .idle)
+        #expect(!state.isChainWindowOpen)
+    }
+
     private func drawn() -> MeleeCombatState {
         var state = MeleeCombatState()
         state.handle(CombatGraphNames.weaponDraw)

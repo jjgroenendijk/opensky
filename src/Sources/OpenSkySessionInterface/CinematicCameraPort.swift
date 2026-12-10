@@ -21,6 +21,8 @@ public protocol CinematicCameraPort: AnyObject {
     func tick(realSeconds: Double) -> CinematicFrame
     @discardableResult func playRangedKillCam(projectile id: Int, target: ReferenceKey) -> Bool
     func killCamWasDecided(for target: ReferenceKey) -> Bool
+    /// Ends a playing kill cam at once; the world runs at full speed again.
+    func cancelKillCam()
 }
 
 /// The default arguments a protocol requirement cannot carry.

@@ -56,6 +56,7 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var notePlayerSneakingCalls: [Bool] = []
     public var notePlayerSneakingResult: SpellHitReport?
     public var playerActionFacts: ActorActionFacts?
+    public var clearPlayerAttackStateCallCount = 0
     public var playerWeaponCallCount = 0
     public var playerWeaponResult: Weapon?
     public var prepareForPersistenceCallCount = 0
@@ -271,6 +272,10 @@ nonisolated extension FakeCombatPort {
     public func notePlayerSneaking(_ isSneaking: Bool) -> SpellHitReport? {
         notePlayerSneakingCalls.append(isSneaking)
         return notePlayerSneakingResult
+    }
+
+    public func clearPlayerAttackState() {
+        clearPlayerAttackStateCallCount += 1
     }
 
     public func playerWeapon() -> Weapon? {

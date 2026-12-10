@@ -21,6 +21,7 @@ nonisolated public final class FakeCinematicCameraPort: CinematicCameraPort {
     public var playRangedKillCamResult = false
     public var killCamWasDecidedCalls: [ReferenceKey] = []
     public var killCamWasDecidedResult = false
+    public var cancelKillCamCallCount = 0
 
     public init() {}
 }
@@ -103,5 +104,9 @@ nonisolated extension FakeCinematicCameraPort {
     public func killCamWasDecided(for target: ReferenceKey) -> Bool {
         killCamWasDecidedCalls.append(target)
         return killCamWasDecidedResult
+    }
+
+    public func cancelKillCam() {
+        cancelKillCamCallCount += 1
     }
 }

@@ -375,6 +375,10 @@ public final class MeleeCombatRuntime {
         }
         return record
     }
+
+    func clearAttackState() {
+        state.clearAttack()
+    }
 }
 
 private enum RedrawPhase: Equatable {

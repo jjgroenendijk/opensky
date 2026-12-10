@@ -58,5 +58,7 @@ nonisolated extension BehaviorGraphInstance {
         var pairedClips: [String: PairedBehaviorClip] = [:]
         /// The sync prefix of the synchronized clip being evaluated, nil outside one.
         var syncTrackPrefix: String?
+        /// True while a synchronized clip waits for its actors to reach the mark.
+        var holdsSynchronizedClip = false
     }
 }

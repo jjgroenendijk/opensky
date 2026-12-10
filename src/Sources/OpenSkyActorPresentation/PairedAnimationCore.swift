@@ -6,6 +6,7 @@ import Foundation
 import OpenSkyBehavior
 import OpenSkyFormatsESM
 public import OpenSkyWorldInterface
+import simd
 
 nonisolated public enum PairedAnimationCore {
     /// Every vanilla `IDLE` whose event plays a synchronized clip on two actors starts
@@ -71,10 +72,36 @@ nonisolated extension PairedAnimationCore {
         )
     }
 
-    static func reachesMark(after seconds: Float, _ synchronized: BehaviorSynchronizedMark)
-        -> Bool
-    {
-        !synchronized.reorientsSupportCharacter || seconds >= synchronized.getToMarkTime
+    /// True when an actor at `pose` stands on `mark`. A turning actor compares its
+    /// feet and the four components of its rotation; one that keeps its heading compares
+    /// its feet, once the get-to-mark time ran out.
+    static func reachesMark(
+        _ pose: PairedActorPose, _ mark: PairedActorPose, after seconds: Float,
+        _ synchronized: BehaviorSynchronizedMark
+    ) -> Bool {
+        let threshold = synchronized.markErrorThreshold
+        let feet = all(simd_abs(pose.feet - mark.feet) .<= SIMD3(repeating: threshold))
+        guard synchronized.reorientsSupportCharacter else {
+            return feet && seconds >= synchronized.getToMarkTime
+        }
+        let turn = simd_abs(rotation(pose.heading) - rotation(mark.heading))
+        let flipped = simd_abs(rotation(pose.heading) + rotation(mark.heading))
+        let rotationGap = min(turn.max(), flipped.max())
+        return feet && rotationGap <= threshold
+    }
+
+    /// A turn about z as a quaternion's x, y, z, and w.
+    private static func rotation(_ heading: Float) -> SIMD4<Float> {
+        SIMD4(0, 0, sin(heading / 2), cos(heading / 2))
+    }
+
+    /// The share of its clip a generator must play before a stop leaves a kill cam on.
+    static let earlyStopProgress: Float = 0.2
+
+    /// True when an actor's generator stopped before `earlyStopProgress` of its clip
+    /// played, with the player in the pair: the kill cam is cancelled.
+    static func stoppedEarly(_ play: PairedAnimationPlay, stopped actor: ReferenceKey) -> Bool {
+        play.involves(.player) && (play.clipProgress[actor] ?? 1) < earlyStopProgress
     }
 }
 
