@@ -573,9 +573,11 @@ extension InventoryCoordinatorTests {
     /// Nothing that burns is in hand, so no light burns down.
     @Test func withoutALightInHandNothingBurns() throws {
         let harness = try Self.harness()
-        harness.coordinator.advanceTorch(delta: 1)
+        harness.coordinator.advanceTorch(delta: 1, swimming: false)
         #expect(harness.coordinator.torchBurn.item == nil)
-        InventoryCoordinator(world: FakeWorld(), lockWorld: FakeLockWorld(), data: nil)
-            .advanceTorch(delta: 1)
+        let bare = InventoryCoordinator(world: FakeWorld(), lockWorld: FakeLockWorld(), data: nil)
+        bare.advanceTorch(delta: 1, swimming: false)
+        bare.refillTorch()
+        #expect(bare.torchBurn.item == nil)
     }
 }

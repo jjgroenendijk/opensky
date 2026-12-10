@@ -72,7 +72,9 @@ extension ActorWorldAdapter {
                     delta: delta, actors: combatActors(), holder: actorValueHolder(for:)
                 )
             }
-            self?.game.inventory.advanceTorch(delta: delta)
+            self?.game.inventory.advanceTorch(
+                delta: delta, swimming: gameSession.walkController.isSwimming
+            )
         }
     }
 }

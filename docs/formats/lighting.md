@@ -110,8 +110,9 @@ player's wet share reaches 0.7 of its height, and come back when swimming ends. 
 equipped. The time keeps burning while the torch is off, and a torch that runs out under water is
 removed as usual. Its return sets the full time again, so a swim refills the torch.
 
-OpenSky burns the player's torch by this rule. It sets the full time back only on equip, not on a
-model rebuild or after swimming.
+OpenSky burns the player's torch by this rule. It sets the full time back on equip, when a save
+loads, and when the player stops swimming. It does not take the hand models off while the player
+swims, and it treats the whole swim as the time the hands are off.
 
 The game sets flag `0x001` itself when the light's model is set up, from the model's nodes,
 so the record's value does not matter. Flag `0x020` makes a light that no actor holds skip

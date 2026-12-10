@@ -30,6 +30,24 @@ struct TorchBurnTests {
         #expect(burn.secondsLeft == 239)
     }
 
+    /// The torch burns on under water and starts full when the swim ends.
+    @Test func theEndOfASwimRefillsTheTorch() {
+        var burn = TorchBurn()
+        _ = burn.advance(held: (Self.torch, 240), delta: 100)
+        _ = burn.advance(held: (Self.torch, 240), delta: 30, handsOff: true)
+        #expect(burn.secondsLeft == 110)
+        _ = burn.advance(held: (Self.torch, 240), delta: 1)
+        #expect(burn.secondsLeft == 239)
+    }
+
+    @Test func aRefillStartsFromTheFullTime() {
+        var burn = TorchBurn()
+        _ = burn.advance(held: (Self.torch, 240), delta: 100)
+        burn.refill()
+        _ = burn.advance(held: (Self.torch, 240), delta: 1)
+        #expect(burn.secondsLeft == 239)
+    }
+
     @Test func aNegativeTimeNeverRunsOut() {
         var burn = TorchBurn()
         for _ in 0 ..< 10 {

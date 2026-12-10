@@ -51,7 +51,8 @@ public protocol InventoryPort: AnyObject, Sendable {
     var equipment: EquipmentRuntime? { get }
     /// The light burning in the player's hand and its seconds left.
     var torchBurn: TorchBurn { get }
-    func advanceTorch(delta: Float)
+    func advanceTorch(delta: Float, swimming: Bool)
+    func refillTorch()
     var locks: LockCoordinator { get }
     func name(of item: FormID) -> String
     func readout(_ stacks: [InventoryStack]) -> [ItemStackReadout]

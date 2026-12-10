@@ -22,6 +22,7 @@ import OpenSkyWorld
 @MainActor
 public protocol SaveGameWorldHost: AnyObject, SendableMetatype {
     var hud: any HUDPort { get }
+    var inventory: any InventoryPort { get }
     var scripts: any ScriptPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var mapWorld: any MapWorldPort { get }
@@ -143,6 +144,7 @@ public final class SaveGameWorldAdapter: SaveGameService {
         }
         let playSeconds = listings.first { $0.slot == slot }?.summary?.summary?.playSeconds
         try await game.runtimeStateWorld.loadSession(slot: slot, checksLoadOrder: checksLoadOrder)
+        game.inventory.refillTorch()
         playSecondsBefore = playSeconds ?? 0
         sessionStart = now()
         lastSaveDate = now()
