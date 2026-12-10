@@ -124,30 +124,32 @@ More rules of the search:
   distance, and width factors, so those multiply it. A flagged triangle with no obstacle left
   passes for free. Which triangles are flagged is on
   [navmesh obstacles](../formats/navmesh.md#the-cut).
-- An obstacle stores only its reference's FormID. If the handler is the door check below, an
-  obstacle reference that is not a door finds no door and is refused, so it cannot be crossed.
-  [WARNING] Which handler the actor requests use is not confirmed.
-- The door check, for a navmesh door and for an obstacle: a missing, disabled, or deleted door
-  is refused. An owner match (the actor, or its faction at the needed rank) passes whatever the
-  lock. An unlocked door passes. A locked door passes when the actor carries the key or owns the
-  lock. Otherwise a lock that requires a key is refused, and any other lock is refused too, unless
-  a mark that the actor may unlock it is set; that mark starts cleared. A combat request also
-  refuses a door whose base has Do Not Open in Combat Search (`DOOR` `FNAM` `0x20`). An actor
-  whose target is the player is checked as the player, without the Minimal Use cost.
+- An obstacle stores only its reference's FormID. An ordinary actor request runs the lock and
+  owner check below on the obstacle's own reference, door or not. A race that never opens doors
+  sets no handler, so its requests treat every obstacle triangle as closed.
+- The lock and owner check, for a navmesh door and for an obstacle, refuses a missing reference,
+  a request with no actor, a door with the reference flag Inaccessible (`0x100`), and a disabled
+  reference (`0x800`); it has no deleted test. An owner match (the actor, or its faction at the
+  needed rank) then passes whatever the lock. Otherwise no lock or an unlocked lock passes, and a
+  locked one passes when the actor carries the key or owns the lock. A lock that requires a key
+  is refused, and any other lock is refused too, unless a mark that the actor may unlock it is
+  set; that mark starts cleared. Each passing obstacle costs 1, and a Minimal Use door 409,600,
+  unless the request is checked as the player, as for an actor whose target is the player.
+- A combat request refuses every obstacle that is not a door, and every door whose base has Do Not
+  Open in Combat Search (`DOOR` `FNAM` `0x20`).
 
 OpenSky differs from these rules in some ways:
 
 - It has no list of bad triangles, no largest radius, and no straight-line check first.
-- Its route over whole navmeshes stops only at the goal's navmesh. It has no road-marker stop,
-  no search back from the goal, and no join through `NVPP` paths. Between two spaces, such as a
-  worldspace and an interior, the estimate is 0.
-- A goal on a navmesh that is not loaded must lie in the start's worldspace. Its navmesh is the
-  one of the goal's exterior cell whose centre is nearest the goal. Such a path is planned again
-  as soon as a navmesh of its straight stretch loads.
+- Its route over whole navmeshes stops only at the goal's navmesh, with no road-marker stop, no
+  search back from the goal, and no join through `NVPP` paths. Between two spaces the estimate is 0.
+- A goal on an unloaded navmesh must lie in the start's worldspace; its navmesh is that of its
+  exterior cell whose centre is nearest it. A navmesh loading on its way plans it again.
 - Only a door that opens with `Open` and `Close` sequences flags triangles. Its area comes from
   its base's bounds (`OBND`), not from its collision box.
-- The door check has no owner test and no combat rule, and an actor whose target is the player
-  is checked as itself.
+- A request is a combat request while the actor is engaged in combat. An actor whose target is
+  the player is checked as itself. The lock check refuses a deleted reference, and has no lock
+  owner test.
 
 Doors differ too. The game's triangle search never crosses a load door. A search over whole
 navmeshes plans the doors first ([how the game uses an entry](../formats/navmesh.md#how-the-game-uses-an-entry)).

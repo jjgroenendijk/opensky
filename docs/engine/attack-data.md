@@ -317,8 +317,9 @@ unarmed clip data, such as `attackPowerStartForwardH2HRightHand`,
 
 The NordRace list also holds the sprint entries `attackStartSprint`, `attackStartSprintLeftHand`,
 `attackPowerStart_Sprint`, `attackPowerStart_SprintLeftHand`, `attackPowerStart_2HWSprint`, and
-`attackPowerStart_2HMSprint`. They are ordinary entries, and the pick has no sprint test.
-[WARNING] What keeps an NPC that does not sprint from picking them is not known.
+`attackPowerStart_2HMSprint`. They are ordinary entries, and the pick has no sprint test. The data
+keeps NPCs from picking them: in NordRace and ImperialRace, all six have an attack chance of 0.0,
+so their weight is 0.
 
 The idle tree turns an attack action without an event into a graph event. The player's attacks
 go this way:
@@ -346,8 +347,10 @@ The others are `attackPowerStartDualWield`; unarmed `attackPowerStartForwardH2HR
 `attackPowerStart_Sprint` and `attackPowerStart_SprintLeftHand`.
 
 In OpenSky an NPC with a running graph gets its picked entry's event; one whose graph does not
-take it plays the attack clip. The pick has no clip data test: it takes the entries of the hand
-the combat machine chose.
+take it plays the attack clip. The pick takes the entries of the hand the combat machine chose,
+and of those only the ones whose event has clip data in the project for the actor's hand types.
+The left hand's type is its weapon's, else a shield's, else unarmed. Before the project's clip
+data loads, every entry of the hand passes.
 
 When an event reaches an actor, the game matches it against the actor's attack data. A match sets
 `GetAttackState` to 1, to 6 for a bash entry, or to 8 for a bow or crossbow. `bowAttackStart` and

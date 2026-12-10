@@ -142,6 +142,7 @@ and each actor within 250 units is told when a door changes state.
 
 A reference whose base record has header flag `0x02000000` ("Obstacle" on the UESP page
 [Mod File Format](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format)) cuts the navmesh too.
+A base without that flag cuts only when it is a door.
 When its 3D loads, the game walks its node tree, and each collision body on a layer with `COLL`
 `GNAM` `0x04` ([COLL](records.md#coll)) becomes one obstacle piece. When the 3D unloads, the
 pieces go. A piece is kept only when its box in the world passes a size test. With h its vertical
@@ -157,9 +158,17 @@ Step 4 reads "below" where step 3 reads "at least", so a piece 48 to 96 units ta
 when it is thin along x and at least 16 units wide along y. Example: a crate 60 tall, 10 along x,
 and 40 along y is dropped; one 60 tall, 10 along x, and 10 along y is kept.
 
-A piece whose body moves, such as a pushed cart, is cut again once it has moved more than 5 units
-or turned more than 5 degrees since its last cut, and no sooner than a set time after it. It is
-also cut again when its body goes to sleep.
+A piece whose body moves, such as an animated gate or a pushed cart, is cut again only when both
+of these are true:
+
+- it moved more than 5 units, or turned more than 5 degrees, since its last cut;
+- at least 1 s has passed since that cut. The INI default sets the 1 s.
+
+A body the physics moves counts as moving only while the physics engine keeps it awake. When it
+goes to sleep, it is cut again at once, and it leaves the list of moving pieces.
+
+Cuts reach the navmesh in batches, no more often than once every 0.5 s. While a batch is being
+built, no move checks run.
 
 A piece stores its body and the reference's FormID, nothing door-specific. Each cut triangle keeps
 a list of the pieces on it. A door and an obstacle reference look the same to the search; only the
@@ -195,12 +204,14 @@ On the install, 2 `STAT`, 57 `ACTI`, and 6 `MSTT` bases have the obstacle flag. 
 portcullises, drawbridges, and retractable bridges, such as `PortGatePole01`, `NorPortcullis`, and
 `WRDrawBridge01`, so the cut follows the part as it opens and closes.
 
-In OpenSky an obstacle reference's fixed bodies cut when its cell loads, and the bodies of an
-animated part are cut again as the part moves. A cut triangle refuses every path request.
+In OpenSky an obstacle reference's fixed bodies cut when its cell loads. The bodies of an animated
+part, and the loose bodies the physics moves, are cut again as they move, by the 5 units, 5
+degrees, and 1 s rule above, in batches at most every 0.5 s. A loose body that falls asleep keeps
+its cut where it stopped. A path through a cut triangle passes the
+[obstacle check](../engine/navigation.md#search).
 
-- [WARNING] A simulated body, one the physics moves, does not cut in OpenSky.
-- [WARNING] OpenSky does not push corners near an exterior cell border, and has no minimum time
-  between two cuts of a moving part.
+- [WARNING] OpenSky does not push corners near an exterior cell border.
+- [WARNING] A door that opens or closes cuts in OpenSky at once, outside the 0.5 s batches.
 
 ## The parent cell rule
 

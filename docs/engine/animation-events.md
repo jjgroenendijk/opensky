@@ -45,7 +45,8 @@ hand effect hears its caster's release event.
 A graph declares only some of these names as events. The vanilla player graph declares about a
 hundred `SoundPlay` names, such as the weapon draw sounds its states raise. When a clip loads, each
 annotation's text is matched against the declared event names, without case. The names come from
-one table per behaviour project, shared by every character that uses the project:
+one table per behaviour project, shared by every character that uses the project. The table also
+holds the names that only a nested behaviour file of the project declares:
 
 1. The whole text is tried, such as `SoundPlay.NPCHumanClap`.
 2. Otherwise the part before the first dot is tried, such as `SoundPlay`, and the rest of the text
@@ -53,16 +54,17 @@ one table per behaviour project, shared by every character that uses the project
 3. Otherwise the annotation is dropped, with no message.
 
 When the clip starts, the event is mapped through the clip's own graph's event table. A graph that
-does not know it drops it, with a warning in the game's log. So a listener hears only events the
-graph declares, and an annotation no graph declares does nothing
+does not know it drops it, with a warning in the game's log. The warning names the behaviour
+project by its root file, or prints "unknown" when it has none. So a name that only another file
+of the project declares is dropped too: a listener hears only events the clip's own graph
+declares, and an annotation that graph does not declare does nothing
 ([behavior clips](behavior-clips.md)). Example: a graph that declares `SoundPlay` but
 not `SoundPlay.NPCHumanClap` raises `SoundPlay` with the payload `NPCHumanClap`; a graph that
 declares neither plays no sound.
 
-- [WARNING] Whether the project table holds names that only a nested behaviour file declares is
-  not known. OpenSky counts a name as declared when any graph of the project declares it: the
-  clip's graph, a graph it references, or a graph that references it. A name another graph
-  declares reaches the listeners with its whole text, but not the clip's graph.
+OpenSky matches against the clip's own graph only, with the same two tries. A text matched by its
+part before the dot raises that event with the payload, and its whole text also reaches the
+listeners. It writes no warning for a dropped name.
 
 The action happens at the source's feet: the player's capsule, an NPC's moved or placed position,
 or an object's placed position. A source that is not loaded does nothing.
