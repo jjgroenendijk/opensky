@@ -312,8 +312,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
         )
     }
 
-    /// Plays the swing's clip and arms its swing spell, or starts a kill move instead. A
-    /// shot starts the graph's draw. True when a kill move started.
+    /// Sends the picked race attack's event to the actor's graph, with a clip when no graph
+    /// takes it, and arms its swing spell; or starts a kill move instead. A shot starts the
+    /// graph's draw. True when a kill move started.
     func startSwing(
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld
@@ -339,7 +340,11 @@ extension CombatLoopRuntime.BehaviorStrikes {
         case .outOfReach: owner.swings.killMoveSeekers[actor.key] = target.key
         case .declined: break
         }
-        world.playCombatClip(swing.hand == .left ? .leftAttack : .attack, on: actor.key)
+        let event = attack?.event ?? (swing.hand == .left
+            ? CombatGraphNames.attackStartLeftHand : CombatGraphNames.attackStart)
+        if !world.raiseCombatEvent(event, on: actor.key) {
+            world.playCombatClip(swing.hand == .left ? .leftAttack : .attack, on: actor.key)
+        }
         if let weapon = swing.weapons.first {
             world.applyCombatSwingSpell(
                 CombatNPCBlowLanding.blow(by: actor.key, weapon: weapon, attack: attack),

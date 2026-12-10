@@ -66,6 +66,44 @@ struct NPCAttackLandingTests {
         #expect(world.knockdowns.first?.magnitude == 25)
     }
 
+    /// An actor with a running graph gets the picked entry's own event, and no clip.
+    @Test func anActorWithAGraphGetsThePickedAttacksEventInsteadOfAClip() {
+        let (runtime, world) = CombatLoopFixture.session()
+        var data = RaceAttack.Properties()
+        data.attackChance = 1
+        data.strikeAngle = 180
+        world.raceAttacks[CombatLoopFixture.opponent] = [
+            RaceAttack(properties: data, event: "AttackStartH2HRight")
+        ]
+        world.graphActors = [CombatLoopFixture.opponent]
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: CombatLoopFixture.cycleSeconds * 2)
+        #expect(world.actorEvents.contains {
+            $0.name == "AttackStartH2HRight" && $0.key == CombatLoopFixture.opponent
+        })
+        #expect(!world.clips.contains { $0.clip == .attack })
+    }
+
+    /// An entry whose event the project has no clips for at the actor's hand types, such as
+    /// a mounted or unarmed attack for an actor on foot with a sword, is never picked.
+    @Test func anEntryWithoutClipsForTheHandsIsNotPicked() {
+        let (runtime, world) = CombatLoopFixture.session()
+        var data = RaceAttack.Properties()
+        data.attackChance = 1
+        data.strikeAngle = 180
+        world.raceAttacks[CombatLoopFixture.opponent] = [
+            RaceAttack(properties: data, event: "attackPowerStart_MC_1HMLeft"),
+            RaceAttack(properties: data, event: "attackStart")
+        ]
+        world.clippedAttackEvents[CombatLoopFixture.opponent] = ["attackstart"]
+        world.graphActors = [CombatLoopFixture.opponent]
+        CombatLoopFixture.engage(runtime, world)
+        CombatLoopFixture.run(runtime, seconds: CombatLoopFixture.cycleSeconds * 4)
+        let sent = world.actorEvents.filter { $0.key == CombatLoopFixture.opponent }.map(\.name)
+        #expect(sent.contains("attackStart"))
+        #expect(!sent.contains("attackPowerStart_MC_1HMLeft"))
+    }
+
     /// The damage the first blow deals. With `movesBehind`, the player steps behind the
     /// opponent once the swing is chosen, which is the pick for a race attack and the
     /// windup for a plain swing.

@@ -216,6 +216,11 @@ public protocol CombatWorld: AnyObject {
     func contractDisease(_ disease: ReferenceKey, on key: ReferenceKey) -> Bool
     /// How far `key`'s attack clips carry it up to their hits, for these hand types.
     func attackTravel(of key: ReferenceKey, right: CombatHandType, left: CombatHandType) -> Float
+    /// The lowercased attack events `key`'s project has clips for at these hand types, or nil
+    /// while that data is not loaded.
+    func attackEvents(
+        of key: ReferenceKey, right: CombatHandType, left: CombatHandType
+    ) -> Set<String>?
     /// The forward (Y) half size of `key`'s bounds before scale, or nil without bounds.
     func forwardHalfSize(of key: ReferenceKey) -> Float?
     /// How the fighters move and look, and what their graphs and bodies do.
@@ -236,6 +241,12 @@ extension CombatWorld {
     }
 
     public func attackData(of _: ReferenceKey, event _: String) -> RaceAttack.Properties? {
+        nil
+    }
+
+    public func attackEvents(
+        of _: ReferenceKey, right _: CombatHandType, left _: CombatHandType
+    ) -> Set<String>? {
         nil
     }
 

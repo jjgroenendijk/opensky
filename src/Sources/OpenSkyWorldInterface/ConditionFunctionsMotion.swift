@@ -33,7 +33,7 @@ nonisolated public struct ReferenceMotionFacts: Equatable, Sendable {
     }
 
     /// Below this a body counts as standing, in world units per second.
-    static let movingThreshold: Float = 1
+    static let movingThreshold: Float = 5
 
     package var speed: Float {
         simd_length(SIMD2(velocity.x, velocity.y))
