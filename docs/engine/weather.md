@@ -54,8 +54,13 @@ Two cases keep the last region set:
 
 - A center cell that has not loaded yet is skipped. A short loading gap must not drop the region
   weights.
-- An interior sends no regions. Weather is exterior only, so leaving a building resumes the same
-  weather.
+- An interior sends no regions, so leaving a building resumes the same weather.
+
+In the game an interior with a sky takes its weather from its `XCCM` region, else from the last
+outdoor region, and a different region can roll a new weather
+([sky modes](sky-modes.md#the-weather-of-an-interior-with-a-sky)).
+
+[WARNING] OpenSky runs no weather in an interior, also not in one with a sky.
 
 ## The climate chance global
 
@@ -109,11 +114,12 @@ from the same progress.
 
 ## Transition duration
 
-A transition takes `0.01 + d / 255 × 0.24` game hours, with `d` the `WTHR` `DATA` "Trans Delta"
-byte of the incoming weather. So the shortest takes 0.01 game hours and the longest 0.25: 1.8 to
-45 real seconds at the default timescale of 20. Most `Skyrim.esm` weathers store 125, such as
-`SkyrimClear`, `SkyrimFog`, `SkyrimCloudy`, and `HelgenAttackWeather`. That is 0.1276 game hours,
-7.7 game minutes, about 23 real seconds.
+A transition takes `0.01 + d / 255 × 0.24` game hours (`fWeatherTransMin` 0.01 and
+`fWeatherTransMax` 0.25, built-in settings that `Skyrim.esm` does not change), with `d` the `WTHR`
+`DATA` "Trans Delta" byte of the incoming weather. So the shortest takes 0.01 game hours and the
+longest 0.25: 1.8 to 45 real seconds at the default timescale of 20. Most `Skyrim.esm` weathers
+store 125, such as `SkyrimClear`, `SkyrimFog`, `SkyrimCloudy`, and `HelgenAttackWeather`. That is
+0.1276 game hours, 7.7 game minutes, about 23 real seconds.
 
 The transition follows the game clock. The timescale changes its speed, it stops while the clock
 stops, and waiting or resting in a bed finishes it in one step. It ends when the progress passes 1.
@@ -183,7 +189,8 @@ calm when there is no weather, for rain, particles, and grass.
 
 ## Renderer use
 
-The weather applies only to exteriors. Interiors keep their `CELL` and `LGTM` lighting.
+The weather applies only to exteriors. Interiors keep their `CELL` and `LGTM` lighting. In the
+game the cell's sky mode decides which parts of the weather apply ([sky modes](sky-modes.md)).
 
 - The weather sky colors drive the sky shader.
 - Weather fog, ambient, sun tint, and directional ambient replace the camera fallback values.
@@ -216,7 +223,62 @@ OpenSky wraps the offset at one texture repeat, so a long session keeps float pr
 
 The dome draws right after the sky, with alpha blending and no depth writes, at the far end of
 the depth range. The dome and the textures load off the main actor; until they land, the sky
-draws without clouds. Interiors draw no clouds.
+draws without clouds. OpenSky's interiors draw no clouds; in the game an interior with a sky
+draws them ([sky modes](sky-modes.md)).
+
+## Weather sounds
+
+Each `SNAM` entry of a weather plays while the [sky mode](sky-modes.md) is sky dome or full sky.
+A precipitation entry (type 1) is skipped when precipitation is turned off in the game's
+settings. Let `p` be the transition progress from 0 to 1. The new weather is in one slot, the old
+weather in the other.
+
+| Type | New weather volume | Old weather volume |
+| --- | --- | --- |
+| 0 default, 2 wind | `p` | `1 - p` |
+| 1 precipitation | 0 while `p < b`, then `(p - b) / (1 - b)` | `1 - p / e` while `p < e`, then 0 |
+| 3 thunder | as precipitation, with `DATA` byte 8 for `b` | as precipitation, with `DATA` byte 9 for `e` |
+
+For precipitation, `b` is the new weather's `DATA` byte 6 / 255.25, and `e` is the old weather's
+`DATA` byte 7 / 255.25 + 0.001. For thunder, `b` = byte 8 / 255.25 and `e` = byte 9 / 255.25 +
+0.001 in the same way. When both weathers list the same sound, the louder share drives it.
+
+A sound that ends is started again, at most once a second, except thunder. The volume is set
+again when it changes by more than 0.01. All weather sounds stop and start again when the sky
+mode changes. A weather's sounds stop when it leaves both slots.
+
+Example: rain fades in with `DATA` byte 6 = 128, so `b` is about 0.5. At `p` = 0.75 the rain
+plays at (0.75 - 0.5) / 0.5 = 0.5.
+
+## Thunder and lightning
+
+While no thunder plays, the game rolls every 30 ms. The chance of a roll is
+`1 / (DATA byte 10 × the number of thunder entries)`. A hit picks a thunder sound and plays it
+when its volume from the table above is above 0.0001. A lightning flash starts at the same
+time, with a strength equal to that volume.
+
+The flash fades over `fWeatherFlashDuration` seconds (0.25). It adds `fWeatherFlashDirectional`
+(1.0) × flash to the sunlight and to region emittance, `fWeatherFlashAmbient` (0.3) × flash to the
+ambient, and light to the first cloud layer. The flash applies only while no transition runs.
+The colours are capped at the `DATA` lightning colour (bytes 12 to 14). The three values are
+built-in game settings; `Skyrim.esm` sets none of them.
+
+## Sky statics
+
+When the weathers are set up, each `STAT` in any weather's `TNAM` list becomes a sky static. A
+placed reference of such a static is joined to the sky when its 3D loads. Its emittance colour
+follows the live sky statics colour (`NAM0` component 13). Its fade is
+`(1 - p) × old + p × new`, where `old` and `new` are 1 when that weather lists the static and 0
+when not. Below 0.01 the reference is hidden. The fade is updated during a transition. 87 of the
+108 weathers in the load order have `TNAM`.
+
+## Weather visual effect
+
+A weather's `NNAM` is a visual effect played on the player and attached to the sky's weather
+node. It runs only in the full sky mode. When a new weather starts, the running effect becomes
+the old one. The new effect starts once `p` reaches the new weather's `DATA` byte 15 / 255. The
+old effect stops once `p` reaches the old weather's `DATA` byte 16 / 255, or at once when there
+is no old weather. All 108 weathers have `NNAM`.
 
 ## Scripts
 
@@ -260,9 +322,9 @@ hours. A change of climate clears every weather, the override too. Going into an
 the override. In an interior with no sky the weather stands still, and a change that starts there
 is instant.
 
-`abAccelerate` works only while a transition runs at the call. From then on the progress is
-`p0 + (p − p0) × (fWeatherTransAccel + 1)`, with `p0` the progress at the call and `p` the normal
-progress. `fWeatherTransAccel` is 16 in `Skyrim.esm`, so the rest runs 17 times faster. A second
+`abAccelerate` works only while a transition runs at the call. From then on the progress is `p0 + (p
+− p0) × (fWeatherTransAccel + 1)`, with `p0` the progress at the call and `p` the normal progress.
+`fWeatherTransAccel` is 16 in `Skyrim.esm` (4 built in), so the rest runs 17 times faster. A second
 accelerate changes nothing, and the next weather fades at the normal speed.
 
 [WARNING] OpenSky starts a new transition at every `SetActive` call, even while one runs, instead

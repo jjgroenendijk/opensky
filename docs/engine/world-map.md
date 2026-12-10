@@ -52,7 +52,8 @@ The world map's worldspace is picked once, when the menu is made:
 2. Then its parent (`WNAM`), up to the top one. WhiterunWorld, Blackreach, and
    DLC01SoulCairn all give Tamriel.
 3. A map setting, Tamriel by default, replaces it when no last exterior worldspace is known,
-   or when the top worldspace has the fixed dimensions flag (`WRLD DATA 0x40`).
+   when the top worldspace has the fixed dimensions flag (`WRLD DATA 0x40`), or when it has no
+   map data.
 
 While the map is open indoors, that worldspace counts as the world's current one. No route and
 no location of the interior is used to pick it.
@@ -91,6 +92,25 @@ degrees, the Tamriel values. The game draws the world map from locked LOD levels
 also from inside an interior. OpenSky's view is the live world drawn from the map camera.
 Inside an interior no land is loaded, so OpenSky's world map there shows the markers over an
 empty view.
+
+While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
+(`WRLD DATA 0x01`), as for an interior. This is the flag's only reader.
+
+### Map clouds
+
+The world map draws a cloud model over the land. It comes from the map's worldspace, the first
+that exists of:
+
+1. the parent's `MODL`, when the worldspace uses the parent's map data (`PNAM` `0x04`);
+2. the worldspace's own `MODL`;
+3. `Meshes\Sky\SkyrimWorldMapCloudBank.nif`.
+
+Only `DLC2SolstheimWorld` has its own `MODL` in vanilla. The game loads the model in the
+background when the player enters an exterior worldspace, unless it already holds one, and
+releases it when the worldspace changes. It is drawn only while the map is open, at the world
+origin (0, 0, 0), at full opacity. It moves only by the animations inside the model. Their time
+is a timer in seconds that runs while the map is open. The clouds do not fade with the camera
+height and do not change with the weather.
 
 The world map's `[MapMenu]` settings, with their defaults:
 

@@ -109,16 +109,24 @@ the 10 vanilla plugins of the install has it: the record census of `make rank-ga
 | `MNAM` | FormID | Material (`MATT`) of the ground |
 | `GNAM` | FormID | A grass (`GRAS`). Repeats, in order |
 
-`GNAM` drives [grass placement](../engine/grass.md). See [grass records](grass.md).
+`GNAM` drives [grass placement](../engine/grass.md#the-games-texture-rule). See [grass records](grass.md).
 
 Exterior ground is not a collision mesh, so it has no Havok material. `MNAM` gives its
 material instead. For footsteps, OpenSky takes the texture with the most weight at a
 vertex and uses its material. See [material types](material-type.md).
 
 The decoder also reads `HNAM` (Havok friction and restitution, one byte each), `SNAM`
-(specular exponent, one byte), and `INAM` (Skyrim SE snow flag, uint32). Terrain uses only
-`INAM`, for the [snow ground](../engine/terrain.md#snow-ground) shading. The game keeps the two
-`HNAM` bytes and the `SNAM` byte with the land texture. No reader of them is known.
+(specular exponent, one byte), and `INAM` (Skyrim SE snow flag, uint32). OpenSky's terrain uses
+only `INAM`, for the [snow ground](../engine/terrain.md#snow-ground) shading.
+
+The game uses `SNAM` as the specular power of each texture layer in the land shader. The default
+is 30, and a quadrant with no base texture also gets 30. The values go to the shader in layer
+order: the base texture first, then the extra layers. The shader has six slots, so the value of a
+seventh layer is dropped. The `INAM` snow flag goes to the shader per layer in the same way.
+
+The game reads `HNAM` (default 30 and 30) and keeps it, but nothing turns it into a friction or a
+restitution. Terrain collision uses one friction value from the game's settings for all ground.
+So `HNAM` changes nothing in play.
 
 ## TXST
 

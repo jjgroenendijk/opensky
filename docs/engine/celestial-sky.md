@@ -227,5 +227,14 @@ moon's alpha, over its shadow card. In `SkyrimClear` that colour is (255, 165, 1
 and (68, 48, 38) by day. So a night moon is bright, and a day moon is a faint mark lighter than
 the sky. The game reports exactly this colour on the moon's shape, and the reference captures
 show no halo around either moon by day or by night (observed 2026-11-05). A weather without
-index 16 adds the moon in white. `openskycli game state time` shows the colour as
-`sky.moonGlare`.
+index 16 adds the moon in white. A black moon glare colour hides both moons. The weather's
+`NAM2` field, when present, sets this colour ([weather records](../formats/weather.md)).
+`openskycli game state time` shows the colour as `sky.moonGlare`.
+
+The sun glare is coloured by `NAM0` index 15, times a glare multiplier. A weather's `NAM3`, when
+present, sets that colour. The glare's alpha is the `DATA` sun glare byte, blended by the
+transition and the sun's visibility.
+
+The sun disc and its glare are hidden in the sky dome mode: in an interior with a sky but
+without sky lighting, and in a worldspace with interior lighting ([sky modes](sky-modes.md)).
+Moons, stars, and clouds still draw there.

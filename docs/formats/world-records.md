@@ -38,16 +38,20 @@ Water fields are on [water](water.md) and lighting fields on
 `DATA` flags: `0x01` small world, `0x02` no fast travel, `0x08` no LOD water, `0x10` no
 landscape, `0x20` no sky, `0x40` fixed dimensions, `0x80` no grass. Some of them in play:
 
-- `0x01`: while the player is outside in a small world, distant (LOD) water is off, as in an
-  interior.
-- `0x08`: without it, the game sets up distant water at the `NAM4` height.
-- `0x10`: the world has no ground. A land height lookup gives nothing (the default -2048),
-  every land quadrant counts as hidden, and actors are neither pushed up onto the land nor
-  snapped to it. Only `LabyrinthianMazeWorld` and `DLC2ApocryphaWorld` set it.
- The other fields,
-such as `RNAM`, `MNAM`, `NAM0`/`NAM9`, and the LOD fields, are in
-[WRLD extras](#wrld-extras). A world children group with the exterior
-cells follows the record ([ESM](esm.md)).
+- `0x01`: only the world map reads it. While the map is drawn, distant (LOD) water is off
+  for a small world, as for an interior. In play, distant water does not test this flag.
+- `0x08`: without it, the game sets up distant water at the `NAM4` height, with the parent's
+  water type when the world takes its water data from the parent. Distant water in play
+  depends on this flag and `NAM4` only.
+- `0x10`: the world has no ground. A land height lookup gives nothing (the default -2048), every
+  land quadrant counts as hidden, so the land meshes are culled, a cell's physics bounds leave the
+  land out, and actors are neither pushed up 32 units onto the land nor snapped to it. Distant LOD,
+  LOD water, and the world map do not read it. Only `LabyrinthianMazeWorld` and
+  `DLC2ApocryphaWorld` set it.
+
+The other fields, such as `RNAM`, `MNAM`, `NAM0`/`NAM9`, and the LOD fields, are in
+[WRLD extras](#wrld-extras). A world children group with the exterior cells follows the record
+([ESM](esm.md)).
 
 `PNAM` flags say which categories a child worldspace takes from its `WNAM` parent instead of
 its own fields. Source: xEdit `wbDefinitionsTES5.pas` (commit above), the `PNAM` flags of
@@ -109,13 +113,13 @@ lists more. UESP notes that some records store one byte only, and the game accep
 | Flags | Sky |
 | --- | --- |
 | neither, or `0x100` alone | No sky |
-| `0x80` | The sky dome is drawn, with the cell's interior lighting |
-| `0x80` and `0x100` | Exterior sky and exterior lighting |
+| `0x80` | Sky dome, clouds, stars, and moons, with no sun; light, fog, and image space from the cell |
+| `0x80` and `0x100` | The full outdoor weather: light, fog, sun, precipitation, and image space |
 
-With `0x100`, the game also ignores any change to the interior cell's own `XCLL` lighting
-values. On the masters 271 interiors set `0x80`. No reader of `0x08` (no LOD water) is known;
-two interiors set it. Only `LabyrinthianMaze` sets `0x100`, with
-`0x80`.
+[Sky modes](../engine/sky-modes.md) gives the full rules. With `0x100`, the game also ignores
+any change to the interior cell's own `XCLL` lighting values. On the masters 271 interiors set
+`0x80`. Only `LabyrinthianMaze` sets `0x100`, with `0x80`. The game never reads `0x08` (no LOD
+water) at run time; two interiors set it.
 
 Record-header flags: `0x20000` Off Limits and `0x80000` Can't Wait. WRLD has the same Can't Wait
 bit. With it the player cannot wait or sleep there ([sleep and wait](../engine/sleep-wait.md)).
@@ -144,7 +148,9 @@ and the `0x01` flag decide what the cell is.
 
 The decoder also reads `OBND`, the `MODT` and `MODS` that follow `MODL`, `DNAM` (maximum
 angle, `MATO` material, and an SSE snow byte), and `MNAM` (four fixed 260-byte slots, each a
-zstring LOD mesh path followed by leftover bytes). `Skyrim.esm`
+zstring LOD mesh path followed by leftover bytes). The game skips `MNAM` at load and never
+reads it; 1,073 `STAT` records have one. Distant objects come from the generated
+[LOD files](lod.md) instead. `Skyrim.esm`
 has 9,720 STAT records; 9,712 have a model.
 
 Record-header bit 23 (`0x00800000`) means `Is Marker` on `ACTI`, `DOOR`, `FURN`, and `STAT`
@@ -279,7 +285,7 @@ Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(CELL, ...)`.
 | `ONAM` | 16 bytes | Map offset: scale, then X, Y, Z offset |
 | `NAMA` | float | Distant LOD multiplier on the block-level split distances |
 | `NAM0`, `NAM9` | 2 floats | Bounds min and max, in game units; the union over all plugins |
-| `NNAM` | zstring | Canopy shadow; read at load, use not known |
+| `NNAM` | zstring | Canopy shadow; read at load, never used |
 | `TNAM`, `UNAM` | zstring | HD LOD diffuse and normal textures; skipped at load |
 | `OFST` | bytes | One uint32 offset per cell; kept per plugin |
 
@@ -288,13 +294,14 @@ data, not its own.
 
 ## How the game uses the cell extras
 
-- `TVDT` is a visibility bit set. The test runs only under a runtime switch. Bit `i` set
-  means cell `i` is visible. An index past the end of the data means not visible. A cell with
-  no `TVDT` is visible.
-- `XILL` names who may pass the cell's locks. An `NPC_` matches an actor whose base is that
-  `NPC_`. A `FLST` matches an actor whose base is in the list. AI checks use it. When the cell
-  is set up, a locked reference in it is locked again.
-- `XCCM` names the region whose weather an interior shows, for example through a window.
+- `TVDT` is a visibility bit set over the nodes of the world's distant LOD tree. It hides
+  distant terrain, object, tree, and water blocks, never cells or references
+  ([distant LOD](../engine/distant-lod.md#visibility-data)).
+- `XILL` is the cell's lock list: an `NPC_`, or a `FLST` of them. It locks the cell's doors
+  and containers when they load, and again when the last listed actor leaves
+  ([locks](../engine/locks.md#cell-lock-lists)).
+- `XCCM` names the region whose weather an interior with a sky shows
+  ([sky modes](../engine/sky-modes.md#the-weather-of-an-interior-with-a-sky)).
 - `XWEM` is the cube map for water reflections, used when `bUseCubeMapReflections:Water` is
   on. Without one, the water uses `Data\Textures\Cubemaps\QuickSky_e.dds`. A worldspace
   `XWEM` works the same way for its exterior water.
@@ -337,25 +344,34 @@ The world map uses this height. A flying dragon's landing test uses it for any p
 cell is not held in memory with its own `CELL` `MHDT`; `LAND` heights are never read there.
 
 `NAM0` and `NAM9` are joined over all plugins: the minimum of every `NAM0` and the maximum
-of every `NAM9`. Each plugin's own pair is kept too. The midpoint of the union is the centre
-of the map transform.
+of every `NAM9`. Each plugin's own pair is kept too. The midpoint of the union is the pivot of
+the `ONAM` map transform below. With `DATA` flag 0x40 the pivot is `WCTR * 4096 + 2048` on each
+axis instead. When a quest fills its aliases, a search of reference lists runs cell by cell from
+`floor(NAM0 / 4096)` up to, but not including, `floor(NAM9 / 4096)`. Nothing else reads them.
 
 `ONAM` moves a world position `p` to the map: `p' = (p - c) * scale + c + offset`, where
-`c` is that centre with Z set to 0. The defaults are scale 1 and offsets 0. With scale 1 or
-0, only the offset applies.
+`c` is that pivot with Z set to 0. The defaults are scale 1 and offsets 0. With scale 1 or
+0, only the offset applies. A negative scale mirrors the points. The map menu uses it for the
+player marker and for markers in child worlds, and the move into an interior stores the
+player's last outdoor position through it. Examples: Blackreach 2.5, Sovngarde -1, and cave
+worlds 0.0001 with an offset, so every point falls on one spot.
 
 `NAMA` multiplies the squared `fBlockLevel0Distance` and `fBlockLevel1Distance` thresholds
 that split the distant LOD levels.
 
 `WCTR` counts only when `DATA` flag 0x40 is set. It then forces the centre of the loaded
-grid. A position is inside the world when it is within `uGridsToLoad / 2` cells of that
-centre. The map centre is then `WCTR * 4096 + 2048` on each axis.
+grid. A position is inside the world when its cell is no more than half the number of loaded
+grid cells away from the `WCTR` cell on each axis. Without 0x40 every position is inside.
+23 worldspaces have `WCTR`.
 
-The world map draws the first cloud model of: the parent's `MODL`, when the world uses the
-parent's map data (`PNAM` `0x04`) and the parent has one; the world's own `MODL`;
-`Meshes\Sky\SkyrimWorldMapCloudBank.nif`. Only `DLC2SolstheimWorld` has one in vanilla.
+A travel that arrives outside the area puts the player at `WCTR * 4096` on both axes, the
+south-west corner of the centre cell. A save loaded outside the area sends the player to a
+fallback spot: a fixed marker, or cell 0, 0 of Tamriel. Such a load also resets the grid centre.
 
-`CNAM` is the climate. `LTMP` makes exterior cells use interior-style image space. `RNAM`
+`MODL` is the world map's cloud model ([world map](../engine/world-map.md#map-clouds)).
+
+`CNAM` is the climate. `LTMP` puts the world's exterior cells in the sky dome mode, lit by the
+template ([sky modes](../engine/sky-modes.md#a-worldspace-with-interior-lighting)). `RNAM`
 fills the large-reference table, which is updated as cells attach. `OFST` is kept per
 plugin.
 
