@@ -23,6 +23,10 @@ nonisolated public struct FollowerCommandTarget: Equatable, Sendable {
     public var isHostile = false
     /// `ObjectReference.SetNoFavorAllowed`.
     public var noFavorAllowed = false
+    /// Furniture with a bed marker.
+    public var isBed = false
+    /// For furniture: the follower has its `KNAM` keyword and a free marker it may use.
+    public var followerMayUse = true
 
     public init(key: ReferenceKey?, kind: Kind, position: SIMD3<Float>) {
         self.key = key
@@ -76,6 +80,8 @@ nonisolated public struct FollowerCommandTask: Equatable, Sendable {
 /// Why the follower says its Refuse line.
 nonisolated public enum FollowerCommandRefusal: String, Equatable, Sendable {
     case noFavorAllowed, needsKey, itself, nothing
+    /// Furniture without the follower's `KNAM` keyword or a free marker it may use.
+    case cannotUse
 }
 
 nonisolated public enum FollowerCommandDecision: Equatable, Sendable {

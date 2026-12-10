@@ -60,10 +60,25 @@ extension FollowerCommandTasksAdapter {
                 target.lock = locks.difficulty(of: lock.shown)
             }
             target.isOwned = game.crime.reporter?.verdict(on: key).isTheft == true
+            target.isBed = interaction.seats.contains {
+                $0.animationType == FurnitureSeat.sleepAnimation
+            }
         }
         target.noFavorAllowed = game.scripts.bridge?.scriptedState(of: key)
             .flag(Self.noFavorAllowed) == true
         return target
+    }
+
+    public func followerMayUse(_ furniture: ReferenceKey, follower: ReferenceKey) -> Bool {
+        guard let seats = game.aiWorld.furnitureSeats(of: furniture) else { return false }
+        let hasKeyword = { game.aiWorld.furnitureActorHasKeyword(follower, $0) }
+        if let keyword = seats.first?.rules.useKeyword, !hasKeyword(keyword) {
+            return false
+        }
+        return seats.indices.contains { index in
+            seats[index].isEnabled && seats[index].keyword.map(hasKeyword) ?? true
+                && !game.furniture.isInUse(furniture, marker: index, ignoringReserved: false)
+        }
     }
 
     public func performFollowerTask(_ task: FollowerCommandTask, follower: ReferenceKey) -> Bool {

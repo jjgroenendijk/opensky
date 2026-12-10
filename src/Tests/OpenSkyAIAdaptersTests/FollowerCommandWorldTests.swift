@@ -31,6 +31,22 @@ struct FollowerCommandWorldTests {
         #expect(host.fakeFollowerCommands.favorEndedCalls == [Self.follower])
     }
 
+    /// Keyed furniture needs the follower to have its `KNAM` keyword and a free marker.
+    @Test func aFollowerMayUseKeyedFurnitureOnlyWithTheKeyword() {
+        let chair = ReferenceKey.plugin(name: "base.esm", objectID: 0x30)
+        #expect(!adapter.followerMayUse(chair, follower: Self.follower), "no seats loaded")
+        var seat = FurnitureSeat(
+            position: .zero, heading: 0, animationType: 1, keyword: nil, entryPoints: 1
+        )
+        seat.rules.useKeyword = FormID(0x13794)
+        host.fakeAiWorld.furnitureSeatsResult = [seat]
+        #expect(!adapter.followerMayUse(chair, follower: Self.follower))
+        host.fakeAiWorld.furnitureActorHasKeywordResult = true
+        #expect(adapter.followerMayUse(chair, follower: Self.follower))
+        host.fakeFurniture.isInUseResult = true
+        #expect(!adapter.followerMayUse(chair, follower: Self.follower), "the seat is taken")
+    }
+
     @Test func endingAFavourAnnouncesOnlyWhenAsked() {
         adapter.endFavor(Self.follower, announces: false)
         adapter.endFavor(Self.follower, announces: true)

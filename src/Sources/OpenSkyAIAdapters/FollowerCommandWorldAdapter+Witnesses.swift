@@ -23,6 +23,10 @@ extension FollowerCommandWorldAdapter {
         tasks.commandTarget(key)
     }
 
+    public func followerMayUse(_ furniture: ReferenceKey, follower: ReferenceKey) -> Bool {
+        tasks.followerMayUse(furniture, follower: follower)
+    }
+
     public func performFollowerTask(_ task: FollowerCommandTask, follower: ReferenceKey) -> Bool {
         tasks.performFollowerTask(task, follower: follower)
     }

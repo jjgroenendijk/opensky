@@ -15,6 +15,8 @@ public protocol FollowerCommandWorld: AnyObject {
     var followerCommandPlayerPosition: SIMD3<Float>? { get }
     /// The `Morality` actor value.
     func followerMorality(_ follower: ReferenceKey) -> Float
+    /// The follower has the furniture's `KNAM` keyword and a free marker it may use.
+    func followerMayUse(_ furniture: ReferenceKey, follower: ReferenceKey) -> Bool
     func sayFavorLine(_ subtype: FourCC, follower: ReferenceKey)
     /// Clears the follower's doing-favour flag, saying its Exit line when `announces`.
     func endFavor(_ follower: ReferenceKey, announces: Bool)
@@ -112,6 +114,10 @@ public final class FollowerCommandCoordinator {
     @discardableResult
     public func command(_ target: FollowerCommandTarget?) -> FollowerCommandDecision? {
         guard case let .choosing(follower) = phase, let world else { return nil }
+        var target = target
+        if target?.kind == .furniture, let key = target?.key {
+            target?.followerMayUse = world.followerMayUse(key, follower: follower)
+        }
         let decision = FollowerCommandRules.decide(
             target, follower: follower, morality: world.followerMorality(follower)
         )

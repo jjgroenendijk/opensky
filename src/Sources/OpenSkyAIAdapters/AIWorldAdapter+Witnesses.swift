@@ -90,6 +90,10 @@ extension AIWorldAdapter {
             seating.furnitureActorPosition(actor)
         }
 
+        public func furnitureActorHasKeyword(_ actor: ReferenceKey, _ keyword: FormID) -> Bool {
+            seating.furnitureActorHasKeyword(actor, keyword)
+        }
+
         public func isFurnitureInUse(
             _ furniture: ReferenceKey,
             marker: Int?,

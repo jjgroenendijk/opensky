@@ -30,6 +30,13 @@ nonisolated public enum FollowerCommandRules {
         if let lock = target.lock, !lock.isPickable {
             return .refuse(.needsKey)
         }
+        if target.kind == .furniture {
+            // A trespass in a bed is refused whatever the morality.
+            if target.isBed, target.isOwned {
+                return .moralRefusal(.property)
+            }
+            guard target.followerMayUse else { return .refuse(.cannotUse) }
+        }
         let task = task(for: target)
         guard allows(task.crime, morality: morality) else {
             return .moralRefusal(task.crime ?? .property)
