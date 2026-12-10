@@ -57,6 +57,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         guard !active.isEmpty else { return false }
         let table = globalWildcardTable(of: machine, at: target)
         var bestIndex: Int?
+        var bestEvent = 0
         for event in active {
             for index in table.routesByEvent[event.id] ?? [] {
                 let route = table.routes[index]
@@ -69,6 +70,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
                     else { continue }
                 }
                 bestIndex = index
+                bestEvent = event.id
             }
         }
         guard let bestIndex else { return false }
@@ -82,6 +84,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         effect?.interrupted = state.transition.map { [$0] } ?? []
         effect?.trim(to: machine.maxSimultaneousTransitions)
         switchState(&state, to: best.stateId, machine: machine, transition: effect)
+        graph.noteHandled(eventID: bestEvent)
         graph.pendingNestedStateIds = best.nestedStateIds
         return true
     }

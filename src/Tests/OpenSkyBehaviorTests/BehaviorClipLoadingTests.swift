@@ -98,6 +98,23 @@ struct BehaviorClipLoadingTests {
         #expect(graph.update(deltaTime: Self.step).bones[1].translation.x == 10)
     }
 
+    /// An event counts as handled only when a transition starts on it, which the caller
+    /// learns once the graph has updated.
+    @Test func anEventIsHandledOnlyWhenATransitionStartsOnIt() {
+        let clips = LoadingClipSource(
+            table: BehaviorFixture.staticClipPair(left: 3, right: 10), loading: []
+        )
+        let graph = twoStateGraph(clips: clips)
+        graph.update(deltaTime: Self.step)
+        graph.raiseEvent(named: "go")
+        #expect(graph.handledEvent(named: "go") == nil)
+        graph.update(deltaTime: Self.step)
+        #expect(graph.handledEvent(named: "go") == true)
+        graph.raiseEvent(named: "go")
+        graph.update(deltaTime: Self.step)
+        #expect(graph.handledEvent(named: "go") == false)
+    }
+
     @Test func buildingAGraphPrefetchesOnlyTheStartStateClips() {
         let clips = LoadingClipSource(
             table: BehaviorFixture.staticClipPair(left: 0, right: 10), loading: []

@@ -62,6 +62,12 @@ final class PairedIdleWorld: IdleWorld {
         return takesEvent.contains(actor)
     }
 
+    var handles: [ReferenceKey: Bool] = [:]
+
+    func idleEventHandled(_: String, on actor: ReferenceKey) -> Bool? {
+        handles[actor]
+    }
+
     func pairedActorPose(of actor: ReferenceKey) -> PairedActorPose? {
         poses[actor]
     }
@@ -184,6 +190,13 @@ struct PairedAnimationTests {
         world.raised = []
         idles.finishPair(Self.play(), actors: [:])
         #expect(world.raised.map(\.event) == ["PairEnd", "PairEnd", "PairedStop"])
+        world.raised = []
+        idles.settlePairEnds()
+        #expect(world.raised.isEmpty)
+        world.handles[Self.killer] = false
+        idles.settlePairEnds()
+        #expect(world.raised.map(\.event) == ["PairedStop"])
+        #expect(world.raised.map(\.actor) == [Self.killer])
         world.raised = []
         let dead = IdleActorPresence(
             key: Self.victim, feet: .zero, procedure: nil, isDead: true

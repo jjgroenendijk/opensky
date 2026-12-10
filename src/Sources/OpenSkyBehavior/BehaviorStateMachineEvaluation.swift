@@ -257,6 +257,7 @@ nonisolated extension BehaviorGraphInstance.StateMachines {
         machine: HKBStateMachine
     ) {
         let info = candidate.info
+        graph.noteHandled(eventID: info.eventId)
         let running = state.transition
         guard var effect = effect(for: info) else {
             // A transition with no effect ends every blend and switches at once.

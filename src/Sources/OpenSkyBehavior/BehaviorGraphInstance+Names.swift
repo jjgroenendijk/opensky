@@ -20,6 +20,8 @@ nonisolated extension BehaviorGraphInstance {
     /// declares, such as a kill move in `1hm_behavior.hkx`, is passed down to it by name.
     @discardableResult
     public func raiseEvent(named name: String, payload: String? = nil) -> Bool {
+        nodeMemory.raisedInUpdate[name] = tally.updatesRun
+        forgetHandled(name)
         if events.raise(named: name, payload: payload) {
             return true
         }
@@ -28,16 +30,39 @@ nonisolated extension BehaviorGraphInstance {
         return true
     }
 
+    /// Whether a transition of this graph or a running referenced graph started on the
+    /// event since `raiseEvent` last raised it. Nil until the graph has updated since then.
+    public func handledEvent(named name: String) -> Bool? {
+        guard let raised = nodeMemory.raisedInUpdate[name], tally.updatesRun > raised else {
+            return nil
+        }
+        return handles(name)
+    }
+
+    private func handles(_ name: String) -> Bool {
+        if let id = events.index(of: name), nodeMemory.handledEventIDs.contains(id) {
+            return true
+        }
+        return referencedGraphs.values
+            .contains { $0?.isActive == true && $0?.handles(name) == true }
+    }
+
+    private func forgetHandled(_ name: String) {
+        if let id = events.index(of: name) {
+            nodeMemory.handledEventIDs.remove(id)
+        }
+        for child in referencedGraphs.values {
+            child?.forgetHandled(name)
+        }
+    }
+
+    func noteHandled(eventID id: Int) {
+        nodeMemory.handledEventIDs.insert(id)
+    }
+
     /// Whether the root or a referenced graph declares the event `raiseEvent` would raise.
     public func declaresEvent(named name: String) -> Bool {
         events.index(of: name) != nil || referencedGraphDeclares(name)
-    }
-
-    /// Whether any file of this graph's project declares the event: this graph, a graph
-    /// it references, or a graph above it. The game matches clip annotations against
-    /// one table per project (docs/engine/animation-events.md#sources).
-    func projectDeclares(_ name: String) -> Bool {
-        declaresEvent(named: name) || declaresAbove?(name) == true
     }
 
     /// A referenced file counts whether its graph has run yet or not: the game joins the

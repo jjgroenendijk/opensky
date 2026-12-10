@@ -52,8 +52,9 @@ extension IdleCoordinator {
         }
     }
 
-    /// Each actor gets `PairEnd`; one whose graph lacks it gets `PairedStop` while nobody
-    /// of the pair is dead. See docs/engine/paired-animations.md#ending-a-pair.
+    /// Each actor gets `PairEnd`; one whose graph does not handle it gets `PairedStop` while
+    /// nobody of the pair is dead, once its graph has run. See
+    /// docs/engine/paired-animations.md#ending-a-pair.
     func finishPair(_ play: PairedAnimationPlay, actors: [ReferenceKey: IdleActorPresence]) {
         endPairs(involving: play.lead)
         for actor in [play.lead, play.partner] {
@@ -64,8 +65,29 @@ extension IdleCoordinator {
             let took = world?.raiseIdleEvent(
                 PairedAnimationCore.pairEnd, state: nil, on: actor
             ) == true
-            if !took, !anyDead {
+            guard !anyDead else { continue }
+            if took {
+                pairEndChecks.append(PairEndCheck(actor: actor))
+            } else {
                 _ = world?.raiseIdleEvent(PairedAnimationCore.pairedStop, state: nil, on: actor)
+            }
+        }
+    }
+
+    /// Sends `PairedStop` to each actor whose graph ran without handling `PairEnd`. An
+    /// actor whose graph does not run for `PairEndCheck.maximumWaits` updates is dropped.
+    func settlePairEnds() {
+        pairEndChecks = pairEndChecks.compactMap { check in
+            switch world?.idleEventHandled(PairedAnimationCore.pairEnd, on: check.actor) {
+            case false?:
+                _ = world?.raiseIdleEvent(
+                    PairedAnimationCore.pairedStop, state: nil, on: check.actor
+                )
+                return nil
+            case nil where check.waits < PairEndCheck.maximumWaits:
+                return PairEndCheck(actor: check.actor, waits: check.waits + 1)
+            default:
+                return nil
             }
         }
     }
@@ -171,4 +193,12 @@ extension IdleCoordinator.PairedStart {
                 ? nil : "the partner's graph did not take \(partnerEvent)"
         ))
     }
+}
+
+/// An actor sent `PairEnd`, waiting for its graph to show whether it handled it.
+nonisolated struct PairEndCheck: Equatable, Sendable {
+    static let maximumWaits = 10
+
+    let actor: ReferenceKey
+    var waits = 0
 }

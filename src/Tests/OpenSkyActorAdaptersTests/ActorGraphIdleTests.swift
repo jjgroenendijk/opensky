@@ -127,6 +127,20 @@ struct ActorGraphIdleTests {
         #expect(graphs.instanceCalls == [Self.actor])
     }
 
+    /// The player's graph always takes a pair's end; an NPC's graph is asked.
+    @Test func aPairEndIsHandledByThePlayerAndAskedOfAnNPCsGraph() throws {
+        let idles = IdleWorldAdapter(game: host, stage: nil)
+        let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)
+        graphs.handledResult = false
+        #expect(idles.idleEventHandled("PairEnd", on: .player) == true)
+        #expect(idles.idleEventHandled("PairEnd", on: Self.actor) == false)
+        #expect(graphs.handledCalls.map(\.actor) == [Self.actor])
+        idles.holdSynchronizedClips(true, of: Self.actor)
+        idles.holdSynchronizedClips(true, of: .player)
+        idles.cancelKillCam()
+        #expect(host.fakeCombat.clearPlayerAttackStateCallCount == 1)
+    }
+
     @Test func anObjectEventFallsBackToTheActorGraph() throws {
         let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
         let graphs = try #require(host.fakeActorGraphWorld.graphs as? FakeActorGraphPort)

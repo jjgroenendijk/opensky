@@ -12,6 +12,9 @@ public protocol ActorGraphPort: AnyObject {
     func movementStateName(of actor: ReferenceKey) -> String?
     func pose(of actor: ReferenceKey) -> SkinnedPoseBuffer?
     @discardableResult func raise(_ event: String, on actor: ReferenceKey) -> Bool
+    /// Whether a transition started on the event since `raise` sent it; nil until the
+    /// actor's graph has updated since then.
+    func handled(_ event: String, on actor: ReferenceKey) -> Bool?
     func readout(for actor: ReferenceKey) -> ActorGraphReadout?
     func setMotion(_ motion: ActorGraphMotion, for actor: ReferenceKey)
     /// Crouches or stands the actor up, moving or not.
