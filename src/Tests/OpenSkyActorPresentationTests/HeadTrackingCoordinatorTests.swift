@@ -45,7 +45,6 @@ struct HeadTrackingCoordinatorTests {
     private static let actor = ReferenceKey.plugin(name: "test.esm", objectID: 0x600)
     private static let other = ReferenceKey.plugin(name: "test.esm", objectID: 0x601)
     private static let beside = SIMD3<Float>(200, 200, 120)
-    private static let far = SIMD3<Float>(9000, 9000, 120)
 
     private let world = LookWorld()
     private let tracking: HeadTrackingCoordinator
@@ -82,11 +81,12 @@ struct HeadTrackingCoordinatorTests {
         return abs(look.yaw) > 0.05 || abs(look.pitch) > 0.05
     }
 
-    @Test func anActorLooksAtAPlayerThatIsNearAndNotAtOneFarAway() {
-        world.heads[.player] = Self.far
+    /// The social pass picks the default target; nearness alone turns no head.
+    @Test func anActorLooksAtTheDefaultTargetTheSocialPassPicked() {
+        world.heads[.player] = Self.beside
         run(seconds: 2)
         #expect(!turned)
-        world.heads[.player] = Self.beside
+        tracking.setDefaultLookTarget(.player, for: Self.actor)
         run(seconds: 2)
         #expect(turned)
         #expect(world.headTrackingSubjects[0].playback.headLook == tracking.looks[Self.actor])
@@ -116,6 +116,7 @@ struct HeadTrackingCoordinatorTests {
 
     @Test func aScriptSwitchedOffHeadLooksAhead() {
         world.heads[.player] = Self.beside
+        tracking.setDefaultLookTarget(.player, for: Self.actor)
         world.script = HeadScriptLook(isOff: true)
         run(seconds: 2)
         #expect(!turned)

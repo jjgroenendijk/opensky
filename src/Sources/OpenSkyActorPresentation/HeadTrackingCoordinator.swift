@@ -1,6 +1,6 @@
 // Chooses what each loaded actor looks at and eases its head there: a given target,
-// such as the player in a conversation or a scene's `HTID` alias, else the player
-// when near. See docs/engine/head-tracking.md.
+// such as the player in a conversation or a scene's `HTID` alias, else the default target
+// the social pass picked. See docs/engine/head-tracking.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -50,8 +50,6 @@ extension HeadTrackingWorld {
 }
 
 public final class HeadTrackingCoordinator {
-    /// An actor this near the player looks at the player when nothing else holds its eye.
-    static let noticeDistance: Float = 384
     /// Eye height in the skeleton frame, before the actor's scale.
     static let eyeHeight: Float = 120
 
@@ -78,8 +76,8 @@ public final class HeadTrackingCoordinator {
     private var clock: Float = 0
     /// Heads still turning toward their goal; the rest wait out the dead zone.
     private var turning: Set<ReferenceKey> = []
-    /// When each actor last had the player within its notice distance.
-    private var lastNoticed: [ReferenceKey: Float] = [:]
+    /// Each actor's default target, held until the social pass picks another or clears it.
+    public private(set) var defaultTargets: [ReferenceKey: ReferenceKey] = [:]
     public private(set) var looks: [ReferenceKey: HeadLook] = [:]
     /// The script look-away timer of each actor that looks at a script target.
     public private(set) var scriptTimers: [ReferenceKey: Float] = [:]
@@ -122,6 +120,10 @@ public final class HeadTrackingCoordinator {
         )
     }
 
+    public func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
+        defaultTargets[actor] = target
+    }
+
     /// A clip's `HeadTrackingOff` holds the head forward, so an attack aims where the body
     /// faces; `HeadTrackingOn` lets it turn again.
     public func setHeadTracking(_ enabled: Bool, for actor: ReferenceKey) {
@@ -139,12 +141,11 @@ public final class HeadTrackingCoordinator {
         }
         guard isEnabled, let world else { return }
         var nextLooks: [ReferenceKey: HeadLook] = [:]
-        let player = world.headPosition(of: .player)
         for subject in world.headTrackingSubjects {
             let script = world.scriptLook(of: subject.key)
             noteScriptTarget(script.target, of: subject.key)
             let target = script.isOff ? nil : chosenTarget(
-                of: subject, script: script.target, player: player, deltaTime: deltaTime
+                of: subject, script: script.target, deltaTime: deltaTime
             )
             let point = target.flatMap(world.headPosition(of:))
                 ?? (script.isOff ? nil : pathPoint(of: subject, in: world))
@@ -167,7 +168,6 @@ public final class HeadTrackingCoordinator {
         scriptTimers = scriptTimers.filter { nextLooks[$0.key] != nil }
         scriptTargets = scriptTargets.filter { nextLooks[$0.key] != nil }
         turning.formIntersection(nextLooks.keys)
-        lastNoticed = lastNoticed.filter { clock - $0.value <= settings.holdDefault }
     }
 
     private func withGlance(_ aim: HeadLook, subject: ReferenceKey) -> HeadLook {
@@ -195,8 +195,7 @@ public final class HeadTrackingCoordinator {
     }
 
     private func chosenTarget(
-        of subject: HeadTrackingSubject, script: ReferenceKey?,
-        player: SIMD3<Float>?, deltaTime: Float
+        of subject: HeadTrackingSubject, script: ReferenceKey?, deltaTime: Float
     ) -> ReferenceKey? {
         guard !heldForward.contains(subject.key), !settings.isDisabled else { return nil }
         let held = targets[subject.key]
@@ -205,7 +204,7 @@ public final class HeadTrackingCoordinator {
             dialogue: isDialogue ? held?.target : nil,
             script: script,
             fallback: (isDialogue ? nil : held?.target)
-                ?? defaultTarget(of: subject, player: player)
+                ?? defaultTargets[subject.key].flatMap { $0 == subject.key ? nil : $0 }
         )
         guard choice.dialogue == nil, script != nil else {
             scriptTimers[subject.key] = nil
@@ -228,18 +227,6 @@ public final class HeadTrackingCoordinator {
         else { return nil }
         let eye = subject.worldFromActor * SIMD4(0, 0, Self.eyeHeight, 1)
         return point + SIMD3(0, 0, eye.z - subject.worldFromActor.columns.3.z)
-    }
-
-    private func defaultTarget(
-        of subject: HeadTrackingSubject, player: SIMD3<Float>?
-    ) -> ReferenceKey? {
-        guard subject.key != .player, let player else { return nil }
-        let origin = subject.worldFromActor.columns.3
-        let distance = simd_distance(SIMD2(origin.x, origin.y), SIMD2(player.x, player.y))
-        if distance <= Self.noticeDistance {
-            lastNoticed[subject.key] = clock
-        }
-        return lastNoticed[subject.key] != nil ? .player : nil
     }
 
     private func look(of subject: HeadTrackingSubject, toward point: SIMD3<Float>) -> HeadLook? {

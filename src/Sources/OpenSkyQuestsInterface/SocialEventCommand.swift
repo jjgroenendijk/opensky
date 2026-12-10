@@ -11,6 +11,8 @@ nonisolated public enum SocialEventCommand: Equatable, Sendable {
     case say(FourCC, ReferenceKey, lookAt: ReferenceKey?)
     /// Turns the actor's head to the target; nil gives the head back.
     case look(ReferenceKey, at: ReferenceKey?)
+    /// Sets the actor's default look target, which holds until another pick or a clear.
+    case defaultLook(ReferenceKey, at: ReferenceKey?)
     /// The actor's package stops moving it, as a short wait package does.
     case hold(ReferenceKey)
     /// The actor's package runs again.

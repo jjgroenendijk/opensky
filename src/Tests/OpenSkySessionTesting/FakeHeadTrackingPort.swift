@@ -7,6 +7,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeHeadTrackingPort: HeadTrackingPort {
     public var setHeadTrackingCalls: [(enabled: Bool, actor: ReferenceKey)] = []
     public var setLookTargetCalls: [SetLookTargetCall] = []
+    public var setDefaultLookTargetCalls: [(target: ReferenceKey?, actor: ReferenceKey)] = []
     public var isEnabled = false
     public var tickCalls: [Float] = []
 
@@ -48,6 +49,10 @@ nonisolated extension FakeHeadTrackingPort {
             seconds: seconds,
             dialogue: dialogue
         ))
+    }
+
+    public func setDefaultLookTarget(_ target: ReferenceKey?, for actor: ReferenceKey) {
+        setDefaultLookTargetCalls.append((target: target, actor: actor))
     }
 
     public func tick(deltaTime: Float) {
