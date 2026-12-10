@@ -63,8 +63,8 @@ its height, or its feet when dead; an object's is its model's position. The roll
 follows the world axes. When the two points meet, the art takes the plain world orientation. When
 the caster is gone, the art keeps its last orientation.
 
-OpenSky follows this order for the hit shader and the hit-effect art. It does not yet turn the
-hit art to face the caster.
+OpenSky follows this order for the hit shader and the hit-effect art, and turns the hit art to
+face the caster. `openskycli game state` names what each effect faces under `facing`.
 
 The `DUAL` record counts only when the spell is dual cast. Each non-empty `DUAL` link then
 replaces the effect's own projectile, explosion, hit shader, hit-effect art, and impact data set

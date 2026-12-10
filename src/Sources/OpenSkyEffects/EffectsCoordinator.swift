@@ -18,6 +18,8 @@ public import simd
 public protocol EffectsWorld: AnyObject {
     /// An actor's feet, facing its heading; nil when it is not resident.
     func effectTransform(of actor: ReferenceKey) -> float4x4?
+    /// An actor's feet plus half its height, its feet when dead; an object's position.
+    func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>?
     /// The actor's posed bones in world space by name; empty when it has no pose.
     func effectBones(of actor: ReferenceKey) -> [String: float4x4]
     /// The view, for effects that ride the camera; nil before a renderer exists.
@@ -35,6 +37,10 @@ public protocol EffectsWorld: AnyObject {
 }
 
 extension EffectsWorld {
+    public func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>? {
+        effectTransform(of: reference).map { SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z) }
+    }
+
     public func effectBones(of _: ReferenceKey) -> [String: float4x4] {
         [:]
     }
@@ -127,7 +133,8 @@ public final class EffectsCoordinator {
     ) -> Int? {
         guard let spec = records.visualEffectSpec(key) else { return nil }
         return visualEffects.attach(
-            spec, to: anchor, cause: cause, duration: duration, facing: facing
+            spec, to: anchor, cause: cause, duration: duration,
+            facing: spec.facesTarget ? facing : nil
         )
     }
 
@@ -222,7 +229,7 @@ public final class EffectsCoordinator {
             {
                 started += 1
             }
-            attached += attachHitEffects(link, to: targets)
+            attached += attachHitEffects(link, to: targets, caster: event.hit.payload.caster)
         }
         lastSpellHit = "\(event.hit.payload.name): \(targets.count) target(s), "
             + "\(attached) effect(s), \(started) image-space modifier(s)"
@@ -246,6 +253,7 @@ public final class EffectsCoordinator {
         renderer: Renderer
     ) throws {
         visualEffects.advance(seconds)
+        visualEffects.aim { [world] in world?.effectCentre(of: $0) }
         ageFlashLights(seconds)
         decals.beginFrame()
         skinDecals.decals.beginFrame()
@@ -262,10 +270,13 @@ public final class EffectsCoordinator {
         renderer.setBloodyWeapons(weaponBlood.strengths)
     }
 
-    private func attachHitEffects(_ link: SpellHitEffectLinks, to targets: [ReferenceKey]) -> Int {
+    private func attachHitEffects(
+        _ link: SpellHitEffectLinks, to targets: [ReferenceKey], caster: ReferenceKey
+    ) -> Int {
         guard goreEnabled || !link.isGory else { return 0 }
         var attached = 0
-        for (effect, plugin) in link.hitEffects {
+        for (slot, (effect, plugin)) in link.hitEffects.enumerated() {
+            let facing = slot == SpellHitEffectLinks.artSlot && link.artFacesCaster ? caster : nil
             guard
                 let key = records.resolve(effect, fromPlugin: plugin),
                 let spec = records.visualEffectSpec(key)
@@ -280,6 +291,7 @@ public final class EffectsCoordinator {
                     to: .actor(target),
                     cause: .spellHit,
                     duration: duration,
+                    facing: facing,
                     replacesMembrane: world?.stacksMembranes(on: target) != true
                 )
                 != nil

@@ -30,6 +30,8 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public var isMain = false
     /// `MGEF` Gory Visuals: with gore off, the hit shader and art do not start.
     public var isGory = false
+    /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
+    public var artFacesCaster = false
 
     public init(
         plugin: String,
@@ -51,6 +53,9 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
 }
 
 nonisolated extension SpellHitEffectLinks {
+    /// The place of the hit effect art in `hitEffects`.
+    public static let artSlot = 1
+
     /// The hit shader and the hit effect art, each with the plugin its link is written in.
     public var hitEffects: [(link: FormID?, plugin: String)] {
         [(hitShader, hitShaderPlugin ?? plugin), (hitEffectArt, hitEffectArtPlugin ?? plugin)]
@@ -115,6 +120,7 @@ nonisolated extension MagicEffectStore {
             links.isAbsorb = effect.archetype == .absorb
             links.isMain = index == main
             links.isGory = effect.flags.contains(.goryVisuals)
+            links.artFacesCaster = resolved.hitVisuals?.facesTarget == true
             links.hitSound = resolved.effect.sounds.first { $0.kind == Self.onHitSoundKind }
                 .flatMap(\.descriptor)
                 .flatMap { resolvedID($0, fromPlugin: resolved.sourcePlugin) }

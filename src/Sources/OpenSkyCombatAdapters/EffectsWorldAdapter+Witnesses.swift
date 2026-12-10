@@ -305,6 +305,10 @@ extension EffectsWorldAdapter {
         effectPlacement.effectBones(of: actor)
     }
 
+    public func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>? {
+        effectPlacement.effectCentre(of: reference)
+    }
+
     public func membraneTarget(of actor: ReferenceKey) -> MembraneTarget? {
         effectPlacement.membraneTarget(of: actor)
     }
