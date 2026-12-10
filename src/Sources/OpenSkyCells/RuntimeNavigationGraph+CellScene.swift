@@ -1,6 +1,7 @@
 import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyNavigation
+import OpenSkyPhysics
 import OpenSkyWorldInterface
 
 extension RuntimeNavigationGraph {
@@ -36,7 +37,8 @@ extension NavigationCellContents {
             stateSequence: scene.stateSequence,
             navmeshes: scene.navmeshes,
             interactionDoors: interactionDoors,
-            placedDoors: placedDoors
+            placedDoors: placedDoors,
+            obstacles: scene.staticCollision.navigationObstacles
         )
     }
 }

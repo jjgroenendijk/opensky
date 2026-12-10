@@ -27,6 +27,8 @@ nonisolated public struct CellCollisionPlacement: Sendable {
     public let scale: Float
     /// The motion type a script set, which overrides the model's own.
     public var motionType: ReferenceMotionType?
+    /// The base has header flag 0x02000000: its bodies on a navmesh-cutting layer cut.
+    public var isNavmeshObstacle = false
 
     public init(
         reference: FormID,
@@ -53,6 +55,7 @@ nonisolated public struct CellCollisionAccumulator: Sendable {
     public var shapes: [StaticCollisionShape] = []
     public var dynamicBodies: [DynamicBodyPlacement] = []
     public var stats = StaticCollisionStats()
+    public var navigationObstacles: [NavigationObstaclePiece] = []
 
     /// The per-model tallies that hold whether or not any body is placed.
     mutating func record(model: NIFCollisionModel) {
@@ -234,6 +237,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
             // such as wall-mounted antlers (CK wiki, Bethesda Tutorial Clutter).
             placement.motionType = motionTypes[ref.formID]
                 ?? (base.recordType == "STAT" ? .keyframed : nil)
+            placement.isNavmeshObstacle = base.isNavmeshObstacle
             return placement
         }
     }
@@ -339,15 +343,11 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
         var stats = accumulator.stats
         stats.estimatedBytes += accumulator.shapes.count
             * MemoryLayout<StaticCollisionShape>.stride
-        return CellCollisionProducts(
-            collision: StaticCollisionSet(
-                location: location,
-                shapes: accumulator.shapes,
-                stats: stats,
-                buildDurationMS: duration
-            ),
-            dynamicBodies: accumulator.dynamicBodies
+        var collision = StaticCollisionSet(
+            location: location, shapes: accumulator.shapes, stats: stats, buildDurationMS: duration
         )
+        collision.navigationObstacles = accumulator.navigationObstacles
+        return CellCollisionProducts(collision: collision, dynamicBodies: accumulator.dynamicBodies)
     }
 
     nonisolated public func evictCollisionPartitions(dropping keys: Set<String>) {

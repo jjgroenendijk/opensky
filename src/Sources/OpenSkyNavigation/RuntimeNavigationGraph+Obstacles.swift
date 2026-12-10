@@ -1,13 +1,25 @@
-// Open doors over the navmesh: which triangles each one flags, and what a step onto them
-// costs. See docs/formats/navmesh.md#door-obstacles.
+// Open doors and obstacle references over the navmesh: which triangles each one flags,
+// and what a step onto them costs. See docs/formats/navmesh.md#the-cut.
 
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import OpenSkyGameData
+public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import simd
 
 nonisolated struct NavigationObstacleIndex: Sendable {
     var doors: [FormID: NavigationDoorObstacle] = [:]
     var byTriangle: [NavigationTriangleID: [NavigationDoorObstacle]] = [:]
+    /// The obstacle references' pieces, by the cell that loaded them.
+    var pieces: [CellSceneLocation: [NavigationObstaclePiece]] = [:]
+    /// The pieces of animated obstacle references and awake loose bodies, where they were
+    /// last cut.
+    var moving: [NavigationObstaclePiece] = []
+    /// The pieces of loose bodies that sleep, where they went to sleep.
+    var settled: [NavigationObstaclePiece] = []
+    /// The obstacle references over each triangle. No door check passes them.
+    var blocked: [NavigationTriangleID: [FormID]] = [:]
 }
 
 nonisolated extension RuntimeNavigationGraph {
@@ -22,6 +34,27 @@ nonisolated extension RuntimeNavigationGraph {
         recutObstacles()
     }
 
+    /// The pieces of animated obstacle references and awake loose bodies, where they were
+    /// last cut.
+    public var movingObstacles: [NavigationObstaclePiece] {
+        obstacles.moving
+    }
+
+    /// The pieces of sleeping loose bodies, where they were last cut.
+    public var settledObstacles: [NavigationObstaclePiece] {
+        obstacles.settled
+    }
+
+    /// Replaces the moving and the settled obstacle pieces and cuts the triangles again.
+    public mutating func setMovingObstacles(
+        _ pieces: [NavigationObstaclePiece], settled: [NavigationObstaclePiece] = []
+    ) {
+        guard pieces != obstacles.moving || settled != obstacles.settled else { return }
+        obstacles.moving = pieces
+        obstacles.settled = settled
+        recutObstacles()
+    }
+
     /// The triangles `door` flags, in triangle order.
     func obstacleTriangles(of door: FormID) -> [NavigationTriangleID] {
         obstacles.byTriangle.compactMap { node, list in
@@ -31,26 +64,71 @@ nonisolated extension RuntimeNavigationGraph {
 
     mutating func recutObstacles() {
         obstacles.byTriangle = [:]
+        obstacles.blocked = [:]
         let sorted = obstacles.doors.values.sorted { $0.door.rawValue < $1.door.rawValue }
-        guard !sorted.isEmpty else { return }
         for obstacle in sorted {
-            let slab = NavigationDoorSlab(obstacle)
-            for mesh in navmeshes.values {
-                for (index, triangle) in mesh.triangles.enumerated()
-                    where !triangle.flags.contains(.overlapping) && slab.covers(triangle)
-                {
-                    let node = NavigationTriangleID(navmesh: mesh.formID, triangle: index)
-                    obstacles.byTriangle[node, default: []].append(obstacle)
-                }
+            for node in cut(by: NavigationDoorSlab(obstacle)) {
+                obstacles.byTriangle[node, default: []].append(obstacle)
+            }
+        }
+        let locations = obstacles.pieces.keys.sorted(by: CellSceneLocation.isOrderedBefore)
+        let all = locations.flatMap { obstacles.pieces[$0] ?? [] } + obstacles.moving
+            + obstacles.settled
+        for piece in all {
+            guard let slab = NavigationDoorSlab(piece: piece) else { continue }
+            for node in cut(by: slab) {
+                obstacles.blocked[node, default: []].append(piece.reference)
             }
         }
     }
 
-    /// What a step onto `node` adds for the doors over it, or nil when one refuses it.
+    /// The triangles `slab` flags, skipping those marked overlapping.
+    private func cut(by slab: NavigationDoorSlab) -> [NavigationTriangleID] {
+        var nodes: [NavigationTriangleID] = []
+        for mesh in navmeshes.values {
+            for (index, triangle) in mesh.triangles.enumerated()
+                where !triangle.flags.contains(.overlapping) && slab.covers(triangle)
+            {
+                nodes.append(NavigationTriangleID(navmesh: mesh.formID, triangle: index))
+            }
+        }
+        return nodes
+    }
+
+    /// The obstacle references with a piece centre within `radius` of `point`, by FormID.
+    public func obstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut] {
+        let fixed = (obstacles.pieces.values.flatMap(\.self) + obstacles.settled)
+            .map { ($0, false) }
+        let near = (fixed + obstacles.moving.map { ($0, true) }).filter { piece, _ in
+            let centre = piece.transform * SIMD4(piece.bounds.centre, 1)
+            return simd_distance(SIMD3(centre.x, centre.y, centre.z), point) <= radius
+        }
+        let moving = Dictionary(near.map { ($0.0.reference, $0.1) }) { $0 || $1 }
+        return moving.keys.sorted { $0.rawValue < $1.rawValue }.map { reference in
+            NavigationObstacleCut(
+                reference: reference, triangles: blockedTriangles(of: reference).count,
+                isMoving: moving[reference] == true
+            )
+        }
+    }
+
+    /// The triangles an obstacle reference flags, in triangle order.
+    func blockedTriangles(of reference: FormID) -> [NavigationTriangleID] {
+        obstacles.blocked.compactMap { node, list in list.contains(reference) ? node : nil }
+            .sorted()
+    }
+
+    /// What a step onto `node` adds for the doors and obstacle references over it, or nil
+    /// when one refuses it. An obstacle reference goes through the door check by its own
+    /// reference and costs 1 (docs/engine/navigation.md#search).
     func obstacleCost(entering node: NavigationTriangleID, query: NavigationPathQuery) -> Float? {
-        guard let list = obstacles.byTriangle[node] else { return 0 }
-        guard query.opensDoors else { return nil }
-        var cost: Float = 0
+        let blocked = obstacles.blocked[node] ?? []
+        let list = obstacles.byTriangle[node] ?? []
+        guard !blocked.isEmpty || !list.isEmpty else { return 0 }
+        guard
+            query.opensDoors,
+            !blocked.contains(where: query.doors.refused.contains) else { return nil }
+        var cost = Float(blocked.count)
         for obstacle in list {
             guard !query.doors.refused.contains(obstacle.door) else { return nil }
             cost += obstacle.isMinimalUse && !query.doors.ignoresMinimalUse
@@ -60,23 +138,38 @@ nonisolated extension RuntimeNavigationGraph {
     }
 }
 
-/// The middle of a door's box: its thinnest side shrunk by 0.49 of its length on each side,
-/// with a height window from 16 below to 128 above.
+/// The middle of a door's or an obstacle's box: its thinnest side shrunk by 0.49 of its
+/// length on each side. A triangle counts from 128 below the box's bottom up to 16 below
+/// its top.
 nonisolated struct NavigationDoorSlab {
     static let shrink: Float = 0.49
-    static let below: Float = 16
-    static let above: Float = 128
+    static let belowBottom: Float = 128
+    static let belowTop: Float = 16
 
     let center: SIMD3<Float>
     let axes: [SIMD3<Float>]
     let halves: [Float]
+    let bottom: Float
+    let top: Float
+
+    init(center: SIMD3<Float>, axes: [SIMD3<Float>], halves: [Float]) {
+        var halves = halves
+        let height = zip(axes, halves).reduce(Float(0)) { $0 + abs($1.0.z) * $1.1 }
+        bottom = center.z - height
+        top = center.z + height
+        if let thinnest = halves.indices.min(by: { halves[$0] < halves[$1] }) {
+            halves[thinnest] *= 1 - 2 * Self.shrink
+        }
+        self.center = center
+        self.axes = axes
+        self.halves = halves
+    }
 
     init(_ obstacle: NavigationDoorObstacle) {
         let transform = obstacle.transform
         let middle = (obstacle.minimum + obstacle.maximum) / 2
         let local = (obstacle.maximum - obstacle.minimum) / 2
         let world = transform * SIMD4(middle, 1)
-        center = SIMD3(world.x, world.y, world.z)
         let columns = [transform.columns.0, transform.columns.1, transform.columns.2]
         var axes: [SIMD3<Float>] = []
         var halves: [Float] = []
@@ -86,22 +179,16 @@ nonisolated struct NavigationDoorSlab {
             axes.append(length > 0 ? vector / length : .zero)
             halves.append(local[axis] * length)
         }
-        if let thinnest = halves.indices.min(by: { halves[$0] < halves[$1] }) {
-            halves[thinnest] *= 1 - 2 * Self.shrink
-        }
-        self.axes = axes
-        self.halves = halves
+        self.init(center: SIMD3(world.x, world.y, world.z), axes: axes, halves: halves)
     }
 
     func covers(_ triangle: RuntimeNavigationTriangle) -> Bool {
         let corners = [
             triangle.vertices.first, triangle.vertices.second, triangle.vertices.third
         ]
-        let height = zip(axes, halves).reduce(Float(0)) { $0 + abs($1.0.z) * $1.1 }
         let low = corners.map(\.z).min() ?? 0
         let high = corners.map(\.z).max() ?? 0
-        guard high >= center.z - height - Self.below, low <= center.z + height + Self.above
-        else { return false }
+        guard high >= bottom - Self.belowBottom, low <= top - Self.belowTop else { return false }
         return overlapsFlat(corners.map { SIMD2($0.x, $0.y) })
     }
 

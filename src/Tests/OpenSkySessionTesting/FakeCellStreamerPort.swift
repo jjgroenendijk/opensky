@@ -47,6 +47,8 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var residentCellLocations: Set<CellSceneLocation> = []
     public var sequenceDoorLeaves: [UInt32: [float4x4]] = [:]
     public var navigationDoorObstacles: [NavigationDoorObstacle] = []
+    public var navigationObstacleCutsCalls: [(point: SIMD3<Float>, radius: Float)] = []
+    public var navigationObstacleCutsResult: [NavigationObstacleCut] = []
     public var setActorPropCalls: [(prop: ActorPropAttachment?, actor: FormID)] = []
     public var startAreaReady = false
     public var talk: TalkTargetingSeam = FakeTalkTargetingSeamPort()
@@ -122,6 +124,14 @@ nonisolated extension FakeCellStreamerPort {
 
     public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {
         poseMovingCollisionCallCount += 1
+    }
+
+    public func navigationObstacleCuts(
+        near point: SIMD3<Float>,
+        radius: Float
+    ) -> [NavigationObstacleCut] {
+        navigationObstacleCutsCalls.append((point: point, radius: radius))
+        return navigationObstacleCutsResult
     }
 
     public func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID) {

@@ -5,8 +5,10 @@
 
 import OpenSkyCells
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyNavigation
+import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyWorldInterface
 import simd
@@ -95,6 +97,7 @@ extension CellStreamer.NavigationSteps {
     /// Adds every newly resident/rebuilt cell and drops every departed one.
     public func reconcileNavigation() {
         let resident = residentNavigationScenes()
+        defer { reconcileMovingObstacles(in: Array(resident.values)) }
         streamer.navigationState.graph.retainCells(Set(resident.keys))
         for location in resident.keys.sorted(by: CellSceneLocation.isOrderedBefore) {
             guard
@@ -105,6 +108,23 @@ extension CellStreamer.NavigationSteps {
             }
             streamer.navigationState.graph.setCell(location, scene: scene)
         }
+    }
+
+    /// Cuts the navmesh again under an animated obstacle once one of its parts moved more
+    /// than 5 units or turned more than 5 degrees (docs/formats/navmesh.md#obstacle-references).
+    private func reconcileMovingObstacles(in scenes: [CellScene]) {
+        let posed = scenes.flatMap(\.doorCollision).flatMap { collision in
+            collision.obstaclePieces(
+                leafDeltas: streamer.sequenceDoorLeaves[collision.reference.rawValue]
+            )
+        }
+        let cut = streamer.navigationState.graph.movingObstacles
+        let changed = posed.count != cut.count
+            || zip(posed, cut).contains { now, old in
+                now.reference != old.reference || now.needsRecut(since: old)
+            }
+        guard changed else { return }
+        streamer.navigationState.graph.setMovingObstacles(posed)
     }
 
     private func residentNavigationScenes() -> [CellSceneLocation: CellScene] {
@@ -127,5 +147,13 @@ extension CellStreamer.NavigationSteps {
         case .miss:
             streamer.navigationState.lastPath = nil
         }
+    }
+}
+
+extension CellStreamer {
+    public func navigationObstacleCuts(
+        near point: SIMD3<Float>, radius: Float
+    ) -> [NavigationObstacleCut] {
+        navigationState.graph.obstacleCuts(near: point, radius: radius)
     }
 }

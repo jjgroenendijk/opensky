@@ -22,6 +22,8 @@ nonisolated public struct CellDoorCollision: Sendable {
     public let leaves: [[StaticCollisionShape]]
     /// The graph object's nodes, so its bone poses give the leaf deltas. Nil for a door.
     public let movingParts: MovingPartRig?
+    /// The bodies that cut the navmesh, each with the leaf it moves with, or nil.
+    public var obstacles: [(piece: NavigationObstaclePiece, leaf: Int?)] = []
 
     init(
         reference: FormID, placement: float4x4, fixed: [StaticCollisionShape],
@@ -32,6 +34,19 @@ nonisolated public struct CellDoorCollision: Sendable {
         self.fixed = fixed
         self.leaves = leaves
         self.movingParts = movingParts
+    }
+
+    /// The navmesh-cutting bodies with each leaf moved by its model-frame delta.
+    public func obstaclePieces(leafDeltas: [float4x4]?) -> [NavigationObstaclePiece] {
+        let inverse = placement.inverse
+        return obstacles.map { piece, leaf in
+            guard let leaf, let deltas = leafDeltas, deltas.indices.contains(leaf) else {
+                return piece
+            }
+            var moved = piece
+            moved.transform = placement * deltas[leaf] * inverse * piece.transform
+            return moved
+        }
     }
 
     /// The shapes with each leaf moved by its model-frame delta. Nil deltas leave
@@ -86,12 +101,13 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
         let sources = movingCollisionSources(in: refs)
         guard !sources.isEmpty, let library = owner.collisionModels else { return (set, []) }
         let materials = owner.modelIndex.materialTypeIndexBuildingIfNeeded()
-        let fixed = StaticCollisionSet(
+        var fixed = StaticCollisionSet(
             location: set.location,
             shapes: set.shapes.filter { sources[$0.reference] == nil },
             stats: set.stats,
             buildDurationMS: set.buildDurationMS
         )
+        fixed.navigationObstacles = set.navigationObstacles.filter { sources[$0.reference] == nil }
         let collisions = sources.keys.sorted { $0.rawValue < $1.rawValue }.compactMap { formID in
             sources[formID].flatMap { source -> CellDoorCollision? in
                 guard let model = attempt({ try library.model(path: source.modelPath) })
@@ -113,13 +129,16 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                         )
                     }
                 }
-                return CellDoorCollision(
+                var collision = CellDoorCollision(
                     reference: formID,
                     placement: placement,
                     fixed: groups[Int?.none] ?? [],
                     leaves: (0 ..< source.partCount).map { groups[$0] ?? [] },
                     movingParts: source.movingParts
                 )
+                collision.obstacles = set.navigationObstacles.filter { $0.reference == formID }
+                    .map { ($0, source.part(Int($0.block))) }
+                return collision
             }
         }
         return (fixed, collisions)

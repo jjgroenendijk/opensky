@@ -96,6 +96,8 @@ nonisolated public struct StaticCollisionSet: Sendable {
     public let shapes: [StaticCollisionShape]
     public let stats: StaticCollisionStats
     public var buildDurationMS: Double
+    /// The bodies of the cell's obstacle references that cut the navmesh.
+    public var navigationObstacles: [NavigationObstaclePiece] = []
     private let index: BoundsSpatialIndex
 
     public init(

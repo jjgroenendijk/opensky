@@ -105,13 +105,16 @@ struct CollisionLayerTests {
             layer(0x30, index: 30, flags: 0, links: [0x01, 0x16]),
             layer(0x01, index: 1, flags: 0),
             layer(0x16, index: 22, flags: 0x01),
-            layer(0x31, index: 49, flags: 0)
+            layer(0x31, index: 49, flags: 0),
+            layer(0x32, index: 47, flags: 0x04)
         ])
         #expect(roles.role(ofLayer: nil) == .trigger)
         #expect(roles.role(ofLayer: 22) == .trigger)
         #expect(roles.role(ofLayer: 1) == .solid)
         #expect(roles.role(ofLayer: 49) == .neither)
         #expect(CollisionLayerRoles.empty.role(ofLayer: 49) == .trigger)
+        #expect(roles.cutsNavmesh(layer: 47))
+        #expect(!roles.cutsNavmesh(layer: 1))
     }
 
     private func fields(editorID: String, links: [UInt32] = [1, 2]) -> Data {
