@@ -46,6 +46,9 @@ nonisolated public struct WalkController: Sendable {
     public internal(set) var knockback = SIMD2<Float>()
     /// The velocity of a heavy moving body that carries or pushes the capsule this frame.
     public var carryVelocity = SIMD3<Float>()
+    /// Another character's push, units per second, and the seconds it still lasts.
+    public internal(set) var characterPush = SIMD2<Float>()
+    public internal(set) var characterPushSeconds: Float = 0
     public internal(set) var isGrounded = false
     public internal(set) var hasUnresolvedPenetration = false
     /// True while the last step resolved in water deep enough to swim. Buoyancy

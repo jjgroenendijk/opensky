@@ -1,9 +1,11 @@
 // The ragdoll world runs the coordinator's commands and reads bodies, health, and deaths.
 
 import Foundation
+import OpenSkyAIPackages
 import OpenSkyCombat
 @testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -31,6 +33,20 @@ struct RagdollWorldTests {
 
     @Test func withoutRecordsThereIsNoSessionData() {
         #expect(adapter.sessionData() == nil)
+    }
+
+    /// A standing actor is a wall round the feet; a race without hit bodies adds none.
+    @Test func theWalkMeetsAStandingActorsController() {
+        let standing = [NPCNeighbour(key: Self.actor, position: SIMD2(0, 0), radius: 20)]
+        let movement = NPCMovementRuntime()
+        func bodies(_ bounds: ModelBounds) -> [StaticCollisionShape] {
+            adapter.characterBodies(standing: standing, overlapping: bounds) { excluded in
+                movement.characterBodies(standing: standing, feetHeight: 0, excluding: excluded)
+            }
+        }
+        #expect(!bodies(ModelBounds(min: SIMD3(-50, -50, 0), max: SIMD3(50, 50, 100))).isEmpty)
+        #expect(bodies(ModelBounds(min: SIMD3(5000, 5000, 0), max: SIMD3(5100, 5100, 100)))
+            .isEmpty)
     }
 
     @Test func aMurderIsReportedAndTheKillCamTold() {

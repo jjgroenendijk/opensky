@@ -80,7 +80,8 @@ away. Another walking long body counts with its end spheres and its body capsule
 
 In OpenSky every walker's capsule is a wall to every other walker and to the player, and the
 player's capsule is one to the walkers. The wall's contact normal is flattened as above. A walker
-that touches another pushes it by the priority rule and the formula above. Their ground tests
+that touches another pushes it by the priority rule and the formula above. Two characters touch
+when their bodies, as circles on the ground plane, are less than 2 units apart. Their ground tests
 read only the world's collision, not other actors. A dragon's hit bodies follow its animated
 skeleton in the player's collision. A dead or ragdolled actor has no walking controller, so it
 takes no push, as in the first ignore-push state.

@@ -81,23 +81,26 @@ nonisolated enum NPCAvoidance {
         feetHeight: Float,
         query: @escaping WalkController.CollisionQuery
     ) -> WalkController.CollisionQuery {
-        let bodies = neighbours.flatMap { neighbour -> [StaticCollisionShape] in
+        let bodies = bodyShapes(neighbours, feetHeight: feetHeight)
+        guard !bodies.isEmpty else { return query }
+        return { bounds in query(bounds) + bodies.filter { $0.bounds.overlaps(bounds) } }
+    }
+
+    /// Each neighbour as a character controller shape around `feetHeight`.
+    static func bodyShapes(
+        _ neighbours: [NPCNeighbour], feetHeight: Float
+    ) -> [StaticCollisionShape] {
+        neighbours.flatMap { neighbour -> [StaticCollisionShape] in
             if let long = neighbour.longBody {
                 return long.shapes()
             }
             let (x, y) = (neighbour.position.x, neighbour.position.y)
             let bottom = SIMD3(x, y, feetHeight - bodyReach.below)
             let top = SIMD3(x, y, feetHeight + bodyReach.above)
-            let room = SIMD3<Float>(repeating: neighbour.radius)
-            return [StaticCollisionShape(
-                reference: FormID(0),
-                transform: matrix_identity_float4x4,
-                geometry: .capsule(first: bottom, second: top, radius: neighbour.radius),
-                bounds: ModelBounds(min: bottom - room, max: top + room)
+            return [NPCNeighbourLongBody.capsule(
+                from: bottom, to: top, radius: neighbour.radius
             )]
         }
-        guard !bodies.isEmpty else { return query }
-        return { bounds in query(bounds) + bodies.filter { $0.bounds.overlaps(bounds) } }
     }
 }
 
@@ -137,11 +140,12 @@ nonisolated public struct NPCNeighbourLongBody: Equatable, Sendable {
         return ends + [Self.capsule(from: head + up, to: tail + up, radius: shape.bodyRadius)]
     }
 
-    private static func capsule(
+    /// A character controller's capsule, which other characters meet as a wall.
+    static func capsule(
         from first: SIMD3<Float>, to second: SIMD3<Float>, radius: Float
     ) -> StaticCollisionShape {
         let room = SIMD3<Float>(repeating: radius)
-        return StaticCollisionShape(
+        var shape = StaticCollisionShape(
             reference: FormID(0),
             transform: matrix_identity_float4x4,
             geometry: .capsule(first: first, second: second, radius: radius),
@@ -150,5 +154,7 @@ nonisolated public struct NPCNeighbourLongBody: Equatable, Sendable {
                 max: simd_max(first, second) + room
             )
         )
+        shape.isCharacterController = true
+        return shape
     }
 }

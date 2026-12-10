@@ -25,10 +25,20 @@ nonisolated public struct CapsuleCollisionContact: Sendable {
     /// The same contact attributed to a shape's material and reference. Narrowphase
     /// works in geometry and has no shape to ask, so both are attached once, where the
     /// shape is still in hand.
+    /// A character controller's contact loses its vertical part, so it pushes only sideways.
     func naming(_ shape: StaticCollisionShape) -> CapsuleCollisionContact {
         CapsuleCollisionContact(
-            normal: normal, depth: depth, material: shape.material, reference: shape.reference
+            normal: shape.isCharacterController ? Self.flattened(normal) : normal,
+            depth: depth, material: shape.material, reference: shape.reference
         )
+    }
+
+    /// `normal` with z set to 0 and made unit length again. A straight up or down normal has
+    /// no side of its own, so it pushes along +x: a body on top of another slides off.
+    static func flattened(_ normal: SIMD3<Float>) -> SIMD3<Float> {
+        let flat = SIMD3(normal.x, normal.y, 0)
+        let length = simd_length(flat)
+        return length > 1e-4 ? flat / length : SIMD3(1, 0, 0)
     }
 }
 

@@ -102,7 +102,7 @@ nonisolated public struct Race: Sendable {
         public static let walks = Flags(rawValue: 0x0000_0100)
         /// The actor cannot move, and its AI does not move it.
         public static let immobile = Flags(rawValue: 0x0000_0200)
-        /// A hit does not knock the actor back.
+        /// A hit does not knock the actor back, and no character controller pushes it.
         public static let notPushable = Flags(rawValue: 0x0000_0400)
         /// With `swims`, the race swims in a fight only while it flees.
         public static let swimsOnlyWhenFleeing = Flags(rawValue: 0x0000_0800)

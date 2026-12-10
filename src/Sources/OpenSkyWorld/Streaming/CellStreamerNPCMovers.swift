@@ -171,7 +171,17 @@ extension CellNPCMovers {
             }
         )
         world.viewer = streamer.viewerPosition
+        world.isPushable = { [weak streamer] actor in
+            streamer?.npcMovementState.isPushable?(actor) ?? true
+        }
         streamer.actors.npcMovement.advance(by: frameTime, world: world)
+        for push in streamer.actors.npcMovement.takeCharacterPushes() {
+            if push.actor == .player {
+                streamer.npcMovementState.onPlayerPushed?(push.velocity)
+            } else {
+                streamer.actors.pushActor(push.actor, velocity: push.velocity)
+            }
+        }
     }
 
     /// Called from `noteStateMutation` while a rest write is in progress. The actor

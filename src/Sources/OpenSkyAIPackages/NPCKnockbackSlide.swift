@@ -50,6 +50,11 @@ public struct NPCKnockbackSlide {
         elapsed = 0
     }
 
+    mutating func takeCharacterPush(_ velocity: SIMD2<Float>) {
+        controller.takeCharacterPush(velocity)
+        elapsed = 0
+    }
+
     mutating func takeLanding() -> WalkLanding? {
         controller.takeLanding()
     }
@@ -65,6 +70,7 @@ public struct NPCKnockbackSlide {
         elapsed += max(frameTime, 0)
         let faded = controller.isGrounded
             && simd_length(controller.knockback) < Self.settleSpeed
+            && controller.characterPushSeconds <= 0
         return faded || elapsed >= Self.maximumDuration
     }
 

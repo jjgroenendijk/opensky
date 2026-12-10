@@ -2,6 +2,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyAudio
+public import OpenSkyFormatsCore
 public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyPlayer
@@ -17,6 +18,9 @@ public final class SessionMotion {
     /// GameViewController. Empty in renderer-only paths. Walk mode, the
     /// cameras and precipitation all query it.
     public var collisionQuery: CapsuleWorldCollider.CandidateQuery?
+    /// The other characters' bodies the player's own walk meets, for the player's feet height:
+    /// their controllers as walls and the solid hit bodies. The cameras do not meet them.
+    public var characterBodies: ((ModelBounds, Float) -> [StaticCollisionShape])?
     /// The velocity a heavy moving body gives the player's capsule at its feet.
     public var characterCarry: ((PlayerCapsule, SIMD3<Float>) -> SIMD3<Float>)?
     /// Current resident terrain lookup, wired by GameViewController. nil in

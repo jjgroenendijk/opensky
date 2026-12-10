@@ -27,6 +27,10 @@ public struct CellStreamerNPCMovementState {
     /// The player and the standing actors walkers steer around.
     var standingActors: (() -> [NPCNeighbour])?
     var waterPushRace: ((ReferenceKey) -> WaterPushRace)?
+    /// False for an actor no character pushes (race `DATA` flag `0x400`); nil pushes all.
+    var isPushable: ((ReferenceKey) -> Bool)?
+    /// A walker pushed the player, units per second on the ground plane.
+    var onPlayerPushed: ((SIMD2<Float>) -> Void)?
     /// The half size of an actor's skeleton bound (`BBX`), once it has loaded.
     public var bodyHalfExtents: ((ReferenceKey) -> SIMD3<Float>?)?
     /// The actor's height times its race's height; nil counts as 1.
@@ -163,6 +167,36 @@ extension CellStreamer.ActorSteps {
     public var npcWaterPushRace: ((ReferenceKey) -> WaterPushRace)? {
         get { streamer.npcMovementState.waterPushRace }
         nonmutating set { streamer.npcMovementState.waterPushRace = newValue }
+    }
+
+    public var npcIsPushable: ((ReferenceKey) -> Bool)? {
+        get { streamer.npcMovementState.isPushable }
+        nonmutating set { streamer.npcMovementState.isPushable = newValue }
+    }
+
+    public var onPlayerPushed: ((SIMD2<Float>) -> Void)? {
+        get { streamer.npcMovementState.onPlayerPushed }
+        nonmutating set { streamer.npcMovementState.onPlayerPushed = newValue }
+    }
+
+    /// Hands on another character's push, as `knockActor` hands on a knock.
+    @discardableResult
+    public func pushActor(_ actor: ReferenceKey, velocity: SIMD2<Float>) -> Bool {
+        guard
+            streamer.npcMovementState.carried[actor] == nil,
+            let entry = streamer.residents.referenceEntry(key: actor), entry.placedActor != nil
+        else { return false }
+        bindNPCMovementCallbacks()
+        let standing = NPCStandingTransform(movement: npcMovement)
+            .standingTransform(of: entry, in: streamer.stateSource())
+        return npcMovement.push(
+            NPCFaceStart(
+                actor: actor, formID: entry.formID, placement: standing.placement,
+                scale: standing.scale, target: standing.position
+            ),
+            velocity: velocity,
+            configuration: npcMovementConfiguration
+        )
     }
 
     /// A move with `staticVia` walks a smoothed curve through those points to `point`,

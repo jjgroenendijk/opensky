@@ -14,6 +14,10 @@ nonisolated public struct ModelBounds: Equatable, Sendable {
     }
 
     /// The 8 corner points, for pushing through an affine transform.
+    public var centre: SIMD3<Float> {
+        (min + max) / 2
+    }
+
     public var corners: [SIMD3<Float>] {
         [min.x, max.x].flatMap { x in
             [min.y, max.y].flatMap { y in
