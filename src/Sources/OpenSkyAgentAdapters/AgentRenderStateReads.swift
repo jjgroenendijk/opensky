@@ -99,6 +99,7 @@ struct AgentRenderStateReads {
             }),
             "fxaa": .bool(settings.fxaa),
             "indirectLight": .bool(settings.indirectLight),
+            "reflections": .bool(settings.reflections),
             "lensFlare": .bool(settings.lensFlare),
             "imageFlare": .bool(settings.imageFlare),
             "depthOfField": [

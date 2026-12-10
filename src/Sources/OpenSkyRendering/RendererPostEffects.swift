@@ -46,6 +46,9 @@ extension Renderer {
                 PostEffectSettings.indirectLightBias, 0
             )
         }
+        if postEffects.reflections {
+            setReflection(&uniforms, viewProjection: viewProjection)
+        }
         // The game turns volumetric light off in interiors by default; an interior cell
         // brings its own lighting.
         if postEffects.volumetricLight, scene.lighting == nil {
@@ -79,6 +82,28 @@ extension Renderer {
             }
         }
         return uniforms.effects == 0 ? nil : uniforms
+    }
+
+    private func setReflection(_ uniforms: inout PostEffectUniforms, viewProjection: float4x4) {
+        uniforms.effects |= UInt32(PostEffectFlag.reflection.rawValue)
+        setHistoryCamera(&uniforms)
+        uniforms.viewProjection = viewProjection
+        let planes = Self.depthPlanes(sceneProjection)
+        uniforms.reflection = SIMD4(
+            0, planes.near, planes.far, PostEffectSettings.reflectionHistoryScale
+        )
+    }
+
+    /// Marks whether the pass's history holds last frame, in the field its trace reads.
+    private static func setHistoryHolds(
+        _ holds: Float, for flag: PostEffectFlag, in uniforms: inout PostEffectUniforms
+    ) {
+        switch flag {
+        case .ambientOcclusion: uniforms.previousCamera.w = holds
+        case .indirectLight: uniforms.indirectLight.w = holds
+        case .reflection: uniforms.reflection.x = holds
+        default: uniforms.volumetricLight.y = holds
+        }
     }
 
     /// The camera and last frame's view, so the trace finds the pixel in its history.
@@ -115,11 +140,7 @@ extension Renderer {
                 return false
             }
             let holds: Float = entry.pass.historyHolds(frame: frameIndex) ? 1 : 0
-            switch entry.flag {
-            case .ambientOcclusion: uniforms.previousCamera.w = holds
-            case .indirectLight: uniforms.indirectLight.w = holds
-            default: uniforms.volumetricLight.y = holds
-            }
+            Self.setHistoryHolds(holds, for: entry.flag, in: &uniforms)
             return true
         }
         post = uniforms
@@ -152,7 +173,9 @@ extension Renderer {
             entry.pass.encode(encoder, inputs: traced, frame: frameIndex) {
                 markComputeStep(entry.timed, encoder: encoder)
             }
-            markComputeStep(entry.timedBlur, encoder: encoder)
+            if let blur = entry.timedBlur {
+                markComputeStep(blur, encoder: encoder)
+            }
             if let result = entry.pass.result {
                 argumentTable.setTexture(result.gpuResourceID, index: entry.index.rawValue)
             }
@@ -170,11 +193,25 @@ extension Renderer {
                 timed: .indirectLight, timedBlur: .indirectLightBlur
             ),
             HistoryPassEntry(
+                pass: imageSpacePass.reflection, flag: .reflection, index: .postReflection,
+                timed: .reflection, timedBlur: nil
+            ),
+            HistoryPassEntry(
                 pass: imageSpacePass.volumetricApply, flag: .volumetricLight,
                 index: .postVolumetricLight,
                 timed: .volumetricLightApply, timedBlur: .volumetricLightBlur
             )
         ]
+    }
+
+    /// The near and far planes of a perspective projection with depth 0 at the near plane
+    /// and 1 at the far plane. An infinite far plane reads as a large distance.
+    nonisolated static func depthPlanes(_ projection: float4x4) -> (near: Float, far: Float) {
+        let scale = projection.columns.2.z
+        let offset = projection.columns.3.z
+        let near = scale == 0 ? 1 : offset / scale
+        let far = abs(1 + scale) < 1e-7 ? 1_000_000 : offset / (1 + scale)
+        return (abs(near), abs(far))
     }
 
     /// This slot's `PostEffectUniforms` on the GPU.
@@ -301,5 +338,5 @@ private struct HistoryPassEntry {
     let flag: PostEffectFlag
     let index: TextureIndex
     let timed: GPUPass
-    let timedBlur: GPUPass
+    let timedBlur: GPUPass?
 }

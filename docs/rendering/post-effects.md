@@ -2,7 +2,8 @@
 type: Subsystem
 title: Screen-space post effects
 description: The effects the image-space composite draws from the scene colour and depth -
-  FXAA, ambient occlusion, indirect light, volumetric light, depth of field, and lens flare - which game option turns each one on, and its values.
+  FXAA, ambient occlusion, indirect light, screen-space reflection, volumetric light, depth of
+  field, and lens flare - which game option turns each one on, and its values.
 tags: [rendering, image-space, metal]
 ---
 
@@ -313,6 +314,16 @@ The game finds the focus on the GPU with a centre weight; the ring of 8 points a
 the screen from the centre is OpenSky's. `state frame` shows `usesTarget` and the
 `centreWeight` under `postEffects.depthOfField`.
 
+## Screen-space reflections
+
+The game's screen-space reflection option turns on the reflection of lit surfaces, as well as
+the water's own reflection ([water](water.md)). Each opaque lit pixel stores its reflection
+mask in the scene alpha as `1 + mask`; snow stores 0. A half-size compute pass traces each
+pixel with a mask, as [the game's trace](game-screen-effects.md#screen-space-reflections) says, and
+blends with
+last frame. The composite then adds `min(max(rgb × 0.64, 0), 0.4 × scene)`. `state frame`
+reports the switch under `postEffects` as `reflections`.
+
 ## Lens flare
 
 `[ImageSpace] bLensFlare`. Bright ghost discs appear on the line from the sun through the
@@ -325,7 +336,8 @@ screen centre.
 - 5 soft discs in fixed tints sit at 0.4, 0.7, 1.1, 1.5, and 1.9 of the way from the sun to
   the centre and past it. They take the sun colour, and fade as the sun nears the screen edge.
 - The strength is 0.6 times the sun disc's alpha and the weather's Sun Glare, the `WTHR`
-  `DATA` byte read as 0 to 1 ([UESP WTHR](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WTHR)).
+  `DATA` byte read as 0 to 1 ([UESP
+  WTHR](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WTHR)).
   A storm with no glare hides the sun, so it draws no flare.
 
 ## Image-based lens flare
@@ -348,8 +360,9 @@ flames and from the sky. `state frame` reports the switch as `imageFlare`.
   against the camera motion; OpenSky reprojects with the camera only, so it has no such term.
   The 5 percent edge of the blur is OpenSky's own. The camera distance stands in for the
   game's linear depth.
-- Screen-space reflections: OpenSky reflects on water only. The game also reflects on other
-  surfaces; see [the game's reflections](#the-games-reflections).
+- Screen-space reflections: the ray starts from the normal rebuilt from the depth, not
+  from the normal map. The reflection is added to the colour after the fog, because
+  OpenSky fogs each surface as it draws it.
 - Depth of field: OpenSky mixes with the game's blurred copy, made by the usual 5-tap path.
   The ramp ends at the range as a distance from the camera, not at the distance plus the
   range, and the strength is clamped to 0 to 1.
@@ -382,15 +395,3 @@ Behaviour described from a clean-room read of the game's shaders and of `SkyrimS
   cut. Sky pixels output 1.
 - Blur: a 7-tap two-pass blur at 0, ±2, ±4, and ±6 texels, with weights 0.153, 0.445, 0.423,
   and 0.393, each cut by the depth difference.
-
-## The game's reflections
-
-Behaviour described from the same read. The game reflects every pixel whose reflectance mask
-is above zero, not only water; water uses a flat up normal.
-
-- The reflected ray is marched in 16 equal steps over 0.4 of the screen, then refined in up
-  to 16 smaller steps. A hit must lie within a thin depth band, 0.001 thick, behind the ray.
-- No hit, a ray toward the camera, or an end point off screen gives no reflection.
-- The colour is the hit colour times a strength of 0.8. The alpha is the mask, times a fade
-  over the ray length, times a fade toward the screen edge, `1 - min(2 × |hit - 0.5|, 1)²`.
-- The reflection buffer is half the frame size.

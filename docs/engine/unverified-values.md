@@ -377,3 +377,4 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Kill cam near target point | The near target distance is measured to the target's chest, not to a chosen body part | [kill cam](kill-cam.md#playing-a-shot) |
 | Kill cam early end | A shot that ends early, at its aim point or near the target, still plays its min time | [kill cam](kill-cam.md#playing-a-shot) |
 | Face-caster art roll | The art's +X is world +Y crossed with its +Z (world +X when +Z runs along Y) | [art objects](../formats/art-objects.md) |
+| Screen-space reflection details | The history weight is scaled by 0.8, the intensity; the specular strength is the largest channel of the specular colour; the edge fade is taken per axis, `(1 - x²)(1 - y²)`; the ray uses the normal rebuilt from the depth | [post effects](../rendering/post-effects.md#screen-space-reflections) |

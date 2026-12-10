@@ -20,13 +20,15 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var fxaa = false
     /// The game's screen-space indirect light, off by default as in the game.
     public var indirectLight = false
+    /// `[Display] bScreenSpaceReflectionEnabled`: shiny lit surfaces reflect the screen.
+    public var reflections = false
 
     public init() {}
 
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
         ambientOcclusion || volumetricLight || depthOfField || lensFlare || fxaa || indirectLight
-            || imageFlare
+            || imageFlare || reflections
     }
 
     /// The game's volumetric light grid for the quality.
@@ -52,6 +54,9 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public static let indirectLightStrength: Float = 50
     /// The game's default indirect light bias at the screen centre.
     public static let indirectLightBias: Float = 2.5
+    /// The screen-space reflection history weight is scaled by the game's intensity, 0.8;
+    /// the scale's source is not confirmed.
+    public static let reflectionHistoryScale: Float = 0.8
     /// Past this distance depth precision makes the normals noisy, so occlusion fades
     /// out by here; unverified.
     public static let ambientOcclusionFadeDistance: Float = 4096

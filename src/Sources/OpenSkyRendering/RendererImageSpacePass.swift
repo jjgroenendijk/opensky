@@ -34,6 +34,7 @@ public final class ImageSpacePassResources {
     var previousCamera: SIMD3<Float>?
     let occlusion: PostHistoryPass
     let indirectLight: PostHistoryPass
+    let reflection: PostHistoryPass
     let volumetricApply: PostHistoryPass
     let imageFlare: ImageFlarePass
     let surface: PostSurfacePass
@@ -60,6 +61,7 @@ public final class ImageSpacePassResources {
         )
         occlusion = try PostHistoryPass(.occlusion, library: library, compiler: compiler)
         indirectLight = try PostHistoryPass(.indirectLight, library: library, compiler: compiler)
+        reflection = try PostHistoryPass(.reflection, library: library, compiler: compiler)
         volumetricApply = try PostHistoryPass(
             .volumetricLight, library: library, compiler: compiler
         )

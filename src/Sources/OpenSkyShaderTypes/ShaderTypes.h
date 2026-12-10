@@ -137,6 +137,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexPostBloom = 34,
     /// The quarter-size blurred copy the depth of field mixes in, rgb.
     TextureIndexPostDepthOfField = 35,
+    /// The screen-space reflection of lit surfaces, rgb, the post-effect compute pass wrote.
+    TextureIndexPostReflection = 36,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,

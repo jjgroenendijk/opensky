@@ -27,6 +27,11 @@ struct PostHistoryKernels {
         blurs: ("indirectBlurHorizontal", "indirectBlurVertical"),
         historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 1
     )
+    /// The game traces the reflection at half size and does not blur it.
+    static let reflection = Self(
+        label: "Reflection", trace: "reflectionTrace", blurs: nil,
+        historyFormat: .rgba16Float, resultFormat: .rgba16Float, pixelStep: 2
+    )
     /// The game blurs the applied light depth-aware, across and down; its weights are not
     /// known, so it shares the occlusion blur.
     static let volumetricLight = Self(

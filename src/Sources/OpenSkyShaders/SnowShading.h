@@ -1,7 +1,7 @@
 #ifndef SnowShading_h
 #define SnowShading_h
 
-#include "ShaderCommon.h"
+#include "SceneAlpha.h"
 
 // Snow under the improved snow option, as the game draws it on snow ground and on
 // snow-material meshes (docs/engine/terrain.md#snow-ground).

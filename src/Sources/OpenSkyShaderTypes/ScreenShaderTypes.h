@@ -145,6 +145,7 @@ typedef NS_ENUM(EnumBackingType, PostEffectFlag)
     PostEffectFlagAntiAliasing = 1 << 4,
     PostEffectFlagIndirectLight = 1 << 5,
     PostEffectFlagImageFlare = 1 << 6,
+    PostEffectFlagReflection = 1 << 7,
 };
 
 /// The textures of the post-effect compute passes, in their own argument table.
@@ -206,6 +207,11 @@ typedef struct
     vector_float4 indirectLight;
     /// Image-based lens flare: x 1 when its history holds last frame; yzw unused.
     vector_float4 imageFlare;
+    /// This frame's view-projection, to step a reflected ray across the screen.
+    matrix_float4x4 viewProjection;
+    /// Screen-space reflection: x 1 when its history holds last frame, y the near and
+    /// z the far plane in world units, w the history scale.
+    vector_float4 reflection;
     /// PostEffectFlag bits.
     unsigned int effects;
 } PostEffectUniforms;
