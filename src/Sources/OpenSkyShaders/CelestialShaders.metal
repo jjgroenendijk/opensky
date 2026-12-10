@@ -66,6 +66,13 @@ fragment float4 skyObjectFragment(
     sampler trilinear [[sampler(SamplerIndexTrilinear)]])
 {
     float4 texel = map.sample(trilinear, in.texcoord);
+    if ((object.flags & SkyObjectFlagStars) != 0) {
+        // The game divides the height by 17 on a model of radius 16.
+        float heightFade = saturate(normalize(-in.toEye).z * 16.0 / 17.0);
+        float3 rgb = (texel.rgb * toLinear(object.color.rgb) + 0.8333 * object.skyScale) * 1.5;
+        float alpha = saturate(texel.a * object.color.a * heightFade);
+        return float4(rgb * alpha, 0.0);
+    }
     float4 shaded = texel;
     if (object.effectFlags != 0) {
         EffectTerms terms;

@@ -42,14 +42,19 @@ extension Renderer {
         guard let sky = frameCelestial else { return }
         let weather = frameInput.weather
         let encoder = state.encoder
-        if let stars = weather?.stars, simd_reduce_max(stars) > 0.001 {
+        if let stars = weather?.stars, simd_reduce_max(stars) > 0.001, sky.starsTimeFade > 0.001 {
             let rotation = float4x4(simd_quatf(angle: sky.starsAngle, axis: sky.starsAxis))
-            drawer.mesh(sky.nightSkyModel, rotation: rotation, tint: SIMD4(stars, 1), encoder)
+            let skyScale = frameInput.imageSpace.current(withScreenFade: false).hdr.skyScale
+            let look = SkyMeshLook(
+                rotation: rotation, tint: SIMD4(stars, sky.starsTimeFade),
+                starsSkyScale: skyScale.isFinite ? simd_clamp(skyScale, 0, 8) : 0
+            )
+            drawer.mesh(sky.nightSkyModel, look, encoder)
         }
         for aurora in sky.auroras {
             let tint = SIMD4<Float>(1, 1, 1, aurora.alpha)
             let rotation = float4x4(simd_quatf(angle: aurora.yaw, axis: SIMD3(0, 0, 1)))
-            drawer.mesh(aurora.model, rotation: rotation, tint: tint, encoder)
+            drawer.mesh(aurora.model, SkyMeshLook(rotation: rotation, tint: tint), encoder)
         }
         if sky.sunAlpha > 0.001 {
             let glare = SkyCard(
@@ -106,6 +111,13 @@ struct SkyCard {
     }
 }
 
+/// How a sky mesh is turned and tinted; a star sky also takes the image space's sky scale.
+struct SkyMeshLook {
+    var rotation: float4x4
+    var tint: SIMD4<Float>
+    var starsSkyScale: Float?
+}
+
 /// Writes one uniform slot per draw and binds its textures.
 struct SkyObjectDrawer {
     let renderer: Renderer
@@ -114,8 +126,7 @@ struct SkyObjectDrawer {
     private(set) var drawn = 0
 
     mutating func mesh(
-        _ model: String?, rotation: float4x4, tint: SIMD4<Float>,
-        _ encoder: any MTL4RenderCommandEncoder
+        _ model: String?, _ look: SkyMeshLook, _ encoder: any MTL4RenderCommandEncoder
     ) {
         guard let mesh = sky.mesh(key: model.flatMap(SkyCelestial.meshKey)) else { return }
         encoder.setRenderPipelineState(renderer.skyLayerPipelines.objects.mesh)
@@ -129,12 +140,16 @@ struct SkyObjectDrawer {
             let effect = RenderEffectMaterial(shading: shading.effect, palette: palette)
             var uniforms = SkyObjectUniforms()
             uniforms.uvTransform = shading.uvTransform
-            uniforms.rotation = rotation
-            uniforms.color = tint
+            uniforms.rotation = look.rotation
+            uniforms.color = look.tint
             uniforms.falloff = effect.falloff
             uniforms.baseColor = effect.baseColor
             uniforms.baseColorScale = effect.baseColorScale
             uniforms.flags = UInt32(SkyObjectFlag.additive.rawValue)
+            if let skyScale = look.starsSkyScale {
+                uniforms.flags |= UInt32(SkyObjectFlag.stars.rawValue)
+                uniforms.skyScale = skyScale
+            }
             // The sky has no scene depth or light to fade or tint by.
             let unused = EffectFlag.soft.rawValue | EffectFlag.lit.rawValue
                 | EffectFlag.externalEmittance.rawValue
