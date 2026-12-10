@@ -49,7 +49,8 @@ public final class FakeInventoryPort: InventoryPort {
     public var alchemySelection: [FormID]?
     public var equipment: EquipmentRuntime?
     public var torchBurnValue: TorchBurn?
-    public var advanceTorchCalls: [Float] = []
+    public var advanceTorchCalls: [(delta: Float, swimming: Bool)] = []
+    public var refillTorchCallCount = 0
     public var locks: LockCoordinator = FakeLockPort()
     public var nameCalls: [FormID] = []
     public var nameResult = ""
@@ -72,8 +73,12 @@ extension FakeInventoryPort {
         set { torchBurnValue = newValue }
     }
 
-    public func advanceTorch(delta: Float) {
-        advanceTorchCalls.append(delta)
+    public func advanceTorch(delta: Float, swimming: Bool) {
+        advanceTorchCalls.append((delta: delta, swimming: swimming))
+    }
+
+    public func refillTorch() {
+        refillTorchCallCount += 1
     }
 
     public func name(of item: FormID) -> String {
