@@ -168,4 +168,25 @@ struct SequenceDoorTests {
             .isEmpty)
         #expect(door.shapes(leafDeltas: nil, overlapping: atRest).count == 1)
     }
+
+    @Test func aLeafObstacleMovesWithItsLeafAndAFrameObstacleStays() {
+        let placement = MatrixMath.placement(position: [1000, 0, 0], rotation: .zero, scale: 1)
+        let bounds = ModelBounds(min: [-5, -5, -5], max: [5, 5, 5])
+        func piece(at center: SIMD3<Float>) -> NavigationObstaclePiece {
+            NavigationObstaclePiece(
+                reference: FormID(0x20), bounds: bounds, transform: placement * Self.moved(center)
+            )
+        }
+        var door = CellDoorCollision(
+            reference: FormID(0x20), placement: placement, fixed: [], leaves: [[]]
+        )
+        door.obstacles = [(piece(at: [-50, 0, 0]), nil), (piece(at: [10, 0, 0]), 0)]
+        let raised = door.obstaclePieces(leafDeltas: [Self.moved([0, 0, 100])])
+        #expect(raised.map(\.transform.columns.3) == [
+            SIMD4(950, 0, 0, 1), SIMD4(1010, 0, 100, 1)
+        ])
+        #expect(door.obstaclePieces(leafDeltas: nil).map(\.transform.columns.3) == [
+            SIMD4(950, 0, 0, 1), SIMD4(1010, 0, 0, 1)
+        ])
+    }
 }

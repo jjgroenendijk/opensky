@@ -258,7 +258,16 @@ extension AgentActorsAdapter {
                     "max": .init(row.shape.bounds.max),
                     "material": row.shape.material.map { .formID($0.rawValue) } ?? .null
                 ]
-            })
+            }),
+            "navmeshObstacles": .array(
+                game.streamer.navigationObstacleCuts(near: point, radius: radius).map { cut in
+                    [
+                        "ref": .formID(cut.reference.rawValue),
+                        "triangles": .number(Double(cut.triangles)),
+                        "moving": .bool(cut.isMoving)
+                    ]
+                }
+            )
         ]
     }
 

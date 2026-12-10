@@ -43,6 +43,15 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
             accumulator.dynamicBodies.append(dynamic)
         }
         let remaining = dynamic == nil ? solid : solid.filter { !simulates($0.element) }
+        if placement.isNavmeshObstacle {
+            // A navmesh cut box such as an `L_NAVCUT` body blocks no one, so every fixed
+            // body counts here, not only the solid ones.
+            let fixed = model.bodies.enumerated()
+                .filter { dynamic == nil || !simulates($0.element) }
+            accumulator.navigationObstacles += obstaclePieces(
+                Array(fixed), placement: placement, modelKey: modelKey
+            )
+        }
         for (bodyIndex, body) in remaining {
             for (shapeIndex, shape) in body.shapes.enumerated() {
                 place(
@@ -56,6 +65,35 @@ nonisolated extension CellSceneBuilder.CellCollisionRouter {
                     into: &accumulator
                 )
             }
+        }
+    }
+
+    /// Each fixed body on a layer with `COLL` `GNAM` 0x04, with its shapes' bounds in the
+    /// body's frame (docs/formats/navmesh.md#obstacle-references). A moving body does not
+    /// cut.
+    nonisolated private func obstaclePieces(
+        _ bodies: [(offset: Int, element: NIFCollisionBody)], placement: CellCollisionPlacement,
+        modelKey: String
+    ) -> [NavigationObstaclePiece] {
+        let roles = owner.modelIndex.collisionLayerRolesBuildingIfNeeded()
+        return bodies.compactMap { bodyIndex, body in
+            guard roles.cutsNavmesh(layer: UInt32(body.rigidBodyFilter.layer & 0x7F)) else {
+                return nil
+            }
+            let bounds = body.shapes.enumerated().flatMap { shapeIndex, shape in
+                owner.collisionPartitionCache.partitions(
+                    key: CellCollisionPartitionKey(modelKey, bodyIndex, shapeIndex),
+                    geometry: shape.geometry
+                ).partitions.map { $0.localBounds.transformed(by: shape.transform) }
+            }
+            guard let first = bounds.first else { return nil }
+            let union = bounds.dropFirst().reduce(first) { whole, part in
+                ModelBounds(min: simd_min(whole.min, part.min), max: simd_max(whole.max, part.max))
+            }
+            return NavigationObstaclePiece(
+                reference: placement.reference, bounds: union,
+                transform: placement.transform * body.transform, block: body.targetBlock
+            )
         }
     }
 

@@ -39,3 +39,17 @@ nonisolated public struct NavigationDoorRules: Equatable, Sendable {
         self.ignoresMinimalUse = ignoresMinimalUse
     }
 }
+
+/// An obstacle reference that cuts the navmesh, and how many triangles it cuts now.
+nonisolated public struct NavigationObstacleCut: Equatable, Sendable {
+    public let reference: FormID
+    public let triangles: Int
+    /// True for the piece of an animated part, which is cut again as it moves.
+    public let isMoving: Bool
+
+    public init(reference: FormID, triangles: Int, isMoving: Bool) {
+        self.reference = reference
+        self.triangles = triangles
+        self.isMoving = isMoving
+    }
+}

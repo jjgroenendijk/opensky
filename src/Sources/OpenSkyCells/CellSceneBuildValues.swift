@@ -53,6 +53,8 @@ nonisolated public struct ResolvedBase: Sendable {
     public var directionalMaterial: StaticObject.DirectionalMaterial?
     /// TREE `CNAM`: how the tree moves in the wind.
     public var treeData: ModelBaseDetails.TreeData?
+    /// Header flag 0x02000000: the reference cuts the navmesh.
+    public var isNavmeshObstacle: Bool
 }
 
 /// A located CELL and its cell-children group; nil children means no references.

@@ -7,6 +7,7 @@
 import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 @testable import OpenSkyNavigation
+import OpenSkyPhysics
 import OpenSkyWorldFixtures
 import OpenSkyWorldInterface
 import simd
@@ -167,6 +168,49 @@ struct NavigationCostTests {
         #expect(graph.pathDoors.isEmpty)
     }
 
+    /// An obstacle reference's body flags the triangles under its middle. A step onto them
+    /// runs the door check on the reference and costs 1; a refused reference, or a race
+    /// that opens no doors, goes round.
+    @Test func anObstacleBodyFlagsTheTrianglesUnderIt() throws {
+        let piece = NavigationObstaclePiece(
+            reference: FormID(0xB00),
+            bounds: ModelBounds(min: SIMD3(-10, -5, 0), max: SIMD3(10, 5, 100)),
+            transform: Self.placed(at: SIMD3(0, 60, 0))
+        )
+        var graph = try Self.ring(preferred: [], water: [])
+        graph.setMovingObstacles([piece])
+        #expect(graph.blockedTriangles(of: FormID(0xB00)) == [
+            NavigationTriangleID(navmesh: FormID(0x100), triangle: 1)
+        ])
+        #expect(try ringCorridor(preferred: [], obstacles: [piece]) == ringCorridor(preferred: []))
+        #expect(graph.pathDoors == [FormID(0xB00)])
+        #expect(try ringCorridor(preferred: [], obstacles: [piece]) {
+            $0.doors.refused = [FormID(0xB00)]
+        } == 5)
+        #expect(try ringCorridor(preferred: [], obstacles: [piece]) { $0.opensDoors = false } == 5)
+        #expect(graph.obstacleCuts(near: SIMD3(0, 60, 0), radius: 128) == [
+            NavigationObstacleCut(reference: FormID(0xB00), triangles: 1, isMoving: true)
+        ])
+        #expect(graph.obstacleCuts(near: SIMD3(0, 600, 0), radius: 128).isEmpty)
+        graph.setMovingObstacles([])
+        #expect(graph.blockedTriangles(of: FormID(0xB00)).isEmpty)
+    }
+
+    /// A sleeping loose body keeps its cut where it went to sleep, as a fixed piece.
+    @Test func aSleepingBodyCutsWhereItSettled() throws {
+        let piece = NavigationObstaclePiece(
+            reference: FormID(0xB01),
+            bounds: ModelBounds(min: SIMD3(-10, -5, 0), max: SIMD3(10, 5, 100)),
+            transform: Self.placed(at: SIMD3(0, 60, 0))
+        )
+        var graph = try Self.ring(preferred: [], water: [])
+        graph.setMovingObstacles([], settled: [piece])
+        #expect(graph.blockedTriangles(of: FormID(0xB01)).count == 1)
+        #expect(graph.obstacleCuts(near: SIMD3(0, 60, 0), radius: 128) == [
+            NavigationObstacleCut(reference: FormID(0xB01), triangles: 1, isMoving: false)
+        ])
+    }
+
     /// A zone on the short way makes it cost more than the long way round.
     @Test func aPathGoesRoundAnAvoidZone() throws {
         let centre = SIMD3<Float>(50 * cos(.pi / 2), 50 * sin(.pi / 2), 0)
@@ -191,11 +235,12 @@ struct NavigationCostTests {
     private func ringCorridor(
         preferred: Set<Int>, avoidsPreferred: Bool = false, water: Set<Int> = [],
         access: NavigationWaterAccess = .walksAndSwims, zones: [NavigationAvoidZone] = [],
-        doors: [NavigationDoorObstacle] = [],
+        doors: [NavigationDoorObstacle] = [], obstacles: [NavigationObstaclePiece] = [],
         configure: (inout NavigationPathQuery) -> Void = { _ in }
     ) throws -> Int? {
         var graph = try Self.ring(preferred: preferred, water: water)
         graph.setDoorObstacles(doors)
+        graph.setMovingObstacles(obstacles)
         var query = NavigationPathQuery(
             start: (Self.ringPoints[0] + Self.ringPoints[1]) / 3,
             target: (Self.ringPoints[2] + Self.ringPoints[3]) / 3,

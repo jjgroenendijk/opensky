@@ -25,6 +25,9 @@ nonisolated public struct StaticObject: Sendable {
     public let distantLODModels: [String]
     /// Placed for the editor or for scripts; the game does not draw it.
     public let isEditorMarker: Bool
+    /// Header flag 0x02000000: the reference cuts the navmesh
+    /// (docs/formats/navmesh.md#obstacle-references).
+    public let isNavmeshObstacle: Bool
     public let skipped: FieldTally
 
     public var modelPath: String? {
@@ -35,6 +38,7 @@ nonisolated public struct StaticObject: Sendable {
         var rest = try RecordFields(record: record, type: "STAT")
         formID = rest.formID
         isEditorMarker = record.isEditorMarker
+        isNavmeshObstacle = record.flags.rawValue & ModelBase.navmeshObstacleFlag != 0
         editorID = rest.editorID()
         bounds = rest.bounds()
         model = rest.model()

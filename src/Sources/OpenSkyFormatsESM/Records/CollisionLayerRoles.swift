@@ -18,13 +18,16 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
 
     private let triggers: Set<UInt32>
     private let solids: Set<UInt32>
+    /// The layers with `GNAM` flag 0x04, whose bodies cut the navmesh.
+    private let navmeshCutters: Set<UInt32>
 
     /// No layers loaded: every primitive stays a trigger.
     public static let empty = Self(triggers: [], solids: [])
 
-    init(triggers: Set<UInt32>, solids: Set<UInt32>) {
+    init(triggers: Set<UInt32>, solids: Set<UInt32>, navmeshCutters: Set<UInt32> = []) {
         self.triggers = triggers
         self.solids = solids
+        self.navmeshCutters = navmeshCutters
     }
 
     /// A layer with `COLL` flag 0x01 is a trigger; one the character layer's `CNAM`
@@ -34,7 +37,10 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
         let blocking = Set(character?.collidesWith ?? [])
         self.init(
             triggers: Set(layers.filter { $0.flags.contains(.triggerVolume) }.compactMap(\.index)),
-            solids: Set(layers.filter { blocking.contains($0.formID) }.compactMap(\.index))
+            solids: Set(layers.filter { blocking.contains($0.formID) }.compactMap(\.index)),
+            navmeshCutters: Set(
+                layers.filter { $0.flags.contains(.navmeshObstacle) }.compactMap(\.index)
+            )
         )
     }
 
@@ -43,6 +49,11 @@ nonisolated public struct CollisionLayerRoles: Equatable, Sendable {
         self.init(layers: loadOrder.decodeRecords(of: "COLL", skipped: &skipped) {
             try CollisionLayer(record: $0, localized: $1)
         })
+    }
+
+    /// A body on this layer of an obstacle reference cuts the navmesh.
+    public func cutsNavmesh(layer index: UInt32) -> Bool {
+        navmeshCutters.contains(index)
     }
 
     /// No `XTRI`, or no layers loaded, keeps the primitive a trigger.

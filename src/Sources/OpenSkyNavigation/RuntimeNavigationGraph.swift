@@ -5,6 +5,7 @@
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
+public import OpenSkyPhysics
 public import OpenSkyRenderCore
 public import OpenSkyWorldInterface
 import simd
@@ -91,17 +92,20 @@ nonisolated public struct NavigationCellContents: Sendable {
     public let navmeshes: [Navmesh]
     public let interactionDoors: [(reference: UInt32, door: RuntimeNavigationDoor)]
     public let placedDoors: [(reference: UInt32, door: RuntimeNavigationDoor)]
+    public let obstacles: [NavigationObstaclePiece]
 
     public init(
         stateSequence: UInt64,
         navmeshes: [Navmesh],
         interactionDoors: [(reference: UInt32, door: RuntimeNavigationDoor)],
-        placedDoors: [(reference: UInt32, door: RuntimeNavigationDoor)]
+        placedDoors: [(reference: UInt32, door: RuntimeNavigationDoor)],
+        obstacles: [NavigationObstaclePiece] = []
     ) {
         self.stateSequence = stateSequence
         self.navmeshes = navmeshes
         self.interactionDoors = interactionDoors
         self.placedDoors = placedDoors
+        self.obstacles = obstacles
     }
 }
 
@@ -144,6 +148,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
             }
         }
         installDoors(from: contents, at: location)
+        obstacles.pieces[location] = contents.obstacles.isEmpty ? nil : contents.obstacles
         refreshTeleportDoors()
         recutObstacles()
     }
@@ -165,6 +170,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         for doorID in cellDoors.removeValue(forKey: location) ?? [] {
             doors.removeValue(forKey: doorID)
         }
+        obstacles.pieces.removeValue(forKey: location)
         refreshTeleportDoors()
         recutObstacles()
     }
@@ -278,11 +284,13 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         navmeshes[node.navmesh.rawValue]
     }
 
-    /// Every door a path can meet: the loaded teleport doors and the open doors. The
-    /// door check runs on these before a search.
+    /// Every door a path can meet: the loaded teleport doors, the open doors, and the
+    /// obstacle references that cut the navmesh. The door check runs on these before a search.
     public var pathDoors: [FormID] {
         let teleports = doors.compactMap { $0.value.destination == nil ? nil : FormID($0.key) }
-        return Set(teleports).union(obstacles.doors.keys).sorted { $0.rawValue < $1.rawValue }
+        return Set(teleports).union(obstacles.doors.keys)
+            .union(obstacles.blocked.values.flatMap(\.self))
+            .sorted { $0.rawValue < $1.rawValue }
     }
 
     func door(_ reference: FormID) -> RuntimeNavigationDoor? {

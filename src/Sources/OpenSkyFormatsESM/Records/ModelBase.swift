@@ -75,6 +75,13 @@ nonisolated public struct ModelBase: Sendable {
     public let furnitureFlags: UInt32?
     /// The record header flags. FURN keeps Must Exit To Talk and Child Can Use here.
     public let headerFlags: UInt32
+    /// Header flag "Obstacle": the reference cuts the navmesh
+    /// (docs/formats/navmesh.md#obstacle-references).
+    public static let navmeshObstacleFlag: UInt32 = 0x0200_0000
+    public var isNavmeshObstacle: Bool {
+        headerFlags & Self.navmeshObstacleFlag != 0
+    }
+
     /// FLOR and TREE produce. Nil when the record carries none of its fields.
     public let produce: HarvestProduce?
     /// TACT VNAM, a VTYP.

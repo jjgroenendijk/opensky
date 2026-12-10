@@ -148,7 +148,8 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 modelPath: stat.modelPath,
                 isEditorMarker: stat.isEditorMarker,
                 alternateTextures: stat.model?.alternateTextures ?? [],
-                directionalMaterial: stat.directionalMaterial
+                directionalMaterial: stat.directionalMaterial,
+                isNavmeshObstacle: stat.isNavmeshObstacle
             )
         }
         if let base = modelBaseIndex[formID] {
@@ -158,7 +159,8 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 modelPath: base.modelPath,
                 isEditorMarker: base.isEditorMarker,
                 alternateTextures: base.details.model?.alternateTextures ?? [],
-                treeData: base.details.treeData
+                treeData: base.details.treeData,
+                isNavmeshObstacle: base.isNavmeshObstacle
             )
         }
         return nil

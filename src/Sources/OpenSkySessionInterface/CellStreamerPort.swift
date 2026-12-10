@@ -46,6 +46,7 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var residentCellLocations: Set<CellSceneLocation> { get }
     var sequenceDoorLeaves: [UInt32: [float4x4]] { get set }
     var navigationDoorObstacles: [NavigationDoorObstacle] { get set }
+    func navigationObstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut]
     func setActorProp(_ prop: ActorPropAttachment?, on actor: FormID)
     var startAreaReady: Bool { get }
     var talk: TalkTargetingSeam { get set }
