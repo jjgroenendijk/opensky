@@ -291,25 +291,46 @@ static inline float sunShadowFactor(
 }
 
 // x: how far between fog near and far, 0 to 1. y: how much fog covers the point.
-static inline float2 fogAt(float3 worldPosition, constant FrameUniforms &frame)
+static inline float2 fogAtDistance(float distanceToCamera, constant FrameUniforms &frame)
 {
     if (frame.fogEnabled == 0) {
         return 0.0;
     }
-    float distanceToCamera = distance(worldPosition, frame.cameraPosition);
     float range = max(frame.fogDistances.y - frame.fogDistances.x, 0.0001);
     float linear = saturate((distanceToCamera - frame.fogDistances.x) / range);
     float amount = min(pow(linear, max(frame.fogDistances.z, 0.01)), frame.fogDistances.w);
     return float2(linear, saturate(amount));
 }
 
-static inline float3 applyFog(float3 color, float3 worldPosition, constant FrameUniforms &frame)
+// The game fogs an opaque pixel by its linear depth, and a blended shape by the length of
+// its clip-space position, which grows toward the screen edges (docs/engine/weather.md#fog).
+static inline float2 fogAt(float3 worldPosition, constant FrameUniforms &frame)
 {
-    float2 fog = fogAt(worldPosition, frame);
+    return fogAtDistance(dot(worldPosition - frame.cameraPosition, frame.cameraForward), frame);
+}
+
+static inline float2 blendedFogAt(float3 worldPosition, constant FrameUniforms &frame)
+{
+    return fogAtDistance(length(frame.viewProjectionMatrix * float4(worldPosition, 1.0)), frame);
+}
+
+static inline float3 mixFog(float3 color, float2 fog, constant FrameUniforms &frame)
+{
     // The fog amount also picks the colour between near and far, as in the game.
     float3 fogColor = mix(frame.fogNearColor, frame.fogFarColor, fog.y);
     // The game mixes in gamma space; the fog colour is a gamma value.
     return toLinear(mix(toGamma(color), fogColor, fog.y));
+}
+
+static inline float3 applyFog(float3 color, float3 worldPosition, constant FrameUniforms &frame)
+{
+    return mixFog(color, fogAt(worldPosition, frame), frame);
+}
+
+static inline float3
+applyBlendedFog(float3 color, float3 worldPosition, constant FrameUniforms &frame)
+{
+    return mixFog(color, blendedFogAt(worldPosition, frame), frame);
 }
 
 // The game's lighting shader ends by scaling the fogged colour by 1/1.2 in its gamma values
@@ -326,7 +347,7 @@ static inline float3 clampLitOutput(float3 color)
 static inline float3
 applyAdditiveFog(float3 color, float3 worldPosition, constant FrameUniforms &frame)
 {
-    return color * (1.0 - fogAt(worldPosition, frame).y);
+    return color * (1.0 - blendedFogAt(worldPosition, frame).y);
 }
 
 // Render debug views. One function constant gates this block: shipping
