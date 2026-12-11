@@ -31,8 +31,8 @@ typedef struct
     vector_float4 detail;
     /// Displacement rings: starting size, force, velocity, dampener.
     vector_float4 displacement;
-    /// x displacement falloff, y rain 0 to 1, z live ring count, w 1 when the scene colour
-    /// copy is bound for refraction.
+    /// x displacement falloff, y unused, z live ring count, w 1 when the scene colour copy
+    /// is bound for refraction.
     vector_float4 rings;
     /// x 1 when the cell's flow map and the flow noise are bound at
     /// TextureIndexWaterFlowMap and TextureIndexWaterFlowNoise, y the flow map scale,

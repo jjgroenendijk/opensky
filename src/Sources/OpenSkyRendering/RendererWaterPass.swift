@@ -111,7 +111,7 @@ extension Renderer {
             ),
             displacement: shading.displacement,
             rings: SIMD4(
-                shading.displacementFalloff, frameRainOnWater, Float(rings.count),
+                shading.displacementFalloff, 0, Float(rings.count),
                 depthBound && waterDepth.copiesColour ? 1 : 0
             ),
             flow: SIMD4(

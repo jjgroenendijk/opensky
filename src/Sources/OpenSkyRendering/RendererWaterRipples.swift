@@ -34,12 +34,6 @@ extension Renderer {
         waterRipples.keepWaders(Set(waders.map(\.key)))
     }
 
-    /// How hard it rains on exterior water, 0 to 1.
-    var frameRainOnWater: Float {
-        guard scene.lighting == nil else { return 0 }
-        return frameInput.weather?.precipitation.rainIntensity ?? 0
-    }
-
     /// The `INAM` image space of the water over the camera; nil above water.
     public var cameraWaterImageSpace: FormID? {
         waterAboveCamera?.underwaterImageSpace
