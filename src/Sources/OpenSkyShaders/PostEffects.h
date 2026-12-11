@@ -367,6 +367,58 @@ static inline float3 postLensFlare(
     return toLinear(frame.sunColor) * sum * (visible * centred * post.lensFlare.z);
 }
 
+// The game's snow subsurface (docs/engine/terrain.md#snow-subsurface): 11 taps on a screen
+// diagonal, scaled by the linear depth, blur the snow and darken its mid tones toward a tenth
+// of the sunlight colour. It works in the game's stored colour values, before the fog.
+constant float snowSubsurfaceOffsets[5] = {0.08, 0.32, 0.72, 1.28, 2.0};
+constant float3 snowSubsurfaceWeights[5] = {
+    float3(0.0793803, 0.113491, 0.0771802), float3(0.0209261, 0.0358608, 0.0821904),
+    float3(0.00643685, 0.0130999, 0.03639), float3(0.00084214, 0.00282018, 0.0192831),
+    float3(0.0000507566, 0.000184771, 0.00471691)};
+
+static inline float postViewDepth(float3 world, constant FrameUniforms &frame)
+{
+    return clamp(dot(world - frame.cameraPosition, frame.cameraForward), 0.0, 50000.0);
+}
+
+static inline float3 postSnowSubsurface(
+    float3 color,
+    PostPixel pixel,
+    constant FrameUniforms &frame,
+    constant PostEffectUniforms &post,
+    texture2d<float> scene,
+    depth2d<float> depth)
+{
+    float mask = postSnowMask(scene.sample(postNearest, pixel.uv).a);
+    if (mask <= 0.00001) {
+        return color;
+    }
+    // OpenSky fogs each surface in its own shader, so the fog comes out first.
+    float2 fog = fogAt(pixel.world, frame);
+    float3 fogPart = mix(frame.fogNearColor, frame.fogFarColor, fog.y) * fog.y;
+    float keep = max(1.0 - fog.y, 0.001);
+    float3 c = max(toGamma(color) - fogPart, 0.0) / keep;
+    float z = postViewDepth(pixel.world, frame);
+    float2 reach = float2(3.906, 6.944) / max(z, 1.0);
+    float3 blur = c * float3(0.784728, 0.669086, 0.560479);
+    for (int tap = 0; tap < 5; ++tap) {
+        for (int side = -1; side <= 1; side += 2) {
+            float2 uv = clamp(
+                pixel.uv + float(side) * snowSubsurfaceOffsets[tap] * reach, pixel.texel * 0.5,
+                1.0 - pixel.texel * 0.5);
+            float3 tapColour = max(toGamma(scene.sample(postLinear, uv).rgb) - fogPart, 0.0) / keep;
+            float tapDepth = postViewDepth(postWorldAt(uv, depth, post), frame);
+            tapColour = mix(tapColour, c, min(abs(z - tapDepth) * 0.05, 1.0));
+            blur += tapColour * snowSubsurfaceWeights[tap];
+        }
+    }
+    float luma = dot(blur, float3(0.3, 0.59, 0.11));
+    float3 dark = 0.1 * frame.sunColor;
+    float3 soft = mix(max(mix(dark, c, luma), 0.0), blur, luma);
+    float3 shaded = mix(c, soft, mask);
+    return toLinear(fogPart + shaded * keep);
+}
+
 // Every effect the frame turned on, in order, over the colour of one pixel.
 // What the post-effect compute passes wrote for the composite.
 struct PostTracedMaps
@@ -389,6 +441,9 @@ static inline float3 postApply(
     PostTracedMaps traced)
 {
     bool sky = pixel.depth >= 1.0;
+    if ((post.effects & PostEffectFlagSnowSubsurface) != 0 && !sky) {
+        color = postSnowSubsurface(color, pixel, frame, post, scene, depth);
+    }
     if ((post.effects & PostEffectFlagDepthOfField) != 0) {
         color = postDepthOfField(
             color, pixel, sky, frame.cameraPosition, traced.focusBlur, depth, post);

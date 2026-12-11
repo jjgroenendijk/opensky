@@ -22,13 +22,16 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var indirectLight = false
     /// `[Display] bScreenSpaceReflectionEnabled`: shiny lit surfaces reflect the screen.
     public var reflections = false
+    /// The game's snow subsurface pass (docs/engine/terrain.md#snow-subsurface). The player
+    /// setting turns it on by default, as in the game.
+    public var snowSubsurface = false
 
     public init() {}
 
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
         ambientOcclusion || volumetricLight || depthOfField || lensFlare || fxaa || indirectLight
-            || imageFlare || reflections
+            || imageFlare || reflections || snowSubsurface
     }
 
     /// The game's volumetric light grid for the quality.

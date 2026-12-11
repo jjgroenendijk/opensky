@@ -63,6 +63,7 @@ final class GraphicsPageViewController: NSViewController {
     let characterLightControl = makeCheckbox("Character light")
     let particleSortingControl = makeCheckbox("Sort particles far to near")
     let indirectLightControl = makeCheckbox("Screen-space indirect light")
+    let snowSubsurfaceControl = makeCheckbox("Snow subsurface")
     let toneMappingControl = NSButton(
         checkboxWithTitle: "HDR tone mapping", target: nil, action: nil
     )
@@ -187,6 +188,7 @@ final class GraphicsPageViewController: NSViewController {
                 layout.toggle(lightAnimationControl), layout.toggle(shadowLightsControl),
                 layout.toggle(particleSortingControl), layout.toggle(generatedTerrainLODControl),
                 layout.toggle(characterLightControl), layout.toggle(indirectLightControl),
+                layout.toggle(snowSubsurfaceControl),
                 layout.toggle(pipelineCacheControl),
                 layout.buttons([clearPipelineCacheControl]),
                 layout.toggle(parallelDecodeControl)

@@ -123,6 +123,10 @@ extension GraphicsPageViewController {
             "Nearby lit surfaces bounce some of their colour onto each other"
         )
         checkbox(
+            snowSubsurfaceControl, "SnowSubsurface",
+            "Snow is softened and its mid tones darkened, as in the game"
+        )
+        checkbox(
             generatedTerrainLODControl, "GeneratedTerrainLOD",
             "Distant land is built from the plugins' land, so changed land shows far away too"
         )
@@ -244,7 +248,8 @@ extension GraphicsPageViewController {
             (lowHealthPulseControl, .lowHealthPulse),
             (generatedTerrainLODControl, .generatedTerrainLOD),
             (characterLightControl, .characterLight), (indirectLightControl, .indirectLight),
-            (toneMappingControl, .toneMapping),
+            (snowSubsurfaceControl, .snowSubsurface),
+            (toneMappingControl, .toneMapping), (hdrDisplayControl, .hdrDisplay),
             (lightAnimationControl, .lightAnimation), (shadowLightsControl, .shadowLights),
             (particleSortingControl, .particleSorting),
             (blinkingControl, .characterBlinking), (eyeMovementControl, .characterEyeMovement),
