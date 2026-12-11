@@ -404,7 +404,7 @@ typedef struct
     /// x, y: projection m22 and m32, to turn stored depth into view depth. z: 1 when
     /// the scene depth copy is bound at TextureIndexSceneDepth.
     vector_float4 sceneDepthUnproject;
-    /// Terrain LOD brightening the noise term undoes: x = gain, y = exponent, in gamma.
+    /// Brightening the noise term gives generated terrain LOD: x = gain, y = exponent, in gamma.
     vector_float2 terrainLODBrightening;
     /// World to the top-down occlusion view: xy to clip, z to depth from its top.
     matrix_float4x4 precipitationOcclusion;

@@ -469,9 +469,10 @@ extension Renderer {
         materialDepthStates.state(test: true, write: true)
     }
 
-    /// The noise term undoes it; off, the LOD texture is drawn as stored.
+    /// The brightening the noise term applies to generated LOD blocks before the game's
+    /// noise; identity for vanilla blocks, which already hold it.
     public var terrainLODBrightness: TerrainLODBrightness {
         guard shadingTerms.contains(.landscapeNoise) else { return .identity }
-        return scene.terrainLODBrightness ?? .vanilla
+        return scene.terrainLODBrightness ?? .identity
     }
 }

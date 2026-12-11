@@ -16,14 +16,14 @@ constant bool alphaTestEnabled [[function_constant(FunctionConstantAlphaTest)]];
 constant bool alphaBlendValue [[function_constant(FunctionConstantAlphaBlend)]];
 constant bool alphaBlendEnabled = is_function_constant_defined(alphaBlendValue) && alphaBlendValue;
 
-// Shader type 18 tiles textures/terrain/noise.dds once per cell. Its mean is 0.215, so
-// dividing by it keeps the average colour of the land.
-constant float landscapeNoiseTile = 1.0 / 4096.0;
-constant float landscapeNoiseMean = 0.215;
-// Inverse of the Creation Kit's terrain LOD brightening `gain * source^exponent` in gamma.
-static inline float3 undoTerrainLODBrightening(float3 albedo, float2 curve)
+// The game's distant terrain noise (docs/rendering/surface-shading.md): bright texels keep
+// more of a fixed 0.37, so snow is not speckled. Generated blocks first take the Creation
+// Kit's brightening, `gain x source^exponent` in gamma, which vanilla blocks already hold.
+static inline float3 landscapeNoiseAlbedo(float3 albedo, float noise, float2 brightening)
 {
-    return toLinear(pow(toGamma(albedo) / curve.x, 1.0 / curve.y));
+    float3 gamma = min(brightening.x * pow(toGamma(albedo), brightening.y), float3(1.0));
+    float share = 0.8 * smoothstep(0.4, 1.0, 0.55 * (gamma.r + gamma.g + gamma.b));
+    return toLinear(gamma * (0.37 + 0.8333333 * mix(noise, 0.37, share)));
 }
 // Instanced: matrices come from the per-instance transform
 // array, bound at the draw group's base offset — instance_id starts at 0
@@ -472,9 +472,8 @@ fragment float4 staticMeshFragment(
         }
     }
     if (hasTerm(terms, ShadingTermLandscapeNoise)) {
-        float noise = detailMap.sample(trilinear, in.worldPosition.xy * landscapeNoiseTile).r;
-        albedo *= mix(1.0, noise / landscapeNoiseMean, 0.5);
-        albedo = undoTerrainLODBrightening(albedo, frame.terrainLODBrightening);
+        float noise = detailMap.sample(trilinear, uv * 3.0).r;
+        albedo = landscapeNoiseAlbedo(albedo, noise, frame.terrainLODBrightening);
     }
     if (hasTerm(terms, ShadingTermMultiLayer)) {
         float innerAlpha = layerMap.sample(trilinear, uv).a;
