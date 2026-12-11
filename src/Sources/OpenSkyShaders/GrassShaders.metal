@@ -26,7 +26,7 @@ static GrassVertexOut grassVertexOut(
     constant GrassDrawUniforms &draw)
 {
     float4 world = instance.modelMatrix * float4(position, 1.0);
-    world.xy += grassWindBend(position, instance, draw, frame.animationTime, frame.grassWind);
+    world.xy += grassWindBend(world.xyz, color.a, instance, frame.animationTime, frame.grassWind);
 
     GrassVertexOut out;
     out.position = frame.viewProjectionMatrix * world;
@@ -199,13 +199,13 @@ fragment float4 grassFragment(
             ? sunShadowFactor(in.worldPosition, frame, shadowMap, auxiliary, shadowSampler)
             : 1.0;
     // The game's grass light: the sun without the image space scale, at least 30 % of it
-    // in shadow, plus the single ambient colour; then the output scale and no fog
-    // (docs/rendering/surface-shading.md#grass).
+    // in shadow, plus the single ambient colour; then the output scale. The screen fog and
+    // the clamp at 1 follow (docs/rendering/surface-shading.md#grass).
     float3 illumination =
         frame.grassLight.rgb * lambert * mix(0.3, 1.0, shadow) + frame.ambientColor;
     float3 lit = diffuse.rgb * linearVertexColour(in.color.rgb, frame) *
                  toLinear(illumination * frame.grassLight.w);
     // Opaque: alpha only gates the test above. The frame is premultiplied, so
     // a lower alpha would show as white or black.
-    return float4(lit, 1.0);
+    return float4(min(applyFog(lit, in.worldPosition, frame), float3(1.0)), 1.0);
 }

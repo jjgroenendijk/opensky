@@ -18,6 +18,13 @@ nonisolated public enum GrassRenderPolicy: Sendable {
     public static let minimumDrawDistance: Float = 512
     public static let maximumDrawDistance: Float = 16384
     static let maximumWindScale: Float = 2
+
+    /// The game's grass wind strength for a weather wind speed of 0 to 1
+    /// (docs/engine/grass.md): a breeze even in calm weather, at most 60.
+    public static func windStrength(speed: Float) -> Float {
+        min(5 + 120 * max(speed, 0), 60)
+    }
+
     /// Shader displacement at full weather wind + maximum UI wind scale.
     public static let maximumSwayDisplacement: Float = 192
     /// Grass starts to thin out at this share of the draw distance.
