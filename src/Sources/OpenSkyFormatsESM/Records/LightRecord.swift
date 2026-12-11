@@ -45,6 +45,8 @@ nonisolated public struct LightRecord: Sendable {
         static let shadowSpotlight = Flags(rawValue: 0x0400)
         static let shadowHemisphere = Flags(rawValue: 0x0800)
         static let shadowOmnidirectional = Flags(rawValue: 0x1000)
+        /// Lights only objects in the rooms its portals reach.
+        public static let portalStrict = Flags(rawValue: 0x2000)
         static let inverseSquare = Flags(rawValue: 0x4000)
     }
 
