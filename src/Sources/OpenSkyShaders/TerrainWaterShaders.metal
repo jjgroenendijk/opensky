@@ -341,39 +341,6 @@ static float2 waterRingSlope(float2 xy, float4 ring, constant WaterDrawUniforms 
     return offset / distanceOut * (wave * ring.w * max(draw.displacement.y, 0.2) * life * spread);
 }
 
-// Rain: a 48-unit grid, one drop per cell at a random place and time, each a short ring.
-static float2 waterRainSlope(float2 xy, float time, float rain)
-{
-    if (rain <= 0.0) {
-        return 0.0;
-    }
-    float2 slope = 0.0;
-    float2 cell = floor(xy / 48.0);
-    for (int dy = -1; dy <= 1; ++dy) {
-        for (int dx = -1; dx <= 1; ++dx) {
-            float2 id = cell + float2(dx, dy);
-            float3 random = fract(
-                sin(float3(
-                    dot(id, float2(127.1, 311.7)), dot(id, float2(269.5, 183.3)),
-                    dot(id, float2(419.2, 371.9)))) *
-                43758.5453);
-            if (random.z > rain) {
-                continue;
-            }
-            float age = fract(time * 1.25 + random.z * 7.0) * 0.8;
-            float2 offset = xy - (id + random.xy) * 48.0;
-            float distanceOut = length(offset);
-            float band = (distanceOut - age * 30.0) / 3.0;
-            if (abs(band) > 3.0 || distanceOut < 0.001) {
-                continue;
-            }
-            float wave = cos(band * 3.1415927) * exp(-band * band) * (1.0 - age / 0.8);
-            slope += offset / distanceOut * wave * 0.35;
-        }
-    }
-    return slope;
-}
-
 // Screen-space reflection: the reflected ray steps through the scene drawn before the
 // water, with steps that grow by a quarter each time. The first step behind a stored
 // surface, and close to it, is the hit. rgb the colour, a its weight, which fades as in
