@@ -69,6 +69,12 @@ extension Renderer {
         return groups || particles
     }
 
+    /// The sun's share above the horizon; the water's sun terms scale by it. Interior
+    /// water has no sun.
+    private var waterSunVisibility: Float {
+        activeLighting == nil ? frameCelestial?.sunAlpha ?? 1 : 0
+    }
+
     private func updateWaterDrawUniforms(
         at cursor: (slot: Int, draw: Int),
         item: WaterDrawItem,
@@ -113,6 +119,10 @@ extension Renderer {
                 shading.flowBlendsNormals ? 1 : 0, shading.flowDepthNormals
             ),
             flowNeighbours: SIMD4(bound.flow ?? .zero, bound.cube ? 1 : 0),
+            depthWeights: shading.depthWeights,
+            chain: SIMD4(
+                shading.reflectionNormalStrength, shading.fogAmount, waterSunVisibility, 0
+            ),
             ripples: (.zero, .zero, .zero, .zero, .zero, .zero, .zero, .zero)
         )
         WaterRippleField.write(rings, into: &uniforms.ripples)

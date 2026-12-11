@@ -29,9 +29,15 @@ nonisolated public struct WaterSurfaceFields: Equatable, Sendable {
     public internal(set) var underwaterFogAmount: Float = 0
     public internal(set) var underwaterFogNear: Float = 0
     public internal(set) var underwaterFogFar: Float = 0
-    var aboveWaterFogAmount: Float = 0
-    /// "Depth properties: normals": how much the flow normal weakens over shallow water.
+    /// Above-water fog amount; the water fog power is `max(4 x amount, 1)`.
+    public internal(set) var aboveWaterFogAmount: Float = 0
+    /// How much of the noise normal the reflection follows.
+    public internal(set) var reflectionNormalStrength: Float = 1
+    /// "Depth properties": reflections, refraction, normals, specular lighting.
+    public internal(set) var depthReflections: Float = 0
+    public internal(set) var depthRefraction: Float = 0
     public internal(set) var depthNormals: Float = 0
+    public internal(set) var depthSpecular: Float = 0
     /// How finely a river's flow noise repeats; 0 in the 228-byte size.
     public internal(set) var flowMapScale: Float = 0
 
@@ -76,7 +82,11 @@ nonisolated public struct WaterSurfaceFields: Equatable, Sendable {
         sunSparkleMagnitude = try float(at: 200)
         refractionMagnitude = try float(at: 152)
         noiseFalloff = try float(at: 96)
+        reflectionNormalStrength = try float(at: 196)
+        depthReflections = try float(at: 208)
+        depthRefraction = try float(at: 212)
         depthNormals = try float(at: 216)
+        depthSpecular = try float(at: 220)
         displacement = try WaterDisplacementFields(
             startingSize: float(at: 72), force: float(at: 76), velocity: float(at: 80),
             falloff: float(at: 84), dampener: float(at: 88)

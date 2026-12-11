@@ -1,4 +1,4 @@
-// The cube map a cell's water reflects (docs/rendering/water.md#the-games-reflection).
+// The cube map a cell's water reflects (docs/rendering/water.md#which-cube-map).
 
 import Foundation
 import OpenSkyFormatsESM

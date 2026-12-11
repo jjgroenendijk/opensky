@@ -41,7 +41,8 @@ struct WaterTypeDecoderTests {
             (16, 1021), (20, 0.8), (24, 0.1), (32, -10), (36, 150),
             (196, 0.42), (200, 2.89), (204, 4.65), (224, 3521),
             (72, 4), (76, 0.5), (80, 120), (84, 0.3), (88, 0.95), (96, 0.7),
-            (132, 0.25), (140, 0.9), (144, 10), (148, 600), (152, 0.06), (216, 0.35)
+            (132, 0.25), (140, 0.9), (144, 10), (148, 600), (152, 0.06), (216, 0.35),
+            (208, 0.5), (212, 0.6), (220, 0.75)
         ]
         for (offset, value) in singles {
             put(value, at: offset)
@@ -74,6 +75,10 @@ struct WaterTypeDecoderTests {
         #expect(surface.refractionMagnitude == 0.06)
         #expect(surface.noiseFalloff == 0.7)
         #expect(surface.depthNormals == 0.35)
+        #expect(surface.reflectionNormalStrength == 0.42)
+        #expect(surface.depthReflections == 0.5)
+        #expect(surface.depthRefraction == 0.6)
+        #expect(surface.depthSpecular == 0.75)
         #expect(surface.displacement == WaterDisplacementFields(
             startingSize: 4, force: 0.5, velocity: 120, falloff: 0.3, dampener: 0.95
         ))

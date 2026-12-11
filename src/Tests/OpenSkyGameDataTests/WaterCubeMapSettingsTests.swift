@@ -1,4 +1,4 @@
-// Which cube map water reflects (docs/rendering/water.md#the-games-reflection).
+// Which cube map water reflects (docs/rendering/water.md#which-cube-map).
 
 import Foundation
 import OpenSkyEngineTesting

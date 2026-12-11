@@ -44,6 +44,13 @@ nonisolated public struct WaterShading: Equatable, Sendable {
     public var flowBlendsNormals = false
     /// `DNAM` depth normals: how much the flow normal weakens with the opacity.
     public var flowDepthNormals: Float = 0
+    /// `DNAM` 208 to 220: how much depth weakens the reflection, refraction, normal, and
+    /// sun terms (docs/formats/water.md#watr-colors-and-surface).
+    public var depthWeights = SIMD4<Float>.zero
+    /// `DNAM` 196: how much of the noise normal the reflection follows.
+    public var reflectionNormalStrength: Float = 1
+    /// `DNAM` 132: the water fog power is `max(4 x amount, 1)`.
+    public var fogAmount: Float = 0
     /// Under-water fog: near plane, far plane, amount.
     public var underwaterFog = SIMD3<Float>(0, 1000, 0)
 
