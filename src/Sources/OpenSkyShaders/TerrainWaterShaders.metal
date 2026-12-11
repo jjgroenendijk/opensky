@@ -193,12 +193,13 @@ static float2 waterLayerUV(float2 xy, float time, constant WaterDrawUniforms &dr
     float2 flowing = xy - draw.flowVelocity * time;
     float tile = max(draw.uvScales[layer], 50.0);
     float angle = draw.windDirections[layer];
-    return flowing / tile + float2(cos(angle), sin(angle)) * draw.windSpeeds[layer] * time;
+    return fract(flowing / tile + float2(sin(angle), cos(angle)) * draw.windSpeeds[layer] * time);
 }
 
-// The NAM2-NAM4 noise maps: each layer scrolls along its wind at its speed, in tiles of
-// its UV scale, and its amplitude scales the slope of its tangent-space normal.
-static float2 waterNoiseSlope(
+// The NAM2-NAM4 noise maps, combined as the game does: the first layer bends the up
+// vector by its amplitude, and layers 2 and 3 add their whole vector, not only their slope
+// (docs/rendering/water.md#colour-chain).
+static float3 waterNoiseNormal(
     float2 xy,
     float time,
     constant WaterDrawUniforms &draw,
@@ -207,15 +208,12 @@ static float2 waterNoiseSlope(
     texture2d<float> layer2,
     sampler trilinear)
 {
-    float2 slope = 0.0;
-    for (int layer = 0; layer < 3; ++layer) {
-        float2 uv = waterLayerUV(xy, time, draw, layer);
-        float3 texel = layer == 0   ? layer0.sample(trilinear, uv).xyz
-                       : layer == 1 ? layer1.sample(trilinear, uv).xyz
-                                    : layer2.sample(trilinear, uv).xyz;
-        slope += (texel.xy * 2.0 - 1.0) * draw.amplitudes[layer];
-    }
-    return slope;
+    const float3 up = float3(0.0, 0.0, 1.0);
+    float3 n0 = layer0.sample(trilinear, waterLayerUV(xy, time, draw, 0)).xyz * 2.0 - 1.0;
+    float3 n1 = layer1.sample(trilinear, waterLayerUV(xy, time, draw, 1)).xyz * 2.0 - 1.0;
+    float3 n2 = layer2.sample(trilinear, waterLayerUV(xy, time, draw, 2)).xyz * 2.0 - 1.0;
+    return normalize(
+        up + draw.amplitudes.x * (n0 - up) + draw.amplitudes.y * n1 + draw.amplitudes.z * n2);
 }
 
 // One exterior cell, in game units.
@@ -447,27 +445,44 @@ fragment float4 waterFragment(
         return debugViewColor(frame, surface);
     }
     float3 toCamera = frame.cameraPosition - in.worldPosition;
-    float3 view = normalize(toCamera);
+    float distanceOut = length(toCamera);
+    float3 view = toCamera / max(distanceOut, 1.0e-4);
     float time = frame.animationTime;
+    const float3 up = float3(0.0, 0.0, 1.0);
     float3 normal = waterNormal(in.worldPosition.xy, time, draw);
-    float3 raw = float3(0.0, 0.0, 1.0);
+    float3 raw = up;
     if (draw.detail.w > 0.5) {
-        float2 slope =
-            waterNoiseSlope(in.worldPosition.xy, time, draw, noise0, noise1, noise2, trilinear);
-        normal = normalize(float3(slope, 1.0));
+        normal =
+            waterNoiseNormal(in.worldPosition.xy, time, draw, noise0, noise1, noise2, trilinear);
         raw = noise0.sample(trilinear, waterLayerUV(in.worldPosition.xy, time, draw, 0)).xyz * 2.0 -
               1.0;
     }
     if (draw.flow.x > 0.5) {
         WaterFlowMaps maps = {flowMap, flowEast, flowSouth, flowSouthEast, flowNoise};
-        float2 clockAndDistance = float2(frame.timeOfDayHours * 3600.0, length(toCamera));
+        float2 clockAndDistance = float2(frame.timeOfDayHours * 3600.0, distanceOut);
         normal = waterFlowSurfaceNormal(
             normal, raw, in.worldPosition.xy, clockAndDistance, draw, maps, trilinear);
-    } else if (draw.amplitudes.w >= 0.0) {
-        float fade = saturate(1.0 - length(toCamera) / max(draw.amplitudes.w, 0.001));
-        normal = normalize(float3(normal.xy / max(normal.z, 0.05) * fade, 1.0));
     }
-    float2 ringSlope = waterRainSlope(in.worldPosition.xy, time, draw.rings.y);
+
+    // The water under this pixel: along the view ray and straight down. With no scene
+    // depth, a middle depth stands in.
+    float fogFar = max(draw.depthAndSun.z, 1.0);
+    float path = fogFar * 0.7;
+    float vertical = path * abs(view.z);
+    float surfaceDepth = dot(-toCamera, frame.cameraForward);
+    if (draw.depthAndSun.w > 0.5) {
+        float stored = sceneDepth.read(uint2(in.position.xy));
+        float behind = draw.depthUnproject.y / (stored + draw.depthUnproject.x);
+        float facing = max(dot(-view, frame.cameraForward), 0.05);
+        path = max(behind - surfaceDepth, 0.0) / facing;
+        vertical = path * abs(view.z);
+    }
+    float sPath = saturate(path / fogFar);
+    float sVert = saturate(vertical / fogFar);
+    float4 depthWeight = mix(1.0, float4(sPath, sPath, sVert, sVert), draw.depthWeights);
+
+    normal = normalize(up + depthWeight.z * (normal - up));
+    float2 ringSlope = 0.0;
     uint ringCount = min(uint(draw.rings.z), uint(WaterConstantMaxRipples));
     for (uint ring = 0; ring < ringCount; ++ring) {
         ringSlope += waterRingSlope(in.worldPosition.xy, draw.ripples[ring], draw);
@@ -477,63 +492,67 @@ fragment float4 waterFragment(
         normal = -normal;
     }
 
-    // Water column under this pixel, straight down and along the view ray. With no
-    // scene depth, a middle depth keeps the surface half see-through.
-    float columnDepth = draw.depthAndSun.z * 0.7;
-    float rayDepth = columnDepth;
-    if (draw.depthAndSun.w > 0.5) {
-        float stored = sceneDepth.read(uint2(in.position.xy));
-        float behind = draw.depthUnproject.y / (stored + draw.depthUnproject.x);
-        float facing = max(dot(-view, frame.cameraForward), 0.05);
-        float surfaceDepth = dot(-toCamera, frame.cameraForward);
-        rayDepth = max(behind - surfaceDepth, 0.0) / facing;
-        columnDepth = rayDepth * abs(view.z);
-    }
-    float deepness = smoothstep(
-        draw.depthAndSun.y, max(draw.depthAndSun.z, draw.depthAndSun.y + 1.0), columnDepth);
-    float3 body = mix(draw.shallowColor, draw.deepColor, deepness);
+    // The body has no light of its own; the water fog hides the ground with depth.
+    float3 body = mix(draw.shallowColor, draw.deepColor, sPath);
+    float fogSpan = fogFar - draw.depthAndSun.y;
+    float fogPower = max(4.0 * draw.chain.y, 1.0);
+    float waterFog =
+        1.0 - pow(saturate((fogFar - path) / (abs(fogSpan) > 0.0 ? fogSpan : 1.0e-5)), fogPower);
 
-    float baseReflect = clamp(draw.surface.y, 0.02, 1.0);
-    float fresnel = baseReflect + (1.0 - baseReflect) * pow(1.0 - saturate(dot(normal, view)), 5.0);
-    float reflection = saturate(fresnel * draw.surface.z);
-    float3 sky = mix(draw.reflectionColor, frame.fogFarColor, 0.35);
-    float3 mirrored = reflect(-view, normal);
+    float k = draw.chain.x;
+    float3 reflectionNormal = float3(k * normal.xy, 1.0 - k + k * normal.z);
+    float3 mirrored = reflect(-view, reflectionNormal);
+    // Exterior water without a worldspace cube map: the game renders one of the sky; the
+    // far fog colour stands in for it.
+    float3 environmentColour = frame.fogFarColor;
     if (draw.flowNeighbours.w > 0.5) {
-        // The game's cube map reflection, 1.2 times the map (docs/rendering/water.md).
-        sky = toGamma(environment.sample(trilinear, mirrored).rgb) * 1.2;
+        environmentColour = toGamma(environment.sample(trilinear, mirrored).rgb) * 1.2;
     }
     if (frame.screenSpaceReflections != 0 && draw.depthAndSun.w > 0.5) {
-        float4 hit =
-            waterScreenReflection(in.worldPosition, mirrored, frame, draw, sceneDepth, sceneColor);
-        sky = mix(sky, toGamma(hit.rgb), hit.a);
+        float4 hit = waterScreenReflection(
+            in.worldPosition, normalize(mirrored), frame, draw, sceneDepth, sceneColor);
+        environmentColour = mix(environmentColour, toGamma(hit.rgb), hit.a);
     }
-    float3 color = mix(body * (frame.ambientColor + frame.sunColor * 0.6), sky, reflection);
+    float3 reflection = mix(draw.reflectionColor, environmentColour, draw.surface.z);
 
-    float sunAlign = saturate(dot(mirrored, -frame.sunDirection));
-    float specular = pow(sunAlign, max(draw.surface.w * 0.25, 8.0)) * draw.depthAndSun.x;
-    // Sparkle: the sharp glints of the same normal, by the sparkle power and magnitude.
+    float falloff = clamp(draw.amplitudes.w, 1.0, 8191.0);
+    float fade = saturate((distanceOut - 8192.0) / (falloff - 8192.0));
+    float baseReflect = draw.surface.y;
+    float fresnel = baseReflect + (1.0 - baseReflect) * pow(1.0 - saturate(dot(normal, view)), 5.0);
+    float weight = 1.0 - fade + fade * fresnel * depthWeight.x;
+
+    float3 sun = frame.sunColor * clamp(5.0 * draw.chain.z, 0.0, 5.0);
+    if (draw.chain.z <= 0.01) {
+        sun = 0.0;
+    }
+    float highlight =
+        pow(saturate(dot(reflect(-view, normal), -frame.sunDirection)), draw.surface.w) *
+        draw.depthAndSun.x;
+    const float3 sparkleDirection = normalize(float3(-0.099, -0.099, 0.99));
     float sparkle =
-        draw.detail.y > 0.0 ? pow(sunAlign, max(draw.detail.z, 1.0)) * draw.detail.y : 0.0;
-    color = toLinear(color + frame.sunColor * (specular + sparkle));
+        pow(saturate(dot(normal, sparkleDirection)), max(draw.detail.z, 1.0)) * draw.detail.y;
+    float3 sunTerms = sun * (highlight + sparkle) * depthWeight.w;
 
-    // Shallow water shows the ground through it; deep or edge-on water hides it.
-    float seeThrough = 1.0 - smoothstep(0.0, max(draw.depthAndSun.z, 1.0) * 2.0, rayDepth);
-    float bodyAlpha = mix(1.0, draw.surface.x, seeThrough);
-    float alpha = saturate(max(bodyAlpha, reflection) + specular + sparkle);
     if (draw.rings.w > 0.5) {
-        // Refraction: the ground under the surface, bent by the normal. A bent sample
-        // that lands on something in front of the water keeps the straight one.
+        // Refraction: the ground under the moved point. A moved point that lands on
+        // something in front of the water keeps the straight sample.
         float2 screen = in.position.xy / float2(sceneColor.get_width(), sceneColor.get_height());
-        float bend = draw.detail.x * saturate(rayDepth / max(draw.depthAndSun.z, 1.0));
-        float2 bent = clamp(screen + normal.xy * bend, 0.0, 1.0);
+        float3 moved = in.worldPosition + float3(normal.xy * (depthWeight.y * draw.detail.x), 0.0);
+        float4 clip = frame.viewProjectionMatrix * float4(moved, 1.0);
+        float2 bent = clamp(clip.xy / max(clip.w, 1.0e-4) * float2(0.5, -0.5) + 0.5, 0.0, 1.0);
         constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
         constexpr sampler nearestClamp(filter::nearest, address::clamp_to_edge);
         float stored = sceneDepth.sample(nearestClamp, bent);
         float bentDepth = draw.depthUnproject.y / (stored + draw.depthUnproject.x);
-        float surfaceDepth = dot(-toCamera, frame.cameraForward);
         float2 under = bentDepth > surfaceDepth ? bent : screen;
-        float3 ground = sceneColor.sample(linearClamp, under).rgb;
-        return float4(mix(ground, applyFog(color, in.worldPosition, frame), alpha), 1.0);
+        float3 refraction = toGamma(sceneColor.sample(linearClamp, under).rgb) * 1.2;
+        float3 water = mix(refraction, body, waterFog);
+        float3 colour = mix(water, reflection, weight) + sunTerms;
+        return float4(clampLitOutput(applyFog(toLinear(colour), in.worldPosition, frame)), 1.0);
     }
-    return float4(applyFog(color, in.worldPosition, frame), alpha);
+    // Without the scene copy the ground shows through the blend, by the same shares.
+    float alpha = 1.0 - (1.0 - weight) * (1.0 - waterFog);
+    float3 colour = ((1.0 - weight) * waterFog * body + weight * reflection) / max(alpha, 1.0e-4);
+    colour += sunTerms;
+    return float4(clampLitOutput(applyFog(toLinear(colour), in.worldPosition, frame)), alpha);
 }

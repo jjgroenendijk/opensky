@@ -1,5 +1,5 @@
 // The cube map interior water reflects when its cell names none. See
-// docs/rendering/water.md#the-games-reflection.
+// docs/rendering/water.md#which-cube-map.
 
 import Foundation
 

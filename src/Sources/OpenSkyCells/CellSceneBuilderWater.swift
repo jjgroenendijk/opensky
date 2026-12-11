@@ -282,6 +282,12 @@ nonisolated extension CellSceneBuilder.CellWaterBuilder {
         shading.sunSparkleMagnitude = surface.sunSparkleMagnitude
         shading.sunSparklePower = surface.sunSparklePower
         shading.refractionMagnitude = surface.refractionMagnitude
+        shading.depthWeights = SIMD4(
+            surface.depthReflections, surface.depthRefraction,
+            surface.depthNormals, surface.depthSpecular
+        )
+        shading.reflectionNormalStrength = surface.reflectionNormalStrength
+        shading.fogAmount = surface.aboveWaterFogAmount
         shading.noiseFalloff = max(surface.noiseFalloff, 0)
         let rings = surface.displacement
         shading.displacement = SIMD4(
