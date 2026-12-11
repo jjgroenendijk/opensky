@@ -22,11 +22,12 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
             terrain: owner.terrainBuilder.terrainLOD.loadOrderTerrainLOD(lodWorldspace: lodWorld),
             distanceMultiplier: distantLODMultiplier(of: worldspaceEditorID)
         )
-        // Generated blocks keep the land textures' own brightness, so they need no curve.
+        // Generated blocks keep the land textures' own brightness, so they take the Creation
+        // Kit's brightening in the shader; vanilla blocks already hold it.
         let lod = built.with(
             terrainLODBrightness: built.generatedTerrainBlockCount > 0
-                ? .identity : owner.terrainBuilder.terrainLOD
-                .terrainLODBrightness(lodWorldspace: lodWorld)
+                ? owner.terrainBuilder.terrainLOD.terrainLODBrightness(lodWorldspace: lodWorld)
+                : .identity
         )
         let water = builder.area(worldspace: lodWorld).map {
             distantWater(worldspace: worldspaceEditorID, area: $0, hiddenCells: hiddenCells)
