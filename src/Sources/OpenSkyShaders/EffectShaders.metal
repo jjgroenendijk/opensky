@@ -150,7 +150,7 @@ static float4 particleColor(
     float3 rgb = shaded.rgb * effectLight(light, frame, pointLights, effect.pointLightCount);
     bool adds = effect.lighting.y > 0.5;
     float3 fogged = adds ? applyAdditiveFog(rgb, in.worldPosition, frame)
-                         : applyFog(rgb, in.worldPosition, frame);
+                         : applyBlendedFog(rgb, in.worldPosition, frame);
     return float4(fogged, alpha);
 }
 

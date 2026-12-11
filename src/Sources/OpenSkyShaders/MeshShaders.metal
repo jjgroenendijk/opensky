@@ -328,7 +328,10 @@ static inline float4 blendOutput(
         float3 added = applyAdditiveFog(colour, worldPosition, frame);
         return float4(draw.additiveBlend == 1 ? added * alpha : added, alpha);
     }
-    return float4(applyFog(colour, worldPosition, frame), alphaBlendEnabled ? alpha : 1.0);
+    if (alphaBlendEnabled) {
+        return float4(applyBlendedFog(colour, worldPosition, frame), alpha);
+    }
+    return float4(applyFog(colour, worldPosition, frame), 1.0);
 }
 
 // Drops a screen-door pixel after its quad's texture reads; mixes a blended pixel.
