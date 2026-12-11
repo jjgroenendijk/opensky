@@ -117,7 +117,8 @@ typedef struct
     vector_float4 grading;
     /// x double-vision strength, y motion blur 0 to 1, zw radial blur centre in UV.
     vector_float4 extra;
-    /// x unused, y white point (0 is none), z 1 to measure luminance and 2 to tone map too.
+    /// x unused, y white point (0 is none), z 1 to measure luminance and 2 to tone map too,
+    /// w the display headroom (1 keeps the output at most white).
     vector_float4 toneMapping;
     /// The adapted luminance X of each screen quarter: top left, top right, bottom left,
     /// bottom right. The contrast pivots around it.

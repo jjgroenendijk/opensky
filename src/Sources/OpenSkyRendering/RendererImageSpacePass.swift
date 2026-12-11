@@ -258,7 +258,8 @@ extension Renderer {
         let toneMapping = ImageSpaceToneMapping(
             white: parameters.hdr.white, mode: toneMaps ? 2 : 1,
             pivots: eyeQuarters.pivots(fallback: eyeAdaptation.adaptedLuminance ?? 0.5),
-            exposures: eyeQuarters.exposures
+            exposures: eyeQuarters.exposures,
+            headroom: grades ? displayHeadroom.headroom : 1
         )
         return ImageSpaceGrade(
             uniforms: Self.uniforms(
@@ -487,7 +488,7 @@ extension Renderer {
                 lowHalf: SIMD2(parameters.doubleVision, parameters.motionBlur),
                 highHalf: radial.center
             ),
-            toneMapping: SIMD4(0, toneMapping.white, toneMapping.mode, 0),
+            toneMapping: SIMD4(0, toneMapping.white, toneMapping.mode, toneMapping.headroom),
             quarterPivot: toneMapping.pivots,
             quarterExposure: toneMapping.exposures,
             radialBlur: SIMD4(radial.strength, radial.rampUp, radial.start, radial.rampDown),
@@ -510,6 +511,8 @@ struct ImageSpaceToneMapping {
     /// The adapted luminance X and the exposure of each screen quarter.
     var pivots = SIMD4<Float>(repeating: 0)
     var exposures = SIMD4<Float>(repeating: 1)
+    /// The display headroom; 1 keeps the output at most white.
+    var headroom: Float = 1
 }
 
 /// The luminance counters one frame wrote: a fixed-point sum and a sample count per quarter.

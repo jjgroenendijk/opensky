@@ -66,6 +66,7 @@ final class GraphicsPageViewController: NSViewController {
     let toneMappingControl = NSButton(
         checkboxWithTitle: "HDR tone mapping", target: nil, action: nil
     )
+    let hdrDisplayControl = makeCheckbox("HDR display")
     let surfaceShadingControls = SurfaceShadingSetting.allCases.map {
         (NSButton(checkboxWithTitle: $0.title, target: nil, action: nil), $0)
     }
@@ -181,7 +182,8 @@ final class GraphicsPageViewController: NSViewController {
                 layout.toggle(waterDepthControl), layout.toggle(waterCubeMapsControl),
                 layout.toggle(terrainNormalMapsControl),
                 layout.toggle(impactEffectsControl), layout.toggle(screenBloodControl),
-                layout.toggle(toneMappingControl), layout.toggle(lowHealthPulseControl),
+                layout.toggle(toneMappingControl), layout.toggle(hdrDisplayControl),
+                layout.toggle(lowHealthPulseControl),
                 layout.toggle(lightAnimationControl), layout.toggle(shadowLightsControl),
                 layout.toggle(particleSortingControl), layout.toggle(generatedTerrainLODControl),
                 layout.toggle(characterLightControl), layout.toggle(indirectLightControl),

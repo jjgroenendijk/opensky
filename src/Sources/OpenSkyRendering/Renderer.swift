@@ -325,6 +325,8 @@ public final class Renderer: NSObject {
     public var waterDepth = WaterDepthState()
     /// Water reflects its cube map; off keeps the reflection colour.
     public var waterCubeMapsEnabled = true
+    /// The HDR display option and the headroom it uses (RendererDisplayHeadroom.swift).
+    public var displayHeadroom = DisplayHeadroomState()
     /// Screen-space effects the composite draws (RendererPostEffects.swift).
     public var postEffects = PostEffectSettings()
     /// The weather's `VOLI` look of the volumetric light.

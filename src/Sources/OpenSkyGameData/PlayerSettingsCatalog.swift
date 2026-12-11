@@ -264,6 +264,8 @@ nonisolated extension PlayerSettingID {
     public static let particleSorting = Self("rendering.particleSorting")
     /// The eye adapts to the scene brightness and the image space white point applies.
     public static let toneMapping = Self("rendering.toneMapping")
+    /// On a display with headroom, the brightest scene colours go past the white of the HUD.
+    public static let hdrDisplay = Self("rendering.hdrDisplay")
     /// The game's `[Decals] bDecals` and `[Display] uMaxDecals`.
     public static let decals = Self("graphics.bDecals")
     public static let decalLimit = Self("graphics.uMaxDecals")

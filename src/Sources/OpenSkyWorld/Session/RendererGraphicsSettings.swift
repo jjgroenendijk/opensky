@@ -72,6 +72,7 @@ extension Renderer {
         waterDepth.screenSpaceReflections = store.bool(.screenSpaceReflections)
         terrainNormalMapsEnabled = store.bool(.terrainNormalMaps)
         waterCubeMapsEnabled = store.bool(.waterCubeMaps)
+        displayHeadroom.enabled = store.bool(.hdrDisplay)
         shadingTerms = store.surfaceShadingTerms
         lightAnimationEnabled = store.bool(.lightAnimation)
         characterLightEnabled = store.bool(.characterLight)

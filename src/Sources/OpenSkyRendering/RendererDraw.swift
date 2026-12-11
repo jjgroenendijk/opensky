@@ -34,6 +34,7 @@ extension Renderer: MTKViewDelegate {
 
     public func draw(in view: MTKView) {
         guard let metalLayer = view.layer as? CAMetalLayer else { return }
+        updateDisplayHeadroom(view: view, layer: metalLayer)
 
         let cpuStart = frameStats.beginFrame()
         profiler.beginFrame(number: frameIndex)
