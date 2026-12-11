@@ -10,41 +10,6 @@ public import OpenSkyRenderResources
 import OpenSkyShaderTypes
 public import simd
 
-/// One uploaded engine Model: GPU meshes and materials, shared across instances. The mesh
-/// library keys these by VFS path.
-nonisolated public final class RenderModel: Sendable {
-    public let meshes: [RenderMesh]
-    public let materials: [RenderMaterial]
-
-    public init(device: any MTLDevice, model: Model, textureProvider: TextureProvider) throws {
-        meshes = try model.meshes.map { try RenderMesh(device: device, mesh: $0) }
-        materials = model.materials.map {
-            RenderMaterial(material: $0, textureProvider: textureProvider)
-        }
-    }
-
-    init(meshes: [RenderMesh], materials: [Material], textureProvider: TextureProvider) {
-        self.meshes = meshes
-        self.materials = materials.map {
-            RenderMaterial(material: $0, textureProvider: textureProvider)
-        }
-    }
-
-    init(meshes: [RenderMesh], renderMaterials: [RenderMaterial]) {
-        self.meshes = meshes
-        materials = renderMaterials
-    }
-
-    /// The model with its own skinning palettes, for one actor. The geometry and
-    /// textures stay shared. A model with no skinned mesh is returned as is.
-    public func posableCopy(device: any MTLDevice) -> RenderModel {
-        guard meshes.contains(where: \.isSkinned) else { return self }
-        return RenderModel(
-            meshes: meshes.map { $0.posableCopy(device: device) }, renderMaterials: materials
-        )
-    }
-}
-
 /// One placed model going into a RenderScene: instance transform plus the
 /// world-space AABB used for frustum culling (model bounds pushed through
 /// the transform). nil bounds -> the instance is never culled.
