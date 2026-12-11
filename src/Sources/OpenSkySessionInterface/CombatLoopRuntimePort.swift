@@ -33,5 +33,7 @@ public protocol CombatLoopRuntimePort: CombatControlling {
     func phase(of key: ReferenceKey) -> CombatBehaviorPhase?
     @discardableResult func setHostility(_ hostility: ActorHostility, on key: ReferenceKey) -> Bool
     var state: CombatLoopState { get }
+    /// What the last battle music decision saw: the strengths and the result.
+    var musicThreat: CombatMusicThreat { get }
     var targets: [ReferenceKey: ReferenceKey] { get }
 }

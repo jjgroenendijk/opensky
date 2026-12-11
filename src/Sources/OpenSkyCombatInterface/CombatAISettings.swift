@@ -59,6 +59,11 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// `fCombatBlockChanceWeaponMult`: the block chance of an actor with no shield, as a
     /// share of the chance with one.
     public var blockChanceWeaponMult: Float = 0.25
+    /// `fCombatMusicPlayerTargetedThreatRatio` and the battle music timings
+    /// (docs/engine/combat-strength.md#values).
+    public var music = CombatMusicSettings.vanilla
+    /// `fCombatThreatRatioUpdateTime`: seconds between two threat ratio measures.
+    public var threatRatioUpdateSeconds: Float = 5
     /// The circle and fallback settings the close-range moves lerp between.
     public var closeRange = CombatCloseRangeRanges()
 
@@ -77,6 +82,10 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
         store.read("fFleeDistanceExterior", into: &settings, \.fleeDistanceExterior)
         store.read("fCombatDistance", into: &settings, \.combatDistance)
         store.read("fCombatBlockChanceWeaponMult", into: &settings, \.blockChanceWeaponMult)
+        store.read(
+            "fCombatMusicPlayerTargetedThreatRatio", into: &settings, \.music.playerTargetedRatio
+        )
+        store.read("fCombatThreatRatioUpdateTime", into: &settings, \.threatRatioUpdateSeconds)
         store.read("fCombatFollowRadiusMult", into: &settings, \.followRadiusMult)
         store.read("fCombatTeammateFollowRadiusMult", into: &settings, \.teammateFollowRadiusMult)
         store.read("fSummonedCreatureMinFollowDist", into: &settings, \.summonFollowNear)

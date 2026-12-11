@@ -63,6 +63,8 @@ nonisolated public struct CombatSpellOption: Equatable, Sendable {
     public var scriptDelay: Float?
     /// The game's rating of the spell, with the ranged bonus (`NPCSpellRating`).
     public var score: Float = 0
+    /// The sum of the spell's effect magnitudes, for the combat strength.
+    public var magnitudeSum: Float = 0
 
     public init(
         spell: ReferenceKey,

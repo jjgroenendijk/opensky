@@ -13,6 +13,8 @@ nonisolated public final class FakeSpellbookRuntimePort: SpellbookRuntimePort {
     public var equipResult: SpellEquipChange?
     public var knownSpellsCalls: [ActorValueHolder] = []
     public var knownSpellsResult: [ResolvedSpell] = []
+    public var stateCalls: [ActorValueHolder] = []
+    public var stateResult: SpellbookState?
     public var spellsValue: SpellStore?
     public var occupancyCalls: [(spell: ResolvedSpell, hand: SpellHand)] = []
     public var occupancyResult: HandSlots?
@@ -63,6 +65,14 @@ nonisolated extension FakeSpellbookRuntimePort {
     public func knownSpells(of holder: ActorValueHolder) -> [ResolvedSpell] {
         knownSpellsCalls.append(holder)
         return knownSpellsResult
+    }
+
+    public func state(of holder: ActorValueHolder) -> SpellbookState {
+        stateCalls.append(holder)
+        guard let stateResult else {
+            preconditionFailure("FakeSpellbookRuntimePort.state has no result")
+        }
+        return stateResult
     }
 
     public var spells: SpellStore {

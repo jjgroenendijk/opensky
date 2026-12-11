@@ -43,6 +43,9 @@ struct CombatStaffCastsTests {
 
     private func caster() -> FakeCasterRuntimePort {
         let caster = FakeCasterRuntimePort()
+        let spellbook = FakeSpellbookRuntimePort()
+        spellbook.stateResult = SpellbookState()
+        caster.spellbook = spellbook
         host.fakeMagic.caster = caster
         let values = FakeActorValueRuntimePort()
         values.currentResult = ActorValues(repeating: 0)

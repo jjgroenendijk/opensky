@@ -35,6 +35,7 @@ nonisolated public final class FakeCombatLoopRuntimePort: CombatLoopRuntimePort 
     public var setHostilityCalls: [(hostility: ActorHostility, key: ReferenceKey)] = []
     public var setHostilityResult = false
     public var stateValue: CombatLoopState?
+    public var musicThreatValue: CombatMusicThreat?
     public var targets: [ReferenceKey: ReferenceKey] = [:]
     public var startCombatCalls: [(actor: ReferenceKey, target: ReferenceKey)] = []
     public var startCombatResult = false
@@ -119,6 +120,15 @@ nonisolated extension FakeCombatLoopRuntimePort {
             return stateValue
         }
         set { stateValue = newValue }
+    }
+
+    public var musicThreat: CombatMusicThreat {
+        get {
+            guard let musicThreatValue
+            else { preconditionFailure("FakeCombatLoopRuntimePort.musicThreat is unset") }
+            return musicThreatValue
+        }
+        set { musicThreatValue = newValue }
     }
 
     @discardableResult

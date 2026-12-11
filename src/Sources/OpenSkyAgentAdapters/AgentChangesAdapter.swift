@@ -24,6 +24,7 @@ import simd
 public protocol AgentChangesHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
     var audio: any AudioPort { get }
+    var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
     var effects: any EffectsPort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -83,7 +84,22 @@ extension AgentChangesAdapter {
             "enabled": .bool(music.enabled), "refusal": .init(music.refusal),
             "ducked": .array(music.duckedTypes.map(AgentJSON.string)),
             "layers": .array(music.layerTracks.map(AgentJSON.string)),
-            "stopping": .init(music.stoppingTracks)
+            "stopping": .init(music.stoppingTracks),
+            "threat": threatState()
+        ]
+    }
+
+    /// The battle music decision: the player's strength, the enemies' total, and the result
+    /// (docs/engine/combat-strength.md).
+    private func threatState() -> AgentJSON {
+        guard let threat = game.combat.loop?.musicThreat else { return .null }
+        return [
+            "playerStrength": .init(threat.playerStrength),
+            "enemyStrength": .init(threat.enemyStrength),
+            "threatRatio": .init(threat.threatRatio),
+            "fairFights": .init(threat.fairFights),
+            "wanted": .bool(threat.wanted),
+            "musicOn": .bool(threat.musicOn)
         ]
     }
 

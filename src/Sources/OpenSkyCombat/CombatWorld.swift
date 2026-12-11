@@ -19,6 +19,8 @@ nonisolated public struct CombatCastingFacts: Equatable, Sendable {
     public let spells: [CombatSpellCandidate]
     /// The actor's shouts, each as its strongest word's spell.
     public let shouts: [CombatSpellOption]
+    /// The spells readied in the actor's hands, for its combat strength.
+    public var readiedSpells: [CombatReadiedSpell] = []
 
     public init(
         magicka: Float, spells: [CombatSpellCandidate], shouts: [CombatSpellOption] = []
@@ -26,6 +28,19 @@ nonisolated public struct CombatCastingFacts: Equatable, Sendable {
         self.magicka = magicka
         self.spells = spells
         self.shouts = shouts
+    }
+}
+
+/// A spell readied in a hand: what its combat strength figure needs.
+nonisolated public struct CombatReadiedSpell: Equatable, Sendable {
+    public let magnitudeSum: Float
+    public let castSeconds: Float
+    public let isFireAndForget: Bool
+
+    public init(magnitudeSum: Float, castSeconds: Float, isFireAndForget: Bool) {
+        self.magnitudeSum = magnitudeSum
+        self.castSeconds = castSeconds
+        self.isFireAndForget = isFireAndForget
     }
 }
 
