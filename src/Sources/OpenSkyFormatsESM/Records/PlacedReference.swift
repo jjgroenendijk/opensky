@@ -49,6 +49,9 @@ nonisolated public struct PlacedReference: Sendable {
     /// Record-header flag 0x100 (xEdit "Inaccessible" on a door): no route uses the door.
     public var isInaccessible = false
     public static let inaccessibleFlag: UInt32 = 0x0000_0100
+    /// Header flag `0x20000` on a placed light: it does not light the landscape.
+    public var lightSkipsLandscape = false
+    public static let lightSkipsLandscapeFlag: UInt32 = 0x0002_0000
     /// NAME — the base object this reference places.
     public let base: FormID
     /// DATA placement as decoded. `var` because a cell build lays a runtime
@@ -112,6 +115,7 @@ nonisolated public struct PlacedReference: Sendable {
         isNoRespawn = record.flags.rawValue & 0x4000_0000 != 0
         isFullLOD = record.flags.rawValue & Self.fullLODFlag != 0
         isInaccessible = record.flags.rawValue & Self.inaccessibleFlag != 0
+        lightSkipsLandscape = record.flags.rawValue & Self.lightSkipsLandscapeFlag != 0
 
         var base: FormID?
         var placement: Placement?
