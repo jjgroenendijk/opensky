@@ -218,7 +218,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Cell music in the music list | The cell's music type sits below every scripted, combat, and special type, whatever its priority | [music](music.md#crossfades) |
 | Music duck ramp | Ducking and unducking ramp the gain linearly over 1 s and 4 s, not linearly in dB | [music](music.md#crossfades) |
 | Nested music palettes | A child palette's children join the outer palette's layer; nesting stops at 4 levels | [music](music.md#playlists) |
-| Water cube map reflection | The cube map times 1.2 replaces the water's reflection colour; the normal is not flattened first, because which `WATR` field holds the flatten constant is not known | [water](../rendering/water.md#cube-map-reflection) |
 | Precipitation box placement | Particles fixed in the world, wrapped into the box ahead of the camera; centre offset turned in the ground plane; rain streak twice size X wide, longer by size Y at each end; snow half size the mean of X and Y; a record in both weathers of a change drawn once at the larger density | [precipitation](../rendering/precipitation.md#the-box) |
 | Strip particle order | One band through the particles in birth order | [particles](../rendering/particles.md#ribbons) |
 | Mesh particle size | The particle size scales the pool mesh | [particles](../rendering/particles.md#mesh-particles) |
@@ -232,12 +231,15 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Room lighting blend start | A loaded interior starts in its camera room without a blend; the light direction blends as a vector; fog with one side missing switches at half | [placed references](../formats/placed-references.md#room-lighting) |
 | Shadow lights at once | 4 nearest the camera, skipped past 4,096 units outside the sphere; 512-texel faces | [shadows](../rendering/shadows.md#point-light-shadows) |
 | Point shadow planes and bias | Near plane 8 units; 2-unit normal offset, times the `XLIG` depth bias | [shadows](../rendering/shadows.md#point-light-shadows) |
-| Water refraction | Normal x, y times the refraction magnitude in screen units, scaled by depth to the fog far plane | [water](../rendering/water.md#refraction) |
 | Water rings | Closed-form crests; 8 rings of 3 s; wading ring every 48 units at strength 0.4, under 150 units deep; floors 8, 4, 0.2 | [water](../rendering/water.md#displacement-and-rain) |
-| Rain rings | 48-unit grid, 0.8 s drops, 24-unit rings | [water](../rendering/water.md#displacement-and-rain) |
 | Flow map plugin folder | The first plugin in the load order whose folder has the cell's file | [water](../rendering/water.md#flow-maps) |
 | Fade camera factor | The view's vertical angle over 65 degrees stands for the game's field of view over 80 | [graphics options](graphics-options.md#reference-fade) |
-| Water noise falloff | Normals fade in a straight line to flat at the falloff distance | [water](../rendering/water.md#where-opensky-differs) |
+| Light fade default | Lights fade from 3500 to 4000 units when the cell gives no light fade distances | [lighting](../formats/lighting.md) |
+| Light choice order | A draw keeps the 7 reaching lights that cover it most | [surface shading](../rendering/surface-shading.md#lights) |
+| Water sky reflection | Exterior water without a cube map reflects the far fog colour | [water](../rendering/water.md#surface) |
+| Water sun visibility | The sun's share above the horizon; interior water has no sun | [water](../rendering/water.md#surface) |
+| Water without the scene copy | A path of 0.7 x fog far, and straight-alpha blending by the colour chain's shares | [water](../rendering/water.md#depth) |
+| Rain ripple placement | The ripple mesh stands unturned and unscaled 5 units above the activator, dimmed only by the current weather | [water](../rendering/water.md#where-opensky-differs) |
 | Under-water fog colour | The deep colour | [water](../rendering/water.md#under-the-water) |
 | Surface shading strength, tiling, refraction rate | OpenSky's values | [surface shading](../rendering/surface-shading.md) |
 | Reference fade timing | A distance dissolve from value 0.7 to 0.3 for the timed 2 s and 1.2 s fades | [graphics options](graphics-options.md#reference-fade) |
@@ -278,6 +280,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Race menu camera turn axis and light frame | 10 degree turn about the vertical; lights in the player's frame | [race menu](race-menu.md#lights) |
 | `RFCT` rotate-to-face flag | Not used | [visual effects](../rendering/visual-effects.md) |
 | Local map eye height | 1000 units above the bounds' top, not the game's `fMapLocalHeight`; the view has no shadows or distance fog | [world map](world-map.md#openskys-local-map) |
+| HDR display lift | A pixel above white before the tone curve is lifted by `1 + (headroom - 1) * over / (1 + over)`; the game has no HDR display output | [image space](../rendering/image-space.md#hdr-display) |
 
 ## Scripts and saves
 
@@ -306,7 +309,10 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Sound rumble bus level | The sum of each sound's `LNAM` send times its heard level, master volume included | [sound mix](sound-mix.md#rumble) |
 | Weapon rumble timing | Every blow the player's weapon lands | [sound mix](sound-mix.md#rumble) |
 | Body collision sound | A speed loss of 150 units/s is a hit; level 0.25 to 1 up to a loss of 800; 15 quiet steps | [impulses](impulses.md#collision-sounds) |
-| Tree sway and leaf flutter | `treeSwayTilt` 0.1, leaf side share 0.5, leaf fade at 4096 units, defaults leaf amplitude 3 and frequency 1 | [trees](../rendering/trees.md) |
+| Tree clock start | Each tree starts its leaf clock at a point in the 66.7 s swell picked from its position | [trees](../rendering/trees.md#opensky-and-the-game) |
+| Tree bone direction | A bone points from the tree origin to its pivot, flat; each bone turns alone, not with its parent | [trees](../rendering/trees.md#opensky-and-the-game) |
+| Tree bone offset | Each bone adds a clock offset in 0 to 66.7 s picked from its index | [trees](../rendering/trees.md#opensky-and-the-game) |
+| Snow subsurface fog | The pass takes each tap's fog out with the centre pixel's fog amount | [terrain](terrain.md#snow-subsurface) |
 | Skin decal projection depth | The box reaches as far in front of and behind the decal as its widest half side | [decals](../rendering/decals.md#skin-decals) |
 | Skin decal bone | The body bone with the nearest origin to the hit; weapon, shield, quiver, camera, magic, arrow, and root nodes skipped | [decals](../rendering/decals.md#skin-decals) |
 | Static idle random roll | 12 steps, rolled when the idle is chosen, for an actor that runs no graph | [idle runtime](idle-runtime.md#playback) |

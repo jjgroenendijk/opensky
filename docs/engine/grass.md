@@ -69,8 +69,19 @@ across all loaded cells, so one grass type is one instanced draw. Grass belongs 
 leaves with it.
 
 With "fit to slope", the model's up axis follows the land normal, then the random turn is applied
-around it. The vertex shader bends the top of each blade along the weather's wind. The wind scale
-is 0 to 2. Grass fades from 70% of the draw distance, through alpha test, so it does not pop.
+around it.
+
+In the game, grass always sways along world +Y, north and south, whatever the weather's wind
+direction. A vertex moves by `S x 0.5 x alpha^2 x wave` along +Y, where:
+
+- `S = min(5 + 120 x wind speed, 60)` times an INI grass wind multiplier, 1 by default; the
+  wind speed is the weather's byte / 255, blended over a transition;
+- `wave = 0.3 (sin(pi sin a) + sin(2 pi sin a)) + 0.2 cos(pi cos a)`;
+- `a = 0.4 x (Tg - (x + y) / 128)`, with `Tg = seconds x 2 pi x GRAS wave period / 600`.
+
+Example: wind speed 0.1 gives `S` = 17, so a blade tip with alpha 1 moves up to about 8 units.
+OpenSky sways grass by this rule. The launcher's grass wind scale, 0 to 2, takes the place of
+the INI multiplier. Grass fades from 70% of the draw distance, through alpha test, so it does not pop.
 A grass vertex's alpha is its wind weight, 0 at the root. It is not opacity, so the alpha test
 reads only the texture.
 

@@ -70,7 +70,8 @@ Ray-traced shadows still test the vertex normal.
 
 A land texture with the Skyrim SE snow flag (`LTEX` `INAM`) is snow ground. With the game's
 `[Display] bEnableImprovedSnow` on, the snow share of a pixel blends from the base and the
-layers by the same weights as the colour, and so does the texture's alpha, the snow mask.
+layers by the same weights as the colour. The snow mask is the sum of each layer's weight
+times its snow flag times its texture alpha, so only snow layers count.
 
 The game adds a white rim sheen to snow, times the mask and the snow share, whatever the light
 (clean-room read of the game's shaders and of `SkyrimSE.exe` 1.7.104.0, 2026-11-06):
@@ -81,9 +82,10 @@ rim = (1 - saturate(Ng . V))^fSnowGeometrySpecPower * (1 - saturate(N . V))^fSno
 ```
 
 `Ng` is the vertex normal, `N` the normal-mapped one, and `V` the direction to the eye. So snow
-brightens toward the horizon and on slopes seen edge-on. The game drops the sun's specular on
-snow and adds the point lights' specular to the rim; land has no specular in OpenSky, so neither
-applies.
+brightens toward the horizon and on slopes seen edge-on. Snow land takes the same diffuse and
+ambient light as other land. The game drops the sun's specular on snow. The rim and the point
+lights' specular become one grey luminance, times the snow share, that the screen composite
+adds before the fog. The sparkles below are added after the fog, then the colour is clamped.
 
 The game then adds sparkles, also times the snow mask. They depend only on the world
 position, not on the view or the light:
@@ -100,18 +102,70 @@ position, not on the view or the light:
 The game picks the sparkle colour by a mode. Modes 0 and 1 take two colours from the frame's
 lighting, mode 2, the default, takes the colour of the sun light, and mode 3 takes a fixed
 colour, white by default. So OpenSky uses the sun colour. That mode 2 means the sun is likely,
-not confirmed. The game also has a snow subsurface colour with the same four modes, also mode 2
-by default, at a strength of 50; the fixed colour (0, 0, 0.08) is used only in mode 3. A
-separate full-screen pass draws it, and its formula is not known, so OpenSky does not draw it
-(clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-06).
+not confirmed.
+
+### Snow subsurface
+
+The game also runs a snow subsurface pass. It is on by default and needs improved snow. It runs
+once, right after the opaque draw, on the lit scene colour before ambient occlusion, fog, the
+snow rim, and the sparkles. It also runs in interiors. Blended shapes, water, and particles are
+drawn later, so the pass never changes them.
+
+The snow mask lives in its own 8-bit target, not in the scene colour's alpha. Only a shape drawn
+with snow writes it:
+
+- land: the sum over the base and the layers of `weight x snow flag x layer diffuse alpha`;
+- a mesh with the snow shader flag: its diffuse alpha;
+- a mesh with a snow [directional material](../rendering/surface-shading.md#directional-materials):
+  `min(alpha + s, 1)` where its coverage `s` is above 0, else 0.
+
+A pixel whose mask is 0.00001 or less passes through. On the others:
+
+1. It takes 11 taps on a diagonal, from the top left to the bottom right of the screen. Tap
+   offset `o` is `2 x |x|` for `x` in -1 to 1 in steps of 0.2: 0, ±0.08, ±0.32, ±0.72, ±1.28,
+   and ±2. Tap UV = `uv + o x (3.906, 6.944) / z`, clamped to the screen. `z` is the linear
+   view depth in game units, at most 50000. The pair (50 x 0.078125, 50 x 0.13889) is fixed
+   for 16:9, not taken from the screen.
+2. Each tap moves toward the centre colour: `tap = lerp(tap, c, min(|z - z_tap| x 0.05, 1))`.
+   A depth gap of 20 units gives the centre colour.
+3. The weighted sum of the taps is the blur `b`. The weights add up to 1 per channel:
+
+| Offset | Red | Green | Blue |
+| --- | --- | --- | --- |
+| 0 | 0.784728 | 0.669086 | 0.560479 |
+| ±0.08 | 0.0793803 | 0.113491 | 0.0771802 |
+| ±0.32 | 0.0209261 | 0.0358608 | 0.0821904 |
+| ±0.72 | 0.00643685 | 0.0130999 | 0.03639 |
+| ±1.28 | 0.00084214 | 0.00282018 | 0.0192831 |
+| ±2 | 0.0000507566 | 0.000184771 | 0.00471691 |
+
+1. `L` is the luma of `b` with the weights (0.3, 0.59, 0.11).
+2. `out = lerp(c, lerp(max(lerp(D, c, L), 0), b, L), mask)`, with `D` = 0.1 x the subsurface
+   colour.
+
+The subsurface colour has four modes: 0 the weather's upper sky colour, 1 its lower sky colour,
+2, the default, its sunlight colour, and 3 (0, 0, 0.08). Any other mode gives black. The
+colour is used as stored, bytes over 255 blended by the time of day, with no gamma step.
+
+For a flat grey `c` (so `b` = `c`) under white sunlight, `D` = 0.1: 0.3 becomes 0.20, 0.5
+becomes 0.40, 0.8 becomes 0.77, and 1.0 stays 1.0. So mid-tone snow, such as snow under an
+overcast sky, is about 20 % darker after the pass. With `D` = 0 they become 0.15, 0.375,
+0.768, and 1.0.
+
+OpenSky runs the pass in the screen composite, with the sunlight colour of mode 2. It keeps the
+mask in the scene colour's alpha: an opaque pixel with snow stores minus its mask, and any
+alpha below 0.5 means snow. OpenSky fogs each surface in its own shader, so the pass first takes
+the pixel's fog out, then puts it back. The composite runs after the blended shapes, so the
+pass also changes a blended shape drawn over snow. The launcher's "Snow subsurface" switch
+turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
 
 OpenSky's noise is its own simplex noise, so the sparkles fall in other places than the game's,
 at the same density. The same rim and sparkles light a mesh under a snow directional material
 ([surface shading](../rendering/surface-shading.md#directional-materials)).
 
-The game also turns ambient occlusion off where the snow mask is above zero. OpenSky does the
-same: an opaque pixel with snow stores 0 in the scene colour's alpha, and the
-[occlusion pass](../rendering/post-effects.md#ambient-occlusion) leaves such a pixel as it is.
+The game has a switch, on by default, that turns ambient occlusion off where the snow mask is
+above zero. OpenSky leaves such a pixel out of the
+[occlusion pass](../rendering/post-effects.md#ambient-occlusion).
 
 ## Placement
 

@@ -69,9 +69,10 @@ the sky reaches.
 - It multiplies the whole lit colour by `ao`: the sun, point lights such as torches, the
   ambient light, and glow alike. The game does the same: its scene colour holds all the
   light in one target, and the occlusion step multiplies that colour (clean-room read of the
-  game's shaders in `Skyrim - Shaders.bsa`, 2026-11-06, behaviour only). On snow the game
-  raises `ao` by a bias, so snow stays bright. OpenSky leaves a pixel with snow unchanged, as
-  the game turns occlusion off wherever the snow mask is above zero
+  game's shaders in `Skyrim - Shaders.bsa`, 2026-11-06, behaviour only). The game keeps
+  the snow mask in its own target. A switch, on by default, turns occlusion off where the mask
+  is above zero; whether the occlusion shader then also raises `ao` by a bias on snow is not
+  confirmed. OpenSky leaves a pixel with snow unchanged
   ([snow ground](../engine/terrain.md#snow-ground)).
 - It darkens the colour under the fog, as the game's fog variant does. The fog part of the
   pixel, `fog colour × fog amount`, stays as it is, and only the rest is multiplied by `ao`.
@@ -318,9 +319,9 @@ the screen from the centre is OpenSky's. `state frame` shows `usesTarget` and th
 
 The game's screen-space reflection option turns on the reflection of lit surfaces, as well as
 the water's own reflection ([water](water.md)). Each opaque lit pixel stores its reflection
-mask in the scene alpha as `1 + mask`; snow stores 0. A half-size compute pass traces each
-pixel with a mask, as [the game's trace](game-screen-effects.md#screen-space-reflections) says, and
-blends with
+mask in the scene alpha as `1 + mask`; snow stores OpenSky's own value, below 0.5. A half-size
+compute pass traces each pixel with a mask, as
+[the game's trace](game-screen-effects.md#screen-space-reflections) says, and blends with
 last frame. The composite then adds `min(max(rgb × 0.64, 0), 0.4 × scene)`. `state frame`
 reports the switch under `postEffects` as `reflections`.
 

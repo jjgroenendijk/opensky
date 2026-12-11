@@ -222,6 +222,29 @@ the cues read the health afresh. The maximum leaves out temporary modifiers, so 
 fortify-health effect does not change when the cues start.
 The launcher's "Low-health pulse" switch stands for the game's `bLowHealthIModEnabled`.
 
+## HDR display
+
+The game draws for a plain display, so white is the brightest colour it shows. The "HDR
+display" option on the Graphics page is OpenSky's own and off by default. On a display with
+headroom, such as an XDR display, macOS can show colours brighter than white (EDR, extended
+dynamic range). The headroom is how many times brighter than white the screen can show now.
+
+With the option on:
+
+- The window's layer switches to extended linear sRGB, so a value above 1 reaches the screen.
+- The tone map pass runs as before and then lifts each pixel by
+  `1 + (headroom - 1) * over / (1 + over)`, where `over` is how far the pixel's luminance was
+  above 1 before the curve. A pixel at or below white keeps its colour. The sun, a fire, or a
+  spell, far above 1, move towards the headroom. A fade removes the lift.
+- The HUD and menus draw after the pass at their own white, so the bright scene shows above
+  them.
+
+With the option off, or on a screen with no headroom (headroom 1), nothing changes.
+`openskycli game state frame` shows `postEffects.hdrDisplay`: `enabled`, the
+`screenHeadroom`, and the `headroom` the pass uses. `game debug setting
+rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's choice
+([unverified values](../engine/unverified-values.md)).
+
 ## Where OpenSky differs
 
 - The game renders to a float target: 11/11/10 float by default, 16-bit float with the

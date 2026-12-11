@@ -43,15 +43,19 @@ lighting without the normal map have a real normal.
 
 ## Lights
 
-Each light, the sun and the eight nearest point lights, adds:
+Each light, the sun and up to 7 point lights, adds the terms below. A draw takes the point
+lights whose sphere reaches the sphere around its instances' bounds, as the game tests them. An
+OpenSky draw groups many objects, so it keeps the 7 that cover it most: smallest
+(distance - bound radius) / light radius first. Each point light's colour is times its distance
+fade ([lighting](../formats/lighting.md)), and its falloff is `1 - saturate(d / r)^2`.
 
 | Term | Per light | Scaled by |
 | --- | --- | --- |
 | Diffuse | `colour * max(N.L, 0)` | Albedo |
 | Specular | `colour * pow(max(N.H, 0), glossiness)` | Specular colour times strength, times the normal alpha or the slot 7 specular map |
 | Back light | `colour * max(-N.L, 0)` | Albedo times the slot 7 back light map |
-| Rim light | `colour * pow(1 - N.V, LE2) * smoothstep(-0.2, 1, -L.V)` | Albedo times the slot 2 light mask |
-| Soft light | `colour * wrap * smoothstep(1, 0, N.L) * sqrt(LE1)` with `wrap = max((N.L + LE1) / (1 + LE1), 0)` | Albedo times the slot 2 light mask |
+| Rim light | `colour * pow(1 - saturate(N.V), LE2) * saturate(-L.V)` | Albedo times the slot 2 light mask |
+| Soft light | `colour * (f(saturate((N.L + LE1) / (1 + LE1))) - f(saturate(N.L)))`, `f(x) = x^2 (3 - 2x)` | Albedo times the slot 2 light mask |
 | Hair specular | `colour * pow(sqrt(1 - (T.H)^2), glossiness)` replaces the specular row | As specular |
 | Sparkle | `colour * step(0.5, sum * z * pow(R.L', w)) * saturate(N.H')`, below | Added to the specular, times the normal alpha |
 
@@ -110,7 +114,39 @@ A clean-room read of the game's lit shader gives these terms for an opaque lit s
 - Result: albedo times the light sum times the vertex colour. Fog follows in its own pass
   ([weather fog](../engine/weather.md#fog)).
 
-An image-based term exists in the shader, but nothing that sets it was found, so it is likely 0.
+A point light's colour is the `LIGH` colour times its dimmer and its distance fade
+([lighting](../formats/lighting.md)). Which lights reach a shape:
+
+- A light reaches a shape when the distance from the light to the centre of the shape's world
+  bound sphere, less the bound radius, is below the light radius.
+- An object whose whole bound radius is under 150 is tested once. Its lights are sorted by
+  (distance - bound radius) / light radius, largest first, so the light that barely reaches
+  comes first, and every shape of the object takes that list.
+- A larger object is tested shape by shape. Its list keeps the order in which the lights were
+  made; lights are not ranked by brightness or distance.
+- Shadow lights come first. Slot 0 is always the directional light: the sun outdoors, the
+  cell's directional light indoors. At most 16 entries reach a draw, and the shader uses the
+  first 7 point lights.
+- The choice is made again when an object is queued again, because it moved or loaded, and
+  when a light moves. A moved light goes to the end of the lists.
+
+Three optional terms, each times the light colour and the attenuation:
+
+- Soft light (SLSF2 bit 25): `(f((N . L + w) / (1 + w)) - f(saturate(N . L))) x soft map`, with
+  `f(x) = x^2 (3 - 2x)` and `w` the first lighting effect. For point lights `L` is not
+  normalised.
+- Back light (bit 27): `saturate(-N . L) x back light map`.
+- Rim light (bit 26): `pow(1 - saturate(N . V), w2) x saturate(V . -L) x rim map`, with `w2` the
+  second lighting effect.
+
+A normal surface has no wrap: a face turned away from a light gets only ambient. Indoors the
+directional ambient is the six colours of the cell lighting (`XCLL`), or of the lighting
+template with inherit flag `0x1`. The cell lighting's single ambient colour is not used. The
+cell's directional colour (inherit flag `0x2`) is the directional light.
+
+An image-based term exists in the shader; its scale is 0 unless a console command sets it.
+A shape with the tree animation flag (`SLSF2` bit 29) has no lighting rule of its own: only
+its vertex alpha is left out of the output alpha and the alpha test.
 The weather's single ambient colour (`NAM0` 3) was traced only to the light objects, not into
 this shader.
 
@@ -236,18 +272,23 @@ while the overlaid face tint brightens the head. The game shows no seam at the n
 OpenSky blends the body like the face. This is a match to observed output, not a
 confirmed game formula.
 
-Distant terrain (type 18) multiplies the albedo by `mix(1, noise / 0.215, 0.5)`. The noise is
-`textures\terrain\noise.dds`, a 512 x 512 grey texture with mean 0.215, tiled once per cell
-(4096 units). Dividing by the mean keeps the average colour of the land. The game's blend is
-not documented, so the strength and the tiling are OpenSky choices.
+In the game, distant terrain (type 18) multiplies the albedo by
+`0.37 + 0.8333 x lerp(n, 0.37, s)`. `n` is `textures\terrain\noise.dds`, a 512 x 512 grey
+texture with mean 0.215, read at the texture UV x 3. `s = 0.8 x smoothstep(0.4, 1.0,
+0.55 (r + g + b))` of the albedo, so bright texels, such as snow, keep more of the fixed 0.37.
+Example: a snow texel of (0.9, 0.9, 0.95) gives `s` = 0.8, and with `n` = 0.215 the factor is
+`0.37 + 0.8333 x 0.339` = 0.65; a dark texel with `s` = 0 gives about 0.55. The shader takes
+no vertex colour and has no shadow. Its normal map is in model space, stored x, z, y. The
+light is the sun times `N . L`, the directional ambient, and up to 7 point lights.
+Object LOD uses plain lit shading with no shadow. Neither has a term that shines without
+light: the vanilla LOD files carry no emissive colour, and the image-based term is 0.
 
 The Creation Kit brightens terrain LOD textures when it builds them, and the game darkens
 them again in the type 18 shader with the noise texture. Object LOD textures are not
-brightened. The xLODGen author (sheson) describes the same rule. OpenSky keeps the noise
-mean-neutral and undoes the brightening with a curve instead: a LOD texel is
-`gain * source^1.145` in gamma space (0 to 1), where the source is the same land painted by
-its `LAND` textures and vertex colours. The shader applies the inverse,
-`(albedo / gain)^(1 / 1.145)`, after the noise. With the noise term off, the LOD texture is
+brightened. The xLODGen author (sheson) describes the same rule. OpenSky uses the game's
+noise rule above on vanilla blocks. A block OpenSky generates from `LAND` has not been
+brightened, so the shader first applies the Creation Kit's curve, `gain * source^1.145` in
+gamma space (0 to 1), and then the noise rule. With the noise term off, the LOD texture is
 drawn as stored. `openskycli game state frame` reports the curve under `terrainLOD`.
 
 The gain differs between worldspaces, so OpenSky fits it per worldspace from that
@@ -308,7 +349,8 @@ not depend on the hour, the weather, or the image space. The sky takes the same 
 sky scale ([light scales](image-space.md#bloom-and-light-scales)). The clamp comes
 before any frame-wide step, so a surface brighter than 1 after lighting cannot get brighter on
 screen. OpenSky does both for lit meshes and terrain. The scale applies to the gamma value, so
-in linear terms it is `(1/1.2)^2.2`. Effect shapes, grass, water, and the sky are not clamped.
+in linear terms it is `(1/1.2)^2.2`. Water takes the scale and the clamp too, and grass the
+clamp after its own scale. Effect shapes and the sky are not clamped.
 
 ## Grass
 
@@ -319,12 +361,14 @@ of `SkyrimSE.exe` 1.7.104.0, 2026-11-06, behaviour only):
 - Light = sun colour x `NdotL` x shadow + the single ambient colour. The sun colour does not
   take the image space sunlight scale. A shadowed blade keeps 30 % of the sun.
 - The result times the texture, the vertex colour, and the instance brightness is scaled by
-  1/1.2, or by 1 when both fog distances are 0. There is no fog, no clamp, and no point light.
+  1/1.2, or by 1 when both fog distances are 0. The grass shader itself has no fog, no clamp,
+  and no point light. It writes the same targets as the deferred lit shapes, so the screen
+  fog and the final clamp most likely apply to grass later.
 - The instance brightness is one grey value: `0.31 R + 0.37 G + 0.32 B` of the land vertex
   colour under the blade, times `(1 - range) + range x u`, with `u` random in [-0.25, 0.25)
   and `range` the `GRAS` colour range. It is clamped to [0, 0.99].
 
-Trees take the lit mesh path.
+Trees take the lit mesh path. OpenSky applies the frame fog and then the clamp at 1 to grass.
 
 ## Refraction
 

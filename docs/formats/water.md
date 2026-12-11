@@ -94,16 +94,17 @@ any other. Both sizes share these offsets. Each color byte maps to 0...1.
 | 40 | RGBX | Shallow color |
 | 44 | RGBX | Deep color |
 | 48 | RGBX | Reflection color |
-| 72, 76, 80, 84, 88 | float32 | Displacement starting size, force, velocity, falloff, dampener |
-| 96 | float32 | Noise falloff: the distance from the camera where the noise normals reach 0 |
+| 72, 76, 80, 84 | float32 | Displacement starting size, force, velocity, falloff |
+| 88 | float32 | Displacement dampener; the water shader uses it as the displacement normal scale |
+| 96 | float32 | Noise falloff: where the reflection fade starts, clamped to 1 to 8191; the fade ends at 8192 units ([water](../rendering/water.md#the-games-water-shader)) |
 | 100 | float32 x3 | Noise wind direction, one per layer, in degrees |
 | 112 | float32 x3 | Noise wind speed, one per layer |
-| 132 | float32 | Above-water fog amount |
+| 132 | float32 | Above-water fog amount, used as the fog power `max(4 x value, 1)` |
 | 140, 144, 148 | float32 | Under-water fog amount, near plane, far plane |
 | 152 | float32 | Refraction magnitude |
 | 172 | float32 x3 | Noise UV scale, one per layer |
 | 184 | float32 x3 | Noise amplitude scale, one per layer |
-| 196 | float32 | Reflection magnitude |
+| 196 | float32 | Reflection normal strength `k`: the reflection normal is `(k N.xy, 1 - k + k N.z)` |
 | 200 | float32 | Sun sparkle magnitude |
 | 204 | float32 | Sun specular magnitude |
 | 224 | float32 | Sun sparkle power |
@@ -115,19 +116,30 @@ These offsets follow the field order of the UESP WATR page and xEdit dev-4.1.6
 | `DNAM` offset | Type | xEdit name | Vanilla values |
 | --- | --- | --- | --- |
 | 0, 4, 8, 12 | float32 | Wind velocity, wind direction, wave amplitude, wave frequency (unused) | |
-| 28, 92, 124, 128, 136, 160 | float32 | No name | 92 is 0.05 in every record |
+| 28, 92, 124, 128, 136 | float32 | No name | 92 is 0.05 in every record |
 | 52 | uint8, then 3 unused bytes | Texture blend | 0 or 50 |
 | 56, 60, 64, 68 | float32 | Rain simulator (unused) | 0.1, 0.6, 0.985, 2 in every record |
-| 156, 164, 168 | float32 | Specular power, radius, brightness | |
+| 156, 160, 164, 168 | float32 | Point-light specular: power, a value used as `max(0.1 x value, 1)`, radius, brightness | |
 | 208, 212, 216, 220 | float32 | Depth properties: reflections, refraction, normals, specular lighting | 0 to 1 |
+
+The game never reads offsets 0 to 12, 56 to 68, and 92. The meaning of 52 is not known. The
+four depth properties blend a weight from 1 towards a depth share
+([water](../rendering/water.md#the-games-water-shader)):
+
+| Offset | Weight | Depth share |
+| --- | --- | --- |
+| 208 | Reflection `dR = lerp(1, sPath, value)` | `sPath = saturate(path under the surface / fog far)` |
+| 212 | Refraction `dRf = lerp(1, sPath, value)` | The same |
+| 216 | Normal `dN = lerp(1, sVert, value)` | `sVert = saturate(vertical depth below the plane / fog far)` |
+| 220 | Specular `dS = lerp(1, sVert, value)` | The same |
 
 The depth normals value at 216 scales the flow normal by depth
 ([flow maps](../rendering/game-screen-effects.md#water-flow-maps)). It is 0.25 in the vanilla
 river flow types and 0.1 in the default flow types.
 
 The bytes at 52 to 68, which the UESP page leaves unnamed, are the texture blend byte and the
-rain simulator. xEdit marks the rain simulator unused, and every vanilla record keeps its
-defaults, so the rain rings use OpenSky's own sizes. The
+rain simulator. The game never reads the rain simulator, and every vanilla record keeps its
+defaults. The
 [Creation Kit WaterType page](https://ck.uesp.net/wiki/WaterType) describes neither the
 texture blend nor the specular and depth fields. The fields around `DNAM`, such as
 opacity, flags, material, sounds, velocities, and noise texture paths, are read as xEdit dev-4.1.6

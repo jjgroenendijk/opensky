@@ -76,3 +76,4 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Struck part | The part whose node lies nearest the hit point; an NPC blow uses the attacker's torso | [body parts](../formats/body-parts.md#where-opensky-differs) |
 | Attacker torso | With no torso part, the middle of the attacker's posed bones | [body parts](../formats/body-parts.md#where-opensky-differs) |
 | Blood spray ray | A sphere of radius 1 swept against static collision; the hit direction is flat | [body parts](../formats/body-parts.md#where-opensky-differs) |
+| Player detects an actor for battle music | Every fighting actor counts as detected by the player | [combat strength](combat-strength.md#in-opensky) |
