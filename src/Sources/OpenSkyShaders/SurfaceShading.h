@@ -92,13 +92,16 @@ addLight(thread LightSums &sums, LightGeometry geometry, float3 toLight, float3 
         sums.back += colour * max(-facing, 0.0);
     }
     if (hasTerm(terms, ShadingTermRimLighting)) {
-        float edge = pow(1.0 - max(dot(n, geometry.toEye), 0.0), geometry.rimPower);
-        sums.rim += colour * edge * smoothstep(-0.2, 1.0, dot(-toLight, geometry.toEye));
+        float edge = pow(1.0 - saturate(dot(n, geometry.toEye)), geometry.rimPower);
+        sums.rim += colour * edge * saturate(dot(-toLight, geometry.toEye));
     }
     if (hasTerm(terms, ShadingTermSoftLighting)) {
-        float wrap = max((facing + geometry.softWrap) / (1.0 + geometry.softWrap), 0.0);
-        float soft = wrap * smoothstep(1.0, 0.0, lambert) * sqrt(saturate(geometry.softWrap));
-        sums.soft += colour * soft;
+        // The game's soft light: the wrapped curve less the plain one
+        // (docs/rendering/surface-shading.md#the-games-lit-surface).
+        float wrap = saturate((facing + geometry.softWrap) / (1.0 + geometry.softWrap));
+        float plain = saturate(facing);
+        float soft = wrap * wrap * (3.0 - 2.0 * wrap) - plain * plain * (3.0 - 2.0 * plain);
+        sums.soft += colour * max(soft, 0.0);
     }
 }
 
