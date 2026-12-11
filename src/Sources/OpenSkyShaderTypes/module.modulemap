@@ -17,6 +17,7 @@ module OpenSkyShaderTypes {
     header "MenuSceneShaderTypes.h"
     header "ShaderTypes.h"
     header "CullingShaderTypes.h"
+    header "GrassShaderTypes.h"
     header "WaterShaderTypes.h"
     export *
 }
