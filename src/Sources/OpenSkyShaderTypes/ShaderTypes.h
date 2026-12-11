@@ -72,6 +72,8 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     BufferIndexMenuSceneUniforms = 28,
     /// PostEffectUniforms of the image-space composite.
     BufferIndexPostEffectUniforms = 29,
+    /// One float4 per bone of a skinned mesh: the bone's pivot in skin space, w unused.
+    BufferIndexBonePivots = 30,
 };
 
 typedef NS_ENUM(EnumBackingType, VertexAttribute)
@@ -478,9 +480,13 @@ typedef struct
     vector_float4 projectedParameters;
     /// rgb single-pass colour, or x the overlay's normal dampener; a noise tile in units.
     vector_float4 projectedColor;
-    /// Tree wind: x sway, y sway frequency, z leaf amplitude, w leaf frequency. A w above
-    /// 0 marks the vertex alpha as the leaf's wind weight (docs/rendering/trees.md).
+    /// Tree leaves: x 1 on the tree's clock, y unused, z leaf amplitude, w leaf frequency.
+    /// A w above 0 marks the vertex alpha as the leaf's wind weight (docs/rendering/trees.md).
     vector_float4 windMotion;
+    /// Skinned tree bones: x front, y back, z side amplitude in radians, w 1 when they move.
+    vector_float4 treeBoneAmplitude;
+    /// Skinned tree bones: x front, y back, z side frequency, w unused.
+    vector_float4 treeBoneFrequency;
     /// A rigid shape below an NiBillboardNode: xyz the node's position in the shape's
     /// frame, w its BillboardMode plus 1, or 0 for none (docs/rendering/scene-drawing.md).
     vector_float4 billboardPivot;

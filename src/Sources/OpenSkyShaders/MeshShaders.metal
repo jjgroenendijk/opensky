@@ -65,19 +65,34 @@ vertex StaticVertexOut skinnedMeshVertex(
     constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],
     constant DrawUniforms &draw [[buffer(BufferIndexDrawUniforms)]],
     const device InstanceTransform *instances [[buffer(BufferIndexInstanceTransforms)]],
-    const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]])
+    const device matrix_float4x4 *bones [[buffer(BufferIndexBoneMatrices)]],
+    const device float4 *bonePivots [[buffer(BufferIndexBonePivots)]])
 {
+    const device InstanceTransform &instance = instances[instanceID];
+    bool bonesMove = draw.treeBoneAmplitude.w > 0.0;
     float4 skinPosition = 0.0;
     float3 skinNormal = 0.0;
     float3x3 skinBasis = float3x3(0.0);
     for (uint influence = 0; influence < 4; ++influence) {
         float weight = in.boneWeights[influence];
-        matrix_float4x4 bone = bones[in.boneIndices[influence]];
-        skinPosition += weight * (bone * float4(in.position, 1.0));
-        skinNormal += weight * (bone * float4(in.normal, 0.0)).xyz;
-        skinBasis = skinBasis + upper3x3(bone) * weight;
+        uint index = in.boneIndices[influence];
+        matrix_float4x4 bone = bones[index];
+        float4 bonePosition = bone * float4(in.position, 1.0);
+        float3 boneNormal = (bone * float4(in.normal, 0.0)).xyz;
+        float3x3 boneBasis = upper3x3(bone);
+        if (bonesMove && weight > 0.0) {
+            float3 pivot = bonePivots[index].xyz;
+            float3x3 turn = treeBoneTurn(
+                index, pivot, instance.modelMatrix, draw.treeBoneAmplitude, draw.treeBoneFrequency,
+                frame.animationTime);
+            bonePosition.xyz = turn * (bonePosition.xyz - pivot) + pivot;
+            boneNormal = turn * boneNormal;
+            boneBasis = turn * boneBasis;
+        }
+        skinPosition += weight * bonePosition;
+        skinNormal += weight * boneNormal;
+        skinBasis = skinBasis + boneBasis * weight;
     }
-    const device InstanceTransform &instance = instances[instanceID];
     skinPosition.xyz += treeWindOffset(
         in.position, in.normal, in.color.a, instance.modelMatrix[3].xyz, draw, frame);
     float4 world = instance.modelMatrix * skinPosition;

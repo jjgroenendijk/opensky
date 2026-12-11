@@ -116,6 +116,10 @@ extension Renderer {
         let material = group.material
         let effect = material.effect
         let scalars = material.scalars(at: animationTime)
+        let bones = TreeMotion.boneUniforms(
+            group.instances.first?.treeMotion,
+            skinned: group.mesh.bonePivotBuffer != nil && group.faceMorph == nil
+        )
         var uniforms = DrawUniforms(
             uvOffset: scalars.uvOffset,
             uvScale: scalars.uvScale,
@@ -145,6 +149,8 @@ extension Renderer {
             windMotion: TreeMotion.uniform(
                 group.instances.first?.treeMotion, windWeighted: material.drawState.windWeighted
             ),
+            treeBoneAmplitude: bones.amplitude,
+            treeBoneFrequency: bones.frequency,
             billboardPivot: group.mesh.billboard.map { SIMD4($0.pivot, Float($0.mode) + 1) }
                 ?? .zero,
             billboardRotation: group.mesh.billboard?.rotation.vector ?? SIMD4(0, 0, 0, 1)
@@ -364,6 +370,9 @@ extension Renderer {
             matrices.gpuAddress + UInt64(mesh.boneMatrixOffset(slot: slot)),
             index: BufferIndex.boneMatrices.rawValue
         )
+        if let pivots = mesh.bonePivotBuffer {
+            argumentTable.setAddress(pivots.gpuAddress, index: BufferIndex.bonePivots.rawValue)
+        }
         prepareBoneMatricesOnce(for: mesh, slot: slot)
     }
 
