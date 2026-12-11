@@ -68,10 +68,12 @@ nonisolated extension CellSceneBuilder.CellSceneRenderParts {
                 transform: instance.transform,
                 bounds: owner.meshes.bounds(forPath: instance.modelPath, surface: instance.surface)?
                     .transformed(by: instance.transform),
+                castsShadows: !instance.isRainRipple,
                 referenceFormID: simulated.contains(instance.formID) ? instance.formID : 0
             )
             placement.emittance = instance.emittance
             placement.treeMotion = instance.treeMotion
+            placement.isRainRipple = instance.isRainRipple
             return placement
         }
     }

@@ -59,6 +59,8 @@ extension Renderer {
             adoptedPoseRevision = input.instancePoses.revision
             mergeInstanceDeltas()
         }
+        rainRippleStrength = input.rainRippleStrength.isFinite
+            ? min(max(input.rainRippleStrength, 0), 1) : 0
         if let draws = input.precipitationDraws {
             precipitation.draws = draws
         }

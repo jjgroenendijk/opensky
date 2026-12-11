@@ -51,6 +51,7 @@ vertex StaticVertexOut staticMeshVertex(
     out.color = float4(in.color.rgb, draw.windMotion.w > 0.0 ? 1.0 : in.color.a);
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
+    out.dimmed = instance.grassParameters.z;
     setBasis(out, turn.rotation * upper3x3(instance.normalMatrix));
     return out;
 }
@@ -88,6 +89,7 @@ vertex StaticVertexOut skinnedMeshVertex(
     out.color = float4(in.color.rgb, draw.windMotion.w > 0.0 ? 1.0 : in.color.a);
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
+    out.dimmed = instance.grassParameters.z;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -122,6 +124,7 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
     out.color = in.color;
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
+    out.dimmed = instance.grassParameters.z;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -437,8 +440,10 @@ fragment float4 staticMeshFragment(
                                   normalize(in.normal),
                                   toEye,
                                   in.instanceColor};
-        float3 lit = effect.rgb * effectLight(light, frame, pointLights, draw.pointLightCount);
-        float4 effectColour = blendOutput(lit, alpha, in.worldPosition, frame, draw);
+        float strength = 1.0 - saturate(in.dimmed);
+        float3 lit = effect.rgb * effectLight(light, frame, pointLights, draw.pointLightCount) *
+                     (draw.additiveBlend == 2 ? strength : 1.0);
+        float4 effectColour = blendOutput(lit, alpha * strength, in.worldPosition, frame, draw);
         return shownPixel(effectColour, screenDoorHidden, behind, draw.additiveBlend);
     }
     SurfaceNormal normal = surfaceNormal(in, tangentFrame, uv, terms, maps, trilinear);

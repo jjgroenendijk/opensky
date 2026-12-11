@@ -71,6 +71,7 @@ extension GameSession.WeatherSteps {
             session.sky.moonTracks.swapsAtOnce = true
             session.renderer.regionEmittance = [:]
             session.sky.precipitationDraws = session.sky.imageSpaceLinks == nil ? nil : []
+            session.sky.rainRippleStrength = 0
             return
         }
         weather.cloudSpeedMax = session.sky.skySettings.weatherCloudSpeedMax
@@ -89,6 +90,7 @@ extension GameSession.WeatherSteps {
                 in: links.records, plugin: links.weatherPlugin
             )
         }
+        session.sky.rainRippleStrength = weather.rainRippleStrength
         applyScriptParticles(deltaTime: deltaTime)
     }
 

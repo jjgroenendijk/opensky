@@ -201,6 +201,8 @@ public final class Renderer: NSObject {
     public var eyeQuarters = EyeAdaptationQuarters()
     public let precipitation: PrecipitationVolume
     var precipitationEnabled = true
+    /// See `RenderFrameInput.rainRippleStrength`.
+    var rainRippleStrength: Float = 0
     public var particlesEnabled = true
     var particlesFrozen = false
     /// When each particle system's banded step is due (`ParticleBandClocks.swift`).
