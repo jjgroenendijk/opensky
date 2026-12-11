@@ -68,17 +68,16 @@ extension Renderer {
 
     /// The wind that bends grass this frame.
     var frameGrassWind: SIMD2<Float> {
-        frameInput.wind.direction * frameInput.wind.speed
-            * simd_clamp(grassWindScale, 0, GrassRenderPolicy.maximumWindScale)
+        SIMD2(
+            GrassRenderPolicy.windStrength(speed: frameInput.wind.speed)
+                * simd_clamp(grassWindScale, 0, GrassRenderPolicy.maximumWindScale),
+            0
+        )
     }
 
-    /// The wind that sways trees this frame.
+    /// The leaf motion's distances. The weather's wind does not move trees.
     var frameTreeWind: SIMD4<Float> {
-        let direction = frameInput.wind.direction
-        return SIMD4(
-            direction.x, direction.y, simd_clamp(frameInput.wind.speed, 0, 1),
-            TreeWindPolicy.leafFadeDistance
-        )
+        SIMD4(TreeWindPolicy.leafDampenStart, TreeWindPolicy.leafDampenEnd, 0, 0)
     }
 
     /// Where the grass fade starts and where the grass is gone.

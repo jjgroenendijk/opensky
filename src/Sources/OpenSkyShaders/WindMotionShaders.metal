@@ -73,10 +73,11 @@ vertex WindMotionVertexOut grassMotionVertex(
     const device InstanceTransform &instance = instances[instanceID];
     float4 world = instance.modelMatrix * float4(in.position, 1.0);
     float4 current = world;
-    current.xy += grassWindBend(in.position, instance, draw, frame.animationTime, frame.grassWind);
+    current.xy +=
+        grassWindBend(world.xyz, in.color.a, instance, frame.animationTime, frame.grassWind);
     float4 previous = world;
     previous.xy += grassWindBend(
-        in.position, instance, draw, motion.previousAnimationTime, motion.previousGrassWind);
+        world.xyz, in.color.a, instance, motion.previousAnimationTime, motion.previousGrassWind);
     WindMotionVertexOut out = windMotionOut(current, previous, frame, motion);
     out.texcoord = in.texcoord * draw.uvScale + draw.uvOffset;
     // Grass vertex alpha is the wind weight, not opacity (grassFragment).

@@ -390,7 +390,7 @@ typedef struct
     /// Camera basis for world-space particle billboards.
     vector_float3 cameraRight;
     vector_float3 cameraUp;
-    /// Weather wind velocity in XY after user wind-scale control.
+    /// x the grass wind strength after the user wind scale; grass sways along world +Y.
     vector_float2 grassWind;
     /// x=fade start, y=hard draw distance in world units.
     vector_float2 grassFadeDistances;
