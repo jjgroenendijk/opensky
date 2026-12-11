@@ -1,47 +1,30 @@
-// How a tree moves in the wind, from its TREE `CNAM`: the sway of the whole tree and the
-// flutter of its wind-weighted leaves. See docs/rendering/trees.md.
+// How a tree's leaves move, from its TREE `CNAM` leaf amplitude and frequency.
+// See docs/rendering/trees.md#leaves.
 
 public import OpenSkyFormatsESM
 
 nonisolated public struct TreeMotion: Equatable, Sendable {
-    /// Leaf values for a wind-weighted shape with no TREE record, the Creation Kit's
-    /// suggested starting point.
-    public static let defaultLeafAmplitude: Float = 3
-    public static let defaultLeafFrequency: Float = 1
-
-    public var sway: Float
-    public var swayFrequency: Float
     public var leafAmplitude: Float
     public var leafFrequency: Float
 
-    public init(sway: Float, swayFrequency: Float, leafAmplitude: Float, leafFrequency: Float) {
-        self.sway = sway
-        self.swayFrequency = swayFrequency
+    public init(leafAmplitude: Float, leafFrequency: Float) {
         self.leafAmplitude = leafAmplitude
         self.leafFrequency = leafFrequency
     }
 
-    /// The sway is the mean of the front, back, and side amplitudes and frequencies.
     public init(_ data: ModelBaseDetails.TreeData) {
-        func finite(_ value: Float) -> Float {
-            value.isFinite ? max(value, 0) : 0
-        }
-        sway = finite((data.frontAmplitude + data.backAmplitude + data.sideAmplitude) / 3)
-        swayFrequency = finite((data.frontFrequency + data.backFrequency + data.sideFrequency) / 3)
+        func finite(_ value: Float) -> Float { value.isFinite ? value : 0 }
         leafAmplitude = finite(data.leafAmplitude)
         leafFrequency = finite(data.leafFrequency)
     }
 
-    /// `DrawUniforms.windMotion` for one draw. Only a wind-weighted shape gets a leaf
-    /// frequency, which tells the shader its vertex alpha is a weight.
+    /// `DrawUniforms.windMotion` for one draw: x 1 when the leaves move by the tree's
+    /// clock, z the leaf amplitude, w the leaf frequency. A wind-weighted shape without a
+    /// TREE gets amplitude 1, frequency 1, and no clock: a fixed offset. w above 0 also
+    /// tells the shader that the vertex alpha is a weight.
     public static func uniform(_ motion: TreeMotion?, windWeighted: Bool) -> SIMD4<Float> {
-        let leafFrequency = motion.map(\.leafFrequency).flatMap { $0 > 0 ? $0 : nil }
-            ?? defaultLeafFrequency
-        return SIMD4(
-            motion?.sway ?? 0,
-            motion?.swayFrequency ?? 0,
-            windWeighted ? motion?.leafAmplitude ?? defaultLeafAmplitude : 0,
-            windWeighted ? leafFrequency : 0
-        )
+        guard windWeighted else { return .zero }
+        guard let motion else { return SIMD4(0, 0, 1, 1) }
+        return SIMD4(1, 0, motion.leafAmplitude, max(motion.leafFrequency, 1.0e-3))
     }
 }

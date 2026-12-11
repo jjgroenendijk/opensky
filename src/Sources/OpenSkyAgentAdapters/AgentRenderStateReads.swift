@@ -225,12 +225,10 @@ struct AgentRenderStateReads {
     }
 
     func treeWindState() -> AgentJSON {
-        guard let session = game.gameSession else { return .null }
-        let wind = session.renderer.frameInput.wind
+        guard game.gameSession != nil else { return .null }
         return [
-            "direction": .array([.init(wind.direction.x), .init(wind.direction.y)]),
-            "speed": .init(min(max(wind.speed, 0), 1)),
-            "leafFadeDistance": .init(TreeWindPolicy.leafFadeDistance)
+            "leafDampenStart": .init(TreeWindPolicy.leafDampenStart),
+            "leafDampenEnd": .init(TreeWindPolicy.leafDampenEnd)
         ]
     }
 

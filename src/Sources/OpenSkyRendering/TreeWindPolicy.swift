@@ -1,6 +1,7 @@
-// OpenSky's tree wind constants; docs/rendering/trees.md lists them as unverified.
+// The game's leaf motion distances (docs/rendering/trees.md#leaves).
 
 nonisolated public enum TreeWindPolicy {
-    /// World units from the camera where leaf flutter has faded out.
-    public static let leafFadeDistance: Float = 4096
+    /// Camera distance where leaves start to slow down, and where they stand still.
+    public static let leafDampenStart: Float = 3600
+    public static let leafDampenEnd: Float = 4600
 }
