@@ -134,6 +134,11 @@ public final class FakeCombatWorld: CombatLoopWorld {
     public private(set) var clips: [(clip: CombatActorClip, key: ReferenceKey)] = []
     public private(set) var arrowShots: [CombatArrowShot] = []
     public private(set) var musicChanges: [Bool] = []
+    /// Each actor's strength facts. Without an entry, the player is weak (unarmed 1) and
+    /// every other actor strong (unarmed 10), both at 100 health.
+    public var strengthFacts: [ReferenceKey: CombatStrengthFacts] = [:]
+    /// Actors the player does not detect, for the battle music.
+    public var unseenByPlayer: Set<ReferenceKey> = []
     public private(set) var moveRequests: [(key: ReferenceKey, point: SIMD3<Float>)] = []
     public private(set) var stopRequests: [ReferenceKey] = []
     public private(set) var packageResumes: [ReferenceKey] = []
@@ -272,6 +277,15 @@ public final class FakeCombatWorld: CombatLoopWorld {
 
     public func setCombatMusicActive(_ active: Bool) {
         musicChanges.append(active)
+    }
+
+    public func combatStrengthFacts(of key: ReferenceKey) -> CombatStrengthFacts? {
+        strengthFacts[key]
+            ?? CombatStrengthFacts(unarmedDamage: key == .player ? 1 : 10, health: 100)
+    }
+
+    public func combatPlayerDetects(_ key: ReferenceKey) -> Bool {
+        !unseenByPlayer.contains(key)
     }
 
     public func combatInfluence(of key: ReferenceKey) -> ActorMagicInfluence {

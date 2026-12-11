@@ -95,9 +95,8 @@ public final class CombatLoopRuntime: CombatControlling {
     /// soon as the machine is engaged, so a blow is a one-off shove into the
     /// fight rather than a standing override.
     private var provoked: Set<ReferenceKey> = []
-    /// Combat state at the previous step, so music switches on the edge rather
-    /// than being re-selected every step.
-    private var wasInCombat = false
+    /// The battle music decision between steps (CombatLoopRuntime+Music.swift).
+    var musicState = CombatMusicState()
     /// Actors that fight for a commander, keyed by actor. See `CombatAllyRule`.
     public internal(set) var commanders: [ReferenceKey: ReferenceKey] = [:]
     /// Who each engaged actor fought at the last step.
@@ -386,10 +385,7 @@ public final class CombatLoopRuntime: CombatControlling {
             },
             playerFeet: world.combatPlayer.feet
         )
-        if state.isPlayerInCombat != wasInCombat {
-            wasInCombat = state.isPlayerInCombat
-            world.setCombatMusicActive(state.isPlayerInCombat)
-        }
+        stepCombatMusic(world: world)
         playerDamageFlash = max(
             0, playerDamageFlash - Self.fixedStepSeconds / Self.damageFlashSeconds
         )

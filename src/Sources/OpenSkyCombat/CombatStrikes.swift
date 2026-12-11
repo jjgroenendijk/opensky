@@ -223,7 +223,28 @@ extension CombatShared {
         /// The fraction of a blow `target`'s worn armour stops. Each piece passes the
         /// wearer's `Mod Armor Rating`, and the sum the attacker's `Mod Target Damage Resistance`.
         func armorFraction(of target: ReferenceKey, against blow: CombatBlow? = nil) -> Float {
-            guard let items = shared.items else { return 0 }
+            guard shared.items != nil else { return 0 }
+            let (pieces, worn) = wornRating(of: target)
+            var rating = worn
+            if let blow {
+                rating = shared.perks.perkValue(
+                    rating,
+                    at: .modTargetDamageResistance,
+                    on: blow.attacker,
+                    subjects: shared.perks.attackSubjects(blow, on: target)
+                )
+            }
+            return WeaponStrikeRules.armorFraction(
+                rating: rating,
+                pieces: pieces,
+                settings: shared.weaponDamage
+            )
+        }
+
+        /// The worn pieces and the armour rating they and `Damage Resist` give, before the
+        /// attacker's perks.
+        func wornRating(of target: ReferenceKey) -> (pieces: [WornArmorPiece], rating: Float) {
+            guard let items = shared.items else { return ([], 0) }
             let pieces = shared.world.gearReads.equippedItems(of: target)
                 .compactMap { worn -> WornArmorPiece? in
                     guard
@@ -246,26 +267,14 @@ extension CombatShared {
             let read = { (name: String) -> Float in
                 ActorValueIdentity.index(named: name).flatMap { values?($0) } ?? 0
             }
-            var rating = WeaponStrikeRules.armorRating(
+            let rating = WeaponStrikeRules.armorRating(
                 pieces: pieces,
                 skills: ArmorSkills(light: read("Light Armor"), heavy: read("Heavy Armor")),
                 isPlayer: target == .player,
                 extra: read("Damage Resist"),
                 settings: shared.weaponDamage
             )
-            if let blow {
-                rating = shared.perks.perkValue(
-                    rating,
-                    at: .modTargetDamageResistance,
-                    on: blow.attacker,
-                    subjects: shared.perks.attackSubjects(blow, on: target)
-                )
-            }
-            return WeaponStrikeRules.armorFraction(
-                rating: rating,
-                pieces: pieces,
-                settings: shared.weaponDamage
-            )
+            return (pieces, rating)
         }
     }
 }

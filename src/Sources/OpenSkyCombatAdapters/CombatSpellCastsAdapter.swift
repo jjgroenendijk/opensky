@@ -126,14 +126,50 @@ extension CombatSpellCastsAdapter {
                 let holder = game.actorWorld.actorValueHolder(for: key)
             else { return nil }
             game.magic.itemUse.grantAuthoredSpells(to: holder)
-            return CombatCastingFacts(
+            let known = runtime.spellbook.knownSpells(of: holder)
+            var facts = CombatCastingFacts(
                 magicka: values.current(of: holder).magicka,
-                spells: runtime.spellbook.knownSpells(of: holder)
-                    .map { candidate($0, runtime: runtime) }
+                spells: known.map { candidate($0, runtime: runtime) }
                     + [staffCandidate(of: holder, runtime: runtime)].compactMap(\.self),
                 shouts: CombatShoutChoice.allowsShouts(
                     recoveryLeft: game.magic.shoutVoice.npcVoiceCast(of: key)?.recoverySeconds ?? 0
                 ) ? game.magic.shoutVoice.npcShouts(of: holder).compactMap(shoutOption) : []
+            )
+            let book = runtime.spellbook.state(of: holder)
+            facts.readiedSpells = SpellHand.allCases.compactMap { hand in
+                book.spell(in: hand).flatMap { readied in known.first { $0.key == readied } }
+            }.map(Self.readied)
+            // A held staff counts its enchantment, for every actor.
+            if let staff = runtime.heldStaff(of: holder) {
+                facts.readiedSpells.append(Self.readied(staff.spell))
+            }
+            return facts
+        }
+
+        /// The game's spell figure counts detrimental effects on `Health`: the full magnitude
+        /// when `Health` is the effect's value, times the weight when it is the second one
+        /// (docs/engine/combat-strength.md#one-actors-strength).
+        static func magnitudeSum(of spell: ResolvedSpell) -> Float {
+            let health = ActorValueIdentity.index(named: "Health")
+            return spell.effects.reduce(Float(0)) { sum, entry in
+                guard
+                    let data = entry.effect?.effect.data, data.flags.contains(.detrimental)
+                else { return sum }
+                let magnitude = max(entry.item.magnitude, 0)
+                if data.relatedActorValue == health {
+                    return sum + magnitude
+                }
+                if data.secondActorValue == health {
+                    return sum + magnitude * data.secondActorValueWeight
+                }
+                return sum
+            }
+        }
+
+        private static func readied(_ spell: ResolvedSpell) -> CombatReadiedSpell {
+            CombatReadiedSpell(
+                magnitudeSum: magnitudeSum(of: spell), castSeconds: spell.chargeSeconds,
+                isFireAndForget: spell.data?.castingType == .fireAndForget
             )
         }
 
@@ -187,6 +223,7 @@ extension CombatSpellCastsAdapter {
             option.scriptDelay = spell.effects.compactMap(\.effect?.effect.data)
                 .filter { $0.archetype == .script }.map(\.scriptAIDelay).max()
             option.score = NPCSpellRating.score(of: spell, range: option.range)
+            option.magnitudeSum = Self.magnitudeSum(of: spell)
             return CombatSpellCandidate(
                 option: option,
                 isSpell: spell.spellType == .spell,

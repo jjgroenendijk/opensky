@@ -326,9 +326,29 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     func combatDestructibles(within radius: Float, of center: SIMD3<Float>) -> [MeleeTarget]
     /// Deals an NPC blow's damage to a destructible object.
     func damageCombatDestructible(_ object: ReferenceKey, amount: Float)
+    /// What `key`'s combat strength is made of, or nil when the world cannot tell.
+    func combatStrengthFacts(of key: ReferenceKey) -> CombatStrengthFacts?
+    /// Whether the player detects `key`, for the battle music.
+    func combatPlayerDetects(_ key: ReferenceKey) -> Bool
+    /// `fArmorScalingFactor` and `fArmorBaseFactor`, for the combat strength.
+    var combatArmourFactors: (scaling: Float, base: Float) { get }
 }
 
 extension CombatLoopWorld {
+    /// A world with no strength facts gives every actor strength 0, so no music is wanted
+    /// by strength.
+    public func combatStrengthFacts(of _: ReferenceKey) -> CombatStrengthFacts? {
+        nil
+    }
+
+    public func combatPlayerDetects(_: ReferenceKey) -> Bool {
+        true
+    }
+
+    public var combatArmourFactors: (scaling: Float, base: Float) {
+        (0.12, 0.03)
+    }
+
     @discardableResult
     public func moveCombatActor(
         _ key: ReferenceKey, to point: SIMD3<Float>, pace _: CombatPace?

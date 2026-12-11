@@ -12,6 +12,8 @@ public protocol SpellbookRuntimePort {
         inventory: InventoryHolder?
     ) throws -> SpellEquipChange
     func knownSpells(of holder: ActorValueHolder) -> [ResolvedSpell]
+    /// The spells `holder` knows and the ones readied in each hand.
+    func state(of holder: ActorValueHolder) -> SpellbookState
     var spells: SpellStore { get }
 
     func occupancy(of spell: ResolvedSpell, in hand: SpellHand) -> HandSlots?

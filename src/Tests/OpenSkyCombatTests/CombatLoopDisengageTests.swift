@@ -51,6 +51,9 @@ struct CombatLoopDisengageTests {
 
         #expect(runtime.phase(of: Fixture.opponent) == .disengaged)
         #expect(!runtime.state.isPlayerInCombat)
+        // The music stops once its 5 s stop timer runs out.
+        #expect(world.musicChanges == [true])
+        Fixture.run(runtime, seconds: 7)
         #expect(world.musicChanges == [true, false])
         #expect(world.packageResumes.contains(Fixture.opponent))
     }
@@ -221,7 +224,7 @@ struct CombatLoopDisengageTests {
         #expect(world.musicChanges == [true])
 
         runtime.setHostility(.neutral, on: Fixture.opponent)
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 4)
+        Fixture.run(runtime, seconds: 7)
         #expect(world.musicChanges == [true, false])
     }
 
