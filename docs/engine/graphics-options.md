@@ -108,7 +108,8 @@ Behaviour described from a clean-room read of the game's shaders and of `SkyrimS
   [character light](../rendering/surface-shading.md#character-light),
   [indirect light](../rendering/post-effects.md#indirect-light), GPU culling, shallow water depth,
   [terrain normal maps](terrain.md), impact effects,
-  [HDR tone mapping](../rendering/image-space.md), and the
+  [HDR tone mapping](../rendering/image-space.md), the
+  [HDR display](../rendering/image-space.md#hdr-display) option, and the
   [pipeline cache](../rendering/pipeline-cache.md).
 - Texture memory: "Full detail only near the camera" is
   [texture streaming](../rendering/texture-streaming.md), and "Memory for close-up detail" is

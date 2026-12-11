@@ -42,8 +42,8 @@ draw at once.
 ## Rain and snow intensity
 
 The rain and snow intensities still come from the `WTHR` `DATA` classification and the weather
-change: Rainy means rain 1, Snow means snow 1. They drive the rain rings on water, the weather
-sounds, and the storm sky darkening, not the particles.
+change: Rainy means rain 1, Snow means snow 1. They drive the weather sounds and the storm sky
+darkening, not the particles.
 
 At full rain or snow, the sky's upper and lower colors, horizon, sun, and glare darken by up to 35
 percent. Authored fog, sunlight, ambient, and `DALC` do not change.

@@ -12,8 +12,6 @@ The game gives every combatant a combat strength, one number for how dangerous i
 group adds up the strength of its members and of its targets. These totals decide each actor's
 threat ratio and whether battle music plays.
 
-OpenSky does not build this yet. Its combat music does not depend on how dangerous the fight is.
-
 All values below are the ones that apply in play. Where `Skyrim.esm` overrides the program's
 built-in default, the page gives the plugin value.
 
@@ -31,13 +29,23 @@ strength = offense / (1 − min(0.99, `DamageResist` × armour scaling / 100 + X
 
 Offense is the damage per second of the actor's attacks:
 
-- The sum of a damage figure for each attack item equipped:
+- The sum of a damage figure for each item in the actor's hands, for every actor, the player
+  too:
   - a weapon: its full damage, with the game's weapon damage and skill scaling, × its speed × a
-    speed multiplier: 1 for a melee weapon, 0.2 for a bow or a crossbow;
-  - a spell: the sum of its effect magnitudes, divided by (cast time + 1) for one casting type;
-  - a staff: its enchantment's effects.
-- If the sum is 0, the actor's unarmed damage is used.
-- An actor with a combat controller uses at least the best weapon figure of its combat inventory.
+    speed multiplier: 1 for a melee weapon, 0.2 for a bow or a crossbow, which uses its
+    equipped ammo;
+  - a spell, scroll, or enchantment: the sum over its detrimental effects whose conditions
+    pass for the caster. An effect on `Health` adds its full magnitude; an effect whose second
+    actor value is `Health` adds magnitude × the second actor value weight. A Fire and Forget
+    item divides the sum by (charge time + 1). The charge time is the spell's own, or for an
+    auto-calculated spell the longest casting time of its effects;
+  - a staff: its enchantment, counted the same way;
+  - a shout: the spell of the word level the actor uses.
+- If the sum is 0 or less, the actor's unarmed damage is used. The result is cached.
+- An actor with a combat controller raises its offense to the figure of the first entry of the
+  first weapon list of its combat inventory, when that is higher. A ranged entry uses its ammo.
+  How the list is sorted is not known. The inventory also holds spells, staffs, scrolls,
+  potions, and shouts, grouped by role.
 
 Example: offense 20, `DamageResist` 100, and 5 armour pieces give 1 − min(0.99, 0.12 + 0.15) =
 0.73. With 200 `Health`, strength = 20 / 0.73 × 200 ≈ 5479.
@@ -69,8 +77,14 @@ Targets:
 ## Threat ratio
 
 Each combatant's threat ratio = its group's member strength / its group's target strength. It is
-measured again every 5 seconds. It stays at 100 until both totals are valid and the group had a
-combat event in the last 120 seconds. A frenzied actor (`Aggression` 3) keeps 100.
+measured again every 5 seconds. It is set to 100 first, and computed only when the actor had a
+combat event in the last 120 seconds and its `Aggression` is not 3 (frenzied). The member sum
+takes the actor's own fresh strength and the cached strength of the others. A combatant with one
+state flag, meaning unknown, keeps its old ratio and is left out of the sums.
+
+A combat event is when the actor is attacked or hit by another actor, or loses `Health` above
+0 after the difficulty multiplier. The condition function `GetThreatRatio` does not read the
+ratio: it returns 1 when the subject is Protected, else 0. No other reader was found.
 
 ## Music state of a group
 
@@ -98,7 +112,7 @@ target and has no other target left.
 
 A group that targets the player:
 
-- It is skipped when its record of the player says unseen or lost.
+- It is skipped when its record of the player says unseen or lost (below).
 - If music already plays, music is wanted.
 - Otherwise S = the sum of the cached strength of the members that the player detects and that
   have a combat controller. Music is wanted when S > 0 and P / S < 1. So music starts once the
@@ -137,6 +151,23 @@ flowchart TD
     N -- no --> G
 ```
 
+## Detection for music
+
+The player detects an NPC when the player's detection level of that NPC is above 0; with no
+detection data the level is -1000. A result under 1.5 s old is used. From 1.5 to 3 s it is used
+and a refresh is queued; older, it counts as not detected and a refresh is queued.
+
+A group's record of the player:
+
+- Unseen: the group has no record of the player.
+- Noticed: the level is above 0 and the stealth points are 0 or less, or the level beats a
+  threshold: 25 (`Skyrim.esm`), or 70 for a sneaking target (program default). The visible bit
+  clears after 10 s, or when the player moves 768 units from where it was noticed.
+- Lost is set when the level drops from above 0 to 0 or less; when the player is not visible
+  and 10 s passed since the last update; or when the level is below 0, the player is not
+  visible, and a member within 256 units of the last known spot can see that spot. It clears
+  when the player is visible again.
+
 ## Start and stop
 
 The battle music is the `DOBJ` `BTMS` music type. The game adds it to the shared priority list
@@ -170,3 +201,23 @@ The others are program defaults. Each is a game setting a plugin could set, but 
 the 1 s decision interval, the 5 s stop timer, the 2500 and 3500 near-combat distances, the
 fair-fight range 0.5 to 2 and its 1 s timer, the near-combat factor, and the player strength
 cap.
+
+## In OpenSky
+
+OpenSky decides battle music by these rules, with these readings of its own:
+
+- OpenSky has no combat group object. The actors that fight the player form one group. Each
+  NPC that fights another NPC forms a group of its own, with its foe as its target.
+- A group that targets the player has lost the player when no member detects the player.
+- The player detects an actor for the music check by OpenSky's own test, described in the
+  [unverified combat values](unverified-combat-values.md).
+- An NPC readies a spell only to cast it in OpenSky. An NPC with no spell in hand counts the
+  best attack spell it could cast as its readied spell.
+- The spell figure does not test each effect's conditions for the caster.
+- The combat inventory floor is the best weapon an NPC carries.
+- The player group's threat ratio counts only a fall in a member's `Health` as a combat event,
+  and does not leave out frenzied actors.
+
+`openskycli game state music` shows the decision under `threat`: `playerStrength`, the
+`enemyStrength` total of the enemies the player detects, the `threatRatio`, the `fairFights`
+count, whether music is `wanted`, and `musicOn`.

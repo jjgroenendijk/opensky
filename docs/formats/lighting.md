@@ -116,18 +116,32 @@ swims, and it treats the whole swim as the time the hands are off.
 
 The game sets flag `0x001` itself when the light's model is set up, from the model's nodes,
 so the record's value does not matter. Flag `0x020` makes a light that no actor holds skip
-creation. Flag `0x2000` is passed to the renderer's shadow-light setup when the light is made;
-UESP names it "portal strict", which is not confirmed. With flag `0x004` (negative), each
+creation. Flag `0x2000` ("portal strict") limits the light to objects in the rooms that the
+portals reach. With flag `0x004` (negative), each
 colour channel is multiplied by -1/255 instead of 1/255. A radius of 0 or less becomes 0.1.
 The shadow flags set the light's cone: `0x400` uses the reference's field of view in degrees
-times π/180, `0x800` uses π, and `0x1000` uses 2π. Attenuation comes from the INI settings
-`fLinearValue`, `fQuadraticValue`, `uLinearMethod`, and `uQuadraticMethod`, not from a flag.
-Nothing reads flag `0x200` (spot light).
+times π/180, `0x800` uses π, and `0x1000` uses 2π. The cone, the near clip, and the falloff
+exponent shape only the shadow map. The lit shader's falloff is `1 - saturate(d / r)^2`. The
+INI attenuation settings fill in fields on the light, but the shader never reads them. Nothing
+reads flag `0x200` (spot light).
+
+A light's colour is the `LIGH` colour times its dimmer: `FNAM` (fade) plus the reference's
+lighting fade offset. One byte of the reference's light data forces the dimmer to 0. A hidden
+light, a dimmer below 0.05, a light sphere fully outside the view, and a light past the light
+fade end are skipped. Every frame, with `d2 = camera distance^2 - radius^2`, the colour is
+multiplied by `1 - (d2 - start^2) / (end^2 - start^2)`: 1 before the start, off past the end.
+An interior takes the start and end from its lighting (`XCLL`), or from its lighting template
+with the light fade inherit flag. When both are 0, two INI distances give them: the start, and
+the start plus a range. A reference flag, likely "never fades", skips this fade.
 
 Flag `0x002` marks a light that can be carried, such as a torch. OpenSky lists it as an
 inventory item with its `FULL` name, value, and weight.
 
-OpenSky draws omni lights, including shadow omni lights. It does not draw a light with any
+OpenSky adds `XRDS` to the radius, skips a light with a dimmer below 0.05, and fades each light
+by the camera distance as above; a reference with header flag `0x10000` does not fade. A
+portal-strict light lights a draw only when the draw's room is the light's room or shares a
+portal with it; a draw that spans rooms takes it. A reference with flag `0x20000` adds no light
+to terrain. OpenSky draws omni lights, including shadow omni lights. It does not draw a light with any
 of these: flag `0x004` (negative), `0x200` (spot), `0x400` (shadow spot), `0x020` (off by
 default), or a radius that is not a positive finite number. The shadow types are `0x400`
 spot, `0x800` hemisphere, and `0x1000` omni
@@ -149,5 +163,6 @@ It is the player setting `rendering.lightAnimation`, also on the launcher's Grap
 ## Placed lights (REFR)
 
 A `REFR` `NAME` can point at a `LIGH` directly. Or `XEMI` can name a `LIGH` that a mesh
-emits. When both exist, `XEMI` wins. `XRDS` (float32) overrides the radius. Without `XRDS`,
-the radius comes from the winning `LIGH`. The position comes from the `REFR DATA`.
+emits. When both exist, `XEMI` wins. `XRDS` (float32) adds to the winning `LIGH` radius; it
+does not replace it. A light whose reference has flag `0x20000` does not light the landscape.
+The position comes from the `REFR DATA`.

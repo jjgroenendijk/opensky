@@ -196,9 +196,11 @@ depth:
 - fog colour = `lerp(near colour, far colour, f)`;
 - result = `0.8333 x lerp(scene, fog colour, f)`.
 
-Only pixels with a depth below 0.999999 take fog, so the sky never does. Blended shapes, which
-draw later, take the same fog from their vertex distance, with the same 0.8333 scale and a clamp
-at 1.
+Only pixels with a depth below 0.999999 take fog, so the sky never does, and near and far both
+0 give no fog. Blended shapes, effects, and particles, which draw later, take the same `f` per
+vertex, with the same 0.8333 scale and a clamp at 1. Their distance is the length of the
+clip-space position, so it grows toward the edges of the screen. An additive shape takes
+`rgb x (1 - f)`; other blends take `lerp(rgb, fog colour, f)`.
 
 ## Image spaces
 

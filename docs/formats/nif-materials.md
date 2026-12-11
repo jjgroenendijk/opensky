@@ -322,12 +322,12 @@ are OpenSky's reading of the Creation Kit wiki
 ([Lights and FX tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
 [Weather](https://ck.uesp.net/wiki/Weather)):
 
-- Effect lighting: the color is multiplied by the scene light at the shape, mixed with 1 by
-  the lighting influence. The light is the ambient, the six-axis ambient, the sun, and the
-  nearby point lights, on the side of the shape that faces the eye. The tutorial shows mist
-  that "picks up the light's coloration" near a light. Near a shadow-casting light, the mist
-  "inherits the directional/ambient light of the cell, but not the light", so a light with
-  a shadow type in its `LIGH` flags does not light an effect shape.
+- Effect lighting: in the game the color is times `lerp(1, C, lighting influence / 255)`, with
+  `C` the sum of `(1 - saturate(d^2 / r^2)) x colour` over at most 4 point lights, plus the
+  directional colour times its dimmer (indoors, the cell's directional colour). There is no
+  `N . L`, no six-axis ambient, and no facing side. The tutorial says that near a shadow
+  light the mist "inherits the directional/ambient light of the cell, but not the light", so
+  a light with a shadow type in its `LIGH` flags does not light an effect shape.
 - External emittance: when the placed reference has an `XEMI` emittance, that color
   replaces the scene light. The tutorial says emittance "will prevent the mist from being
   affected by any other light". `XEMI` names a `LIGH` or a `REGN`. A light gives its

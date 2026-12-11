@@ -222,7 +222,8 @@ the switch is off.
 - The normal map is 256 x 256 and holds the `VNML` normals in model space, x in red, z in
   green, and y in blue, as vanilla's `_n` maps do.
 - The generated block keeps the land textures' own brightness, so a ring with generated
-  blocks draws with no [brightness curve](../rendering/surface-shading.md).
+  blocks takes the worldspace's [brightness curve](../rendering/surface-shading.md) in the
+  shader, before the game's noise rule.
 
 The blocks are built on the cell build queue when a ring first needs them, and the mesh cache keeps
 them like a file's model. The build thread reads the land and the land textures; the mesh, the two
@@ -251,7 +252,10 @@ see each LOD tree at its own depth, not the terrain behind it. Object LOD is in 
 ([post effects](../rendering/post-effects.md#what-the-depth-holds)).
 
 Distant LOD does not cast or receive near shadows and ignores point lights. Sun, ambient, and fog
-still apply.
+still apply. The game's LOD shaders take up to 7 point lights; whether the game gives them any
+was not traced. The game lowers LOD terrain vertices that lie inside the loaded area by 230
+units, so the full terrain covers them, rather than clipping the block. LOD has no emissive
+light ([albedo](../rendering/surface-shading.md#albedo)).
 
 ## Visibility data
 

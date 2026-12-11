@@ -13,7 +13,8 @@ Water has two sources. An exterior cell with water gets one flat plane at its wa
 placed mesh whose shape uses `BSWaterShaderProperty` draws as water too, with the water type of
 its cell. Both draw in the water pass, after opaque, alpha-test, and grass geometry, and before
 the [blended shapes](scene-drawing.md#blended-shapes). The pass tests depth without
-writing it and blends straight alpha.
+writing it. It follows the game's [colour chain](#colour-chain): with the scene copy, each pixel
+is opaque; without it, the pass blends straight alpha by the same shares.
 
 The record fields come from `WATR` ([exterior water records](../formats/water.md)). A cell with a
 missing or unknown water type gets fixed fallback colors and a calm default shading. A placed
@@ -21,22 +22,18 @@ water mesh in a cell without a water plane gets the same fallback.
 
 ## Surface
 
-- **Normal.** Each of the three noise layers samples its `NAM2`-`NAM4` normal map. The map
-  repeats every UV-scale units, scrolls along the layer's wind direction at its wind speed in
-  tiles per second, and its amplitude scales the slope. `NAM0` linear velocity moves the whole
-  pattern, so a river flows. Every vanilla water names `textures\water\defaultwater.dds`, a
-  2048 by 2048 BC1 tangent-space normal map, for all three layers. Until the maps load, each
-  layer adds three sine waves with the same wind, tile size, and amplitude instead.
-- **Rings.** Splash and wading rings, and rain rings, tilt the normal further; see
+OpenSky draws the [colour chain](#colour-chain) of the game, with these choices of its own:
+
+- Every vanilla water names `textures\water\defaultwater.dds`, a 2048 by 2048 BC1
+  tangent-space normal map, for all three layers. Until the maps load, each layer adds three
+  sine waves with the same wind, tile size, and amplitude instead.
+- `NAM0` linear velocity moves the whole pattern, so a river flows.
+- Splash and wading rings tilt the normal further; see
   [Displacement and rain](#displacement-and-rain).
-- **Reflection.** A Schlick fresnel term starts at the fresnel amount and grows toward grazing
-  angles. Reflectivity scales it. The reflected color is the `WATR` reflection color mixed with
-  the far fog color, so it follows the sky a little.
-- **Sun.** The sun highlight uses the sun specular power (divided by 4, at least 8) and the sun
-  specular magnitude. The sparkle adds sharp glints of the same normal: the reflected sun
-  direction raised to the sun sparkle power, times the sun sparkle magnitude.
-- **Body.** The body color blends from the shallow color to the deep color over the fog near
-  and far depths. Ambient light and some sunlight light it.
+- Exterior water without a worldspace cube map reflects the far fog colour, where the game
+  renders a cube map of the sky.
+- The sun colour scales by the sun's share above the horizon, which stands in for the game's
+  sun visibility. Interior water has no sun term.
 - **Weather.** Every frame the game multiplies the water type's three colours by the weather's
   water multiplier colour (`WTHR` `NAM0` component 14), blended by the time of day and the
   transition. A weather with a form version below 36 gives white, so no change
@@ -82,20 +79,20 @@ The shader turns the stored depth back into view depth with two projection terms
 to 0...1. The difference to the water's own view depth, divided by how much the ray faces
 forward, is the water along the ray. Times the vertical part of the ray, it is the water column.
 
-Shallow water shows the ground: there the alpha drops toward the `ANAM` opacity. Deep water, and
-water seen edge-on, is opaque. The split costs one depth copy and one encoder per frame with
+The path along the ray and the depth straight down feed the depth weights and the water fog of
+the colour chain. The split costs one depth copy and one encoder per frame with
 water or a soft effect in view. Soft effects read the same copy, so they fade where they meet
 the ground ([effect shapes](../formats/nif-materials.md#effect-shapes)); the copy does not hold
-the water itself. It can be turned off in Environment > Water; the water then uses a fixed middle
-depth and stays half see-through.
+the water itself. It can be turned off in Environment > Water; the water then uses a fixed path
+of 0.7 times the fog far distance.
 
 ## Refraction
 
 When the water reads the scene depth, the split also copies the colour drawn so far. The
-water then draws the ground below it itself and writes an opaque pixel. The ground sample
-moves by the normal's x and y times the `DNAM` refraction magnitude, in screen units, scaled
-up from 0 at the surface to 1 at the fog far depth. A moved sample that lands on something in
-front of the water, such as a leg standing in it, takes the straight sample.
+water then draws the ground below it itself, by the game's rule: the world position moves by
+the normal's x and y times the refraction depth weight and the `DNAM` refraction magnitude.
+A moved point that lands on something in front of the water, such as a leg standing in it,
+takes the straight sample.
 
 ## Displacement and rain
 
@@ -109,9 +106,7 @@ to 30 times its age, as a per-frame factor at 30 frames per second, and over its
 falls off with distance by the falloff. Velocity, width, and force have floors of 8, 4, and
 0.2, so a record with zeros still shows a ring.
 
-Rain on exterior water draws its own rings: on a 48-unit grid, each cell holds one drop at a
-random place and time, if a random draw is below the rain intensity. A drop's ring grows to
-24 units over 0.8 seconds.
+Rain draws no rings on cell water, as in the game ([rain and wading](#rain-and-wading)).
 
 ## Under the water
 
@@ -149,12 +144,14 @@ With "Water reflects cube maps" on (the Graphics page), water reflects a cube ma
   its reflection colour, because OpenSky renders no cube map of its own.
 - A missing file gives no cube map.
 
-The shader reads the map with the view ray reflected about the water normal, times 1.2, in place
-of the reflection colour ([unverified values](../engine/unverified-values.md)). A screen-space
-hit still wins where it lands. `openskycli game state frame` lists the maps under
+The shader reads the map with the view ray reflected about the reflection normal, times 1.2,
+as the game does; the reflectivity mixes it with the reflection colour. A screen-space hit
+still wins where it lands. `openskycli game state frame` lists the maps under
 `waterFlow.cubeMaps`.
 
-## The game's reflection
+## The game's water shader
+
+### Which cube map
 
 With the game's cube map reflection option on, its built-in default, which no preset changes,
 water whose type has the reflection flag reflects a cube map:
@@ -168,42 +165,85 @@ water whose type has the reflection flag reflects a cube map:
 
 With the option off, the game renders a real reflection view instead.
 
-In the cube map shader:
+### Colour chain
 
-- The normal is first flattened: `N' = (0, 0, 1 - a) + a x N`, with `a` a constant of the water.
-  `N'` is not normalised again.
-- The cube map is read with the view ray reflected about `N'`, times 1.2.
-- The screen-space reflection exists only in the cube map shaders. The water reads the shared
-  reflection buffer of the lit surfaces ([game screen effects](game-screen-effects.md#screen-space-reflections))
-  at the screen position plus `N.xy x 0.05`, mixing the plain and the blurred buffer with 0.3 of
-  the blurred one (INI defaults). The weight is `saturate(distance factor x 1.3 x buffer alpha)`,
-  with 1.3 the INI water intensity, and 0 when the option is off.
-- `reflection = lerp(cube x 1.2, screen colour, weight)`, then
-  `lerp(reflection colour, reflection, reflection amount)`.
-- The fresnel is `F0 + (1 - F0) x (1 - saturate(N . V))^5`. The body is
-  `lerp(shallow colour, deep colour, fresnel) x saturate(N . L)`. The result mixes the body and
-  the reflection by a fresnel weight that, far away, moves towards fresnel times a depth term.
-- Two sun highlights are added: `pow(saturate(R . sun), p1)` and
-  `pow(saturate(N . (-0.099, -0.099, 0.99)), p2)`, each times the sun colour and a magnitude.
-- Then the vertex fog, a final scale, a clamp at 1, and alpha 0.
+Cell water asks for the scene depth, a reflection, and a refraction. It is opaque: it does
+not blend, and it writes only RGB, with alpha 0. It looks see-through only because it draws a
+copy of the scene below it. The `DNAM` fields are in the
+[water record](../formats/water.md#watr-colors-and-surface). In order:
 
-Which `WATR` field feeds each constant is [not found].
+1. **Normal.** Each layer's UV is (world xy + cell offset) / UV scale, plus a scroll of
+   (sin dir, cos dir) x speed x seconds, wrapped to 0...1. With vertex UVs, the UV is the
+   vertex UV / (scale x 0.001). A texel decodes as `n = 2t - 1`. Then
+   `N = normalise(up + a1 (n1 - up) + a2 n2 + a3 n3)`: layers 2 and 3 add their whole vector,
+   not only their slope. The flow-map variant replaces layers 2 and 3 with the flow normal.
+   The normal is not faded by distance.
+2. **Depth.** The scene depth gives the path of the view ray under the surface and the
+   vertical depth below the plane. `sPath = saturate(path / fogFar)` and
+   `sVert = saturate(vertical / fogFar)`, with `fogFar = max(DNAM 36, 1)`. The four depth
+   properties (208 to 220) turn these into the weights `dR`, `dRf`, `dN`, and `dS`.
+3. `N2 = normalise(up + dN (N - up))`. It is mixed with the wading normal by that normal's z,
+   and not normalised again.
+4. **Refraction.** The world position moves by `dRf x DNAM 152 x N.xy`, in world units, and is
+   projected to the screen. A moved point above the water, such as a leg in front of it, takes
+   the straight sample. The scene sample is x 1.2.
+5. **Body** = `lerp(shallow, deep, sPath)`, with no sun or ambient term.
+6. **Water fog.** `f = 1 - saturate((fogFar - path) / (fogFar - fogNear))^max(4 x DNAM 132, 1)`,
+   with `fogFar - fogNear` taken as 0.00001 when it is 0. `water = lerp(refraction, body, f)`.
+7. **Reflection normal** = `(k N.xy, 1 - k + k N.z)`, with `k` = `DNAM 196`, not normalised.
+8. **Reflection colour.** The cube map, read with the view ray reflected about that normal, is
+   x 1.2. The screen-space reflection is read at the screen position plus `N.xy x 0.05`, as
+   `lerp(plain, blurred, 0.3)`, and mixed in by `saturate(fade x 1.3 x its alpha)`. Then
+   `reflection = lerp(DNAM 48 colour, that, DNAM 20)`.
+9. **Distance fade** = `saturate((distance - 8192) / (falloff - 8192))`, with the falloff
+   `DNAM 96` clamped to 1...8191. It is 1 up to the falloff distance and 0 at 8192 units.
+10. **Fresnel** `F = F0 + (1 - F0)(1 - saturate(N . V))^5`, with `F0` = `DNAM 24`.
+11. **Weight** = `1 - fade + fade x F x dR`. So water past 8192 units only reflects.
+12. `colour = lerp(water, reflection, weight)`, plus the sun terms below times `dS`.
+13. The vertex fog, then x 1/1.2, then a clamp at 1.
+
+The sun terms are the highlight `saturate(reflect(V, N) . sun)^DNAM 16 x DNAM 204` and the
+sparkle `saturate(N . (-0.099, -0.099, 0.99))^DNAM 224 x DNAM 200`, both times the sun colour.
+The sparkle's direction is fixed near straight up, so it does not follow the sun or the view.
+The sun colour is the weather's sunlight colour (`NAM0` 4) times `clamp(5 x visibility, 0, 5)`,
+and 0 when the sun visibility is 0.01 or less, so there is no sparkle at night. The power is
+`DNAM 16` as it is.
+
+Example: a river 50 units deep at the pixel, fog far 2000: `sPath = 0.025`, so the body is
+almost the shallow colour, and the water fog `f` is near 0, so the refracted ground shows.
+At 3000 units from the camera with the falloff at 2000, the fade is 0.84, and the reflection
+weight is `0.16 + 0.84 F dR`.
+
+Water without the depth flag uses another variant: the weight
+`s = saturate(opacity + (1 - opacity)(1 - fade))` takes the place of the depth weights, the
+body is `lerp(shallow, deep, F) x saturate(N . L)`, and the normal is flattened by
+`lerp(1, s, DNAM 216)`. The `ANAM` opacity is used only here.
+
+### Rain and wading
+
+The game holds a rain ripple shader and a rain height map shader but never runs them. The
+displacement only runs for wading: in steps of 0.025 s, while something wades, and for 10 s
+after. Each step, `v' = v + 0.2 x Laplacian(h)` and `h' = h + 1.7 v'`, both times 0.99. These
+constants are fixed; they do not come from `WATR`.
+
+The only rain rings of the water renderer are `Meshes\Water\DefaultWaterRipples.nif`: three
+additive 4096-unit quads with `waterrainripples.dds`, 5 units above the water. They are placed
+only on water activators whose `ACTI FNAM` has bit `0x4`, and no vanilla activator has it.
+Their strength follows the rain transition `t` of a rain-type precipitation:
+`clamp((t - (a + 0.2)) / (1 - (a + 0.2)), 0, 1)`, where `a` is a start point of the weather's
+precipitation fade, as a fraction.
 
 ## Where OpenSky differs
 
-- The noise normals fade in a straight line from full strength at the camera to flat at the
-  noise falloff distance. The
-  [Creation Kit](https://ck.uesp.net/wiki/WaterType#noise-falloff) calls the falloff a
-  curve but does not give its shape.
 - There is no reflection of what lies off screen. Without the game's screen-space reflection
   option, the reflection is a colour.
 - In the game, other surfaces reflect too: a lit surface's specular mask (its normal map's
   alpha) weights a screen-space reflection that is added over it. OpenSky reflects only on
   water.
 - The game simulates displacement on a height grid. OpenSky draws closed-form rings with the
-  `DNAM` displacement fields, so rings do not bounce off the shore or add up. The rain rings
-  use OpenSky's own sizes, because the `DNAM` rain simulator is unused
-  ([water format](../formats/water.md#watr-colors-and-surface)).
-- The refraction unit, the ring shape, and the under-water fog colour are OpenSky's readings.
+  `DNAM` displacement fields, so rings do not bounce off the shore or add up.
+- OpenSky places the rain ripple mesh on such activators unturned and unscaled, and dims it by
+  the rain strength only from the current weather, not from a rain that fades out.
+- The ring shape and the under-water fog colour are OpenSky's readings.
 - The under-water image space replaces the cell's or the weather's at once when the camera
   crosses the surface. Whether the game blends between the two is not known.
