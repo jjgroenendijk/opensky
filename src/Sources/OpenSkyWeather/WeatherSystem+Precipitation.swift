@@ -8,8 +8,6 @@ public import OpenSkyRenderCore
 import simd
 
 nonisolated extension WeatherSystem {
-    /// The new weather's record fades in after its fade-in begin, and the old weather's
-    /// fades out by its fade-out end. A settled weather draws its record whole.
     /// How strong the water activators' rain ripples show: the rain transition past a
     /// point 0.2 after the weather's fade-in begin (docs/rendering/water.md#rain-and-wading).
     public var rainRippleStrength: Float {
@@ -30,6 +28,8 @@ nonisolated extension WeatherSystem {
         return simd_clamp((transition - start) / (1 - start), 0, 1)
     }
 
+    /// The new weather's record fades in after its fade-in begin, and the old weather's
+    /// fades out by its fade-out end. A settled weather draws its record whole.
     public func precipitationDraws(
         in records: EffectRecordStore,
         plugin: String

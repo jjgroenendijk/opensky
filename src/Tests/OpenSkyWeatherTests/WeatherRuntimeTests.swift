@@ -291,7 +291,7 @@ extension WeatherRuntimeTests {
         try WeatherStore(file: ESMFile(data: plugin(volatility: volatility)))
     }
 
-    private static func presetStore() throws -> WeatherStore {
+    static func presetStore() throws -> WeatherStore {
         let records = weather(
             formID: 0x600,
             skyUpperDay: 0x40,

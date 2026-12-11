@@ -152,12 +152,6 @@ nonisolated public struct CombatMusicSwitch: Equatable, Sendable {
         isOn = false
         return true
     }
-
-    /// A combat reset ends the music at once.
-    public mutating func reset() {
-        isOn = false
-        stopElapsed = nil
-    }
 }
 
 /// The music decision's last inputs and result, for `state music`.
