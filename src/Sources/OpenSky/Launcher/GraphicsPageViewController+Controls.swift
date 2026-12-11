@@ -57,6 +57,10 @@ extension GraphicsPageViewController {
             toneMappingControl, "ToneMapping",
             "The eye adapts to dark and bright scenes; follows the weather's image space"
         )
+        checkbox(
+            hdrDisplayControl, "HDRDisplay",
+            "On an HDR display, the sun, fire, and magic shine brighter than white"
+        )
         configureCharacterCheckboxes()
         configureEffectCheckboxes()
         checkbox(

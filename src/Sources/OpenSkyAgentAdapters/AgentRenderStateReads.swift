@@ -98,7 +98,13 @@ struct AgentRenderStateReads {
                 unsafe $0[String(format: "%08X", $1.key)] = .init($1.value)
             }),
             "fxaa": .bool(settings.fxaa),
+            "hdrDisplay": [
+                "enabled": .bool(session.renderer.displayHeadroom.enabled),
+                "screenHeadroom": .init(session.renderer.displayHeadroom.screenHeadroom),
+                "headroom": .init(session.renderer.displayHeadroom.headroom)
+            ],
             "indirectLight": .bool(settings.indirectLight),
+            "snowSubsurface": .bool(settings.snowSubsurface),
             "reflections": .bool(settings.reflections),
             "lensFlare": .bool(settings.lensFlare),
             "imageFlare": .bool(settings.imageFlare),

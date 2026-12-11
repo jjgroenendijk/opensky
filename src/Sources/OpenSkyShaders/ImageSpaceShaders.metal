@@ -122,9 +122,11 @@ static float imageSpaceQuarterValue(float4 quarters, float2 uv)
 static float4 imageSpaceGrade(float3 color, float2 uv, constant ImageSpaceUniforms &uniforms)
 {
     float3 scene = toGamma(color);
+    float bright = dot(scene, imageSpaceLuminance);
     if (uniforms.toneMapping.z > 1.5 && uniforms.toneMapping.y > 0.0) {
-        float lum = max(dot(scene, imageSpaceLuminance), 1.0e-5);
+        float lum = max(bright, 1.0e-5);
         float x = lum * imageSpaceQuarterValue(uniforms.quarterExposure, uv);
+        bright = x;
         float white = uniforms.toneMapping.y * 1.1;
         float mapped = x * (1.0 + x / (white * white)) / (1.0 + x);
         scene *= mapped / lum;
@@ -135,7 +137,15 @@ static float4 imageSpaceGrade(float3 color, float2 uv, constant ImageSpaceUnifor
     float pivot = imageSpaceQuarterValue(uniforms.quarterPivot, uv);
     scene = uniforms.grading.z * (uniforms.grading.y * scene - pivot) + pivot;
     scene = mix(saturate(scene), uniforms.fade.rgb, uniforms.fade.a);
-    return float4(toLinear(scene), 1.0);
+    float headroom = uniforms.toneMapping.w;
+    if (headroom <= 1.0) {
+        return float4(toLinear(scene), 1.0);
+    }
+    // HDR display: a pixel brighter than white before the curve is lifted towards the
+    // display's headroom (DisplayHeadroomState.lift); a fade takes the lift away.
+    float over = max(bright - 1.0, 0.0);
+    float lift = 1.0 + (headroom - 1.0) * over / (1.0 + over) * (1.0 - uniforms.fade.a);
+    return float4(toLinear(scene) * lift, 1.0);
 }
 
 fragment float4 imageSpaceFragment(

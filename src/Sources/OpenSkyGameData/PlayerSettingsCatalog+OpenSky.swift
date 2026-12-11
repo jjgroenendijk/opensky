@@ -129,6 +129,7 @@ nonisolated extension PlayerSettingsCatalog {
             applied: true
         ),
         row(("rendering.toneMapping", .opensky), .toggle, "HDR tone mapping", 1, applied: true),
+        row(("rendering.hdrDisplay", .opensky), .toggle, "HDR display", 0, applied: true),
         row(
             ("rendering.textureStreaming", .opensky),
             .toggle,
