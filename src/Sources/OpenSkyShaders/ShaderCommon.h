@@ -146,8 +146,8 @@ static inline float3 pointLighting(
         float3 toLight = lights[index].positionRadius.xyz - worldPosition;
         float distanceToLight = length(toLight);
         float radius = max(lights[index].positionRadius.w, 0.0001);
-        float radial = saturate(1.0 - distanceToLight / radius);
-        float attenuation = pow(radial, max(lights[index].colorFalloff.w, 0.01));
+        float reach = saturate(distanceToLight / radius);
+        float attenuation = 1.0 - reach * reach;
         float lambert = saturate(dot(normal, toLight / max(distanceToLight, 0.0001)));
         sum +=
             lights[index].colorFalloff.rgb * attenuation * lambert * pointShadowAt(shadows, index);

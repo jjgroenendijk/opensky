@@ -1,4 +1,4 @@
-// The nearest point lights of one draw, written into the point light ring.
+// The point lights that reach one draw, written into the point light ring.
 
 import Metal
 import OpenSkyRenderCore
@@ -13,18 +13,32 @@ nonisolated struct PointLightRange: Equatable, Sendable {
     var byteOffset = 0
 }
 
+/// What a draw is, for the lights that may reach it: the land, and its room.
+nonisolated struct PointLightTarget: Hashable, Sendable {
+    var landscape = false
+    var room = RoomPortalGraph.noRoom
+}
+
+nonisolated struct PointLightPickKey: Hashable, Sendable {
+    var sphere: SIMD4<Float>
+    var target: PointLightTarget
+}
+
 extension Renderer {
-    /// Selects and writes the nearest supported point lights for one draw. A cover and
-    /// the 3D book are each lit by their own lights only.
+    /// Selects and writes the point lights whose sphere reaches `sphere` (xyz centre, w
+    /// radius) for one draw. A cover and the 3D book are each lit by their own lights only.
     func writePointLights(
-        near position: SIMD3<Float>,
+        reaching sphere: SIMD4<Float>,
+        target: PointLightTarget = PointLightTarget(),
         slot: Int,
         draw: Int
     ) -> PointLightRange {
         let limit = LightingConstant.maxPointLights.rawValue
         let cover = effects.loadingCover
-        let pick = cover?.nearestPointLightPick(to: position, limit: limit)
-            ?? pointLightPick(near: position, limit: limit)
+        let pick = cover?.reachingPointLightPick(
+            center: SIMD3(sphere.x, sphere.y, sphere.z), boundRadius: sphere.w, limit: limit
+        ) ?? pointLightPick(PointLightPickKey(sphere: sphere, target: target), limit: limit)
+        let fade = PointLightFade(distances: activeLighting?.lightFade)
         let lights = activePointLights
         let stride = MemoryLayout<PointLightUniform>.stride
         let first = (slot * drawUniformSlotCapacity + draw) * limit
@@ -43,9 +57,11 @@ extension Renderer {
         for (index, entry) in ordered.enumerated() {
             let light = entry.light
             let live = light.animated(at: animationTime, enabled: lightAnimationEnabled)
+            let share = entry.index == nil || light.neverFades
+                ? 1 : fade.share(light: live.position, radius: light.radius, camera: camera.eye)
             var uniform = PointLightUniform(
                 positionRadius: SIMD4(live.position, light.radius),
-                colorFalloff: SIMD4(live.color, light.falloffExponent),
+                colorFalloff: SIMD4(live.color * share, light.falloffExponent),
                 shadow: pointShadows.uniform(
                     sceneIndex: entry.index, radius: light.radius, depthBias: light.shadowDepthBias
                 )
@@ -62,15 +78,19 @@ extension Renderer {
 
     /// Group and terrain centers repeat every frame, so their picks are kept per scene.
     /// Moving centers, such as the player body, would grow the cache, so it has a cap.
-    private func pointLightPick(near position: SIMD3<Float>, limit: Int) -> PointLightPick {
-        if let cached = pointLightPicks[position] {
+    private func pointLightPick(_ key: PointLightPickKey, limit: Int) -> PointLightPick {
+        if let cached = pointLightPicks[key] {
             return cached
         }
         if pointLightPicks.count >= Self.pointLightPickCacheLimit {
             pointLightPicks.removeAll(keepingCapacity: true)
         }
-        let pick = scene.nearestPointLightPick(to: position, limit: limit)
-        pointLightPicks[position] = pick
+        let sphere = key.sphere
+        let pick = scene.reachingPointLightPick(
+            center: SIMD3(sphere.x, sphere.y, sphere.z), boundRadius: sphere.w, limit: limit,
+            landscape: key.target.landscape, room: key.target.room
+        )
+        pointLightPicks[key] = pick
         return pick
     }
 }
