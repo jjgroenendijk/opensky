@@ -66,7 +66,7 @@ static float3 snowSparkle(float3 world, float shadow, constant FrameUniforms &fr
 // occlusion off wherever the snow mask is above zero; the occlusion pass reads this.
 static inline float snowCoverageAlpha(float snowMask)
 {
-    return snowMask > 0.0 ? 0.0 : 1.0;
+    return snowMask > 0.0 ? -min(snowMask, 1.0) : 1.0;
 }
 
 #endif /* SnowShading_h */

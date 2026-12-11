@@ -18,6 +18,15 @@ extension Renderer {
             && waterDepth.unproject != nil && !isRenderDebugActive
     }
 
+    /// The effects that need nothing but their bit.
+    private var screenOnlyEffectFlags: UInt32 {
+        var flags: UInt32 = 0
+        if postEffects.imageFlare { flags |= UInt32(PostEffectFlag.imageFlare.rawValue) }
+        if postEffects.fxaa { flags |= UInt32(PostEffectFlag.antiAliasing.rawValue) }
+        if postEffects.snowSubsurface { flags |= UInt32(PostEffectFlag.snowSubsurface.rawValue) }
+        return flags
+    }
+
     /// Nil when no effect is on, or the frame has no perspective depth to read, as in the
     /// local map's view without perspective.
     func postEffectUniforms(_ parameters: ImageSpaceParameters) -> PostEffectUniforms? {
@@ -46,6 +55,7 @@ extension Renderer {
                 PostEffectSettings.indirectLightBias, 0
             )
         }
+        uniforms.effects |= screenOnlyEffectFlags
         if postEffects.reflections {
             setReflection(&uniforms, viewProjection: viewProjection)
         }
@@ -64,12 +74,6 @@ extension Renderer {
                 Float(parameters.depthOfFieldSides.rawValue),
                 parameters.depthOfFieldUsesTarget ? 1 : 0, depthOfFieldFocus.centreWeight
             )
-        }
-        if postEffects.imageFlare {
-            uniforms.effects |= UInt32(PostEffectFlag.imageFlare.rawValue)
-        }
-        if postEffects.fxaa {
-            uniforms.effects |= UInt32(PostEffectFlag.antiAliasing.rawValue)
         }
         if
             postEffects.lensFlare, let sky = frameCelestial,

@@ -256,6 +256,8 @@ nonisolated extension PlayerSettingID {
     public static let characterLight = Self("rendering.characterLight")
     /// One bounce of colour from nearby surfaces, off by default as in the game.
     public static let indirectLight = Self("rendering.indirectLight")
+    /// Snow is blurred and its mid tones darkened, on by default as in the game.
+    public static let snowSubsurface = Self("rendering.snowSubsurface")
     /// Placed lights flicker and pulse as their light records ask.
     public static let lightAnimation = Self("rendering.lightAnimation")
     /// Shadow-casting placed lights, such as torches in a dungeon, cast cube shadows.

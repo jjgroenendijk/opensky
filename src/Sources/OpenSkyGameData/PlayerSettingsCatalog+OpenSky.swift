@@ -120,6 +120,7 @@ nonisolated extension PlayerSettingsCatalog {
             0,
             applied: true
         ),
+        row(("rendering.snowSubsurface", .opensky), .toggle, "Snow subsurface", 1, applied: true),
         row(("rendering.shadowLights", .opensky), .toggle, "Shadows from lights", 1, applied: true),
         row(
             ("rendering.particleSorting", .opensky),
