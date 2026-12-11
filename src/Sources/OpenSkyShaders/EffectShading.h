@@ -114,11 +114,14 @@ static inline float3 effectLight(
     if (!lit) {
         return 1.0;
     }
-    // Effect cards are thin and often double-sided, so they take light on the side
-    // that faces the eye.
-    float3 normal = dot(input.normal, input.toEye) < 0.0 ? -input.normal : input.normal;
-    float3 light = baseAmbient(frame) + directionalAmbient(normal, frame) +
-                   frame.sunColor * saturate(dot(normal, -frame.sunDirection)) +
-                   pointLighting(input.worldPosition, normal, pointLights, pointLightCount);
+    // The game's effect light: up to 4 point lights by `1 - saturate(d^2 / r^2)`, plus the
+    // directional colour, with no facing term (docs/formats/nif-materials.md#effect-shapes).
+    float3 light = frame.sunColor;
+    for (uint index = 0; index < min(pointLightCount, 4u); ++index) {
+        float3 toLight = pointLights[index].positionRadius.xyz - input.worldPosition;
+        float radius = max(pointLights[index].positionRadius.w, 0.0001);
+        light += pointLights[index].colorFalloff.rgb *
+                 (1.0 - saturate(dot(toLight, toLight) / (radius * radius)));
+    }
     return mix(float3(1.0), toLinear(light), saturate(input.influence));
 }

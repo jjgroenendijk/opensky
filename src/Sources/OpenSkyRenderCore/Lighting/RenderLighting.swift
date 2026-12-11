@@ -36,6 +36,8 @@ nonisolated public struct RenderLighting: Equatable, Sendable {
     public let directionalDirection: SIMD3<Float>
     public let directionalColor: SIMD3<Float>
     public let fog: FogParameters?
+    /// The cell's light fade begin and end; nil for the default distances.
+    public var lightFade: SIMD2<Float>?
 
     public init(
         ambientColor: SIMD3<Float>,
@@ -63,6 +65,13 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public let castsShadows: Bool
     /// Scales how far a receiver moves off its surface before the shadow test.
     public let shadowDepthBias: Float
+    /// `LIGH` flag `0x2000`: lights only objects in its room and the rooms its portals
+    /// join (docs/formats/lighting.md).
+    public var portalStrict = false
+    /// False for a reference with header flag `0x20000`: the land takes no light from it.
+    public var lightsLandscape = true
+    /// A reference flagged "never fades" skips the distance fade.
+    public var neverFades = false
 
     public init(
         position: SIMD3<Float>,

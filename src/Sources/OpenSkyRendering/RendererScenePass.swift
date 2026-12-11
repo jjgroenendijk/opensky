@@ -274,7 +274,12 @@ extension Renderer {
         // Running visible-group cursor indexes the uniform ring:
         // visible groups <= scene.drawCount <= ring capacity.
         let lightOffset = group.instances.first?.receivesPointLights == true
-            ? writePointLights(near: group.lightingCenter, slot: state.slot, draw: state.drawCursor)
+            ? writePointLights(
+                reaching: group.lightingSphere,
+                target: PointLightTarget(room: group.lightingRoom),
+                slot: state.slot,
+                draw: state.drawCursor
+            )
             : PointLightRange()
         let uniformOffset = updateDrawUniforms(
             at: (state.slot, state.drawCursor),

@@ -153,7 +153,7 @@ public final class Renderer: NSObject {
     /// before the scene's nearest lights.
     public var transientPointLights: [RenderPointLight] = []
     /// Nearest point lights by lighting center, valid for the current scene.
-    var pointLightPicks: [SIMD3<Float>: PointLightPick] = [:]
+    var pointLightPicks: [PointLightPickKey: PointLightPick] = [:]
     static let pointLightPickCacheLimit = 16384
 
     /// The scene's GPU allocations, gathered once per scene: a swap needs the old

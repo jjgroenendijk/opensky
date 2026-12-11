@@ -76,7 +76,9 @@ extension Renderer {
         let lit = item.effect.flags & UInt32(EffectFlag.lit.rawValue) != 0
         var lights = PointLightRange()
         if lit, state.drawCursor < drawUniformSlotCapacity {
-            lights = writePointLights(near: item.origin, slot: state.slot, draw: state.drawCursor)
+            lights = writePointLights(
+                reaching: SIMD4(item.origin, 0), slot: state.slot, draw: state.drawCursor
+            )
             state.drawCursor += 1
         }
         let effect = ReactiveParticleDraw.Effect(

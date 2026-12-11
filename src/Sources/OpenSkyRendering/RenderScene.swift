@@ -151,6 +151,11 @@ nonisolated public struct DrawGroup: Sendable {
     public private(set) var instances: [DrawInstance]
     /// Kept with `instances`, so the lighting center costs no per-frame pass.
     private var originSum: SIMD3<Float>
+    /// The box around every instance's bounds, for the lights that reach the group.
+    private var boundsMin = SIMD3<Float>(repeating: .infinity)
+    private var boundsMax = SIMD3<Float>(repeating: -.infinity)
+    /// The room every instance shares, else `noRoom`; nil before the first instance.
+    private var sharedRoom: UInt32?
 
     init(
         mesh: RenderMesh,
@@ -172,7 +177,12 @@ nonisolated public struct DrawGroup: Sendable {
     fileprivate mutating func append(_ instance: DrawInstance) {
         instances.append(instance)
         let origin = instance.modelMatrix.columns.3
-        originSum += SIMD3(origin.x, origin.y, origin.z)
+        let point = SIMD3(origin.x, origin.y, origin.z)
+        originSum += point
+        boundsMin = simd_min(boundsMin, instance.bounds?.min ?? point)
+        boundsMax = simd_max(boundsMax, instance.bounds?.max ?? point)
+        sharedRoom = sharedRoom.map { $0 == instance.room ? $0 : RoomPortalGraph.noRoom }
+            ?? instance.room
     }
 
     /// Adds in the same order as one `append` each, so the lighting center is bit-equal.
@@ -187,6 +197,17 @@ nonisolated public struct DrawGroup: Sendable {
     /// picked for.
     var lightingCenter: SIMD3<Float> {
         originSum / Float(max(1, instances.count))
+    }
+
+    /// The room that a portal-strict light must reach to light this group.
+    var lightingRoom: UInt32 {
+        sharedRoom ?? RoomPortalGraph.noRoom
+    }
+
+    /// xyz the centre and w the radius of the sphere around every instance's bounds.
+    var lightingSphere: SIMD4<Float> {
+        guard boundsMin.x <= boundsMax.x else { return SIMD4(lightingCenter, 0) }
+        return SIMD4((boundsMin + boundsMax) * 0.5, simd_length(boundsMax - boundsMin) * 0.5)
     }
 
     var castsShadows: Bool {

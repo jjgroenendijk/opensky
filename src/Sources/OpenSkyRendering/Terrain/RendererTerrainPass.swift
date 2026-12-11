@@ -31,10 +31,12 @@ extension Renderer {
                 )
                 pipelineBound = true
             }
-            let center = item.bounds.map { ($0.min + $0.max) * 0.5 }
-                ?? SIMD3(item.modelMatrix.columns.3.x, item.modelMatrix.columns.3.y, 0)
+            let sphere = item.bounds.map {
+                SIMD4(($0.min + $0.max) * 0.5, simd_length($0.max - $0.min) * 0.5)
+            } ?? SIMD4(item.modelMatrix.columns.3.x, item.modelMatrix.columns.3.y, 0, 0)
             let lightOffset = writePointLights(
-                near: center,
+                reaching: sphere,
+                target: PointLightTarget(landscape: true),
                 slot: state.slot,
                 draw: state.drawCursor
             )

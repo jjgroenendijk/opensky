@@ -63,13 +63,17 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
         } else {
             nil
         }
-        return RenderLighting(
+        var lighting = RenderLighting(
             ambientColor: values.ambientColor,
             directionalAmbient: ambient,
             directionalDirection: direction,
             directionalColor: values.directionalColor * max(0, values.directionalFade),
             fog: fog
         )
+        if let begin = values.lightFadeBegin, let end = values.lightFadeEnd {
+            lighting.lightFade = SIMD2(begin, end)
+        }
+        return lighting
     }
 
     /// Per-field source selection. An inherited field prefers LGTM; a
@@ -140,10 +144,14 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             let base = lights[reference.base.rawValue]
             let emitted = reference.emittance.flatMap { lights[$0.rawValue] }
             guard let light = emitted ?? base, light.isSupportedPointLight else { return nil }
-            let radius = reference.lightRadius ?? Float(light.radius)
+            // `XRDS` adds to the record's radius (docs/formats/lighting.md).
+            let radius = Float(light.radius) + (reference.lightRadius ?? 0)
             guard radius.isFinite, radius > 0 else { return nil }
             let placed = reference.details.lightData
-            return RenderPointLight(
+            guard Self.fade(of: light, offset: placed?.fadeOffset) >= Self.dimmestLight else {
+                return nil
+            }
+            var point = RenderPointLight(
                 position: reference.placement.position,
                 radius: radius,
                 color: light.color * Self.fade(of: light, offset: placed?.fadeOffset),
@@ -152,8 +160,15 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
                 castsShadows: light.castsShadows,
                 shadowDepthBias: Self.shadowDepthBias(placed?.shadowDepthBias)
             )
+            point.portalStrict = light.flags.contains(.portalStrict)
+            point.lightsLandscape = !reference.lightSkipsLandscape
+            point.neverFades = reference.isFullLOD
+            return point
         }
     }
+
+    /// The game skips a light whose dimmer is below this.
+    nonisolated static let dimmestLight: Float = 0.05
 
     /// The base fade plus the reference's `XLIG` offset. The flicker swing is a share of the
     /// colour, so it grows with the fade as the game's does.

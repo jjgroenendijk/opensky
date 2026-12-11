@@ -109,7 +109,7 @@ nonisolated extension RenderLighting {
         let from = directionalAmbient
         let to = other.directionalAmbient
         let direction = mix(directionalDirection, other.directionalDirection)
-        return RenderLighting(
+        var mixed = RenderLighting(
             ambientColor: mix(ambientColor, other.ambientColor),
             directionalAmbient: DirectionalAmbientColors(
                 positiveX: mix(from.positiveX, to.positiveX),
@@ -124,6 +124,8 @@ nonisolated extension RenderLighting {
             directionalColor: mix(directionalColor, other.directionalColor),
             fog: Self.mixedFog(fog, other.fog, amount: amount)
         )
+        mixed.lightFade = amount < 0.5 ? lightFade : other.lightFade
+        return mixed
     }
 
     private static func mixedFog(

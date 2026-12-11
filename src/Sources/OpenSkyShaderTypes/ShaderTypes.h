@@ -16,7 +16,7 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     /// Static-mesh instance transforms, tightly packed, bound at the draw
     /// group's base offset so [[instance_id]] (0-based per draw) indexes it.
     BufferIndexInstanceTransforms = 4,
-    /// Per-draw array of LightingConstantMaxPointLights nearest lights.
+    /// Per-draw array of up to LightingConstantMaxPointLights lights that reach the draw.
     BufferIndexPointLights = 5,
     /// Skinned-mesh second vertex stream: float4 weights + ushort4 indices.
     BufferIndexSkinningAttributes = 6,
@@ -177,7 +177,7 @@ typedef NS_ENUM(EnumBackingType, TerrainConstant)
 
 typedef NS_ENUM(EnumBackingType, LightingConstant)
 {
-    LightingConstantMaxPointLights = 8,
+    LightingConstantMaxPointLights = 7,
 };
 
 typedef NS_ENUM(EnumBackingType, WaterConstant)
