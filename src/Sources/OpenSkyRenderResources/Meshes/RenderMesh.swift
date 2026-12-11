@@ -156,6 +156,9 @@ nonisolated public final class RenderMesh: Sendable {
     public let billboard: MeshBillboard?
     public let skinningBuffer: any MTLBuffer?
     public let boneMatrixBuffer: any MTLBuffer?
+    /// Each bone's bind pivot, a float4 per bone, for the tree bone motion; nil without a
+    /// skinning palette.
+    public let bonePivotBuffer: (any MTLBuffer)?
     private let skinningPalette: SkinningPalette?
     /// Written on the main actor after the build queue hands the mesh over.
     private let boneMatrices: Mutex<[float4x4]>
@@ -225,6 +228,7 @@ nonisolated public final class RenderMesh: Sendable {
         billboard = mesh.skinning == nil ? mesh.billboard : nil
         skinningBuffer = skinBuffers.attributes
         boneMatrixBuffer = skinBuffers.matrices
+        bonePivotBuffer = skinBuffers.pivots
         skinningPalette = skinBuffers.palette
         boneMatrices = Mutex(mesh.skinning?.bindPoseMatrices ?? [])
         localTransform = mesh.transform
@@ -250,6 +254,7 @@ nonisolated public final class RenderMesh: Sendable {
         billboard = layout.billboard
         skinningBuffer = nil
         boneMatrixBuffer = nil
+        bonePivotBuffer = nil
         skinningPalette = nil
         boneMatrices = Mutex([])
         localTransform = layout.transform
@@ -289,6 +294,7 @@ nonisolated public final class RenderMesh: Sendable {
         billboard = source.billboard
         skinningBuffer = source.skinningBuffer
         self.boneMatrixBuffer = boneMatrixBuffer
+        bonePivotBuffer = source.bonePivotBuffer
         skinningPalette = palette
         boneMatrices = Mutex(palette.bindPoseMatrices)
         localTransform = source.localTransform
@@ -301,6 +307,7 @@ nonisolated public final class RenderMesh: Sendable {
         let attributes: any MTLBuffer?
         let matrices: any MTLBuffer?
         let palette: SkinningPalette?
+        var pivots: (any MTLBuffer)?
     }
 
     private static func makeSkinBuffers(
@@ -308,7 +315,7 @@ nonisolated public final class RenderMesh: Sendable {
         mesh: Mesh
     ) throws -> SkinBuffers {
         guard let skinning = mesh.skinning else {
-            return SkinBuffers(attributes: nil, matrices: nil, palette: nil)
+            return SkinBuffers(attributes: nil, matrices: nil, palette: nil, pivots: nil)
         }
         guard
             skinning.weights.count == mesh.positions.count,
@@ -346,10 +353,17 @@ nonisolated public final class RenderMesh: Sendable {
                 byteCount: skinning.bindPoseMatrices.count * MemoryLayout<float4x4>.stride
             )
         }
+        let palette = SkinningPalette(skinning)
+        let pivots = palette.map { $0.bindBonePivots.map { SIMD4<Float>($0, 0) } }
+        let pivotBuffer = pivots.flatMap { values in
+            unsafe device.makeBuffer(
+                bytes: values, length: values.count * MemoryLayout<SIMD4<Float>>.stride,
+                options: .storageModeShared
+            )
+        }
+        pivotBuffer?.label = "\(mesh.name ?? "mesh").bone-pivots"
         return SkinBuffers(
-            attributes: attributes,
-            matrices: matrices,
-            palette: SkinningPalette(skinning)
+            attributes: attributes, matrices: matrices, palette: palette, pivots: pivotBuffer
         )
     }
 

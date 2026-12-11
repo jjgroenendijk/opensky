@@ -54,6 +54,15 @@ nonisolated public struct SkinningPalette: Sendable {
         return SIMD4(center.x, center.y, center.z, scale > 0 ? sphere.w / scale : sphere.w)
     }
 
+    /// Where each bone sits in the bind pose, in the space the skinned vertices land in:
+    /// `palette[i] * inverse(skinToBone[i])` applied to the bone's origin.
+    public var bindBonePivots: [SIMD3<Float>] {
+        zip(bindPoseMatrices, skinToBoneMatrices).map { bind, skinToBone in
+            let pivot = bind * skinToBone.inverse * SIMD4<Float>(0, 0, 0, 1)
+            return SIMD3(pivot.x, pivot.y, pivot.z)
+        }
+    }
+
     /// The posed bone spheres merged in bone order, in the space the skinned vertices land
     /// in before the mesh's own transform. Nil without bone spheres.
     public func bound(of matrices: [float4x4]) -> BoundingSphere? {

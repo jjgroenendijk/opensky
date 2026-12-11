@@ -30,6 +30,13 @@ struct SkinningPaletteBoundTests {
         simd_distance(lhs.center, rhs.center) < 1e-3 && abs(lhs.radius - rhs.radius) < 1e-3
     }
 
+    /// The tree bone motion turns each bone about where it sits in the bind pose.
+    @Test
+    func theBindPivotsSitOnTheBones() {
+        let pivots = Self.palette(spheres: []).bindBonePivots
+        #expect(pivots == [.zero, SIMD3(0, 0, 60)])
+    }
+
     @Test
     func theBindPoseBoundSitsOnTheBones() throws {
         let palette = Self.palette(spheres: [SIMD4(0, 0, 0, 10), SIMD4(0, 0, 0, 30)])

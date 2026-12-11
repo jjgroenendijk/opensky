@@ -206,8 +206,8 @@ extension Renderer {
     /// Textures: base diffuse + the terrain layer array.
     public static func makeArgumentTable(device: any MTLDevice) throws -> any MTL4ArgumentTable {
         let descriptor = MTL4ArgumentTableDescriptor()
-        // Highest buffer index is the post-effect uniforms.
-        descriptor.maxBufferBindCount = BufferIndex.postEffectUniforms.rawValue + 1
+        // Highest buffer index is the bone pivots.
+        descriptor.maxBufferBindCount = BufferIndex.bonePivots.rawValue + 1
         // The post-effect reflection is the highest slot.
         descriptor.maxTextureBindCount = TextureIndex.postReflection.rawValue + 1
         // Trilinear + shadow-compare + UI clamp + SWF repeat.

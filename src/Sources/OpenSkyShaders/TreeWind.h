@@ -61,3 +61,48 @@ static inline float3 treeWindOffset(
         frame.cameraPosition);
 }
 
+// The game's bone motion (docs/rendering/trees.md#bones): each bone of a skinned tree turns
+// about its own pivot, across a fixed wind along world +Y and about the vertical.
+
+static inline float treeBoneGust(float u)
+{
+    float x = M_PI_F * u;
+    return cos(x) * cos(3.0 * x) * cos(5.0 * x) * cos(7.0 * x) - 0.1 * sin(25.0 * x);
+}
+
+static inline float3x3 treeAxisRotation(float3 axis, float angle)
+{
+    float s = sin(angle);
+    float c = cos(angle);
+    float3 a = axis;
+    float t = 1.0 - c;
+    return float3x3(
+        float3(t * a.x * a.x + c, t * a.x * a.y + s * a.z, t * a.x * a.z - s * a.y),
+        float3(t * a.x * a.y - s * a.z, t * a.y * a.y + c, t * a.y * a.z + s * a.x),
+        float3(t * a.x * a.z + s * a.y, t * a.y * a.z - s * a.x, t * a.z * a.z + c));
+}
+
+/// The turn of bone `index`, whose bind pivot is `pivot`, in the tree's model space at
+/// `time`. `model` is the instance's model matrix, `amplitude` and `frequency` the draw's
+/// treeBoneAmplitude and treeBoneFrequency.
+static inline float3x3 treeBoneTurn(
+    uint index, float3 pivot, float4x4 model, float4 amplitude, float4 frequency, float time)
+{
+    float3x3 toModel = transpose(float3x3(model[0].xyz, model[1].xyz, model[2].xyz));
+    float3 up = normalize(toModel * float3(0.0, 0.0, 1.0));
+    float3 wind = toModel * float3(0.0, 1.0, 0.0);
+    wind = normalize(wind - up * dot(wind, up));
+    float3 origin = model[3].xyz;
+    float start = fract(sin(dot(origin.xy, float2(12.9898, 78.233))) * 43758.5453) * 66.7;
+    float offset = fract(sin(float(index) * 12.9898 + 78.233) * 43758.5453) * 66.7;
+    float u = 0.03 * (time + start + offset);
+    float3 across = pivot - up * dot(pivot, up);
+    float spread = length(across);
+    float along = spread > 1.0e-3 ? clamp(dot(across / spread, wind), -1.0, 1.0) : 1.0;
+    float towardFront = acos(along) / M_PI_F;
+    float bendAmplitude = mix(amplitude.y, amplitude.x, towardFront);
+    float bendFrequency = along >= 0.0 ? frequency.y : frequency.x;
+    float bend = treeBoneGust(u * bendFrequency) * bendAmplitude * abs(along);
+    float side = treeBoneGust(u * frequency.z) * amplitude.z * (1.0 - abs(along));
+    return treeAxisRotation(up, side) * treeAxisRotation(normalize(cross(up, wind)), bend);
+}

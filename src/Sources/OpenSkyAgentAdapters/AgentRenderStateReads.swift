@@ -228,7 +228,12 @@ struct AgentRenderStateReads {
         guard game.gameSession != nil else { return .null }
         return [
             "leafDampenStart": .init(TreeWindPolicy.leafDampenStart),
-            "leafDampenEnd": .init(TreeWindPolicy.leafDampenEnd)
+            "leafDampenEnd": .init(TreeWindPolicy.leafDampenEnd),
+            "boneWind": .array(
+                [TreeWindPolicy.boneWind.x, TreeWindPolicy.boneWind.y, TreeWindPolicy.boneWind.z]
+                    .map { AgentJSON($0) }
+            ),
+            "bonesMove": true
         ]
     }
 
