@@ -191,6 +191,7 @@ extension Renderer {
             return nil
         }
         guard
+            !instance.isRainRipple || rainRippleStrength > 0,
             instance.bounds.map(state.frustum.intersects) != false,
             let distanceFade = distanceFade(of: instance)
         else {
@@ -201,7 +202,10 @@ extension Renderer {
             modelMatrix: instance.modelMatrix,
             normalMatrix: instance.normalMatrix,
             instanceColor: instance.instanceColor(regions: regionEmittance),
-            grassParameters: SIMD4(0, 0, 0, max(fadeOut(of: instance), distanceFade))
+            grassParameters: SIMD4(
+                0, 0, instance.isRainRipple ? 1 - rainRippleStrength : 0,
+                max(fadeOut(of: instance), distanceFade)
+            )
         )
     }
 

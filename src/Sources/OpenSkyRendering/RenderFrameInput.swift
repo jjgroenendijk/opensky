@@ -32,6 +32,8 @@ public struct RenderFrameInput {
     public var celestial: CelestialSky?
     /// The weather's rain and snow records; nil keeps the current ones.
     public var precipitationDraws: [PrecipitationDraw]?
+    /// How strong the water activators' rain ripples show, 0 to 1.
+    public var rainRippleStrength: Float = 0
     /// A script's fog for the loaded interior; ignored once the scene's lighting changes.
     public var interiorFog: InteriorFogOverride?
     /// The camera room's lighting, mid-blend too; nil keeps the scene's.

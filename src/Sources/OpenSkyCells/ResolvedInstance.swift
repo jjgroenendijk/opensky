@@ -35,4 +35,6 @@ nonisolated public struct ResolvedInstance {
     public var doorObstacle: NavigationDoorObstacle?
     /// A TREE's wind motion; nil for every other base.
     public var treeMotion: TreeMotion?
+    /// The rain ripple mesh of a water activator, drawn as strong as the rain.
+    public var isRainRipple = false
 }

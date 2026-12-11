@@ -462,6 +462,8 @@ typedef struct
     float4 instanceColor [[flat]];
     /// InstanceTransform.grassParameters.w on a mesh: 0 drawn whole, 1 faded out.
     float fadeOut [[flat]];
+    /// InstanceTransform.grassParameters.z on a mesh: how much an effect draw dims, 0 none.
+    float dimmed [[flat]];
 } StaticVertexOut;
 
 typedef struct

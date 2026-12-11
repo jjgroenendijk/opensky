@@ -80,6 +80,12 @@ nonisolated public struct ModelBase: Sendable {
     /// Header flag "Obstacle": the reference cuts the navmesh
     /// (docs/formats/navmesh.md#obstacle-references).
     public static let navmeshObstacleFlag: UInt32 = 0x0200_0000
+    /// A water activator with `FNAM` bit 0x4 gets the rain ripple mesh
+    /// (docs/rendering/water.md#rain-and-wading).
+    public var showsRainRipples: Bool {
+        recordType == "ACTI" && details.waterType != nil && (details.flags ?? 0) & 0x4 != 0
+    }
+
     public var isNavmeshObstacle: Bool {
         headerFlags & Self.navmeshObstacleFlag != 0
     }

@@ -68,14 +68,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                     formID: ref.base.rawValue, statIndex: statIndex, modelBaseIndex: modelBaseIndex
                 )
             else {
-                counts.unsupportedBases += 1
-                let base = ref.base.description
-                CellSceneBuilder.logger.info(
-                    """
-                    REFR \(id, privacy: .public): base \(base, privacy: .public) \
-                    type not supported, skipped
-                    """
-                )
+                Self.skipUnsupported(ref, counts: &counts)
                 continue
             }
             guard let modelPath = ref.modelOverride ?? resolved.modelPath, !resolved.isEditorMarker
@@ -102,15 +95,43 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                     counts: &counts
                 )
             {
-                instance.isSequenceDoor = doors[ref.formID] != nil
-                instance.sequenceDoorKind = doors[ref.formID]?.kind ?? .door
-                instance.doorObstacle = doors[ref.formID]?.kind != .door ? nil
-                    : Self.doorObstacle(of: instance, base: modelBaseIndex[ref.base.rawValue])
+                Self.setDoor(
+                    doors[ref.formID],
+                    base: modelBaseIndex[ref.base.rawValue],
+                    on: &instance
+                )
                 instance.treeMotion = resolved.treeData.map(TreeMotion.init)
                 instances.append(instance)
             }
+            if modelBaseIndex[ref.base.rawValue]?.showsRainRipples == true {
+                instances += rainRipple(over: ref, counts: &counts).map { [$0] } ?? []
+            }
         }
         return instances.sorted { ($0.sortKey, $0.formID) < ($1.sortKey, $1.formID) }
+    }
+
+    nonisolated private static func skipUnsupported(
+        _ ref: PlacedReference, counts: inout BuildCounts
+    ) {
+        counts.unsupportedBases += 1
+        let id = ref.formID.description
+        let base = ref.base.description
+        CellSceneBuilder.logger.info(
+            """
+            REFR \(id, privacy: .public): base \(base, privacy: .public) \
+            type not supported, skipped
+            """
+        )
+    }
+
+    nonisolated private static func setDoor(
+        _ door: CellSceneBuilder.CellAnimatedObjectBuilder.SequenceDoorBase?, base: ModelBase?,
+        on instance: inout ResolvedInstance
+    ) {
+        instance.isSequenceDoor = door != nil
+        instance.sequenceDoorKind = door?.kind ?? .door
+        instance.doorObstacle = door?.kind != .door ? nil
+            : doorObstacle(of: instance, base: base)
     }
 
     /// What a door that is not a load door flags on the navmesh: its base's bounds.
@@ -123,6 +144,31 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             isMinimalUse: base.isMinimalUseDoor
         )
     }
+
+    /// The rain ripple mesh, 5 units above the water activator `ref`, unturned and unscaled
+    /// (docs/rendering/water.md#rain-and-wading). Nil when the mesh fails to load.
+    nonisolated private func rainRipple(
+        over ref: PlacedReference, counts: inout BuildCounts
+    ) -> ResolvedInstance? {
+        let surface = ModelSurfaceOverride(diffuseTexture: nil, normalTexture: nil, tint: nil)
+        guard let model = attempt({ try owner.meshes.model(path: Self.rainRippleModel) }) else {
+            counts.modelFailures += 1
+            return nil
+        }
+        var ripple = ResolvedInstance(
+            sortKey: Self.rainRippleModel, formID: ref.formID.rawValue,
+            modelPath: Self.rainRippleModel, model: model, surface: surface,
+            transform: MatrixMath.placement(
+                position: ref.placement.position + SIMD3(0, 0, Self.rainRippleHeight),
+                rotation: .zero, scale: 1
+            )
+        )
+        ripple.isRainRipple = true
+        return ripple
+    }
+
+    nonisolated static let rainRippleModel = #"meshes\water\defaultwaterripples.nif"#
+    nonisolated static let rainRippleHeight: Float = 5
 
     /// Nil when the mesh fails to load or holds only editor-marker geometry.
     nonisolated private func loadInstance(
