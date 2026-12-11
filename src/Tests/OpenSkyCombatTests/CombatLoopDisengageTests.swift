@@ -220,7 +220,8 @@ struct CombatLoopDisengageTests {
         #expect(world.musicChanges.isEmpty)
 
         Fixture.engage(runtime, world)
-        Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds * 4)
+        // The music decides once a second.
+        Fixture.run(runtime, seconds: 1)
         #expect(world.musicChanges == [true])
 
         runtime.setHostility(.neutral, on: Fixture.opponent)
