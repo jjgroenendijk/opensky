@@ -163,11 +163,11 @@ struct RendererTemporalHistoryTests {
         #expect(renderer.upscale.historyResets == before + 2)
     }
 
-    /// A tall pole that sways in the wind like a tree trunk, seen side on.
+    /// A tall pole whose faces move out like leaves, seen side on.
     private static func swayingPole(device: any MTLDevice) throws -> Renderer {
         let model = Model(
             meshes: [DemoScene.boxMesh(halfWidth: 16, halfDepth: 16, height: 360)],
-            materials: [Material.fallback],
+            materials: [Self.leafMaterial],
             skippedShapeCount: 0
         )
         let texture = try OffscreenRendererFixture.solidTexture(device: device)
@@ -177,9 +177,7 @@ struct RendererTemporalHistoryTests {
             model: pole, transform: matrix_identity_float4x4,
             bounds: bounds.transformed(by: matrix_identity_float4x4)
         )
-        placement.treeMotion = TreeMotion(
-            sway: 3, swayFrequency: 0.5, leafAmplitude: 0, leafFrequency: 0
-        )
+        placement.treeMotion = TreeMotion(leafAmplitude: 60, leafFrequency: 1)
         let scene = try RenderScene(merging: [
             DemoScene.build(device: device), RenderScene(instances: [placement])
         ])
@@ -188,12 +186,21 @@ struct RendererTemporalHistoryTests {
             sunDirection: DemoScene.sunDirection, sunColor: DemoScene.sunColor,
             ambientColor: DemoScene.ambientColor
         )
-        let renderer = try OffscreenRendererFixture.makeRenderer(
+        return try OffscreenRendererFixture.makeRenderer(
             device: device, width: width, height: height, scene: scene, camera: camera,
             shaderLibrary: ShaderLibraryFixture.library(device: device)
         )
-        renderer.frameInput.wind = WindState(direction: SIMD2(1, 0), speed: 1, meanderRange: 0)
-        return renderer
+    }
+
+    /// An opaque material whose vertex alpha is a leaf's wind weight.
+    private static var leafMaterial: Material {
+        var state = MaterialDrawState()
+        state.windWeighted = true
+        return Material(
+            diffuseTexture: nil, normalTexture: nil, uvOffset: .zero, uvScale: SIMD2(1, 1),
+            alpha: 1, glossiness: 80, specularColor: SIMD3(1, 1, 1), specularStrength: 1,
+            doubleSided: false, alphaBlend: false, alphaTestThreshold: nil, drawState: state
+        )
     }
 
     /// Mean colour error over the pixels where the pole's two poses differ.

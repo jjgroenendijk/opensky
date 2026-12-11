@@ -45,16 +45,15 @@ vertex WindMotionVertexOut treeMotionVertex(
     constant UpscaleMotionUniforms &motion [[buffer(BufferIndexMotionUniforms)]])
 {
     const device InstanceTransform &instance = instances[instanceID];
-    float4 world = instance.modelMatrix * float4(in.position, 1.0);
     float3 origin = instance.modelMatrix[3].xyz;
-    float4 current = world;
-    current.xyz += treeWindOffsetAt(
-        world.xyz, in.color.a, origin, draw.windMotion, frame.treeWind, frame.animationTime,
-        frame.cameraPosition);
-    float4 previous = world;
-    previous.xyz += treeWindOffsetAt(
-        world.xyz, in.color.a, origin, draw.windMotion, motion.previousTreeWind,
+    float3 now = treeWindOffsetAt(
+        in.position, in.normal, in.color.a, origin, draw.windMotion, frame.treeWind.xy,
+        frame.animationTime, frame.cameraPosition);
+    float3 before = treeWindOffsetAt(
+        in.position, in.normal, in.color.a, origin, draw.windMotion, motion.previousTreeWind.xy,
         motion.previousAnimationTime, frame.cameraPosition);
+    float4 current = instance.modelMatrix * float4(in.position + now, 1.0);
+    float4 previous = instance.modelMatrix * float4(in.position + before, 1.0);
     WindMotionVertexOut out = windMotionOut(current, previous, frame, motion);
     out.texcoord = in.texcoord * draw.uvScale + draw.uvOffset;
     // A leaf shape's vertex alpha is its wind weight, not opacity (staticMeshVertex).

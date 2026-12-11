@@ -39,10 +39,11 @@ vertex StaticVertexOut staticMeshVertex(
 {
     StaticVertexOut out;
     const device InstanceTransform &instance = instances[instanceID];
-    float4 world = instance.modelMatrix * float4(in.position, 1.0);
+    float3 origin = instance.modelMatrix[3].xyz;
+    float3 leaf = treeWindOffset(in.position, in.normal, in.color.a, origin, draw, frame);
+    float4 world = instance.modelMatrix * float4(in.position + leaf, 1.0);
     BillboardTurn turn = billboardTurn(draw, instance.modelMatrix, frame);
     world.xyz = turn.pivot + turn.rotation * (world.xyz - turn.pivot);
-    world.xyz += treeWindOffset(world.xyz, in.color.a, instance.modelMatrix[3].xyz, draw, frame);
     out.position = frame.viewProjectionMatrix * world;
     out.normal = turn.rotation * (instance.normalMatrix * float4(in.normal, 0.0)).xyz;
     out.worldPosition = world.xyz;
@@ -76,8 +77,9 @@ vertex StaticVertexOut skinnedMeshVertex(
         skinBasis = skinBasis + upper3x3(bone) * weight;
     }
     const device InstanceTransform &instance = instances[instanceID];
+    skinPosition.xyz += treeWindOffset(
+        in.position, in.normal, in.color.a, instance.modelMatrix[3].xyz, draw, frame);
     float4 world = instance.modelMatrix * skinPosition;
-    world.xyz += treeWindOffset(world.xyz, in.color.a, instance.modelMatrix[3].xyz, draw, frame);
     StaticVertexOut out;
     out.position = frame.viewProjectionMatrix * world;
     out.normal = (instance.normalMatrix * float4(skinNormal, 0.0)).xyz;
