@@ -86,13 +86,6 @@ extension CombatLoopRuntime {
         musicState.threat.musicOn = musicState.music.isOn
     }
 
-    /// Ends the battle music at once, as a full combat reset does.
-    func resetCombatMusic(world: any CombatLoopWorld) {
-        guard musicState.music.isOn else { return }
-        musicState.music.reset()
-        world.setCombatMusicActive(false)
-    }
-
     /// A fighter that lost `Health` had a combat event.
     private func noteCombatEvents(world: any CombatLoopWorld, seconds: Float) {
         var health: [ReferenceKey: Float] = [:]

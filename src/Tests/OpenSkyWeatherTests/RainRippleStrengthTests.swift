@@ -1,4 +1,6 @@
+import OpenSkyFormatsESM
 import OpenSkyWeather
+import OpenSkyWorldInterface
 import Testing
 
 /// docs/rendering/water.md#rain-and-wading: the rain ripples start 0.2 after the fade-in
@@ -13,5 +15,16 @@ struct RainRippleStrengthTests {
 
     @Test func aStartPastTheEndShowsNone() {
         #expect(WeatherSystem.rainRippleStrength(transition: 1, beginFadeIn: 0.9) == 0)
+    }
+
+    /// A settled rain shows the ripples whole; a settled clear weather shows none.
+    @Test func onlyTheCurrentRainShowsTheRipples() throws {
+        let system = try WeatherSystem(
+            store: WeatherRuntimeTests.presetStore(), worldspaceFormID: 0x999
+        )
+        system.forceWeather(FormID(0x601), transition: .instant)
+        #expect(system.rainRippleStrength == 1)
+        system.forceWeather(FormID(0x600), transition: .instant)
+        #expect(system.rainRippleStrength == 0)
     }
 }
