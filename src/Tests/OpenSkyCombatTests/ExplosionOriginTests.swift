@@ -36,7 +36,7 @@ final class FakeOriginExplosionWorld: ExplosionWorld {
     }
 
     func playExplosionSound(_: ReferenceKey, at _: SIMD3<Float>) {}
-    func startExplosionImageSpace(_: ReferenceKey, strength _: Float) {}
+    func startExplosionImageSpace(_: ReferenceKey, strength _: Float, target _: SIMD3<Float>?) {}
     func placeExplosionHazard(_: ReferenceKey, at _: SIMD3<Float>) -> Bool {
         true
     }

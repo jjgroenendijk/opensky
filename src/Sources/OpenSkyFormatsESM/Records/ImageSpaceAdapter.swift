@@ -130,7 +130,8 @@ nonisolated public struct ImageSpaceAdapterHeader: Equatable, Sendable {
     let counts: [ImageSpaceChannel: Int]
     let tintCount: Int
     let fadeCount: Int
-    let radialBlurUsesTarget: Bool
+    public let radialBlurUsesTarget: Bool
+    /// The record's centre; with `radialBlurUsesTarget` the game ignores it.
     public let radialBlurCenter: SIMD2<Float>
     public let depthOfFieldUsesTarget: Bool
     /// 0x01 front mode, 0x02 back mode, 0x04 no sky.
@@ -158,7 +159,9 @@ nonisolated public struct ImageSpaceAdapterHeader: Equatable, Sendable {
         ] {
             counts[channel] = try Int(reader.readUInt32())
         }
-        radialBlurUsesTarget = try reader.readUInt32() != 0
+        // The game reads only the first byte of this word.
+        radialBlurUsesTarget = try reader.readUInt8() != 0
+        reader.skip(3)
         radialBlurCenter = try SIMD2(reader.readFloat32(), reader.readFloat32())
         for channel in [
             ImageSpaceChannel.depthOfFieldStrength,

@@ -263,9 +263,15 @@ extension Renderer {
             exposures: eyeQuarters.exposures,
             headroom: grades ? displayHeadroom.headroom : 1
         )
+        var graded = grades ? parameters : .neutral
+        if let point = graded.radialBlur.target {
+            graded.radialBlur.center = ImageSpaceRadialBlur.screenCentre(
+                of: point, viewProjection: viewProjection
+            )
+        }
         return ImageSpaceGrade(
             uniforms: Self.uniforms(
-                grades ? parameters : .neutral,
+                graded,
                 toneMapping: toneMapping,
                 motion: ImageSpaceMotion(
                     blooms: grades && blooms,

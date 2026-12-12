@@ -19,7 +19,9 @@ public protocol ExplosionWorld: AnyObject {
     @discardableResult
     func applyExplosionDamage(_ amount: Float, to target: ReferenceKey) -> Bool
     func playExplosionSound(_ sound: ReferenceKey, at position: SIMD3<Float>)
-    func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float)
+    /// `target` is the blast's place, which a use-target radial blur centres on; nil for
+    /// the fixed swap modifier, which has none.
+    func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?)
     /// Places a hazard. Returns false when the session cannot.
     @discardableResult
     func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool
