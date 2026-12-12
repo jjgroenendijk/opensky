@@ -127,13 +127,19 @@ two rules, and OpenSky follows both:
   multiplied by its strength first.
 - The blur radius and the double vision are the highest value over the active modifiers.
 
-OpenSky also keeps the highest motion blur. The radial blur of the strongest modifier wins
-with its whole shape: ramps, start points, and centre.
+The game also keeps the highest motion blur, which has no visible effect. The radial blur of
+the strongest modifier wins with its whole shape: ramps, start points, and centre. The
+modifier with the strictly largest depth of field strength replaces the base strength,
+distance, range, and code, with no blend
+([depth of field](post-effects.md#depth-of-field)).
 
 ## Blur effects
 
-A modifier's curves are read at `t = elapsed / duration`, clamped to 0 to 1, where the
-duration is the second `DNAM` float. The key times in every curve use the same 0 to 1 range.
+An animatable modifier's curves are read at `t = elapsed / duration`, clamped to 0 to 1, where
+the duration is the second `DNAM` float. A modifier whose `DNAM` animatable value is 0 keeps
+the first key of each curve, ignores `t`, and runs until something removes it
+([sampling](../formats/image-spaces.md#sampling)). The clock stops while a menu that pauses
+the game is open, the console included. The key times in every curve use the same 0 to 1 range.
 The modifier's strength multiplies the radial strength, the blur radius, the double vision,
 the depth of field strength, and the fade and tint alpha. It does not multiply the radial
 ramps and start points, the centre, or the motion blur.
@@ -142,7 +148,7 @@ ramps and start points, the centre, or the motion blur.
 flowchart TD
     A[Active modifiers] --> B[Read each curve at t]
     B --> C[Blur radius: highest, clamped 0 to 7]
-    B --> D[Motion blur: highest]
+    B --> D[Motion blur: highest, never drawn]
     B --> E[Radial blur: the modifier with the highest strength gives all its values]
     E --> F{Strength above 0 and the radial blur option on?}
     F -- yes --> G[Radial taps per pixel]
@@ -191,20 +197,20 @@ flowchart TD
 - **Full-screen blur.** The radius, rounded up to 1 to 7, picks a kernel of 3, 5, 7, up to 15
   taps, on a quarter-size copy. Below a radius of 1 the blurred picture is mixed over the sharp
   one with the radius as weight. From 1 up it replaces the sharp picture.
-- **Motion blur.** The value is the highest over the active modifiers. How strong it looks
-  on screen is not known. OpenSky keeps last frame's view-projection. For each pixel it finds
-  where the same far-plane direction was last frame, so only the camera's turn makes a trail.
-  The trail is 3 × `s / (1 - s)` frames of that motion, the trail of a frame blend that keeps
-  `s` of the last frame. It is capped at a tenth of the screen.
+- **Motion blur.** The game keeps the highest `NAM4` value over the active modifiers each
+  frame, not scaled by the instance strength. No rendering step reads it, so it gives no
+  visible blur, with a still or a moving camera.
 
 Worked example, Whirlwind Sprint (`MAGShoutSprint03`, 3 s). The radial strength goes from 0
 to 0.9 at `t` = 0.02, to 0.6 at 0.13, and to 0 at 0.4. The ramp up falls from 0.2 to 0.1,
 the start is 0.1, and there is no ramp down. The blur radius peaks at 2.0 at `t` = 0.04 and
 is 0 by 0.46. At 0.06 s (`t` = 0.02), a pixel at the screen corner (`d` ≈ 0.71) gets
 `up = 0.9 × (1 − 1 / (1 + 0.2 × 0.61)) ≈ 0.098`, so its taps step 0.049 screen units toward
-the centre: a strong streak. The VATS modifier (`VATSImod`, 1 s) holds a radial strength of
+the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial strength of
 0.125, a ramp up of 0.1, a start of 0.1, a motion blur of 0.25, and a depth of field of strength
-0.5 with the use-target flag on the far side only. Every curve falls to 0 by the end.
+0.5 with the use-target flag on the far side only. Its winning record, in `Update.esm`, is not
+animatable, so these values hold until the modifier is removed. With no target its depth of
+field mixes half of the blurred copy into every pixel, the centre and the sky included.
 
 ## Bloom and light scales
 
