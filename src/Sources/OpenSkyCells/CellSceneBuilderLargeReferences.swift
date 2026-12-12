@@ -188,7 +188,7 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
         owner.records.instances.resolveInstances(refs: references, counts: &counts)
             .filter { !$0.model.meshes.isEmpty }
             .map { instance in
-                RenderPlacement(
+                var placement = RenderPlacement(
                     model: instance.model,
                     transform: instance.transform,
                     bounds: owner.meshes.bounds(
@@ -197,6 +197,8 @@ nonisolated extension CellSceneBuilder.CellLargeReferenceBuilder {
                     )?
                         .transformed(by: instance.transform)
                 )
+                placement.emittance = instance.emittance
+                return placement
             }
     }
 
