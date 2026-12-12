@@ -39,6 +39,19 @@ nonisolated public enum ReferenceComparisonCapture {
         return report
     }
 
+    /// The reference window alone, scaled to `frame`'s size, so a shot matches an OpenSky
+    /// capture of the same size on a Retina screen too.
+    public static func shot(to url: URL, frame: ReferenceWindowFrame) throws {
+        let raw = url.deletingLastPathComponent().appending(path: "reference-window.png")
+        try ReferenceWindowCapture.capture(to: raw, expected: frame)
+        let pixels = try TexturePixels(
+            contentsOf: raw,
+            size: (width: frame.width, height: frame.height)
+        )
+        try? FileManager.default.removeItem(at: raw)
+        try write(pixels, to: url)
+    }
+
     private static func write(_ pixels: TexturePixels, to url: URL) throws {
         guard let image = pixels.cgImage() else {
             throw ReferenceCaptureError.encodeFailed(url.lastPathComponent)

@@ -69,12 +69,24 @@ extension ReferenceArguments {
         public init() {}
     }
 
+    public struct NewGame: CLICommandArguments {
+        public static let configuration = CommandConfiguration(
+            commandName: "newgame",
+            abstract: "Start a new game in the Windows game from its main menu.",
+            discussion: "Waits for the main menu, then starts the opening as the menu's New does."
+        )
+        @OptionGroup public var global: GlobalOptions
+
+        public init() {}
+    }
+
     public struct Shot: CLICommandArguments {
         public static let configuration = CommandConfiguration(
             commandName: "shot",
             abstract: "Capture only the Windows game window as a PNG, without OpenSky.",
             discussion: """
             Writes .logs/reference-shot/<UTC time>/reference.png unless --out names a file.
+            The image has the window size, 1280 x 720 by default, also on a Retina screen.
             """
         )
         @OptionGroup public var global: GlobalOptions

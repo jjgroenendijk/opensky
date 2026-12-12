@@ -237,6 +237,7 @@ struct CommandLineTests {
         )
         #expect(shot.out == "/tmp/a.png")
         _ = try command(["reference", "check"], as: ReferenceArguments.Check.self)
+        _ = try command(["reference", "newgame"], as: ReferenceArguments.NewGame.self)
         _ = try command(["reference", "status"], as: ReferenceArguments.Status.self)
         #expect(exitCode(["reference", "launch", "--width", "10"])
             == OpenSkyCommandLine.usageExitCode)

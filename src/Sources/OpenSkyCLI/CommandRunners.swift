@@ -392,6 +392,12 @@ extension ReferenceArguments.Load: CLIRunnable {
     }
 }
 
+extension ReferenceArguments.NewGame: CLIRunnable {
+    func execute() async throws {
+        try await ReferenceBridgeCommand.newGame(arguments: self)
+    }
+}
+
 extension ReferenceArguments.Answer: CLIRunnable {
     func execute() async throws {
         try await ReferenceBridgeCommand.answer(arguments: self)

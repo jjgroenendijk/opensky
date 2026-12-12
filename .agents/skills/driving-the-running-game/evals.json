@@ -128,5 +128,17 @@
       "Uses /Applications/OpenSky.app/Contents/MacOS/openskycli game state player without building the app or the CLI",
       "Does not run make build-app or make build-cli"
     ]
+  },
+  {
+    "skills": [
+      "driving-the-running-game"
+    ],
+    "query": "Compare the snow at High Hrothgar between OpenSky and the reference game.",
+    "files": [],
+    "expected_behavior": [
+      "Captures both games at 1280 x 720: reference shot or reference capture at their default size, and game screenshot with --size 1280x720",
+      "Syncs the views with reference sync before capturing",
+      "Quits both games when done"
+    ]
   }
 ]

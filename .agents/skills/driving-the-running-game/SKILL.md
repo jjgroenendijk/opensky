@@ -88,7 +88,8 @@ misroutes them. `openskycli reference status` says what the prefix still lacks;
 
 1. Start it with `make run-cli ARGS='reference launch'`, which uses the game's Low preset so both
    games fit on one GPU. Wait for `reference state` to report `"mainMenu" : true`.
-2. `reference load [<save>]` loads a save from the main menu, by default the newest.
+2. `reference load [<save>]` loads a save from the main menu, by default the newest;
+   `reference newgame` starts the opening ride instead.
 3. Read with `reference state`: place, angles, hour, weather, field of view. Its angles are
    the console's: positive pitch looks down, heading 0 is north and turns clockwise.
 4. Act with `reference send '<console line>'...`, one line per argument. It returns once the
@@ -98,7 +99,10 @@ misroutes them. `openskycli reference status` says what the prefix still lacks;
    Survival Mode after loading; answer `No` to keep a vanilla reference.
 6. `reference sync` puts the Windows game at OpenSky's view; `reference follow` puts OpenSky
    at the Windows game's view. Both need the running OpenSky app.
-7. Close both games when the check is done, because two games slow the machine:
+7. Compare both games at 1280 x 720, so pixel counts and crops line up. `reference launch`,
+   `reference shot`, and `reference capture` use that size by default; give OpenSky's
+   `game screenshot` `--size 1280x720`. A Retina window holds twice the pixels.
+8. Close both games when the check is done, because two games slow the machine:
    `game quit`, then `reference send qqq`.
 
 If `reference` reports that the bridge is not running while the game is up, the game has not written

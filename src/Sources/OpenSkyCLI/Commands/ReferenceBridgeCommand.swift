@@ -61,6 +61,13 @@ enum ReferenceBridgeCommand {
         print("[INFO] The Windows game stands at \(place(of: state)).")
     }
 
+    static func newGame(arguments _: ReferenceArguments.NewGame) async throws {
+        let prefix = try ReferenceCommand.readyPrefix()
+        print("[INFO] Waiting for the Windows game's main menu, then starting a new game.")
+        let state = try await ReferenceBridge(prefix: prefix).startNewGame()
+        print("[INFO] The Windows game stands at \(place(of: state)).")
+    }
+
     static func answer(arguments: ReferenceArguments.Answer) async throws {
         let state = try await liveBridge().bridge.answer(arguments.button)
         let next = state.dialog.map { " The next message box: \($0.text)" } ?? ""
