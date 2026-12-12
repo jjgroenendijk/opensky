@@ -30,6 +30,8 @@ nonisolated public struct ReferenceBridgeState: Codable, Equatable, Sendable {
     var worldFOV: Float?
     var firstPersonFOV: Float?
     var firstPerson: Bool?
+    /// A seated first-person player's look angle against the heading, set by `seatlook`.
+    var seatLookDegrees: Float?
     /// The open message box. The game waits until one of its buttons is pressed.
     public var dialog: ReferenceDialog?
     /// The reference `prid` picked. Later lines without a target act on it.

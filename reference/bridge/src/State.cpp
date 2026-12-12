@@ -103,6 +103,11 @@ std::string View()
         json += std::format(
             ",\"worldFOV\":{},\"firstPersonFOV\":{},\"firstPerson\":{}", Number(fov.worldFOV),
             Number(fov.firstPersonFOV), camera->IsInFirstPerson());
+        if (camera->IsInFirstPerson() && camera->currentState) {
+            const auto *state = static_cast<RE::FirstPersonState *>(camera->currentState.get());
+            json += std::format(
+                ",\"seatLookDegrees\":{}", Number(state->sittingRotation * degreesPerRadian));
+        }
     }
     return json;
 }
@@ -253,6 +258,36 @@ void SetCamera(std::string_view mode)
     }
 }
 
+// `seatlook <heading> <pitch>`, in degrees as `setangle` takes them, turns the first-person
+// view of a seated player. A teleport would take the player out of the seat, and the seated
+// view ignores the player's heading, so the heading goes into the seat's own look angle.
+void SeatLook(std::string_view arguments)
+{
+    float heading = 0;
+    float pitch = 0;
+    const auto *end = arguments.data() + arguments.size();
+    const auto first = std::from_chars(arguments.data(), end, heading);
+    if (first.ec != std::errc{} || first.ptr == end) {
+        return;
+    }
+    const auto *start = first.ptr;
+    while (start < end && *start == ' ') {
+        ++start;
+    }
+    if (std::from_chars(start, end, pitch).ec != std::errc{}) {
+        return;
+    }
+    auto *camera = RE::PlayerCamera::GetSingleton();
+    auto *player = RE::PlayerCharacter::GetSingleton();
+    if (!camera || !player || !camera->IsInFirstPerson() || !camera->currentState) {
+        return;
+    }
+    auto *state = static_cast<RE::FirstPersonState *>(camera->currentState.get());
+    state->sittingRotation = heading / degreesPerRadian - player->GetAngleZ();
+    player->SetAngle(
+        RE::NiPoint3(pitch / degreesPerRadian, player->GetAngleY(), player->GetAngleZ()));
+}
+
 // `answer <index>` presses that button of the open message box.
 void Answer(std::string_view digits)
 {
@@ -303,6 +338,7 @@ void RunLine(const std::string &line)
     constexpr auto markerVerb = "marker "sv;
     constexpr auto settingVerb = "ini "sv;
     constexpr auto cameraVerb = "camera "sv;
+    constexpr auto seatLookVerb = "seatlook "sv;
     constexpr auto menuVariableVerb = "menuvar "sv;
     constexpr auto binkVerb = "playbink "sv;
     constexpr auto clearedVerb = "setcleared "sv;
@@ -327,6 +363,10 @@ void RunLine(const std::string &line)
     }
     if (line.starts_with(clearedVerb)) {
         SetLocationCleared(std::string_view(line).substr(clearedVerb.size()));
+        return;
+    }
+    if (line.starts_with(seatLookVerb)) {
+        SeatLook(std::string_view(line).substr(seatLookVerb.size()));
         return;
     }
     if (line.starts_with(cameraVerb)) {
