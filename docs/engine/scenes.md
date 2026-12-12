@@ -233,7 +233,10 @@ A voiced line lasts as long as its voice file plus `fGameplayVoiceFilePadding`. 
 default is 0.25 seconds, and `Skyrim.esm` sets 0.5. The file is
 `sound\voice\<plugin>\<voice type>\<name>.fuz` ([voice files](../formats/fuz.md)). Its length
 is the playing time in the xWMA packet table. The voice type is the speaker's `VTCK`. The
-file is read off the main actor, and the line's clock starts when the length is known.
+file is read off the main actor, and the line's clock starts when the length is known. The
+clock already runs while the audio waits out `fSpeechDelay` and the lip lead, so the action ends
+about audio end + padding − start delay ([lip sync](lip-sync.md#how-long-a-line-lasts)). The audio
+itself plays on to its end.
 
 A response with no voice file lasts the time of its text: the number of characters times
 `fAIDefaultSpeechMult`, plus the same padding. The engine default is 0.05 seconds per
@@ -247,10 +250,11 @@ line with no text lasts 20 x 0.15 + 0.5 = 3.5 seconds.
 line that a reference other than an actor says without a voice file
 ([lip sync](lip-sync.md#how-long-a-line-lasts)).
 
-A line is not started for a speaker that is farther from the listener than the voice output
-model reaches. A scene without flag 0x10 (interruptible) skips this distance test, so its lines
-are tried at any distance. A line that never starts leaves the speaker silent, and its action
-ends on a following update.
+A line is not started for a speaker that is farther from the camera than the voice output model
+allows on any one axis: the `INFO`'s own model, else the 3D dialogue default, whose maximum is 3000
+([lip sync](lip-sync.md#what-stops-a-line)). A scene without flag 0x10 (interruptible) skips this
+distance test, so its lines are tried at any distance. A line that never starts leaves the speaker
+silent, and its action ends on a following update.
 
 A save loaded while a line waits for its voice file ends that line at once.
 

@@ -42,11 +42,20 @@ How the game uses them:
 - `BIDS`: a bash with this item plays the impact set's effect for the struck surface's
   material. Without `BIDS` on a weapon or armour, the bash plays no impact. Any other bashing
   item falls back to the default object's impact set. A `BIDS` that is not an `IPDS` is cleared.
-- `BAMT` and `RNAM` are kept and copied from the template, and nothing reads them while the game
-  runs.
+- `BAMT`: a hit blocked by this shield uses it as the struck material, else the attacker sees
+  the race's `NAM4` ([melee combat](../engine/melee-combat.md#impact-sound)).
+- `RNAM` is kept and copied from the template.
 
 On ARMO, `MODL` is a 4-byte ARMA FormID, not a path. `SkinNaked` has 25 of them. `MOD2` and
-`MOD4` are the ground and inventory models. Weapon and armor enchantment fields are on
+`MOD4` are the male and female world models, each with its `MO2T`/`MO4T` hashes and
+`MO2S`/`MO4S` alternate textures.
+
+A placed armour reference shows `MOD2`. It shows `MOD4` only when the reference's owner is a
+female NPC; the owner is the reference's own owner, else the cell's. A faction owner or no owner
+gives `MOD2`. An empty `MOD4` falls back to `MOD2`, but an empty `MOD2` does not fall back to
+`MOD4`. A model stored on the reference itself comes first. Placed armour behaves as a `MISC`
+item: activating it takes it, with its count, into the actor's inventory, and it has no physics
+beyond the collision in its mesh. Weapon and armor enchantment fields are on
 [record decoders](item-records.md).
 
 ## ARMA

@@ -66,8 +66,16 @@ The director turns the context into a fixed, ordered list of `SNDR` or `SOUN` Fo
 - interior: the acoustic space's `SNAM`, plus the sound area of the region it borrows through
   its own `RDAT` ([acoustic space](../formats/acoustic-space.md)).
 
+A placed acoustic space box that holds the player wins over both. Its `SNAM` is the bed, and in
+an exterior its `RDAT` region replaces the cell's regions
+([placed acoustic spaces](../formats/acoustic-space.md#placed-acoustic-spaces)).
+
 The new bed is compared with the old one, and only the changes stop or start sources. A scene
 swap sends the context again, so an interior entered twice still refreshes.
+
+In the game, the region sounds are checked at most every 500 ms. When the list of allowed
+sounds becomes empty, the playing loops fade out over 300 ms. A single loop whose conditions stop
+holding fades out over 8 s, and a region loop fades in over 6 s; both are `[Audio]` INI settings.
 
 ## Region sounds
 

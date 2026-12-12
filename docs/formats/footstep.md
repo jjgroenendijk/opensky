@@ -98,10 +98,29 @@ exactly that impact. For the vanilla humanoid sets, it is the solid stone impact
 | `NAM1` | FormID | Second sound (`SNDR`) |
 
 `IPCT` also holds the visual part of an impact: `MODL` model, `DODT` decal, `DNAM` and
-`ENAM` texture sets, `NAM2` hazard, and a `DATA` struct (effect duration, angle threshold,
-placement radius, sound level). OpenSky draws the model and the `DNAM` decal
-([impacts and decals](../rendering/decals.md)). It does not use `ENAM`, `NAM2`, the angle
-threshold, or the placement radius.
+`ENAM` texture sets, and `NAM2` hazard. `DATA` is 24 bytes when the form version is 10 or
+higher: float effect duration, uint32 orientation, float angle threshold, float placement
+radius, uint32 sound level, then a flags byte (0x1 no decal data), a result byte, and two
+unknown bytes.
+
+What the game does with them:
+
+- `NAM1` plays in place of `SNAM` when the player is the attacker of a normal melee hit. Other
+  hits play `SNAM`.
+- `NAM2` is placed at a projectile impact, with the shooter as its creator.
+- The angle threshold is a cosine, at least 0.01, and goes to the decal with the `DODT` colour.
+- With `ENAM`, the decal draws twice: once with the `DNAM` set and once with the `ENAM` set
+  layered on top. `ENAM` adds to `DNAM` and never replaces it.
+- Orientation of a projectile's impact model: 1 faces against the projectile's travel, 2 the
+  incoming direction mirrored about the surface normal, and 0 or any other value the surface
+  normal. Each adds a random turn from 0 to 2π around that axis.
+- The effect duration is the lifetime in seconds of the impact model.
+- The result: 1 destroys the projectile, 2 bounces it, 3 impales it, 4 sticks it. 0 destroys it,
+  except an arrow, which sticks when the struck material has `MATT` flag 0x2 and bounces
+  otherwise; with no struck material it is destroyed.
+- The placement radius and the sound level have no reader.
+
+The decal rules are on the [impacts and decals](../rendering/decals.md) page.
 
 ## ARMA SNDD
 

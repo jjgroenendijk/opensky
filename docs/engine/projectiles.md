@@ -140,11 +140,13 @@ wall hits the wall.
 A projectile hits once, because it stops existing. The shooter is excluded by `ReferenceKey`, not
 distance, because the first step starts inside the shooter's own capsule.
 
-The impact sound uses the same `IPCT` chain as footsteps and melee. `AMMO` has no impact link, so
-an arrow's impact is silent for now. The lookup stays, so giving `AMMO` an impact link is a small
-change. The material is the one the sweep hit reports: the `MATT` type of the static shape struck.
-In the game an actor's material is its race's `NAM4`. OpenSky gives an actor no material yet,
-so a hit on an actor uses the `IPDS` default entry. No race `NAM5` is used for projectiles.
+The impact sound uses the same `IPCT` chain as footsteps and melee. In the game the impact set
+comes from the shot's source: a projectile fired from a weapon uses that weapon's `INAM`, so an
+arrow uses its bow's or crossbow's set; otherwise the magic effect's impact set, or the dual-cast
+data's set when the spell is dual-cast. `AMMO` has no impact link. The material is the one of the
+surface hit: the `MATT` type of the static shape struck, or for an actor its race's `NAM4`. No
+race `NAM5` is used for projectiles. The `IPCT` `NAM2` hazard is placed at the impact, with the
+shooter as its creator.
 
 ## After the impact
 
