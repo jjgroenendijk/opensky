@@ -209,7 +209,7 @@ extension Renderer {
         // Highest buffer index is the bone pivots.
         descriptor.maxBufferBindCount = BufferIndex.bonePivots.rawValue + 1
         // The post-effect reflection is the highest slot.
-        descriptor.maxTextureBindCount = TextureIndex.postReflection.rawValue + 1
+        descriptor.maxTextureBindCount = TextureIndex.postScreenBlur.rawValue + 1
         // Trilinear + shadow-compare + UI clamp + SWF repeat.
         descriptor.maxSamplerStateBindCount = 4
         return try device.makeArgumentTable(descriptor: descriptor)

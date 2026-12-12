@@ -58,6 +58,7 @@ player's own `SkyrimPrefs.ini` shows through as the default.
 | `bVolumetricLightingEnable`, `iVolumetricLightingQuality` | Sun shafts from a march through the sun cascades; quality 0, 1, or 2 takes 8, 16, or 32 steps ([post effects](../rendering/post-effects.md#volumetric-light)) |
 | `bDoDepthOfField` | Blurs what lies past the image space's `DNAM` focus distance ([post effects](../rendering/post-effects.md#depth-of-field)) |
 | `bLensFlare` | Ghost discs from the sun while it is in view and not hidden ([post effects](../rendering/post-effects.md#lens-flare)) |
+| `iRadialBlurLevel` | The radial blur of an image space modifier takes 5, 13, or 21 taps for 0, 1, or 2. `Skyrim_Default.ini` sets 2 ([image space](../rendering/image-space.md#blur-effects)) |
 | `bFXAAEnabled` | FXAA smooths edges in the image-space composite ([post effects](../rendering/post-effects.md#fxaa)) |
 | `bUseTAA` | With the render scale off, runs the MetalFX temporal scaler at 100 percent, which anti-aliases ([upscaling](../rendering/upscaling.md#the-render-scale)). A chosen render scale wins |
 | `bUse64bitsHDRRenderTarget` | Shown and saved, but unavailable. In the game it picks a 16-bit float target over an 11/11/10 float one. A window cannot draw in the 11/11/10 format, so OpenSky always draws into a half-float target in linear sRGB ([image space](../rendering/image-space.md#where-opensky-differs)) |

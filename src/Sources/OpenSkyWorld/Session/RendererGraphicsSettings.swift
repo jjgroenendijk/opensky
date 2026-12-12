@@ -34,6 +34,8 @@ extension PostEffectSettings {
         reflections = store.bool(.screenSpaceReflections)
         let quality = store.value(.volumetricQuality)
         volumetricQuality = quality.isFinite ? Int(min(max(quality, 0), 2)) : 1
+        let radial = store.value(.radialBlurLevel)
+        radialBlurLevel = radial.isFinite ? Int(min(max(radial, 0), 2)) : 2
     }
 }
 

@@ -78,3 +78,36 @@ kernel void bloomBlurDown(
     float3 sum = bloomBlur(gid, int2(0, 1), source, int(uniforms.bloom.x), 0.0, false);
     output.write(float4(sum, 1.0), gid);
 }
+
+// The full-screen blur (docs/rendering/image-space-chain.md#steps-after-the-tone-map): the
+// same Gaussian with no threshold, its radius the blur radius rounded up to 1 to 7.
+static inline int screenBlurRadius(constant ImageSpaceUniforms &uniforms)
+{
+    return clamp(int(ceil(uniforms.grading.w)), 1, 7);
+}
+
+kernel void screenBlurAcross(
+    uint2 gid [[thread_position_in_grid]],
+    constant ImageSpaceUniforms &uniforms [[buffer(BufferIndexImageSpaceUniforms)]],
+    texture2d<float> source [[texture(PostComputeTextureIndexSource)]],
+    texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]])
+{
+    if (any(gid >= uint2(output.get_width(), output.get_height()))) {
+        return;
+    }
+    float3 sum = bloomBlur(gid, int2(1, 0), source, screenBlurRadius(uniforms), 0.0, false);
+    output.write(float4(sum, 1.0), gid);
+}
+
+kernel void screenBlurDown(
+    uint2 gid [[thread_position_in_grid]],
+    constant ImageSpaceUniforms &uniforms [[buffer(BufferIndexImageSpaceUniforms)]],
+    texture2d<float> source [[texture(PostComputeTextureIndexSource)]],
+    texture2d<float, access::write> output [[texture(PostComputeTextureIndexOutput)]])
+{
+    if (any(gid >= uint2(output.get_width(), output.get_height()))) {
+        return;
+    }
+    float3 sum = bloomBlur(gid, int2(0, 1), source, screenBlurRadius(uniforms), 0.0, false);
+    output.write(float4(sum, 1.0), gid);
+}

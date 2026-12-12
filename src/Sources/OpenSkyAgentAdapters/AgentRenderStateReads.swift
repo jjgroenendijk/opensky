@@ -108,6 +108,12 @@ struct AgentRenderStateReads {
             "reflections": .bool(settings.reflections),
             "lensFlare": .bool(settings.lensFlare),
             "imageFlare": .bool(settings.imageFlare),
+            "blur": [
+                "radius": .init(field.blurRadius),
+                "radialStrength": .init(field.radialBlur.strength),
+                "radialCentre": .init(field.radialBlur.center),
+                "radialLevel": .init(Float(settings.radialBlurLevel))
+            ],
             "depthOfField": [
                 "enabled": .bool(settings.depthOfField),
                 "strength": .init(field.depthOfField.x),

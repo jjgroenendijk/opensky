@@ -255,10 +255,12 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
 - OpenSky measures the eye adaptation with every 16th pixel in each direction, not the game's
   chain of quarter-size reductions down to 2 x 2
   ([eye adaptation](image-space-chain.md#eye-adaptation)).
-- The radial blur takes 8 taps with a linear ramp, not the game's taps and curve above, and
-  the full-screen blur is a 12-tap disc. Beside the game, Whirlwind Sprint and VATS showed no
-  visible blur in OpenSky, only their tint. Motion blur follows only the camera's turn, not
-  moving objects.
+- The radial blur and the full-screen blur follow the rules above. The radial blur
+  quality is the launcher's "Radial blur quality" option, 2 by default as in the game's
+  default settings. The full-screen blur reuses the Gaussian rows of the
+  [bloom](image-space-chain.md#bloom); that the game uses the same rows is likely, not
+  confirmed. The blur runs before the grade, where the game runs it after the tone map.
+  Motion blur follows only the camera's turn, not moving objects.
 - Depth of field draws as a [post effect](post-effects.md#depth-of-field) when its
   game option is on. Double vision is one ghost image offset to the side.
 - A cross-fade rises and falls linearly over its fade time. The curve is OpenSky's choice.

@@ -41,6 +41,7 @@ public final class ImageSpacePassResources {
     let volumetricLight: VolumetricLightPass
     let bloom: QuarterBlurPass
     let depthOfField: QuarterBlurPass
+    let screenBlur: QuarterBlurPass
 
     static let uniformStride = (MemoryLayout<ImageSpaceUniforms>.size + 0xFF) & -0x100
     static let postUniformStride = (MemoryLayout<PostEffectUniforms>.size + 0xFF) & -0x100
@@ -70,6 +71,7 @@ public final class ImageSpacePassResources {
         volumetricLight = try VolumetricLightPass(library: library, compiler: compiler)
         bloom = try QuarterBlurPass(.bloom, library: library, compiler: compiler)
         depthOfField = try QuarterBlurPass(.depthOfField, library: library, compiler: compiler)
+        screenBlur = try QuarterBlurPass(.screenBlur, library: library, compiler: compiler)
         guard
             let buffer = device.makeBuffer(
                 length: Self.uniformStride * GPUFactory.maxFramesInFlight,
@@ -217,7 +219,7 @@ struct ImageSpaceGrade {
     init(uniforms: ImageSpaceUniforms, post: PostEffectUniforms? = nil, alwaysSplits: Bool) {
         self.uniforms = uniforms
         self.post = post
-        splitsPass = alwaysSplits || post != nil || uniforms.grading.w > 0.5
+        splitsPass = alwaysSplits || post != nil || uniforms.grading.w > 0
             || uniforms.extra.x > 0 || uniforms.extra.y > 0 || uniforms.radialBlur.x > 0
             || uniforms.bloom.z > 0
     }
@@ -263,11 +265,12 @@ extension Renderer {
         )
         return ImageSpaceGrade(
             uniforms: Self.uniforms(
-                grades ? parameters : .neutral, targetHeight: target.height,
+                grades ? parameters : .neutral,
                 toneMapping: toneMapping,
                 motion: ImageSpaceMotion(
                     blooms: grades && blooms,
-                    reprojection: previous * viewProjection.inverse
+                    reprojection: previous * viewProjection.inverse,
+                    radialTaps: ImageSpaceMotion.radialTaps(level: postEffects.radialBlurLevel)
                 )
             ),
             post: post,
@@ -390,7 +393,7 @@ extension Renderer {
             )
         }
         var drawn = grade
-        encodeBloom(blit, grade: &drawn, scene: copy, slot: state.slot)
+        encodeBloomAndScreenBlur(blit, grade: &drawn, scene: copy, slot: state.slot)
         blit.barrier(
             afterStages: [.blit, .dispatch], beforeQueueStages: .fragment,
             visibilityOptions: .device
@@ -465,14 +468,12 @@ extension Renderer {
         return next
     }
 
-    /// The blur radius is authored for a 1080-pixel-high frame and scales with the target.
+    /// The full-screen blur counts in quarter-size texels, so it scales with the target.
     static func uniforms(
         _ parameters: ImageSpaceParameters,
-        targetHeight: Int,
         toneMapping: ImageSpaceToneMapping = ImageSpaceToneMapping(),
         motion: ImageSpaceMotion = ImageSpaceMotion()
     ) -> ImageSpaceUniforms {
-        let pixels = Float(targetHeight) / 1080
         let radial = parameters.radialBlur
         let hdr = parameters.hdr
         return ImageSpaceUniforms(
@@ -482,7 +483,7 @@ extension Renderer {
                 parameters.saturation,
                 parameters.brightness,
                 parameters.contrast,
-                parameters.blurRadius * pixels
+                parameters.blurRadius
             ),
             extra: SIMD4(
                 lowHalf: SIMD2(parameters.doubleVision, parameters.motionBlur),
@@ -492,7 +493,7 @@ extension Renderer {
             quarterPivot: toneMapping.pivots,
             quarterExposure: toneMapping.exposures,
             radialBlur: SIMD4(radial.strength, radial.rampUp, radial.start, radial.rampDown),
-            radialBlurEnd: SIMD4(radial.downStart, 0, 0, 0),
+            blur: SIMD4(radial.downStart, Float(motion.radialTaps), 0, 0),
             bloom: motion.blooms
                 ? SIMD4(
                     ImageSpaceMotion.bloomRadius(hdr.bloomBlurRadius),
@@ -545,7 +546,13 @@ struct ImageSpaceMotion {
         Float(min(max(Int(radius.isFinite ? radius : 1), 1), 7))
     }
 
+    /// The game's radial blur taps on each side of a pixel for its quality level 0 to 2.
+    static func radialTaps(level: Int) -> Int {
+        [2, 6, 10][min(max(level, 0), 2)]
+    }
+
     var blooms = false
     /// Last frame's view-projection times the inverse of this one's.
     var reprojection = matrix_identity_float4x4
+    var radialTaps = 10
 }

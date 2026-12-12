@@ -95,6 +95,7 @@ nonisolated public enum GraphicsOptions {
         option(.antiAliasing, "FXAA", "Display", "bFXAAEnabled"),
         option(.effects, "Depth of field", "ImageSpace", "bDoDepthOfField"),
         option(.effects, "Lens flare", "ImageSpace", "bLensFlare"),
+        option(.effects, "Radial blur quality", "ImageSpace", "iRadialBlurLevel"),
         option(.effects, "Snow sparkles", "Display", "bToggleSparkles"),
         option(.effects, "Improved snow", "Display", "bEnableImprovedSnow"),
         option(
@@ -134,6 +135,7 @@ nonisolated public enum GraphicsOptions {
         case "fSplitDistanceMult": 1
         case "bDecals", "bSkinnedDecals", "bUsePrecipitationOcclusion", "bToggleSparkles": 1
         case "uMaxDecals": 100
+        case "iRadialBlurLevel": 2
         case "uMaxSkinDecals": 35
         default: 0
         }
