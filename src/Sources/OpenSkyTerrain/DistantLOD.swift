@@ -393,6 +393,8 @@ nonisolated public final class DistantLODBuilder {
     public let configurationStore: TerrainLODConfigurationStore
     private var settingsByWorldspace: [String: LODSettings] = [:]
     var treeListByWorldspace: [String: TreeLODList] = [:]
+    /// Laid over every object LOD block: the projected snow of its snow shapes.
+    public var objectSurface: ModelSurfaceOverride?
 
     public init(
         fileSystem: any GameFileSource,
@@ -523,6 +525,8 @@ nonisolated public final class DistantLODBuilder {
     ) throws -> RenderPlacement {
         let full = try block.clipMask.map {
             try meshes.model(path: block.path, terrainLODClipMask: $0)
+        } ?? objectSurface.flatMap { surface in
+            block.kind == .objects ? try meshes.model(path: block.path, surface: surface) : nil
         } ?? meshes.model(path: block.path)
         let model = hiding?(full) ?? full
         // BTR vertices are block-local; BTO vertices are already world-space.
