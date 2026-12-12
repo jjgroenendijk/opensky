@@ -54,12 +54,21 @@ struct CelestialSkyTests {
         #expect(simd_distance(before, after) < 0.01)
     }
 
-    @Test func glareTakesTheWeatherValueAboveTheMinimum() throws {
+    @Test func glareTakesTheWeatherValue() throws {
         let climate = try Self.climate()
         let bright = try Self.weather(sunGlare: 0xFF)
         let dull = try Self.weather(sunGlare: 0)
-        #expect(sky(hour: 13, climate: climate, weathers: [(bright, 1)]).glareScale == 1)
-        #expect(sky(hour: 13, climate: climate, weathers: [(dull, 1)]).glareScale == 0.25)
+        #expect(sky(hour: 13, climate: climate, weathers: [(bright, 1)]).weatherGlare == 1)
+        #expect(sky(hour: 13, climate: climate, weathers: [(dull, 1)]).weatherGlare == 0)
+    }
+
+    @Test func sunDistanceFollowsThePathTriangle() throws {
+        let climate = try Self.climate()
+        // Overhead and at the horizon the disc is about 402 units out, halfway about 285.
+        for hour in stride(from: Float(8), through: 18, by: 1) {
+            let distance = sky(hour: hour, climate: climate).sunDistance
+            #expect(distance > 280 && distance < 403, "distance \(distance) at \(hour)")
+        }
     }
 
     // MARK: - Moons

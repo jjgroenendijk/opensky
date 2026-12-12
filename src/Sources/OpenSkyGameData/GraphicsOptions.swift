@@ -94,7 +94,11 @@ nonisolated public enum GraphicsOptions {
         option(.antiAliasing, "Temporal anti-aliasing", "Display", "bUseTAA"),
         option(.antiAliasing, "FXAA", "Display", "bFXAAEnabled"),
         option(.effects, "Depth of field", "ImageSpace", "bDoDepthOfField"),
-        option(.effects, "Lens flare", "ImageSpace", "bLensFlare"),
+        option(
+            .effects, "Lens flare", "ImageSpace", "bLensFlare",
+            "The game's sun flare comes from a weather's lens flare record, "
+                + "and no vanilla weather names one"
+        ),
         option(.effects, "Radial blur quality", "ImageSpace", "iRadialBlurLevel"),
         option(.effects, "Snow sparkles", "Display", "bToggleSparkles"),
         option(.effects, "Improved snow", "Display", "bEnableImprovedSnow"),

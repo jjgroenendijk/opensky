@@ -26,7 +26,6 @@ extension PostEffectSettings {
         ambientOcclusion = store.bool(.ambientOcclusion)
         volumetricLight = store.bool(.volumetricLight)
         depthOfField = store.bool(.depthOfField)
-        lensFlare = store.bool(.lensFlare)
         imageFlare = store.bool(.imageFlare)
         fxaa = store.bool(.fxaa)
         indirectLight = store.bool(.indirectLight)

@@ -82,6 +82,11 @@ typedef NS_ENUM(EnumBackingType, SkyObjectFlag)
     SkyObjectFlagAlphaOnly = 1 << 1,
     /// The star shading: no effect terms or vertex colour, faded by height.
     SkyObjectFlagStars = 1 << 2,
+    /// The sun's visibility test card: it sits just before the far plane and is depth
+    /// tested, so only sky pixels count.
+    SkyObjectFlagProbe = 1 << 3,
+    /// The sun disc: the image space sky scale is added to its colour before its alpha.
+    SkyObjectFlagSun = 1 << 4,
 };
 
 /// A sun, glare, or moon card, or a star or aurora mesh, drawn behind everything.

@@ -8,6 +8,8 @@ import OpenSkyRenderResources
 nonisolated public struct SkyObjectPipelines: Sendable {
     let mesh: any MTLRenderPipelineState
     let card: any MTLRenderPipelineState
+    /// The sun's test card: depth tested, no colour written.
+    let probe: any MTLRenderPipelineState
 }
 
 nonisolated public struct SkyLayerPipelines: Sendable {
@@ -21,7 +23,9 @@ extension Renderer {
         compiler: PipelineCache,
         view: MTKView
     ) throws -> SkyObjectPipelines {
-        func make(vertex: String, label: String) throws -> any MTLRenderPipelineState {
+        func make(
+            vertex: String, label: String, writes: Bool = true
+        ) throws -> any MTLRenderPipelineState {
             let vertexFunction = MTL4LibraryFunctionDescriptor()
             vertexFunction.library = library
             vertexFunction.name = vertex
@@ -42,11 +46,15 @@ extension Renderer {
             color.destinationRGBBlendFactor = .oneMinusSourceAlpha
             color.sourceAlphaBlendFactor = .one
             color.destinationAlphaBlendFactor = .oneMinusSourceAlpha
+            if !writes {
+                color.writeMask = []
+            }
             return try compiler.makeRenderPipelineState(descriptor: descriptor)
         }
         return try SkyObjectPipelines(
             mesh: make(vertex: "skyMeshVertex", label: "SkyMeshes"),
-            card: make(vertex: "skyCardVertex", label: "SkyCards")
+            card: make(vertex: "skyCardVertex", label: "SkyCards"),
+            probe: make(vertex: "skyCardVertex", label: "SunProbe", writes: false)
         )
     }
 }

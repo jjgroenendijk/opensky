@@ -106,7 +106,6 @@ struct AgentRenderStateReads {
             "indirectLight": .bool(settings.indirectLight),
             "snowSubsurface": .bool(settings.snowSubsurface),
             "reflections": .bool(settings.reflections),
-            "lensFlare": .bool(settings.lensFlare),
             "imageFlare": .bool(settings.imageFlare),
             "blur": [
                 "radius": .init(field.blurRadius),

@@ -57,7 +57,7 @@ player's own `SkyrimPrefs.ini` shows through as the default.
 | `bSAOEnable` | Screen-space ambient occlusion in the image-space composite ([post effects](../rendering/post-effects.md#ambient-occlusion)) |
 | `bVolumetricLightingEnable`, `iVolumetricLightingQuality` | Sun shafts from a march through the sun cascades; quality 0, 1, or 2 takes 8, 16, or 32 steps ([post effects](../rendering/post-effects.md#volumetric-light)) |
 | `bDoDepthOfField` | Blurs what lies past the image space's `DNAM` focus distance ([post effects](../rendering/post-effects.md#depth-of-field)) |
-| `bLensFlare` | Ghost discs from the sun while it is in view and not hidden ([post effects](../rendering/post-effects.md#lens-flare)) |
+| `bLensFlare` | Shown and saved, but unavailable: the game's sun flare comes from a weather's lens flare record, and no vanilla weather names one ([post effects](../rendering/post-effects.md#lens-flare)) |
 | `iRadialBlurLevel` | The radial blur of an image space modifier takes 5, 13, or 21 taps for 0, 1, or 2. `Skyrim_Default.ini` sets 2 ([image space](../rendering/image-space.md#blur-effects)) |
 | `bFXAAEnabled` | FXAA smooths edges in the image-space composite ([post effects](../rendering/post-effects.md#fxaa)) |
 | `bUseTAA` | With the render scale off, runs the MetalFX temporal scaler at 100 percent, which anti-aliases ([upscaling](../rendering/upscaling.md#the-render-scale)). A chosen render scale wins |

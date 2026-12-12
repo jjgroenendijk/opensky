@@ -268,7 +268,9 @@ struct AgentSkyReadout {
         }
         return [
             "sunDirection": .init(sky.sunDirection), "lightDirection": .init(sky.lightDirection),
-            "sunAlpha": .init(sky.sunAlpha), "glareScale": .init(sky.glareScale),
+            "sunAlpha": .init(sky.sunAlpha),
+            "sunVisibility": .init(game.renderer?.skyCelestial?.sunVisibility.value ?? 0),
+            "sunGlare": .init(sky.weatherGlare),
             "starsAngleDegrees": .init(MatrixMath.degrees(fromRadians: sky.starsAngle)),
             "moonGlare": game.gameSession?.currentResolvedWeather
                 .map { .init($0.moonGlare) } ?? .null,
