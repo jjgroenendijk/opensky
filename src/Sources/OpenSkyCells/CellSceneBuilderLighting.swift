@@ -163,6 +163,9 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             point.portalStrict = light.flags.contains(.portalStrict)
             point.lightsLandscape = !reference.lightSkipsLandscape
             point.neverFades = reference.isFullLOD
+            if emitted == nil, let region = reference.emittance, !region.isNull {
+                point.emittanceRegion = region.rawValue
+            }
             return point
         }
     }

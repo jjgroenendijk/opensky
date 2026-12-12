@@ -232,6 +232,11 @@ faint red-orange glow at 21:00, a warm orange glow at 23:00, and no glow at 23:0
 `SkyrimStormRain`. At 19:00 the colour is not black, so the missing glow there comes from the
 fog and the bright scene around it.
 
+OpenSky tints a placed light with a region `XEMI` by this rule, without the lightning flash.
+Whiterun's street fires (`WRLightFireStreet01`) are such lights. OpenSky builds no placed
+lights in exterior cells yet, so no vanilla light shows the tint
+([issue](https://github.com/jjgroenendijk/opensky/issues/2753)).
+
 ## Generated terrain
 
 The vanilla terrain LOD files were built from `Skyrim.esm` alone, so land that `Update.esm`,

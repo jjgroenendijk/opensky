@@ -1,4 +1,4 @@
-// The regions whose weather colours light this scene's external-emittance shapes.
+// The regions whose weather colours light this scene's external-emittance shapes and lights.
 
 import OpenSkyRenderCore
 
@@ -12,6 +12,11 @@ nonisolated extension RenderScene {
                         regions.insert(region)
                     }
                 }
+            }
+        }
+        for light in pointLights {
+            if let region = light.emittanceRegion {
+                regions.insert(region)
             }
         }
         for particle in particles {

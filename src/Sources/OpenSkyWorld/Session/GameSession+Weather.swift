@@ -69,7 +69,7 @@ extension GameSession.WeatherSteps {
             session.sky.currentResolvedWeather = nil
             session.sky.celestialSky = nil
             session.sky.moonTracks.swapsAtOnce = true
-            session.renderer.regionEmittance = [:]
+            session.renderer.regionEmittance = RegionEmittance()
             session.sky.precipitationDraws = session.sky.imageSpaceLinks == nil ? nil : []
             session.sky.rainRippleStrength = 0
             return
@@ -79,8 +79,11 @@ extension GameSession.WeatherSteps {
             hour: session.timeOfDay,
             elapsedGameHours: session.clockSteps.consumeElapsedGameHours()
         )
-        session.renderer.regionEmittance = weather.regionEmittance(
-            for: session.renderer.emittanceRegions, hour: session.timeOfDay
+        session.renderer.regionEmittance = RegionEmittance(
+            colours: weather.regionEmittance(
+                for: session.renderer.emittanceRegions, hour: session.timeOfDay
+            ),
+            transition: weather.emittanceTransition
         )
         session.sky.currentResolvedWeather = weather.resolvedWeather?
             .applyingStormSkyDarkening()

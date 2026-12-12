@@ -123,7 +123,7 @@ the number. A summary line goes to stderr.
 
 | Command | What it checks |
 | --- | --- |
-| `cell [--worldspace/--x/--y] [--cell <editorID>] [--refs]` | An exterior cell of any worldspace, or an interior cell by editor ID, without Metal, merged over every active plugin: the winning plugin, reference count, and base type histogram. `--refs` lists each reference with its base editor ID and position |
+| `cell [--worldspace/--x/--y] [--cell <editorID>] [--refs]` | An exterior cell of any worldspace, or an interior cell by editor ID, without Metal, merged over every active plugin: the winning plugin, reference count, and base type histogram. `--refs` lists each reference with its base editor ID and position, and its `XEMI` emittance form and type when it has one |
 | `actor appearance [--worldspace/--x/--y] [--radius n] [--npc id]` | Placed actors in a block of cells: template chain, appearance sources, skeleton, parts, FaceGen path, and reason-tagged skips. Persistent actors are placed by position. `--npc` resolves one base record |
 | `actor values --npc <id>` or `--race <id>` `[--player-level n]` | How an actor's values are derived, with the record each part came from ([actor values](../engine/actor-values.md)) |
 | `collision [--worldspace/--x/--y] [--radius n] [--column x,y]` | Collision for the center cell's models and the placed grid, with each surface's `MATT` ([collision world](../engine/collision-world.md)). `--column` lists each grid shape over one world point, highest first, with its reference and heights |

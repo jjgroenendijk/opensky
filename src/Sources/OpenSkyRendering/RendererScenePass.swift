@@ -207,7 +207,7 @@ extension Renderer {
         return InstanceTransform(
             modelMatrix: instance.modelMatrix,
             normalMatrix: instance.normalMatrix,
-            instanceColor: instance.instanceColor(regions: regionEmittance),
+            instanceColor: instance.instanceColor(regions: regionEmittance.colours),
             grassParameters: SIMD4(
                 0, 0, instance.isRainRipple ? 1 - rainRippleStrength : 0,
                 max(fadeOut(of: instance), distanceFade)
@@ -483,7 +483,9 @@ extension Renderer {
             let descriptor = scenePassDescriptor(
                 sceneTarget, grade: grade, storesDepth: waterDepth.copies || refraction.splits
             ),
-            let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor)
+            let encoder = commandBuffer.makeRenderCommandEncoder(
+                descriptor: withSunProbe(descriptor, slot: slot)
+            )
         else { return false }
         bindScenePassFrameArguments(encoder: encoder, frameOffset: frameOffset)
         var state = ScenePassState(encoder: encoder, slot: slot, frustum: frustum)
@@ -543,6 +545,7 @@ extension Renderer {
         state.fillMode = renderDebug.mode == .wireframe ? .lines : .fill
         encoder.setTriangleFillMode(state.fillMode)
         encodeSceneGeometry(state: &state)
+        encodeSunProbe(state: &state)
         encodeMembranes(state: &state)
         encodeDecals(state: &state)
         encodeGrass(groups: scene.grass, state: &state)

@@ -109,9 +109,13 @@ enum CellCommand {
             let name = index.record(withFormID: ref.base).flatMap {
                 ESMWalk.editorID(of: $0.record)
             } ?? "-"
+            let emittance = ref.emittance.map { emitter in
+                let kind = index.record(withFormID: emitter)?.record.type.description
+                return " emittance \(emitter) [\(kind ?? "unresolved")]"
+            } ?? ""
             print(
                 "  REFR \(ref.formID) base \(ref.base) \(name) [\(type)] at "
-                    + "(\(position.x), \(position.y), \(position.z))"
+                    + "(\(position.x), \(position.y), \(position.z))" + emittance
             )
         }
     }
