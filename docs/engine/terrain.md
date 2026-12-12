@@ -218,11 +218,11 @@ pass also changes a blended shape drawn over snow. The launcher's "Snow subsurfa
 turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
 
 OpenSky still adds the rim and the sparkles when the frame has neither fog nor ambient
-occlusion. OpenSky's noise is its own simplex noise, so the sparkles fall in other places than
-the game's, at the same density. OpenSky adds them in the screen composite too, after the fog and the
-ambient occlusion. It reads the snow share from the scene alpha, rebuilds the world position from
-the depth, and tests the sun cascades and focus shadows at that point for `sh`. The sparkle
-colour is the frame's sunlight. The graphics option "Snow sparkles" turns them off, and
+occlusion. OpenSky uses the same webgl-noise function, so the sparkles fall in the same places
+as the game's, at the same density. OpenSky adds them in the screen composite too, after the
+fog and the ambient occlusion. It reads the snow share from the scene alpha, rebuilds the world
+position from the depth, and tests the sun cascades and focus shadows at that point for `sh`.
+The sparkle colour is the frame's sunlight. The graphics option "Snow sparkles" turns them off, and
 `state frame` reports it under `postEffects` as `snowSparkles`. The same rim and sparkles light a
 mesh under a snow directional material
 ([surface shading](../rendering/surface-shading.md#directional-materials)).
