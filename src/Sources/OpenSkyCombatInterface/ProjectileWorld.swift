@@ -76,6 +76,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var isPlaced = false
     /// The faction that owns a placed rune; its members never set it off.
     public var ownerFaction: ReferenceKey?
+    /// A beam's length, from one ray along the whole range at launch; nil for other kinds.
+    public var beamLength: Float?
 
     /// Where the shot is now, which is what a readout draws.
     public var position: SIMD3<Float> {

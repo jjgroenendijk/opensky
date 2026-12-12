@@ -101,6 +101,9 @@ public final class EffectsCoordinator {
     var drewScreenBlood = false
     /// Short lights: muzzle flashes and blasts (EffectsCoordinator+Flashes.swift).
     public internal(set) var flashLights: [FlashLight] = []
+    /// Beam projectiles shown at their casters' hands (EffectsCoordinator+Flashes.swift).
+    public internal(set) var beams: [LightningBeam] = []
+    var beamCount = 0
     /// The heartbeat and pulse while the player's health is low.
     public var healthCues = PlayerHealthCues()
     /// The menu blur modifier runs.
@@ -255,6 +258,7 @@ public final class EffectsCoordinator {
         visualEffects.advance(seconds)
         visualEffects.aim { [world] in world?.effectCentre(of: $0) }
         ageFlashLights(seconds)
+        ageBeams(seconds)
         decals.beginFrame()
         skinDecals.decals.beginFrame()
         stepBlood(seconds, renderer: renderer)

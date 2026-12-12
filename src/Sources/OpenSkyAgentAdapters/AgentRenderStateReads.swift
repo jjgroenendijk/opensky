@@ -301,6 +301,13 @@ extension AgentRenderStateReads.EffectReads {
             "flashLights": .array(owner.game.effects.flashLights.map { flash in
                 ["light": .string(flash.light.description), "strength": .init(flash.strength)]
             }),
+            "beams": .array(owner.game.effects.beams.map { beam in
+                [
+                    "model": .string(beam.model), "caster": .string(beam.caster.description),
+                    "length": .init(beam.length), "stretch": .init(beam.stretch),
+                    "alpha": .init(beam.alpha), "age": .init(beam.elapsed)
+                ]
+            }),
             "transientLights": .init(
                 owner.game.gameSession?.renderer.transientPointLights
                     .count ?? 0

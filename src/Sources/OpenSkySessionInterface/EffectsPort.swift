@@ -62,6 +62,9 @@ public protocol EffectsPort: AnyObject {
     ) -> Bool
 
     var flashLights: [FlashLight] { get }
+    var beams: [LightningBeam] { get }
+
+    func showBeam(_ beam: LightningBeam)
 
     func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float)
     func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey)

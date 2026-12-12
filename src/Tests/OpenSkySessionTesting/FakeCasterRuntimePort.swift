@@ -25,6 +25,7 @@ nonisolated public final class FakeCasterRuntimePort: CasterRuntimePort {
     public var heldStaffResult: (spell: ResolvedSpell, charge: Float)?
     public var stateCalls: [(hand: SpellHand, caster: ReferenceKey)] = []
     public var stateResult: SpellCastState = FakeSpellCastStatePort()
+    public var concentratingHands: [ConcentratingHand] = []
     public var spellbookAccessValue: any SpellbookAccess?
     public var applyCalls: [(spell: ResolvedSpell, caster: ActorValueHolder)] = []
     public var applyResult = 0

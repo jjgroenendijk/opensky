@@ -131,12 +131,17 @@ nonisolated public struct ProjectileVisuals: Equatable, Sendable {
     public var muzzleFlashDuration: Float = 0
     /// The model's size: above 1 for a dual cast.
     public var scale: Float = 1
+    /// A beam's fade-out seconds and the seconds between a held beam's launches.
+    public var fadeDuration: Float = 0
+    public var relaunchInterval: Float = 0
 
     public init() {}
 
     public init(record: Projectile) {
         model = Self.path(record.modelPath)
         light = record.light
+        fadeDuration = record.fadeDuration.isFinite ? max(record.fadeDuration, 0) : 0
+        relaunchInterval = record.relaunchInterval.isFinite ? max(record.relaunchInterval, 0) : 0
         guard record.flags.contains(.muzzleFlash) else { return }
         muzzleFlashModel = Self.path(record.details.muzzleFlashModelPath)
         muzzleFlashLight = record.muzzleFlashLight
