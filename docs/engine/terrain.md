@@ -73,7 +73,7 @@ A land texture with the Skyrim SE snow flag (`LTEX` `INAM`) is snow ground. With
 layers by the same weights as the colour. The snow mask is the sum of each layer's weight
 times its snow flag times its texture alpha, so only snow layers count.
 
-The game adds a white rim sheen to snow, times the mask and the snow share, whatever the light
+The game adds a white rim sheen to snow, times the snow share once, whatever the light
 (clean-room read of the game's shaders and of `SkyrimSE.exe` 1.7.104.0, 2026-11-06):
 
 ```text
@@ -100,9 +100,27 @@ position, not on the view or the light:
 4. The sparkle adds `s` times the sparkle colour.
 
 The game picks the sparkle colour by a mode. Modes 0 and 1 take two colours from the frame's
-lighting, mode 2, the default, takes the colour of the sun light, and mode 3 takes a fixed
-colour, white by default. So OpenSky uses the sun colour. That mode 2 means the sun is likely,
-not confirmed.
+lighting, mode 2, the default, takes the weather's sunlight colour (`NAM0` index 4), with no
+`N.L` and no shadow, and mode 3 takes a fixed colour, white by default. Sparkles use no point
+lights. In full sun shadow a sparkle keeps 25 % of its strength.
+
+Ambient occlusion is all or nothing on snow: at any snow share above 0.00001 it is 1. In shadow
+only the sun's diffuse term changes, `saturate(N.L) x sunlight x shadow`. The rim has no light
+colour and no shadow, so it is the same in shadow and in sun. Point-light specular is added to
+the rim; the first 4 lights, the shadowed ones, multiply theirs by their shadow. Snow in shadow
+gets no tint or other change.
+
+The whole sum for a land pixel outdoors, with the default settings:
+
+1. The lit pass: `C = albedo x vertex colour x (DALC(N) + saturate(N.L) x sunlight x shadow +
+   point diffuse)`. The image-based term and the emissive are 0. A snow pixel gets no specular
+   here. Any other pixel gets `mask x pow(saturate(N.H), gloss) x (sun x shadow + points) x
+   strength x specular colour`.
+2. The snow subsurface pass changes `C` by the mask.
+3. The composite: `C' = (C + luma(rim + point specular) x share) x AO`, with the luma weights
+   (0.3, 0.59, 0.11) and AO 1 on snow. A pixel that is not sky gets
+   `C'' = 0.8333 x lerp(C', fog colour, f)`. The result is
+   `saturate(C'' + share x sparkle x sunlight)`.
 
 ### Snow subsurface
 

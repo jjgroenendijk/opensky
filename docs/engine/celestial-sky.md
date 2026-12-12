@@ -60,12 +60,17 @@ wide:
 | --- | --- | --- |
 | Moon | `iMasserSize` 90 or `iSecundaSize` 40 | 512 |
 | Sun disc | 425, from an INI setting for the sun's size | The sun path, about 402 at noon and at the horizon, 285 halfway |
-| Sun glare | 600 times the glare scale, from an INI setting | The same |
+| Sun glare | 600, from an INI setting, times the sun's visibility `v` (0.25 to 1) | The same |
 | Sky dome | A mesh, `Meshes\Sky\Atmosphere.nif`, radius about 498, top at height 270 | |
 
 So Masser covers about 19.9 degrees of the sky and Secunda about 8.9 degrees. The built-in
-moon size is 94, but `Skyrim.esm` sets 90 and 40. The sun's visibility test uses a card 0.04 times
-the disc's size.
+moon size is 94, but `Skyrim.esm` sets 90 and 40.
+
+The sun's visibility `v` comes from a GPU occlusion query on a card 0.04 times the disc's size.
+The query gives `r`, the share of that card that is hidden, and the target is `(1 - r)^2`. When
+`r` is 1 or more, or the target is below `fSunMinimumGlareScale` (0.25), `v` falls by 4 per
+second. Otherwise it rises by 4 per second up to the target. `v` scales the glare card only, and
+below 0.25 the glare is hidden. The test never hides the disc.
 
 ## The sun path
 
@@ -286,7 +291,8 @@ the horizon colour meets the fogged far land at the true horizon, also when the 
 down. OpenSky draws the dome fully opaque, without the low rings' alpha.
 
 The sky objects draw after the sky gradient and before the cloud layers, so clouds cover them.
-They follow the camera and use no depth test. The order is stars, aurora, sun glare, sun, moons.
+They follow the camera. The glare uses no depth test. The sun disc is depth tested, with no
+depth write, so a hill in front of it hides it. The order is stars, aurora, sun glare, sun, moons.
 Stars, aurora, sun, and glare add light; a moon covers what is behind it. A star or aurora
 shape shades as any effect mesh does: base colour, greyscale palette, view-angle falloff, and
 vertex colour and alpha ([NIF materials](../formats/nif-materials.md)). The stars instead use the
@@ -316,9 +322,21 @@ index 16 adds the moon in white. A black moon glare colour hides both moons. The
 `NAM2` field, when present, sets this colour ([weather records](../formats/weather.md)).
 `openskycli game state time` shows the colour as `sky.moonGlare`.
 
-The sun glare is coloured by `NAM0` index 15, times a glare multiplier. A weather's `NAM3`, when
-present, sets that colour. The glare's alpha is the `DATA` sun glare byte, blended by the
-transition and the sun's visibility.
+The sun glare is coloured by `NAM0` index 15, times 2 from an INI multiplier. A weather's `NAM3`,
+when present, sets that colour. The glare's alpha is the `DATA` sun glare byte / 255, blended by
+the weather transition, times the sun's time fade `s` ([the sun path](#the-sun-path)). It adds
+light (source alpha, one), with the climate's glare texture, `Sky\SunGlare.dds`, and a small
+dither of `n / 32 - 1 / 128` from blue noise. No other pass brightens the sky around the sun: the
+wide glow is this one large card.
+
+The sun disc's colour is `NAM0` index 5 times an INI boost of 1. Before its alpha, its rgb gets
+`0.8333 x` the image space sky scale added. Its alpha is `s` times the texture alpha, and it adds
+light (source alpha, one).
+
+Worked example, 17:30 under `SkyrimClear`: `s` is 1, and the glare alpha is 0.749. The colour
+keys weigh sunset 0.6 and day 0.4, so the glare colour is (0.575, 0.273, 0.054). The disc sits at
+about x -327 and z 73, about 12.5 degrees high, 337 units away, so the glare card spans about 60
+degrees on each side of the sun.
 
 The sun disc and its glare are hidden in the sky dome mode: in an interior with a sky but
 without sky lighting, and in a worldspace with interior lighting ([sky modes](sky-modes.md)).

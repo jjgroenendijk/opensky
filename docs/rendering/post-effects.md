@@ -201,7 +201,10 @@ The sum follows the Windows game, observed in the reference game:
 `[ImageSpace] bDoDepthOfField`. The current image space's `DNAM` gives a strength, a focus
 distance, a range, and a code for the sides, the sky, and the blur radius
 ([image space records](../formats/image-spaces.md#depth-of-field)). Weather and cell image
-spaces blend the numbers by weight; the sky flag comes from the heaviest one. A running
+spaces blend the strength, distance, and range by weight. The code does not blend that way:
+its low 3 bits (sides and sky) and its bits from 7 up are ORed over every image space in the
+blend, whatever its weight. Its radius part, from bit 3 up, is a weighted sum cut to a whole
+number after each add, so the radius can drop during a transition. A running
 modifier with a depth of field channel moves each value toward its own, by the modifier's
 strength.
 
@@ -225,9 +228,17 @@ flowchart TD
   the far side, or minus the range on the near side. The range is the width of the ramp, not
   a distance from the camera. The amount is then multiplied by the strength, which is not
   clamped.
-- The code picks the sides: far only, near only, both, or neither. Every vanilla image space
-  code picks far only, so an image space alone never blurs the foreground. Near blur comes
-  only from a modifier's front flag or from the focus on the view centre.
+- The code picks the sides: far only, near only, both, or neither. When `code & 3` is 2 (far
+  only), the "distant" composite runs: `amount = saturate((z - distance) / range)`. Otherwise
+  the normal composite runs: near blur when `code & 3` is below 2, far blur when bit 0 is
+  clear. Every vanilla image space code is `2 + 4n`, so the distant composite always runs and
+  an image space alone never blurs the foreground. Near blur comes only from a modifier's front
+  flag or from the focus on the view centre.
+- The pixel's amount is `saturate(ramp) x strength x (1 - 0.5 x sky share)`, with no other
+  scale. The depth of field runs while the game option is on, its internal switch is on (the
+  default), and the blended strength is above 0, or the camera is under water and the under-water
+  image space has a strength above 0. Fully under water, that image space's four values replace
+  the others.
 - A modifier's `DNAM` front and back flags pick the side instead: front blurs nearer than
   the distance, back blurs past it, and both blur both sides.
 - Example: strength 0.7, distance 0, and range 10,000, as in the fog image spaces. A tree
@@ -239,14 +250,17 @@ The blurred copy:
 
 - The 4 x 4 box makes a quarter-size image: 480 x 270 for a 1920 x 1080 frame. All the blur
   steps count in its texels, so the blur scales with the screen size.
-- The usual path blurs it with a 5-tap Gaussian, across and then down. The weights from the
-  centre out are 0.38774, 0.24477, and 0.06136. The reach is about 8 full-size pixels, plus
-  the box. This path ignores the blur radius in the code.
+- The usual path, picked by an INI switch that is on by default, is a depth-aware compute blur
+  at quarter size, across and then down. It is the same blur the volumetric light uses, and it
+  ignores the blur radius in the code. Its kernel is a 5-tap Gaussian; the weights from the
+  centre out are 0.38774, 0.24477, and 0.06136. The reach is about 8 full-size pixels, plus the
+  box.
 - The Gaussian is depth-aware. In each pass, `s` is the sum of the centre's stored depth
   minus each of the 4 neighbours' stored depth, and `w = min(|s| x 25, 1)`. The result moves
   back toward the unblurred centre by `0.5 x smoothstep(w)`, so a depth step keeps at most
   half its sharpness.
-- The other path uses the radius `r` from the code, 0 meaning 3 and at most 7: a separable
+- The other path runs when that switch is off, or when the compute blur fails. It uses the
+  radius `r = (code >> 3) & 15` from the code, 0 meaning 3 and at most 7: a separable
   Gaussian of `2r + 1` taps, one quarter-size texel apart. The reach is `4r` full-size pixels,
   plus the box. Its weights, from the centre out:
 
@@ -267,7 +281,8 @@ shape's own amount is near 0.
 
 ### What the depth holds
 
-The effect reads the frame's depth as it is when the image space steps run. That depth holds
+The effect reads the frame's hardware depth as it is when the image space steps run, not the
+linear camera-Z target. That depth holds
 the nearest of:
 
 - opaque shapes and terrain;
@@ -280,10 +295,10 @@ Alpha-blended shapes test depth and never write it, and most vanilla effects and
 not write it either. So a see-through surface takes the blur of what is behind it. A shape
 whose NIF clears the depth write flag never reaches this depth.
 
-- A depth up to 0.01 is first-person: it is stretched by 100 and turned into a distance with
-  the first-person camera's near and far planes. A larger depth is stretched from 0.01 to 1
-  onto 0 to 1 and uses the world camera's planes. The arms are near, so a far-side blur never
-  touches them.
+- A depth up to 0.01 is first-person: it is stretched by 100 and turned into a distance with the
+  first-person camera's near and far planes. A larger depth `d` becomes `d' = 1.01 d - 0.01` and
+  then `z = n f / (f - d' (f - n))` with the world camera's near and far planes. The arms are near,
+  so a far-side blur never touches them.
 - A depth above 0.999999 is sky. Without the sky flag, the sky gets the full far blur. With
   it, a sky pixel reads 9 depths on a 3 x 3 grid, 3 pixels apart. With 9 sky depths it stays
   sharp. Otherwise it uses the average depth, and its amount is multiplied by
@@ -327,19 +342,8 @@ reports the switch under `postEffects` as `reflections`.
 
 ## Lens flare
 
-`[ImageSpace] bLensFlare`. Bright ghost discs appear on the line from the sun through the
-screen centre.
-
-- Only outdoors under a sky, and only while the sun is above the horizon and in front of the
-  camera.
-- 9 depth taps around the sun's screen position count how much of it is open sky. A sun
-  hidden behind a hill or a roof draws no flare.
-- 5 soft discs in fixed tints sit at 0.4, 0.7, 1.1, 1.5, and 1.9 of the way from the sun to
-  the centre and past it. They take the sun colour, and fade as the sun nears the screen edge.
-- The strength is 0.6 times the sun disc's alpha and the weather's Sun Glare, the `WTHR`
-  `DATA` byte read as 0 to 1 ([UESP
-  WTHR](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/WTHR)).
-  A storm with no glare hides the sun, so it draws no flare.
+The sun's lens flare comes only from the weather's lens flare link, `WTHR` `GNAM`. No vanilla
+weather has one, so the vanilla sun shows no flare, no ghost discs, and no halo.
 
 ## Image-based lens flare
 
@@ -369,9 +373,7 @@ flames and from the sky. `state frame` reports the switch as `imageFlare`.
   range, and the strength is clamped to 0 to 1.
 - The volumetric light's noise scales from `VOLI` fields to world units are OpenSky's
   reading of the field names. The noise drifts along X, because no wind direction is known.
-- The lens flare is OpenSky's own pattern. The game names a `LENS` lens flare record, but the
-  vanilla install has none (Skyrim.esm, Update.esm, and the three DLC files have no `LENS`
-  group), so there is no data to draw from.
+- The lens flare is OpenSky's own pattern: 5 ghost discs from the sun. The game draws none.
 
 ## The game's occlusion steps
 
