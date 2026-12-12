@@ -27,7 +27,6 @@ nonisolated public final class LocomotionBridge {
     public var sampleWater: ((SIMD3<Float>) -> WaterReading?)?
     public var waterPushRace = WaterPushRace.normal
     /// Where on the body the player floats; the app sets it from the camera view.
-    public var swimFloatLevel = SwimRule.firstPersonFloatLevel
     /// The pose the last graph update produced, published here because only this steps
     /// the graph, on the simulation clock (SkinnedPosePlayback.swift).
     public let pose: SkinnedPoseBuffer
@@ -178,8 +177,6 @@ nonisolated public final class LocomotionBridge {
         var plan = LocomotionStepPlan()
         plan.jumpImpulse = jumpImpulse
         plan.swimSurfaceHeight = swim
-        plan.swimVerticalVelocity = swimVerticalVelocity(swimming: swim != nil)
-        plan.swimFloatLevel = swim == nil ? plan.swimFloatLevel : swimFloatLevel
         let resolved = resolveDisplacement(
             rootMotion: rootMotion,
             direction: direction,
@@ -188,6 +185,9 @@ nonisolated public final class LocomotionBridge {
         )
         plan.horizontalDisplacement = resolved.displacement
         plan.motionSource = resolved.source
+        if swim != nil, resolved.source == .configuredSpeed {
+            plan.turnSwimInput(yaw: state.yaw, pitch: actorState.cameraPitch, dt: state.dt)
+        }
         plan.applyCurrent(water, state: state, configuration: configuration, race: waterPushRace)
 
         previousYaw = state.yaw

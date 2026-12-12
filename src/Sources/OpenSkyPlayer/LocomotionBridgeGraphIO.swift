@@ -58,20 +58,6 @@ nonisolated extension LocomotionBridge {
 }
 
 nonisolated extension LocomotionBridge {
-    /// Ascend on jump, descend on sneak, hold depth otherwise. Both keys are
-    /// already bound, so swimming needs no third binding.
-    ///
-    /// In this satellite rather than in the class body, which is at the
-    /// strict-lint length cap.
-    public func swimVerticalVelocity(swimming: Bool) -> Float {
-        guard swimming else { return 0 }
-        let rate = configuration.swimSpeed.value * 0.5
-        if intent.jump {
-            return rate
-        }
-        return intent.sneak ? -rate : 0
-    }
-
     /// The blend `hkbRigidBodyRagdollControlsModifier` asks for, or nil when no graph has
     /// run one. Read off the instance, so it cannot go stale.
     var ragdollBlendDuration: Float? {

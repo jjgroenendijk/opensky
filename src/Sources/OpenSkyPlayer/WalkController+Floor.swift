@@ -80,10 +80,7 @@ nonisolated extension WalkController {
         {
             feet.z = max(
                 ground,
-                SwimRule.restingFeetHeight(
-                    surface: surface, bodyHeight: capsule.height,
-                    floatLevel: SwimRule.characterFloatLevel
-                )
+                SwimRule.restingFeetHeight(surface: surface, bodyHeight: capsule.height)
             )
         }
         reset(cameraPosition: feet + SIMD3<Float>(0, 0, capsule.eyeHeight))

@@ -268,17 +268,11 @@ struct LocomotionBridgeTests {
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 4)
         #expect(controller.isSwimming)
         #expect(Self.raised(bridge, LocomotionGraphNames.swimStart) == 1)
-        // The swimmer rises until its float point rests about 10 units under the surface,
-        // rather than sinking under gravity.
+        // Under water a still swimmer keeps its depth instead of sinking under gravity.
+        let depth = controller.feetPosition.z
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 600)
-        let floatPoint = SwimRule.floatPointHeight(
-            feetHeight: controller.feetPosition.z,
-            bodyHeight: PlayerCapsule.standard.height,
-            floatLevel: SwimRule.firstPersonFloatLevel
-        )
-        #expect(surface - floatPoint >= 0)
-        #expect(surface - floatPoint <= SwimRule.floatRestDepth + 1)
-        #expect(abs(controller.verticalVelocity) < 5)
+        #expect(abs(controller.feetPosition.z - depth) < 1)
+        #expect(controller.verticalVelocity == 0)
 
         surface = 0
         Self.advance(&controller, camera: &camera, bridge: bridge, steps: 1)

@@ -1,6 +1,8 @@
 // When a character swims, where it floats, and when it leaves the water. The same rule
 // holds for the player and every NPC. See docs/engine/ground-and-water-contact.md#water.
 
+import Foundation
+
 nonisolated public enum SwimRule {
     /// Submersion at which swimming starts, and under which it may stop.
     public static let swimSubmersion: Float = 0.7
@@ -8,17 +10,13 @@ nonisolated public enum SwimRule {
     public static let inWaterSubmersion: Float = 0.01
     /// Submersion at which the head is under water and the breath timer runs.
     public static let headUnderSubmersion: Float = 0.875
-    /// The float point rests this far under the surface; deeper, buoyancy pushes up.
-    public static let floatRestDepth: Float = 10
-    /// A swimmer whose float point is this close to the surface may jump out.
-    public static let surfaceJumpReach: Float = 350
     /// A jump out of the water reaches this many times the normal jump height.
     public static let surfaceJumpHeightScale: Float = 2
-
-    /// The float level of every NPC and creature, and of the player in third person.
-    public static let characterFloatLevel: Float = 1.6
-    /// The float level of the player in first person.
-    public static let firstPersonFloatLevel: Float = 1.3
+    /// A resting swimmer sinks just past the swim submersion; a jump within this much of it
+    /// still counts as at the surface (docs/engine/unverified-values.md).
+    public static let surfaceJumpTolerance: Float = 0.01
+    /// A pitch this small, in radians, leaves the swim input level.
+    public static let levelPitch: Float = 0.0001
 
     /// How deep the feet are, as a fraction of the body height, from 0 to 1.
     /// Example: feet 96 units under the surface of a 128-unit body give 0.75.
@@ -40,27 +38,35 @@ nonisolated public enum SwimRule {
         return contact.submersion >= inWaterSubmersion
     }
 
-    /// The height of the point on the body that floats near the surface.
-    public static func floatPointHeight(
-        feetHeight: Float,
-        bodyHeight: Float,
-        floatLevel: Float
-    ) -> Float {
-        feetHeight + 0.5 * bodyHeight * floatLevel
+    /// The feet height at which a still swimmer rests: at the swim submersion.
+    /// Example: a 128-unit body rests with its feet 89.6 units under the surface.
+    public static func restingFeetHeight(surface: Float, bodyHeight: Float) -> Float {
+        surface - swimSubmersion * bodyHeight
     }
 
-    /// The feet height at which a still swimmer rests.
-    public static func restingFeetHeight(
-        surface: Float,
-        bodyHeight: Float,
-        floatLevel: Float
+    /// At the surface, under the swim submersion, a swimmer cannot rise and gravity pulls it
+    /// down. Under water it moves at the wanted speed, with no gravity and no buoyancy.
+    public static func verticalVelocity(
+        wanted: Float, submersion: Float, gravityStep: Float
     ) -> Float {
-        surface - floatRestDepth - 0.5 * bodyHeight * floatLevel
+        guard submersion < swimSubmersion else { return wanted }
+        return min(wanted, 0) - gravityStep
     }
 
-    /// Whether a jump now ends swimming.
-    public static func canJumpOut(surface: Float, floatPointHeight: Float) -> Bool {
-        surface - floatPointHeight <= surfaceJumpReach
+    /// Whether a jump now ends swimming: only at the surface.
+    public static func canJumpOut(submersion: Float) -> Bool {
+        submersion < swimSubmersion + surfaceJumpTolerance
+    }
+
+    /// The forward speed turned about the sideways axis by the look pitch, positive up:
+    /// what stays forward, as a share, and the vertical speed. Example: 80.1 units per
+    /// second at 30 degrees down gives a share of 0.866 and -40.05.
+    public static func pitched(
+        forwardSpeed: Float,
+        pitch: Float
+    ) -> (share: Float, vertical: Float) {
+        guard abs(pitch) > levelPitch else { return (1, 0) }
+        return (cosf(pitch), forwardSpeed * sinf(pitch))
     }
 }
 

@@ -33,6 +33,19 @@ nonisolated extension LocomotionStepPlan {
     }
 }
 
+nonisolated extension LocomotionStepPlan {
+    /// The swimming state turns the forward input about the sideways axis by the look
+    /// pitch, positive up (docs/engine/ground-and-water-contact.md#swimming-depth).
+    public mutating func turnSwimInput(yaw: Float, pitch: Float, dt: Float) {
+        guard dt > 0 else { return }
+        let forward = SIMD2<Float>(cosf(yaw), sinf(yaw))
+        let along = simd_dot(horizontalDisplacement, forward)
+        let turned = SwimRule.pitched(forwardSpeed: along / dt, pitch: pitch)
+        horizontalDisplacement += forward * along * (turned.share - 1)
+        swimVerticalVelocity += turned.vertical
+    }
+}
+
 nonisolated extension LocomotionBridge {
     /// The water surface to swim against, or nil to stay on land (`SwimRule.swims`).
     func swimSurface(
@@ -50,14 +63,12 @@ nonisolated extension LocomotionBridge {
         return SwimRule.swims(contact) ? surface : nil
     }
 
-    /// The takeoff of a jump out of the water, twice as high as on land, or nil when the
-    /// float point is too deep under the surface.
+    /// The takeoff of a jump out of the water, twice as high as on land, or nil under water.
     func swimJumpImpulse(state: LocomotionStepState, surface: Float) -> Float? {
-        let floatPoint = SwimRule.floatPointHeight(
-            feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight,
-            floatLevel: swimFloatLevel
+        let submersion = SwimRule.submersion(
+            surface: surface, feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight
         )
-        guard SwimRule.canJumpOut(surface: surface, floatPointHeight: floatPoint) else {
+        guard SwimRule.canJumpOut(submersion: submersion) else {
             return nil
         }
         return configuration.jumpTakeoffSpeed.value * SwimRule.surfaceJumpHeightScale.squareRoot()
