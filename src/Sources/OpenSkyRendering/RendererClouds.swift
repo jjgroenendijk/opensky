@@ -34,11 +34,12 @@ extension Renderer {
             else { continue }
             let offset = SkyClouds.uniformStride
                 * (state.slot * SkyClouds.maximumDraws + drawn)
+            let fade = layer.fadeTexture.flatMap { skyClouds.texture($0) }
             var uniforms = CloudLayerUniforms(
                 colorAlpha: SIMD4(layer.color * EyeAdaptation.sceneScale, layer.alpha),
                 uvOffset: skyClouds.drift.offset(layer: layer.layer),
                 lift: lightScales.skyLift,
-                padding: 0
+                fadeShare: fade == nil ? 0 : layer.fadeShare
             )
             unsafe skyClouds.uniforms.contents().advanced(by: offset)
                 .copyMemory(from: &uniforms, byteCount: MemoryLayout<CloudLayerUniforms>.size)
@@ -47,6 +48,9 @@ extension Renderer {
                 index: BufferIndex.drawUniforms.rawValue
             )
             argumentTable.setTexture(texture.gpuResourceID, index: TextureIndex.diffuse.rawValue)
+            argumentTable.setTexture(
+                (fade ?? texture).gpuResourceID, index: TextureIndex.cloudFade.rawValue
+            )
             let shape = dome.shapes[layer.layer]
             let stride = MemoryLayout<UInt32>.stride
             state.encoder.drawIndexedPrimitives(

@@ -1,5 +1,5 @@
 // Cloud layer resolve over a synthetic WTHR record: textures, tint, opacity, drift,
-// the disabled and LNAM limits, the transition fade, and the shared drift per layer index.
+// the disabled and LNAM limits, the transition cross-fade, and the shared drift per layer index.
 
 import Foundation
 @testable import OpenSkyFormatsCore
@@ -55,12 +55,34 @@ struct CloudLayersTests {
         #expect(first.alpha == 0.25)
     }
 
-    @Test func transitionFadesBothWeathersLayers() throws {
+    @Test func aLayerBothWeathersHaveDrawsOnceAndCrossFadesItsTexture() {
+        let old = ResolvedCloudLayer(layer: 0, texture: "Sky\\A.dds", color: .zero, alpha: 0.2)
+        let new = ResolvedCloudLayer(layer: 0, texture: "Sky\\B.dds", color: .one, alpha: 0.6)
+        let blend = ResolvedCloudLayer.blend([old], [new], 0.25)
+        #expect(blend.count == 1)
+        #expect(blend[0].texture == "Sky\\A.dds")
+        #expect(blend[0].fadeTexture == "Sky\\B.dds")
+        #expect(blend[0].fadeShare == 0.25)
+        #expect(blend[0].color == SIMD3(repeating: 0.25))
+        #expect(abs(blend[0].alpha - 0.3) < 1e-6)
+    }
+
+    @Test func aLayerOneWeatherHasFadesWithThatWeathersShare() throws {
+        let resolved = try ResolvedWeather.resolve(Self.weather(), hour: 12, timing: nil)
+        let blend = ResolvedCloudLayer.blend(resolved.clouds, [], 0.25)
+        #expect(blend.map(\.layer) == [0, 3])
+        #expect(blend[0].alpha == 0.5 * 0.75)
+        #expect(blend[0].fadeTexture == nil)
+        let incoming = ResolvedCloudLayer.blend([], resolved.clouds, 0.25)
+        #expect(incoming[0].alpha == 0.5 * 0.25)
+    }
+
+    @Test func theSameTextureInBothWeathersNeedsNoCrossFade() throws {
         let resolved = try ResolvedWeather.resolve(Self.weather(), hour: 12, timing: nil)
         let blend = ResolvedWeather.blend(resolved, resolved, 0.25)
-        #expect(blend.clouds.count == 4)
-        #expect(blend.clouds[0].alpha == 0.5 * 0.75)
-        #expect(blend.clouds[2].alpha == 0.5 * 0.25)
+        #expect(blend.clouds.count == 2)
+        #expect(blend.clouds.allSatisfy { $0.fadeTexture == nil })
+        #expect(blend.clouds[0].alpha == 0.5)
     }
 
     @Test func transitionBlendsTheSpeedOfEachLayerIndex() throws {

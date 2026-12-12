@@ -155,9 +155,13 @@ fragment float4 cloudFragment(
     CloudVertexOut in [[stage_in]],
     constant CloudLayerUniforms &layer [[buffer(BufferIndexDrawUniforms)]],
     texture2d<float> cloudMap [[texture(TextureIndexDiffuse)]],
+    texture2d<float> fadeMap [[texture(TextureIndexCloudFade)]],
     sampler trilinear [[sampler(SamplerIndexTrilinear)]])
 {
     float4 texel = cloudMap.sample(trilinear, in.texcoord);
+    if (layer.fadeShare > 0.0) {
+        texel = mix(texel, fadeMap.sample(trilinear, in.texcoord), layer.fadeShare);
+    }
     // The dome's vertex colours are (1, 0, 0, a): only the alpha, an edge fade, is used.
     float alpha = texel.a * layer.colorAlpha.a * in.color.a;
     // The colour carries the scene scale; the game adds the sky scale lift to it.

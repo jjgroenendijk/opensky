@@ -12,12 +12,21 @@ nonisolated public struct ResolvedCloudLayer: Equatable, Sendable {
     public let texture: String
     public var color: SIMD3<Float>
     public var alpha: Float
+    /// The incoming weather's texture of this layer index during a transition.
+    public var fadeTexture: String?
+    /// The share of `fadeTexture` in the pixel, the transition progress.
+    public var fadeShare: Float
 
-    public init(layer: Int, texture: String, color: SIMD3<Float>, alpha: Float) {
+    public init(
+        layer: Int, texture: String, color: SIMD3<Float>, alpha: Float,
+        fadeTexture: String? = nil, fadeShare: Float = 0
+    ) {
         self.layer = layer
         self.texture = texture
         self.color = color
         self.alpha = alpha
+        self.fadeTexture = fadeTexture
+        self.fadeShare = fadeShare
     }
 
     /// Texture units per second: a tenth of `fWeatherCloudSpeedMax` times `raw / 127 - 1`,
@@ -66,6 +75,33 @@ nonisolated public struct ResolvedCloudLayer: Equatable, Sendable {
         var faded = self
         faded.alpha *= simd_clamp(weight, 0, 1)
         return faded
+    }
+
+    /// One layer per index, as the game draws them: a layer both weathers have mixes
+    /// their colour and alpha and cross-fades the texture; a layer one weather has fades
+    /// with that weather's share (docs/engine/weather.md#clouds).
+    static func blend(
+        _ lhs: [ResolvedCloudLayer], _ rhs: [ResolvedCloudLayer], _ time: Float
+    ) -> [ResolvedCloudLayer] {
+        let share = simd_clamp(time, 0, 1)
+        let incoming = Dictionary(
+            rhs.map { ($0.layer, $0) },
+            uniquingKeysWith: { first, _ in first }
+        )
+        var blended = lhs.map { old -> ResolvedCloudLayer in
+            guard let new = incoming[old.layer] else { return old.fading(1 - share) }
+            var layer = old
+            layer.color = simd_mix(old.color, new.color, SIMD3(repeating: share))
+            layer.alpha = simd_mix(old.alpha, new.alpha, share)
+            if new.texture != old.texture {
+                layer.fadeTexture = new.texture
+                layer.fadeShare = share
+            }
+            return layer
+        }
+        let outgoing = Set(lhs.map(\.layer))
+        blended += rhs.filter { !outgoing.contains($0.layer) }.map { $0.fading(share) }
+        return blended.sorted { $0.layer < $1.layer }
     }
 
     private static func rgb(_ bytes: SIMD4<UInt8>) -> SIMD3<Float> {

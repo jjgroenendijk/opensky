@@ -165,6 +165,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// Screen blood: the splatter colour and its alpha mask, or the flare alone.
     TextureIndexScreenBloodColor = 0,
     TextureIndexScreenBloodAlpha = 1,
+    /// A cloud layer's incoming texture during a weather transition.
+    TextureIndexCloudFade = 1,
     /// A movie picture's three planes: luma, then the blue and red chroma.
     TextureIndexMovieLuma = 0,
     TextureIndexMovieChromaBlue = 1,
