@@ -43,9 +43,12 @@ public protocol ActorWorldHost: AnyObject, SendableMetatype {
     var mounts: any MountPort { get }
 }
 
-/// What the damaging-water step reads beside `ActorWorldHost`: the actor flags.
+/// What the breath and damaging-water steps read beside `ActorWorldHost`: the actor flags.
 public protocol ActorBreathHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
+    var audio: any AudioPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
+    var storyWorld: any StoryWorldPort { get }
 }
 
 /// What the actor names read beside `ActorWorldHost`: the quest alias display names.

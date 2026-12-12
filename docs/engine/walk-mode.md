@@ -280,7 +280,8 @@ breathing, and death let it finish. It is cut off only when the player's object 
   the actor up along it. It ends when the breath is full, which is the frame the actor rises
   above the 0.875 line. Water breathing keeps the breath full, so it never starts. Example: at
   2.5 s of breath left, 300 units deep, with a swim speed of 120, the threshold is
-  1.5 x 2.5 + 1 = 4.75 s, so the actor heads up.
+  1.5 x 2.5 + 1 = 4.75 s, so the actor heads up. OpenSky takes the swim speed from the walk
+  settings, not from the race's swim movement type, and tracks every resident actor that is wet.
 
 ## Ground material
 

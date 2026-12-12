@@ -3,6 +3,7 @@
 import OpenSkyActorPresentation
 import OpenSkyAudio
 public import OpenSkyFormatsCore
+public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyPlayer
@@ -33,6 +34,8 @@ public final class SessionMotion {
     var wasAtBorder = false
     /// The player's breath under water (docs/engine/walk-mode.md).
     public var breath = PlayerBreath()
+    /// Each actor's breath and water timers while it is wet; the player's gasp timer too.
+    public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
     /// The player's speed adjustments this frame; nil moves at full speed.
     public var playerMovement: (@MainActor () -> ActorMovementSpeeds)?
     /// The vehicle pose the player rides at, where the body's root goes; nil on foot.

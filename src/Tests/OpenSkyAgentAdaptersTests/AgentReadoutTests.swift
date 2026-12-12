@@ -335,6 +335,12 @@ extension AgentReadoutTests {
         )
         runtime.worldValue = ragdolls
         host.fakeRagdoll.runtime = runtime
+        var breath = ActorWaterBreath(fullSeconds: 20)
+        _ = breath.advance(ActorWaterStep(
+            isUnderWater: true, keepsBreath: false, depth: 0, swimSpeed: 100,
+            mayStartSurfacing: false, seconds: 3
+        ))
+        session.motion.actorWater = [dead: breath]
         let state = try object(world.query(.actors(radius: 1024)))
         guard case let .array(rows)? = state["actors"], rows.count == 2 else {
             Issue.record("no actor list")
@@ -347,6 +353,11 @@ extension AgentReadoutTests {
         #expect(bodies.count == 2)
         #expect(object(bodies[0])["bone"] != nil)
         #expect(object(rows[1])["ragdoll"] == .null)
+        let under = object(object(rows[0])["breath"] ?? .null)
+        #expect(under["seconds"] == .init(Float(17)))
+        #expect(under["underWaterSeconds"] == .init(Float(3)))
+        #expect(under["surfacing"] == .bool(false))
+        #expect(object(rows[1])["breath"] == .null)
     }
 
     /// A town holds over 100 actors, and one reply line holds 64 KiB.

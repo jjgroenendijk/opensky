@@ -355,6 +355,18 @@ extension NPCMover {
         let owner: NPCMover
         let waypoint: SIMD3<Float>
 
+        /// A swimmer under water rises toward a waypoint above it, such as the swim-up point
+        /// over the surface, at its move speed. It never dives toward one below.
+        static func swimRise(
+            toward height: Float,
+            from feet: Float,
+            speed: Float,
+            dt: Float
+        ) -> Float {
+            guard dt > 0, speed > 0, height > feet else { return 0 }
+            return min((height - feet) / dt, speed)
+        }
+
         func walk(
             controller: inout WalkController,
             pace: (step: NPCMoverStepPlan, frameTime: Float),
@@ -405,6 +417,9 @@ extension NPCMover {
                     plan.horizontalDisplacement += push.added
                 }
                 plan.swimSurfaceHeight = water.swimSurface
+                plan.swimVerticalVelocity = Self.swimRise(
+                    toward: waypoint.z, from: state.feetPosition.z, speed: step.speed, dt: state.dt
+                )
                 plan.motionSource = wanted > 0 ? .configuredSpeed : .idle
                 plan.applyCurrent(
                     water.sample, state: state, configuration: configuration, race: race
