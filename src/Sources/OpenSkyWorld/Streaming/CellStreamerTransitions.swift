@@ -14,8 +14,8 @@ import simd
 
 extension CellStreamer.TransitionSteps {
     /// Returns true only when a successful transition replaced current view.
-    /// The finished door builds, held until `fTeleportDoorActivateDelayTimer` has passed
-    /// since the player used the door. A rebuild does not wait.
+    /// The finished door builds, held until the door's fade to black has passed since the
+    /// player used the door. A rebuild does not wait.
     func drainDoorTransitions(frameTime: Float) -> [DoorTransitionBuildResult] {
         streamer.doorState.heldDoorTransitions += streamer.runner.drainCompletedDoorTransitions()
         if frameTime.isFinite, frameTime > 0 {

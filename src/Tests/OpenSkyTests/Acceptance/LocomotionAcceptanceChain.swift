@@ -314,10 +314,10 @@ final class LocomotionAcceptanceChain {
             ),
             scene: scene
         )))
-        // One frame as long as `fTeleportDoorActivateDelayTimer`, which the door waits out.
+        // One frame as long as the longer door fade, which the load waits out.
         streamer.update(
             cameraPosition: controller.cameraPosition,
-            frameTime: streamer.doorState.doors.teleportDelay
+            frameTime: Float(streamer.doorState.doors.automaticFade.total)
         )
         reseat(at: placement)
     }
