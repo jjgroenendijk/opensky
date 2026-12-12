@@ -144,14 +144,15 @@ struct ImageSpaceRuntimeTests {
         #expect(runtime.instances.isEmpty)
     }
 
-    @Test func aRepeatedOneShotRestartsInsteadOfStacking() throws {
+    @Test func aRepeatedOneShotLeavesTheRunningInstanceAlone() throws {
         var runtime = ImageSpaceModifierRuntime()
         let adapter = try Self.brightnessRamp()
         runtime.start(adapter, key: Self.flash)
         runtime.advance(1)
-        runtime.start(adapter, key: Self.flash)
+        runtime.start(adapter, key: Self.flash, strength: 0.5)
         #expect(runtime.instances.count == 1)
-        #expect(runtime.instances[0].elapsed == 0)
+        #expect(runtime.instances[0].elapsed == 1)
+        #expect(runtime.instances[0].strength == 1)
     }
 
     @Test func theForcedBaselineWinsOverTheResolvedOne() throws {

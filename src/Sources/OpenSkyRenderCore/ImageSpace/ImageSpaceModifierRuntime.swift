@@ -76,8 +76,8 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
 
     public init() {}
 
-    /// Starts `adapter`. A one-shot start of a record already running restarts it,
-    /// so a burst of hits does not stack the same flash; the low-health pulse stacks.
+    /// Starts `adapter`. A one-shot start of a record already running does nothing, so a
+    /// burst of hits neither restarts nor stacks the flash; the low-health pulse stacks.
     /// Scripts may not pass 1; that pulse goes to 1.5.
     public mutating func start(
         _ adapter: ImageSpaceAdapter,
@@ -89,8 +89,8 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
         stacks: Bool = false,
         target: ModifierTarget? = nil
     ) {
-        if !looping, !stacks {
-            instances.removeAll { $0.key == key && !$0.looping }
+        if !looping, !stacks, instances.contains(where: { $0.key == key && !$0.looping }) {
+            return
         }
         if instances.count >= Self.maximumInstances {
             instances.removeFirst(instances.count - Self.maximumInstances + 1)
