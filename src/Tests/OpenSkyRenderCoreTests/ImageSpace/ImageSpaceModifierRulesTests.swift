@@ -83,8 +83,10 @@ struct ImageSpaceModifierRulesTests {
             .applying(Self.sample([.motionBlurStrength: 0.15]), strength: 1)
         #expect(result.motionBlur == 0.35)
         result.motionBlur = 3
+        result.blurRadius = 9
         result.radialBlur.strength = .nan
         #expect(result.clampedForDisplay.motionBlur == 1)
         #expect(result.clampedForDisplay.radialBlur.strength == 0)
+        #expect(result.clampedForDisplay.blurRadius == 7)
     }
 }

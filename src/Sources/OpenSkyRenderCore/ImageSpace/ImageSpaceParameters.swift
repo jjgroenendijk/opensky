@@ -185,7 +185,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
         result.contrast = simd_clamp(contrast, 0, 4)
         result.tint = simd_clamp(tint, .zero, SIMD4(repeating: 1))
         result.fade = simd_clamp(fade, .zero, SIMD4(repeating: 1))
-        result.blurRadius = simd_clamp(blurRadius, 0, 32)
+        result.blurRadius = simd_clamp(blurRadius, 0, 7)
         result.doubleVision = simd_clamp(doubleVision, 0, 1)
         result.radialBlur = radialBlur.clamped
         result.motionBlur = motionBlur.isFinite ? simd_clamp(motionBlur, 0, 1) : 0
