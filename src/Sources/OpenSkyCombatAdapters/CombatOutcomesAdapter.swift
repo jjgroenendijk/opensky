@@ -71,11 +71,12 @@ extension CombatOutcomesAdapter {
             case let .setCombatMusic(active): game.audio.musicDirector?.setCombatActive(active)
             case let .playerAttackedOutsideCombat(use):
                 game.storyWorld.commentOnPlayer(.playerAction(use == .swing ? "SWMW" : "FIWE"))
-            case .drewBlood, .showDefaultBlood, .muzzleFlash, .placeBloodDecal:
+            case .drewBlood, .showDefaultBlood, .muzzleFlash, .placeBloodDecal, .beamLaunched:
                 showImpact(command)
             case .incrementStat, .playerUsedWeapon: countStat(command)
             case .weaponFired, .rangedKillCam, .playerBowShot: runShot(command)
-            case .placeLaunchedHazard, .removeReference, .resetRagdolls, .painReaction:
+            case .placeLaunchedHazard, .removeReference, .resetRagdolls, .painReaction,
+                 .playerHit:
                 changeWorld(command)
             }
         }
@@ -90,6 +91,7 @@ extension CombatOutcomesAdapter {
         case let .removeReference(key): game.worldState.reset(key)
         case .resetRagdolls: game.ragdoll.runtime?.reset()
         case let .painReaction(reaction): pain.feelPain(reaction)
+        case let .playerHit(attacker, strength): pain.flashHit(by: attacker, strength: strength)
         default: return
         }
     }
@@ -131,6 +133,16 @@ extension CombatOutcomesAdapter {
             impactEffects.placeBloodDecal(impact, at: position, normal: normal)
         case let .muzzleFlash(visuals, position, direction):
             game.effectsWorld.showMuzzleFlash(visuals, at: position, along: direction)
+        case let .beamLaunched(visuals, shooter, position, direction, length):
+            guard let model = visuals.model else { return }
+            game.effectsWorld.effects.showBeam(LightningBeam(
+                model: model,
+                light: game.effectsWorld.effects.records.resolve(
+                    visuals.light, fromPlugin: game.combat.explosions.itemPlugin
+                ),
+                caster: shooter, node: nil, origin: position, direction: direction,
+                length: length, fullTime: 0, fade: visuals.fadeDuration
+            ))
         default: return
         }
     }

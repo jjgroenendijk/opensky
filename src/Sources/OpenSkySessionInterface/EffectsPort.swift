@@ -44,6 +44,13 @@ public protocol EffectsPort: AnyObject {
         fade: (looping: Bool, fadeIn: Float),
         on imageSpace: inout ImageSpaceState
     ) -> Bool
+    /// Starts a one-shot `IMAD` whose use-target blur centres on `target`.
+    @discardableResult func startTargetedModifier(
+        _ key: ReferenceKey,
+        strength: Float,
+        target: ModifierTarget?,
+        on imageSpace: inout ImageSpaceState
+    ) -> Bool
     func stepHealthCues(
         share: Float,
         seconds: Float,

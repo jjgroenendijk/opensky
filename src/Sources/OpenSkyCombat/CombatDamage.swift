@@ -56,6 +56,12 @@ extension CombatShared {
                 if kind != .other {
                     shared.pendingCommands.append(.drewBlood(hit, target: target))
                 }
+                if kind != .other, target == .player, let attacker, attacker != .player {
+                    let blocked = shared.strikes.meleeBlock(of: target) != nil
+                    shared.pendingCommands.append(.playerHit(
+                        attacker: blocked ? nil : attacker, strength: shared.pain.flashStrength
+                    ))
+                }
                 if kind == .melee, let attacker {
                     reflectMeleeDamage(amount, from: target, to: attacker)
                 }

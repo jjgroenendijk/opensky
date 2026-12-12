@@ -35,6 +35,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var splatterScreenCountResult = 0
     public var startModifierCalls: [StartModifierCall] = []
     public var startModifierResult = false
+    public var startTargetedModifierCalls: [StartTargetedModifierCall] = []
+    public var startTargetedModifierResult = false
     public var stepHealthCuesCalls: [StepHealthCuesCall] = []
     public var stepHealthCuesResult: HeartbeatChange?
     public var visualEffectsValue: VisualEffectRuntime?
@@ -133,6 +135,22 @@ extension FakeEffectsPort {
                 "key: " + String(describing: key),
                 "strength: " + String(describing: strength),
                 "fade: " + String(describing: fade),
+                "imageSpace: " + String(describing: imageSpace)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct StartTargetedModifierCall: CustomStringConvertible {
+        public let key: ReferenceKey
+        public let strength: Float
+        public let target: ModifierTarget?
+        public let imageSpace: ImageSpaceState
+
+        public var description: String {
+            [
+                "key: " + String(describing: key),
+                "strength: " + String(describing: strength),
+                "target: " + String(describing: target),
                 "imageSpace: " + String(describing: imageSpace)
             ].joined(separator: ", ")
         }
@@ -365,6 +383,22 @@ nonisolated extension FakeEffectsPort {
             imageSpace: imageSpace
         ))
         return startModifierResult
+    }
+
+    @discardableResult
+    public func startTargetedModifier(
+        _ key: ReferenceKey,
+        strength: Float,
+        target: ModifierTarget?,
+        on imageSpace: inout ImageSpaceState
+    ) -> Bool {
+        startTargetedModifierCalls.append(StartTargetedModifierCall(
+            key: key,
+            strength: strength,
+            target: target,
+            imageSpace: imageSpace
+        ))
+        return startTargetedModifierResult
     }
 
     public func stepHealthCues(
