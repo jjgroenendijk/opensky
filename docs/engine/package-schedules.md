@@ -371,7 +371,7 @@ the destination. UnlockDoors acts while the actor is unloaded too. When the cell
 a Travel with a radius over 200 units puts the actor on a navmesh point in its area: the radius
 is capped at 5000 units, and the search round the centre is half the radius, capped at 256. An
 actor already in the area is only put on the navmesh where it stands. Earlier steps do not run
-again, and this pass never unlocks doors.
+again, and this pass never unlocks doors. Doors on the way: [NPC door travel](npc-door-travel.md).
 
 OpenSky ends a walking Travel in its area on the actor's tick. It runs no trees while the cell
 is not loaded ([in OpenSky](unloaded-actors.md#in-opensky)), so a shopkeeper unlocks

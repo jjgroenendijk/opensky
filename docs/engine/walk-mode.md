@@ -247,8 +247,11 @@ breathing, and death let it finish. It is cut off only when the player's object 
 
 ### Other water reactions
 
-- An actor with AI that rises above the 0.875 line after at least `fActorLeaveWaterBreathTimer`
-  seconds (4, the program default) under it says its `LWBS` leave-water-breath topic, a gasp.
+- An actor with an AI process, the player included, that is alive and not water walking, and
+  that rises above the 0.875 line after at least 4 s of one unbroken stay below it, says a
+  random `LWBS` leave-water-breath line whose conditions pass, a gasp, with the player as target.
+  The timer goes back to 0 whenever the actor is above the line. The 4 s is fixed in the program.
+  There is no chance roll and no cooldown. The line is dropped while the actor's voice plays.
 - An actor that first gets more than 0.5 of its height wet while moving down faster than 1 unit a
   second plays `CWaterHumanoid` and a splash by its size (`CWaterSmall`, `CWaterMedium`, or
   `CWaterLarge`), with particles unless the [water type](../formats/water.md#water-type) is
@@ -266,8 +269,18 @@ breathing, and death let it finish. It is cut off only when the player's object 
   actor. Example: at the Adept difficulty, whose multiplier is 1, water with damage 20
   costs the player 20 health a second.
   OpenSky applies this rule to every resident actor.
-- An actor that is not the player and runs low on breath starts to swim up. It starts when its
-  breath left is below 1.5 x (depth below the surface / its movement speed) + 1 seconds.
+- An actor that is not the player and loses breath starts a surface package when its breath
+  after this frame is below 1.5 x (water height - foot height) / swim speed + 1 seconds. The
+  swim speed is the race's swim movement type's forward walk speed, walking or running, times
+  the reference scale and |`SpeedMult`| / 100; a `SpeedMult` of 0 counts as 100. The test runs
+  each frame, only while the breath after this frame is still 0 or more. It is skipped for a
+  race that only swims and for an actor already surfacing. The package is put on top of the
+  actor's packages. It walks the actor to the point 25 units above the surface at its x and y,
+  radius 25, and asks for the path again whenever it ends or fails; the swim movement pitches
+  the actor up along it. It ends when the breath is full, which is the frame the actor rises
+  above the 0.875 line. Water breathing keeps the breath full, so it never starts. Example: at
+  2.5 s of breath left, 300 units deep, with a swim speed of 120, the threshold is
+  1.5 x 2.5 + 1 = 4.75 s, so the actor heads up.
 
 ## Ground material
 
