@@ -56,6 +56,21 @@ static float2 terrainNormalXY(float4 texel)
     return texel.rg * 2.0 - 1.0;
 }
 
+/// Snow land reads a layer's normal map again at a quarter of the frequency and joins the
+/// two by a reoriented normal blend where the layer's diffuse alpha is above 0.00001
+/// (docs/engine/terrain.md#snow-ground).
+static float2 snowLandNormalXY(texture2d<float> map, sampler trilinear, float2 uv, float alpha)
+{
+    float2 near = terrainNormalXY(map.sample(trilinear, uv));
+    if (alpha <= 0.00001) {
+        return near;
+    }
+    float2 far = terrainNormalXY(map.sample(trilinear, uv * 0.25));
+    float3 base = float3(near, sqrt(saturate(1.0 - dot(near, near)))) + float3(0.0, 0.0, 1.0);
+    float3 detail = float3(-far, sqrt(saturate(1.0 - dot(far, far))));
+    return normalize(base * dot(base, detail) / base.z - detail).xy;
+}
+
 /// The blended layer normals bend the vertex normal. East is made orthogonal to it,
 /// and north follows from the cross product.
 static float3 terrainShadingNormal(TerrainVertexOut in, float2 blendedXY)
@@ -97,24 +112,31 @@ fragment float4 terrainFragment(
     // the spec; the exact vanilla blend curve is UNCONFIRMED.
     float4 baseTexel = baseMap.sample(trilinear, in.texcoord);
     float3 albedo = baseTexel.rgb;
-    float snowMask = baseTexel.a;
     float weights[TerrainConstantMaxLayers] = {in.weights0.x, in.weights0.y, in.weights0.z,
                                                in.weights0.w, in.weights1.x, in.weights1.y,
                                                in.weights1.z, in.weights1.w};
     bool normalMaps = draw.normalMapsEnabled != 0;
-    float2 normalXY =
-        normalMaps ? terrainNormalXY(baseNormalMap.sample(trilinear, in.texcoord)) : float2(0.0);
+    bool snowLand = draw.snowLayers != 0;
+    // The snow share sums weight x snow flag x diffuse alpha over the base and the layers.
+    float snow = float((draw.snowLayers >> uint(TerrainConstantMaxLayers)) & 1u) * baseTexel.a;
+    float2 normalXY = float2(0.0);
+    if (normalMaps) {
+        normalXY = snowLand ? snowLandNormalXY(baseNormalMap, trilinear, in.texcoord, baseTexel.a)
+                            : terrainNormalXY(baseNormalMap.sample(trilinear, in.texcoord));
+    }
     uint count = min(draw.layerCount, uint(TerrainConstantMaxLayers));
-    float snow = (draw.snowLayers >> uint(TerrainConstantMaxLayers)) & 1u;
     for (uint layer = 0; layer < count; ++layer) {
         float weight = saturate(weights[layer]);
         float4 layerTexel = layerMaps[layer].sample(trilinear, in.texcoord);
         albedo = mix(albedo, layerTexel.rgb, weight);
-        snowMask = mix(snowMask, layerTexel.a, weight);
-        snow = mix(snow, float((draw.snowLayers >> layer) & 1u), weight);
+        float flag = float((draw.snowLayers >> layer) & 1u);
+        snow = mix(snow, flag * layerTexel.a, weight);
         if (normalMaps) {
-            float4 texel = layerNormalMaps[layer].sample(trilinear, in.texcoord);
-            normalXY = mix(normalXY, terrainNormalXY(texel), weight);
+            float2 layerXY =
+                snowLand
+                    ? snowLandNormalXY(layerNormalMaps[layer], trilinear, in.texcoord, layerTexel.a)
+                    : terrainNormalXY(layerNormalMaps[layer].sample(trilinear, in.texcoord));
+            normalXY = mix(normalXY, layerXY, weight);
         }
     }
     float3 normal = normalMaps ? terrainShadingNormal(in, normalXY) : normalize(in.normal);
@@ -138,10 +160,9 @@ fragment float4 terrainFragment(
     if (snow > 0.0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
         float shine = snowRim(toEye, normalize(in.normal), normal);
-        lit += shine * snowMask * snow;
+        lit += shine * snow;
     }
-    return float4(
-        clampLitOutput(applyFog(lit, in.worldPosition, frame)), snowCoverageAlpha(snowMask * snow));
+    return float4(clampLitOutput(applyFog(lit, in.worldPosition, frame)), snowCoverageAlpha(snow));
 }
 
 // Water: WATR colors and shading over three scrolling noise layers: the record's noise
