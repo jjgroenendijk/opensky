@@ -219,9 +219,8 @@ each use is OpenSky's reading:
 - `fAutoDoorDisplayDistance`: when the crosshair is on nothing else, the HUD names the nearest
   automatic door within this distance, as `sTo` ("To") and the destination, such as
   "To Skyrim". The crosshair never picks one directly.
-- `fTeleportDoorActivateDelayTimer` (0.6 s): after the player uses a load door, the finished
-  destination is shown only once this time has passed. A rebuild of the same interior does not
-  wait.
+- `fTeleportDoorActivateDelayTimer` (0.6 s in `Skyrim.esm`) is read by no code, so no load
+  door waits for it.
 
 The game starts the fade of an automatic door at once, over 0.5 s, and the player sets it off
 by distance, at 350 units from the door. An NPC uses an automatic door at 250 units and fades

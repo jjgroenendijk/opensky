@@ -53,7 +53,9 @@ Each update moves the actor along the path by its package's speed (walk, run) ti
 time. It stops at the goal minus the goal's radius. The actor is set to each path point it passes,
 and on the last part it is placed on the straight line between two points, facing along the path.
 So it slides along the path; it does not jump from point to point. A path point at a load door
-takes the actor through the door, into the cell behind it.
+takes the actor through the door, into the cell behind it. A loaded actor that goes through a
+load door into a cell that is not loaded goes on here from the far door's arrival marker
+([NPC door travel](npc-door-travel.md)).
 
 Worked example, with an assumed walk speed: if a resident walks at 80 units per second and updates
 at the low level, every 2.7 real seconds, each update moves them 216 units along the path. A
@@ -100,7 +102,8 @@ flowchart TD
     E --> F[Build a full navmesh path from there]
 ```
 
-No new walk starts from the package's start point.
+No new walk starts from the package's start point. An actor moved through a load door into a
+cell that was not loaded has no valid place, so it takes that branch when the cell loads.
 
 While loaded, an actor more than 2048 units from the player, or 4096 when it is in view, moves by
 snapping along the navmesh instead of by physics.
@@ -131,8 +134,10 @@ actors in turn inside the frame budget ([AI process levels](ai-process-levels.md
 2. It finds the place of the package's first input that names one: a location (a reference,
    a linked reference, the editor place, or a cell), or a target that is one reference or one
    linked reference, such as the seat of a sit package. A location in an interior cell that is
-   not the actor's own puts it beside the first door into that cell. An input it cannot place,
-   such as an alias, keeps the actor where it is.
+   not the actor's own puts it beside the first door into that cell. The game instead uses the
+   cell's heading or plain marker first, and the first load door's arrival point only when the
+   cell has none ([NPC door travel](npc-door-travel.md#the-point-of-an-in-cell-location)). An
+   input it cannot place, such as an alias, keeps the actor where it is.
 3. An actor already in that cell and inside the location radius stays.
 4. When the place is in a loaded cell and the actor is in an interior, the actor comes out of
    the loaded door that leads into its interior. The loaded package then walks it to the place.

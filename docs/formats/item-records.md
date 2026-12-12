@@ -184,10 +184,14 @@ bit `0x2` on every weapon. Flag `0x20` (embedded) with a non-empty `NNAM` makes 
 projectile launches from, else `##ProjectileNode`. Without both, the game uses `ProjectileNode`,
 then `##ProjectileNode`. This search runs only for a shooter with no AI process, such as a trap.
 With no node, an actor launches from its position plus 96 units up, and anything else from its
-position. An AI-processed bow or staff user launches from a cached launch node, or else from the
-`Weapon` node of its equipped weapon's own model; a crossbow has its own node lookup. `NNAM` is not
-used on these paths. Of the 11 vanilla `NNAM`, only the three Dwemer ballista traps and
-`DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep `ProjectileNode`.
+position. An actor with an AI process and any weapon but a crossbow searches its own
+third-person 3D, the skeleton and the models on it, for the first node named `Weapon`, in any case.
+Only an actor with no body uses the node that the same search cached at its last change of hand
+equipment. A crossbow (animation type 9) searches the actor's 3D for `NPC R MagicNode [RMag]`, with
+no cache. With no node, the actor launches from its position plus 96 units up, aimed by its own
+heading and pitch. `NNAM` is not used on these paths. Of the 11 vanilla `NNAM`, only the three
+Dwemer ballista traps and `DLC2BloodskalBlade` set `0x20`; the catapult and the trap crossbows keep
+`ProjectileNode`.
 
 Once per `NPC_` base per session, when a reference of it loads its 3D and gets no behaviour graph,
 the game checks the base's `CNTO`. Each entry that is a weapon with flag `0x20` must find its
