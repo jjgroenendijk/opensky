@@ -76,4 +76,21 @@ struct ImageSpaceDepthOfFieldTests {
         #expect(DepthOfFieldSides(flags: 0x03) == .both)
         #expect(DepthOfFieldSides(flags: 0x04) == .byOrder)
     }
+
+    @Test func anImageSpaceBlursTheFarSide() throws {
+        let parameters = try ImageSpaceParameters(
+            Self.imageSpace(strength: 0.7, distance: 0, range: 10000)
+        )
+        #expect(parameters.depthOfFieldSides == .back)
+        #expect(ImageSpaceParameters().depthOfFieldSides == .byOrder)
+    }
+
+    @Test func theCodeBitsOrOverTheBlendWhateverTheWeight() throws {
+        let sharpSky = try ImageSpaceParameters(Self.coded(16736))
+        var front = ImageSpaceParameters()
+        front.depthOfFieldSides = .front
+        let blended = ImageSpaceParameters.blend([(front, 0.99), (sharpSky, 0.01)])
+        #expect(blended.depthOfFieldKeepsSkySharp)
+        #expect(blended.depthOfFieldSides == .both)
+    }
 }

@@ -238,10 +238,9 @@ struct PostFocus
     float span;
     float strength;
     uint sides;
-    bool farFirst;
 };
 
-// The game's "Use Target" focus: the depth at the view centre, mixed with a ring around it
+// The game's view-centre focus: the depth at the view centre, mixed with a ring around it
 // by the centre weight; the sky and far taps count as 50,000 units.
 static inline float
 postCentreFocus(float3 camera, depth2d<float> depth, constant PostEffectUniforms &post)
@@ -263,41 +262,71 @@ postCentreFocus(float3 camera, depth2d<float> depth, constant PostEffectUniforms
     return sum / weights;
 }
 
-// A modifier's values, or with "Use Target" the game's ramps: past a 100-unit focus the
+// The frame's values, or with code bit 7 the game's ramps: past a 100-unit focus the
 // range grows from 100 to 10,000 and the strength falls from 0.8 to 0.56 by 1,000 units.
 static inline PostFocus
 postFocusPlane(float3 camera, depth2d<float> depth, constant PostEffectUniforms &post)
 {
     uint sides = uint(post.depthOfFieldMode.y);
     if (post.depthOfFieldMode.z < 0.5) {
-        float clear = post.depthOfField.y;
-        float full = post.depthOfField.z;
+        // The range is the width of the ramp past the focus distance.
         return {
-            clear, max(abs(full - clear), 1.0), saturate(post.depthOfField.x), sides,
-            full >= clear};
+            post.depthOfField.y, max(post.depthOfField.z, 1.0), max(post.depthOfField.x, 0.0),
+            sides == 0 ? 2u : sides};
     }
     float focus = postCentreFocus(camera, depth, post);
     float share = saturate((focus - 100.0) / 900.0);
-    return {
-        focus, mix(100.0, 10000.0, share), mix(0.8, 0.56, share), sides == 0 ? 3u : sides, true};
+    return {focus, mix(100.0, 10000.0, share), mix(0.8, 0.56, share), sides == 0 ? 3u : sides};
 }
 
-// How much one depth blurs, 0 to 1. CK wiki: clear at the distance and full at the
-// range; a distance past the range blurs the foreground. A modifier can pick the sides.
-static inline float postFocusBlur(float range, PostFocus focus)
+// How much one view depth blurs, 0 to 1: a ramp from the focus distance over the range,
+// on the near side (1), the far side (2), or both (3).
+static inline float postFocusBlur(float z, PostFocus focus)
 {
-    float nearBlur = saturate((focus.clear - range) / focus.span);
-    float farBlur = saturate((range - focus.clear) / focus.span);
+    float nearBlur = saturate((focus.clear - z) / focus.span);
+    float farBlur = saturate((z - focus.clear) / focus.span);
     switch (focus.sides) {
     case 1:
         return nearBlur;
-    case 2:
-        return farBlur;
     case 3:
         return max(nearBlur, farBlur);
     default:
-        return focus.farFirst ? farBlur : nearBlur;
+        return farBlur;
     }
+}
+
+static inline float postFocusDepth(float3 world, constant FrameUniforms &frame)
+{
+    return max(dot(world - frame.cameraPosition, frame.cameraForward), 0.0);
+}
+
+// A sky pixel with the sky flag reads 9 depths 3 pixels apart: all sky stays sharp, else
+// the average depth of the rest blurs, halved by the share of sky.
+static inline float postSkyFocusBlur(
+    PostPixel pixel,
+    PostFocus focus,
+    depth2d<float> depth,
+    constant FrameUniforms &frame,
+    constant PostEffectUniforms &post)
+{
+    float2 step = 3.0 / float2(depth.get_width(), depth.get_height());
+    float sum = 0.0;
+    float solid = 0.0;
+    for (int y = -1; y <= 1; ++y) {
+        for (int x = -1; x <= 1; ++x) {
+            float2 uv = pixel.uv + float2(x, y) * step;
+            float stored = depth.sample(postNearest, uv);
+            if (stored < 1.0) {
+                sum += postFocusDepth(postWorldPosition(uv, stored, post), frame);
+                solid += 1.0;
+            }
+        }
+    }
+    if (solid == 0.0) {
+        return 0.0;
+    }
+    float skyShare = 1.0 - solid / 9.0;
+    return postFocusBlur(sum / solid, focus) * (1.0 - 0.5 * skyShare);
 }
 
 // Depth of field, as the game mixes it: the sharp colour and the blurred quarter-size copy,
@@ -307,14 +336,20 @@ static inline float3 postDepthOfField(
     float3 color,
     PostPixel pixel,
     bool sky,
-    float3 camera,
+    constant FrameUniforms &frame,
     texture2d<float> blurred,
     depth2d<float> depth,
     constant PostEffectUniforms &post)
 {
-    PostFocus focus = postFocusPlane(camera, depth, post);
-    float blur = sky ? postFocusBlur(1.0e9, focus) * post.depthOfFieldMode.x
-                     : postFocusBlur(distance(pixel.world, camera), focus);
+    PostFocus focus = postFocusPlane(frame.cameraPosition, depth, post);
+    float blur;
+    if (!sky) {
+        blur = postFocusBlur(postFocusDepth(pixel.world, frame), focus);
+    } else if (post.depthOfFieldMode.x > 0.5) {
+        blur = postFocusBlur(1.0e9, focus);
+    } else {
+        blur = postSkyFocusBlur(pixel, focus, depth, frame, post);
+    }
     float amount = focus.strength * blur;
     if (amount <= 0.0) {
         return color;
@@ -445,8 +480,7 @@ static inline float3 postApply(
         color = postSnowSubsurface(color, pixel, frame, post, scene, depth);
     }
     if ((post.effects & PostEffectFlagDepthOfField) != 0) {
-        color = postDepthOfField(
-            color, pixel, sky, frame.cameraPosition, traced.focusBlur, depth, post);
+        color = postDepthOfField(color, pixel, sky, frame, traced.focusBlur, depth, post);
     }
     if ((post.effects & PostEffectFlagIndirectLight) != 0 && !sky) {
         color += traced.indirect.sample(postLinear, pixel.uv).rgb;

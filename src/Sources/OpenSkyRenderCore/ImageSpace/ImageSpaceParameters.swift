@@ -106,6 +106,8 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
             depthOfField = SIMD3(field.strength, field.distance, field.range)
             depthOfFieldBlurRadius = field.blurRadius.map(Float.init) ?? depthOfFieldBlurRadius
             depthOfFieldKeepsSkySharp = field.keepsSkySharp ?? false
+            // Every vanilla code is 2 + 4n: its low bits pick the far side only.
+            depthOfFieldSides = .back
         }
     }
 
@@ -142,8 +144,11 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
         result.motionBlur = sum(\.motionBlur)
         result.depthOfField = sum(\.depthOfField)
         result.depthOfFieldBlurRadius = sum(\.depthOfFieldBlurRadius)
-        result.depthOfFieldKeepsSkySharp = heaviest?.depthOfFieldKeepsSkySharp ?? false
-        result.depthOfFieldSides = heaviest?.depthOfFieldSides ?? .byOrder
+        // The game ORs the depth of field code's side and sky bits, whatever the weight.
+        result.depthOfFieldKeepsSkySharp = parts.contains { $0.value.depthOfFieldKeepsSkySharp }
+        result.depthOfFieldSides = DepthOfFieldSides(
+            rawValue: parts.reduce(0) { $0 | $1.value.depthOfFieldSides.rawValue }
+        ) ?? .byOrder
         result.depthOfFieldUsesTarget = heaviest?.depthOfFieldUsesTarget ?? false
         result.hdr = ImageSpaceHDR
             .blend(normalized.map { (value: $0.value.hdr, weight: $0.weight) })
