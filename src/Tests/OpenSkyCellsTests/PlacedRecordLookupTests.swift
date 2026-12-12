@@ -89,6 +89,10 @@ struct PlacedRecordLookupTests {
         #expect(lookup.worldspaceEditorID(holding: FormID(0x210)) == "RiftenWorld")
         #expect(lookup.worldspaceEditorID(holding: FormID(0x211)) == nil)
         #expect(lookup.worldspaceEditorID(holding: FormID(0x9999)) == nil)
+        #expect(lookup.cellFormID(holding: FormID(0x210)) != nil)
+        #expect(lookup.worldFormID(holding: FormID(0x210)) != nil)
+        #expect(lookup.cellFormID(holding: FormID(0x9999)) == nil)
+        #expect(lookup.worldFormID(holding: FormID(0x9999)) == nil)
     }
 
     @Test

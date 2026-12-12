@@ -20,8 +20,8 @@ public final class OffscreenHomeCache {
     /// Every persistent placed actor of the load order, in key order.
     var roster: [ReferenceKey]?
     var listed: Set<ReferenceKey> = []
-    /// Where an actor placed into an interior cell stands, by cell.
-    var entrances: [FormID: SIMD3<Float>]?
+    /// The place of each "in cell" location, by cell.
+    var cellPlaces: [FormID: OffscreenPlace?] = [:]
 
     public init() {}
 }
@@ -65,7 +65,7 @@ public struct AIOffscreenScheduleAdapter {
     }
 
     /// A reference where it stands now, or the actor's editor place. An "in cell" location
-    /// is the editor place in the actor's own cell, else the entrance of an interior cell.
+    /// is the editor place in the actor's own cell, else the cell's marker point.
     public func offscreenPlace(
         of location: Package.Location, actor: OffscreenActor
     ) -> OffscreenPlace? {
@@ -85,13 +85,7 @@ public struct AIOffscreenScheduleAdapter {
             if let home = home(of: actor.key), home.home == .interior(cell) {
                 return OffscreenRoster.editorPlace(of: home, radius: radius)
             }
-            // Anywhere in the cell counts as being there.
-            return entrance(of: cell).map {
-                OffscreenPlace(
-                    location: .interior(cell), worldspace: nil, point: $0,
-                    radius: .greatestFiniteMagnitude
-                )
-            }
+            return cellPlace(of: cell)
         default:
             return nil
         }
@@ -152,19 +146,27 @@ public struct AIOffscreenScheduleAdapter {
         return roster
     }
 
-    private func entrance(of cell: FormID) -> SIMD3<Float>? {
-        if let entrances = cache.entrances {
-            return entrances[cell]
+    /// Anywhere in the cell counts as being there.
+    private func cellPlace(of cell: FormID) -> OffscreenPlace? {
+        if let cached = cache.cellPlaces[cell] {
+            return cached
         }
         guard
             let store = game.aiRecords?.locationStore, let lookup = game.streamer.placedRecords
         else { return nil }
-        let entrances = OffscreenRoster.entrances(
-            placements: store.persistentPlacements,
-            interiorCell: { lookup.interiorCell(holding: $0) }
-        )
-        cache.entrances = entrances
-        return entrances[cell]
+        let place = lookup.location(ofCell: cell).flatMap { location in
+            InCellPoint.point(
+                of: cell, placements: store.persistentPlacements,
+                records: InCellPoint.Records(lookup: lookup)
+            ).map {
+                OffscreenPlace(
+                    location: location, worldspace: lookup.worldspaceEditorID(holding: cell),
+                    point: $0, radius: .greatestFiniteMagnitude
+                )
+            }
+        }
+        cache.cellPlaces[cell] = place
+        return place
     }
 
     private func home(of key: ReferenceKey) -> PluginPlacement? {

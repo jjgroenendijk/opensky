@@ -87,6 +87,18 @@ nonisolated extension RuntimeNavigationGraph {
             guard let start = landing(of: query.start, query, in: graph) else {
                 return .miss(.startProjection)
             }
+            if
+                let interior = query.targetInterior,
+                graph.routes?.nodes[start.triangle.navmesh]?.location != .interior(cell: interior)
+            {
+                return pathToUnloadedGoal(
+                    from: start,
+                    query: query,
+                    graph: graph,
+                    scratch: &scratch
+                )
+                    ?? .miss(.targetProjection)
+            }
             guard let target = landing(of: query.target, query, in: graph) else {
                 return pathToUnloadedGoal(
                     from: start,

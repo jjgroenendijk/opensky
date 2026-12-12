@@ -40,7 +40,8 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
                 let link = reference.teleportDestination
             else { continue }
             doors[door] = NavmeshRouteDoor(
-                position: reference.placement.position, destination: link.door
+                position: reference.placement.position, destination: link.door,
+                arrival: link.placement.position
             )
         }
         return NavmeshRouteMap(nodes: infos.values.map(NavmeshRouteNode.init(info:)), doors: doors)

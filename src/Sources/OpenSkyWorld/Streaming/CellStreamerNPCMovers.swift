@@ -19,7 +19,7 @@ extension CellNPCMovers {
     public func moveActor(
         _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
-        walkRunBlend: Float? = nil
+        walkRunBlend: Float? = nil, targetInterior: FormID? = nil
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -29,7 +29,7 @@ extension CellNPCMovers {
         }
         guard streamer.npcMovementState.isImmobile?(actor) != true else { return .immobile }
         if
-            staticVia == nil, runSlowdown == nil,
+            staticVia == nil, runSlowdown == nil, targetInterior == nil,
             streamer.actors.npcMovement.repace(
                 actor, to: point, gait: gait, walkRunBlend: walkRunBlend
             )
@@ -41,7 +41,8 @@ extension CellNPCMovers {
                 of: entry,
                 in: streamer.stateSource()
             )
-        let query = pathQuery(for: actor, from: standing.position, to: point)
+        var query = pathQuery(for: actor, from: standing.position, to: point)
+        query.targetInterior = targetInterior
         let path: NavigationPath
         switch plannedPath(query, staticVia: staticVia) {
         case let .path(found): path = found
@@ -63,6 +64,7 @@ extension CellNPCMovers {
         start.avoidsRoads = query.avoidsPreferred
         start.water = query.water
         start.doors = query.doors
+        start.targetInterior = targetInterior
         start.runSlowdown = runSlowdown
         start.walkRunBlend = walkRunBlend
         start.longBody = body.longBody

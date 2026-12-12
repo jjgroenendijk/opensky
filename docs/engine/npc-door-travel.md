@@ -91,3 +91,20 @@ flowchart TD
 The same steps serve every load door, so an actor in a loaded interior whose place is outdoors,
 or in another interior, leaves the same way. The player's distance, sight, and following play no
 part, and the actor does not wait for the player.
+
+## In OpenSky
+
+- The "in cell" point follows the order above over the cell's persistent references, for a loaded
+  actor and for one outside the loaded area. A point in an exterior cell is not raised to the land
+  or the water.
+- A loaded actor whose goal is in an interior cell that it is not in asks for a route into that
+  cell. The route search runs over the navmesh-info graph, with the door costs above, and the path
+  ends in straight lines past the last loaded navmesh. The door point is the arrival marker in
+  front of the door, the one the far door's `XTEL` names, because the door reference often stands
+  in a wall; the far-side point is the door's own `XTEL` marker. This is OpenSky's choice.
+- At a load door the actor's walk jumps to the far side, and the door's open sound plays at the
+  door. When the far cell is not loaded, the actor is put on the arrival marker, with its heading
+  and pitch 0, in the far cell, and it leaves the loaded world. The off-screen schedule then runs
+  its package there.
+- The activate action, the 0.5 s fades, and the landing offset of a leader with followers are not
+  built.

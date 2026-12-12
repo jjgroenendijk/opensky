@@ -50,10 +50,12 @@ extension AIPackageMovesAdapter {
             of location: Package.Location, actor: ReferenceKey, aliasQuest: FormID?
         ) -> PackagePlace? {
             let point: SIMD3<Float>? = switch location.kind {
-            case .nearReference, .inCell:
+            case .nearReference:
                 location.formID
                     .flatMap { game.streamer.residentReferenceIndex().entry(for: $0) }
                     .flatMap(Self.placedPosition)
+            case .inCell:
+                location.formID.flatMap { cellPoint(of: $0, actor: actor) }
             case .referenceAlias:
                 aliasQuest
                     .flatMap {
@@ -70,6 +72,29 @@ extension AIPackageMovesAdapter {
                 nil
             }
             return point.map { PackagePlace(point: $0, radius: Self.radius(of: location)) }
+        }
+
+        /// The cell's marker point. A walker outside an interior cell heads for it through
+        /// load doors (docs/engine/npc-door-travel.md).
+        func cellPoint(of cell: FormID, actor: ReferenceKey) -> SIMD3<Float>? {
+            let cache = owner.cellPoints
+            guard let lookup = game.streamer.placedRecords else { return nil }
+            let point: SIMD3<Float>?
+            if let cached = cache.points[cell] {
+                point = cached
+            } else {
+                point = game.aiRecords?.locationStore.flatMap { store in
+                    InCellPoint.point(
+                        of: cell, placements: store.persistentPlacements,
+                        records: InCellPoint.Records(lookup: lookup)
+                    )
+                }
+                cache.points[cell] = point
+            }
+            let elsewhere = lookup.location(ofCell: cell) == .interior(cell)
+                && game.streamer.cellLocation(of: actor) != .interior(cell)
+            cache.targets[actor] = elsewhere ? point.map { ($0, cell) } : nil
+            return point
         }
 
         /// `fAIDistanceRadiusMinLocation`: the smallest radius of kinds 2 and 3.

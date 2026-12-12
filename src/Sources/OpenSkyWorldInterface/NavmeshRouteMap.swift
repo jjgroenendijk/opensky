@@ -33,14 +33,17 @@ nonisolated public struct NavmeshRouteNode: Equatable, Sendable {
     }
 }
 
-/// A teleport door of the route map: where it stands, and the door on the other side.
+/// A teleport door of the route map: where it stands, the door on the other side, and the
+/// `XTEL` arrival marker in front of that other door.
 nonisolated public struct NavmeshRouteDoor: Equatable, Sendable {
     public let position: SIMD3<Float>
     public let destination: FormID
+    public let arrival: SIMD3<Float>?
 
-    public init(position: SIMD3<Float>, destination: FormID) {
+    public init(position: SIMD3<Float>, destination: FormID, arrival: SIMD3<Float>? = nil) {
         self.position = position
         self.destination = destination
+        self.arrival = arrival
     }
 }
 

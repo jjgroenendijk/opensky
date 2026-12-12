@@ -188,7 +188,8 @@ extension NPCMover {
         func pathOptions(avoiding zones: [NavigationAvoidZone]) -> NPCPathOptions {
             NPCPathOptions(
                 opensDoors: owner.opensDoors, avoidsRoads: owner.avoidsRoads,
-                water: owner.water, doors: owner.doors, avoidZones: zones
+                water: owner.water, doors: owner.doors, avoidZones: zones,
+                targetInterior: owner.targetInterior
             )
         }
 

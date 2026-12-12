@@ -69,6 +69,8 @@ public struct ActorMoveRequest {
     public var gait: LocomotionGait?
     public var runSlowdown: FollowSettings?
     public var walkRunBlend: Float?
+    /// The interior cell of `point`, when it may be another cell than the actor's.
+    public var targetInterior: FormID?
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor

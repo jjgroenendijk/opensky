@@ -55,6 +55,7 @@ public struct NPCMover {
     let avoidsRoads: Bool
     let water: NavigationWaterAccess
     let doors: NavigationDoorRules
+    let targetInterior: FormID?
     public internal(set) var preferredGait: LocomotionGait?
     let runSlowdown: FollowSettings?
     var walkRunBlend: Float?
@@ -91,6 +92,7 @@ public struct NPCMover {
         avoidsRoads = start.avoidsRoads
         water = start.water
         doors = start.doors
+        targetInterior = start.targetInterior
         preferredGait = start.gait
         runSlowdown = start.runSlowdown
         walkRunBlend = start.walkRunBlend
@@ -325,6 +327,7 @@ nonisolated struct NPCPathOptions: Equatable, Sendable {
     var water: NavigationWaterAccess
     var doors: NavigationDoorRules
     var avoidZones: [NavigationAvoidZone]
+    var targetInterior: FormID?
 }
 
 extension NPCMovementWorld {
@@ -338,6 +341,7 @@ extension NPCMovementWorld {
         query.water = options.water
         query.doors = options.doors
         query.avoidZones = options.avoidZones
+        query.targetInterior = options.targetInterior
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement

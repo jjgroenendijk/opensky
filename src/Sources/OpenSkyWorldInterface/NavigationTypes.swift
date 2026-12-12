@@ -181,6 +181,9 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     /// How close to the target counts as there. A search that misses the target may
     /// still use a path that ends near it (docs/engine/navigation.md#search).
     public var goalRadius: Float = 0
+    /// The interior cell `target` lies in, when that may be another cell than the start's:
+    /// the route then reaches it through load doors (docs/engine/npc-door-travel.md).
+    public var targetInterior: FormID?
 
     public init(
         start: SIMD3<Float>,

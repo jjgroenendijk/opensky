@@ -32,6 +32,7 @@ import simd
 /// What `AIPackageMovesAdapter` reads from the session.
 @MainActor
 public protocol AIPackageMovesHost: AnyObject, SendableMetatype {
+    var aiRecords: (any AIRecordsPort)? { get }
     var dragonFlightWorld: any DragonFlightWorldPort { get }
     var furniture: any FurniturePort { get }
     var gameSession: (any GameSessionPort)? { get }
@@ -46,6 +47,22 @@ public protocol AIPackageMovesHost: AnyObject, SendableMetatype {
 /// Part of `AIWorldAdapter`, over its own narrow host.
 public struct AIPackageMovesAdapter {
     public let game: any AIPackageMovesHost
+    let cellPoints: InCellPointCache
+
+    public init(game: any AIPackageMovesHost, cellPoints: InCellPointCache = InCellPointCache()) {
+        self.game = game
+        self.cellPoints = cellPoints
+    }
+}
+
+/// The point of each "in cell" location, and the interior each walker heads for, so its
+/// move asks for a route through load doors.
+@MainActor
+public final class InCellPointCache {
+    var points: [FormID: SIMD3<Float>?] = [:]
+    var targets: [ReferenceKey: (point: SIMD3<Float>, interior: FormID)] = [:]
+
+    public init() {}
 }
 
 extension AIPackageMovesAdapter {
@@ -94,11 +111,15 @@ extension AIPackageMovesAdapter {
         if game.furniture.isLeavingSeat(actor) {
             return .busy
         }
-        let result = game.streamer.actors.moveActor(
-            actor, to: move.point, staticVia: move.direct ? move.via : nil, gait: move.gait,
-            runSlowdown: game.packages.followRunSlowdown(for: actor),
-            walkRunBlend: move.walkRunBlend
-        )
+        var request = ActorMoveRequest(actor, to: move.point)
+        request.staticVia = move.direct ? move.via : nil
+        request.gait = move.gait
+        request.runSlowdown = game.packages.followRunSlowdown(for: actor)
+        request.walkRunBlend = move.walkRunBlend
+        if let target = cellPoints.targets[actor], target.point == move.point {
+            request.targetInterior = target.interior
+        }
+        let result = game.streamer.actors.moveActor(request)
         game.packages.recordMove(result, for: actor)
         switch result {
         case .started: return .started

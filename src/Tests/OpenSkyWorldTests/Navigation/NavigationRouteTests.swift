@@ -134,4 +134,37 @@ struct NavigationRouteTests {
         #expect(path.waypoints[crossing.waypointIndex] == SIMD3(20, 20, 0))
         #expect(path.waypoints.suffix(2) == [SIMD3(12290, 0, 0), SIMD3(12350, 10, 0)])
     }
+
+    /// The goal point also lies on the loaded exterior navmesh, but the query names the
+    /// interior, so the path goes through the door to the interior navmesh.
+    @Test
+    func aGoalInANamedInteriorIsReachedThroughItsDoor() throws {
+        var graph = RuntimeNavigationGraph()
+        try Self.load([0x100], into: &graph)
+        var start = NavmeshRouteNode(
+            navmesh: FormID(0x100), location: .exterior(world: Self.world, x: 0, y: 0)
+        )
+        start.doors = [FormID(0x10)]
+        var house = NavmeshRouteNode(
+            navmesh: FormID(0x101),
+            location: .interior(cell: FormID(0x99))
+        )
+        house.centre = SIMD3(300, 300, 0)
+        house.doors = [FormID(0x11)]
+        graph.routes = NavmeshRouteMap(nodes: [start, house], doors: [
+            FormID(0x10): NavmeshRouteDoor(position: SIMD3(20, 20, 0), destination: FormID(0x11)),
+            FormID(0x11): NavmeshRouteDoor(position: SIMD3(280, 300, 0), destination: FormID(0x10))
+        ])
+        var query = NavigationPathQuery(
+            start: SIMD3(1, 1, 0), target: SIMD3(5, 5, 0), capsuleRadius: 0,
+            projectionRadius: 2
+        )
+        query.targetInterior = FormID(0x99)
+        guard case let .path(path) = graph.findPath(query) else {
+            Issue.record("no path")
+            return
+        }
+        #expect(path.doorCrossings.last?.door == FormID(0x10))
+        #expect(path.waypoints.last == SIMD3(5, 5, 0))
+    }
 }
