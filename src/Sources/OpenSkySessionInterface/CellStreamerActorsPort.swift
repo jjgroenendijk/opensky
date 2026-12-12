@@ -15,7 +15,10 @@ public import simd
 /// `CellStreamerPort`.
 public protocol CellStreamerActorsPort {
     associatedtype NPCMovementRuntime: NPCMovementRuntimePort
-    @discardableResult func faceActor(_ actor: ReferenceKey, towards point: SIMD3<Float>) -> Bool
+    /// `toleranceDegrees` replaces the race's angular tolerance; nil keeps it.
+    @discardableResult func faceActor(
+        _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float?
+    ) -> Bool
     @discardableResult func knockActor(_ actor: ReferenceKey, velocity: SIMD3<Float>) -> Bool
     @discardableResult func moveActor(_ request: ActorMoveRequest) -> NPCMoveCommandResult
     func moveStandingActor(
@@ -61,5 +64,13 @@ extension CellStreamerActorsPort {
         request.runSlowdown = runSlowdown
         request.walkRunBlend = walkRunBlend
         return moveActor(request)
+    }
+}
+
+extension CellStreamerActorsPort {
+    @discardableResult public func faceActor(
+        _ actor: ReferenceKey, towards point: SIMD3<Float>
+    ) -> Bool {
+        faceActor(actor, towards: point, toleranceDegrees: nil)
     }
 }

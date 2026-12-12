@@ -261,8 +261,8 @@ extension CombatWorldAdapter {
         actorFacts.isHostile(observer, toward: target)
     }
 
-    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
-        impactEffects.weaponLaunchPoint(of: key)
+    public func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>? {
+        impactEffects.launchNodePoint(of: key, named: name)
     }
 
     public func isPlayerTeammate(_ key: ReferenceKey) -> Bool {

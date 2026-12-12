@@ -19,15 +19,12 @@ extension CombatImpactEffectsAdapter {
         BodyPartHits(owner: self).struckBodyPart(of: target, at: point, from: attacker)
     }
 
-    /// An AI archer's arrow leaves the `Weapon` node its bow hangs from
-    /// (docs/formats/item-records.md).
-    public func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>? {
+    /// Where the posed node `name` of the actor's 3D is, matched in any case; nil without it.
+    public func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>? {
         let bones = game.effectsWorld.effectBones(of: key)
         guard
-            let node = bones[ActorAttachmentBone.drawnWeapon]
-            ?? bones.first(where: {
-                $0.key.caseInsensitiveCompare(ActorAttachmentBone.drawnWeapon) == .orderedSame
-            })?.value
+            let node = bones[name]
+            ?? bones.first(where: { $0.key.caseInsensitiveCompare(name) == .orderedSame })?.value
         else { return nil }
         return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
     }

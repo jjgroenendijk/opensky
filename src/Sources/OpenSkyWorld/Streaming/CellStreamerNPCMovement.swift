@@ -233,7 +233,9 @@ extension CellStreamer.ActorSteps {
     /// somewhere turns where it now stands rather than where its ACHR was
     /// authored.
     @discardableResult
-    public func faceActor(_ actor: ReferenceKey, towards point: SIMD3<Float>) -> Bool {
+    public func faceActor(
+        _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float? = nil
+    ) -> Bool {
         // A vehicle owns a rider's pose; the rider's seat idle sets where it looks.
         guard
             streamer.npcMovementState.carried[actor] == nil,
@@ -251,7 +253,10 @@ extension CellStreamer.ActorSteps {
             scale: standing.scale,
             target: point
         )
-        if let degrees = streamer.npcMovementState.angularTolerance?(actor), degrees > 0 {
+        if
+            let degrees = toleranceDegrees ?? streamer.npcMovementState.angularTolerance?(actor),
+            degrees > 0
+        {
             start.angularTolerance = MatrixMath.radians(fromDegrees: degrees)
         }
         npcMovement.face(start)
@@ -336,7 +341,7 @@ extension CellStreamer.ActorSteps {
             return remaining
         }
         let ahead = SIMD3(sin(heading), cos(heading), 0) * 100
-        faceActor(actor, towards: standing.position + ahead)
+        faceActor(actor, towards: standing.position + ahead, toleranceDegrees: nil)
         return remaining
     }
 

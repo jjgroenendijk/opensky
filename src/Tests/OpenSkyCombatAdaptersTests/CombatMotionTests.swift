@@ -36,6 +36,13 @@ struct CombatMotionTests {
         #expect(adapter.movement.packageWeaponDrawnActors().isEmpty)
     }
 
+    @Test func aPackagePutsTheWeaponAwayUnlessAIIsOff() {
+        host.fakePackages.weaponsUnequippedActorsResult = [Self.foe]
+        #expect(adapter.movement.packageWeaponsAwayActors() == [Self.foe])
+        host.fakeAiWorld.isAIDisabledResult = true
+        #expect(adapter.movement.packageWeaponsAwayActors().isEmpty)
+    }
+
     /// `BoundArrowPROJ` sets only Can Be Disabled: a use of a stuck one takes nothing.
     @Test func aStuckProjectileThatCannotBePickedUpRefusesTheUse() {
         let archery = FakeArcheryRuntimePort()

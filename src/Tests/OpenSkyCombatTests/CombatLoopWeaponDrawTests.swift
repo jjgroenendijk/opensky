@@ -164,7 +164,6 @@ struct CombatLoopWeaponDrawTests {
         #expect(draw.state == .drawn)
     }
 
-    /// Steps for at most two seconds while the opponent's weapon stays `state`.
     /// A package that holds the weapon drawn draws it out of combat, and the next update
     /// under another package puts it away.
     @Test func aPackageHoldsTheWeaponDrawnWithoutAFight() {
@@ -177,6 +176,23 @@ struct CombatLoopWeaponDrawTests {
         #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
     }
 
+    /// A weapons-unequipped package sheathes a drawn weapon while the fight is ignored, and a
+    /// fight it does not ignore draws the weapon again (docs/formats/packages.md#flags).
+    @Test func aWeaponsUnequippedPackagePutsTheWeaponAway() {
+        let (runtime, world) = Fixture.session()
+        Fixture.engage(runtime, world)
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+        world.packageWeaponsAway = [Fixture.opponent]
+        world.ignoringCombat = [Fixture.opponent]
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .sheathed)
+        world.ignoringCombat = []
+        Fixture.run(runtime, seconds: 1)
+        #expect(runtime.drawState(of: Fixture.opponent) == .drawn)
+    }
+
+    /// Steps for at most two seconds while the opponent's weapon stays `state`.
     private static func step(_ runtime: CombatLoopRuntime, while state: WeaponDrawState) {
         for _ in 0 ..< 120 where runtime.drawState(of: Fixture.opponent) == state {
             Fixture.run(runtime, seconds: CombatLoopRuntime.fixedStepSeconds)

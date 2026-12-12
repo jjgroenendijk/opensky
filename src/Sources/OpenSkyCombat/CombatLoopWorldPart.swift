@@ -358,6 +358,10 @@ extension CombatLoopWorldPart {
         WorldReads(owner: self).combatPackageWeaponDrawnActors()
     }
 
+    func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
+        shared.world.movement.packageWeaponsAwayActors()
+    }
+
     func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
         WorldReads(owner: self).combatGraphIsEquipping(actor)
     }

@@ -10,7 +10,7 @@ public import simd
 /// Stores each property and records each call to `CellStreamerActorsPort`.
 nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPort {
     public typealias NPCMovementRuntime = FakeNPCMovementRuntimePort
-    public var faceActorCalls: [(actor: ReferenceKey, point: SIMD3<Float>)] = []
+    public var faceActorCalls: [FaceActorCall] = []
     public var faceActorResult = false
     public var knockActorCalls: [(actor: ReferenceKey, velocity: SIMD3<Float>)] = []
     public var knockActorResult = false
@@ -54,6 +54,20 @@ nonisolated public final class FakeCellStreamerActorsPort: CellStreamerActorsPor
 }
 
 extension FakeCellStreamerActorsPort {
+    nonisolated public struct FaceActorCall: CustomStringConvertible {
+        public let actor: ReferenceKey
+        public let point: SIMD3<Float>
+        public let toleranceDegrees: Float?
+
+        public var description: String {
+            [
+                "actor: " + String(describing: actor),
+                "point: " + String(describing: point),
+                "toleranceDegrees: " + String(describing: toleranceDegrees)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct MoveStandingActorCall: CustomStringConvertible {
         public let actor: ReferenceKey
         public let displacement: SIMD2<Float>
@@ -99,8 +113,14 @@ extension FakeCellStreamerActorsPort {
 
 nonisolated extension FakeCellStreamerActorsPort {
     @discardableResult
-    public func faceActor(_ actor: ReferenceKey, towards point: SIMD3<Float>) -> Bool {
-        faceActorCalls.append((actor: actor, point: point))
+    public func faceActor(
+        _ actor: ReferenceKey, towards point: SIMD3<Float>, toleranceDegrees: Float?
+    ) -> Bool {
+        faceActorCalls.append(FaceActorCall(
+            actor: actor,
+            point: point,
+            toleranceDegrees: toleranceDegrees
+        ))
         return faceActorResult
     }
 

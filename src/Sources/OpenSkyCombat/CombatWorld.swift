@@ -185,8 +185,8 @@ public protocol CombatWorld: AnyObject {
     /// The `IPDS` an actor's bare hands strike with: its race's `NAM5`.
     func unarmedImpactDataSet(of actor: ReferenceKey) -> FormID?
 
-    /// Where `key`'s bow launches an arrow: its posed `Weapon` node, nil without a pose.
-    func weaponLaunchPoint(of key: ReferenceKey) -> SIMD3<Float>?
+    /// Where the posed node `name` of `key`'s 3D is, in any case; nil without it.
+    func launchNodePoint(of key: ReferenceKey, named name: String) -> SIMD3<Float>?
     /// `key`'s level, or nil when it has no actor values.
     func level(of key: ReferenceKey) -> Int?
     /// The health `spell` takes from the actor it lands on, before resistance.
@@ -418,7 +418,7 @@ extension CombatWorld {
         false
     }
 
-    public func weaponLaunchPoint(of _: ReferenceKey) -> SIMD3<Float>? {
+    public func launchNodePoint(of _: ReferenceKey, named _: String) -> SIMD3<Float>? {
         nil
     }
 

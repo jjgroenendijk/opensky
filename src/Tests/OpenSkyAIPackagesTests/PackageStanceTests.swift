@@ -66,6 +66,16 @@ struct PackageStanceTests {
         #expect(plain.weaponDrawnActors().isEmpty)
     }
 
+    @Test func weaponsUnequippedPutsTheWeaponAway() throws {
+        let (coordinator, world) = try Self.coordinator(flags: [.weaponsUnequipped])
+        coordinator.advance()
+        #expect(coordinator.weaponsUnequippedActors() == [Self.actor])
+        let (plain, plainWorld) = try Self.coordinator(flags: [])
+        plain.advance()
+        #expect(plain.weaponsUnequippedActors().isEmpty)
+        withExtendedLifetime((world, plainWorld)) {}
+    }
+
     @Test func servicesWithPlayerNearPickAgainOnlyInAnOwnedCell() throws {
         let (coordinator, world) = try Self.coordinator(
             flags: [.offersServices, .continueIfPlayerNear]

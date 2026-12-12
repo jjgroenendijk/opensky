@@ -37,6 +37,7 @@ extension CombatWeaponReadiness {
     /// end, because a sheathe would pull the graph out of the paired clip.
     func stepWeaponDraws(world: any CombatLoopWorld) {
         let byPackage = world.combatPackageWeaponDrawnActors()
+        let awayByPackage = world.combatPackageWeaponsAwayActors()
         let keys = Set(owner.behaviors.keys).union(owner.weaponDraws.keys).union(byPackage)
         for key in keys.sorted() where key != .player {
             // A dead actor's graph plays its death; a sheathe would pull it out.
@@ -49,8 +50,13 @@ extension CombatWeaponReadiness {
             // A weapon swap waits for the held weapon to be put away first.
             let swapping = owner.weaponChoices[key]?.pending != nil && !world
                 .combatIsInKillMove(key)
-            let wantsDrawn = !swapping && (owner.activity(of: key) != .notFighting
-                || world.combatIsInKillMove(key) || byPackage.contains(key))
+            let fighting = owner.activity(of: key) != .notFighting
+            // A weapons-unequipped package keeps it away, unless a fight it does not ignore
+            // draws it.
+            let keptAway = awayByPackage.contains(key)
+                && (!fighting || world.combatIgnoredByPackage(key))
+            let wantsDrawn = !swapping && (world.combatIsInKillMove(key)
+                || !keptAway && (fighting || byPackage.contains(key)))
             var draw = owner.weaponDraws[key] ?? NPCWeaponDraw()
             let before = draw.state
             draw.advance(
