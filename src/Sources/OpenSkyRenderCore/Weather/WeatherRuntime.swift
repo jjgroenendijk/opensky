@@ -97,6 +97,13 @@ nonisolated public struct TimeOfDayWeights: Equatable, Sendable {
         )
     }
 
+    /// Whether `hour` is from the climate's sunrise begin to its sunset end, both included,
+    /// without the twilight extension.
+    public static func isSunHours(_ hour: Float, timing: Climate.Timing?) -> Bool {
+        let windows = windows(timing: timing)
+        return (windows.sunriseBegin ... windows.sunsetEnd).contains(wrap(hour))
+    }
+
     /// Sunrise/sunset window bounds in hours.
     private struct Windows {
         let sunriseBegin: Float

@@ -139,7 +139,7 @@ extension PapyrusWorldStateBridge {
         scriptedMoves.advanceTranslations(by: delta)
         triggers.queueTriggerRepeats(after: delta)
         activationDelays.advanceDelayedActivations(by: delta)
-        sunGaze.updateSunGaze()
+        sunGaze.updateSunGaze(seconds: delta)
     }
 
     /// After a load, the journals start from now, so loaded changes raise no events.
@@ -521,7 +521,7 @@ extension PapyrusWorldStateBridge {
         var combatEventKeys: (revision: UInt64, keys: [PapyrusInstanceKey])?
         /// `Game.SetSunGazeImageSpaceModifier`'s modifier, or nil for none.
         public var sunGazeModifier: ReferenceKey?
-        public var wasSunGazing = false
+        public var sunGaze = SunGazeTimer()
         /// Scripted moves in progress. See `PapyrusWorldTranslations.swift`.
         public var translations: [ReferenceKey: PapyrusTranslation] = [:]
         /// Moves a save kept whose reference no resident cell holds yet.

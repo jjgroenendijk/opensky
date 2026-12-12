@@ -320,6 +320,11 @@ nonisolated public final class WeatherSystem {
         resolvedWeather = ResolvedWeather.blend(source, target, time)
     }
 
+    /// Whether the sun-gaze test's hours hold: the climate's sunrise begin to sunset end.
+    public func isSunHours(hour: Float) -> Bool {
+        TimeOfDayWeights.isSunHours(hour, timing: climateTiming())
+    }
+
     func climateTiming() -> Climate.Timing? {
         climate?.timing
     }

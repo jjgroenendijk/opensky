@@ -1,10 +1,10 @@
 // The sun and sky natives: `Game.GetSunPositionX`, `Y`, and `Z`, `Weather.GetSkyMode`,
 // `Game.IsPlayerSungazing`, and `Game.SetSunGazeImageSpaceModifier`, whose modifier plays
-// when the player starts to look at the sun. See docs/engine/papyrus-world-reads.md#the-sun.
+// after half a second of looking at the sun. See docs/engine/papyrus-session-natives.md#the-sun.
 
 import Foundation
 import OpenSkyFormatsESM
-import OpenSkyScriptingInterface
+public import OpenSkyScriptingInterface
 import simd
 
 extension PapyrusNativeFunctions.SkyNatives {
@@ -38,15 +38,47 @@ extension PapyrusNativeFunctions.SkyNatives {
     }
 }
 
-/// Looking at the sun: the look direction within `coneDegrees` of it. No open source
-/// gives the game's angle, so the cone is OpenSky's reading.
-nonisolated enum PapyrusSunGaze: Sendable {
-    static let coneDegrees: Float = 5
+/// The game's sun-gaze test (docs/engine/papyrus-session-natives.md#the-sun).
+nonisolated public enum PapyrusSunGaze: Sendable {
+    /// cos 10 degrees: the facing must be within 10 degrees of the sun.
+    public static let minimumCosine: Float = 0.98480803
+    /// Seconds of gazing without a break before the modifier applies.
+    public static let modifierDelay: Float = 0.5
+
+    public static func isGazing(_ sky: PapyrusSunGazeSky) -> Bool {
+        sky.isFullSky && sky.isSunHours && sky.sunVisibility >= 1
+            && isGazing(forward: sky.facing, towardSun: sky.towardSun)
+    }
 
     static func isGazing(forward: SIMD3<Float>, towardSun: SIMD3<Float>) -> Bool {
         let lengths = simd_length(forward) * simd_length(towardSun)
         guard lengths > 0, lengths.isFinite else { return false }
-        return simd_dot(forward, towardSun) / lengths >= cos(coneDegrees * .pi / 180)
+        return simd_dot(forward, towardSun) / lengths > minimumCosine
+    }
+}
+
+/// The gaze flag and the time it has held, stepped once a player update.
+nonisolated public struct SunGazeTimer: Equatable, Sendable {
+    public private(set) var isGazing = false
+    public private(set) var seconds: Float = 0
+    public private(set) var hasApplied = false
+
+    public init() {}
+
+    /// Returns true on the one update the modifier applies. A failed test clears it all.
+    public mutating func advance(gazing: Bool, seconds step: Float) -> Bool {
+        guard gazing else {
+            self = SunGazeTimer()
+            return false
+        }
+        if isGazing {
+            seconds += max(step, 0)
+        } else {
+            isGazing = true
+        }
+        guard !hasApplied, seconds >= PapyrusSunGaze.modifierDelay else { return false }
+        hasApplied = true
+        return true
     }
 }
 
@@ -61,22 +93,18 @@ extension PapyrusWorldStateBridge.SunGaze {
         return view.eye + simd_normalize(toward) * PapyrusWorldStateBridge.sunDistance
     }
 
-    /// Whether the player looks at the sun now.
+    /// The flag as the last player update left it.
     public var isPlayerSunGazing: Bool {
-        guard
-            let toward = bridge.natives.session.towardSun?(),
-            let view = bridge.natives.session.playerView?()
-        else { return false }
-        return PapyrusSunGaze.isGazing(forward: view.forward, towardSun: toward)
+        bridge.runState.sunGaze.isGazing
     }
 
-    /// Once a frame: plays the scripted sun-gaze modifier when the player starts to look
-    /// at the sun (<https://ck.uesp.net/wiki/SetSunGazeImageSpaceModifier_-_Game>).
-    public func updateSunGaze() {
-        let gazing = bridge.runState.sunGazeModifier != nil && isPlayerSunGazing
-        defer { bridge.runState.wasSunGazing = gazing }
+    /// Once a player update: steps the flag, and applies the scripted modifier once after
+    /// `PapyrusSunGaze.modifierDelay` of gazing
+    /// (<https://ck.uesp.net/wiki/SetSunGazeImageSpaceModifier_-_Game>).
+    public func updateSunGaze(seconds: Float) {
+        let gazing = bridge.natives.session.sunGazeSky?().map(PapyrusSunGaze.isGazing) ?? false
         guard
-            gazing, !bridge.runState.wasSunGazing,
+            bridge.runState.sunGaze.advance(gazing: gazing, seconds: seconds),
             let modifier = bridge.runState.sunGazeModifier else { return }
         _ = bridge.ports.effectPresenter?.applyImageSpaceModifier(
             modifier, strength: 1, held: false, fadeSeconds: 0

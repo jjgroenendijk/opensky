@@ -27,6 +27,20 @@ struct WeatherRuntimeTests {
         #expect(TimeOfDayWeights(hour: 19.5, timing: nil).night == 1)
     }
 
+    /// The sun-gaze hours use the climate's windows without the half-hour widening.
+    @Test func theSunHoursRunFromSunriseBeginToSunsetEnd() {
+        #expect(TimeOfDayWeights.isSunHours(5, timing: nil))
+        #expect(TimeOfDayWeights.isSunHours(19, timing: nil))
+        #expect(!TimeOfDayWeights.isSunHours(4.9, timing: nil))
+        #expect(!TimeOfDayWeights.isSunHours(19.1, timing: nil))
+    }
+
+    @Test func theWeatherSystemAnswersTheSunHoursOfItsClimate() throws {
+        let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        #expect(system.isSunHours(hour: 12))
+        #expect(!system.isSunHours(hour: 2))
+    }
+
     @Test func timeOfDayWeightsRampLinearly() {
         // Halfway from the sunset peak (18:15) to the widened end (19:30).
         let weights = TimeOfDayWeights(hour: 18.875, timing: nil)
