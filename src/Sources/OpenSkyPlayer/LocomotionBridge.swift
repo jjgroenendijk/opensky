@@ -410,7 +410,9 @@ nonisolated extension LocomotionBridge {
             .contains { $0.name == LocomotionGraphNames.jumpLandEnd }
         status.noteGraphUpdate(events: result.firedEvents)
         graphEvents.enqueue(result.firedEvents, unbound: result.unboundEvents)
-        pose.publish(result.bones)
+        if !result.bones.isEmpty {
+            pose.publish(result.bones)
+        }
         return result.rootMotion
     }
 }

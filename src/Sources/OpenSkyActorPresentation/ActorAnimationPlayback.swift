@@ -233,6 +233,12 @@ nonisolated public final class ActorAnimationPlayback: SharedPoseAnimation,
         state.withLock { $0.graph != nil }
     }
 
+    /// True once the attached graph has published a pose. Until then the actor's own
+    /// clips still draw it.
+    public var hasGraphPose: Bool {
+        state.withLock { !($0.graph?.buffer.snapshot.bones.isEmpty ?? true) }
+    }
+
     @discardableResult
     public func update(at time: Float) -> Int {
         guard let pose = skeletonPose(at: time) else { return 0 }

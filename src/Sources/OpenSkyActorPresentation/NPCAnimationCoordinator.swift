@@ -42,8 +42,8 @@ public final class NPCAnimationCoordinator {
         }
         guard let playback = actorPlayback(update.actor) else { return }
         waiting[update.actor] = nil
-        // The actor's own graph plays its gait.
-        guard !playback.isGraphDriven else { return }
+        // The actor's own graph plays its gait, once it has a pose.
+        guard !playback.hasGraphPose else { return }
         guard
             update.intent != .still,
             let key = gaitKey(

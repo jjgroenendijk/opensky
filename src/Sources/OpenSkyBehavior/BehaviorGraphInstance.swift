@@ -237,6 +237,7 @@ nonisolated public final class BehaviorGraphInstance {
     public var isWaitingForClip = false
     /// The bones of the last update that had every clip it reached, held while
     /// a clip loads so the character keeps its pose instead of snapping to rest.
+    /// Until the first such update, a waiting update returns no bones.
     private(set) var lastCompleteBones: [HKABonePose]?
 
     /// The project's speed tables, which the graph's speed samplers look up.
@@ -556,10 +557,12 @@ extension BehaviorGraphInstance {
             {
                 bones[skeleton.rootBoneIndex] = skeleton.referencePose[skeleton.rootBoneIndex]
             }
-            if owner.isWaitingForClip, let held = owner.lastCompleteBones {
+            // Before any complete update there is nothing to hold: no bones, so the caller
+            // keeps what it draws instead of the rest pose.
+            if owner.isWaitingForClip {
                 return BehaviorUpdateResult(
-                    bones: held, rootMotion: .identity, firedEvents: owner.events.endUpdate(),
-                    unboundEvents: owner.unboundEvents
+                    bones: owner.lastCompleteBones ?? [], rootMotion: .identity,
+                    firedEvents: owner.events.endUpdate(), unboundEvents: owner.unboundEvents
                 )
             }
             owner.lastCompleteBones = bones
