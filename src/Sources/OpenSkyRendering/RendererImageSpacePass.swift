@@ -11,7 +11,7 @@ import OpenSkyRenderCore
 import OpenSkyRenderResources
 public import OpenSkyShaderTypes
 import QuartzCore
-public import simd
+import simd
 
 /// The composite pipelines, their uniform ring, and the scratch targets of the split pass.
 public final class ImageSpacePassResources {
@@ -28,7 +28,7 @@ public final class ImageSpacePassResources {
     /// The depth the split pass stores between its two encoders. The scene depth is
     /// memoryless, so it cannot outlive one encoder.
     private(set) var storedDepth: any MTLTexture?
-    /// Last frame's view-projection, for the motion blur and the occlusion history.
+    /// Last frame's view-projection, for the occlusion history.
     var previousViewProjection: float4x4?
     /// Last frame's camera, for the occlusion history.
     var previousCamera: SIMD3<Float>?
@@ -220,7 +220,7 @@ struct ImageSpaceGrade {
         self.uniforms = uniforms
         self.post = post
         splitsPass = alwaysSplits || post != nil || uniforms.grading.w > 0
-            || uniforms.extra.x > 0 || uniforms.extra.y > 0 || uniforms.radialBlur.x > 0
+            || uniforms.extra.x > 0 || uniforms.radialBlur.x > 0
             || uniforms.bloom.z > 0
     }
 }
@@ -251,7 +251,6 @@ extension Renderer {
         guard let target = descriptor.colorAttachments[0].texture else { return nil }
         let post = postEffectUniforms(parameters)
         let viewProjection = sceneProjection * frameInput.view.viewMatrix()
-        let previous = imageSpacePass.previousViewProjection ?? viewProjection
         imageSpacePass.previousViewProjection = viewProjection
         imageSpacePass.previousCamera = frameInput.view.position
         let blooms = target.pixelFormat == .rgba16Float && parameters.hdr.bloomScale > 0
@@ -276,7 +275,6 @@ extension Renderer {
                 toneMapping: toneMapping,
                 motion: ImageSpaceMotion(
                     blooms: grades && blooms,
-                    reprojection: previous * viewProjection.inverse,
                     radialTaps: ImageSpaceMotion.radialTaps(level: postEffects.radialBlurLevel)
                 )
             ),
@@ -493,7 +491,7 @@ extension Renderer {
                 parameters.blurRadius
             ),
             extra: SIMD4(
-                lowHalf: SIMD2(parameters.doubleVision, parameters.motionBlur),
+                lowHalf: SIMD2(parameters.doubleVision, 0),
                 highHalf: radial.center
             ),
             toneMapping: SIMD4(0, toneMapping.white, toneMapping.mode, toneMapping.headroom),
@@ -506,8 +504,7 @@ extension Renderer {
                     ImageSpaceMotion.bloomRadius(hdr.bloomBlurRadius),
                     hdr.bloomThreshold, hdr.bloomScale, hdr.receiveBloomThreshold
                 )
-                : .zero,
-            reprojection: motion.reprojection
+                : .zero
         )
     }
 }
@@ -559,7 +556,5 @@ struct ImageSpaceMotion {
     }
 
     var blooms = false
-    /// Last frame's view-projection times the inverse of this one's.
-    var reprojection = matrix_identity_float4x4
     var radialTaps = 10
 }

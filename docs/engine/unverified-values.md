@@ -226,7 +226,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Billboard shadow | A rigid shape below a billboard casts no sun shadow | [scene drawing](../rendering/scene-drawing.md#billboard-shapes) |
 | Image space modifier weights | Two constants; at most 16 at once | [image space](../rendering/image-space.md) |
 | Radial blur shape | 8 taps reaching `strength` percent to the centre; radius as a share of centre-to-corner; centre in 0-1 screen units | [image space](../rendering/image-space.md#blur-effects) |
-| Motion blur trail | Camera turn only; 3 × `s / (1 - s)` frames, capped at a tenth of the screen | [image space](../rendering/image-space.md#blur-effects) |
 | Bloom pattern | Three rings of 8 taps; 4 pixels per radius step at 1080; receive threshold unused | [image space](../rendering/image-space.md#bloom-and-light-scales) |
 | Sunlight and sky scale | Sky scale skips clouds | [image space](../rendering/image-space.md#bloom-and-light-scales) |
 | Room lighting blend start | A loaded interior starts in its camera room without a blend; the light direction blends as a vector; fog with one side missing switches at half | [placed references](../formats/placed-references.md#room-lighting) |

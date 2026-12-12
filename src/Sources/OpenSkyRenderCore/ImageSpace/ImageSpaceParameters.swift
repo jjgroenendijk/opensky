@@ -120,7 +120,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
     /// Whether the composite pass changes any pixel.
     public var isNeutral: Bool {
         saturation == 1 && brightness == 1 && contrast == 1 && tint.w <= 0 && fade.w <= 0
-            && blurRadius <= 0 && doubleVision <= 0 && radialBlur.strength <= 0 && motionBlur <= 0
+            && blurRadius <= 0 && doubleVision <= 0 && radialBlur.strength <= 0
     }
 
     /// The weighted sum of `parts`. Weights are normalized, so they need not add up to 1.

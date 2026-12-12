@@ -216,7 +216,7 @@ nonisolated extension ImageSpaceParameters {
             )
         }
         result.blurRadius = max(blurRadius, (sample.values[.blurRadius] ?? 0) * strength)
-        result.motionBlur = max(motionBlur, (sample.values[.motionBlurStrength] ?? 0) * strength)
+        result.motionBlur = max(motionBlur, sample.values[.motionBlurStrength] ?? 0)
         result.doubleVision = max(
             doubleVision,
             (sample.values[.doubleVisionStrength] ?? 0) * strength

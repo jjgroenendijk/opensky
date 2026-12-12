@@ -116,7 +116,7 @@ typedef struct
     /// saturation, brightness, contrast, full-screen blur radius (0 is off; the Gaussian has
     /// 2 x ceil(radius) + 1 taps in quarter-size texels, at most 15).
     vector_float4 grading;
-    /// x double-vision strength, y motion blur 0 to 1, zw radial blur centre in UV.
+    /// x double-vision strength, y unused, zw radial blur centre in UV.
     vector_float4 extra;
     /// x unused, y white point (0 is none), z 1 to measure luminance and 2 to tone map too,
     /// w the display headroom (1 keeps the output at most white).
@@ -133,8 +133,6 @@ typedef struct
     /// Bloom: radius 1 to 7 in quarter-size texels, threshold, scale, receive threshold.
     /// Off at scale 0.
     vector_float4 bloom;
-    /// Maps this frame's clip position at the far plane to last frame's, for motion blur.
-    matrix_float4x4 reprojection;
 } ImageSpaceUniforms;
 
 /// PostEffectUniforms.effects bits: the screen-space effects the composite draws.
