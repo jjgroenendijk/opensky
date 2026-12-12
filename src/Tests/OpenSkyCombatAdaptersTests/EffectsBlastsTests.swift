@@ -9,6 +9,7 @@ import OpenSkyGameData
 import OpenSkyPhysics
 import OpenSkyRendering
 import OpenSkySessionTesting
+import OpenSkyWorldInterface
 import simd
 import Testing
 
@@ -62,6 +63,23 @@ struct EffectsBlastsTests {
         #expect(adapter.projectileAndFlashLights().isEmpty)
         #expect(adapter.blasts.projectileModels().isEmpty)
         adapter.playExplosionImpact(Self.light, at: .zero)
+    }
+
+    /// A beam draws its model stretched to the hit point and faded by its alpha, and an
+    /// unknown light gives it no light.
+    @Test func aBeamDrawsItsModelAtTheHand() {
+        var beam = LightningBeam(
+            model: "Effects/Beam.nif", light: Self.light, caster: Self.actor, node: nil,
+            origin: SIMD3(1, 2, 3), direction: SIMD3(0, 1, 0), length: 1024,
+            fullTime: 0, fade: 2
+        )
+        beam.elapsed = 1
+        host.fakeEffects.beams = [beam]
+        let models = adapter.blasts.projectileModels()
+        #expect(models.map(\.path) == ["Effects/Beam.nif"])
+        #expect(models.first?.fadeOut == 0.5)
+        #expect(abs(simd_length(models.first?.transform.columns.1 ?? .zero) - 2) < 0.001)
+        #expect(adapter.projectileAndFlashLights().isEmpty)
     }
 
     /// An actor that looks east has its model's +Y axis along world +X.

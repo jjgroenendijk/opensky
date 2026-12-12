@@ -27,6 +27,8 @@ struct RegionEmittanceTests {
     @Test func anUnknownRegionGivesNoColour() throws {
         let system = try WeatherSystem(store: Self.store(), worldspaceFormID: nil)
         #expect(system.regionEmittance(for: [0x999], hour: 0).isEmpty)
+        // No weather fades out, so a region light keeps its full colour.
+        #expect(system.emittanceTransition == 1)
     }
 
     @Test func theActiveWeatherWinsWhenTheRegionListsIt() throws {

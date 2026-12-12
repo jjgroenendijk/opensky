@@ -49,4 +49,18 @@ struct RadialBlurTargetTests {
         sample.radialBlurTarget = nil
         #expect(ImageSpaceParameters.neutral.applying(sample, strength: 1).radialBlur.target == nil)
     }
+
+    @Test func anActorTargetFollowsItsCentreAndKeepsTheLastWithoutOne() throws {
+        let actor = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+        var runtime = ImageSpaceModifierRuntime()
+        try runtime.start(
+            ImageSpaceRuntimeTests.brightnessRamp(), key: actor,
+            target: ModifierTarget(actor: actor)
+        )
+        runtime.retarget { $0 == actor ? SIMD3(1, 2, 3) : nil }
+        #expect(runtime.instances.first?.target == SIMD3(1, 2, 3))
+        runtime.retarget { _ in nil }
+        #expect(runtime.instances.first?.target == SIMD3(1, 2, 3))
+        #expect(runtime.instances.first?.targetActor == actor)
+    }
 }

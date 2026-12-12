@@ -173,6 +173,9 @@ struct EffectsCoordinatorShellTests {
             shown: false
         ))
         #expect(!effects.startModifier(key, strength: 1, on: &imageSpace))
+        #expect(!effects.startTargetedModifier(
+            key, strength: 1, target: ModifierTarget(point: .zero), on: &imageSpace
+        ))
         effects.stopModifier(key, on: &imageSpace)
         effects.attachLasting(
             [SpellHitEffectLinks(plugin: "Skyrim.esm", hitShader: FormID(0x99))],

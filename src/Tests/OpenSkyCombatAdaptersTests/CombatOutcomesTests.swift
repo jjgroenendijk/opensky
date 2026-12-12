@@ -153,4 +153,16 @@ struct CombatOutcomesTests {
         #expect(host.fakeControllerRumble.painCalls.count == 1)
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe])
     }
+
+    @Test func aHitOnThePlayerCentresGetHitOnTheAttackerUnlessBlocked() {
+        let session = FakeGameSessionPort()
+        session.imageSpaceValue = ImageSpaceState()
+        host.gameSession = session
+        adapter.run([
+            .playerHit(attacker: Self.foe, strength: 1.5),
+            .playerHit(attacker: nil, strength: 1.5)
+        ])
+        let targets = host.fakeEffects.startTargetedModifierCalls.map(\.target)
+        #expect(targets == [ModifierTarget(actor: Self.foe), nil])
+    }
 }
