@@ -16,6 +16,7 @@ public protocol PackagePort: AnyObject {
     func ignoresCombat(_ actor: ReferenceKey) -> Bool
     /// The actors whose package holds the weapon drawn now.
     func weaponDrawnActors() -> Set<ReferenceKey>
+    func weaponsUnequippedActors() -> Set<ReferenceKey>
     func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason)
     func packageLocation(of actor: ReferenceKey) -> SIMD3<Float>?
     func ambushArea(of actor: ReferenceKey) -> PackageAmbushArea?

@@ -129,6 +129,7 @@ public final class FakeCombatWorld: CombatLoopWorld {
     /// Actors that play a half of a kill move.
     public var inKillMove: Set<ReferenceKey> = []
     public var packageWeaponDrawn: Set<ReferenceKey> = []
+    public var packageWeaponsAway: Set<ReferenceKey> = []
     /// Actors whose graph reports `IsAttackReady` false.
     public var notAttackReady: Set<ReferenceKey> = []
     public private(set) var clips: [(clip: CombatActorClip, key: ReferenceKey)] = []
@@ -583,5 +584,9 @@ extension FakeCombatWorld {
 
     public func combatPackageWeaponDrawnActors() -> Set<ReferenceKey> {
         packageWeaponDrawn
+    }
+
+    public func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
+        packageWeaponsAway
     }
 }

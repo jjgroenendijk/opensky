@@ -138,8 +138,11 @@ struct CombatBodyPartsTests {
     /// An AI archer's arrow leaves the posed `Weapon` node, whatever its case.
     @Test func anArrowLeavesThePosedWeaponNode() {
         let combat = CombatWorldAdapter(game: host)
-        #expect(combat.weaponLaunchPoint(of: Self.actor) == nil)
+        #expect(combat.launchNodePoint(of: Self.actor, named: NPCLaunchNode.weapon) == nil)
         host.fakeEffectsWorld.effectBonesResult["WEAPON"] = Self.bone(at: SIMD3(10, 20, 100))
-        #expect(combat.weaponLaunchPoint(of: Self.actor) == SIMD3(10, 20, 100))
+        #expect(
+            combat.launchNodePoint(of: Self.actor, named: NPCLaunchNode.weapon)
+                == SIMD3(10, 20, 100)
+        )
     }
 }

@@ -182,7 +182,8 @@ holds out of combat, and which events rebuild the item list are not confirmed.
   shields, torches, potions, or shouts. A weapon's damage is its own, without the actor's skills
   and perks, and a bow's longest shot is 4,096 units, as for every vanilla arrow.
 - The race's `VNAM` type bits and the hands of its `QNAM` slots leave a weapon out, as in the
-  game. `UNES` and the left-hand block entry are not used.
+  game. The race rule also checks that `UNES` passes `QNAM`, but the choice has no unarmed entry to
+  leave out; every vanilla race passes. The left-hand block entry is not used.
 - With race flag `0x40000000` and style flag `0x04`, the second-best one-handed melee weapon goes
   in the left hand when no worn shield holds it. The game would weigh that weapon against the
   shield by score. Two copies of one weapon are not split across the hands.

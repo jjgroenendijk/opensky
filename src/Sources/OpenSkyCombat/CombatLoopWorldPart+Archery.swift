@@ -65,7 +65,7 @@ extension CombatLoopWorldPart {
                     resolve: items.archeryAmmunition
                 )
             else { return nil }
-            let origin = launchOrigin(of: shooter)
+            let origin = launchOrigin(of: shooter, hand: bow.handType)
             return NPCArcheryAim.lead(
                 from: origin, to: point, velocity: velocity, speed: arrow.profile.speed
             )
@@ -112,7 +112,7 @@ extension CombatLoopWorldPart {
             guard
                 arrow.profile.isFlyable,
                 gear.removeOne(arrow.item, from: key) else { return false }
-            let origin = launchOrigin(of: shot.shooter)
+            let origin = launchOrigin(of: shot.shooter, hand: shot.bow.handType)
             let atFeet = archery.settings.aimsAtFeet(
                 explosionRadius: owner.shared.explosions.spec(itemLink: arrow.profile.explosion)?
                     .radius ?? 0,
@@ -149,10 +149,16 @@ extension CombatLoopWorldPart {
             return archery.projectiles.fire(fired, from: shooter) != nil
         }
 
-        /// The bow's `Weapon` node, or the eye when the shooter has no pose.
-        func launchOrigin(of shooter: CombatActorObservation) -> SIMD3<Float> {
-            owner.shared.world.weaponLaunchPoint(of: shooter.key)
-                ?? shooter.feet + SIMD3(0, 0, shooter.capsule.eyeHeight * shooter.scale)
+        /// The shooter's launch node, or 96 units above its feet without one.
+        func launchOrigin(
+            of shooter: CombatActorObservation, hand: CombatHandType
+        ) -> SIMD3<Float> {
+            NPCLaunchNode.origin(
+                node: owner.shared.world.launchNodePoint(
+                    of: shooter.key, named: NPCLaunchNode.name(for: hand)
+                ),
+                feet: shooter.feet
+            )
         }
 
         func archerySkill(of key: ReferenceKey) -> Float {

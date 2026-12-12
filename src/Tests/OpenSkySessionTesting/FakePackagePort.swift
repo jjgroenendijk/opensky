@@ -23,6 +23,8 @@ nonisolated public final class FakePackagePort: PackagePort {
     public var ignoresCombatResult = false
     public var weaponDrawnActorsCallCount = 0
     public var weaponDrawnActorsResult: Set<ReferenceKey> = []
+    public var weaponsUnequippedActorsCallCount = 0
+    public var weaponsUnequippedActorsResult: Set<ReferenceKey> = []
     public var movementSettledCalls: [(actor: ReferenceKey, reason: NPCMovementSettleReason)] = []
     public var packageLocationCalls: [ReferenceKey] = []
     public var packageLocationResult: SIMD3<Float>?
@@ -102,6 +104,11 @@ nonisolated extension FakePackagePort {
     public func weaponDrawnActors() -> Set<ReferenceKey> {
         weaponDrawnActorsCallCount += 1
         return weaponDrawnActorsResult
+    }
+
+    public func weaponsUnequippedActors() -> Set<ReferenceKey> {
+        weaponsUnequippedActorsCallCount += 1
+        return weaponsUnequippedActorsResult
     }
 
     public func movementSettled(actor: ReferenceKey, reason: NPCMovementSettleReason) {

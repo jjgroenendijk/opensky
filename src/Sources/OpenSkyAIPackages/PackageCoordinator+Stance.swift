@@ -43,4 +43,12 @@ extension PackageCoordinator {
                 && world.packageActorActivity(actor) != .dead
         })
     }
+
+    /// The actors whose package puts the weapon away while it runs.
+    public func weaponsUnequippedActors() -> Set<ReferenceKey> {
+        guard let runtime else { return [] }
+        return Set(registeredActors.keys.filter { actor in
+            runtime.currentPackage(for: actor)?.package.general.putsWeaponAway == true
+        })
+    }
 }

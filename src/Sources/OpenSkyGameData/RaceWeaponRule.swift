@@ -14,11 +14,16 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
     public let hands: HandSlots?
     /// Race flag `0x40000000` and combat style flag `0x04`.
     public let dualWields: Bool
+    /// The race's `UNES` slot passes `QNAM`; without it the combat AI has no unarmed option.
+    public let hasUnarmedOption: Bool
 
-    public init(equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool) {
+    public init(
+        equipmentTypes: UInt32?, hands: HandSlots?, dualWields: Bool, hasUnarmedOption: Bool = true
+    ) {
         self.equipmentTypes = equipmentTypes
         self.hands = hands
         self.dualWields = dualWields
+        self.hasUnarmedOption = hasUnarmedOption
     }
 
     /// The style flag that lets a dual-wield race put a melee weapon in either hand.
@@ -33,8 +38,33 @@ nonisolated public struct RaceWeaponRule: Equatable, Sendable {
         let styleAllows = (style?.flags ?? 0) & Self.styleDualWieldFlag != 0
         self.init(
             equipmentTypes: race.details.equipmentFlags, hands: hands,
-            dualWields: race.flags.contains(.canDualWield) && styleAllows
+            dualWields: race.flags.contains(.canDualWield) && styleAllows,
+            hasUnarmedOption: Self.unarmedSlotPasses(
+                race.details.unarmedEquipSlot, listed: race.details.equipSlots, slots: slots
+            )
         )
+    }
+
+    /// A slot with no parents passes when `QNAM` lists it; one with parents passes through
+    /// them, all of them with "use all parents", else any one.
+    public static func unarmedSlotPasses(
+        _ unarmed: FormID?, listed: [FormID], slots: EquipSlotTable
+    ) -> Bool {
+        guard let unarmed else { return false }
+        return passes(unarmed, listed: Set(listed), slots: slots, depth: 0)
+    }
+
+    private static func passes(
+        _ id: FormID, listed: Set<FormID>, slots: EquipSlotTable, depth: Int
+    ) -> Bool {
+        guard depth < EquipSlotHands.parentDepthCap else { return false }
+        guard let slot = slots.slots[id.rawValue], !slot.parents.isEmpty else {
+            return listed.contains(id)
+        }
+        let results = slot.parents.map {
+            passes($0, listed: listed, slots: slots, depth: depth + 1)
+        }
+        return slot.usesAllParents ? !results.contains(false) : results.contains(true)
     }
 
     /// The `VNAM` bit of a weapon's animation type: hand-to-hand 0, the melee types 1 to 6,

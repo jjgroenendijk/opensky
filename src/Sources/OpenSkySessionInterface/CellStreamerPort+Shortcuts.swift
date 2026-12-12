@@ -19,6 +19,14 @@ extension CellStreamerPort {
         actors.faceActor(actor, towards: point)
     }
 
+    @discardableResult public func faceActor(
+        _ actor: ReferenceKey,
+        towards point: SIMD3<Float>,
+        toleranceDegrees: Float?
+    ) -> Bool {
+        actors.faceActor(actor, towards: point, toleranceDegrees: toleranceDegrees)
+    }
+
     public func moveStandingActor(
         _ actor: ReferenceKey,
         by displacement: SIMD2<Float>,

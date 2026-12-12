@@ -37,6 +37,7 @@ public protocol CombatMotionHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
     var gameSession: (any GameSessionPort)? { get }
     var headTracking: any HeadTrackingPort { get }
+    var effectsWorld: any EffectsWorldPort { get }
     var packages: any PackagePort { get }
     var ragdoll: any RagdollPort { get }
     var scripts: any ScriptPort { get }
@@ -60,6 +61,10 @@ extension CombatMotionAdapter {
     /// An actor whose AI a script turned off keeps its weapon as it is.
     public func packageWeaponDrawnActors() -> Set<ReferenceKey> {
         game.packages.weaponDrawnActors().filter { !game.aiWorld.isAIDisabled($0) }
+    }
+
+    public func packageWeaponsAwayActors() -> Set<ReferenceKey> {
+        game.packages.weaponsUnequippedActors().filter { !game.aiWorld.isAIDisabled($0) }
     }
 
     public func isKnockedDown(_ key: ReferenceKey) -> Bool {
@@ -89,8 +94,13 @@ extension CombatMotionAdapter {
         ) == .started
     }
 
+    /// A fighter turns until it is within the combat aim tolerance of the point.
     public func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
-        _ = game.streamer.faceActor(key, towards: point)
+        let race = game.effectsWorld.race(of: key)?.details.properties?.aimAngleTolerance
+        _ = game.streamer.faceActor(
+            key, towards: point,
+            toleranceDegrees: CombatAimTolerance.degrees(raceAimAngle: race)
+        )
     }
 
     public func stopActor(_ key: ReferenceKey) {

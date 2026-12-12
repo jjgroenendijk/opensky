@@ -83,6 +83,11 @@ nonisolated public struct Package: Equatable, Sendable {
             flags.contains(.weaponDrawn)
         }
 
+        /// The actor sheathes its weapon while the package runs (docs/formats/packages.md#flags).
+        public var putsWeaponAway: Bool {
+            flags.contains(.weaponsUnequipped)
+        }
+
         /// Offers services with continue if the player is near: in a cell the actor owns,
         /// each update ends the package, so the actor picks again. The game's own kind 21
         /// is exempt (docs/formats/packages.md#flags).

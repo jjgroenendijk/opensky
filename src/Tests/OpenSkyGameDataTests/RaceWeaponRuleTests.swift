@@ -95,4 +95,41 @@ struct RaceWeaponRuleTests {
             modelPath: "weapon.nif", animationType: type, rating: damage
         )
     }
+
+    @Test func theUnarmedSlotMustPassTheRaceSlots() throws {
+        func slot(_ id: UInt32, _ name: String, _ parents: [UInt32] = [], all: Bool = false) throws
+            -> EquipSlot
+        {
+            try EquipSlot(record: ShoutFixture.record(
+                type: "EQUP",
+                fields: EquipSlotFixture.fields(
+                    editorID: name,
+                    parents: parents,
+                    usesAllParents: all
+                ),
+                formID: id
+            ))
+        }
+        let right: UInt32 = 0x100, left: UInt32 = 0x110, either: UInt32 = 0x120,
+            both: UInt32 = 0x130
+        let table = try EquipSlotTable(slots: [
+            right: slot(right, "RightHand"), left: slot(left, "LeftHand"),
+            either: slot(either, "EitherHand", [right, left]),
+            both: slot(both, "BothHands", [right, left], all: true)
+        ])
+        let humanoid = [FormID(right), FormID(left)]
+        #expect(RaceWeaponRule.unarmedSlotPasses(FormID(both), listed: humanoid, slots: table))
+        #expect(!RaceWeaponRule.unarmedSlotPasses(
+            FormID(both),
+            listed: [FormID(right)],
+            slots: table
+        ))
+        #expect(RaceWeaponRule.unarmedSlotPasses(
+            FormID(either),
+            listed: [FormID(right)],
+            slots: table
+        ))
+        #expect(!RaceWeaponRule.unarmedSlotPasses(nil, listed: humanoid, slots: table))
+        #expect(RaceWeaponRule.any.hasUnarmedOption)
+    }
 }

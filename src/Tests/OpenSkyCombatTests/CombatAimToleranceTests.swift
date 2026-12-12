@@ -1,0 +1,14 @@
+// The combat aim tolerance: the larger of the race's aim angle tolerance and
+// `fCombatAngleTolerance` (docs/formats/actors.md#other-race-fields-in-the-game).
+
+@testable import OpenSkyCombat
+import Testing
+
+struct CombatAimToleranceTests {
+    @Test func theRaceToleranceCountsOnlyAboveOneDegree() {
+        #expect(CombatAimTolerance.degrees(raceAimAngle: 5) == 5)
+        #expect(CombatAimTolerance.degrees(raceAimAngle: 0.5) == 1)
+        #expect(CombatAimTolerance.degrees(raceAimAngle: nil) == 1)
+        #expect(CombatAimTolerance.degrees(raceAimAngle: .nan) == 1)
+    }
+}
