@@ -78,7 +78,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
     public var depthOfFieldBlurRadius: Float = 3
     /// The Creation Kit's "No Sky": the depth of field leaves the sky sharp.
     public var depthOfFieldKeepsSkySharp = false
-    public var depthOfFieldSides = DepthOfFieldSides.byOrder
+    public var depthOfFieldSides = DepthOfFieldSides.both
     /// A modifier's "Use Target": its distance and range become the camera distance to
     /// `depthOfFieldTarget`, or 0 and 1 without one.
     public var depthOfFieldUsesTarget = false
@@ -154,7 +154,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
         result.depthOfFieldKeepsSkySharp = parts.contains { $0.value.depthOfFieldKeepsSkySharp }
         result.depthOfFieldSides = DepthOfFieldSides(
             rawValue: parts.reduce(0) { $0 | $1.value.depthOfFieldSides.rawValue }
-        ) ?? .byOrder
+        ) ?? .both
         result.depthOfFieldFocusesCentre = parts.contains { $0.value.depthOfFieldFocusesCentre }
         result.hdr = ImageSpaceHDR
             .blend(normalized.map { (value: $0.value.hdr, weight: $0.weight) })
@@ -253,15 +253,16 @@ nonisolated public struct ImageSpaceRadialBlur: Equatable, Sendable {
     }
 }
 
-/// Which side of the clear distance blurs. CK wiki "ImageSpace Modifiers": a distance
-/// past the range blurs the foreground; a modifier's front and back flags choose instead.
+/// The low two bits of the depth of field code: 0 blurs both sides of the focus distance,
+/// front the near side, back the far side, and front with back nothing
+/// (docs/rendering/post-effects.md#the-games-blur).
 nonisolated public enum DepthOfFieldSides: UInt32, Equatable, Sendable {
-    case byOrder = 0
+    case both = 0
     case front = 1
     case back = 2
-    case both = 3
+    case neither = 3
 
     init(flags: UInt8) {
-        self = Self(rawValue: UInt32(flags & 0x03)) ?? .byOrder
+        self = Self(rawValue: UInt32(flags & 0x03)) ?? .both
     }
 }

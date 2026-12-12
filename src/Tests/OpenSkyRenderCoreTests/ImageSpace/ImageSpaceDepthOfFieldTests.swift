@@ -80,8 +80,8 @@ struct ImageSpaceDepthOfFieldTests {
     @Test func modifierFlagsPickTheSides() {
         #expect(DepthOfFieldSides(flags: 0x01) == .front)
         #expect(DepthOfFieldSides(flags: 0x06) == .back)
-        #expect(DepthOfFieldSides(flags: 0x03) == .both)
-        #expect(DepthOfFieldSides(flags: 0x04) == .byOrder)
+        #expect(DepthOfFieldSides(flags: 0x03) == .neither)
+        #expect(DepthOfFieldSides(flags: 0x04) == .both)
     }
 
     @Test func anImageSpaceBlursTheFarSide() throws {
@@ -89,7 +89,7 @@ struct ImageSpaceDepthOfFieldTests {
             Self.imageSpace(strength: 0.7, distance: 0, range: 10000)
         )
         #expect(parameters.depthOfFieldSides == .back)
-        #expect(ImageSpaceParameters().depthOfFieldSides == .byOrder)
+        #expect(ImageSpaceParameters().depthOfFieldSides == .both)
     }
 
     @Test func theCodeBitsOrOverTheBlendWhateverTheWeight() throws {
@@ -98,6 +98,7 @@ struct ImageSpaceDepthOfFieldTests {
         front.depthOfFieldSides = .front
         let blended = ImageSpaceParameters.blend([(front, 0.99), (sharpSky, 0.01)])
         #expect(blended.depthOfFieldKeepsSkySharp)
-        #expect(blended.depthOfFieldSides == .both)
+        // Front and back together blur nothing.
+        #expect(blended.depthOfFieldSides == .neither)
     }
 }
