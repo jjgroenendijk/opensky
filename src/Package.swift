@@ -352,7 +352,7 @@ targets += foundation(
 targets += foundation(
     "OpenSkyReference",
     dependencies: ["OpenSkyFormatsCore", "OpenSkyGameData"],
-    tests: []
+    tests: ["OpenSkyFormatsTesting"]
 )
 // Memory footprint and the frame profile recordings in SQLite (docs/tools/frame-profiler.md).
 targets += foundation(

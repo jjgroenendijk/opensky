@@ -2,6 +2,7 @@
 
 import CoreGraphics
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyReference
 import Testing
 
@@ -61,7 +62,7 @@ struct ReferencePrefixTests {
     }
 
     @Test func environmentBeatsDefaultsAndWineFallsBackToThePrefixRuntime() throws {
-        let defaults = try #require(UserDefaults(suiteName: "ReferencePrefixTests-\(UUID())"))
+        let defaults = try #require(ScratchDefaults())
         defaults.set("/from/defaults", forKey: ReferenceSettings.prefixDefaultsKey)
         #expect(ReferenceSettings.prefix(environment: [:], userDefaults: defaults)?
             .path(percentEncoded: false) == "/from/defaults/")

@@ -1,15 +1,13 @@
 // Start options: parsing the saved value and remembering the last choice.
 
 import Foundation
+import OpenSkyFormatsTesting
 import OpenSkyLaunch
 import Testing
 
 struct LaunchStartTests {
     private func isolatedDefaults() throws -> UserDefaults {
-        let suite = "LaunchStartTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
+        try #require(ScratchDefaults())
     }
 
     @Test func storedValuesRoundTrip() {

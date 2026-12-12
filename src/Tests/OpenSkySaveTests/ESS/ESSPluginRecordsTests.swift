@@ -127,9 +127,7 @@ struct ESSPluginRecordsTests {
     }
 
     @Test func settingReadsTheEnvironmentFirst() throws {
-        let suite = "ess-setting-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try #require(ScratchDefaults())
         #expect(ESSSaveFolderSetting.folder(environment: [:], userDefaults: defaults) == nil)
         ESSSaveFolderSetting.store(URL(filePath: "/tmp/saves"), in: defaults)
         #expect(ESSSaveFolderSetting.folder(environment: [:], userDefaults: defaults)?.path()

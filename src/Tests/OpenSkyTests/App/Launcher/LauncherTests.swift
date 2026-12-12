@@ -5,6 +5,7 @@
 import AppKit
 @testable import OpenSky
 import OpenSkyCells
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyLaunch
 import OpenSkyLoading
@@ -198,9 +199,7 @@ struct LauncherTests {
     }
 
     @Test func theSidebarSwitchShowsDetailsOnEveryPage() throws {
-        let defaults = try #require(UserDefaults(suiteName: "LauncherDetailsTests"))
-        defaults.removePersistentDomain(forName: "LauncherDetailsTests")
-        defer { defaults.removePersistentDomain(forName: "LauncherDetailsTests") }
+        let defaults = try #require(ScratchDefaults())
         let layout = LauncherPageLayout(userDefaults: defaults)
         let note = layout.detail(NSView())
         #expect(note.isHidden)

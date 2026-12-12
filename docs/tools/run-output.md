@@ -83,7 +83,8 @@ make prune ARGS='--days 7'          # keep a week
 ```
 
 `tools/prune.sh` builds a plan, prints every entry with its size and the reason it is in
-the plan, deletes them, and reports the space freed. Four rules produce the plan:
+the plan, deletes them, and reports the space freed. Four rules produce the plan, and a fifth step runs
+beside it:
 
 1. **Stale worktree caches.** Every directory under the main checkout's
    `.claude/worktrees/` that `git worktree list --porcelain` no longer names loses its
@@ -100,6 +101,12 @@ the plan, deletes them, and reports the space freed. Four rules produce the plan
    dangling by a prune is removed.
 4. **Pre-convention leftovers**: loose files directly under `.logs/` older than the
    retention age.
+5. **Test defaults domains.** `tools/prune-test-defaults.sh` deletes the preference files
+   unit tests left in `~/Library/Preferences/`. Removing a defaults domain leaves an empty
+   plist, which `defaults domains` still lists; on 2026-12-12 there were about 23,000. Only
+   the names tests used match, a test prefix with a UUID, so the app's own settings stay. It
+   prints a count instead of a plan line each. Tests now take a `ScratchDefaults` from
+   `OpenSkyFormatsTesting`, which deletes its domain and file when the test releases it.
 
 ## What prune will not touch
 
