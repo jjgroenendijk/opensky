@@ -238,7 +238,7 @@ Every projectile in flight, an arrow or a spell, draws what its `PROJ` names
 ([projectile records](../formats/projectiles.md)):
 
 - The `MODL` model at the projectile, with its +Y along the velocity. Its particle systems run
-  and follow it.
+  and follow it. A beam is different: it does not fly ([lightning beams](lightning-beams.md)).
 - The `DATA` light (offset 0x10) at the projectile, at its full colour.
 - With the muzzle flash flag (0x08) and a `NAM1` model: that model at the launch point, along the
   shot, and the muzzle flash light (0x14), for the muzzle flash duration (0x2C). The light fades
@@ -249,51 +249,8 @@ projectile, on the material it struck: the model, the decal, and the sound. An a
 ammunition's chain. The `PROJ` explosion then goes off with its own model, light, and impact data
 ([explosions](../formats/explosions.md#runtime)).
 
-The light fades and the use of the velocity for the model's facing are OpenSky's choices. The
-fade duration (0x30) and the decal link (0x54) are read by xEdit but not used.
-
-### Lightning beams
-
-A lightning spell's projectile has the type Beam. The bolt's whole shape comes from the
-model's procedural lightning controller; no game setting shapes it.
-
-| Projectile | Model | Speed | Range | Fade | Lifetime | Relaunch | Impact force |
-| --- | --- | --- | --- | --- | --- | --- | --- |
-| `ShockBoltAim` (Lightning Bolt) | `Magic\LightningBolt02.nif` | 20000 | 3000 | 0.5 | 0.35 s | 0.15 s | 7 |
-| `ShockBoltAimChain` (Chain Lightning) | `Magic\LightningBolt02.nif` | | | 0.6 | 0.4 s | | 10 |
-| `ShockBoltAimStorm` (Storm Call) | `Magic\LightningBolt03.nif` | 90000 | 6000 | 0.5 | 0.35 s | 0.15 s | 56 |
-
-`LightningBolt02.nif` holds three strands, each a lightning controller between `start` and
-`end` nodes, with a `BeamEnd` node at the hit:
-
-| Strand | Subdivisions | Branches | Length | Width | Child width | Arc offset | Fades | Active |
-| --- | --- | --- | --- | --- | --- | --- | --- | --- |
-| A | 6 | 0, variation 1 | 512 | 14 | 0.75 | 15 | child bolts only | 0 to 0.5 s |
-| B, C | 6 | 1, variation 1 | 512, variation 30 | 5 | 0.5 | about 20 | main and child | 0 to 1.4 s |
-
-One Lightning Bolt cast over time:
-
-```mermaid
-gantt
-    dateFormat x
-    axisFormat %S.%L s
-    section Projectile
-    Lifetime 0.35 s        :0, 350
-    Relaunched bolt           :150, 500
-    section Strands
-    Strand A active        :0, 500
-    Strands B and C active :0, 1400
-```
-
-Keyed float curves drive the generation, mutation, and arc offset over time, and the game
-samples them each frame. Generation and mutation make the shape regenerate and drift; one
-generation curve goes from 15 to about 18 at 0.125 s and to 45 at 0.5 s. Curve-driven
-subdivision and branch counts round to whole numbers. The shader's alpha and colour curves run
-about 1.33 s. How the branches are placed, and how the storm bolt picks its sky point, were not
-found.
-
-[WARNING] Near Riverwood OpenSky drew no bolt for Lightning Bolt or the Storm Call bolt, only a
-small spark and a short light at the hit point.
+The light fades and the use of the velocity for the model's facing are OpenSky's choices. A beam
+uses the fade duration (0x30); the decal link (0x54) is read by xEdit but not used.
 
 ## What a landed spell reaches
 

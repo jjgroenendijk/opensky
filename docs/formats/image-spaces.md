@@ -50,7 +50,11 @@ values xEdit lists. The game reads the float's value as an integer of bits:
 | 3-6 | Blur radius, 0 to 7; 0 means 3 |
 | 7 | Focus on the view centre |
 
-So `n / 2` is the "Blur Radius" and an odd `n` is "No Sky". Example: 16736 is the float 14,
+So `n / 2` is the "Blur Radius" and an odd `n` is "No Sky". Sides value 2, far only, also picks
+the far-only "distant" composite, which ignores bit 0 ([post
+effects](../rendering/post-effects.md#the-games-blur)). When image spaces blend, the code does
+not blend in a straight line: bits 0 to 2 and 7 up are ORed, and bits 3 to 6 are a weighted sum
+cut to a whole number at each step. Example: 16736 is the float 14,
 so `n` is 3: radius 1, No Sky. Every `2 + 4n` value has 2 in its two low bits, so every
 vanilla code blurs only past the focus distance. The radius matters only on the game's
 second blur path; its usual path ignores it

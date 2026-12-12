@@ -162,16 +162,17 @@ A bolt is a tree. The main bolt has depth 0. Each child is one step deeper than 
 | Arc size | `0.5^d x arc offset` |
 | Branch count and variation | Halved at each depth, rounded down |
 
-A bolt gets its branch count of children, plus or minus a random part of the branch
-variation. A bolt with a branch count of 0, or with no subdivisions left, gets none, so the
-tree ends there.
+A bolt gets a whole number of children, uniform random from `max(branches - variation, 0)`
+to `branches + variation`. A child of a parent with fewer than 2 subdivisions gets no
+branches, so the tree ends there. Subdivisions must be 1 to 12.
 
-Every bolt runs along the shape's +Y. A child runs parallel to its parent. It starts at the
-middle of a random segment in the first half of the parent.
+Every bolt runs along the shape's +Y. A child runs parallel to its parent. It starts at one
+of the parent's points, on the parent's bent centre line: point index `i`, random from 0 to
+`n / 2 - 1` for a parent of `n` segments, so always in the first half.
 
-The points of a bolt move sideways only, in the shape's XZ plane, by midpoint displacement:
-the middle point moves by the arc size in a random direction, then each half does the same
-with half the size. Both ends stay in place.
+The points of a bolt move sideways only, in the shape's XZ plane. Every point of a span moves in
+one random direction by the arc size times a tent: 1 at the middle of the span, 0 at both ends.
+Then each half does the same with half the size. Both ends stay in place.
 
 For example, a main bolt with 3 subdivisions, length 512, width 16, 2 branches, and a child
 width multiplier of 0.5 has 8 segments. Each of its 2 children has 4 segments, is 256 long
@@ -180,8 +181,9 @@ and 8 wide, and has 1 child of its own with 2 segments, 128 long and 4 wide.
 ### The mesh
 
 Each bolt is two flat ribbons that cross along the bolt, one wide in the shape's X and one
-wide in its Z. They do not turn to the eye. The texture's V runs from 0 at the start of the
-bolt to 1 at its end.
+wide in its Z. Each point is a ring of 4 vertices at ±width / 2 in X and in Z, so a ribbon is
+the bolt's width wide in total. They do not turn to the eye. The texture's U is 0 or 1 across
+a ribbon, and its V runs from 0 at the start of the bolt to 1 at its end (`i / n`).
 
 The vertex alpha is 0 at the far end of every bolt and at the start of the main bolt. With
 "fade main bolt" or "fade child bolts" set, the alpha of a point i of n segments is
@@ -196,7 +198,7 @@ interpolator ID, or from the controller's own interpolators when no sequence fee
 | --- | --- |
 | `Generation` (bool) | The bolt shows only while it is on. Each change to on grows a new random tree |
 | `Mutation` (bool) | Each change gives the same tree new lengths and bends |
-| `ArcOffset` (float) | With the "animate arc offset" flag, the arc size follows it; without the flag nothing moves between mutations |
+| `ArcOffset` (float) | With the "animate arc offset" flag, the arc size follows it: each point's X and Z are scaled by the new arc over the old one, with no new shape. Without the flag nothing moves between mutations |
 | `Length`, `Width` (float) | Replace the stored field |
 
 A controller that no generation track feeds builds nothing.

@@ -272,45 +272,7 @@ while the overlaid face tint brightens the head. The game shows no seam at the n
 OpenSky blends the body like the face. This is a match to observed output, not a
 confirmed game formula.
 
-In the game, distant terrain (type 18) multiplies the albedo by
-`0.37 + 0.8333 x lerp(n, 0.37, s)`. `n` is `textures\terrain\noise.dds`, a 512 x 512 grey
-texture with mean 0.215, read at the texture UV x 3. `s = 0.8 x smoothstep(0.4, 1.0,
-0.55 (r + g + b))` of the albedo, so bright texels, such as snow, keep more of the fixed 0.37.
-Example: a snow texel of (0.9, 0.9, 0.95) gives `s` = 0.8, and with `n` = 0.215 the factor is
-`0.37 + 0.8333 x 0.339` = 0.65; a dark texel with `s` = 0 gives about 0.55. The shader takes
-no vertex colour and has no shadow. Its normal map is in model space, stored x, z, y. The
-light is the sun times `N . L`, the directional ambient, and up to 7 point lights.
-Object LOD uses plain lit shading with no shadow. Neither has a term that shines without
-light: the vanilla LOD files carry no emissive colour, and the image-based term is 0.
-
-The Creation Kit brightens terrain LOD textures when it builds them, and the game darkens
-them again in the type 18 shader with the noise texture. Object LOD textures are not
-brightened. The xLODGen author (sheson) describes the same rule. OpenSky uses the game's
-noise rule above on vanilla blocks. A block OpenSky generates from `LAND` has not been
-brightened, so the shader first applies the Creation Kit's curve, `gain * source^1.145` in
-gamma space (0 to 1), and then the noise rule. With the noise term off, the LOD texture is
-drawn as stored. `openskycli game state frame` reports the curve under `terrainLOD`.
-
-The gain differs between worldspaces, so OpenSky fits it per worldspace from that
-worldspace's own files. A mod worldspace needs no entry in any table. The fit reads up to
-64 level-4 LOD blocks spread over the LOD area, takes the 4 x 4 mip of each (one texel per
-cell), and compares each texel with the cell's `LAND` colour. The gain is the median of
-`texel / land^1.145`. With fewer than 16 cells it falls back to gain 2.431, the fit for
-Tamriel. The first LOD ring of a session is built before the plugins are read, so it uses
-that fallback until the ring is rebuilt.
-
-Measured on the user's install, LOD brightness over `LAND` brightness, mean over all cells:
-
-| Worldspace | Built from | Ratio |
-| --- | --- | --- |
-| Tamriel, Sovngarde, Skuldafn, Blackreach, Markarth, Japhet's Folly | `Skyrim.esm` | 1.73 to 1.86 |
-| Solstheim | `Dragonborn.esm` | 1.90 |
-| Forgotten Vale, Dawnguard HQ | `Dawnguard.esm` | 1.74 to 1.77, but 13 % lower than Tamriel at the same brightness |
-| Soul Cairn | `Dawnguard.esm` | 1.42 |
-
-The game has one shader and no worldspace field for this, so in the game the Dawnguard
-worldspaces most likely show a slightly darker LOD ring. OpenSky fits each worldspace and
-does not show that step.
+Distant terrain and object LOD shade by their own rules ([LOD shading](lod-shading.md)).
 
 Parallax (type 3) shifts the texture coordinate before any sampling:
 `uv += V.xy * (height * 0.08 - 0.04)`, with V the view direction in the tangent frame.

@@ -207,8 +207,9 @@ clip-space position, so it grows toward the edges of the screen. An additive sha
 A weather names four image spaces in `IMSP`, one each for sunrise, day, sunset, and night. They
 blend by the same four time weights as the colours, and then with the outgoing weather by the
 change. A missing one is `DefaultImageSpace` (`0x167`). Every field blends in a straight line
-([image space](../rendering/image-space.md)). The sunlight scale multiplies the sun colour, and the
-sky scale is added to the sky and the stars.
+([image space](../rendering/image-space.md)), except the depth of field code, whose bits are ORed or
+summed and cut ([depth of field](../rendering/post-effects.md#depth-of-field)). The sunlight scale
+multiplies the sun colour, and the sky scale is added to the sky and the stars.
 
 ## Wind
 
@@ -289,9 +290,10 @@ time, with a strength equal to that volume.
 
 The flash fades over `fWeatherFlashDuration` seconds (0.25). It adds `fWeatherFlashDirectional`
 (1.0) × flash to the sunlight and to region emittance, `fWeatherFlashAmbient` (0.3) × flash to the
-ambient, and light to the first cloud layer. The flash applies only while no transition runs.
-The colours are capped at the `DATA` lightning colour (bytes 12 to 14). The three values are
-built-in game settings; `Skyrim.esm` sets none of them.
+ambient, and light to the first cloud layer. The flash applies only while no transition runs. The
+colours are capped at the `DATA` lightning colour (bytes 12 to 14). A region emittance colour is
+capped there only during a flash; without one, each of its channels is capped at 1. The three values
+are built-in game settings; `Skyrim.esm` sets none of them.
 
 ## Sky statics
 

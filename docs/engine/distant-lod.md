@@ -184,22 +184,53 @@ erDiagram
     CLMT ||--|| WTHR : "TNAM key hours"
 ```
 
-The weather's `NAM0` colour table has two rows that are not black, with keys for sunrise,
-day, sunset, and night:
+The colour is the weather's 10th `NAM0` row, effect lighting (index 9). The game uses the
+region's own weather pick, or the default weather when it has none. The weather on screen does
+not change it. The weather's colour table has two rows that are not black, with keys for
+sunrise, day, sunset, and night:
 
 | Row | Sunrise | Day | Sunset | Night |
 | --- | --- | --- | --- | --- |
 | 5th | black | black | grey 178 | white |
-| 10th | 124, 70, 16 | black | 243, 118, 54 | 242, 176, 55 |
+| 10th, used | 124, 70, 16 | black | 243, 118, 54 | 242, 176, 55 |
 
-The key hours come from the climate's `TNAM`. For `SkyrimClimate` the sunrise runs from 5:30
-to 10:00 and the sunset from 16:00 to 20:30. A built-in game setting of 0.5 h moves both night
-edges out, so the sunrise starts at 5:00 and the sunset ends at 21:00.
+The four keys blend with the same tent as the [sky colours](weather.md): the sunrise window
+runs from the climate's sunrise begin minus 0.5 h to its end, and the sunset window from the
+sunset begin to its end plus 0.5 h. The 0.5 h is a built-in setting. Inside a window its key
+weighs `1 - |t - middle| / half-width`, and the rest goes to day or night on that side. For
+`SkyrimClimate` the sunset window is 16:00 to 21:00, so at 19:00 sunset weighs 0.8 and night
+0.2, which gives (0.95, 0.51, 0.21).
+
+Only a shape with the external emittance flag takes the colour. The glow mesh has the decal,
+external emittance, and depth test flags, vertex colours, a lighting influence of 255, a white
+base colour times 2, the texture `WRLODWindows01.dds`, and additive blending (source alpha, one)
+with no alpha test:
+
+```text
+colour = vertex colour x (base colour x 2) x texture
+rgb    = colour x lerp(1, emittance, influence / 255)        (x emittance at 255)
+alpha  = texture alpha x vertex alpha x material alpha
+```
+
+While an emittance colour is attached, the scene's effect lighting is off. Then the additive fog
+applies, `rgb x (1 - f)`, and the scene scale 0.8333. The fog amount is
+`f = min(saturate((distance - near) / (far - near))^power, maximum)`, with the length of the
+clip-space position as the distance.
+
+- Without a lightning flash, each channel of the region colour is capped at 1.
+- With a flash, the game adds the flash times a built-in 1.0, then caps each channel at the
+  current weather's lightning colour.
+- A `LIGH` reference whose `XEMI` names a region gets the colour times the weather transition
+  fraction, then times the light colour. The glow mesh is a `STAT`, so this does not touch it.
+
+So a storm hides the glow through its fog. `SkyrimStormRain` at night has near 0, far 10000,
+power 0.45, and maximum 0.92: at 5000 units 27 % of the glow is left, and past 10000 units 8 %.
+`SkyrimClear` at night (far 40000, power 0.4, maximum 0.85) leaves about 56 % at 5000 units.
 
 Seen in the reference game from the Whiterun plains: no glow at 19:00 in clear weather, a
 faint red-orange glow at 21:00, a warm orange glow at 23:00, and no glow at 23:00 in
-`SkyrimStormRain`. Which colour row lights the mesh, the blend curve between the keys, and
-why a storm hides the glow are not known.
+`SkyrimStormRain`. At 19:00 the colour is not black, so the missing glow there comes from the
+fog and the bright scene around it.
 
 ## Generated terrain
 
@@ -255,7 +286,7 @@ Distant LOD does not cast or receive near shadows and ignores point lights. Sun,
 still apply. The game's LOD shaders take up to 7 point lights; whether the game gives them any
 was not traced. The game lowers LOD terrain vertices that lie inside the loaded area by 230
 units, so the full terrain covers them, rather than clipping the block. LOD has no emissive
-light ([albedo](../rendering/surface-shading.md#albedo)).
+light ([LOD shading](../rendering/lod-shading.md)).
 
 ## Visibility data
 
