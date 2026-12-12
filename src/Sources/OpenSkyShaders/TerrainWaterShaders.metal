@@ -138,7 +138,7 @@ fragment float4 terrainFragment(
     if (snow > 0.0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
         float shine = snowRim(toEye, normalize(in.normal), normal);
-        lit += (shine + snowSparkle(in.worldPosition, shadow, frame)) * snowMask * snow;
+        lit += shine * snowMask * snow;
     }
     return float4(
         clampLitOutput(applyFog(lit, in.worldPosition, frame)), snowCoverageAlpha(snowMask * snow));

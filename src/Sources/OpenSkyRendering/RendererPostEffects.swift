@@ -24,6 +24,7 @@ extension Renderer {
         if postEffects.imageFlare { flags |= UInt32(PostEffectFlag.imageFlare.rawValue) }
         if postEffects.fxaa { flags |= UInt32(PostEffectFlag.antiAliasing.rawValue) }
         if postEffects.snowSubsurface { flags |= UInt32(PostEffectFlag.snowSubsurface.rawValue) }
+        if postEffects.snowSparkles { flags |= UInt32(PostEffectFlag.snowSparkles.rawValue) }
         return flags
     }
 

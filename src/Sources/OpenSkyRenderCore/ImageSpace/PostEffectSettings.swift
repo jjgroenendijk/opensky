@@ -25,13 +25,15 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// The game's snow subsurface pass (docs/engine/terrain.md#snow-subsurface). The player
     /// setting turns it on by default, as in the game.
     public var snowSubsurface = false
+    /// `[Display] bToggleSparkles`: the snow sparkles the composite adds after the fog.
+    public var snowSparkles = false
 
     public init() {}
 
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
         ambientOcclusion || volumetricLight || depthOfField || fxaa || indirectLight
-            || imageFlare || reflections || snowSubsurface
+            || imageFlare || reflections || snowSubsurface || snowSparkles
     }
 
     /// The game's volumetric light grid for the quality.
