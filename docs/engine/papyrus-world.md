@@ -138,9 +138,10 @@ the reference's property values to the base's script, and 3 stops both. The full
 OpenSky attaches base scripts first, then the reference's own.
 
 Detach queues `OnUnload` then `OnCellDetach` on each instance in sorted order, the reverse of the
-attach order. An instance that handles neither retires at once. One that handles either retires at
-the end of the first step in which it has no queued event and no waiting call, so its handlers run
-on a live instance. An attach of the cell before that keeps the instance. Retiring removes the
+attach order. An instance that handles neither and has no waiting call retires at once. One that
+handles either, or has a call in a wait, retires at the end of the first step in which it has no
+queued event and no waiting call, so its handlers run on a live instance and its waits finish, as
+in the game. An attach of the cell before that keeps the instance. Retiring removes the
 instance, its queued events, and its waiting calls, so none of them resumes on a missing instance. A
 persistent instance gets both events and stays.
 

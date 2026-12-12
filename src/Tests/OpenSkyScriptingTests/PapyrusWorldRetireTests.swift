@@ -11,6 +11,34 @@ struct PapyrusWorldRetireTests {
     @Test("a waiting call of a retired instance never resumes")
     func aRetiredWaitNeverResumes() throws {
         let probe = PapyrusWorldProbeDispatch()
+        let world = try Self.waitingWorld(probe: probe)
+        world.lifecycle.retire(PapyrusWorldFixture.key(objectID: 1, script: "WaiterScript"))
+        #expect(world.scheduler.pendingCount == 0)
+        for _ in 0 ..< 10 {
+            #expect(world.scriptEvents.stepFixed().resumed == 0)
+        }
+        #expect(probe.notes.isEmpty)
+    }
+
+    @Test("a wait goes on after its cell detaches, then the instance retires")
+    func aWaitOutlivesTheDetach() throws {
+        let probe = PapyrusWorldProbeDispatch()
+        let world = try Self.waitingWorld(probe: probe)
+        let key = PapyrusWorldFixture.key(objectID: 1, script: "WaiterScript")
+        world.detach(cell: PapyrusWorldFixture.cell)
+        #expect(world.scheduler.pendingCount == 1)
+        #expect(world.retiringKeys.contains(key))
+        for _ in 0 ..< 20 {
+            world.scriptEvents.stepFixed()
+        }
+        #expect(probe.notes == ["waiter.done"])
+        #expect(world.instancesByKey[key] == nil)
+    }
+
+    /// One instance whose `OnLoad` waits 0.1 s and then notes `waiter.done`.
+    private static func waitingWorld(
+        probe: PapyrusWorldProbeDispatch
+    ) throws -> PapyrusWorldRuntime {
         let waiter = PapyrusWorldFixture.eventScript("WaiterScript", events: [
             ("OnLoad", PapyrusWorldFixture.probeBody(note: "waiter.done", waitSeconds: 0.1))
         ])
@@ -32,13 +60,7 @@ struct PapyrusWorldRetireTests {
         )]
         #expect(world.scriptEvents.stepFixed().dispatched == 1)
         #expect(world.scheduler.pendingCount == 1)
-
-        world.detach(cell: PapyrusWorldFixture.cell)
-        #expect(world.scheduler.pendingCount == 0)
-        for _ in 0 ..< 10 {
-            #expect(world.scriptEvents.stepFixed().resumed == 0)
-        }
-        #expect(probe.notes.isEmpty)
+        return world
     }
 
     @Test("a retired instance's handle still names its reference")
