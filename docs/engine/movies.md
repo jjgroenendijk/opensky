@@ -93,8 +93,5 @@ plays to its last frame. `openskycli game debug skipbink` ends any movie.
 ## Where OpenSky differs
 
 - A slow decode drops pictures but keeps the sound on time. The game's player is not documented.
-- OpenSky turns the picture into linear colour for its sRGB target. Beside the game, its logo
-  frame was about 40 % darker (mean 91, 92, 101), as if a gamma step were applied twice.
 - With `abLetterbox` false OpenSky stretches the picture over the whole frame.
-- During a movie OpenSky lowers the other sound categories to about 1 % but does not pause them,
-  and it fades them over 100 ms.
+- OpenSky's sources can all pause, so no sound plays on 40 dB quieter under the movie.

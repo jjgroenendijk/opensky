@@ -92,10 +92,9 @@ nonisolated public struct SoundCategoryMix: Sendable {
     public static let musicDuckLevel: Float = 0.4
     /// The level of the dialogue-fade sounds and of other voices under dialogue; OpenSky's.
     public static let dialogueDuckLevel: Float = 0.5
-    /// A movie that mutes audio holds the master category 40 dB down, reached and left
-    /// over 100 ms (docs/engine/movies.md).
+    /// A movie that mutes audio pauses the master category with a fade time of 0; a sound
+    /// that cannot pause plays 40 dB down (docs/engine/movies.md#sound).
     public static let movieMuteLevel: Float = 0.01
-    public static let movieMuteSeconds: Float = 0.1
 
     public let categories: [UInt32: SoundCategory]
     public let roles: [SoundCategoryRole: FormID]
@@ -133,10 +132,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
             musicLevel, to: inputs.dialogue ? Self.musicDuckLevel : 1, seconds: step,
             spans: (down: timings.musicDuckSeconds, up: timings.musicUnduckSeconds)
         )
-        movieLevel = Self.ramp(
-            movieLevel, to: inputs.movieMute ? Self.movieMuteLevel : 1, seconds: step,
-            spans: (down: Self.movieMuteSeconds, up: Self.movieMuteSeconds)
-        )
+        movieLevel = inputs.movieMute ? Self.movieMuteLevel : 1
     }
 
     /// The settings key of a category: its editor ID, or its FormID in hex without one.
@@ -179,7 +175,7 @@ nonisolated public struct SoundCategoryMix: Sendable {
             }
             if node.parent == nil {
                 gain *= movieLevel
-                paused = paused || (inputs.movieMute && movieLevel <= Self.movieMuteLevel)
+                paused = paused || inputs.movieMute
             }
             current = node.parent
         }

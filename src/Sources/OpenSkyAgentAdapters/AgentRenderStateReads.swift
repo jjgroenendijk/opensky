@@ -173,6 +173,7 @@ struct AgentRenderStateReads {
                     "position": place(source.placedPosition),
                     "loops": .bool(source.loops),
                     "released": .bool(source.released),
+                    "paused": .bool(source.mixPaused),
                     "seconds": .init(Float(max(now - source.startClockSeconds, 0)))
                 ]
             }),
