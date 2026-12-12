@@ -7,12 +7,30 @@
 // (docs/rendering/image-space.md).
 constant float3 imageSpaceLuminance = float3(0.2125, 0.7154, 0.0721);
 
+// The picture after the full-screen blur: the quarter-size Gaussian copy replaces the scene
+// from a radius of 1, and below 1 lies over it with the radius as weight. The radial blur
+// runs after it, so its taps read this picture.
+static float3 imageSpaceBlurredScene(
+    texture2d<float> scene,
+    texture2d<float> screenBlurMap,
+    sampler linearClamp,
+    float2 uv,
+    float blurRadius)
+{
+    float3 sharp = scene.sample(linearClamp, uv).rgb;
+    if (blurRadius <= 0.0) {
+        return sharp;
+    }
+    return mix(sharp, screenBlurMap.sample(linearClamp, uv).rgb, saturate(blurRadius));
+}
+
 // Radial blur (docs/rendering/image-space.md#blur-effects): the amount rises from the start
 // and falls from the down start, each by 1 - 1 / (1 + ramp x (d - start)), with d the
 // screen distance to the centre. 2N + 1 taps of equal weight lie on the line through the
 // centre, `amount / 2` apart; the quality option picks N.
 static float3 imageSpaceRadialBlur(
     texture2d<float> scene,
+    texture2d<float> screenBlurMap,
     sampler linearClamp,
     float2 uv,
     float3 color,
@@ -38,7 +56,8 @@ static float3 imageSpaceRadialBlur(
     int taps = int(uniforms.blur.y);
     float3 sum = 0.0;
     for (int k = -taps; k <= taps; ++k) {
-        sum += scene.sample(linearClamp, uv + step * float(k)).rgb;
+        sum += imageSpaceBlurredScene(
+            scene, screenBlurMap, linearClamp, uv + step * float(k), uniforms.grading.w);
     }
     return sum / float(2 * taps + 1);
 }
@@ -128,13 +147,11 @@ fragment float4 imageSpaceFragment(
     float3 color = (post.effects & PostEffectFlagAntiAliasing) != 0
                        ? postFXAA(scene, uv, texel)
                        : scene.sample(linearClamp, uv).rgb;
-    // The full-screen blur: the quarter-size Gaussian copy replaces the picture from a
-    // radius of 1, and below 1 lies over it with the radius as weight.
     float blurRadius = uniforms.grading.w;
     if (blurRadius > 0.0) {
         color = mix(color, screenBlurMap.sample(linearClamp, uv).rgb, saturate(blurRadius));
     }
-    color = imageSpaceRadialBlur(scene, linearClamp, uv, color, uniforms);
+    color = imageSpaceRadialBlur(scene, screenBlurMap, linearClamp, uv, color, uniforms);
     float doubleVision = saturate(uniforms.extra.x);
     if (doubleVision > 0.0) {
         float3 ghost = scene.sample(linearClamp, uv + float2(0.02 * doubleVision, 0.0)).rgb;
