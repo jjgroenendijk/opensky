@@ -117,7 +117,10 @@ size. The weights are the normalised Gaussian rows of the
 | Full-screen blur | A downsample to quarter size, 2 Gaussian passes at quarter size, a full-size scale-up |
 | Double vision | A full-size copy, two separable 5-tap blurs (4 passes), a full-size composite |
 
-The full-screen blur rounds its radius up to 1 to 7: a 3- to 15-tap Gaussian at quarter size.
+They run in this order, after the tone map and the temporal anti-aliasing, and each reads the
+output of the step before it. The full-screen blur rounds its radius up to 1 to 7: a 3- to
+15-tap Gaussian at quarter size, with the weights of two rows blended between whole radii
+([blur effects](image-space.md#blur-effects)).
 It runs only while the radius is above 0. Below a radius of 1, a full-size copy of the sharp
 frame comes first, and the blurred image is blended over it. The depth of field uses its
 depth-aware 5-tap blur while the "DOF bilateral blur" option is on, the default; the

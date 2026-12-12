@@ -38,10 +38,12 @@ the game's steps, and makes the result linear again. The behaviour below comes f
 clean-room read of the game's image space shaders and their per-frame values (2026-11-06),
 checked with capture pairs against the reference game.
 
-- **Measure.** Every 16th pixel in each direction adds its luminance, with the weights
-  (0.2125, 0.7154, 0.0721), to two GPU counters per frame slot. The mean is a plain mean, not
-  a log mean. The measured colour already holds the fog and the
-  [volumetric light](post-effects.md#volumetric-light), as in the game.
+- **Measure.** The game takes a plain mean, not a log mean, of every pixel's luminance with
+  the weights (0.2125, 0.7154, 0.0721), in stored values
+  ([eye adaptation](image-space-chain.md#eye-adaptation)). The measured image is the one the
+  tone map reads: it holds the fog, the sky, and the
+  [volumetric light](post-effects.md#volumetric-light), but not the bloom. OpenSky adds every
+  16th pixel in each direction to two GPU counters per frame slot.
 - **Quarters.** The game measures the scene down to a 2 x 2 grid, so each screen quarter has
   its own mean, X, and Y. A pixel reads them blended, as a linear sampler reads a 2 x 2
   texture: one quarter's values up to its centre, then a mix towards the next quarter. So a
@@ -50,6 +52,8 @@ checked with capture pairs against the reference game.
   rate`, at least 1/256 and never past M. With `S = speed * 2`, `K = strength * 0.4`, and
   `n = 30 * seconds`, X uses the rate `1 - (1 - 0.01 S / K)^n` and Y `1 - (1 - 0.01 S)^n`.
   The speed is a percent of the gap per 1/30 s, as the CK wiki says.
+- X and Y follow the same mean; only their rates differ. There is no minimum, maximum, or
+  key value, and a mean that is not a number keeps the old values.
 - **Exposure** is `Y / X`. In a steady scene both equal M, so the exposure is 1. Adaptation
   only shows for a short time after the light changes, such as at a cave mouth. It never
   pushes a night scene towards a fixed brightness.
@@ -194,9 +198,15 @@ flowchart TD
   The pixel averages taps at `k × step` for `k` from `−N` to `N`, all with the same weight.
   The radial blur quality option picks `N` = 2, 6, or 10: 5, 13, or 21 taps. The ramps are
   rates: a larger value reaches full strength sooner.
-- **Full-screen blur.** The radius, rounded up to 1 to 7, picks a kernel of 3, 5, 7, up to 15
-  taps, on a quarter-size copy. Below a radius of 1 the blurred picture is mixed over the sharp
-  one with the radius as weight. From 1 up it replaces the sharp picture.
+- **Full-screen blur.** The radius is the highest of the modifiers' curve values times their
+  instance strengths, clamped to 0 to 7; the image space adds nothing. `n`, the radius rounded
+  up to 1 to 7, picks a kernel of 3, 5, 7, up to 15 taps, on a quarter-size copy. Between whole
+  radii the weights blend: each tap takes `w(n-1) + (w(n) - w(n-1)) x (radius - n + 1)`, where
+  `w(k)` is the row for `k` and is 0 outside its taps. Example: radius 2.3 takes 70 % of the
+  5-tap row and 30 % of the 7-tap row. Below a radius of 1 the 3-tap row blurs, and the blurred
+  picture is mixed over the sharp one with the radius as weight. From 1 up it replaces the sharp
+  picture. While some camera change holds, the kernel has at least 5 taps; the trigger is not
+  known.
 - **Motion blur.** The game keeps the highest `NAM4` value over the active modifiers each
   frame, not scaled by the instance strength. No rendering step reads it, so it gives no
   visible blur, with a still or a moving camera.
@@ -210,7 +220,8 @@ the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial stren
 0.125, a ramp up of 0.1, a start of 0.1, a motion blur of 0.25, and a depth of field of strength
 0.5 with the use-target flag on the far side only. Its winning record, in `Update.esm`, is not
 animatable, so these values hold until the modifier is removed. With no target its depth of
-field mixes half of the blurred copy into every pixel, the centre and the sky included.
+field mixes half of the blurred copy into every pixel, the centre and the sky included. Its
+blur radius is 0, so it draws no full-screen blur.
 
 ## Bloom and light scales
 
