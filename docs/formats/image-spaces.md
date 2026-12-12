@@ -81,7 +81,7 @@ Kit wiki names both boxes but not their bits ([ImageSpace](https://ck.uesp.net/w
 | 204 | 2 floats | Radial blur center |
 | 212 | 3 uint32 | Counts: DoF strength, distance, range |
 | 224 | uint8 | DoF uses target, see below |
-| 225 | uint8 | DoF flags: 0x01 front, 0x02 back, 0x04 no sky |
+| 225 | uint8 | DoF flags, used as the depth of field code: 0x01 front, 0x02 back, 0x04 no sky |
 | 226 | 2 bytes | Unused |
 | 228 | 4 uint32 | Counts: radial blur ramp down, down start, fade, motion blur |
 
@@ -158,10 +158,19 @@ blend.
 An `IMAD` channel is sampled linearly between its two nearest keys and is clamped to the
 first and last key outside them. Keys need not be sorted.
 
-The animatable flag (`DNAM` offset 0) selects the time unit of the keys. On the install, an
-animatable modifier spells its key times as fractions of its duration (0 to 1). A modifier
-that is not animatable spells them in seconds, and it then holds its last values for its
-duration. A duration under 0.1 s plays for 0.1 s, so a zero duration still shows one frame.
+The animatable flag (`DNAM` offset 0) decides whether the modifier moves along its curves. An
+animatable modifier reads each curve at `t = elapsed / duration`, clamped to 0 to 1, and its
+instance ends once the elapsed time passes the duration. A modifier that is not animatable
+loads only the first key of each curve: its values stay constant, the duration does nothing,
+and the instance runs until something removes it. The install has 80 such records, among them
+`VATSImod` and `ISMExterior`. The elapsed time grows by the frame time only while no menu that
+pauses the game is open, and the console is such a menu. The start time is set on the first
+frame the instance applies. A duration under 0.1 s plays for 0.1 s, so a zero duration still
+shows one frame.
+
+Byte 225 is the depth of field code itself, with the same bit meanings as the `IMGS` code. Its
+low two bits pick the sides: 0 blurs both sides of the focus distance, 1 (front) only the near
+side, 2 (back) only the far side, and 3 (front and back) nothing.
 
 A multiply channel scales the baseline value and an add channel adds to it. A strength
 between 0 and 1 weighs both: multiply by `1 + (m - 1) * s`, then add `a * s`. Several

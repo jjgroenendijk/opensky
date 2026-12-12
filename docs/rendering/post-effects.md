@@ -204,9 +204,11 @@ distance, a range, and a code for the sides, the sky, and the blur radius
 spaces blend the strength, distance, and range by weight. The code does not blend that way:
 its low 3 bits (sides and sky) and its bits from 7 up are ORed over every image space in the
 blend, whatever its weight. Its radius part, from bit 3 up, is a weighted sum cut to a whole
-number after each add, so the radius can drop during a transition. A running
-modifier with a depth of field channel moves each value toward its own, by the modifier's
-strength.
+number after each add, so the radius can drop during a transition. The strongest running
+modifier with a depth of field strength above 0 replaces all four values, with no blend
+([image space records](../formats/image-spaces.md#imad-header)). A use-target modifier with
+no target, as the console, Papyrus, and magic effects start them, uses a distance of 0 and a
+range of 1, so every pixel past 1 unit gets the whole strength.
 
 ### The game's blur
 
@@ -238,21 +240,20 @@ flowchart TD
   scale. The depth of field runs while the game option is on, its internal switch is on (the
   default), and the blended strength is above 0, or the camera is under water and the under-water
   image space has a strength above 0. Fully under water, that image space's four values replace
-  the others.
-- A modifier's `DNAM` front and back flags pick the side instead: front blurs nearer than
-  the distance, back blurs past it, and both blur both sides.
+  the others. A depth of 0.00001 or less never blurs.
+- A modifier's code is its `DNAM` flags byte, read the same way.
 - Example: strength 0.7, distance 0, and range 10,000, as in the fog image spaces. A tree
   2,500 units away gets 0.7 x 0.25 = 0.175, so its pixels are 17.5 percent the blurred copy.
   A mountain past 10,000 units gets 0.7.
-- A depth of 0.00001 or less never blurs.
 
 The blurred copy:
 
 - The 4 x 4 box makes a quarter-size image: 480 x 270 for a 1920 x 1080 frame. All the blur
   steps count in its texels, so the blur scales with the screen size.
 - The usual path, picked by an INI switch that is on by default, is a depth-aware compute blur
-  at quarter size, across and then down. It is the same blur the volumetric light uses, and it
-  ignores the blur radius in the code. Its kernel is a 5-tap Gaussian; the weights from the
+  at quarter size, across and then down. It shares its launcher with the volumetric light blur, but
+  it is its own shader: the volumetric light blurs one channel with its own kernel. It ignores
+  the blur radius in the code. Its kernel is a 5-tap Gaussian; the weights from the
   centre out are 0.38774, 0.24477, and 0.06136. The reach is about 8 full-size pixels, plus the
   box.
 - The Gaussian is depth-aware. In each pass, `s` is the sum of the centre's stored depth
