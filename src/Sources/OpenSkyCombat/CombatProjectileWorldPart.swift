@@ -67,6 +67,12 @@ final class CombatProjectileWorldPart: CombatSharedPart, ProjectileWorld {
             ))
         }
         let visuals = projectile.profile.visuals
+        if let length = projectile.beamLength {
+            shared.pendingCommands.append(.beamLaunched(
+                visuals, shooter: projectile.shooter, at: projectile.launchPosition,
+                along: projectile.launchDirection, length: length
+            ))
+        }
         guard visuals.hasMuzzleFlash else { return }
         shared.pendingCommands.append(.muzzleFlash(
             visuals, at: projectile.launchPosition, along: projectile.launchDirection

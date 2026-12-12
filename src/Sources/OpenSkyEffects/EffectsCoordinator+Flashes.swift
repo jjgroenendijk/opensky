@@ -11,6 +11,32 @@ import simd
 extension EffectsCoordinator {
     /// At most this many flash lights live; the oldest goes first. OpenSky's limit.
     public static let flashLightLimit = 8
+    /// At most this many beams show; the oldest goes first. OpenSky's limit.
+    public static let beamLimit = 16
+
+    /// Shows one beam projectile (docs/engine/lightning-beams.md).
+    public func showBeam(_ beam: LightningBeam) {
+        guard !beam.isGone else { return }
+        beamCount += 1
+        var shown = beam
+        shown.id = beamCount
+        beams.append(shown)
+        if beams.count > Self.beamLimit {
+            beams.removeFirst(beams.count - Self.beamLimit)
+        }
+    }
+
+    func ageBeams(_ seconds: Float) {
+        guard seconds > 0 else { return }
+        for index in beams.indices {
+            beams[index].elapsed += seconds
+            let beam = beams[index]
+            if let node = beam.node, let bone = world?.effectBones(of: beam.caster)[node] {
+                beams[index].origin = SIMD3(bone.columns.3.x, bone.columns.3.y, bone.columns.3.z)
+            }
+        }
+        beams.removeAll(where: \.isGone)
+    }
 
     public func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float) {
         guard duration.isFinite, duration > 0 else { return }

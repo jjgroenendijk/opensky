@@ -25,6 +25,19 @@ extension CasterRuntime {
         staffSpells[key] ?? spellbook.record(key)
     }
 
+    public var concentratingHands: [ConcentratingHand] {
+        casts.compactMap { slot, state in
+            guard
+                state.phase == .concentrating,
+                let key = state.spell,
+                let spell = castable(key)
+            else { return nil }
+            return ConcentratingHand(
+                caster: slot.caster, hand: slot.hand, spell: spell, held: state.held
+            )
+        }.sorted { ("\($0.caster)", $0.hand.rawValue) < ("\($1.caster)", $1.hand.rawValue) }
+    }
+
     /// The staff `caster` holds, as a spell, and the charge it has left.
     public func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)? {
         guard let staffs, let spell = staffs.staffSpell(in: .right, of: caster) else { return nil }

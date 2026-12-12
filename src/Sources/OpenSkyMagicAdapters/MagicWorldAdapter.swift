@@ -228,6 +228,7 @@ final class MagicFrameSteps {
             let coordinator = self?.game.magic
             guard coordinator?.effects != nil else { return }
             self?.archetypeEffects.run(coordinator?.frameStep.advanceEffects(delta: delta) ?? [])
+            self?.heldMagic.launchHeldBeams()
             self?.heldMagic.publishMagicLights()
             self?.heldMagic.publishSummonFades()
             gameSession?.motion.isPlayerParalysed = coordinator?.archetypeActions

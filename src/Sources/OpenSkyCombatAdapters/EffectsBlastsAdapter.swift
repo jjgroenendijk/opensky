@@ -133,15 +133,20 @@ extension EffectsBlastsAdapter {
 
     /// Above every visual effect instance id, so a projectile keeps its own particles.
     static let projectileInstanceBase = 1 << 30
+    static let beamInstanceBase = (1 << 30) + (1 << 28)
     /// The smallest light falloff exponent; at 0 the light would not fade at all.
     private static let flattestFalloff: Float = 0.01
     /// A projectile slower than this, squared, has no direction of its own.
     private static let stillSpeedSquared: Float = 1e-6
 
-    /// Each live projectile's model along its velocity.
+    /// Each live projectile's model along its velocity, then each beam at its hand. A beam's
+    /// own flight only carries its hit, so it draws nothing.
     public func projectileModels() -> [VisualEffectModel] {
         game.combat.liveProjectiles.compactMap { projectile in
-            guard let model = projectile.profile.visuals.model else { return nil }
+            guard
+                projectile.profile.kind != .beam,
+                let model = projectile.profile.visuals.model
+            else { return nil }
             let along = simd_length_squared(projectile.state.velocity) > Self.stillSpeedSquared
                 ? projectile.state.velocity : projectile.launchDirection
             return VisualEffectModel(
@@ -153,6 +158,20 @@ extension EffectsBlastsAdapter {
                     )),
                 instanceID: Self.projectileInstanceBase + projectile.id
             )
+        } + beamModels()
+    }
+
+    /// The beam stretched along its +Y to the hit point, fading by its alpha.
+    private func beamModels() -> [VisualEffectModel] {
+        game.effects.beams.map { beam in
+            var model = VisualEffectModel(
+                path: beam.model,
+                transform: VisualEffectRuntime.facing(beam.origin, forward: beam.direction)
+                    * simd_float4x4(diagonal: SIMD4(1, beam.stretch, 1, 1)),
+                instanceID: Self.beamInstanceBase + beam.id
+            )
+            model.fadeOut = 1 - beam.alpha
+            return model
         }
     }
 
@@ -168,7 +187,15 @@ extension EffectsBlastsAdapter {
         let flashes = game.effects.flashLights.compactMap {
             renderLight($0.light, at: $0.position, strength: $0.strength)
         }
-        return flying + flashes
+        let beams = game.effects.beams.compactMap { beam in
+            beam.light.flatMap {
+                renderLight(
+                    $0, at: beam.origin + beam.direction * LightningBeam.lightY,
+                    strength: beam.alpha
+                )
+            }
+        }
+        return flying + flashes + beams
     }
 
     /// One `LIGH` at `position`, its colour scaled by `strength`; nil for a dark light.

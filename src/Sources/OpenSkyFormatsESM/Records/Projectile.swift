@@ -92,6 +92,10 @@ nonisolated public struct Projectile: Equatable, Sendable {
     public let muzzleFlashLight: FormID?
     /// DATA +0x2C — seconds the muzzle flash model and light show.
     public let muzzleFlashDuration: Float
+    /// DATA +0x30 — seconds a beam takes to fade out (docs/engine/lightning-beams.md).
+    public let fadeDuration: Float
+    /// DATA +0x50 — seconds between the launches of a held beam.
+    public let relaunchInterval: Float
     /// DATA +0x58 — COLL collision layer. The owning plugin is needed to
     /// resolve it; `CollisionLayerStore.collisionLayer(for:fromPlugin:)`
     /// exposes the resolved record.
@@ -172,6 +176,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
         light = data.light
         muzzleFlashLight = data.muzzleFlashLight
         muzzleFlashDuration = data.muzzleFlashDuration
+        fadeDuration = data.fadeDuration
+        relaunchInterval = data.relaunchInterval
     }
 
     /// Test seam: a record's decoded values without a file behind them.
@@ -213,6 +219,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
         light = nil
         muzzleFlashLight = nil
         muzzleFlashDuration = 0
+        fadeDuration = 0
+        relaunchInterval = 0
         soundLevel = nil
         details = ProjectileDetails()
         skipped = FieldTally()
@@ -248,6 +256,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
         var light: FormID?
         var muzzleFlashLight: FormID?
         var muzzleFlashDuration: Float = 0
+        var fadeDuration: Float = 0
+        var relaunchInterval: Float = 0
 
         init() {}
 
@@ -275,8 +285,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
             explosion = try Self.link(&reader)
             sound = try Self.link(&reader)
             muzzleFlashDuration = try reader.readFloat32()
-            // 0x30 fade duration.
-            reader.seek(to: 0x34)
+            fadeDuration = try reader.readFloat32()
             impactForce = try reader.readFloat32()
             // 0x38 countdown sound.
             reader.seek(to: 0x3C)
@@ -287,7 +296,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
             collisionRadius = try reader.readFloat32()
             lifetime = try reader.readFloat32()
             guard size >= 0x5C else { return }
-            // 0x50 relaunch interval and 0x54 decal data.
+            relaunchInterval = try reader.readFloat32()
+            // 0x54 decal data.
             reader.seek(to: 0x58)
             collisionLayer = try Self.link(&reader)
         }

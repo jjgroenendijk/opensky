@@ -57,6 +57,9 @@ extension ProjectileRuntime {
                 )
             )
             projectile.isBolt = shot.isBolt
+            if shot.profile.kind == .beam {
+                projectile.beamLength = beamLength(of: projectile)
+            }
             projectile.firedInFirstPerson = shooter.key == .player && shooter.isFirstPerson
             if shooter.key == .player {
                 owner.turnForKillCam(&projectile, shot: shot, aimTarget: pick?.target.key)
@@ -66,6 +69,17 @@ extension ProjectileRuntime {
             owner.live.append(projectile)
             world.projectileLaunched(projectile)
             return projectile
+        }
+
+        /// One ray along the whole range: the hit point's distance, or the range on a miss.
+        func beamLength(of projectile: LiveProjectile) -> Float {
+            var reach = projectile
+            reach.state.position = projectile.launchPosition
+                + projectile.launchDirection * projectile.profile.range
+            guard let hit = impact(of: reach, from: projectile.launchPosition) else {
+                return projectile.profile.range
+            }
+            return simd_distance(projectile.launchPosition, hit.position)
         }
 
         func impact(

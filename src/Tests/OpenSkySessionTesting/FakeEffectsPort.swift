@@ -45,6 +45,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var showCastingArtCalls: [ShowCastingArtCall] = []
     public var showCastingArtResult = false
     public var flashLights: [FlashLight] = []
+    public var beams: [LightningBeam] = []
+    public var showBeamCalls: [LightningBeam] = []
     public var addFlashLightCalls: [AddFlashLightCall] = []
     public var attachLastingCalls: [(links: [SpellHitEffectLinks], actor: ReferenceKey)] = []
     public var detachAllCalls: [ReferenceKey] = []
@@ -414,6 +416,10 @@ nonisolated extension FakeEffectsPort {
             shown: shown
         ))
         return showCastingArtResult
+    }
+
+    public func showBeam(_ beam: LightningBeam) {
+        showBeamCalls.append(beam)
     }
 
     public func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float) {

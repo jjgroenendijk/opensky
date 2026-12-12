@@ -23,6 +23,8 @@ public protocol CasterRuntimePort: SpellCasting {
     /// The staff `caster` holds, as a spell, and the charge it has left.
     func heldStaff(of caster: ActorValueHolder) -> (spell: ResolvedSpell, charge: Float)?
     func state(of hand: SpellHand, on caster: ReferenceKey) -> SpellCastState
+    /// Every hand that holds a concentration spell now, with the seconds it has been held.
+    var concentratingHands: [ConcentratingHand] { get }
 }
 
 /// The default arguments a protocol requirement cannot carry.

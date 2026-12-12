@@ -94,5 +94,16 @@ Storm Call's bolt comes from a script on the self effect:
 
 So the bolt starts 3584 units up, and the beam's ray runs from there toward the target.
 
-[WARNING] Near Riverwood OpenSky drew no bolt for Lightning Bolt or the Storm Call bolt, only a
-small spark and a short light at the hit point.
+## In OpenSky
+
+- A held beam spell launches a bolt from the casting hand at once and then each relaunch
+  interval. Its length comes from the spell's aim ray, the `PROJ` range long. The spell's hits
+  still come from that ray once a second ([spell delivery](spell-delivery.md)).
+- A fire-and-forget beam still flies as a projectile to carry its hit, but draws nothing. Its
+  bolt is drawn from the launch point, with its length from one ray at launch.
+- The bolt follows the casting node, but keeps the direction it had at launch.
+- Every beam model is stretched by `length / 512`, the `BeamEnd` Y of the vanilla models,
+  instead of reading the node. The whole model is scaled along +Y, so the nodes move too.
+- The fade is a screen-door dissolve with the game's timing, as for
+  [debris](../formats/explosions.md), and the light fades with it.
+- `openskycli game state frame` lists the shown beams under `projectileVisuals.beams`.
