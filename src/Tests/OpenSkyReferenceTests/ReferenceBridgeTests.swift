@@ -168,6 +168,32 @@ struct ReferenceBridgeTests {
         #expect(text == "fov 80\r\nset gamehour to 12\r\n")
     }
 
+    /// The test plays the game: it answers the batch with a state in a cell.
+    @Test func aNewGameRunsTheMenuCallThenWaitsForTheWorld() async throws {
+        let bridge = try ReferenceBridge(folder: temporaryFolder())
+        try Data(#"{"version":1,"batch":"","mainMenu":true,"loading":false}"#.utf8)
+            .write(to: bridge.stateFile)
+        let game = Task { try await bridge.startNewGame() }
+        var sent = ""
+        for _ in 0 ..< 200 where sent.isEmpty {
+            try await Task.sleep(for: .milliseconds(50))
+            let folder = bridge.commandsFolder.path(percentEncoded: false)
+            guard FileManager.default.fileExists(atPath: folder) else { continue }
+            let files = try FileManager.default.contentsOfDirectory(atPath: folder)
+            guard let file = files.first(where: { $0.hasSuffix(".txt") }) else { continue }
+            sent = try String(
+                contentsOf: bridge.commandsFolder.appending(path: file), encoding: .utf8
+            )
+            let batch = String(file.dropLast(4))
+            try Data(exterior.replacingOccurrences(of: "0001", with: batch).utf8)
+                .write(to: bridge.stateFile)
+        }
+        let state = try await game.value
+        let call = "menucall Main Menu|_root.MenuHolder.Menu_mc.FadeOutAndCall|StartNewGame"
+        #expect(sent == call + "\r\n")
+        #expect(state.inWorld)
+    }
+
     @Test func laterBatchesSortAfterEarlierOnes() {
         let first = ReferenceBridge.batchName(at: Date(timeIntervalSince1970: 9))
         let second = ReferenceBridge.batchName(at: Date(timeIntervalSince1970: 10))

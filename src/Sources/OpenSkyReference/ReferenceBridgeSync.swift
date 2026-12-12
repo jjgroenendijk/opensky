@@ -49,6 +49,14 @@ nonisolated extension ReferenceBridge {
         return try await wait("load the save", timeout: Self.loadTimeout) { $0.inWorld }
     }
 
+    /// Waits for the main menu, starts a new game through the menu movie's own call, as
+    /// its New entry does, then waits until the player stands in the world.
+    public func startNewGame() async throws -> ReferenceBridgeState {
+        _ = try await wait("reach the main menu", timeout: Self.loadTimeout) { $0.mainMenu }
+        try await run(["menucall Main Menu|_root.MenuHolder.Menu_mc.FadeOutAndCall|StartNewGame"])
+        return try await wait("start the new game", timeout: Self.loadTimeout) { $0.inWorld }
+    }
+
     /// Presses one button of the open message box, such as the Survival Mode question
     /// after a load; `button` is its index or its text.
     public func answer(_ button: String) async throws -> ReferenceBridgeState {

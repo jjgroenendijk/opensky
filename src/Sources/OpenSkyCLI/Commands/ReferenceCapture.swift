@@ -33,7 +33,8 @@ enum ReferenceCapture {
         print("[INFO] Run folder: \(run.directory.path(percentEncoded: false))")
     }
 
-    /// `reference shot`: the Windows game window alone, for a check over time or a sweep.
+    /// `reference shot`: the Windows game window alone, at the window size, for a check over
+    /// time or a sweep.
     static func shot(arguments: ReferenceArguments.Shot) throws {
         let url = try arguments.out.map { URL(filePath: $0) }
             ?? RunDirectory.create("reference-shot").appending(path: "reference.png")
@@ -41,7 +42,7 @@ enum ReferenceCapture {
             x: 0, y: 0, width: arguments.window.width, height: arguments.window.height
         )
         do {
-            try ReferenceWindowCapture.capture(to: url, expected: frame)
+            try ReferenceComparisonCapture.shot(to: url, frame: frame)
         } catch let error as ReferenceCaptureError {
             throw CLIError.failure(error.localizedDescription)
         }

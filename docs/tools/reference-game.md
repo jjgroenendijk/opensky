@@ -223,8 +223,9 @@ Once `skse64_loader.exe` is in the game copy, every start goes through it.
 | `openskycli reference sync` | Puts the Windows game at the running OpenSky's view |
 | `openskycli reference follow` | Puts the running OpenSky at the Windows game's view, through `game debug view` |
 | `openskycli reference load [<save>]` | Waits for the main menu, then loads the save, by default the newest |
+| `openskycli reference newgame` | Waits for the main menu, then starts a new game as the menu's New does, and waits for the opening |
 | `openskycli reference answer <button>` | Presses a button of the open message box, by index from 0 or by text |
-| `openskycli reference shot [--out <file>]` | Captures only the Windows game window, without OpenSky |
+| `openskycli reference shot [--out <file>]` | Captures only the Windows game window, without OpenSky, scaled to the window size (1280 x 720 by default) |
 | `openskycli reference listen [--seconds <n>]` | Records only the Windows game's sound as a WAV file, through ScreenCaptureKit; it needs the Screen Recording permission |
 
 The launcher's Send View and Follow Windows Game buttons do the same as `sync` and

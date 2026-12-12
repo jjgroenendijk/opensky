@@ -20,6 +20,7 @@ reference follow: it needs a running app and a running reference game.
 reference launch: it opens the reference game window, which the user sees.
 reference listen: it needs the reference game window on screen.
 reference load: it needs a running reference game.
+reference newgame: it needs a running reference game at its main menu.
 reference send: it needs a running reference game.
 reference shot: it needs the reference game window on screen.
 reference state: it needs a running reference game.
