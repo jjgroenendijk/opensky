@@ -72,7 +72,7 @@ extension Renderer {
             uniforms.depthOfFieldMode = SIMD4(
                 parameters.depthOfFieldKeepsSkySharp ? 0 : 1,
                 Float(parameters.depthOfFieldSides.rawValue),
-                parameters.depthOfFieldUsesTarget ? 1 : 0, depthOfFieldFocus.centreWeight
+                parameters.depthOfFieldFocusesCentre ? 1 : 0, depthOfFieldFocus.centreWeight
             )
         }
         return uniforms.effects == 0 ? nil : uniforms

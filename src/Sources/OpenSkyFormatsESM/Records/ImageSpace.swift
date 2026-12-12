@@ -58,6 +58,14 @@ nonisolated public struct ImageSpace: Equatable, Sendable {
         public var keepsSkySharp: Bool? {
             blurCode.map { $0 % 2 == 1 }
         }
+
+        /// Bit 7 of the code read as a whole number: focus on what the view centre shows.
+        public var focusesOnViewCentre: Bool {
+            guard let skyBlurRadius else { return false }
+            let value = Float(bitPattern: UInt32(skyBlurRadius) << 16)
+            guard value.isFinite, value >= 0, value < 65536 else { return false }
+            return Int(value) & 0x80 != 0
+        }
     }
 
     public let formID: FormID

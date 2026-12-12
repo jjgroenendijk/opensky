@@ -79,8 +79,13 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
     /// The Creation Kit's "No Sky": the depth of field leaves the sky sharp.
     public var depthOfFieldKeepsSkySharp = false
     public var depthOfFieldSides = DepthOfFieldSides.byOrder
-    /// A modifier's "Use Target": the focus follows the depth at the view centre.
+    /// A modifier's "Use Target": its distance and range become the camera distance to
+    /// `depthOfFieldTarget`, or 0 and 1 without one.
     public var depthOfFieldUsesTarget = false
+    /// The centre of the winning modifier's target bounds.
+    public var depthOfFieldTarget: SIMD3<Float>?
+    /// Bit 7 of the frame's depth of field code: the focus follows the view centre.
+    public var depthOfFieldFocusesCentre = false
     public var hdr = ImageSpaceHDR()
 
     /// No change to the frame.
@@ -106,6 +111,7 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
             depthOfField = SIMD3(field.strength, field.distance, field.range)
             depthOfFieldBlurRadius = field.blurRadius.map(Float.init) ?? depthOfFieldBlurRadius
             depthOfFieldKeepsSkySharp = field.keepsSkySharp ?? false
+            depthOfFieldFocusesCentre = field.focusesOnViewCentre
             // Every vanilla code is 2 + 4n: its low bits pick the far side only.
             depthOfFieldSides = .back
         }
@@ -149,9 +155,25 @@ nonisolated public struct ImageSpaceParameters: Equatable, Sendable {
         result.depthOfFieldSides = DepthOfFieldSides(
             rawValue: parts.reduce(0) { $0 | $1.value.depthOfFieldSides.rawValue }
         ) ?? .byOrder
-        result.depthOfFieldUsesTarget = heaviest?.depthOfFieldUsesTarget ?? false
+        result.depthOfFieldFocusesCentre = parts.contains { $0.value.depthOfFieldFocusesCentre }
         result.hdr = ImageSpaceHDR
             .blend(normalized.map { (value: $0.value.hdr, weight: $0.weight) })
+        return result
+    }
+
+    /// A use-target depth of field at `camera`: the distance and the range are both the
+    /// straight-line distance to the target, or 0 and 1 without one.
+    public func resolvingDepthOfFieldTarget(camera: SIMD3<Float>) -> Self {
+        guard depthOfFieldUsesTarget else { return self }
+        var result = self
+        if let target = depthOfFieldTarget {
+            let distance = simd_distance(camera, target)
+            result.depthOfField.y = distance
+            result.depthOfField.z = distance
+        } else {
+            result.depthOfField.y = 0
+            result.depthOfField.z = 1
+        }
         return result
     }
 

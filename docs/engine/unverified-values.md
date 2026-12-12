@@ -264,7 +264,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Volumetric light jitter | The slice sample moves through 8 even steps of a slice, one per frame | [post effects](../rendering/post-effects.md#volumetric-light) |
 | Volumetric light blur | The occlusion's 7-tap depth-aware blur | [post effects](../rendering/post-effects.md#volumetric-light) |
 | Hit blur target centre | Half the attacker's capsule height above its feet, not its model bounds centre | [image space](../rendering/image-space.md#where-opensky-differs) |
-| Depth of field ramp | Full at the range as a camera distance, strength clamped to 0 to 1; modifier moves toward its value | [post effects](../rendering/post-effects.md#where-opensky-differs) |
+| Depth of field ramp | Full at the range as a camera distance, strength clamped to 0 to 1 | [post effects](../rendering/post-effects.md#where-opensky-differs) |
 | `IMGS` `DNAM` blur code | High half of float `2 + 4n`; radius `n / 2`, odd `n` is No Sky | [image spaces](../formats/image-spaces.md#depth-of-field) |
 | Lens flare pattern | 5 ghosts, strength 0.6 times sun alpha and weather Sun Glare, 9 visibility taps | [post effects](../rendering/post-effects.md#lens-flare) |
 | Water UV density | 2 quads per repeat | [scene drawing](../rendering/scene-drawing.md) |

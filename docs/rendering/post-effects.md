@@ -327,8 +327,8 @@ distance, and range, and the menu's depth of field blur slider scales the streng
   1.6 outdoors, or 1.0 indoors, over 1 second on a quarter sine. A turn or move resets it.
 
 The game finds the focus on the GPU with a centre weight; the ring of 8 points at 5 percent of
-the screen from the centre is OpenSky's. `state frame` shows `usesTarget` and the
-`centreWeight` under `postEffects.depthOfField`.
+the screen from the centre is OpenSky's. `state frame` shows `usesTarget`, `focusesCentre`, and
+the `centreWeight` under `postEffects.depthOfField`.
 
 ## Screen-space reflections
 
