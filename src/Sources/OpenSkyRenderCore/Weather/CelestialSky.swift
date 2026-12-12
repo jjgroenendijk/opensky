@@ -70,11 +70,11 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     /// 0 while the sun is down; fades by `fSunAlphaTransTime` at the horizon.
     public var sunAlpha: Float
     /// Sky units from the viewer to the disc on its path, which sizes the disc and glare cards.
-    public var sunDistance: Float = 400
+    public var sunDistance: Float
     /// The weathers' `DATA` Sun Glare, 0 to 1: the glare's alpha before the time fade.
     public var weatherGlare: Float
     /// `fSunMinimumGlareScale`: below this visibility the glare hides.
-    public var minimumGlareScale: Float = 0.25
+    public var minimumGlareScale: Float
     public var starsAxis: SIMD3<Float>
     /// Radians the stars have turned about `starsAxis`.
     public var starsAngle: Float

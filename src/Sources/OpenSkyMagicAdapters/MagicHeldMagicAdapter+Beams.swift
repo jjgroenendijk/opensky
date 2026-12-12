@@ -12,8 +12,7 @@ import simd
 
 extension MagicHeldMagicAdapter {
     /// Launches the beams each concentrating hand is due, and forgets the hands that let go.
-    func launchHeldBeams() {
-        let hands = game.magic.caster?.concentratingHands ?? []
+    func launchHeldBeams(_ hands: [ConcentratingHand]) {
         let held = Set(hands.map { CastingLightSlot(caster: $0.caster, hand: $0.hand) })
         state.beamLaunches = state.beamLaunches.filter { held.contains($0.key) }
         for hand in hands {
@@ -21,7 +20,7 @@ extension MagicHeldMagicAdapter {
         }
     }
 
-    private func launchBeamIfDue(_ hand: ConcentratingHand) {
+    func launchBeamIfDue(_ hand: ConcentratingHand) {
         let slot = CastingLightSlot(caster: hand.caster, hand: hand.hand)
         guard
             let profile = spellDelivery.launchProfile(of: hand.spell.payload(caster: hand.caster)),
@@ -51,7 +50,7 @@ extension MagicHeldMagicAdapter {
         ))
     }
 
-    private func handPosition(_ hand: ConcentratingHand) -> SIMD3<Float>? {
+    func handPosition(_ hand: ConcentratingHand) -> SIMD3<Float>? {
         if let node = game.effectsWorld.effectBones(of: hand.caster)[hand.hand.magicNode] {
             return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
         }

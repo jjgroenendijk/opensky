@@ -210,6 +210,9 @@ struct CasterDeliveryTests {
         harness.runtime.begin(.right, on: .player)
         #expect(harness.runtime.phase(of: .right) == .concentrating)
         #expect(harness.world.spellHits.count == 1)
+        let hands = harness.runtime.concentratingHands
+        #expect(hands.map(\.hand) == [.right])
+        #expect(hands.map(\.caster) == [.player])
 
         for _ in 0 ..< 120 {
             harness.runtime.advance(delta: 1.0 / 60, on: .player)
