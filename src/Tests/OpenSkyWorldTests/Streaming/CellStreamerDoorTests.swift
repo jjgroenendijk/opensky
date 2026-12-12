@@ -47,10 +47,11 @@ extension CellStreamerTests {
             ),
             scene: Fixture.cellScene(location: .interior(FormID(0x138CA)))
         )))
-        // The finished build waits out `fTeleportDoorActivateDelayTimer`, 0.6 s.
+        // The finished build waits for the fade to black, 0.41 s, and no longer: no
+        // `fTeleportDoorActivateDelayTimer` wait.
         streamer.update(cameraPosition: Fixture.center, frameTime: 0.3)
         #expect(phases == [.motionStarted])
-        streamer.update(cameraPosition: Fixture.center, frameTime: 0.4)
+        streamer.update(cameraPosition: Fixture.center, frameTime: 0.15)
 
         #expect(phases == [.motionStarted, .closed])
     }
@@ -97,7 +98,6 @@ extension CellStreamerTests {
 
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
-        streamer.doorState.doors.teleportDelay = 0
         streamer.doorState.doors.normalFade = .none
         var phases: [InteractionAnimationPhase] = []
         streamer.events.onInteractionAnimation = { phases.append($0.phase) }
@@ -122,7 +122,6 @@ extension CellStreamerTests {
 
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
-        streamer.doorState.doors.teleportDelay = 0
         streamer.doorState.doors.normalFade = .none
         streamer.update(cameraPosition: Fixture.center)
         let outside = Fixture.door(reference: 0x10, destination: 0x20, position: Fixture.center)
@@ -147,7 +146,6 @@ extension CellStreamerTests {
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0) { _, camera in
             cameras.append(camera)
         }
-        streamer.doorState.doors.teleportDelay = 0
         streamer.doorState.doors.normalFade = .none
         streamer.update(cameraPosition: Fixture.center)
         let outside = Fixture.door(reference: 0x10, destination: 0x20, position: Fixture.center)

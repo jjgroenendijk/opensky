@@ -317,9 +317,7 @@ extension CellStreamer.Activation {
             )
         else { return }
         // The scene swaps only once the view is black.
-        streamer.doorState.doorTransitionHold = max(
-            0, streamer.doorState.doors.teleportDelay, Float(fade.total)
-        )
+        streamer.doorState.doorTransitionHold = max(0, Float(fade.total))
         streamer.doorState.doorMotionInteraction = target.interaction
         streamer.events.onLoadDoorUsed?(target.interaction.reference)
         streamer.events.onInteractionAnimation?(InteractionAnimationEvent(
