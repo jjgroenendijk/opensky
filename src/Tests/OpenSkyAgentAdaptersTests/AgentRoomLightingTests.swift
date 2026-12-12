@@ -18,7 +18,7 @@ struct AgentRoomLightingTests {
             directionalDirection: SIMD3(0, 0, -1), directionalColor: .zero, fog: nil
         )
         let graph = RoomPortalGraph(
-            rooms: [room], portals: [], links: [],
+            rooms: [room], portals: [],
             lights: [RoomLight(mainRoom: 0, lighting: lit)]
         )
         var blend = RoomLightingBlend()

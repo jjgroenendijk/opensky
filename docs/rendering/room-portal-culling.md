@@ -13,12 +13,9 @@ see through a chain of portals is skipped, so its statics cost no draw work. Thi
 time. The image must not change.
 
 The record fields are on the [placed references](../formats/placed-references.md#rooms-and-portals)
-page. The walk below is an OpenSky policy. The game differs in three ways. It tests the
-camera's near-plane point, not the camera, and keeps last frame's room alone while it still
-holds the point. It merges a secondary room into its main room as one room with several
-boxes, instead of opening linked rooms together. A room box with all rotation angles below
-0.01 radians is axis-aligned. The rules are on the
-[placed references](../formats/placed-references.md#room-lighting) page.
+page. Which room the walk starts from, and how a secondary room joins its main room, follow
+the game's rules on the [placed references](../formats/placed-references.md#room-lighting)
+page. The screen rectangles of the walk are an OpenSky policy.
 
 ## The graph
 
@@ -28,7 +25,9 @@ The interior build makes one graph from the cell's references:
 - A **portal** is a reference with a portal box primitive (`XPRM` type 3) and an `XPOD`
   pair. Each end of the pair names a room marker. A pair with a missing end, or an end that
   is not a room in this cell, is dropped.
-- Two rooms are **linked** when one lists the other in `XLRM`.
+- A **group** is a main room and its secondary rooms, found through the `XLRM` links. A
+  secondary room's box is an extra box of its main room. Two main rooms that list each other
+  stay separate rooms.
 
 Each box is the reference's placement matrix (position, rotation, `XSCL`) applied to the
 local box of half size `halfExtents`. A box with no volume is dropped. A cell without rooms
@@ -51,15 +50,19 @@ of it.
 
 Each frame, before the shadow pass, the renderer finds the rooms the camera can see:
 
-1. The start rooms are every room whose box holds the camera. If there are none, culling is
-   off for this frame.
+1. The start room is the main room that holds the camera's near-plane point: the camera
+   position moved forward by the near-plane distance. Last frame's room stays while one of its
+   boxes still holds the point; else the first room in the cell's list that holds it counts.
+   Every box of its group opens. If no room holds the point, culling is off for this frame.
+   Example: a camera just behind a doorway, with the point past it, starts in the next room.
 2. Each open room has a screen rectangle, first the whole screen.
 3. For each portal of the room, project the 8 corners of the portal box. The part of the
    room's rectangle that the projected portal covers is the rectangle of the room behind it.
    If that part is empty, the room behind is not seen through this portal.
 4. A portal that holds the camera, or that crosses the near plane, keeps the whole
    rectangle. A portal fully behind the camera is skipped.
-5. A linked room opens with the same rectangle, without narrowing.
+5. A portal end that names a secondary room leads to its main room, so every box of that
+   group opens with the same rectangle.
 6. A room seen through several portals keeps the union of their rectangles. A room whose
    rectangle grows is walked again, so the walk ends when no rectangle grows.
 

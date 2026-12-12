@@ -42,8 +42,7 @@ struct RoomPortalGraphTests {
             portals: [
                 portal(0, 1, at: SIMD3(100, 0, 0)), portal(1, 2, at: SIMD3(300, 0, 0)),
                 portal(0, 3, at: SIMD3(-100, 0, 0))
-            ],
-            links: []
+            ]
         )
     }
 
@@ -69,8 +68,7 @@ struct RoomPortalGraphTests {
             portals: [
                 Self.portal(0, 1, at: SIMD3(100, 0, 0), half: SIMD3(1, 10, 10)),
                 Self.portal(1, 2, at: SIMD3(300, 90, 0), half: SIMD3(1, 5, 5))
-            ],
-            links: []
+            ]
         )
         let visibility = try #require(
             graph.visibleRooms(eye: .zero, viewProjection: Self.lookingEast)
@@ -79,16 +77,53 @@ struct RoomPortalGraphTests {
         #expect(!visibility.contains(room: 2))
     }
 
-    @Test func linkedRoomsAreSeenTogether() throws {
+    /// A doorway east of room A into room B; the room boxes meet at x = 100.
+    @Test func theWalkStartsFromTheRoomThatHoldsTheNearPlanePoint() throws {
+        let graph = try Self.row()
+        let eye = SIMD3<Float>(95, 0, 0)
+        let visibility = try #require(graph.visibleRooms(
+            eye: eye, start: eye + SIMD3(10, 0, 0), viewProjection: Self.lookingEast
+        ))
+        #expect(visibility.room == 1)
+        #expect(visibility.contains(room: 1))
+    }
+
+    @Test func lastFramesRoomStaysWhileItHoldsThePoint() throws {
+        let rooms = try [Self.box(at: .zero), Self.box(at: SIMD3(150, 0, 0))]
+        let graph = RoomPortalGraph(rooms: rooms, portals: [])
+        let point = SIMD3<Float>(80, 0, 0)
+        #expect(graph.visibleRooms(eye: point, viewProjection: Self.lookingEast)?.room == 0)
+        let kept = graph.visibleRooms(eye: point, previous: 1, viewProjection: Self.lookingEast)
+        #expect(kept?.room == 1)
+        #expect(kept?.contains(room: 0) == false)
+    }
+
+    /// Room 1 is a secondary room of main room 2; the portal from A names room 1.
+    @Test func aPortalToASecondaryRoomOpensItsWholeGroup() throws {
         let graph = try RoomPortalGraph(
-            rooms: [Self.box(at: .zero), Self.box(at: SIMD3(-200, 0, 0))],
-            portals: [],
-            links: [SIMD2(0, 1)]
+            rooms: [
+                Self.box(at: .zero), Self.box(at: SIMD3(200, 0, 0)),
+                Self.box(at: SIMD3(200, 400, 0)), Self.box(at: SIMD3(-200, 0, 0))
+            ],
+            portals: [Self.portal(0, 1, at: SIMD3(100, 0, 0))],
+            lights: [0, 2, 2, 3].map { RoomLight(mainRoom: $0) }
         )
         let visibility = try #require(
             graph.visibleRooms(eye: .zero, viewProjection: Self.lookingEast)
         )
         #expect(visibility.contains(room: 1))
+        #expect(visibility.contains(room: 2))
+        #expect(!visibility.contains(room: 3))
+    }
+
+    @Test func linkedMainRoomsDoNotOpenEachOther() throws {
+        let graph = try RoomPortalGraph(
+            rooms: [Self.box(at: .zero), Self.box(at: SIMD3(-200, 0, 0))], portals: []
+        )
+        let visibility = try #require(
+            graph.visibleRooms(eye: .zero, viewProjection: Self.lookingEast)
+        )
+        #expect(!visibility.contains(room: 1))
     }
 
     @Test func aCameraInNoRoomTurnsCullingOff() throws {
@@ -102,8 +137,7 @@ struct RoomPortalGraphTests {
     @Test func aPortalCrossingTheNearPlaneKeepsTheRoomVisible() throws {
         let graph = try RoomPortalGraph(
             rooms: [Self.box(at: .zero), Self.box(at: SIMD3(0, 200, 0))],
-            portals: [Self.portal(0, 1, at: SIMD3(0, 100, 0), half: SIMD3(50, 20, 50))],
-            links: []
+            portals: [Self.portal(0, 1, at: SIMD3(0, 100, 0), half: SIMD3(50, 20, 50))]
         )
         let visibility = try #require(
             graph.visibleRooms(eye: SIMD3(0, 40, 0), viewProjection: Self.lookingEast)
@@ -136,17 +170,15 @@ struct RoomPortalGraphTests {
         #expect(OrientedBox(transform: matrix_identity_float4x4, halfExtents: .zero) == nil)
         let graph = try RoomPortalGraph(
             rooms: [Self.box(at: .zero)],
-            portals: [Self.portal(0, 5, at: .zero), Self.portal(0, 0, at: .zero)],
-            links: [SIMD2(0, 9)]
+            portals: [Self.portal(0, 5, at: .zero), Self.portal(0, 0, at: .zero)]
         )
         #expect(graph.portals.isEmpty)
-        #expect(graph.links == [[]])
     }
 
     @Test func theBitsetCoversRoomsPastTheFirstWord() {
         var visible = [Bool](repeating: false, count: 40)
         visible[33] = true
-        let visibility = RoomVisibility(visible: visible)
+        let visibility = RoomVisibility(visible: visible, room: 0)
         #expect(visibility.words.count == 2)
         #expect(visibility.contains(room: 33))
         #expect(!visibility.contains(room: 32))

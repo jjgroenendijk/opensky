@@ -1,6 +1,5 @@
 // Interior occlusion: room boxes joined by portal boxes, and the walk that finds
-// the rooms the camera can see. An OpenSky policy; see
-// docs/rendering/room-portal-culling.md.
+// the rooms the camera can see. See docs/rendering/room-portal-culling.md.
 
 public import OpenSkyFormatsCore
 public import simd
@@ -59,20 +58,15 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
 
     public let rooms: [OrientedBox]
     public let portals: [Portal]
-    /// Linked rooms by room index, both ways.
-    public let links: [[Int]]
     /// The lighting of each room, by room index.
     public let lights: [RoomLight]
+    /// The boxes of each main room's group, by main room index; empty for a secondary room.
+    private let groups: [[Int]]
     private let portalsByRoom: [[Int]]
 
-    /// Drops portals and links whose rooms are out of range. A missing or out-of-range
-    /// light makes the room its own main room with the cell's values.
-    public init(
-        rooms: [OrientedBox],
-        portals: [Portal],
-        links: [SIMD2<Int32>],
-        lights: [RoomLight] = []
-    ) {
+    /// Drops portals whose rooms are out of range. A missing or out-of-range light makes
+    /// the room its own main room with the cell's values.
+    public init(rooms: [OrientedBox], portals: [Portal], lights: [RoomLight] = []) {
         let valid = 0 ..< Int32(rooms.count)
         self.rooms = rooms
         self.lights = rooms.indices.map { index in
@@ -83,12 +77,11 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
         self.portals = portals.filter {
             valid.contains($0.rooms.x) && valid.contains($0.rooms.y) && $0.rooms.x != $0.rooms.y
         }
-        var linked = [[Int]](repeating: [], count: rooms.count)
-        for link in links where valid.contains(link.x) && valid.contains(link.y) {
-            linked[Int(link.x)].append(Int(link.y))
-            linked[Int(link.y)].append(Int(link.x))
+        var groups = [[Int]](repeating: [], count: rooms.count)
+        for (index, light) in self.lights.enumerated() {
+            groups[light.mainRoom].append(index)
         }
-        self.links = linked
+        self.groups = groups
         var byRoom = [[Int]](repeating: [], count: rooms.count)
         for (index, portal) in self.portals.enumerated() {
             byRoom[Int(portal.rooms.x)].append(index)
@@ -120,31 +113,40 @@ nonisolated public struct RoomPortalGraph: Equatable, Sendable {
         return found
     }
 
-    /// Nil when the eye is in no room, which turns room culling off.
-    public func visibleRooms(eye: SIMD3<Float>, viewProjection: float4x4) -> RoomVisibility? {
+    /// The walk starts from the main room that holds `start`, the camera's near-plane
+    /// point, keeping `previous` while it still holds it. A group's boxes open together.
+    /// Nil when no room holds the point, which turns room culling off.
+    public func visibleRooms(
+        eye: SIMD3<Float>,
+        start: SIMD3<Float>? = nil,
+        previous: Int? = nil,
+        viewProjection: float4x4
+    ) -> RoomVisibility? {
+        guard let main = lightingRoom(at: start ?? eye, previous: previous) else { return nil }
         var walk = RoomWalk(roomCount: rooms.count)
-        for (index, room) in rooms.enumerated() where room.contains(eye) {
-            walk.widen(index, to: .fullScreen)
-        }
-        guard walk.hasStarted else { return nil }
+        open(main, to: .fullScreen, in: &walk)
         // Rects only grow, so the walk ends; the cap guards float creep.
         var budget = 4 * (rooms.count + 1) * (portals.count + 1)
         while let room = walk.next() {
             budget -= 1
             guard budget > 0 else { return nil }
             let rect = walk.rect(of: room)
-            for linked in links[room] {
-                walk.widen(linked, to: rect)
-            }
             for index in portalsByRoom[room] {
                 let portal = portals[index]
                 let other = Int(portal.rooms.x) == room ? portal.rooms.y : portal.rooms.x
                 if let through = Self.narrow(rect, through: portal.box, eye, viewProjection) {
-                    walk.widen(Int(other), to: through)
+                    open(lights[Int(other)].mainRoom, to: through, in: &walk)
                 }
             }
         }
-        return walk.visibility
+        return walk.visibility(room: main)
+    }
+
+    /// A portal end that names a secondary room leads to its main room's every box.
+    private func open(_ main: Int, to rect: ScreenRect, in walk: inout RoomWalk) {
+        for box in groups[main] {
+            walk.widen(box, to: rect)
+        }
     }
 
     /// The part of `rect` seen through `portal`, nil when none is.
@@ -193,14 +195,12 @@ nonisolated struct ScreenRect: Equatable, Sendable {
 nonisolated private struct RoomWalk {
     private var rects: [ScreenRect?]
     private var queue: [Int] = []
-    private(set) var hasStarted = false
 
     init(roomCount: Int) {
         rects = Array(repeating: nil, count: roomCount)
     }
 
     mutating func widen(_ room: Int, to rect: ScreenRect) {
-        hasStarted = true
         let merged = rects[room].map { $0.union(rect) } ?? rect
         guard merged != rects[room] else { return }
         rects[room] = merged
@@ -215,8 +215,8 @@ nonisolated private struct RoomWalk {
         rects[room] ?? .fullScreen
     }
 
-    var visibility: RoomVisibility {
-        RoomVisibility(visible: rects.map { $0 != nil })
+    func visibility(room: Int) -> RoomVisibility {
+        RoomVisibility(visible: rects.map { $0 != nil }, room: room)
     }
 }
 
@@ -224,8 +224,11 @@ nonisolated private struct RoomWalk {
 nonisolated public struct RoomVisibility: Equatable, Sendable {
     public let words: [UInt32]
     public let visibleCount: Int
+    /// The main room the walk started from, kept for the next frame.
+    public let room: Int
 
-    init(visible: [Bool]) {
+    init(visible: [Bool], room: Int) {
+        self.room = room
         var words = [UInt32](repeating: 0, count: (visible.count + 31) / 32)
         for (index, isVisible) in visible.enumerated() where isVisible {
             words[index / 32] |= 1 << UInt32(index % 32)

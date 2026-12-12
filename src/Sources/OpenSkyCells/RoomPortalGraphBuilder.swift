@@ -17,7 +17,6 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
         var rooms: [OrientedBox] = []
         var markers: [PlacedReferenceDetails.Room] = []
         var roomIndex: [UInt32: Int32] = [:]
-        var linkedRooms: [(Int32, [FormID])] = []
         for ref in references {
             guard
                 let room = ref.details.room,
@@ -28,7 +27,6 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
             roomIndex[ref.formID.rawValue] = index
             rooms.append(box)
             markers.append(room)
-            linkedRooms.append((index, room.linkedRooms))
         }
         guard !rooms.isEmpty else { return nil }
         var portals: [RoomPortalGraph.Portal] = []
@@ -45,13 +43,9 @@ nonisolated public enum RoomPortalGraphBuilder: Sendable {
                 portals.append(RoomPortalGraph.Portal(box: box, rooms: SIMD2(origin, destination)))
             }
         }
-        let links = linkedRooms.flatMap { index, linked in
-            linked.compactMap { roomIndex[$0.rawValue].map { SIMD2(index, $0) } }
-        }
         return RoomPortalGraph(
             rooms: rooms,
             portals: portals,
-            links: links,
             lights: lights(of: markers, roomIndex: roomIndex, lighting: lighting)
         )
     }
