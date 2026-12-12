@@ -20,9 +20,9 @@ struct ImageSpaceRuntimeTests {
         ]))
     }
 
-    /// An animatable two-second modifier that doubles brightness by its end.
-    static func brightnessRamp() throws -> ImageSpaceAdapter {
-        var header = Fixture.u32(1) + Fixture.f32(2)
+    /// A two-second modifier that doubles brightness by its end when it is animatable.
+    static func brightnessRamp(animatable: Bool = true) throws -> ImageSpaceAdapter {
+        var header = Fixture.u32(animatable ? 1 : 0) + Fixture.f32(2)
         header += Fixture.words(Array(repeating: 0, count: 42))
         header += Fixture.u32(0)
         header += Fixture.u32(0, 0, 0, 0, 0) + Fixture.u32(0) + Fixture.f32(0, 0)
@@ -105,6 +105,20 @@ struct ImageSpaceRuntimeTests {
         #expect(!middle.isFinished)
         #expect(adapter.sample(elapsed: 2.5).isFinished)
         #expect(!adapter.sample(elapsed: 2.5, looping: true).isFinished)
+    }
+
+    @Test func aModifierThatIsNotAnimatableHoldsItsFirstKeysUntilRemoved() throws {
+        let adapter = try Self.brightnessRamp(animatable: false)
+        for elapsed: Float in [0, 1, 5, 100] {
+            let sample = adapter.sample(elapsed: elapsed)
+            #expect(sample.values[.cinematic(index: 1, add: false)] == 1)
+            #expect(!sample.isFinished)
+        }
+        var runtime = ImageSpaceModifierRuntime()
+        runtime.start(adapter, key: Self.flash, strength: 1)
+        runtime.advance(60)
+        #expect(runtime.instances.count == 1)
+        #expect(runtime.instances.first?.remaining == nil)
     }
 
     @Test func aModifierScalesByStrengthAndExpires() throws {

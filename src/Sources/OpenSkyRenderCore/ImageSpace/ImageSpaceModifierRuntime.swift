@@ -28,7 +28,7 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
         if let fadeOut {
             return max(0, fadeOut.start + fadeOut.duration - elapsed)
         }
-        return looping ? nil : max(0, adapter.playbackDuration - elapsed)
+        return looping || !adapter.isAnimatable ? nil : max(0, adapter.playbackDuration - elapsed)
     }
 
     /// `strength` times the fade-in and fade-out weights now.

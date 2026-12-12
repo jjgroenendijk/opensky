@@ -61,9 +61,10 @@ nonisolated extension ImageSpaceAdapter {
     /// The shortest duration a modifier plays, so a zero `DNAM` duration still shows a frame.
     static let minimumDuration: Float = 0.1
 
-    /// An animatable modifier spells key times as a fraction of its duration; one that is
-    /// not animatable spells them in seconds. Read from the install's key times.
-    public var keyTimesAreFractions: Bool {
+    /// A modifier that is not animatable keeps the first key of each curve and runs until
+    /// something removes it; an animatable one reads its curves at elapsed / duration
+    /// (docs/rendering/image-space.md#blur-effects).
+    public var isAnimatable: Bool {
         header?.isAnimatable ?? true
     }
 
@@ -75,13 +76,9 @@ nonisolated extension ImageSpaceAdapter {
         return max(duration, Self.minimumDuration)
     }
 
-    /// Seconds the modifier runs: its duration, or for second-based keys the last key
-    /// time plus the duration it then holds.
+    /// Seconds an animatable modifier runs before it ends.
     public var playbackDuration: Float {
-        guard !keyTimesAreFractions else { return duration }
-        let times = envelopes.values.flatMap { $0.map(\.time) } + tint.map(\.time) + fade
-            .map(\.time)
-        return (times.filter(\.isFinite).max() ?? 0) + duration
+        duration
     }
 
     /// The channels at `elapsed` seconds since start. A looping modifier wraps over
@@ -89,9 +86,9 @@ nonisolated extension ImageSpaceAdapter {
     public func sample(elapsed: Float, looping: Bool = false) -> ImageSpaceAdapterSample {
         let total = playbackDuration
         let elapsed = elapsed.isFinite ? max(0, elapsed) : 0
-        let finished = !looping && elapsed > total
+        let finished = isAnimatable && !looping && elapsed > total
         let local = looping ? elapsed.truncatingRemainder(dividingBy: total) : min(elapsed, total)
-        let time = keyTimesAreFractions ? local / duration : local
+        let time = isAnimatable ? local / duration : 0
         var values: [ImageSpaceChannel: Float] = [:]
         for (channel, keys) in envelopes {
             values[channel] = ImageSpaceEnvelope.sample(keys, at: time)
