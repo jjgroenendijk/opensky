@@ -41,6 +41,10 @@ struct LightningBeamTests {
         #expect(instant.isGone)
     }
 
+    @Test func aHeldBeamStaysFullForTwoRelaunchIntervals() {
+        #expect(LightningBeam.heldFullTime(relaunch: 0.5) == 1)
+    }
+
     @Test func noBeamOutlivesFiveSeconds() {
         var beam = Self.beam(fullTime: 10)
         beam.elapsed = 5
