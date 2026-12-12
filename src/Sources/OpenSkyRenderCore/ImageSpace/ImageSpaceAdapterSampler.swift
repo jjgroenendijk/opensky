@@ -48,8 +48,11 @@ nonisolated public struct ImageSpaceAdapterSample: Equatable, Sendable {
     public var radialBlurTarget: SIMD3<Float>?
     /// `DNAM` depth of field flags: 0x01 front, 0x02 back, 0x04 no sky; nil without a header.
     public var depthOfFieldFlags: UInt8?
-    /// `DNAM` "Use Target": the depth of field focuses on what the view centre shows.
+    /// `DNAM` "Use Target": the distance and the range become the camera distance to the
+    /// target.
     public var depthOfFieldUsesTarget = false
+    /// The world point of the instance's target, filled in by the runtime.
+    public var depthOfFieldTarget: SIMD3<Float>?
     /// A one-shot modifier past its duration.
     public let isFinished: Bool
 }

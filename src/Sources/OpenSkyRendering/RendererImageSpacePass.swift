@@ -228,7 +228,8 @@ struct ImageSpaceGrade {
 extension Renderer {
     /// The grade this frame draws, or nil when the pass is off or would change nothing.
     func imageSpaceGrade(descriptor: MTL4RenderPassDescriptor, slot: Int) -> ImageSpaceGrade? {
-        let parameters = activeImageSpace.clampedForDisplay
+        let parameters = activeImageSpace
+            .resolvingDepthOfFieldTarget(camera: frameInput.view.position).clampedForDisplay
         let toneMaps = frameInput.imageSpace.passEnabled && frameInput.imageSpace.toneMapping
             .enabled
             && ToneMappingState.isActive(parameters.hdr)

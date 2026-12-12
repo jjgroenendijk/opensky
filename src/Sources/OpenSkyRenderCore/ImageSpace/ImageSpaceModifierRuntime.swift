@@ -150,9 +150,11 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
                 looping: instance.looping
             )
             sample.radialBlurTarget = sample.radialBlurUsesTarget ? instance.target : nil
+            sample.depthOfFieldTarget = sample.depthOfFieldUsesTarget ? instance.target : nil
             return (sample, instance.currentStrength)
         }
         var result = samples.reduce(baseline) { $0.applying($1.0, strength: $1.1) }
+        result.chooseDepthOfField(samples)
         result.tint = ImageSpaceParameters.averageTint(
             [baseline.tint] + samples.compactMap { sample, strength in
                 sample.tint.map { SIMD4($0.x, $0.y, $0.z, $0.w * strength) }
@@ -163,6 +165,31 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
 }
 
 nonisolated extension ImageSpaceParameters {
+    /// The modifier with the largest scaled depth of field strength, strictly larger, gives
+    /// its values whole; with none above 0 the baseline's stay
+    /// (docs/formats/image-spaces.md#depth-of-field).
+    mutating func chooseDepthOfField(_ samples: [(ImageSpaceAdapterSample, Float)]) {
+        var best: Float = 0
+        for (sample, strength) in samples {
+            guard let value = sample.values[.depthOfFieldStrength], value * strength > best else {
+                continue
+            }
+            best = value * strength
+            let flags = sample.depthOfFieldFlags ?? 0
+            depthOfField = SIMD3(
+                best,
+                sample.values[.depthOfFieldDistance] ?? 0,
+                sample.values[.depthOfFieldRange] ?? 0
+            )
+            depthOfFieldSides = DepthOfFieldSides(flags: flags)
+            depthOfFieldKeepsSkySharp = flags & 0x04 != 0
+            depthOfFieldFocusesCentre = flags & 0x80 != 0
+            depthOfFieldBlurRadius = 3
+            depthOfFieldUsesTarget = sample.depthOfFieldUsesTarget
+            depthOfFieldTarget = sample.depthOfFieldTarget
+        }
+    }
+
     /// One modifier sample over these values. A multiply envelope scales the value and
     /// an add envelope adds to it, both weighted by `strength`.
     public func applying(_ sample: ImageSpaceAdapterSample, strength: Float) -> Self {
@@ -195,21 +222,6 @@ nonisolated extension ImageSpaceParameters {
             (sample.values[.doubleVisionStrength] ?? 0) * strength
         )
         result.radialBlur = radialBlur.strongest(sample, strength: strength)
-        let focus: [ImageSpaceChannel] = [
-            .depthOfFieldStrength, .depthOfFieldDistance, .depthOfFieldRange
-        ]
-        for (index, channel) in focus.enumerated() {
-            guard let value = sample.values[channel] else { continue }
-            result.depthOfField[index] += (value - depthOfField[index]) * strength
-        }
-        if
-            sample.values[.depthOfFieldStrength] != nil, strength > 0,
-            let flags = sample.depthOfFieldFlags
-        {
-            result.depthOfFieldSides = DepthOfFieldSides(flags: flags)
-            result.depthOfFieldKeepsSkySharp = flags & 0x04 != 0
-            result.depthOfFieldUsesTarget = sample.depthOfFieldUsesTarget
-        }
         if let color = sample.tint {
             result.tint = Self.averageTint([
                 tint,

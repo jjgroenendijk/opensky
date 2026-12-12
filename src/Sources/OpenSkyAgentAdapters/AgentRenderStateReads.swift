@@ -132,6 +132,7 @@ struct AgentRenderStateReads {
                 "skySharp": .bool(field.depthOfFieldKeepsSkySharp),
                 "sides": .string("\(field.depthOfFieldSides)"),
                 "usesTarget": .bool(field.depthOfFieldUsesTarget),
+                "focusesCentre": .bool(field.depthOfFieldFocusesCentre),
                 "centreWeight": .init(session.renderer.depthOfFieldFocus.centreWeight)
             ],
             "volumetricLight": [

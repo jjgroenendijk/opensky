@@ -59,6 +59,13 @@ struct ImageSpaceDepthOfFieldTests {
         #expect(try Self.coded(0xFFFF).depthOfField?.blurCode == nil)
     }
 
+    @Test func bit7OfTheCodeFocusesOnTheViewCentre() throws {
+        // 130.0 is 0x43020000: bit 7 set, sides 2.
+        #expect(try #require(Self.coded(0x4302).depthOfField).focusesOnViewCentre)
+        #expect(try !#require(Self.coded(16736).depthOfField).focusesOnViewCentre)
+        #expect(try ImageSpaceParameters(Self.coded(0x4302)).depthOfFieldFocusesCentre)
+    }
+
     @Test func theCodeReachesTheParameters() throws {
         let parameters = try ImageSpaceParameters(Self.coded(16736))
         #expect(parameters.depthOfFieldBlurRadius == 1)
