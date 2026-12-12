@@ -283,6 +283,16 @@ when the save has it on, and the next long fall kills the player and reloads the
 `coc` can leave the game in third person. The bridge line `camera first` or `camera third`
 switches the player camera, and `firstPerson` in the state shows the result.
 
+A seated player, such as one in the opening's cart, cannot be turned with `player.setangle z`:
+the seated first-person view ignores the player's heading, and a teleport takes the player out
+of the seat. The bridge line `seatlook <heading> <pitch>` turns that view instead, in the
+console's degrees: heading 0 is north and turns clockwise, and a positive pitch looks down.
+The state then reports `seatLookDegrees`, the look angle relative to the player's heading.
+
+```sh
+openskycli reference send 'seatlook 180 10'
+```
+
 More bridge commands, to click a menu, play a movie, record sound, and record graph
 variables, are in [reference bridge probes](reference-bridge-probes.md).
 
