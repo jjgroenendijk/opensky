@@ -187,7 +187,7 @@ public final class ExplosionRuntime {
             radius: spec.imageSpaceRadius, distance: simd_distance(viewer, position)
         )
         guard strength > 0 else { return nil }
-        world.startExplosionImageSpace(modifier, strength: strength)
+        world.startExplosionImageSpace(modifier, strength: strength, target: position)
         return strength
     }
 
@@ -202,7 +202,7 @@ public final class ExplosionRuntime {
             imageSpaceSwap.applies(power: power, ignored: spec.ignoresImageSpaceSwap),
             let modifier = imageSpaceSwap.modifier
         else { return false }
-        world.startExplosionImageSpace(modifier, strength: 1)
+        world.startExplosionImageSpace(modifier, strength: 1, target: nil)
         return true
     }
 

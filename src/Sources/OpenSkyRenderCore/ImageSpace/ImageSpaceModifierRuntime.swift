@@ -19,6 +19,8 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
     public let fadeIn: Float
     /// Set by a timed removal: the elapsed time it began and how long it lasts.
     public internal(set) var fadeOut: (start: Float, duration: Float)?
+    /// The centre of the target model's bounds, which a use-target radial blur centres on.
+    public internal(set) var target: SIMD3<Float>?
 
     public var remaining: Float? {
         if let fadeOut {
@@ -48,6 +50,16 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
             && lhs.elapsed == rhs.elapsed && lhs.fadeIn == rhs.fadeIn
             && lhs.fadeOut?.start == rhs.fadeOut?.start
             && lhs.fadeOut?.duration == rhs.fadeOut?.duration
+            && lhs.target == rhs.target
+    }
+}
+
+/// Who a modifier was started for: a fixed point such as an explosion.
+nonisolated public struct ModifierTarget: Equatable, Sendable {
+    public var point: SIMD3<Float>?
+
+    public init(point: SIMD3<Float>? = nil) {
+        self.point = point
     }
 }
 
@@ -69,7 +81,8 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
         looping: Bool = false,
         fadeIn: Float = 0,
         strengthLimit: Float = 1,
-        stacks: Bool = false
+        stacks: Bool = false,
+        target: ModifierTarget? = nil
     ) {
         if !looping, !stacks {
             instances.removeAll { $0.key == key && !$0.looping }
@@ -83,7 +96,8 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
             adapter: adapter,
             strength: strength.isFinite ? simd_clamp(strength, 0, strengthLimit) : 0,
             looping: looping,
-            fadeIn: fadeIn.isFinite ? max(fadeIn, 0) : 0
+            fadeIn: fadeIn.isFinite ? max(fadeIn, 0) : 0,
+            target: target?.point
         ))
     }
 
@@ -114,8 +128,13 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
     /// `baseline` with every instance applied, oldest first. The tint is the
     /// alpha-weighted average over all of them, so it does not depend on the order.
     public func apply(to baseline: ImageSpaceParameters) -> ImageSpaceParameters {
-        let samples = instances.map {
-            ($0.adapter.sample(elapsed: $0.elapsed, looping: $0.looping), $0.currentStrength)
+        let samples = instances.map { instance in
+            var sample = instance.adapter.sample(
+                elapsed: instance.elapsed,
+                looping: instance.looping
+            )
+            sample.radialBlurTarget = sample.radialBlurUsesTarget ? instance.target : nil
+            return (sample, instance.currentStrength)
         }
         var result = samples.reduce(baseline) { $0.applying($1.0, strength: $1.1) }
         result.tint = ImageSpaceParameters.averageTint(
@@ -227,6 +246,7 @@ nonisolated extension ImageSpaceRadialBlur {
         result.rampDown = sample.values[.radialBlurRampDown] ?? 0
         result.downStart = sample.values[.radialBlurDownStart] ?? 0
         result.center = sample.radialBlurCenter ?? result.center
+        result.target = sample.radialBlurTarget
         return result
     }
 }

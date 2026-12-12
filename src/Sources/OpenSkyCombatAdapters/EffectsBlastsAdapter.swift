@@ -73,9 +73,17 @@ extension EffectsBlastsAdapter {
         BlastObjects(owner: self).playExplosionSound(sound, at: position)
     }
 
-    public func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float) {
-        guard let gameSession = game.gameSession else { return }
-        game.effects.startModifier(modifier, strength: strength, on: &gameSession.imageSpace)
+    public func startExplosionImageSpace(
+        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>? = nil
+    ) {
+        guard
+            let gameSession = game.gameSession,
+            let adapter = game.effects.records.imageSpaceAdapters.record(modifier)
+        else { return }
+        gameSession.imageSpace.modifiers.start(
+            adapter.record, key: modifier, strength: strength,
+            target: target.map { ModifierTarget(point: $0) }
+        )
     }
 
     public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {

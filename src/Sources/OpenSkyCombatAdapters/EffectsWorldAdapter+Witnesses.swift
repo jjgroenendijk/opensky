@@ -233,8 +233,10 @@ extension EffectsWorldAdapter {
         blasts.noteExplosionSound(owner: owner, level: level, at: position)
     }
 
-    public func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float) {
-        blasts.startExplosionImageSpace(modifier, strength: strength)
+    public func startExplosionImageSpace(
+        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?
+    ) {
+        blasts.startExplosionImageSpace(modifier, strength: strength, target: target)
     }
 
     public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {

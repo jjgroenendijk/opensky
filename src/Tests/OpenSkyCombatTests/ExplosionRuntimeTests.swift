@@ -21,6 +21,7 @@ final class FakeExplosionWorld: ExplosionWorld {
     private(set) var damage: [ReferenceKey: Float] = [:]
     private(set) var sounds: [ReferenceKey] = []
     private(set) var modifiers: [(ReferenceKey, Float)] = []
+    private(set) var modifierTargets: [SIMD3<Float>?] = []
     private(set) var hazards: [ReferenceKey] = []
     private(set) var models: [String] = []
     private(set) var lights: [ReferenceKey] = []
@@ -62,8 +63,13 @@ final class FakeExplosionWorld: ExplosionWorld {
         sounds.append(sound)
     }
 
-    func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float) {
+    func startExplosionImageSpace(
+        _ modifier: ReferenceKey,
+        strength: Float,
+        target: SIMD3<Float>?
+    ) {
         modifiers.append((modifier, strength))
+        modifierTargets.append(target)
     }
 
     func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
@@ -188,6 +194,7 @@ struct ExplosionRuntimeTests {
         #expect(world.lights == [Self.key(0x903)])
         #expect(world.impacts == [Self.key(0x904)])
         #expect(world.modifiers.first?.1 == 0.9375)
+        #expect(world.modifierTargets.first == SIMD3<Float>(0, 0, 60))
         #expect(report.hazardPlaced)
         #expect(!report.swapApplied)
         #expect(runtime.detonationTotal == 1)
@@ -234,6 +241,7 @@ struct ExplosionRuntimeTests {
         #expect(runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)
         #expect(world.modifiers.last?.0 == Self.key(0x9FF))
         #expect(world.modifiers.last?.1 == 1)
+        #expect(world.modifierTargets.last == .some(nil))
         // At 100 units the power is exactly 0.75, which is not above it.
         world.viewer = SIMD3(100, 0, 60)
         #expect(!runtime.detonate(spec, at: SIMD3(0, 0, 60), cause: .debug).swapApplied)

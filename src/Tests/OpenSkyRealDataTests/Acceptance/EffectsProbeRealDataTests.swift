@@ -201,7 +201,7 @@ private final class ProbeExplosionWorld: ExplosionWorld {
         sounds.append(sound)
     }
 
-    func startExplosionImageSpace(_ modifier: ReferenceKey, strength: Float) {}
+    func startExplosionImageSpace(_: ReferenceKey, strength _: Float, target _: SIMD3<Float>?) {}
 
     func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
         hazards.append(hazard)

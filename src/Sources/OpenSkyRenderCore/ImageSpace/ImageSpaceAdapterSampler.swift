@@ -42,6 +42,10 @@ nonisolated public struct ImageSpaceAdapterSample: Equatable, Sendable {
     public let fade: SIMD4<Float>?
     /// `DNAM` radial blur center; nil without a header.
     public var radialBlurCenter: SIMD2<Float>?
+    /// `DNAM` radial blur "Use Target": the blur centres on the instance's target.
+    public var radialBlurUsesTarget = false
+    /// The world point of the instance's target, filled in by the runtime.
+    public var radialBlurTarget: SIMD3<Float>?
     /// `DNAM` depth of field flags: 0x01 front, 0x02 back, 0x04 no sky; nil without a header.
     public var depthOfFieldFlags: UInt8?
     /// `DNAM` "Use Target": the depth of field focuses on what the view centre shows.
@@ -94,10 +98,17 @@ nonisolated extension ImageSpaceAdapter {
             values: values,
             tint: ImageSpaceEnvelope.sample(tint, at: time),
             fade: ImageSpaceEnvelope.sample(fade, at: time),
-            radialBlurCenter: header?.radialBlurCenter,
+            radialBlurCenter: header.map(Self.radialBlurCentre),
+            radialBlurUsesTarget: header?.radialBlurUsesTarget ?? false,
             depthOfFieldFlags: header?.depthOfFieldFlags,
             depthOfFieldUsesTarget: header?.depthOfFieldUsesTarget ?? false,
             isFinished: finished
         )
+    }
+
+    /// A use-target blur centres on its target, and without one on the screen centre
+    /// (docs/rendering/image-space.md).
+    static func radialBlurCentre(_ header: ImageSpaceAdapterHeader) -> SIMD2<Float> {
+        header.radialBlurUsesTarget ? SIMD2(0.5, 0.5) : header.radialBlurCenter
     }
 }

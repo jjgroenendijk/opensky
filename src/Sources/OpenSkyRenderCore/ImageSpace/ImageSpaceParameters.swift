@@ -3,7 +3,7 @@
 
 import Foundation
 public import OpenSkyFormatsESM
-import simd
+public import simd
 
 /// The `IMGS` `HNAM` values. Bloom and the light scales draw only with the HDR target on.
 nonisolated public struct ImageSpaceHDR: Equatable, Sendable {
@@ -186,8 +186,27 @@ nonisolated public struct ImageSpaceRadialBlur: Equatable, Sendable {
     public var downStart: Float = 0
     /// In screen units, 0 to 1 from the top left.
     public var center = SIMD2<Float>(0.5, 0.5)
+    /// A use-target blur's target in the world; the renderer projects it to `center`.
+    public var target: SIMD3<Float>?
 
     public init() {}
+
+    /// The game's screen point of a target: each axis clamped to 0 to 1, and behind the
+    /// camera x snaps to an edge while y keeps its clamped value.
+    public static func screenCentre(
+        of point: SIMD3<Float>,
+        viewProjection: float4x4
+    ) -> SIMD2<Float> {
+        let clip = viewProjection * SIMD4(point, 1)
+        let w = abs(clip.w) > 1e-6 ? abs(clip.w) : 1e-6
+        var centre = simd_clamp(
+            SIMD2(0.5 + 0.5 * clip.x / w, 0.5 - 0.5 * clip.y / w), .zero, SIMD2(repeating: 1)
+        )
+        if clip.w < 0 {
+            centre.x = centre.x > 0 ? 1 : 0
+        }
+        return centre
+    }
 
     /// CK wiki: "Str" 2.5 is moderate and 5 strong, so 10 is the cap.
     var clamped: Self {
