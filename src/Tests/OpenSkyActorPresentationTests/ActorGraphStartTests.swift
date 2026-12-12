@@ -45,10 +45,15 @@ struct ActorGraphStartTests {
         let started = try Self.started(behavior: BehaviorProjectFixture.behavior)
         let graphs = started.graphs
         #expect(graphs.pose(of: Self.actor) == nil)
+        #expect(!started.playback.hasGraphPose)
 
         graphs.tick(deltaTime: 0)
 
         #expect(graphs.pose(of: Self.actor) != nil)
+        #expect(started.playback.isGraphDriven)
+        #expect(!started.playback.hasGraphPose, "a started graph has not stepped yet")
+        graphs.tick(deltaTime: 1.0 / 60)
+        #expect(started.playback.hasGraphPose)
         #expect(started.playback.hasBone(named: "Root"))
         #expect(started.playback.hasNode(named: "root"))
         #expect(!started.playback.hasNode(named: "WeaponArrow"))

@@ -27,6 +27,10 @@ by folder, so OpenSky also offers every clip under the project's `animations` fo
 All actors of one race share one decoded project, one rig, and one clip cache. Only the graph
 state is per actor. Decoding and clip loading run off the main actor; the frame drains them.
 
+Until the graph has a first complete pose, the actor keeps its own idle or walk clip. A graph
+whose first update reaches a clip that still loads gives no pose, so a horse that starts to walk
+while its clips load does not show its rest pose.
+
 ## Stepping
 
 The graph steps in the world update, right after the idles, so an idle event raised this frame
