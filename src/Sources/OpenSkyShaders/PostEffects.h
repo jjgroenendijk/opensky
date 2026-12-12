@@ -436,8 +436,9 @@ static inline float3 postSnowSparkle(
     PostTracedMaps traced,
     sampler compare)
 {
+    // Any share above exactly 0 sparkles; the subsurface and occlusion tests use 0.00001.
     float share = postSnowMask(scene.sample(postNearest, pixel.uv).a);
-    if (share <= 0.00001) {
+    if (share <= 0.0) {
         return color;
     }
     float shadow =

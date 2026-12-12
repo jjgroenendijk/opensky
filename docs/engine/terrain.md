@@ -211,8 +211,9 @@ the pixel's fog out, then puts it back. The composite runs after the blended sha
 pass also changes a blended shape drawn over snow. The launcher's "Snow subsurface" switch
 turns it off, and `state frame` reports it under `postEffects` as `snowSubsurface`.
 
-OpenSky's noise is its own simplex noise, so the sparkles fall in other places than the game's,
-at the same density. OpenSky adds them in the screen composite too, after the fog and the
+OpenSky still adds the rim and the sparkles when the frame has neither fog nor ambient
+occlusion. OpenSky's noise is its own simplex noise, so the sparkles fall in other places than
+the game's, at the same density. OpenSky adds them in the screen composite too, after the fog and the
 ambient occlusion. It reads the snow share from the scene alpha, rebuilds the world position from
 the depth, and tests the sun cascades and focus shadows at that point for `sh`. The sparkle
 colour is the frame's sunlight. The graphics option "Snow sparkles" turns them off, and
