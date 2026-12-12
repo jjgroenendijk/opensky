@@ -37,6 +37,7 @@ import simd
 @MainActor
 public protocol AIWorldHost: AnyObject, SendableMetatype {
     var followerCommands: any FollowerCommandPort { get }
+    var audio: any AudioPort { get }
     var effectsWorld: any EffectsWorldPort { get }
     var actorGraphWorld: any ActorGraphWorldPort { get }
     var combat: any CombatPort { get }
@@ -103,6 +104,7 @@ public final class AIWorldAdapter {
 /// perception, and seat actors.
 final class AIFrameSteps {
     let hosts: any AIWorldHosts
+    let cellPoints = InCellPointCache()
 
     init(hosts: any AIWorldHosts) {
         self.hosts = hosts
@@ -125,7 +127,7 @@ final class AIFrameSteps {
     }
 
     var packageMoves: AIPackageMovesAdapter {
-        AIPackageMovesAdapter(game: hosts)
+        AIPackageMovesAdapter(game: hosts, cellPoints: cellPoints)
     }
 
     var packageState: AIPackageStateAdapter {

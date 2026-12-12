@@ -24,6 +24,7 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AINavigationHost, AIPacka
     let fakeDialogueMenu = FakeDialogueMenuPort()
     let fakeDragonFlightWorld = FakeDragonFlightWorldPort()
     let fakeEffectsWorld = FakeEffectsWorldPort()
+    let fakeAudio = FakeAudioPort()
     let fakeFactions = FakeFactionPort()
     let fakeFollowerCommands = FakeFollowerCommandPort()
     let fakeFurniture = FakeFurniturePort()
@@ -89,6 +90,10 @@ final class AIHost: AIBumpsHost, AIDetectionSenseHost, AINavigationHost, AIPacka
 
     var dragonFlightWorld: any DragonFlightWorldPort {
         fakeDragonFlightWorld
+    }
+
+    var audio: any AudioPort {
+        fakeAudio
     }
 
     var effectsWorld: any EffectsWorldPort {

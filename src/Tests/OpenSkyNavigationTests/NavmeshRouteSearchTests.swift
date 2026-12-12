@@ -74,4 +74,24 @@ struct NavmeshRouteSearchTests {
         #expect(map.navmesh(at: SIMD3(4100, 50, 0), world: Self.world) == FormID(0xA))
         #expect(map.navmesh(at: SIMD3(6500, 50, 0), world: FormID(0x3D)) == nil)
     }
+
+    /// A door often stands in a wall, so a walker uses it from the marker in front of it,
+    /// which the far door's `XTEL` names, and lands on the marker its own `XTEL` names.
+    @Test func aWalkerUsesADoorFromTheMarkerInFrontOfIt() {
+        var inside = Self.node(0xB, at: SIMD3(0, 0, 0)) { $0.doors = [FormID(0x11)] }
+        inside.location = .interior(cell: FormID(0x99))
+        let map = NavmeshRouteMap(nodes: [
+            Self.node(0xA, at: SIMD3(0, 0, 0)) { $0.doors = [FormID(0x10)] }, inside
+        ], doors: [
+            FormID(0x10): NavmeshRouteDoor(
+                position: SIMD3(10, 0, 0), destination: FormID(0x11), arrival: SIMD3(60, 0, 0)
+            ),
+            FormID(0x11): NavmeshRouteDoor(
+                position: SIMD3(50, 0, 0), destination: FormID(0x10), arrival: SIMD3(0, 0, 0)
+            )
+        ])
+        #expect(map.nearPoint(of: FormID(0x10)) == SIMD3(0, 0, 0))
+        #expect(map.farSide(of: FormID(0x10))?.position == SIMD3(60, 0, 0))
+        #expect(map.nearPoint(of: FormID(0x12)) == nil)
+    }
 }

@@ -21,6 +21,7 @@ import OpenSkyWorldState
 protocol NPCMovementHooks {
     var onNPCMovementPersist: ((NPCMovementPersistence) -> Void)? { get nonmutating set }
     var onNPCCellHandoff: ((NPCMovementPersistence) -> Void)? { get nonmutating set }
+    var onNPCDoorCrossing: ((ReferenceKey, FormID) -> Void)? { get nonmutating set }
     var onNPCLocomotionDrive: ((NPCLocomotionDriveUpdate) -> Void)? { get nonmutating set }
     var onNPCLanding: ((ReferenceKey, WalkLanding) -> Void)? { get nonmutating set }
     var npcStandingActors: (() -> [NPCNeighbour])? { get nonmutating set }
@@ -158,6 +159,10 @@ extension AINPCMovementSteps {
                 if let drawing, drawing != cell {
                     cells.requestRebuild(of: drawing)
                 }
+            }
+            streamer.onNPCDoorCrossing = { [weak hosts, weak cells] actor, door in
+                guard let hosts, let cells else { return }
+                NPCDoorTravel(hosts: hosts).cross(actor, door: door, cells: cells)
             }
             streamer.onNPCLocomotionDrive = { [weak hosts] update in
                 hosts?.actorGraphWorld.drive(update)

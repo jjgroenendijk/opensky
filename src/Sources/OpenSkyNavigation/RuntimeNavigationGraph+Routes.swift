@@ -42,7 +42,7 @@ nonisolated struct NavigationUnloadedRoute {
         var crossings = path.doorCrossings
         for (offset, step) in stretch.enumerated() {
             if
-                let door = step.door, let near = routes.doors[door]?.position,
+                let door = step.door, let near = routes.nearPoint(of: door),
                 let far = routes.farSide(of: door)
             {
                 waypoints.append(near)
@@ -111,14 +111,24 @@ nonisolated extension RuntimeNavigationGraph {
         return sameCell.map { FormID(stored: $0) } + neighbours.filter(isLoaded)
     }
 
-    /// The route to a goal in the start's worldspace whose navmesh is not loaded.
+    private func goalNavmesh(
+        from start: NavigationProjection, query: NavigationPathQuery, routes: NavmeshRouteMap
+    ) -> FormID? {
+        if let interior = query.targetInterior {
+            return routes.navmesh(at: query.target, interior: interior)
+        }
+        guard case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?.location
+        else { return nil }
+        return routes.navmesh(at: query.target, world: world)
+    }
+
+    /// The route to a goal whose navmesh is not loaded: in the start's worldspace, or in
+    /// the query's target interior.
     func unloadedRoute(
         from start: NavigationProjection, query: NavigationPathQuery
     ) -> NavigationUnloadedRoute? {
         guard
-            let routes,
-            case let .exterior(world, _, _) = routes.nodes[start.triangle.navmesh]?.location,
-            let goal = routes.navmesh(at: query.target, world: world),
+            let routes, let goal = goalNavmesh(from: start, query: query, routes: routes),
             let steps = routes.route(
                 from: NavigationRouteEnd(navmesh: start.triangle.navmesh, point: start.position),
                 to: NavigationRouteEnd(navmesh: goal, point: query.target),
@@ -129,7 +139,7 @@ nonisolated extension RuntimeNavigationGraph {
         guard loadedCount > 0, loadedCount < steps.count else { return nil }
         let next = steps[loadedCount]
         guard
-            let toward = next.door.flatMap({ routes.doors[$0]?.position })
+            let toward = next.door.flatMap(routes.nearPoint(of:))
             ?? routes.nodes[next.navmesh]?.centre,
             let exit = nearestPoint(
                 in: steps[loadedCount - 1].navmesh, to: toward, largeActor: query.largeActor

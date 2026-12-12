@@ -162,6 +162,16 @@ nonisolated public struct PlacedRecordLookup: Sendable {
             .editorID
     }
 
+    /// The CELL whose children hold `formID`, an exterior one's persistent cell included.
+    public func cellFormID(holding formID: FormID) -> FormID? {
+        index.cellFormID(containing: formID)
+    }
+
+    /// The WRLD whose cells hold `formID`; nil for an interior record.
+    public func worldFormID(holding formID: FormID) -> FormID? {
+        index.worldFormID(containing: formID)
+    }
+
     /// The interior CELL whose children hold `formID`; nil for an exterior one.
     public func interiorCell(holding formID: FormID) -> FormID? {
         guard

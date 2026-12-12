@@ -4,6 +4,7 @@ import Foundation
 @testable import OpenSkyAIAdapters
 import OpenSkyAIPackages
 import OpenSkyConditions
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -20,6 +21,7 @@ struct AINPCMovementStepsTests {
     private final class Hooks: NPCMovementHooks, NPCCellRebuilds {
         var onNPCMovementPersist: ((NPCMovementPersistence) -> Void)?
         var onNPCCellHandoff: ((NPCMovementPersistence) -> Void)?
+        var onNPCDoorCrossing: ((ReferenceKey, FormID) -> Void)?
         var onNPCLocomotionDrive: ((NPCLocomotionDriveUpdate) -> Void)?
         var onNPCLanding: ((ReferenceKey, WalkLanding) -> Void)?
         var npcStandingActors: (() -> [NPCNeighbour])?
@@ -104,6 +106,7 @@ struct AINPCMovementStepsTests {
     @Test func everyMovementHookIsHung() {
         #expect(hooks.onNPCMovementPersist != nil)
         #expect(hooks.onNPCCellHandoff != nil)
+        #expect(hooks.onNPCDoorCrossing != nil)
         #expect(hooks.onNPCLocomotionDrive != nil)
         #expect(hooks.onNPCLanding != nil)
         #expect(hooks.npcStandingActors != nil)
@@ -112,6 +115,36 @@ struct AINPCMovementStepsTests {
         #expect(hooks.npcAvoidsRoads?(Self.actor) == false)
         #expect(hooks.npcWater?(Self.actor) == .walksAndSwims)
         #expect(hooks.npcRefusedDoors?(Self.actor, [FormID(0x30)]) == [FormID(0x30)])
+        #expect(hooks.rebuilt.isEmpty)
+    }
+
+    /// A walker through a door whose far cell is loaded stays in the loaded world. With
+    /// the far cell unloaded it would leave, but without a script bridge nothing moves it.
+    @Test func aDoorIntoALoadedCellKeepsTheWalker() throws {
+        let fixtures = try CellSceneFixture()
+        let door = fixtures.refrRecord(
+            formID: 0x210, base: 0x100,
+            teleport: TeleportFixture(door: 0x211, position: SIMD3(1, 2, 3), rotation: .zero)
+        )
+        let refs = door + fixtures.refrRecord(formID: 0x211, base: 0x100)
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup(
+                    "CELL", contents: fixtures.interiorCellGroup(formID: 0x1234, refs: refs)
+                )
+        )
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
+        )
+        host.fakeStreamer.referenceEntryFormIDResult = try RuntimeReferenceEntry(
+            key: .plugin(name: "test.esm", objectID: 0x210), formID: FormID(0x210),
+            isPersistent: false,
+            record: .reference(PlacedReference(record: ESMFixture.parseRecord(door)))
+        )
+        hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
+        host.fakeStreamer.residentCellLocations = [.interior(FormID(0x1234))]
+        hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
+        #expect(host.fakeStreamer.referenceEntryFormIDCalls == [FormID(0x210), FormID(0x210)])
         #expect(hooks.rebuilt.isEmpty)
     }
 }

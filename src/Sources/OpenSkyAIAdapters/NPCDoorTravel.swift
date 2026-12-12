@@ -1,0 +1,87 @@
+// A loaded NPC that reaches a load door on its route: on the arrival marker of a far cell
+// that is not loaded, it leaves the loaded world and the off-screen schedule takes it over
+// (docs/engine/npc-door-travel.md#at-the-door).
+
+import OpenSkyAIPackages
+import OpenSkyFormatsCore
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyScriptingInterface
+import OpenSkySessionInterface
+import OpenSkyWorldInterface
+import OpenSkyWorldState
+
+/// Where a load door puts whoever uses it.
+nonisolated struct NPCDoorArrival: Equatable, Sendable {
+    var location: CellSceneLocation
+    /// The editor ID of an exterior `location`'s worldspace; nil for an interior.
+    var worldspace: String?
+    /// The arrival marker's position and heading, pitch and roll 0.
+    var placement: PlacedReference.Placement
+
+    /// The far side of `door`; nil for a door that leads nowhere.
+    static func of(
+        _ door: PlacedReference, interiorCell: (FormID) -> FormID?,
+        worldspace: (FormID) -> String?
+    ) -> Self? {
+        guard let destination = door.teleportDestination else { return nil }
+        let marker = destination.placement
+        let placement = PlacedReference.Placement(
+            position: marker.position, rotation: SIMD3(0, 0, marker.rotation.z)
+        )
+        if let cell = interiorCell(destination.door) {
+            return Self(location: .interior(cell), worldspace: nil, placement: placement)
+        }
+        return Self(
+            location: .exterior(CellCoordinate(containing: marker.position)),
+            worldspace: worldspace(destination.door),
+            placement: placement
+        )
+    }
+
+    /// Whether the far cell is resident in the loaded world.
+    func isLoaded(resident: Set<CellSceneLocation>, worldspace residentWorld: String?) -> Bool {
+        guard resident.contains(location) else { return false }
+        guard let worldspace else { return true }
+        return worldspace.lowercased() == residentWorld?.lowercased()
+    }
+}
+
+/// Moves a walker that used a load door into an unloaded cell out of the loaded world.
+@MainActor
+struct NPCDoorTravel {
+    let hosts: any AIWorldHosts
+
+    func cross(_ actor: ReferenceKey, door: FormID, cells: any NPCCellRebuilds) {
+        let streamer = hosts.streamer
+        guard
+            let lookup = streamer.placedRecords,
+            let entry = streamer.referenceEntry(formID: door),
+            let reference = entry.placedReference
+        else { return }
+        if let sound = lookup.doorBase(reference.base)?.sounds?.activation {
+            hosts.audio.soundDirector?.playSound(
+                formID: sound, source: entry.key, at: reference.placement.position
+            )
+        }
+        guard
+            let arrival = NPCDoorArrival.of(
+                reference, interiorCell: lookup.interiorCell(holding:),
+                worldspace: lookup.worldspaceEditorID(holding:)
+            ),
+            !arrival.isLoaded(
+                resident: streamer.residentCellLocations, worldspace: streamer.residentWorldspace
+            ),
+            let bridge = hosts.scripts.bridge
+        else { return }
+        let drawing = cells.cellLocation(of: actor)
+        let scale = bridge.placement(of: actor)?.state.transform.scale ?? 1
+        let placed = ReferenceTransformOverride(placement: arrival.placement, scale: scale)
+        streamer.stopActor(actor)
+        hosts.worldState.set(placed, for: actor, in: arrival.location)
+        bridge.relocate(actor, to: arrival.location, worldspace: arrival.worldspace)
+        if let drawing, drawing != arrival.location {
+            cells.requestRebuild(of: drawing)
+        }
+    }
+}

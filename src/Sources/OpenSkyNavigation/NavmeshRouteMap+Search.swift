@@ -80,13 +80,21 @@ nonisolated extension NavmeshRouteMap {
         return nodes[navmesh]?.centre
     }
 
-    /// The far side of a door: the door its `XTEL` names, and the navmesh that holds it.
+    /// The far side of a door: the arrival marker its `XTEL` names, else the far door, and
+    /// the navmesh that holds the far door.
     func farSide(of door: FormID) -> (position: SIMD3<Float>, navmesh: FormID)? {
         guard
-            let destination = doors[door]?.destination,
-            let far = doors[destination], let navmesh = doorNavmeshes[destination]
+            let near = doors[door], let far = doors[near.destination],
+            let navmesh = doorNavmeshes[near.destination]
         else { return nil }
-        return (far.position, navmesh)
+        return (near.arrival ?? far.position, navmesh)
+    }
+
+    /// Where a walker uses a door: the arrival marker in front of it, which the far door's
+    /// `XTEL` names. The door itself often stands in a wall.
+    func nearPoint(of door: FormID) -> SIMD3<Float>? {
+        guard let near = doors[door] else { return nil }
+        return doors[near.destination]?.arrival ?? near.position
     }
 
     func sameSpace(_ first: FormID, _ second: FormID) -> Bool {
