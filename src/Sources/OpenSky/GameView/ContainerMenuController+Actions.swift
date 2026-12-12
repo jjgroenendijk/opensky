@@ -275,11 +275,13 @@ struct ContainerMenuDeals {
         let trade = game.inventory.containerTrade
         let source = deal.transfer == .take || deal.transfer == .buy ? deal.container : .player
         let entry = deal.move.entry
-        let outcome = try game.inventory.runtime.map { runtime in
+        let outcome: TradeOutcome = if let runtime = game.inventory.runtime {
             try runtime.inventory.acting(on: entry.copy, of: entry.item, in: source) {
                 try trade.transfer(request)
             }
-        } ?? trade.transfer(request)
+        } else {
+            try trade.transfer(request)
+        }
         let text = outcome.text(texts: trade.tradeTexts)
         if case .merchantShort = outcome {
             return (text, true)

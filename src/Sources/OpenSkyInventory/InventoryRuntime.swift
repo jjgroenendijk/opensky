@@ -12,8 +12,7 @@ public import OpenSkyInventoryInterface
 public import OpenSkyWorldState
 
 /// Reads and mutates inventories on top of a `WorldStateStore`.
-@MainActor
-public struct InventoryRuntime: InventoryAccess {
+public struct InventoryRuntime: InventoryAccess, Sendable {
     /// `ItemDefinitionStore.vanillaGoldFormID`, kept here for callers that read it
     /// from the runtime.
     nonisolated public static let vanillaGoldFormID = ItemDefinitionStore.vanillaGoldFormID

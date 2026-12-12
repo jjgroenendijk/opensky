@@ -229,27 +229,27 @@ extension InventoryCoordinator {
     }
 
     /// Take, search, drop, and close: the item actions of the use key and the Items readout.
-    public struct ItemActions {
+    public struct ItemActions: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The alchemy lab: ingredients, their known effects, and brewing.
-    public struct AlchemyLab {
+    public struct AlchemyLab: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The crafting stations: open, craft, temper, and close.
-    public struct CraftingBench {
+    public struct CraftingBench: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The crafting readout and the quality names of improved items.
-    public struct CraftingReadout {
+    public struct CraftingReadout: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// Moving items between holders: take all, transfer, and the holder of a container.
-    public struct ContainerTrade {
+    public struct ContainerTrade: Sendable {
         let coordinator: InventoryCoordinator
 
         public var tradeTexts: TradeTexts {
@@ -258,32 +258,32 @@ extension InventoryCoordinator {
     }
 
     /// Trading with a teammate: what they carry, refuse, and wear.
-    public struct TeammateTrades {
+    public struct TeammateTrades: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The inventory calls Papyrus scripts make.
-    public struct ScriptItems {
+    public struct ScriptItems: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// Stealing from and planting on an actor.
-    public struct Pickpocketing {
+    public struct Pickpocketing: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The inventory readouts: owners, equipment, and grants.
-    public struct ItemPanels {
+    public struct ItemPanels: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// Using an item: eating, drinking, and applying a poison.
-    public struct Consumables {
+    public struct Consumables: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The card an item shows in the menus.
-    public struct ItemCards {
+    public struct ItemCards: Sendable {
         let coordinator: InventoryCoordinator
 
         public var menuTexts: InventoryMenuTexts {
@@ -292,37 +292,37 @@ extension InventoryCoordinator {
     }
 
     /// What condition functions read from inventories.
-    public struct ItemConditions {
+    public struct ItemConditions: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// Equipping and unequipping items.
-    public struct EquipmentChanges {
+    public struct EquipmentChanges: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The weight the player carries and wears.
-    public struct ArmourWeights {
+    public struct ArmourWeights: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// Followers picking items up and taking from containers.
-    public struct FollowerTakes {
+    public struct FollowerTakes: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The item an actor drops on death.
-    public struct DeathItems {
+    public struct DeathItems: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The player's favourites and hotkeys.
-    public struct FavouriteItems {
+    public struct FavouriteItems: Sendable {
         let coordinator: InventoryCoordinator
     }
 
     /// The sentences the alchemy and crafting readouts show.
-    public struct ReadoutLines {
+    public struct ReadoutLines: Sendable {
         let coordinator: InventoryCoordinator
     }
 }

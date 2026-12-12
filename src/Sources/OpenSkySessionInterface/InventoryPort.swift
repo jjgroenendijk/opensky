@@ -89,7 +89,7 @@ public protocol InventoryConsumablesPort {
 }
 
 /// Moving items between holders: take all, transfer, and the holder of a container.
-public protocol InventoryContainerTradePort {
+public protocol InventoryContainerTradePort: Sendable {
     var tradeTexts: TradeTexts { get }
     func barterPricing(with merchant: ReferenceKey?) -> BarterPricing
     func containerHolder(for interaction: PlacedInteraction) -> InventoryHolder?
@@ -159,7 +159,7 @@ public protocol InventoryItemActionsPort {
 }
 
 /// The card an item shows in the menus.
-public protocol InventoryItemCardsPort {
+public protocol InventoryItemCardsPort: Sendable {
     var menuTexts: InventoryMenuTexts { get }
     func itemCard(for item: FormID) -> InventoryItemCard?
 }

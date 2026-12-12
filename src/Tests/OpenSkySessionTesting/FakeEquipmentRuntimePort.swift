@@ -6,11 +6,11 @@ public import OpenSkyInventoryInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `EquipmentRuntimePort`.
-nonisolated public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
+public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
     public typealias InventoryRuntime = FakeInventoryRuntimePort
     public var equippedCalls: [InventoryHolder] = []
     public var equippedResult: [FormID] = []
-    public var inventoryValue: InventoryRuntime?
+    public var inventory: InventoryRuntime = FakeInventoryRuntimePort()
     public var occupancyCalls: [FormID] = []
     public var occupancyResult: EquipmentOccupancy?
     public var equipCalls: [(item: FormID, holder: InventoryHolder)] = []
@@ -28,19 +28,10 @@ nonisolated public final class FakeEquipmentRuntimePort: EquipmentRuntimePort {
     public init() {}
 }
 
-nonisolated extension FakeEquipmentRuntimePort {
+extension FakeEquipmentRuntimePort {
     public func equipped(on holder: InventoryHolder) -> [FormID] {
         equippedCalls.append(holder)
         return equippedResult
-    }
-
-    public var inventory: InventoryRuntime {
-        get {
-            guard let inventoryValue
-            else { preconditionFailure("FakeEquipmentRuntimePort.inventory is unset") }
-            return inventoryValue
-        }
-        set { inventoryValue = newValue }
     }
 
     public func occupancy(of item: FormID) -> EquipmentOccupancy {
