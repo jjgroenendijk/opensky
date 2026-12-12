@@ -256,7 +256,8 @@ reach it through the vertex colours: red, green, and blue are the weights of the
 opacity. The colour is linear between the vertices.
 
 A pixel is `0.8333 x (red x horizon + green x lower + blue x upper) + 0.8333 x sky scale`, plus a
-dither from a noise texture that repeats every 8 pixels, scaled to plus or minus 1/128. The blend
+dither of `n / 32 - 1 / 128`, where `n` (0 to 1) comes from a noise texture that repeats every
+8 pixels. So the dither runs from -1/128 to +3/128, the same form as the glare dither. The blend
 is source alpha over inverse source alpha. The sky takes no fog. Nothing is drawn below the
 horizon.
 
@@ -294,6 +295,8 @@ the horizon colour meets the fogged far land at the true horizon, also when the 
 down. OpenSky draws the dome fully opaque, without the low rings' alpha.
 
 The sky objects draw after the sky gradient and before the cloud layers, so clouds cover them.
+The game draws the clouds with source-alpha over inverse-source-alpha blending and no depth
+write ([clouds](weather.md#clouds)).
 They follow the camera. The glare uses no depth test. The sun disc is depth tested, with no
 depth write, so a hill in front of it hides it. The order is stars, aurora, sun glare, sun, moons.
 Stars, aurora, sun, and glare add light; a moon covers what is behind it. A star or aurora

@@ -53,13 +53,31 @@ checked with capture pairs against the reference game.
 - **Exposure** is `Y / X`. In a steady scene both equal M, so the exposure is 1. Adaptation
   only shows for a short time after the light changes, such as at a cave mouth. It never
   pushes a night scene towards a fixed brightness.
-- **Curve.** On the pixel's luminance `L`, `x = L * Y / X` and
-  `T = x * (1 + x / (1.1 white)²) / (1 + x)`. The colour is scaled by `T / L`.
+- **Curve.** On the pixel's luminance `L = max(luma, 0.00001)`, `x = L * Y / X` and
+  `T = x * (1 + x / (1.1 white)²) / (1 + x)`. The colour is scaled by `T / L`. An INI option,
+  off by default, uses a filmic curve instead: `t = max(x - 0.004, 0)`, then
+  `T = (t(6.2t + 0.5) / (t(6.2t + 1.7) + 0.06))^2.2`, divided by the same curve at 1.4 white.
+- **Bloom.** After the curve the game adds the bloom: `c = c * T / L + bloom *
+  saturate(receiveBloomThreshold - T)`. The bloom is not tone mapped. So a dark pixel takes
+  the most bloom: a black pixel gets it at the whole receive threshold, 0.45 in
+  `ISSkyrimClearNIGHT`.
 
-The grade follows, in this order: luminance `g` of the mapped colour; saturation, a mix from
-`g` towards the colour; tint, a mix towards `g` times the tint colour by the tint amount;
+The grade follows, in this order: luminance `g` of the colour with the bloom; saturation, a mix
+from `g` towards the colour; tint, a mix towards `g` times the tint colour by the tint amount;
 brightness, a multiply; contrast, `contrast * (c - X) + X`, which pivots around the adapted
-luminance X, not 0.5; a clamp to 0 to 1; and the fade.
+luminance X, not 0.5; a clamp to 0 to 1; the gamma, `c^(1 / gamma)`; and the fade, after the
+gamma. The gamma is the game's display brightness setting: 1 by default, and its slider maps 0
+to 1 onto 0.6 to 1.4. INI boost values are added to the saturation, the brightness, and the
+contrast; all are 0 by default. On the world map the contrast gets -0.3 and the brightness
++0.25. Nothing else lifts dark tones: only the bloom, a contrast below 1, a gamma above 1, or
+the tint can.
+
+Example, a night in `ISSkyrimClearNIGHT` (saturation 1.4, brightness 1.25, contrast 1.5, tint
+0.8 toward `g` x (0.514, 0.529, 0.518)), for the mapped colour (0.03, 0.10, 0.14) with X = 0.05
+and no bloom. `g` is 0.088. The saturation gives (0.007, 0.105, 0.161), the tint (0.038, 0.058,
+0.069), the brightness (0.047, 0.073, 0.086), and the contrast (0.045, 0.084, 0.104), about
+(12, 21, 26) out of 255. Without the tint the same steps give (0, 44, 71) out of 255: the tint
+turns 80 % of each pixel into a neutral grey, which raises the weakest channel.
 
 The launcher's graphics page holds the tone mapping switch. It turns the curve off; the
 grade and the measurement still run. An image space with no white point skips the curve.
@@ -184,15 +202,17 @@ to 0.9 at `t` = 0.02, to 0.6 at 0.13, and to 0 at 0.4. The ramp up falls from 0.
 the start is 0.1, and there is no ramp down. The blur radius peaks at 2.0 at `t` = 0.04 and
 is 0 by 0.46. At 0.06 s (`t` = 0.02), a pixel at the screen corner (`d` ≈ 0.71) gets
 `up = 0.9 × (1 − 1 / (1 + 0.2 × 0.61)) ≈ 0.098`, so its taps step 0.049 screen units toward
-the centre: a strong streak. The VATS modifier (`VATSImod`) holds a radial strength of
-0.125, a ramp up of 0.1, a start of 0.1, and a motion blur of 0.25.
+the centre: a strong streak. The VATS modifier (`VATSImod`, 1 s) holds a radial strength of
+0.125, a ramp up of 0.1, a start of 0.1, a motion blur of 0.25, and a depth of field of strength
+0.5 with the use-target flag on the far side only. Every curve falls to 0 by the end.
 
 ## Bloom and light scales
 
 - **Bloom.** It needs colour above 1, so it runs only in a float target. The game window
   always has one; an 8-bit offscreen frame has no bloom. The game takes the part above the
-  bloom threshold of a quarter-size copy, blurs it across and down with `2n + 1` taps for a
-  radius `n` of 1 to 7, and adds it, times the bloom scale, in the tone map pass. One radius
+  bloom threshold of a quarter-size copy and multiplies it by the bloom scale in that bright
+  pass. It blurs the result across and down with `2n + 1` taps for a radius `n` of 1 to 7, and
+  adds it in the tone map pass, after the curve ([HDR tone mapping](#hdr-tone-mapping)). One radius
   step is 4 screen pixels at any screen size ([the game's chain](image-space-chain.md#bloom)).
 - **Sunlight and sky scale.** The CK wiki calls both "non-imagespace". They apply with either
   target. The sun colour is multiplied by the sunlight scale; vanilla values are 2 to 2.7.

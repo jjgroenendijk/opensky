@@ -83,12 +83,23 @@ rim = (1 - saturate(Ng . V))^fSnowGeometrySpecPower * (1 - saturate(N . V))^fSno
 
 `Ng` is the vertex normal, `N` the normal-mapped one, and `V` the direction to the eye. So snow
 brightens toward the horizon and on slopes seen edge-on. Snow land takes the same diffuse and
-ambient light as other land. The game drops the sun's specular on snow. The rim and the point
-lights' specular become one grey luminance, times the snow share, that the screen composite
-adds before the fog. The sparkles below are added after the fog, then the colour is clamped.
+ambient light as other land, with no snow scale on the ambient and no extra darkening in shadow.
+
+Land draws with the snow shader when at least one of its 6 texture slots has a snow flag of
+exactly 1 and improved snow is on. That shader changes the normal: for each layer whose diffuse
+alpha is above 0.00001, it reads the layer's normal map again at a quarter of the frequency
+(UV x 0.25) and joins the two by a reoriented normal blend. The blend changes `N` for the ambient
+and for `N.L`. Distant LOD land writes no snow share, so it gets no rim, no subsurface pass, and
+no sparkles, and it keeps its ambient occlusion.
+
+The game drops the sun's specular on snow. The rim and the point lights' specular become one
+grey luminance, times the snow share, that the screen composite adds before the fog. The
+sparkles below are added after the fog, then the colour is clamped.
 
 The game then adds sparkles in the screen composite, after the fog. They depend only on the
-world position, not on the view or the light. Per pixel, in this order:
+world position, not on the view or the light. The composite reads the sparkle settings every
+frame, so a changed setting shows on the next frame. A pixel sparkles only where its snow share
+is not exactly 0; any share above 0 counts. Per pixel, in this order:
 
 1. `v = clamp((noise(world * fSparklesSize * 0.07) + 1) / 2, 0, 1)`, where the noise is 3D
    simplex noise in -1 to 1, read at the absolute world position rebuilt from depth. The size is
@@ -105,6 +116,11 @@ world position, not on the view or the light. Per pixel, in this order:
 6. `s` is scaled by `1 - smoothstep(0, fSparklesMaxDistance, d)`, with a distance of 1000 units.
 7. `s` is scaled by the snow share.
 8. `out = saturate(scene + s x sparkle colour)`.
+
+From 1000 units on, no setting brings a sparkle back. The game has no other gate: no test on
+`N.L`, no cloud shadow, no light level, and no minimum distance from the camera. When the
+composite has neither fog nor ambient occlusion, the game copies the scene plainly, with no rim
+and no sparkles; outdoors with the default settings this does not happen.
 
 No later threshold removes a weak sparkle, so in full shadow a sparkle keeps 25 % of its
 strength: 0.85 x 0.25, about 0.21, before the distance and the share. No setting turns sparkles
@@ -177,7 +193,9 @@ A pixel whose mask is 0.00001 or less passes through. On the others:
 2. `out = lerp(c, lerp(max(lerp(D, c, L), 0), b, L), mask)`, with `D` = 0.1 x the subsurface
    colour.
 
-The subsurface colour has four modes: 0 the weather's upper sky colour, 1 its lower sky colour,
+The subsurface colour is one value for the whole frame: the pass does not read the shadow mask.
+In shadow it can only darken dim snow or tint it toward that colour. The subsurface colour has
+four modes: 0 the weather's upper sky colour, 1 its lower sky colour,
 2, the default, its sunlight colour, and 3 (0, 0, 0.08). Any other mode gives black. The
 colour is used as stored, bytes over 255 blended by the time of day, with no gamma step.
 

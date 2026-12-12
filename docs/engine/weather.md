@@ -235,8 +235,29 @@ game the cell's sky mode decides which parts of the weather apply ([sky modes](s
 Each enabled cloud layer of the current weather draws on its shape of the cloud dome
 ([weather record](../formats/weather.md)). A layer is skipped when its index is at or past `LNAM`,
 when `NAM1` disables it, or when it has no texture. Its colour and alpha blend from `PNAM` and
-`JNAM` by the same time-of-day weights as the sky. During a transition both weathers' layers
-draw, each faded by its share of the blend.
+`JNAM` by the same time-of-day weights as the sky.
+
+The game draws one shape per layer index, also during a transition. The layer's colour is the
+`PNAM` colours at the two time-of-day keys of the current weather, plus the two keys of the
+incoming weather during a transition, mixed by four weights, divided by 255, and clamped to 0 to
+
+1. There is no gamma step. The alpha is the `JNAM` alphas mixed by the same weights. When both
+weathers use a layer index, the texture cross-fades in the same draw:
+`lerp(old texture, new texture, p)` for the transition progress `p`. When only one weather uses
+it, its alpha is multiplied by `p` for the new weather or by `1 - p` for the old one. With no
+transition running, a lightning flash brightens layer 0 only ([thunder and
+lightning](#thunder-and-lightning)).
+
+Every vertex of `meshes\sky\clouds.nif` (29 shapes, one per layer index) has the colour
+(255, 0, 0), and its alpha fades the layer's edges. A layer pixel is:
+
+```text
+rgb = 0.8333 x layer colour x texture.rgb + 0.8333 x sky scale
+a   = texture.a x vertex alpha x layer alpha
+```
+
+The sky scale is the image space's, as on the [sky dome](celestial-sky.md). Nothing else scales
+the colour: no sky colour, no storm darkening, and no fog. The UVs move by the scroll below.
 
 A layer's texture moves `0.1 * fWeatherCloudSpeedMax * (raw / 127 - 1)` texture units per
 second of real time, across by its `QNAM` byte and along by its `RNAM` byte. The setting is 0.1
@@ -252,10 +273,12 @@ OpenSky wraps the offset at one texture repeat, so a long session keeps float pr
 `openskycli game state time` shows each moving layer's `velocity` and `offset` under
 `sky.clouds`.
 
-The dome draws right after the sky, with alpha blending and no depth writes, at the far end of
-the depth range. The dome and the textures load off the main actor; until they land, the sky
-draws without clouds. OpenSky's interiors draw no clouds; in the game an interior with a sky
-draws them ([sky modes](sky-modes.md)).
+The dome draws right after the sky, with source-alpha over inverse-source-alpha blending and no
+depth writes, at the far end of the depth range, into the same float scene target as the land.
+The screen composite treats the clouds as sky: no fog, no composite 0.8333, and ambient
+occlusion of 1; the tone map and the grade apply as to the land. The dome and the textures load
+off the main actor; until they land, the sky draws without clouds. OpenSky's interiors draw no
+clouds; in the game an interior with a sky draws them ([sky modes](sky-modes.md)).
 
 ## Weather sounds
 
