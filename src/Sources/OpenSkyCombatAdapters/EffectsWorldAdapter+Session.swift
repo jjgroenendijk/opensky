@@ -63,7 +63,7 @@ extension EffectsFrameStep {
             let seconds = paused ? 0 : min(elapsed, Self.longestStep)
             lastFrame = paused ? nil : now
             frameLooks.attachRaceEffects()
-            retargetModifiers(on: gameSession)
+            retargetModifiers(&gameSession.imageSpace.modifiers)
             hosts.combat.explosions.advance(seconds)
             EffectsDestructionAdapter(game: hosts).step(seconds, burns: &state.burns)
             EffectsEffectPlacementAdapter(game: hosts, state: state).stepHealthCues(
@@ -92,20 +92,11 @@ extension EffectsFrameStep {
 }
 
 extension EffectsFrameStep {
-    /// Where an actor's centre sits, as a share of its capsule height above its feet.
-    static let bodyCentreShare: Float = 0.5
-
     /// A modifier started for an actor follows the centre of its body each frame.
-    func retargetModifiers(on gameSession: GameSession) {
-        guard gameSession.imageSpace.modifiers.instances.contains(where: { $0.targetActor != nil })
-        else { return }
-        let centres = Dictionary(
-            hosts.actorWorld.combatActors().map {
-                ($0.key, $0.feet + SIMD3(0, 0, $0.capsule.height * Self.bodyCentreShare))
-            },
-            uniquingKeysWith: { first, _ in first }
-        )
-        gameSession.imageSpace.modifiers.retarget { centres[$0] }
+    func retargetModifiers(_ modifiers: inout ImageSpaceModifierRuntime) {
+        guard modifiers.instances.contains(where: { $0.targetActor != nil }) else { return }
+        let placement = EffectsEffectPlacementAdapter(game: hosts, state: state)
+        modifiers.retarget { placement.effectCentre(of: $0) }
     }
 }
 
