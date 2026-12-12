@@ -11,8 +11,7 @@ public import OpenSkyGameData
 public import OpenSkyInventoryInterface
 
 /// Equips and unequips items on top of an `InventoryRuntime`.
-@MainActor
-public struct EquipmentRuntime: EquipmentAccess {
+public struct EquipmentRuntime: EquipmentAccess, Sendable {
     public let inventory: InventoryRuntime
     public let catalog: EquipmentCatalog
 

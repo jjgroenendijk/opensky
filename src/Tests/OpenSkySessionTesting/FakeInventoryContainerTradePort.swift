@@ -7,7 +7,7 @@ public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
 
 /// Stores each property and records each call to `InventoryContainerTradePort`.
-nonisolated public final class FakeInventoryContainerTradePort: InventoryContainerTradePort {
+public final class FakeInventoryContainerTradePort: InventoryContainerTradePort {
     public var tradeTextsValue: TradeTexts?
     public var barterPricingCalls: [ReferenceKey?] = []
     public var barterPricingResult: BarterPricing?
@@ -23,7 +23,7 @@ nonisolated public final class FakeInventoryContainerTradePort: InventoryContain
     public init() {}
 }
 
-nonisolated extension FakeInventoryContainerTradePort {
+extension FakeInventoryContainerTradePort {
     public var tradeTexts: TradeTexts {
         get {
             guard let tradeTextsValue

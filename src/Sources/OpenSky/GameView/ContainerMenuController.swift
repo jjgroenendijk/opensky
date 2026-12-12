@@ -195,13 +195,19 @@ final class ContainerMenuController {
         let model = model
         let cards = game.inventory.itemCards
         let stats = shownGearStats()
+        // The cards are read here, so the menu bridge's lookup captures no main-actor state.
+        let shown = [model.selectedEntry].compactMap(\.self)
+            + model.player.allEntries.filter(\.isEquipped)
+        var known: [FormID: InventoryItemCard] = [:]
+        for entry in shown where known[entry.item] == nil {
+            known[entry.item] = cards.itemCard(for: entry.item)
+        }
+        let lookup = known
         let card = InventoryMenuMovieBridge.card(for: model.selectedEntry, stats: stats) {
-            cards.itemCard(for: $0)
+            lookup[$0]
         }
         let player = ContainerMenuMovieBridge
-            .playerInfo(of: model.player.allEntries, stats: stats) {
-                cards.itemCard(for: $0)
-            }
+            .playerInfo(of: model.player.allEntries, stats: stats) { lookup[$0] }
         movie.publish {
             ContainerMenuMovieBridge.publish(model, runtime: $0)
             ContainerMenuMovieBridge.publishPlayerInfo(player, runtime: $0)

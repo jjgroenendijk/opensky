@@ -1,7 +1,9 @@
 """Print what a result bundle holds: build errors and warnings, then test totals and failures.
 
 Usage: python3 tools/xcresult_summary.py BUNDLE.xcresult
-Exits 1 when the bundle holds an error or a failed test, or cannot be read.
+Exits 1 when the bundle holds an error, a warning, or a failed test, or cannot be read.
+Some compiler warnings, such as `SendingRisksDataRace`, stay warnings under
+`-warnings-as-errors`, so a warning fails the run here.
 """
 
 import json
@@ -27,6 +29,16 @@ def location(issue):
     path = urllib.parse.unquote(url.path).replace("/^src/", "src/")
     line = urllib.parse.parse_qs(url.fragment).get("StartingLineNumber", [""])[0]
     return f"{path}:{int(line) + 1}" if line.isdigit() else path
+
+
+# The build system warns that a copied resource bundle has no creator. It is not a code
+# warning and no source change removes it, so it does not fail the build.
+BUILD_SYSTEM_NOTES = ("missing creator for mutated node",)
+
+
+def is_build_system_note(issue):
+    message = issue.get("message", "")
+    return any(note in message for note in BUILD_SYSTEM_NOTES)
 
 
 def issues(entries, label, limit):
@@ -60,14 +72,18 @@ def main(bundle):
         return 1
     build = read(["build-results"], bundle) or {}
     errors = issues(build.get("errors", []), "error", MAX_ERRORS)
-    issues(build.get("warnings", []), "warning", MAX_WARNINGS)
+    warnings = issues(
+        [w for w in build.get("warnings", []) if not is_build_system_note(w)], "warning", MAX_WARNINGS
+    )
     summary = read(["test-results", "summary"], bundle)
     # A build-only bundle still answers the test summary, with every count 0.
     ran = summary and summary.get("totalTestCount", sum(summary.get(k, 0) for k in ("passedTests", "failedTests", "skippedTests")))
     failed = tests(summary) if ran else 0
-    if not ran and not errors:
+    if warnings:
+        print(f"[ERROR] {warnings} build warnings; fix them, a warning fails the build")
+    if not ran and not errors and not warnings:
         print("[ OK ] build succeeded")
-    return 1 if errors or failed else 0
+    return 1 if errors or warnings or failed else 0
 
 
 if __name__ == "__main__":

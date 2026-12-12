@@ -6,7 +6,7 @@ public import OpenSkyInventoryInterface
 public import OpenSkySessionInterface
 
 /// Stores each property and records each call to `InventoryItemCardsPort`.
-nonisolated public final class FakeInventoryItemCardsPort: InventoryItemCardsPort {
+public final class FakeInventoryItemCardsPort: InventoryItemCardsPort {
     public var menuTextsValue: InventoryMenuTexts?
     public var itemCardCalls: [FormID] = []
     public var itemCardResult: InventoryItemCard?
@@ -14,7 +14,7 @@ nonisolated public final class FakeInventoryItemCardsPort: InventoryItemCardsPor
     public init() {}
 }
 
-nonisolated extension FakeInventoryItemCardsPort {
+extension FakeInventoryItemCardsPort {
     public var menuTexts: InventoryMenuTexts {
         get {
             guard let menuTextsValue

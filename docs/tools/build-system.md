@@ -344,6 +344,11 @@ products folder before a build starts: `tools/xcodebuild.sh` in the tree's `Buil
 and before this setting the test targets had gathered about a hundred. Expect a toolchain upgrade that
 adds a deprecation warning to break the build. Fix the warning. Do not turn the setting off.
 
+The setting does not upgrade every warning. A `SendingRisksDataRace` warning ("sending 'x' risks
+causing data races") stays a warning under `-warnings-as-errors`: a Release `make install` on
+2026-12-12 printed five of them and still succeeded. So `tools/xcresult_summary.py` fails the run
+when the result bundle holds any build warning, whatever the compiler made of it.
+
 ## Products path
 
 For a macOS scheme built with `-derivedDataPath`, the products are always in
