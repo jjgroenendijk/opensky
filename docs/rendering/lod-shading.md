@@ -61,6 +61,10 @@ The threshold is 100 degrees for normal LOD and 87 degrees for HD LOD, from INI 
 `s > 0` the albedo becomes the material's single-pass colour: (0.369, 0.412, 0.459), or
 (0.475, 0.518, 0.569) for HD. The light is the same as plain object LOD.
 
+OpenSky follows the same names, default objects, and fallback. The thresholds are the INI
+defaults. Solstheim's object LOD holds `objash`, `objash-LargeRef`, and `objashHD-LargeRef`
+shapes beside the snow ones.
+
 ## Brightness of built LOD
 
 The Creation Kit brightens terrain LOD textures when it builds them, and the game darkens

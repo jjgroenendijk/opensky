@@ -29,6 +29,8 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
     public var hairTint: SIMD3<Float>?
     /// A head part's solid tint flag: its FaceGen shapes draw as skin-tint shapes.
     public var solidTint = false
+    /// Projected materials for the shapes with these names; the first match wins.
+    public var shapeProjections: [ShapeProjection] = []
 
     /// The textures one named shape draws instead of its own.
     public struct ShapeTextures: Hashable, Sendable {
@@ -122,7 +124,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
         diffuseTexture == nil && normalTexture == nil && tint == nil && shapes.isEmpty
             && skinTone == nil && detailTexture == nil && faceTintTexture == nil
             && skinTextures == nil && projected == nil && alphaCutoff == nil
-            && hairTint == nil && !solidTint
+            && hairTint == nil && !solidTint && shapeProjections.isEmpty
     }
 
     /// Part of a mesh cache key: two overrides that draw alike key alike.
@@ -136,6 +138,7 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             + (alphaCutoff.map { "|cutoff:\($0)" } ?? "")
             + (hairTint.map { "|hair:" + Self.colorKey($0) } ?? "")
             + (solidTint ? "|solid" : "")
+            + shapeProjections.map { "|\($0.name):" + $0.projected.cacheKey }.joined()
         let shapes = shapes.map {
             "\($0.shapeName.lowercased())=\($0.diffuseTexture ?? "-"),\($0.normalTexture ?? "-")"
         }
@@ -166,6 +169,22 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
                 ),
                 projected: projected, alphaCutoff: alphaCutoff
             )
+        }
+        for index in meshes.indices {
+            let mesh = meshes[index]
+            guard
+                let name = mesh.name?.lowercased(),
+                let projection = shapeProjections.first(where: { $0.matches(name) }),
+                materials.indices.contains(mesh.materialSlot)
+            else { continue }
+            materials.append(Self.retextured(
+                materials[mesh.materialSlot], textures: Textures(
+                    diffuse: nil, normal: nil, detail: nil, faceTint: nil, lightMask: nil,
+                    specular: nil
+                ),
+                projected: projection.projected, alphaCutoff: nil
+            ))
+            meshes[index] = Self.mesh(mesh, colors: mesh.colors, materialSlot: materials.count - 1)
         }
         for index in meshes.indices {
             let mesh = meshes[index]
@@ -261,7 +280,9 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             drawState: material.drawState
         )
     }
+}
 
+nonisolated extension ModelSurfaceOverride {
     /// A mesh without vertex colors draws white, so it gets the tint itself.
     private func tinted(_ mesh: Mesh, by tint: SIMD3<Float>?) -> Mesh {
         guard let tint else { return mesh }
@@ -287,5 +308,24 @@ nonisolated public struct ModelSurfaceOverride: Hashable, Sendable {
             skinning: mesh.skinning,
             billboard: mesh.billboard
         )
+    }
+}
+
+nonisolated extension ModelSurfaceOverride {
+    /// A projected material for the shapes named `name`, or `name` and `-LargeRef`, in any
+    /// case.
+    public struct ShapeProjection: Hashable, Sendable {
+        public let name: String
+        public let projected: ProjectedMaterial
+
+        public init(name: String, projected: ProjectedMaterial) {
+            self.name = name.lowercased()
+            self.projected = projected
+        }
+
+        /// `shape` is already lower case.
+        public func matches(_ shape: String) -> Bool {
+            shape == name || shape == name + "-largeref"
+        }
     }
 }

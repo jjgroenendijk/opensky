@@ -17,6 +17,9 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
     ) throws -> DistantLODScene? {
         let lodWorld = lodWorldspace(of: worldspaceEditorID)
         guard let builder = owner.distantLODBuilder else { return nil }
+        if builder.objectSurface == nil {
+            builder.objectSurface = objectLODSnow()
+        }
         let built = try builder.build(
             worldspace: lodWorld, center: center, hiddenCells: hiddenCells,
             terrain: owner.terrainBuilder.terrainLOD.loadOrderTerrainLOD(lodWorldspace: lodWorld),
