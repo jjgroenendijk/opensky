@@ -32,7 +32,6 @@ struct RoomLightingTests {
         try RoomPortalGraph(
             rooms: [box(at: .zero), box(at: SIMD3(200, 0, 0)), box(at: SIMD3(400, 0, 0))],
             portals: [],
-            links: [],
             lights: [
                 RoomLight(mainRoom: 0, lighting: lighting(red: 0.2), imageSpace: FormID(0x10)),
                 RoomLight(mainRoom: 1, lighting: lighting(red: 0.6)),
@@ -54,7 +53,7 @@ struct RoomLightingTests {
     @Test func aMissingOrBadLightMakesTheRoomItsOwn() throws {
         let graph = try RoomPortalGraph(
             rooms: [Self.box(at: .zero), Self.box(at: SIMD3(200, 0, 0))],
-            portals: [], links: [], lights: [RoomLight(mainRoom: 7)]
+            portals: [], lights: [RoomLight(mainRoom: 7)]
         )
         #expect(graph.lights.map(\.mainRoom) == [0, 1])
     }

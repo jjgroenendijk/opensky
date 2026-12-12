@@ -54,8 +54,12 @@ extension Renderer {
             roomCulling.visibility = nil
             return
         }
+        let view = frameInput.view
         roomCulling.visibility = rooms.visibleRooms(
-            eye: frameInput.view.position, viewProjection: viewProjection
+            eye: view.position,
+            start: view.position + view.forward * Self.nearPlane,
+            previous: roomCulling.visibility?.room,
+            viewProjection: viewProjection
         )
     }
 }

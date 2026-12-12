@@ -72,7 +72,7 @@ struct RendererGPUCullingTests {
                 halfExtents: SIMD3(1500, 1000, 1000)
             ))
         }
-        return try RoomPortalGraph(rooms: [room(-2500), room(2500)], portals: [], links: [])
+        return try RoomPortalGraph(rooms: [room(-2500), room(2500)], portals: [])
     }
 
     @Test(.enabled(if: Self.hasMetal4Device))

@@ -96,7 +96,7 @@ struct PointLightPickTests {
         }
         let portal = try RoomPortalGraph.Portal(box: box(50), rooms: SIMD2(0, 1))
         let rooms = try RoomPortalGraph(
-            rooms: [box(0), box(100), box(200)], portals: [portal], links: []
+            rooms: [box(0), box(100), box(200)], portals: [portal]
         )
         var light = RenderPointLight(position: .zero, radius: 1000, color: .one, falloffExponent: 1)
         light.portalStrict = true
