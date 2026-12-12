@@ -8,8 +8,8 @@
 constant float3 imageSpaceLuminance = float3(0.2125, 0.7154, 0.0721);
 
 // The picture after the full-screen blur: the quarter-size Gaussian copy replaces the scene
-// from a radius of 1, and below 1 lies over it with the radius as weight. The radial blur
-// runs after it, so its taps read this picture.
+// from a radius of 1, and below 1 lies over it with the radius as weight. The game blurs
+// after the radial blur; both are linear, so radial taps that read this picture match it.
 static float3 imageSpaceBlurredScene(
     texture2d<float> scene,
     texture2d<float> screenBlurMap,

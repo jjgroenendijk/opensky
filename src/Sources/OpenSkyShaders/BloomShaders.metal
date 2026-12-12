@@ -87,11 +87,24 @@ kernel void bloomBlurDown(
     output.write(float4(sum, 1.0), gid);
 }
 
-// The full-screen blur (docs/rendering/image-space-chain.md#steps-after-the-tone-map): the
-// same Gaussian with no threshold, its radius the blur radius rounded up to 1 to 7.
-static inline int screenBlurRadius(constant ImageSpaceUniforms &uniforms)
+// The full-screen blur (docs/rendering/image-space.md#blur-effects): the same Gaussian rows
+// with no threshold. n is the radius rounded up to 1 to 7; between whole radii each tap blends
+// the rows for n - 1 and n by the radius's fraction above n - 1.
+static inline float3
+screenBlur(uint2 gid, int2 axis, texture2d<float> source, constant ImageSpaceUniforms &uniforms)
 {
-    return clamp(int(ceil(uniforms.grading.w)), 1, 7);
+    float radius = clamp(uniforms.grading.w, 0.0, 7.0);
+    int n = clamp(int(ceil(radius)), 1, 7);
+    float share = n > 1 ? radius - float(n - 1) : 1.0;
+    int2 last = int2(source.get_width(), source.get_height()) - 1;
+    float3 sum = 0.0;
+    for (int step = -n; step <= n; ++step) {
+        uint2 tap = uint2(clamp(int2(gid) + axis * step, int2(0), last));
+        float upper = bloomWeights[n - 1][abs(step)];
+        float lower = n > 1 && abs(step) < n ? bloomWeights[n - 2][abs(step)] : 0.0;
+        sum += source.read(tap).rgb * mix(lower, upper, share);
+    }
+    return sum;
 }
 
 kernel void screenBlurAcross(
@@ -103,7 +116,7 @@ kernel void screenBlurAcross(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(1, 0), source, screenBlurRadius(uniforms), 0.0, 1.0, false);
+    float3 sum = screenBlur(gid, int2(1, 0), source, uniforms);
     output.write(float4(sum, 1.0), gid);
 }
 
@@ -116,6 +129,6 @@ kernel void screenBlurDown(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(0, 1), source, screenBlurRadius(uniforms), 0.0, 1.0, false);
+    float3 sum = screenBlur(gid, int2(0, 1), source, uniforms);
     output.write(float4(sum, 1.0), gid);
 }

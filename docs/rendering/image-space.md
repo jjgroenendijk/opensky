@@ -318,7 +318,10 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
   quality is the launcher's "Radial blur quality" option, 2 by default as in the game's
   default settings. The full-screen blur reuses the Gaussian rows of the
   [bloom](image-space-chain.md#bloom); that the game uses the same rows is likely, not
-  confirmed. The blur runs before the grade, where the game runs it after the tone map.
+  confirmed. The blurs run before the grade, where the game runs them after the tone map.
+  OpenSky draws the radial blur and the full-screen blur in one pass, the radial taps reading
+  the blurred picture, and mixes the depth of field after them; the game runs the depth of
+  field first, then the radial blur, then the full-screen blur.
 - A weapon hit on the player starts `GetHit` centred on the attacker, or with no target when the
   player blocks. OpenSky takes the attacker's centre as half its scaled capsule height above its
   feet, not the centre of its model's bounds, and moves it each frame. The `HitShader` text key
