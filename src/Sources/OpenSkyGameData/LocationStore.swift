@@ -53,6 +53,8 @@ nonisolated public struct LocationStore: Sendable {
     public let persistentPlacements: [PersistentPlacement]
     /// Each worldspace's own `XLCN` location (docs/formats/locations.md#cell-link).
     public let worldspaceLocations: [ResolvedFormID: ResolvedFormID]
+    /// The cells an alias search walks in each worldspace.
+    public let worldspaceCellRanges: WorldspaceCellRanges
 
     public init(index: RecordIndex, persistentPlacements: [PersistentPlacement] = []) {
         self.index = index
@@ -79,6 +81,7 @@ nonisolated public struct LocationStore: Sendable {
         )
         descendants = Self.descendants(in: table, index: index)
         worldspaceLocations = Self.worldspaceLocations(index: index)
+        worldspaceCellRanges = WorldspaceCellRanges(index: index)
     }
 
     /// The ref types `reference` is listed under in any location's `LCSR` or `ACSR`.

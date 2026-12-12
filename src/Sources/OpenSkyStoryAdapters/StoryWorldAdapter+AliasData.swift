@@ -1,9 +1,12 @@
 // The factions, spells, and items a quest alias gives the reference in it, applied
-// through the script bridge and the inventory. See docs/engine/quest-state.md.
+// through the script bridge and the inventory (docs/engine/quest-state.md), and the cells
+// an alias search walks (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
 import OpenSkyFormatsESM
+import OpenSkyGameData
 import OpenSkyQuests
+import OpenSkyQuestsInterface
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorldState
@@ -62,5 +65,46 @@ extension StoryWorldAdapter {
                 )
             }
         }
+    }
+}
+
+extension StoryWorldAdapter {
+    /// Limits `search` to the searched cells: the loaded references by the resident
+    /// worldspace, the persistent ones by the worldspace whose persistent cell holds them.
+    static func limitToSearchedCells(
+        _ search: inout QuestReferenceSearch, locations: LocationStore,
+        residentWorldspace: String?, persistentWorlds: [ReferenceKey: ResolvedFormID]
+    ) {
+        let ranges = locations.worldspaceCellRanges
+        let loaded = search.references
+        let residentRange = residentWorldspace.flatMap(ranges.range(editorID:))
+        search.isInSearchedCells = { key in
+            isInRange(loaded[key], residentRange)
+        }
+        let persistent = search.persistent
+        search.isInSearchedCellsOutside = { key in
+            isInRange(persistent?[key], persistentWorlds[key].flatMap { ranges.byWorldspace[$0] })
+        }
+    }
+
+    /// Each persistent reference's worldspace; interior ones are left out.
+    static func persistentWorlds(of locations: LocationStore) -> [ReferenceKey: ResolvedFormID] {
+        var worlds: [ReferenceKey: ResolvedFormID] = [:]
+        for placement in locations.persistentPlacements {
+            worlds[placement.key] = placement.worldspace
+        }
+        return worlds
+    }
+
+    /// With no range or no position the reference is not limited.
+    private static func isInRange(
+        _ entry: RuntimeReferenceEntry?, _ range: WorldspaceCellRange?
+    ) -> Bool {
+        guard
+            let range,
+            let position = entry?.placedReference?.placement.position
+            ?? entry?.placedActor?.placement.position
+        else { return true }
+        return range.contains(position)
     }
 }

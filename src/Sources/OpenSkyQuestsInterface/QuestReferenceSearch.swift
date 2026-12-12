@@ -30,6 +30,15 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var isDestroyed: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in false }
     /// Whether a location is cleared now.
     public var isLocationCleared: @MainActor @Sendable (ResolvedFormID) -> Bool = { _ in false }
+    /// Whether a reference stands in a cell the search walks: in an interior, or inside its
+    /// worldspace's cell range
+    /// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+    public var isInSearchedCells: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in true }
+    /// The same test for a reference outside the loaded area.
+    public var isInSearchedCellsOutside: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in
+        true
+    }
+
     /// True for the search `outsideLoadedArea()` returns.
     public private(set) var isOutside = false
 
@@ -56,6 +65,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         outside.context.references = persistent
         outside.dead = savedDead
         outside.isDisabled = isDisabledOutside
+        outside.isInSearchedCells = isInSearchedCellsOutside
         outside.persistent = nil
         outside.isOutside = true
         return outside
@@ -109,6 +119,11 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         }
         guard let outside = outsideLoadedArea() else { return (false, false) }
         return (outside.countsAsDead(key), outside.disables(key))
+    }
+
+    /// The references of the cells the search walks, in key order.
+    public func searchedReferences() -> [ReferenceKey] {
+        MainActor.assumeIsolated { references.sortedKeys().filter(isInSearchedCells) }
     }
 
     public func disables(_ key: ReferenceKey) -> Bool {

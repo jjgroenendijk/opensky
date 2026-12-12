@@ -86,8 +86,8 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     /// NAMA.
     public var distantLODMultiplier: Float?
     /// NAM0 and NAM9, in game units.
-    var boundsMin: SIMD2<Float>?
-    var boundsMax: SIMD2<Float>?
+    public internal(set) var boundsMin: SIMD2<Float>?
+    public internal(set) var boundsMax: SIMD2<Float>?
     /// NNAM, unused by the game.
     var canopyShadow: String?
     var waterNoiseTexture: String?
