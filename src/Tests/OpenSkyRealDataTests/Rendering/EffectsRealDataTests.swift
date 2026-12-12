@@ -60,7 +60,7 @@ struct EffectsRealDataTests {
                 #expect(finite, "\(adapter.editorID ?? "?") at \(time)")
                 #expect(!sample.isFinished)
             }
-            #expect(adapter.sample(elapsed: total + 0.01).isFinished)
+            #expect(adapter.sample(elapsed: total + 0.01).isFinished == adapter.isAnimatable)
             let applied = ImageSpaceParameters.neutral.applying(
                 adapter.sample(elapsed: total / 2),
                 strength: 1
