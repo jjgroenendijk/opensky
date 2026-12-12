@@ -70,7 +70,10 @@ The sun's visibility `v` comes from a GPU occlusion query on a card 0.04 times t
 The query gives `r`, the share of that card that is hidden, and the target is `(1 - r)^2`. When
 `r` is 1 or more, or the target is below `fSunMinimumGlareScale` (0.25), `v` falls by 4 per
 second. Otherwise it rises by 4 per second up to the target. `v` scales the glare card only, and
-below 0.25 the glare is hidden. The test never hides the disc.
+below 0.25 the glare is hidden. The test never hides the disc. OpenSky draws the test card
+after the opaque world and counts its samples twice, once with no depth test and once with
+it; the glare reads the counts one frame later. `openskycli game state time` shows
+`sky.sunVisibility` and `sky.sunGlare`.
 
 ## The sun path
 

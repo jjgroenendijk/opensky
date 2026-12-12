@@ -8,10 +8,6 @@ import OpenSkyShaderTypes
 import simd
 
 extension Renderer {
-    /// OpenSky's card sizes, as tangents of the half angle: no setting gives them.
-    static let sunHalfSize: Float = 0.06
-    static let glareHalfSize: Float = 0.5
-
     /// This frame's sky objects: exterior weather only, and only under a sky.
     var frameCelestial: CelestialSky? {
         guard scene.sky != nil, scene.lighting == nil else { return nil }
@@ -40,6 +36,7 @@ extension Renderer {
             state.stats.drawCalls += drawer.drawn
         }
         guard let sky = frameCelestial else { return }
+        advanceSunVisibility(skyCelestial, slot: state.slot, minimum: sky.minimumGlareScale)
         let weather = frameInput.weather
         let encoder = state.encoder
         if let stars = weather?.stars, simd_reduce_max(stars) > 0.001, sky.starsTimeFade > 0.001 {
@@ -57,17 +54,7 @@ extension Renderer {
             drawer.mesh(aurora.model, SkyMeshLook(rotation: rotation, tint: tint), encoder)
         }
         if sky.sunAlpha > 0.001 {
-            let glare = SkyCard(
-                texture: sky.glareTexture, direction: sky.sunDirection,
-                halfSize: Self.glareHalfSize * sky.glareScale,
-                tint: SIMD4(weather?.sunGlare ?? SIMD3(repeating: 1), sky.sunAlpha), mode: .additive
-            )
-            drawer.card(glare, encoder)
-            let sun = SkyCard(
-                texture: sky.sunTexture, direction: sky.sunDirection, halfSize: Self.sunHalfSize,
-                tint: SIMD4(weather?.sun ?? SIMD3(repeating: 1), sky.sunAlpha), mode: .additive
-            )
-            drawer.card(sun, encoder)
+            encodeSun(sky, drawer: &drawer, state: state)
         }
         for moon in sky.moons where moon.alpha > 0.001 {
             // The shadow paints the sky colour back over the stars behind the moon.
@@ -89,6 +76,90 @@ extension Renderer {
     }
 }
 
+extension Renderer {
+    /// The glare, sized by the sun's visibility, then the disc. Both add light. The glare's
+    /// alpha is the weather's glare times the time fade; its colour is the glare colour x 2.
+    private func encodeSun(
+        _ sky: CelestialSky, drawer: inout SkyObjectDrawer, state: ScenePassState
+    ) {
+        let weather = frameInput.weather
+        let minimum = sky.minimumGlareScale
+        let visibility = drawer.sky.sunVisibility
+        if visibility.showsGlare(minimum: minimum) {
+            drawer.card(SkyCard(
+                texture: sky.glareTexture, direction: sky.sunDirection,
+                halfSize: CelestialSky.sunGlareHalfWidth * visibility.value / sky.sunDistance,
+                tint: SIMD4(
+                    (weather?.sunGlare ?? SIMD3(repeating: 1)) * Self.sunGlareColourScale,
+                    sky.weatherGlare * sky.sunAlpha
+                ),
+                mode: .additive
+            ), state.encoder)
+        }
+        let skyScale = frameInput.imageSpace.current(withScreenFade: false).hdr.skyScale
+        drawer.card(SkyCard(
+            texture: sky.sunTexture, direction: sky.sunDirection,
+            halfSize: CelestialSky.sunDiscHalfWidth / sky.sunDistance,
+            tint: SIMD4(weather?.sun ?? SIMD3(repeating: 1), sky.sunAlpha), mode: .additive,
+            skyScale: skyScale.isFinite ? simd_clamp(skyScale, 0, 8) : 0
+        ), state.encoder)
+    }
+
+    /// The game's INI multiplier on the glare colour.
+    static let sunGlareColourScale: Float = 2
+
+    /// Moves the sun's visibility by the hidden share the slot's last frame measured.
+    private func advanceSunVisibility(_ sky: SkyCelestial, slot: Int, minimum: Float) {
+        let hidden = sky.takeProbe(slot: slot)
+        let now = animationTime
+        defer { sky.lastProbeTime = now }
+        guard let last = sky.lastProbeTime else { return }
+        sky.sunVisibility.advance(
+            hidden: hidden, minimum: minimum,
+            seconds: now - last
+        )
+    }
+
+    /// The scene pass counts the sun's test card into the slot's buffer.
+    func withSunProbe(
+        _ descriptor: MTL4RenderPassDescriptor,
+        slot: Int
+    ) -> MTL4RenderPassDescriptor {
+        descriptor.visibilityResultBuffer = frameCelestial == nil
+            ? nil : skyCelestial?.probeResults[slot]
+        return descriptor
+    }
+
+    /// Counts the samples of the sun's test card twice: all of them, then only those where
+    /// the world drawn so far leaves the sky open. The counts land in the slot's buffer.
+    func encodeSunProbe(state: inout ScenePassState) {
+        guard
+            let skyCelestial, let sky = frameCelestial, sky.sunAlpha > 0.001,
+            effectiveRenderLayers.contains(.sky), scene.sky != nil
+        else { return }
+        var drawer = SkyObjectDrawer(
+            renderer: self, sky: skyCelestial, slot: state.slot,
+            drawn: skyCelestial.drawnObjectCount
+        )
+        let card = SkyCard(
+            texture: sky.sunTexture, direction: sky.sunDirection,
+            halfSize: 0.04 * CelestialSky.sunDiscHalfWidth / sky.sunDistance,
+            tint: .zero, mode: .probe
+        )
+        let encoder = state.encoder
+        let stride = MemoryLayout<UInt64>.stride
+        for (index, depth) in [skyCelestial.probeAll, skyCelestial.probeOpen].enumerated() {
+            encoder.setDepthStencilState(depth)
+            encoder.setVisibilityResultMode(.counting, offset: index * stride)
+            drawer.card(card, encoder, pipeline: skyLayerPipelines.objects.probe)
+        }
+        encoder.setVisibilityResultMode(.disabled, offset: 0)
+        encoder.setDepthStencilState(depthState)
+        skyCelestial.drawnObjectCount = drawer.drawn
+        state.stats.drawCalls += 2
+    }
+}
+
 /// One camera-facing card: the sun, its glare, or a moon.
 struct SkyCard {
     /// Relative to `textures\`.
@@ -97,15 +168,18 @@ struct SkyCard {
     let halfSize: Float
     let tint: SIMD4<Float>
     let mode: Mode
+    /// The sun disc adds the image space sky scale; nil for every other card.
+    var skyScale: Float?
 
     enum Mode {
-        case additive, cover, alphaOnly
+        case additive, cover, alphaOnly, probe
 
         var flags: UInt32 {
             switch self {
             case .additive: UInt32(SkyObjectFlag.additive.rawValue)
             case .cover: 0
             case .alphaOnly: UInt32(SkyObjectFlag.alphaOnly.rawValue)
+            case .probe: UInt32(SkyObjectFlag.probe.rawValue)
             }
         }
     }
@@ -166,7 +240,10 @@ struct SkyObjectDrawer {
         }
     }
 
-    mutating func card(_ card: SkyCard, _ encoder: any MTL4RenderCommandEncoder) {
+    mutating func card(
+        _ card: SkyCard, _ encoder: any MTL4RenderCommandEncoder,
+        pipeline: (any MTLRenderPipelineState)? = nil
+    ) {
         guard let texture = sky.texture(key: card.texture.flatMap(SkyCelestial.textureKey))
         else { return }
         let direction = simd_normalize(card.direction)
@@ -179,7 +256,11 @@ struct SkyObjectDrawer {
         uniforms.right = SIMD4(right, 0)
         uniforms.up = SIMD4(up, 0)
         uniforms.flags = card.mode.flags
-        encoder.setRenderPipelineState(renderer.skyLayerPipelines.objects.card)
+        if let skyScale = card.skyScale {
+            uniforms.flags |= UInt32(SkyObjectFlag.sun.rawValue)
+            uniforms.skyScale = skyScale
+        }
+        encoder.setRenderPipelineState(pipeline ?? renderer.skyLayerPipelines.objects.card)
         guard bind(&uniforms, texture: texture, palette: nil) else { return }
         encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 6)
     }

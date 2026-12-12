@@ -51,6 +51,9 @@ vertex SkyObjectVertexOut skyCardVertex(
                     (object.right.xyz * corner.x + object.up.xyz * corner.y) * object.center.w;
     SkyObjectVertexOut out;
     out.position = skyObjectClip(offset * 100.0, frame);
+    if ((object.flags & SkyObjectFlagProbe) != 0) {
+        out.position.z = out.position.w * 0.999999;
+    }
     out.color = float4(1.0);
     out.texcoord = float2(corner.x * 0.5 + 0.5, 0.5 - corner.y * 0.5);
     out.normal = -object.center.xyz;
@@ -87,6 +90,9 @@ fragment float4 skyObjectFragment(
         shaded.rgb = float3(1.0);
     }
     float3 rgb = shaded.rgb * toLinear(object.color.rgb);
+    if ((object.flags & SkyObjectFlagSun) != 0) {
+        rgb += 0.8333 * object.skyScale;
+    }
     float alpha = saturate(shaded.a * object.color.a);
     bool additive = (object.flags & SkyObjectFlagAdditive) != 0;
     return float4(rgb * alpha, additive ? 0.0 : alpha);

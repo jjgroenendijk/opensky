@@ -75,16 +75,6 @@ extension Renderer {
                 parameters.depthOfFieldUsesTarget ? 1 : 0, depthOfFieldFocus.centreWeight
             )
         }
-        if
-            postEffects.lensFlare, let sky = frameCelestial,
-            let sun = sunScreenPosition(viewProjection)
-        {
-            let strength = LensFlareMath.strength(sky)
-            if strength > 0 {
-                uniforms.effects |= UInt32(PostEffectFlag.lensFlare.rawValue)
-                uniforms.lensFlare = SIMD4(sun.x, sun.y, strength, drawableAspectRatio)
-            }
-        }
         return uniforms.effects == 0 ? nil : uniforms
     }
 
@@ -310,15 +300,6 @@ extension Renderer {
         )
         uniforms.volumetricPhase = SIMD4(
             look.phaseFunctionContribution, PostEffectSettings.volumetricNearPlane, 0, 0
-        )
-    }
-
-    /// Outdoors under a sky only; nil when the sun is behind the camera or set.
-    private func sunScreenPosition(_ viewProjection: float4x4) -> SIMD2<Float>? {
-        guard frameCelestial != nil else { return nil }
-        return LensFlareMath.sunScreenPosition(
-            viewProjection: viewProjection, camera: frameInput.view.position,
-            toSun: -exteriorSunTravelDirection
         )
     }
 

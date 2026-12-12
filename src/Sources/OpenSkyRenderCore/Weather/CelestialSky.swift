@@ -69,9 +69,12 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     public var lightDirection: SIMD3<Float>
     /// 0 while the sun is down; fades by `fSunAlphaTransTime` at the horizon.
     public var sunAlpha: Float
-    public var glareScale: Float
-    /// The weathers' `DATA` Sun Glare, 0 to 1, without the glare sprite's floor.
+    /// Sky units from the viewer to the disc on its path, which sizes the disc and glare cards.
+    public var sunDistance: Float = 400
+    /// The weathers' `DATA` Sun Glare, 0 to 1: the glare's alpha before the time fade.
     public var weatherGlare: Float
+    /// `fSunMinimumGlareScale`: below this visibility the glare hides.
+    public var minimumGlareScale: Float = 0.25
     public var starsAxis: SIMD3<Float>
     /// Radians the stars have turned about `starsAxis`.
     public var starsAngle: Float
@@ -84,6 +87,10 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
     public var glareTexture: String?
     /// Relative to `meshes\`.
     public var nightSkyModel: String?
+
+    /// Half widths of the sun disc and glare cards in sky units, from the game's INI defaults.
+    public static let sunDiscHalfWidth: Float = 425
+    public static let sunGlareHalfWidth: Float = 600
 
     /// Hides the stars behind a moon, relative to `textures\`.
     public static let moonShadowTexture = "sky\\moonshadow.dds"
@@ -114,8 +121,9 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
             sunDirection: sun,
             lightDirection: -lightSource(path.lightSource),
             sunAlpha: path.discAlpha,
-            glareScale: max(settings.sunMinimumGlareScale, glare),
+            sunDistance: max(simd_length(path.disc), 1),
             weatherGlare: glare,
+            minimumGlareScale: settings.sunMinimumGlareScale,
             starsAxis: axisLength > 1e-6 ? settings.starsRotateAxis / axisLength : SIMD3(0, 0, 1),
             // Negative turn: a star on the east horizon climbs, as the sun does.
             starsAngle: -2 * .pi * (rotation - rotation.rounded(.down)),

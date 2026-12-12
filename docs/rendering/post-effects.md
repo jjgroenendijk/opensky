@@ -373,7 +373,6 @@ flames and from the sky. `state frame` reports the switch as `imageFlare`.
   range, and the strength is clamped to 0 to 1.
 - The volumetric light's noise scales from `VOLI` fields to world units are OpenSky's
   reading of the field names. The noise drifts along X, because no wind direction is known.
-- The lens flare is OpenSky's own pattern: 5 ghost discs from the sun. The game draws none.
 
 ## The game's occlusion steps
 

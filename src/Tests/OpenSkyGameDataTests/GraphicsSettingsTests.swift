@@ -18,15 +18,15 @@ struct GraphicsSettingsTests {
         try #require(GraphicsOptions.all.first { $0.key == key })
     }
 
-    @Test func everyOptionHasOneIdAndOnlyTheTargetFormatIsUnavailable() {
+    @Test func everyOptionHasOneIdAndOnlyTheTargetFormatAndLensFlareAreUnavailable() {
         let ids = GraphicsOptions.all.map(\.id)
         #expect(Set(ids).count == ids.count)
         let options = GraphicsOptions.all
         let unavailable = options.filter { $0.unavailableReason != nil }.map(\.key)
         let unapplied = GraphicsOptions.definitions.filter { !$0.isApplied }.map(\.id.rawValue)
         let idsFollowKeys = options.allSatisfy { $0.id.rawValue == "graphics.\($0.key)" }
-        #expect(unavailable == ["bUse64bitsHDRRenderTarget"])
-        #expect(unapplied == ["graphics.bUse64bitsHDRRenderTarget"])
+        #expect(unavailable == ["bUse64bitsHDRRenderTarget", "bLensFlare"])
+        #expect(unapplied == ["graphics.bUse64bitsHDRRenderTarget", "graphics.bLensFlare"])
         #expect(idsFollowKeys)
     }
 

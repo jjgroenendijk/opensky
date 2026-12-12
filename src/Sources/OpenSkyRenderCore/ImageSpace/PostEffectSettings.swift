@@ -12,8 +12,6 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var volumetricQuality = 1
     /// `[ImageSpace] bDoDepthOfField`: the image space's `DNAM` focus blur.
     public var depthOfField = false
-    /// `[ImageSpace] bLensFlare`.
-    public var lensFlare = false
     /// `[ImageSpace] iRadialBlurLevel`: 0 to 2, 5, 13, or 21 radial blur taps.
     public var radialBlurLevel = 2
     /// `[Display] bIBLFEnable`: the image-based lens flare.
@@ -32,7 +30,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
 
     /// Whether the composite must read neighbour pixels and the scene depth.
     public var isActive: Bool {
-        ambientOcclusion || volumetricLight || depthOfField || lensFlare || fxaa || indirectLight
+        ambientOcclusion || volumetricLight || depthOfField || fxaa || indirectLight
             || imageFlare || reflections || snowSubsurface
     }
 
@@ -66,8 +64,6 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     /// out by here; unverified.
     public static let ambientOcclusionFadeDistance: Float = 4096
 
-    /// How bright the flare ghosts get; unverified.
-    public static let lensFlareStrength: Float = 0.6
     /// The near plane of the game's depth buffer, `fNearDistance`, in world units. The
     /// volumetric slices are even in that buffer's depth raised to the sampling range.
     public static let volumetricNearPlane: Float = 15

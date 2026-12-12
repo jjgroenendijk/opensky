@@ -7,7 +7,7 @@ public import Metal
 public import OpenSkyFormatsCore
 import OpenSkyFormatsMesh
 public import OpenSkyGameData
-import OpenSkyRenderCore
+public import OpenSkyRenderCore
 import OpenSkyRenderResources
 import simd
 
@@ -93,6 +93,14 @@ public final class SkyCelestial {
     private var requested: Set<String> = []
     private var uniformsResident = false
     let uniforms: any MTLBuffer
+    /// Per frame slot, two sample counts of the sun's test card: all of it, then the part
+    /// the world leaves open (docs/engine/celestial-sky.md#sizes).
+    let probeResults: [any MTLBuffer]
+    let probeAll: any MTLDepthStencilState
+    let probeOpen: any MTLDepthStencilState
+    /// Sizes the glare; it follows the test card's open share.
+    public internal(set) var sunVisibility = SunVisibility()
+    var lastProbeTime: Float?
     /// Objects drawn in the last frame.
     public internal(set) var drawnObjectCount = 0
     public private(set) var failedPaths: [String] = []
@@ -119,6 +127,47 @@ public final class SkyCelestial {
         }
         buffer.label = "SkyObjectUniforms"
         uniforms = buffer
+        probeResults = try (0 ..< GPUFactory.maxFramesInFlight).map { _ in
+            guard
+                let results = device.makeBuffer(
+                    length: Self.probeResultLength, options: .storageModeShared
+                )
+            else { throw RendererError.bufferAllocationFailed }
+            results.label = "SunProbeResults"
+            unsafe results.contents().initializeMemory(
+                as: UInt8.self, repeating: 0, count: results.length
+            )
+            return results
+        }
+        probeAll = try Self.probeDepthState(device: device, compare: .always)
+        probeOpen = try Self.probeDepthState(device: device, compare: .less)
+    }
+
+    static let probeResultLength = 2 * MemoryLayout<UInt64>.stride
+
+    private static func probeDepthState(
+        device: any MTLDevice, compare: MTLCompareFunction
+    ) throws -> any MTLDepthStencilState {
+        let descriptor = MTLDepthStencilDescriptor()
+        descriptor.label = "SunProbe"
+        descriptor.depthCompareFunction = compare
+        descriptor.isDepthWriteEnabled = false
+        guard let state = device.makeDepthStencilState(descriptor: descriptor) else {
+            throw RendererError.depthStateAllocationFailed
+        }
+        return state
+    }
+
+    /// The hidden share the slot's last frame measured, cleared for this frame: 1 when the
+    /// card had no sample on screen.
+    func takeProbe(slot: Int) -> Float {
+        let counts = unsafe probeResults[slot].contents().bindMemory(to: UInt64.self, capacity: 2)
+        let all = unsafe counts[0]
+        let open = unsafe counts[1]
+        unsafe counts[0] = 0
+        unsafe counts[1] = 0
+        guard all > 0 else { return 1 }
+        return 1 - Float(min(open, all)) / Float(all)
     }
 
     nonisolated static func key(_ path: String) -> String? {
@@ -145,7 +194,7 @@ public final class SkyCelestial {
     /// Moves finished loads in and asks for what `sky` needs. Returns new GPU
     /// allocations, which the caller makes resident.
     func prepare(_ sky: CelestialSky) -> [any MTLAllocation] {
-        var added: [any MTLAllocation] = uniformsResident ? [] : [uniforms]
+        var added: [any MTLAllocation] = uniformsResident ? [] : [uniforms] + probeResults
         uniformsResident = true
         var textureNames = [sky.sunTexture, sky.glareTexture] + sky.moons.map(\.texture)
         if !sky.moons.isEmpty {
