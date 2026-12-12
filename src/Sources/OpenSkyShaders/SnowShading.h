@@ -14,38 +14,66 @@ static inline float snowRim(float3 toEye, float3 vertexNormal, float3 normal)
     return geometry * mapped * 0.3;
 }
 
-// A permutation polynomial modulo 289 hashes a lattice point.
-static inline float snowPermute(float value)
+// The sparkle noise is the 2011 webgl-noise 3D simplex noise by Ian McEwan (Ashima Arts),
+// MIT licence, as the game uses it (docs/decisions/webgl-noise.md). Copyright (C) 2011 by
+// Ashima Arts. The licence text is in that page.
+static inline float4 snowMod289(float4 x)
 {
-    float wrapped = value - floor(value / 289.0) * 289.0;
-    float mixed = (wrapped * 34.0 + 1.0) * wrapped;
-    return mixed - floor(mixed / 289.0) * 289.0;
+    return x - floor(x * (1.0 / 289.0)) * 289.0;
 }
 
-static inline float snowCorner(float3 cell, float3 offset)
+static inline float4 snowPermute(float4 x)
 {
-    constexpr float3 gradients[12] = {float3(1, 1, 0),   float3(-1, 1, 0),  float3(1, -1, 0),
-                                      float3(-1, -1, 0), float3(1, 0, 1),   float3(-1, 0, 1),
-                                      float3(1, 0, -1),  float3(-1, 0, -1), float3(0, 1, 1),
-                                      float3(0, -1, 1),  float3(0, 1, -1),  float3(0, -1, -1)};
-    float falloff = max(0.6 - dot(offset, offset), 0.0);
-    float hash = snowPermute(snowPermute(snowPermute(cell.x) + cell.y) + cell.z);
-    uint index = uint(hash - floor(hash / 12.0) * 12.0);
-    return pow(falloff, 4.0) * dot(gradients[min(index, 11u)], offset);
+    return snowMod289(((x * 34.0) + 1.0) * x);
 }
 
-// Simplex noise in -1...1 over a world position.
-static inline float snowNoise(float3 point)
+// The noise in about -1 to 1; most values lie near 0 (deviation about 0.37).
+static inline float snowNoise(float3 v)
 {
-    float3 cell = floor(point + dot(point, float3(1.0 / 3.0)));
-    float3 offset0 = point - cell + dot(cell, float3(1.0 / 6.0));
-    float3 larger = step(offset0.yzx, offset0.xyz);
-    float3 step1 = min(larger, 1.0 - larger.zxy);
-    float3 step2 = max(larger, 1.0 - larger.zxy);
-    float sum = snowCorner(cell, offset0) + snowCorner(cell + step1, offset0 - step1 + 1.0 / 6.0) +
-                snowCorner(cell + step2, offset0 - step2 + 1.0 / 3.0) +
-                snowCorner(cell + 1.0, offset0 - 0.5);
-    return clamp(sum * 32.0, -1.0, 1.0);
+    const float2 c = float2(1.0 / 6.0, 1.0 / 3.0);
+    const float4 d = float4(0.0, 0.5, 1.0, 2.0);
+    float3 i = floor(v + dot(v, c.yyy));
+    float3 x0 = v - i + dot(i, c.xxx);
+    float3 g = step(x0.yzx, x0.xyz);
+    float3 l = 1.0 - g;
+    float3 i1 = min(g.xyz, l.zxy);
+    float3 i2 = max(g.xyz, l.zxy);
+    float3 x1 = x0 - i1 + c.xxx;
+    float3 x2 = x0 - i2 + c.yyy;
+    float3 x3 = x0 - d.yyy;
+    i = i - floor(i * (1.0 / 289.0)) * 289.0;
+    float4 p = snowPermute(
+        snowPermute(
+            snowPermute(i.z + float4(0.0, i1.z, i2.z, 1.0)) + i.y + float4(0.0, i1.y, i2.y, 1.0)) +
+        i.x + float4(0.0, i1.x, i2.x, 1.0));
+    // Gradients: 7 x 7 points over a square, mapped onto an octahedron.
+    float3 ns = (1.0 / 7.0) * d.wyz - d.xzx;
+    float4 j = p - 49.0 * floor(p * ns.z * ns.z);
+    float4 xs = floor(j * ns.z);
+    float4 ys = floor(j - 7.0 * xs);
+    float4 x = xs * ns.x + ns.yyyy;
+    float4 y = ys * ns.x + ns.yyyy;
+    float4 h = 1.0 - abs(x) - abs(y);
+    float4 b0 = float4(x.xy, y.xy);
+    float4 b1 = float4(x.zw, y.zw);
+    float4 s0 = floor(b0) * 2.0 + 1.0;
+    float4 s1 = floor(b1) * 2.0 + 1.0;
+    float4 sh = -step(h, float4(0.0));
+    float4 a0 = b0.xzyw + s0.xzyw * sh.xxyy;
+    float4 a1 = b1.xzyw + s1.xzyw * sh.zzww;
+    float3 p0 = float3(a0.xy, h.x);
+    float3 p1 = float3(a0.zw, h.y);
+    float3 p2 = float3(a1.xy, h.z);
+    float3 p3 = float3(a1.zw, h.w);
+    float4 norm = 1.79284291400159 -
+                  0.85373472095314 * float4(dot(p0, p0), dot(p1, p1), dot(p2, p2), dot(p3, p3));
+    p0 *= norm.x;
+    p1 *= norm.y;
+    p2 *= norm.z;
+    p3 *= norm.w;
+    float4 m = max(0.6 - float4(dot(x0, x0), dot(x1, x1), dot(x2, x2), dot(x3, x3)), 0.0);
+    m = m * m;
+    return 42.0 * dot(m * m, float4(dot(p0, x0), dot(p1, x1), dot(p2, x2), dot(p3, x3)));
 }
 
 // The sparkle strength: noise squared, cut below 0.85, a quarter in full shadow, gone by
