@@ -5,6 +5,7 @@
 #define PostEffects_h
 
 #include "SceneAlpha.h"
+#include "SnowShading.h"
 
 constexpr sampler postNearest(filter::nearest, address::clamp_to_edge);
 constexpr sampler postLinear(filter::linear, address::clamp_to_edge);
@@ -419,7 +420,32 @@ struct PostTracedMaps
     texture2d<float> volumetric;
     texture2d<float> focusBlur;
     texture2d<float> reflection;
+    depth2d_array<float> sunShadow;
+    depth2d_array<float> focusShadow;
 };
+
+// The snow sparkles, added to the fogged scene in the game's stored colour values, times the
+// snow share and the weather's sunlight (docs/engine/terrain.md#snow-ground).
+static inline float3 postSnowSparkle(
+    float3 color,
+    PostPixel pixel,
+    constant FrameUniforms &frame,
+    texture2d<float> scene,
+    PostTracedMaps traced,
+    sampler compare)
+{
+    float share = postSnowMask(scene.sample(postNearest, pixel.uv).a);
+    if (share <= 0.00001) {
+        return color;
+    }
+    float shadow =
+        sunShadowFactor(pixel.world, frame, traced.sunShadow, traced.focusShadow, compare);
+    float sparkle = snowSparkle(pixel.world, shadow, frame.cameraPosition) * share;
+    if (sparkle <= 0.0) {
+        return color;
+    }
+    return toLinear(saturate(toGamma(max(color, 0.0)) + sparkle * frame.sunColor));
+}
 
 static inline float3 postApply(
     float3 color,
@@ -428,7 +454,8 @@ static inline float3 postApply(
     constant PostEffectUniforms &post,
     texture2d<float> scene,
     depth2d<float> depth,
-    PostTracedMaps traced)
+    PostTracedMaps traced,
+    sampler compare)
 {
     bool sky = pixel.depth >= 1.0;
     if ((post.effects & PostEffectFlagSnowSubsurface) != 0 && !sky) {
@@ -450,6 +477,9 @@ static inline float3 postApply(
         // The game darkens the whole lit colour: sun, point lights, and ambient alike.
         float occlusion = traced.occlusion.sample(postNearest, pixel.uv).r;
         color = postOccludeUnderFog(color, occlusion, pixel.world, frame);
+    }
+    if ((post.effects & PostEffectFlagSnowSparkles) != 0 && !sky) {
+        color = postSnowSparkle(color, pixel, frame, scene, traced, compare);
     }
     if ((post.effects & PostEffectFlagVolumetricLight) != 0) {
         color = postVolumetricLight(color, pixel, sky, frame, post, traced.volumetric);

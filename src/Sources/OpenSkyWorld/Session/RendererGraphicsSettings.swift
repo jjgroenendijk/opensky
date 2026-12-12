@@ -30,6 +30,7 @@ extension PostEffectSettings {
         fxaa = store.bool(.fxaa)
         indirectLight = store.bool(.indirectLight)
         snowSubsurface = store.bool(.snowSubsurface)
+        snowSparkles = store.bool(.snowSparkles)
         reflections = store.bool(.screenSpaceReflections)
         let quality = store.value(.volumetricQuality)
         volumetricQuality = quality.isFinite ? Int(min(max(quality, 0), 2)) : 1

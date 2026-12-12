@@ -115,6 +115,7 @@ struct AgentRenderStateReads {
             ],
             "indirectLight": .bool(settings.indirectLight),
             "snowSubsurface": .bool(settings.snowSubsurface),
+            "snowSparkles": .bool(settings.snowSparkles),
             "reflections": .bool(settings.reflections),
             "imageFlare": .bool(settings.imageFlare),
             "blur": [

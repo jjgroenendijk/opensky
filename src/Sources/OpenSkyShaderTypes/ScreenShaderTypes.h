@@ -148,6 +148,7 @@ typedef NS_ENUM(EnumBackingType, PostEffectFlag)
     PostEffectFlagImageFlare = 1 << 6,
     PostEffectFlagReflection = 1 << 7,
     PostEffectFlagSnowSubsurface = 1 << 8,
+    PostEffectFlagSnowSparkles = 1 << 9,
 };
 
 /// The textures of the post-effect compute passes, in their own argument table.

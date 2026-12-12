@@ -526,7 +526,7 @@ fragment float4 staticMeshFragment(
     lit += reflectionLit ? 0.0 : reflected;
     if (snowMask > 0.0) {
         float shine = snowRim(toEye, normalize(in.normal), normal.world);
-        lit += (shine + snowSparkle(in.worldPosition, shadow, frame)) * snowMask;
+        lit += shine * snowMask;
     }
     float4 output = blendOutput(lit, alpha, in.worldPosition, frame, draw);
     output.rgb = clampLitOutput(output.rgb);
