@@ -40,3 +40,23 @@ cells have no regions of their own (`XCLR`). This field lets an interior use the
 
 The full chain is `CELL.XCAS -> ASPC.SNAM` for the direct sound, and
 `ASPC.RDAT -> REGN -> RDSA` for the borrowed sounds.
+
+In an exterior, a placed acoustic space with `RDAT` replaces the list of regions for region
+sounds while the player is inside it. The regions of the cell no longer play.
+
+## Placed acoustic spaces
+
+An ASPC can also be placed as a reference with a primitive volume (`XPRM`). The volume is always
+a box, at scale 1 ([placed references](placed-references.md#xprm-primitive-volume)). The game
+checks the player's body against these boxes:
+
+- When the player enters a box, that space becomes the current space. Its `SNAM` ambience and
+  its `BNAM` reverb fade in.
+- While the player is inside a box, a placed space wins over the cell's `XCAS` space.
+- The check runs on contact events of the box with the player's body. Entering a box makes it
+  the current space, so when boxes overlap, the box entered last wins.
+- Leaving a box acts only when that space is current. Its loop fades out over 8 s, the reverb
+  goes to the Reverb Type default object (`DefaultReverb`, no reverb in effect) over 0.5 s, and
+  no space is current. On the next audio update the cell's own `XCAS` space is entered again.
+- A space's loop fades in over 3 s and out over 8 s; the reverb changes over 0.5 s. These are
+  `[Audio]` INI settings.

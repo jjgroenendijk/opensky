@@ -204,6 +204,16 @@ the world before the result. The quest page describes the same gap for `SetStage
 The result also carries the goodbye flag ("this response ends the conversation") and a count of
 fragments nothing ran. So a declared fragment that did not run shows as a number, not silence.
 
+## Pacing in the menu
+
+The menu moves on when the speaker's speech timer runs out: the audio length plus
+`fGameplayVoiceFilePadding`, counted from when the voice file loaded. It does not wait for the
+audio to end. Each response of a line waits again for `fSpeechDelay` plus its lip lead before its
+audio starts. Closing the menu, or picking a topic while the speaker talks, cuts the voice at once
+([lip sync](lip-sync.md#what-stops-a-line)). A plain skip in the middle of a topic cuts a talking
+speaker's voice the same way, and the cut moves the menu on. A skip on the last response leaves
+the voice playing.
+
 ## Response flags after the line
 
 Topic Info gives two more flags that act when a response ends:

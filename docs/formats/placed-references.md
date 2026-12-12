@@ -89,6 +89,10 @@ The size is half the size: UESP says "Bounds / 2" and xEdit shows it with a scal
 sphere, the three values are radii. Any size other than 32 bytes, or a shape above 4, is
 malformed, because a guessed volume would have the wrong size or shape.
 
+For a reference whose base is an acoustic space (`ASPC`), the game always builds a box, whatever
+the shape value says. It also resets that reference's scale to 1, so `XSCL` does not grow the box
+([acoustic space](acoustic-space.md#placed-acoustic-spaces)).
+
 UESP's REFR page says: "32 byte struct: float[3] - x,y,z Bounds / 2; float[3] - r,g,b Color
 / 255; float - unknown: 0.15, 0.2, 0.25, 1.0 seen, same for any given base object; uint32 -
 unknown: 1-4 seen, 1 Box, 2 Sphere, 3 Portal Box, 4 Unknown". xEdit line 9701 declares

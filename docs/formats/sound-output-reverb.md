@@ -64,6 +64,10 @@ channels, or a model with no matrix, sends nothing to the speakers.
 With no `ANAM`, the model has no attenuation. A short `ANAM` keeps the defaults for the parts
 it does not hold: minimum distance 70, maximum 4000, and the curve 100, 50, 20, 5, 0.
 
+A voice line uses the `INFO`'s own model when it has one, else a default object: an NPC uses
+"Dialogue Output Model (3D)", `SOMDialogue3DDefault` (minimum 70, maximum 3000), and the player
+uses "Dialogue Output Model (2D)", `SOMDialogue2D`, which has no `ANAM`.
+
 ## REVB
 
 `DATA` is 14 bytes in all 11 records.
@@ -126,3 +130,7 @@ amplitudes 0 to 17 dB, and decays 193 to 3987 ms; `DefaultReverb` (-100 dB, 0 ms
 
 A change fades the wet level at 40 dB/s. A change of room first fades out, then switches the preset,
 then fades in, so the preset never jumps under a loud tail.
+
+In the game, leaving a placed acoustic space or a cell with no acoustic space fades back to the
+default reverb over the transition time, not to silence at once
+([placed acoustic spaces](acoustic-space.md#placed-acoustic-spaces)).

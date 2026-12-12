@@ -212,7 +212,10 @@ In the game the impact is a pair of an impact set and a material:
 | Bash | The attacker's shield `ARMO` `BIDS`, else its weapon `WEAP` `BIDS` | `NAM4`, or the target weapon's `BAMT` for a bash on a held weapon |
 
 Worn armour, body part data, and ragdoll materials play no part. With no entry for the material
-in the set, the hit has no impact. For a player hit, an impact with a second sound plays that one.
+in the set, the hit has no impact. When the player is the attacker of a normal hit, an impact with
+a second sound (`NAM1`) plays that one in place of its main sound. A bash falls back from the
+shield's `BIDS` to the weapon's `BIDS`, then to the equipped weapon's. A hit blocked by a weapon
+with no `BAMT` has no impact.
 The blood spray is the impact's model and the blood decal its texture set; race flag `0x2000`
 drops the spray and `0x4000` the decal ([race data](../formats/race-data.md)).
 OpenSky follows the normal and blocked rows, with the struck race's `NAM4` as the material for

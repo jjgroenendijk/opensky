@@ -45,16 +45,130 @@ Most members are floats. These are not:
 | Texture count U and V, flags | uint32 |
 | Scene-graph emit depth limit (last) | uint16 and 2 unused bytes |
 
-Flags: 0x01 no membrane shader, 0x08 no particle shader, 0x20 skin only, 0x8000 animated
-particles, 0x01000000 blood geometry: on a weapon enchantment the shader covers the weapon's
-blood geometry instead of the whole model. A size that is not a multiple of 4 is tallied.
+Flags:
+
+| Bit | Meaning |
+| --- | --- |
+| 0x01 | No membrane shader |
+| 0x02 | Membrane palette colour |
+| 0x04 | Membrane palette alpha |
+| 0x08 | No particle shader |
+| 0x10 | Edge colour inverse: the edge colour becomes (c − 255) / 255 |
+| 0x20 | Skin only: the membrane goes only on geometry whose shader has the FaceGen detail map or FaceGen tint flag, that is skin and face |
+| 0x40 | Ignore texture alpha |
+| 0x80 | Projected UVs |
+| 0x100 | Ignore base geometry alpha |
+| 0x200 | Effect lighting |
+| 0x8000 | Animated particles |
+| 0x10000 | Particle palette colour |
+| 0x20000 | Particle palette alpha |
+| 0x01000000 | Blood geometry: on a weapon enchantment the shader covers the weapon's blood geometry instead of the whole model |
+
+A palette flag with no palette texture uses a default grey texture. The vanilla records set
+0x1 60 times, 0x2 113, 0x4 100, 0x8 49, 0x10 17, 0x20 once, 0x40 36, 0x80 37, 0x100 27,
+0x200 once, 0x400 19, 0x8000 32, 0x10000 84, and 0x20000 83. A size that is not a multiple of 4
+is tallied.
 
 These flags are the word near the end of `DATA`, member 96 of 100. The first legacy flags byte is
 turned into that word only for a record of form version below 26; vanilla `EnchFireFXShader`
-holds 0x4E in both places. Flags 0x10000 and 0x20000 are read as a pair when the shader is set up;
-vanilla `EnchArmorFireFXS` holds 0x3000E, which sets both. Their names are not known.
+holds 0x4E in both places. Vanilla `EnchArmorFireFXS` holds 0x3000E: both palettes on the
+membrane and both on its particles.
 
 With the blood geometry flag, the game first makes the weapon's blood geometry visible and sets
 its blood fade to 0. It then searches the weapon model depth first for the first shape marked as
 weapon blood geometry or as a decal, and puts the shader on that shape only, or on the weapon node
 when there is none. No `Skyrim.esm` `EFSH` sets the flag.
+
+## How the game draws a membrane
+
+The membrane draws over the actor's own meshes, with the mesh's texture coordinates. Its size is
+twice the radius of the node it is on.
+
+- Fill texture (`ICON`): each frame the UV offset grows by the frame time times the fill scroll
+  speed U and V. The fill UV is the mesh UV times the fill texture scale U and V, plus the offset.
+  Textures wrap.
+- Edge term: e = (1 − saturate(N · V)) to the power of the edge falloff. N is the surface's own
+  normal map at the unscaled mesh UV, and V points to the eye.
+- Without a palette, colour = (fill texture rgb + fill colour) × (fill texture alpha × fill
+  alpha) + e² × edge alpha × edge colour, and alpha = fill texture alpha × fill alpha + e × edge
+  alpha.
+- With a palette (`NAM8`), the base alpha is a0 = fill alpha + e × edge alpha. Palette alpha
+  (flag 0x4) samples the palette at u = fill texture alpha, v = a0. Palette colour (flag 0x2)
+  samples it at u = fill texture green and v = the red of the current fill colour, then
+  multiplies by the fill colour scale. The edge colour is not used.
+- Without palette colour, the fill colour is multiplied by the fill colour scale.
+- Pixels below the alpha-test reference (see holes) are thrown away. Fog is blended in, then the
+  colour is multiplied by one value per draw.
+- Decal geometry never gets the membrane.
+
+Fill colour: the effect's age is clamped to the key 1 to key 3 times. The colour is a straight
+blend between the two keys around it (RGB only), so after the key 3 time it holds key 3. The
+fill colour scale keys blend the same way.
+
+Alpha curves, for fill and edge alike, step each frame:
+
+- rise by (frame time / fade-in time) × full ratio, up to the full ratio;
+- hold for the full time;
+- fall by |full − persistent| × (frame time / fade-out time), down to the persistent ratio.
+
+If the fade-in and full times are both 0, the curve starts at the full ratio. When the effect
+finishes after its fade-in and full times, alpha falls at max(persistent / fade-out, 0.05) per
+second down to 0; with a persistent ratio of 0 the full ratio stands in for it, and a fade-out
+time of 0 drops it to 0 at once. The pulse multiplies: alpha × (1 + amplitude × sin(2π ×
+frequency × age)), clamped to 0 to 1. Both curves are also multiplied by the actor's own fade.
+
+Holes (`NAM7`): the alpha-test reference, 0 to 255, is a straight blend from the holes start
+value to the end value between the start and end times, clamped; with equal times it is the
+start value. With a holes texture, the actor's own surface draws again with the holes texture,
+alpha-tested at reference / 255, so the actor dissolves. The membrane uses the same reference.
+
+Blending: the source and destination blend members 1 to 11 are Zero, One, SrcColor,
+InvSrcColor, SrcAlpha, InvSrcAlpha, DestAlpha, InvDestAlpha, DestColor, InvDestColor, and
+SrcAlphaSat; 0 is Zero. The membrane blend operation is not read. The membrane z-test member maps
+0, 1, 4, 5, 6, and 7 to the default less-or-equal test, 2 and 3 to two other modes, and 8 to a
+fourth; vanilla uses 3 (242 records) and 7 (38). The particle blend operation and z-test are not
+read.
+
+## How the game emits particles
+
+With flag 0x8 clear, the actor emits particles (`ICO2`):
+
+- The particle alpha curve, the same shape as the fill curve, gives a share of the target count.
+  The live target per emitter is that share × 78 × a global density, at most 78 per emitter,
+  spread over the emitters in order.
+- New particles per frame = |frame time| / lifetime × target; the fraction carries to the next
+  frame.
+- Birth position = a picked point + its normal × (offset + (random − 0.5) × offset variance). On
+  a plain mesh the point is a random vertex of a random piece of geometry, not weighted by area,
+  with its vertex normal, or its normalised position when it has none. On a skinned mesh it is a
+  random point on a random bone segment, with a random direction at right angles to the bone.
+  Hidden geometry is skipped.
+- The particle uses its lifetime and variance, the speed and acceleration along the normal, the
+  speed variance, initial velocity 1 to 3 and acceleration 1 to 3, the rotation and rotation
+  speed with their variances, the texture count U and V, and the explosion wind.
+- Colour keys 1 to 3 (RGB and alpha) blend over their times; the colour scale is multiplied by
+  0.8333. Scale keys 1 and 2 blend over their times.
+- Animated particles (0x8000): frames per life = frame count + random(frame count variance);
+  the start frame = start + random × start variance. Each frame the frame grows by frames per
+  life / lifetime × frame time; past the end frame it wraps to the loop start plus a random
+  share. The cell is (frame mod count U, frame / count U).
+- Made once per particle slot, and kept for every rebirth: a life rate f, random in
+  1 ± lifetime variance / lifetime; a start angle, rotation ± its variance, in degrees; a spin,
+  rotation speed ± its variance, in degrees per second; a speed factor k, random in
+  1 ± speed variance / speed, or 1 for a speed of 0; and a texture cell in the U and V counts.
+- A particle dies when age × f reaches the lifetime. With t = age × f and s = t / lifetime, its
+  position is birth + t × (normal × speed × k + initial velocity 1 to 3 + the direction from the
+  wind point × explosion wind speed) + 0.5 × t² × (normal × acceleration + acceleration 1 to 3).
+  The wind point is in the emitter's space, 0 in vanilla.
+- Size over s: from 0 up to scale key 1 at key time 1, then to key 2 at key time 2, then down to
+  0 at s = 1. The key times are shares of the life.
+- The square faces the camera and turns in screen space by start angle + spin × age.
+- Colour over s: key 1 rises from alpha 0 by time 1, blends to key 2 and key 3, then fades to
+  alpha 0 from time 3 to s = 1. Alpha is then multiplied by the particle alpha curve.
+- The pixel colour is rgb × 0.8333 × colour scale. Palette colour samples at (texture green,
+  vertex red), palette alpha at (texture alpha, vertex alpha). With no palette the colour is
+  texture × vertex colour. UV = (cell + corner) / count.
+- The source and destination blend members are used. The blend operation and z-test are not.
+  Particles are depth tested and write no depth.
+
+Addon models fade in and out with the addon fade times and scale members.

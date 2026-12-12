@@ -141,6 +141,10 @@ Paths are relative to `Data/`, for example `textures\...`, and go through the
 `TX02` to `TX07` (environment mask, glow, height, environment, multilayer, and specular
 maps), `DODT` (36-byte decal data, shared with `IPCT`), and `DNAM` (uint16 flags). Of the
 flags, the game reads `0x1` on decals: a decal whose texture set has it never turns on specular.
-Without it, a decal turns on specular when its decal-data shininess is above 1.0, at that value. No
-reader of `0x2` or `0x4` is known. On the masters 34 sets have `0x1`, 57 `0x2`, 4 `0x4`, one
+Without it, a decal turns on specular when its decal-data shininess is above 1.0, with the
+shininess as the specular power. No reader of `0x2` or `0x4` is known. A decal whose texture set
+has no normal map draws unlit. With a normal map it is lit, and the first match picks its look: a
+height map gives parallax (parallax occlusion with the `DODT` scale and passes when `DODT` has
+its parallax flag, plain parallax otherwise), else a glow map gives glow, else an environment
+map gives an environment reflection. On the masters 34 sets have `0x1`, 57 `0x2`, 4 `0x4`, one
 `0x5`, and 193 `0x6`, which are the race head and skin sets with model-space normals.

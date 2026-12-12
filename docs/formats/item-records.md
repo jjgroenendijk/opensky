@@ -159,7 +159,7 @@ with magnitude 0.
 | `CNAM` | FormID | template, another WEAP |
 | `INAM` | FormID | impact data set (`IPDS`) for a normal swing |
 | `BIDS` | FormID | impact data set (`IPDS`) for a shield bash |
-| `BAMT` | FormID | alternate block material, a `MATT`; kept, and nothing reads it while the game runs |
+| `BAMT` | FormID | alternate block material, a `MATT`: the struck material when this weapon blocks a hit, or is hit by a bash while it blocks or attacks |
 | `WNAM` | FormID | first-person model, a `STAT` |
 | `NNAM` | zstring | embedded weapon node |
 
