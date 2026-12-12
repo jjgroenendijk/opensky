@@ -71,7 +71,8 @@ typedef struct
     vector_float2 uvOffset;
     /// Added to the gamma colour: the scene scale times the image space sky scale.
     float lift;
-    float padding;
+    /// The share of the incoming weather's texture during a transition.
+    float fadeShare;
 } CloudLayerUniforms;
 
 typedef NS_ENUM(EnumBackingType, SkyObjectFlag)

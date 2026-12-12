@@ -142,8 +142,9 @@ public final class SkyClouds {
             domeRequested = true
             loader.prefetch(Self.domePath)
         }
-        for layer in layers where textures[Self.texturePath(layer.texture)] == nil {
-            loader.prefetch(Self.texturePath(layer.texture))
+        let needed = layers.flatMap { [$0.texture] + ($0.fadeTexture.map { [$0] } ?? []) }
+        for texture in needed where textures[Self.texturePath(texture)] == nil {
+            loader.prefetch(Self.texturePath(texture))
         }
         for path in loader.drain() {
             switch loader.state(of: path) {

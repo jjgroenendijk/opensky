@@ -334,7 +334,7 @@ nonisolated public struct ResolvedWeather: Equatable, Sendable {
             precipitation: PrecipitationState.blend(
                 lhs.precipitation, rhs.precipitation, time
             ),
-            clouds: lhs.clouds.map { $0.fading(1 - time) } + rhs.clouds.map { $0.fading(time) },
+            clouds: ResolvedCloudLayer.blend(lhs.clouds, rhs.clouds, time),
             cloudVelocities: Self.blendCloudVelocities(
                 lhs.cloudVelocities, rhs.cloudVelocities, time
             )
