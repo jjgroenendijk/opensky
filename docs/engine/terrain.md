@@ -87,22 +87,38 @@ ambient light as other land. The game drops the sun's specular on snow. The rim 
 lights' specular become one grey luminance, times the snow share, that the screen composite
 adds before the fog. The sparkles below are added after the fog, then the colour is clamped.
 
-The game then adds sparkles, also times the snow mask. They depend only on the world
-position, not on the view or the light:
+The game then adds sparkles in the screen composite, after the fog. They depend only on the
+world position, not on the view or the light. Per pixel, in this order:
 
-1. `v = (noise(world * fSparklesSize * 0.07) + 1) / 2`, where the noise is 3D simplex noise in
-   -1 to 1 and the size is 6, so about 0.42 noise cells per unit.
-2. `s = v^fSparklesSpecularPower` (2). Below `fSparklesDensity` (0.85), `s` is 0, so "density"
-   is a cut-off: with the defaults only `v` above 0.922 sparkles.
-3. `s` is scaled by `fSparklesIntensity` (1), by `sh + (1 - sh) * fShadowSparkleIntensity`
-   (0.25) with `sh` the sun shadow, and by `1 - smoothstep(0, fSparklesMaxDistance, d)` with a
-   distance of 1000 units.
-4. The sparkle adds `s` times the sparkle colour.
+1. `v = clamp((noise(world * fSparklesSize * 0.07) + 1) / 2, 0, 1)`, where the noise is 3D
+   simplex noise in -1 to 1, read at the absolute world position rebuilt from depth. The size is
+   6, so about 0.42 noise cells per unit.
+2. `s = v^fSparklesSpecularPower` (2).
+3. Below `fSparklesDensity` (0.85), `s` is 0. The cut-off is on the raw `s`, before any factor
+   below, so "density" is a cut-off: with the defaults only `v` above 0.922 sparkles.
+4. `s` is scaled by `fSparklesIntensity` (1).
+5. `s` is scaled by `sh + (1 - sh) * fShadowSparkleIntensity` (0.25). `sh` is the sun's value in
+   the screen shadow mask, the same value the lit pass multiplies its sun term with. It is a
+   hard shadow-map test with blending between cascades, faded to 1 only very near the end of the
+   shadow range, with no `N.L`. It is 0 in full shadow, and 1 beyond the shadow range or with
+   shadows off.
+6. `s` is scaled by `1 - smoothstep(0, fSparklesMaxDistance, d)`, with a distance of 1000 units.
+7. `s` is scaled by the snow share.
+8. `out = saturate(scene + s x sparkle colour)`.
+
+No later threshold removes a weak sparkle, so in full shadow a sparkle keeps 25 % of its
+strength: 0.85 x 0.25, about 0.21, before the distance and the share. No setting turns sparkles
+off in shadow; only `fShadowSparkleIntensity` 0 would. The sparkles are added to the linear
+scene before eye adaptation and tone mapping, and the composite's 0.8333 does not scale them.
+An INI option, off by default, uses precomputed noise instead: it raises the size by 1 and lowers
+the cut-off by 0.5, which gives many more sparkles.
 
 The game picks the sparkle colour by a mode. Modes 0 and 1 take two colours from the frame's
-lighting, mode 2, the default, takes the weather's sunlight colour (`NAM0` index 4), with no
-`N.L` and no shadow, and mode 3 takes a fixed colour, white by default. Sparkles use no point
-lights. In full sun shadow a sparkle keeps 25 % of its strength.
+lighting, mode 2, the default, takes the weather's sunlight colour (`NAM0` index 4), blended by
+the time of day as stored bytes over 255. Mode 3 takes a fixed colour, white by default. The
+colour gets no shadow, cloud, or `N.L` factor, and sparkles use no point lights. So night
+sparkles in `SkyrimClear` are blue: the night sunlight there is (0.020, 0.506, 0.894), and the
+day one (0.745, 0.710, 0.671).
 
 Ambient occlusion is all or nothing on snow: at any snow share above 0.00001 it is 1. In shadow
 only the sun's diffuse term changes, `saturate(N.L) x sunlight x shadow`. The rim has no light
@@ -120,7 +136,7 @@ The whole sum for a land pixel outdoors, with the default settings:
 3. The composite: `C' = (C + luma(rim + point specular) x share) x AO`, with the luma weights
    (0.3, 0.59, 0.11) and AO 1 on snow. A pixel that is not sky gets
    `C'' = 0.8333 x lerp(C', fog colour, f)`. The result is
-   `saturate(C'' + share x sparkle x sunlight)`.
+   `saturate(C'' + share x sparkle x sunlight)`, with the sparkle from the steps above.
 
 ### Snow subsurface
 

@@ -80,14 +80,36 @@ Kit wiki names both boxes but not their bits ([ImageSpace](https://ck.uesp.net/w
 | 200 | uint32 | Radial blur uses target; only the first byte counts, see below |
 | 204 | 2 floats | Radial blur center |
 | 212 | 3 uint32 | Counts: DoF strength, distance, range |
-| 224 | uint8 | DoF uses target, the same way for the focus distance |
+| 224 | uint8 | DoF uses target, see below |
 | 225 | uint8 | DoF flags: 0x01 front, 0x02 back, 0x04 no sky |
 | 226 | 2 bytes | Unused |
 | 228 | 4 uint32 | Counts: radial blur ramp down, down start, fade, motion blur |
 
-With radial blur uses target 0, the blur centre is the record's centre X and Y. With 1, it is the
-screen position of the modifier's target, the centre of its model bounds, and the middle of the
-screen (0.5, 0.5) when there is no target. 84 vanilla records have 1.
+With radial blur uses target 0, the blur centre is the record's centre X and Y. With 1, the
+record's centre is ignored. The centre is the screen position of the centre of the target model's
+world bounds, recomputed each frame, with each axis clamped to 0 to 1 and x snapped to an edge
+when the point is behind the camera. It is the middle of the screen (0.5, 0.5) when the instance
+has no target, which is always the case for magic effects and Papyrus `Apply`. 84 vanilla records
+have 1.
+
+With DoF uses target and a target, the straight-line distance in game units from the world
+camera to the centre of the target's world bounds replaces both the DoF distance (`XNAM`) and the
+DoF range (`YNAM`). With no target the distance is 0 and the range 1. The strength keeps its
+curve value. The instance strength scales only the DoF strength, never the distance or the range.
+Among the running modifiers the one with the largest scaled DoF strength wins, and it gives its
+distance, range, and mode byte unchanged.
+
+Byte 224 does not turn on the focus on the view centre. Bit 7 of the frame's code does, and it
+comes from the image space's code or from a winning modifier's byte 225. The choice each frame:
+
+1. Each running modifier offers its depth of field strength times its instance strength. One
+   strictly larger than the best so far replaces the strength, distance, range, and flags; on a
+   tie the first stays.
+2. When no modifier offered a strength above 0, the image space's own four values and its code
+   apply.
+3. Otherwise the winning modifier's values apply whole, even when its strength is below the
+   image space's. Its code is just byte 225, so the blur radius bits are 0 and the default
+   radius 3 applies; the image space's radius and bit 7 are dropped.
 
 ## IMAD channels
 

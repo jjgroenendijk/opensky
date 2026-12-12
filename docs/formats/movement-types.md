@@ -49,6 +49,10 @@ and horses set 100 on the speed threshold.
 
 A race `MTYP` counts only when a `SPED` follows it; a lone `MTYP` is dropped at load.
 
+In the swimming state the movement vector keeps its vertical part and is turned by the actor's
+pitch ([swimming depth](../engine/ground-and-water-contact.md#swimming-depth)). The built-in swim
+speed multiplier setting has no effect: only code that nothing calls reads it.
+
 ## The actor's speed table
 
 - The eight linear speeds are multiplied by the actor's scale (the reference scale times the

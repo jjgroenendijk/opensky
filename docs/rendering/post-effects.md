@@ -309,10 +309,12 @@ whose NIF clears the depth write flag never reaches this depth.
 
 ### Focus on the view centre
 
-A modifier with "Use Target" (`DNAM` byte 224) focuses on what the view centre shows, as the
-game does in dialogue. The modifier still turns the blur on; the focus values come from the
-game's rules (clean-room read of `SkyrimSE.exe` 1.7.104.0 and its shaders, 2026-11-06,
-behaviour only):
+Bit 7 (0x80) of the frame's final depth of field code focuses on what the view centre shows.
+The code is the winning modifier's `DNAM` byte 225, or the image space's own code when no modifier
+has a strength above 0 ([image space records](../formats/image-spaces.md#depth-of-field)). No
+vanilla image space code sets the bit. A modifier's "Use Target" (byte 224) only sets the
+distance and range from its target. With the bit on, dynamic INI values replace the strength,
+distance, and range, and the menu's depth of field blur slider scales the strength:
 
 - The focus `f` is the camera distance at the screen centre, mixed with 8 points on a ring
   around it. Sky and far points count as 50,000 units.
@@ -320,8 +322,6 @@ behaviour only):
   strength falls from 0.8 to 0.56 as `t` goes from 0 to 1: each is a mix of a near-focus
   value and a far-focus value by `t`. The blur grows over the range on both sides of `f`,
   unless the modifier's flags pick a side; the side choice still applies with this focus.
-- The image space code has its own bit for this focus, apart from the side bits
-  ([image space records](../formats/image-spaces.md#depth-of-field)). No vanilla code sets it.
 - The centre counts 0.6 as much as each ring point while the view moves. Once the view has
   turned less than 2 degrees and moved less than 5 units for 0.5 seconds, its weight eases to
   1.6 outdoors, or 1.0 indoors, over 1 second on a quarter sine. A turn or move resets it.
