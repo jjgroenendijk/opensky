@@ -174,5 +174,5 @@ side, 2 (back) only the far side, and 3 (front and back) nothing.
 
 A multiply channel scales the baseline value and an add channel adds to it. A strength
 between 0 and 1 weighs both: multiply by `1 + (m - 1) * s`, then add `a * s`. Several
-modifiers apply in start order. A one-shot start of a modifier that is already running
-restarts it, so a burst of hits does not stack one flash many times.
+modifiers apply in start order. A one-shot start, which magic effects use, does
+nothing while the same modifier runs: it neither restarts it nor stacks a second one.

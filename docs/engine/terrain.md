@@ -101,12 +101,16 @@ world position, not on the view or the light. The composite reads the sparkle se
 frame, so a changed setting shows on the next frame. A pixel sparkles only where its snow share
 is not exactly 0; any share above 0 counts. Per pixel, in this order:
 
-1. `v = clamp((noise(world * fSparklesSize * 0.07) + 1) / 2, 0, 1)`, where the noise is 3D
-   simplex noise in -1 to 1, read at the absolute world position rebuilt from depth. The size is
-   6, so about 0.42 noise cells per unit.
+1. `v = clamp((noise(world * fSparklesSize * 0.07) + 1) / 2, 0, 1)`. The noise is the 2011
+   webgl-noise 3D simplex noise, computed in the shader with no texture
+   ([webgl-noise](../decisions/webgl-noise.md)). It is read once, at the absolute world position
+   rebuilt from depth, with no cell offset. The size is 6, so the point is the world position
+   times 0.42. The values run from about -1.01 to 1.04, but most lie near 0: the standard
+   deviation is 0.37.
 2. `s = v^fSparklesSpecularPower` (2).
 3. Below `fSparklesDensity` (0.85), `s` is 0. The cut-off is on the raw `s`, before any factor
-   below, so "density" is a cut-off: with the defaults only `v` above 0.922 sparkles.
+   below, so "density" is a cut-off: with the defaults only `v` above 0.922 sparkles, a noise
+   value of at least 0.844. That is about 0.16 % of the points, on flat ground too.
 4. `s` is scaled by `fSparklesIntensity` (1).
 5. `s` is scaled by `sh + (1 - sh) * fShadowSparkleIntensity` (0.25). `sh` is the sun's value in
    the screen shadow mask, the same value the lit pass multiplies its sun term with. It is a
@@ -115,7 +119,8 @@ is not exactly 0; any share above 0 counts. Per pixel, in this order:
    shadows off.
 6. `s` is scaled by `1 - smoothstep(0, fSparklesMaxDistance, d)`, with a distance of 1000 units.
 7. `s` is scaled by the snow share.
-8. `out = saturate(scene + s x sparkle colour)`.
+8. `out = saturate(scene + s x sparkle colour)`. The clamp holds a sparkle at a stored 1.0, so
+   on bright snow even a large intensity gives only a faint speck.
 
 From 1000 units on, no setting brings a sparkle back. The game has no other gate: no test on
 `N.L`, no cloud shadow, no light level, and no minimum distance from the camera. When the
@@ -126,8 +131,9 @@ No later threshold removes a weak sparkle, so in full shadow a sparkle keeps 25 
 strength: 0.85 x 0.25, about 0.21, before the distance and the share. No setting turns sparkles
 off in shadow; only `fShadowSparkleIntensity` 0 would. The sparkles are added to the linear
 scene before eye adaptation and tone mapping, and the composite's 0.8333 does not scale them.
-An INI option, off by default, uses precomputed noise instead: it raises the size by 1 and lowers
-the cut-off by 0.5, which gives many more sparkles.
+An INI option for precomputed noise, off by default, only raises the size by 1 and lowers the
+cut-off by 0.5, which gives many more sparkles. The shader still computes the same noise; no
+noise texture exists.
 
 The game picks the sparkle colour by a mode. Modes 0 and 1 take two colours from the frame's
 lighting, mode 2, the default, takes the weather's sunlight colour (`NAM0` index 4), blended by

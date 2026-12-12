@@ -256,8 +256,8 @@ The blurred copy:
   the blur radius in the code. Its kernel is a 5-tap Gaussian; the weights from the
   centre out are 0.38774, 0.24477, and 0.06136. The reach is about 8 full-size pixels, plus the
   box.
-- The Gaussian is depth-aware. In each pass, `s` is the sum of the centre's stored depth
-  minus each of the 4 neighbours' stored depth, and `w = min(|s| x 25, 1)`. The result moves
+- The Gaussian is depth-aware. In each pass, `s` is 4 times the centre's raw hardware depth
+  minus that of the taps at ±1 and ±2, and `w = min(|s| x 25, 1)`. The result moves
   back toward the unblurred centre by `0.5 x smoothstep(w)`, so a depth step keeps at most
   half its sharpness.
 - The other path runs when that switch is off, or when the compute blur fails. It uses the
@@ -299,7 +299,7 @@ whose NIF clears the depth write flag never reaches this depth.
 - A depth up to 0.01 is first-person: it is stretched by 100 and turned into a distance with the
   first-person camera's near and far planes. A larger depth `d` becomes `d' = 1.01 d - 0.01` and
   then `z = n f / (f - d' (f - n))` with the world camera's near and far planes. The arms are near,
-  so a far-side blur never touches them.
+  so a far-side blur reaches them only when the focus distance is near 0.
 - A depth above 0.999999 is sky. Without the sky flag, the sky gets the full far blur. With
   it, a sky pixel reads 9 depths on a 3 x 3 grid, 3 pixels apart. With 9 sky depths it stays
   sharp. Otherwise it uses the average depth, and its amount is multiplied by
