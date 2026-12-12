@@ -3,7 +3,7 @@ type: Subsystem
 title: Precipitation
 description: Rain and snow as the game draws them - a fixed grid of particles from each SPGD
   record, in layers by density, scrolling through a box ahead of the camera, the weather change
-  fade, storm sky darkening, and per-drop roof occlusion.
+  fade, and per-drop roof occlusion.
 tags: [rendering, precipitation, weather, particles, collision, metal]
 ---
 
@@ -42,11 +42,9 @@ draw at once.
 ## Rain and snow intensity
 
 The rain and snow intensities still come from the `WTHR` `DATA` classification and the weather
-change: Rainy means rain 1, Snow means snow 1. They drive the weather sounds and the storm sky
-darkening, not the particles.
-
-At full rain or snow, the sky's upper and lower colors, horizon, sun, and glare darken by up to 35
-percent. Authored fog, sunlight, ambient, and `DALC` do not change.
+change: Rainy means rain 1, Snow means snow 1. They drive the weather sounds, not the particles.
+The sky keeps the weather's own colours in rain and snow: the game darkens a storm sky only
+through the colours the weather record holds.
 
 ## The box
 

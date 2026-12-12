@@ -35,7 +35,7 @@ extension Renderer {
             let offset = SkyClouds.uniformStride
                 * (state.slot * SkyClouds.maximumDraws + drawn)
             var uniforms = CloudLayerUniforms(
-                colorAlpha: SIMD4(layer.color, layer.alpha),
+                colorAlpha: SIMD4(layer.color * EyeAdaptation.sceneScale, layer.alpha),
                 uvOffset: skyClouds.drift.offset(layer: layer.layer),
                 lift: lightScales.skyLift,
                 padding: 0

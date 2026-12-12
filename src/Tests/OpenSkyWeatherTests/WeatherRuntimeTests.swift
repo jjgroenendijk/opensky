@@ -97,7 +97,6 @@ struct WeatherRuntimeTests {
         #expect(ResolvedWeather.resolve(low, hour: 12, timing: nil).moonGlare == .zero)
         let half = ResolvedWeather.blend(a, b, 0.5).moonGlare.x
         #expect(abs(half - (a.moonGlare.x + b.moonGlare.x) / 2) < 1e-5)
-        #expect(a.applyingStormSkyDarkening().moonGlare == a.moonGlare)
     }
 
     @Test func resolvedFogBlendsDayNight() throws {

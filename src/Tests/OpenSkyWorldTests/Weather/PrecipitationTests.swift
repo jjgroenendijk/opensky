@@ -16,7 +16,7 @@ import Testing
 
 @Suite(.tags(.gpu), .unlessPlanSkips(.gpu))
 struct PrecipitationTests {
-    @Test func weatherBlendSuppliesIntensityAndDarkensStormSky() {
+    @Test func weatherBlendSuppliesIntensity() {
         let clear = PrecipitationState.none
         let rain = PrecipitationState(.rainy)
         let snow = PrecipitationState(.snow)
@@ -25,12 +25,6 @@ struct PrecipitationTests {
         #expect(middle.snowIntensity == 0)
         #expect(PrecipitationState.blend(rain, snow, 0.25)
             == PrecipitationState(rainIntensity: 0.75, snowIntensity: 0.25))
-
-        let storm = resolved(precipitation: middle)
-        let darkened = storm.applyingStormSkyDarkening()
-        #expect(darkened.skyUpper.x < storm.skyUpper.x)
-        #expect(darkened.skyLower.y < storm.skyLower.y)
-        #expect(darkened.ambientColor == storm.ambientColor)
     }
 
     @Test func upwardRayFindsTriangleRoofOnlyAboveCamera() {
@@ -179,29 +173,6 @@ extension PrecipitationTests {
             transform: MatrixMath.translation(center),
             geometry: .box(halfExtents: SIMD3(20, 20, 2)),
             bounds: ModelBounds(min: center - SIMD3(20, 20, 2), max: center + SIMD3(20, 20, 2))
-        )
-    }
-
-    private func resolved(precipitation: PrecipitationState) -> ResolvedWeather {
-        ResolvedWeather(
-            skyUpper: .one,
-            skyLower: .one,
-            horizon: .one,
-            sun: .one,
-            sunGlare: .one,
-            stars: .one,
-            fogNearColor: .one,
-            fogFarColor: .one,
-            fogNearDistance: 0,
-            fogFarDistance: 100,
-            fogPower: 1,
-            fogMaximum: 1,
-            fogEnabled: true,
-            sunlightColor: .one,
-            ambientColor: .one,
-            directionalAmbient: .black,
-            wind: .calm,
-            precipitation: precipitation
         )
     }
 }
