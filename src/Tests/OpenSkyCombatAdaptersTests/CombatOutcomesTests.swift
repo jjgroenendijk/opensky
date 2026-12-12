@@ -149,7 +149,7 @@ struct CombatOutcomesTests {
             .painReaction(PainReaction(actor: Self.foe, cause: .hostileEffect, settings: .vanilla)),
             .painReaction(PainReaction(actor: Self.foe, cause: .drowning, settings: .vanilla))
         ])
-        #expect(host.fakeEffects.startModifierCalls.first?.strength == 1.5)
+        #expect(host.fakeEffects.startTargetedModifierCalls.first?.strength == 1.5)
         #expect(host.fakeControllerRumble.painCalls.count == 1)
         #expect(host.fakeDialogue.combatLineCalls.map(\.speaker) == [Self.foe])
     }

@@ -183,6 +183,19 @@ public final class EffectsCoordinator {
         visualEffects.attach(spec, to: anchor, cause: cause, duration: duration)
     }
 
+    /// Starts a one-shot `IMAD` whose use-target blur centres on `target`.
+    @discardableResult
+    public func startTargetedModifier(
+        _ key: ReferenceKey,
+        strength: Float,
+        target: ModifierTarget?,
+        on imageSpace: inout ImageSpaceState
+    ) -> Bool {
+        records.startModifier(
+            key, on: &imageSpace, strength: strength, fade: (false, 0), target: target
+        )
+    }
+
     /// Starts one `IMAD` on `imageSpace`. False when the key names none.
     @discardableResult
     public func startModifier(

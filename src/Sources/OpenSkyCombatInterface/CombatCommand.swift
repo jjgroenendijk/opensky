@@ -26,6 +26,11 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     case showDefaultBlood(on: ReferenceKey, at: SIMD3<Float>, melee: Bool)
     /// A projectile left with a muzzle flash: its `NAM1` model and light at the launch.
     case muzzleFlash(ProjectileVisuals, at: SIMD3<Float>, along: SIMD3<Float>)
+    /// A beam projectile left `shooter`: its model shows from the hand, `length` long.
+    case beamLaunched(
+        ProjectileVisuals, shooter: ReferenceKey, at: SIMD3<Float>, along: SIMD3<Float>,
+        length: Float
+    )
     /// `shooter` fired `weapon` at `position`: its fire sound and a detection event.
     case weaponFired(FormID, by: ReferenceKey, at: SIMD3<Float>, firstPerson: Bool)
     /// The player's shot `projectile` will kill `target`, and a kill cam follows it.
@@ -40,6 +45,9 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     case placeLaunchedHazard(FormID, at: SIMD3<Float>, launch: HazardLaunch)
     /// The player's screen flash and rumble, or an NPC's Hit line.
     case painReaction(PainReaction)
+    /// A weapon hit on the player starts `GetHit`, centred on `attacker`; nil for a blocked
+    /// hit (docs/rendering/image-space.md#blur-effects).
+    case playerHit(attacker: ReferenceKey?, strength: Float)
 }
 
 /// What the player did with a weapon outside a fight.

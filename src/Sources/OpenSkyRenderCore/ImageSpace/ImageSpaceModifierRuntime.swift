@@ -21,6 +21,8 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
     public internal(set) var fadeOut: (start: Float, duration: Float)?
     /// The centre of the target model's bounds, which a use-target radial blur centres on.
     public internal(set) var target: SIMD3<Float>?
+    /// An actor target, whose centre `retarget` refreshes each frame.
+    public let targetActor: ReferenceKey?
 
     public var remaining: Float? {
         if let fadeOut {
@@ -50,16 +52,19 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
             && lhs.elapsed == rhs.elapsed && lhs.fadeIn == rhs.fadeIn
             && lhs.fadeOut?.start == rhs.fadeOut?.start
             && lhs.fadeOut?.duration == rhs.fadeOut?.duration
-            && lhs.target == rhs.target
+            && lhs.target == rhs.target && lhs.targetActor == rhs.targetActor
     }
 }
 
-/// Who a modifier was started for: a fixed point such as an explosion.
+/// Who a modifier was started for: an attacker, whose centre moves, or a fixed point such
+/// as an explosion.
 nonisolated public struct ModifierTarget: Equatable, Sendable {
     public var point: SIMD3<Float>?
+    public var actor: ReferenceKey?
 
-    public init(point: SIMD3<Float>? = nil) {
+    public init(point: SIMD3<Float>? = nil, actor: ReferenceKey? = nil) {
         self.point = point
+        self.actor = actor
     }
 }
 
@@ -97,8 +102,19 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
             strength: strength.isFinite ? simd_clamp(strength, 0, strengthLimit) : 0,
             looping: looping,
             fadeIn: fadeIn.isFinite ? max(fadeIn, 0) : 0,
-            target: target?.point
+            target: target?.point,
+            targetActor: target?.actor
         ))
+    }
+
+    /// Moves each actor target to its current centre; one with no centre keeps the last.
+    public mutating func retarget(_ centre: (ReferenceKey) -> SIMD3<Float>?) {
+        for index in instances.indices {
+            guard let actor = instances[index].targetActor, let point = centre(actor) else {
+                continue
+            }
+            instances[index].target = point
+        }
     }
 
     /// Stops every running instance of the record `key`, at once or over `fadeOut` seconds.

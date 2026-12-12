@@ -3,6 +3,7 @@ import OpenSkyDialogueInterface
 import OpenSkyEffects
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyRenderCore
 import OpenSkyRendering
 public import OpenSkySessionInterface
 import OpenSkyWorld
@@ -35,19 +36,28 @@ extension CombatPainAdapter {
             }
             return
         }
-        // The kill cam stands in for VATS, whose camera skips the flash but not the rumble.
-        if let gameSession = game.gameSession, !game.cinematicCamera.isPlaying {
-            let modifier = ReferenceKey.plugin(
-                name: EffectsBasePlugin.name.lowercased(),
-                objectID: PainReaction.getHitModifier.rawValue
-            )
-            game.effects.startModifier(
-                modifier, strength: settings.flashStrength, on: &gameSession.imageSpace
-            )
-        }
+        flashGetHit(strength: settings.flashStrength, target: nil)
         game.controllerRumble.pain(
             strength: settings.rumbleStrength,
             seconds: settings.rumbleSeconds
+        )
+    }
+
+    /// A weapon hit on the player: `GetHit` centred on the attacker, or on the screen centre
+    /// for a blocked hit.
+    func flashHit(by attacker: ReferenceKey?, strength: Float) {
+        flashGetHit(strength: strength, target: attacker.map { ModifierTarget(actor: $0) })
+    }
+
+    /// The kill cam stands in for VATS, whose camera skips the flash but not the rumble.
+    private func flashGetHit(strength: Float, target: ModifierTarget?) {
+        guard let gameSession = game.gameSession, !game.cinematicCamera.isPlaying else { return }
+        let modifier = ReferenceKey.plugin(
+            name: EffectsBasePlugin.name.lowercased(),
+            objectID: PainReaction.getHitModifier.rawValue
+        )
+        game.effects.startTargetedModifier(
+            modifier, strength: strength, target: target, on: &gameSession.imageSpace
         )
     }
 

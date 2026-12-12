@@ -282,6 +282,10 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
   [bloom](image-space-chain.md#bloom); that the game uses the same rows is likely, not
   confirmed. The blur runs before the grade, where the game runs it after the tone map.
   Motion blur follows only the camera's turn, not moving objects.
+- A weapon hit on the player starts `GetHit` centred on the attacker, or with no target when the
+  player blocks. OpenSky takes the attacker's centre as half its capsule height above its feet,
+  not the centre of its model's bounds, and moves it each frame. The `HitShader` text key
+  starts nothing yet ([issue](https://github.com/jjgroenendijk/opensky/issues/2748)).
 - Depth of field draws as a [post effect](post-effects.md#depth-of-field) when its
   game option is on. Double vision is one ghost image offset to the side.
 - A cross-fade rises and falls linearly over its fade time. The curve is OpenSky's choice.
