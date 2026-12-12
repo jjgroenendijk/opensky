@@ -14,6 +14,8 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var depthOfField = false
     /// `[ImageSpace] bLensFlare`.
     public var lensFlare = false
+    /// `[ImageSpace] iRadialBlurLevel`: 0 to 2, 5, 13, or 21 radial blur taps.
+    public var radialBlurLevel = 2
     /// `[Display] bIBLFEnable`: the image-based lens flare.
     public var imageFlare = false
     /// `[Display] bFXAAEnabled`.

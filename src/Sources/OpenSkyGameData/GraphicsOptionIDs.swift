@@ -22,6 +22,7 @@ nonisolated extension PlayerSettingID {
     public static let volumetricLight = Self("graphics.bVolumetricLightingEnable")
     public static let depthOfField = Self("graphics.bDoDepthOfField")
     public static let lensFlare = Self("graphics.bLensFlare")
+    public static let radialBlurLevel = Self("graphics.iRadialBlurLevel")
     public static let imageFlare = Self("graphics.bIBLFEnable")
     public static let fxaa = Self("graphics.bFXAAEnabled")
     public static let temporalAntiAliasing = Self("graphics.bUseTAA")

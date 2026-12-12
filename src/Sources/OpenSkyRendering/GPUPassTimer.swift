@@ -38,6 +38,8 @@ nonisolated public enum GPUPass: String, CaseIterable, Codable, Sendable {
     case depthOfField
     /// The quarter-size bloom.
     case bloom
+    /// The quarter-size copy the full-screen blur shows.
+    case screenBlur
     /// The image space composite, when it needs its own encoder.
     case imageSpace
     /// The temporal scaler's reactive mask: the held-out surfaces and the particles.

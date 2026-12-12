@@ -1,6 +1,6 @@
 // The quarter-size blurs of the split image-space pass: the bloom
-// (docs/rendering/image-space-chain.md#bloom) and the depth of field's blurred copy
-// (docs/rendering/post-effects.md#the-games-blur).
+// (docs/rendering/image-space-chain.md#bloom), the depth of field's blurred copy
+// (docs/rendering/post-effects.md#the-games-blur), and the full-screen blur.
 
 import Metal
 import OpenSkyShaderTypes
@@ -61,6 +61,41 @@ extension Renderer {
         argumentTable.setTexture(
             result.gpuResourceID, index: TextureIndex.postDepthOfField.rawValue
         )
+    }
+
+    /// The two blurs that read only the scene colour.
+    func encodeBloomAndScreenBlur(
+        _ encoder: any MTL4ComputeCommandEncoder,
+        grade: inout ImageSpaceGrade,
+        scene: any MTLTexture,
+        slot: Int
+    ) {
+        encodeBloom(encoder, grade: &grade, scene: scene, slot: slot)
+        encodeScreenBlur(encoder, grade: &grade, scene: scene, slot: slot)
+    }
+
+    /// Blurs the quarter-size copy the full-screen blur shows. Without its targets the frame
+    /// draws no full-screen blur.
+    func encodeScreenBlur(
+        _ encoder: any MTL4ComputeCommandEncoder,
+        grade: inout ImageSpaceGrade,
+        scene: any MTLTexture,
+        slot: Int
+    ) {
+        guard grade.uniforms.grading.w > 0 else { return }
+        let pass = imageSpacePass.screenBlur
+        guard pass.prepare(matching: scene, residency: targetResidency), let result = pass.result
+        else {
+            grade.uniforms.grading.w = 0
+            return
+        }
+        encoder.barrier(
+            afterEncoderStages: [.blit, .dispatch], beforeEncoderStages: .dispatch,
+            visibilityOptions: .device
+        )
+        pass.encode(encoder, uniforms: imageSpaceUniformAddress(slot: slot), scene: scene)
+        markComputeStep(.screenBlur, encoder: encoder)
+        argumentTable.setTexture(result.gpuResourceID, index: TextureIndex.postScreenBlur.rawValue)
     }
 
     private func imageSpaceUniformAddress(slot: Int) -> UInt64 {

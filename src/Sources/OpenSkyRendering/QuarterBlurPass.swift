@@ -1,6 +1,6 @@
 // A quarter-size copy of the scene, blurred across and then down in compute. The bloom
-// (docs/rendering/image-space-chain.md#bloom) and the depth of field
-// (docs/rendering/post-effects.md#the-games-blur) each own one.
+// (docs/rendering/image-space-chain.md#bloom), the depth of field
+// (docs/rendering/post-effects.md#the-games-blur), and the full-screen blur each own one.
 
 import Metal
 import OpenSkyRenderResources
@@ -113,5 +113,8 @@ extension QuarterBlurPass.Kernels {
     static let bloom = Self(across: "bloomBlurAcross", down: "bloomBlurDown", label: "Bloom")
     static let depthOfField = Self(
         across: "focusBlurAcross", down: "focusBlurDown", label: "DepthOfField"
+    )
+    static let screenBlur = Self(
+        across: "screenBlurAcross", down: "screenBlurDown", label: "ScreenBlur"
     )
 }

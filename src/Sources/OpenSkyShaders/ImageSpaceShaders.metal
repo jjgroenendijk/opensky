@@ -4,33 +4,13 @@
 // Image-space composite: one fullscreen triangle over a copy of the scene color.
 // Order: blur, radial blur, motion blur, double vision, the screen-space effects, bloom,
 // tone mapping, saturation, brightness, contrast, tint, fade
-// (docs/rendering/image-space.md). The blur is a cheap two-ring disc.
+// (docs/rendering/image-space.md).
 constant float3 imageSpaceLuminance = float3(0.2125, 0.7154, 0.0721);
 
-static float3 imageSpaceBlur(
-    texture2d<float> scene,
-    sampler linearClamp,
-    float2 uv,
-    float2 texel,
-    float radius,
-    float3 center)
-{
-    float3 sum = center;
-    float count = 1.0;
-    for (int ring = 1; ring <= 2; ++ring) {
-        float reach = radius * float(ring) * 0.5;
-        for (int tap = 0; tap < 6; ++tap) {
-            float angle = (float(tap) + 0.5 * float(ring)) * 1.0471976;
-            float2 offset = float2(cos(angle), sin(angle)) * reach * texel;
-            sum += scene.sample(linearClamp, uv + offset).rgb;
-            count += 1.0;
-        }
-    }
-    return sum / count;
-}
-
-// Radial blur: taps on the line to the centre, weighted by the ramps of the CK wiki's
-// "ImageSpace Modifiers" page. The radius is a share of the centre-to-corner distance.
+// Radial blur (docs/rendering/image-space.md#blur-effects): the amount rises from the start
+// and falls from the down start, each by 1 - 1 / (1 + ramp x (d - start)), with d the
+// screen distance to the centre. 2N + 1 taps of equal weight lie on the line through the
+// centre, `amount / 2` apart; the quality option picks N.
 static float3 imageSpaceRadialBlur(
     texture2d<float> scene,
     sampler linearClamp,
@@ -42,22 +22,25 @@ static float3 imageSpaceRadialBlur(
     if (shape.x <= 0.0) {
         return color;
     }
-    float2 offset = uv - uniforms.extra.zw;
-    float radius = length(offset) * 1.4142136;
-    float weight = saturate((radius - shape.z) * shape.y);
-    float downStart = uniforms.radialBlurEnd.x;
-    if (downStart > shape.z) {
-        weight *= saturate(1.0 - (radius - downStart) * shape.w);
-    }
-    if (weight <= 0.0) {
+    float2 toCentre = uniforms.extra.zw - uv;
+    float d = length(toCentre);
+    if (d <= 1.0e-6) {
         return color;
     }
-    float reach = shape.x * 0.01 * weight;
-    float3 sum = color;
-    for (int tap = 1; tap < 8; ++tap) {
-        sum += scene.sample(linearClamp, uv - offset * reach * float(tap) / 7.0).rgb;
+    float up = d > shape.z ? shape.x * (1.0 - 1.0 / (1.0 + shape.y * (d - shape.z))) : 0.0;
+    float downStart = uniforms.blur.x;
+    float down = d > downStart ? shape.x * (1.0 - 1.0 / (1.0 + shape.w * (d - downStart))) : 0.0;
+    float amount = max(up - down, 0.0);
+    if (amount <= 0.0) {
+        return color;
     }
-    return sum / 8.0;
+    float2 step = toCentre / d * (amount * 0.5);
+    int taps = int(uniforms.blur.y);
+    float3 sum = 0.0;
+    for (int k = -taps; k <= taps; ++k) {
+        sum += scene.sample(linearClamp, uv + step * float(k)).rgb;
+    }
+    return sum / float(2 * taps + 1);
 }
 
 // Motion blur: the camera's turn since last frame, from the pixel's far-plane direction.
@@ -162,7 +145,8 @@ fragment float4 imageSpaceFragment(
     texture2d<float> volumetricMap [[texture(TextureIndexPostVolumetricLight)]],
     texture2d<float> bloomMap [[texture(TextureIndexPostBloom)]],
     texture2d<float> focusMap [[texture(TextureIndexPostDepthOfField)]],
-    texture2d<float> reflectionMap [[texture(TextureIndexPostReflection)]])
+    texture2d<float> reflectionMap [[texture(TextureIndexPostReflection)]],
+    texture2d<float> screenBlurMap [[texture(TextureIndexPostScreenBlur)]])
 {
     constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
     float2 size = float2(scene.get_width(), scene.get_height());
@@ -171,8 +155,11 @@ fragment float4 imageSpaceFragment(
     float3 color = (post.effects & PostEffectFlagAntiAliasing) != 0
                        ? postFXAA(scene, uv, texel)
                        : scene.sample(linearClamp, uv).rgb;
-    if (uniforms.grading.w > 0.5) {
-        color = imageSpaceBlur(scene, linearClamp, uv, texel, uniforms.grading.w, color);
+    // The full-screen blur: the quarter-size Gaussian copy replaces the picture from a
+    // radius of 1, and below 1 lies over it with the radius as weight.
+    float blurRadius = uniforms.grading.w;
+    if (blurRadius > 0.0) {
+        color = mix(color, screenBlurMap.sample(linearClamp, uv).rgb, saturate(blurRadius));
     }
     color = imageSpaceRadialBlur(scene, linearClamp, uv, color, uniforms);
     color = imageSpaceMotionBlur(scene, linearClamp, uv, color, uniforms);
