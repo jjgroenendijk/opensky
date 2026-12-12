@@ -2,7 +2,7 @@
 #include "PostEffects.h"
 
 // Image-space composite: one fullscreen triangle over a copy of the scene color.
-// Order: blur, radial blur, motion blur, double vision, the screen-space effects, bloom,
+// Order: blur, radial blur, double vision, the screen-space effects, bloom,
 // tone mapping, saturation, brightness, contrast, tint, fade
 // (docs/rendering/image-space.md).
 constant float3 imageSpaceLuminance = float3(0.2125, 0.7154, 0.0721);
@@ -41,36 +41,6 @@ static float3 imageSpaceRadialBlur(
         sum += scene.sample(linearClamp, uv + step * float(k)).rgb;
     }
     return sum / float(2 * taps + 1);
-}
-
-// Motion blur: the camera's turn since last frame, from the pixel's far-plane direction.
-// The trail is that of a frame blend that keeps `strength` of the last frame.
-static float3 imageSpaceMotionBlur(
-    texture2d<float> scene,
-    sampler linearClamp,
-    float2 uv,
-    float3 color,
-    constant ImageSpaceUniforms &uniforms)
-{
-    float strength = saturate(uniforms.extra.y);
-    if (strength <= 0.0) {
-        return color;
-    }
-    float4 previous = uniforms.reprojection * float4(uv.x * 2.0 - 1.0, 1.0 - uv.y * 2.0, 1.0, 1.0);
-    if (previous.w <= 1.0e-5) {
-        return color;
-    }
-    float2 before = float2(previous.x, -previous.y) / previous.w * 0.5 + 0.5;
-    float2 trail = (before - uv) * (3.0 * strength / max(1.0 - strength, 0.05));
-    float span = length(trail);
-    if (span > 0.1) {
-        trail *= 0.1 / span;
-    }
-    float3 sum = color;
-    for (int tap = 1; tap < 8; ++tap) {
-        sum += scene.sample(linearClamp, uv + trail * float(tap) / 7.0).rgb;
-    }
-    return sum / 8.0;
 }
 
 // Eye adaptation input: every 16th pixel each way adds its fixed-point luminance, in the
@@ -165,7 +135,6 @@ fragment float4 imageSpaceFragment(
         color = mix(color, screenBlurMap.sample(linearClamp, uv).rgb, saturate(blurRadius));
     }
     color = imageSpaceRadialBlur(scene, linearClamp, uv, color, uniforms);
-    color = imageSpaceMotionBlur(scene, linearClamp, uv, color, uniforms);
     float doubleVision = saturate(uniforms.extra.x);
     if (doubleVision > 0.0) {
         float3 ghost = scene.sample(linearClamp, uv + float2(0.02 * doubleVision, 0.0)).rgb;

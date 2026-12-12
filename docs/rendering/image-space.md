@@ -24,7 +24,7 @@ the current place: saturation, brightness, contrast, tint, and fade. The record 
 
 Most grades read only the pixel they change. Those draw one fullscreen triangle inside the scene
 pass, and the shader reads the pixel from tile memory, so the frame needs no copy and keeps its
-depth [memoryless](metal4-renderer.md). Blur, radial blur, motion blur, double
+depth [memoryless](metal4-renderer.md). Blur, radial blur, double
 vision, and bloom read other pixels. For them the scene pass ends, the color is copied, and a second
 pass grades the copy. The
 [screen-space post effects](post-effects.md) use the same split, and the composite
@@ -307,7 +307,6 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
   default settings. The full-screen blur reuses the Gaussian rows of the
   [bloom](image-space-chain.md#bloom); that the game uses the same rows is likely, not
   confirmed. The blur runs before the grade, where the game runs it after the tone map.
-  Motion blur follows only the camera's turn, not moving objects.
 - A weapon hit on the player starts `GetHit` centred on the attacker, or with no target when the
   player blocks. OpenSky takes the attacker's centre as half its scaled capsule height above its
   feet, not the centre of its model's bounds, and moves it each frame. The `HitShader` text key
