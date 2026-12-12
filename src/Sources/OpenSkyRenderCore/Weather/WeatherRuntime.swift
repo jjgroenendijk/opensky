@@ -356,23 +356,6 @@ nonisolated public struct ResolvedWeather: Equatable, Sendable {
         }
     }
 
-    /// Extra storm attenuation over the authored WTHR palette. Kept in the
-    /// renderer-facing snapshot so fog/lighting remain authored values.
-    public func applyingStormSkyDarkening(maximum: Float = 0.35) -> ResolvedWeather {
-        var result = self
-        let scale = 1 - simd_clamp(maximum, 0, 1) * precipitation.intensity
-        result.skyUpper *= scale
-        result.skyLower *= scale
-        result.horizon *= scale
-        result.sun *= scale
-        result.sunGlare *= scale
-        result.moonGlare *= scale
-        for index in result.clouds.indices {
-            result.clouds[index].color *= scale
-        }
-        return result
-    }
-
     /// The dome colours as the game's sky shader draws them: times the scene scale, plus
     /// the image space sky scale lift. The dome blends its three colours, so this holds for
     /// every point of it.

@@ -160,6 +160,6 @@ fragment float4 cloudFragment(
     float4 texel = cloudMap.sample(trilinear, in.texcoord);
     // The dome's vertex colours are (1, 0, 0, a): only the alpha, an edge fade, is used.
     float alpha = texel.a * layer.colorAlpha.a * in.color.a;
-    // The game adds the sky scale lift to the cloud's gamma colour.
+    // The colour carries the scene scale; the game adds the sky scale lift to it.
     return float4(toLinear(toGamma(texel.rgb) * layer.colorAlpha.rgb + layer.lift), alpha);
 }
