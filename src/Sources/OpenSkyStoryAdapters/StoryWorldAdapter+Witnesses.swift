@@ -203,9 +203,18 @@ extension StoryWorldAdapter {
             var runtime = QuestRuntime(store: store, quests: quests, locations: locations)
             let persistent = locations
                 .map { RuntimeReferenceIndex(persistent: $0.persistentPlacements) }
+            let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
             runtime.referenceSearch = { [weak owner] in
                 var search = owner?.questReferenceSearch()
                 search?.persistent = persistent
+                if let locations, var limited = search {
+                    StoryWorldAdapter.limitToSearchedCells(
+                        &limited, locations: locations,
+                        residentWorldspace: owner?.socialSearch.game.streamer.residentWorldspace,
+                        persistentWorlds: worlds
+                    )
+                    search = limited
+                }
                 search?.isDestroyed = { StoryWorldAdapter.isDestroyed($0, in: store) }
                 search?.isLocationCleared = { StoryWorldAdapter.isCleared($0, in: store) }
                 if owner != nil, let persistent {

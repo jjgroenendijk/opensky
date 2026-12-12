@@ -147,6 +147,21 @@ struct QuestMatchingAliasTests {
         #expect(try quests.aliasState(of: quest).reference(forAlias: 0) == key(0x2000))
     }
 
+    /// Outside the loaded area the search walks only the worldspace's cells: here x from
+    /// cell 0 up to, but not including, cell 2. A chair in cell 2 is past the range.
+    @Test func aReferencePastTheWorldspaceCellRangeIsNotFound() throws {
+        var world = try search([reference(0x1002, base: tableBase, x: 10)])
+        world.persistent = try RuntimeReferenceIndex(entries: [
+            reference(0x2000, base: chairBase, x: 8200)
+        ])
+        let range = WorldspaceCellRange(boundsMin: [0, 0], boundsMax: [8192, 8192])
+        world.isInSearchedCellsOutside = { _ in range.contains([8200, 10, 0]) }
+        let alias = QuestFixture.alias(id: 0, name: "Chair", flags: 0x2, extras: isID(chairBase))
+        let quests = try runtime(aliases: alias, search: world)
+        try quests.startQuest(quest)
+        #expect(try quests.aliasState(of: quest).reference(forAlias: 0) == nil)
+    }
+
     /// With every step searched, a required alias with no match refuses the start.
     @Test func noMatchAnywhereRefusesTheStart() throws {
         var world = try search([reference(0x1002, base: tableBase, x: 10)])

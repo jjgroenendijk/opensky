@@ -289,7 +289,7 @@ nonisolated public enum QuestAliasFiller: Sendable {
         private func matchCandidates(
             _ alias: Quest.Alias, in search: QuestReferenceSearch
         ) -> [ReferenceKey]? {
-            guard case .nearAlias = alias.fillType else { return search.references.sortedKeys() }
+            guard case .nearAlias = alias.fillType else { return search.searchedReferences() }
             guard
                 let near = alias.nearAlias, near >= 0, (alias.nearType ?? 0) == 0,
                 let parent = state.reference(forAlias: UInt32(near))

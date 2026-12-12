@@ -21,6 +21,8 @@ nonisolated public struct PersistentPlacement: Sendable {
     public let record: Record
     /// The resolved NPC base of a placed actor.
     public let actorBase: ReferenceKey?
+    /// The worldspace whose persistent cell holds it; nil in an interior.
+    public var worldspace: ResolvedFormID?
 
     var startsDisabled: Bool {
         switch record {
@@ -41,10 +43,13 @@ nonisolated public enum PersistentActorIndex {
         for plugin in plugins {
             for type: FourCC in ["CELL", "WRLD"] {
                 guard let top = plugin.file.topGroup(of: type) else { continue }
-                visit(top, depth: 0) { record in
+                visit(top, depth: 0, world: nil) { record, world in
                     guard
-                        let placement = placement(record, plugin: plugin.name, index: index)
+                        var placement = placement(record, plugin: plugin.name, index: index)
                     else { return }
+                    placement.worldspace = world.flatMap {
+                        index.resolvedID(FormID($0), fromPlugin: plugin.name)
+                    }
                     byKey[placement.key] = placement
                 }
             }
@@ -103,17 +108,21 @@ nonisolated public enum PersistentActorIndex {
     /// Cell groups nest at most a few levels; the bound stops a malformed file.
     private static let maximumDepth = 8
 
-    private static func visit(_ group: ESMGroup, depth: Int, _ body: (ESMRecord) -> Void) {
+    /// `world` is the label of the enclosing world children group, the worldspace's FormID.
+    private static func visit(
+        _ group: ESMGroup, depth: Int, world: UInt32?, _ body: (ESMRecord, UInt32?) -> Void
+    ) {
         guard depth < maximumDepth, let children = attempt({ try group.children() }) else { return }
+        let world = group.kind == .worldChildren ? group.header.label : world
         for child in children {
             switch child {
             case let .record(record):
                 if group.kind == .cellPersistentChildren, !record.isDeleted {
-                    body(record)
+                    body(record, world)
                 }
             case let .group(inner):
                 if inner.kind != .cellTemporaryChildren {
-                    visit(inner, depth: depth + 1, body)
+                    visit(inner, depth: depth + 1, world: world, body)
                 }
             }
         }
