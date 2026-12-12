@@ -1,6 +1,7 @@
 // SettingsStore: typed reads with defaults, override state, reset, and migration.
 
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
 
@@ -8,10 +9,8 @@ struct SettingsStoreTests {
     static let flag = SettingKey("SettingsStoreTestsFlag", default: true)
     static let hour = SettingKey("SettingsStoreTestsHour", default: 13.0)
 
-    func freshDefaults(_ name: String) throws -> UserDefaults {
-        let defaults = try #require(UserDefaults(suiteName: "opensky.tests.\(name)"))
-        defaults.removePersistentDomain(forName: "opensky.tests.\(name)")
-        return defaults
+    func freshDefaults(_: String) throws -> UserDefaults {
+        try #require(ScratchDefaults())
     }
 
     @Test func aMissingValueReadsAsTheDefault() throws {

@@ -1,13 +1,11 @@
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyRenderCore
 import Testing
 
 struct TimeOfDaySettingsTests {
     private func makeDefaults() throws -> UserDefaults {
-        let suite = "TimeOfDaySettingsTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
+        try #require(ScratchDefaults())
     }
 
     @Test

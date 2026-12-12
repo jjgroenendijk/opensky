@@ -3,6 +3,7 @@
 // (the test host withholds it, and each test injects its own).
 
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
 
@@ -133,7 +134,7 @@ struct PluginsTextLocatorTests {
     }
 
     @Test func savingAnUnreadableChoiceThrowsAndLeavesTheSettingAlone() throws {
-        let defaults = try #require(UserDefaults(suiteName: "opensky-tests-\(UUID().uuidString)"))
+        let defaults = try #require(ScratchDefaults())
 
         #expect(throws: PluginsTextError.self) {
             try PluginsTextLocator.saveUserChoice(
@@ -145,7 +146,7 @@ struct PluginsTextLocatorTests {
     }
 
     @Test func savedChoiceIsUsedUntilItIsCleared() throws {
-        let defaults = try #require(UserDefaults(suiteName: "opensky-tests-\(UUID().uuidString)"))
+        let defaults = try #require(ScratchDefaults())
         let chosen = try writeFile(at: homeURL.appending(path: "chosen/plugins.txt"))
 
         try PluginsTextLocator.saveUserChoice(

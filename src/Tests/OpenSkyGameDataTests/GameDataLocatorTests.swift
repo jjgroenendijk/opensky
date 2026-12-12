@@ -2,6 +2,7 @@
 // Fixtures are synthetic temp directories with empty marker files — never game data.
 
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
 
@@ -23,10 +24,7 @@ struct GameDataLocatorTests {
     }
 
     private func emptyDefaults() -> UserDefaults {
-        let suite = "opensky-tests-\(UUID().uuidString)"
-        let defaults = UserDefaults(suiteName: suite) ?? .standard
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
+        ScratchDefaults() ?? .standard
     }
 
     private let missing = URL(filePath: "/nonexistent/opensky-tests", directoryHint: .isDirectory)

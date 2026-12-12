@@ -11,6 +11,7 @@
 #   3. Result bundles and log run directories past the retention age, keeping
 #      the newest run of each script so `latest` always resolves.
 #   4. Loose pre-convention files left directly under .logs/.
+#   5. Defaults domains unit tests left behind (tools/prune-test-defaults.sh).
 #
 # Sources are never touched: the plan is built from a fixed set of cache and
 # output path shapes, every entry is checked to live inside this checkout or a
@@ -177,6 +178,13 @@ if [ -d "$root/.logs" ]; then
         [ -n "$loose" ] || continue
         add "pre-convention log file" "$loose"
     done <"$scratch"
+fi
+
+# 5. Test defaults domains: thousands of small files, so a count, not a plan line each.
+if [ "$dry_run" -eq 1 ]; then
+    "$root/tools/prune-test-defaults.sh" --dry-run
+else
+    "$root/tools/prune-test-defaults.sh"
 fi
 
 if [ ! -s "$plan" ]; then

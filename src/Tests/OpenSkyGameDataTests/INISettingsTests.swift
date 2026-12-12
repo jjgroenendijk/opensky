@@ -1,4 +1,5 @@
 import Foundation
+import OpenSkyFormatsTesting
 @testable import OpenSkyGameData
 import Testing
 
@@ -125,9 +126,7 @@ struct INISettingsTests {
         defer { try? FileManager.default.removeItem(at: installURL) }
         try Data("[General]\nsLanguage=GERMAN".utf8)
             .write(to: installURL.appending(path: "Skyrim.ini"))
-        let suite = "LocalizationLanguageINI-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try #require(ScratchDefaults())
         let root = GameDataRoot(
             installURL: installURL,
             dataURL: installURL.appending(path: "Data"),
@@ -139,9 +138,7 @@ struct INISettingsTests {
     }
 
     @Test func localizationLanguageOverridePersistsAndValidates() throws {
-        let suite = "LocalizationLanguageSettingsTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defer { defaults.removePersistentDomain(forName: suite) }
+        let defaults = try #require(ScratchDefaults())
 
         try LocalizationLanguageSettings.store("  BrazilianPortuguese_2  ", to: defaults)
         #expect(LocalizationLanguageSettings.load(root: nil, defaults: defaults)

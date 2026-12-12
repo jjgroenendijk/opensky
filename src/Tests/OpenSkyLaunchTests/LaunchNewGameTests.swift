@@ -2,16 +2,14 @@
 // refused, and what the settings remember.
 
 import Foundation
+import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyLaunch
 import Testing
 
 struct LaunchNewGameTests {
     private func isolatedDefaults() throws -> UserDefaults {
-        let suite = "LaunchNewGameTests-\(UUID().uuidString)"
-        let defaults = try #require(UserDefaults(suiteName: suite))
-        defaults.removePersistentDomain(forName: suite)
-        return defaults
+        try #require(ScratchDefaults())
     }
 
     @Test func aMarkerStartRoundTrips() {
