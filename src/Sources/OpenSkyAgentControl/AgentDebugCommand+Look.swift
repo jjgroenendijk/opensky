@@ -47,9 +47,7 @@ nonisolated extension AgentDebugCommand {
         case "profile":
             try .profile(on: args.bool("on", default: true), out: args.optionalString("out"))
         case "setting":
-            try .settings(
-                args.optionalString("values")?.split(separator: ",").map(String.init) ?? []
-            )
+            try .settings(args.list("values"))
         default: try parseWorldChange(name, args)
         }
     }
