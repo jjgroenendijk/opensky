@@ -67,7 +67,7 @@ nonisolated public struct Weather: Sendable {
     /// see per-field ranges. thunderFrequency kept raw (255 = low, 15 = high).
     public struct WeatherData: Equatable, Sendable {
         public let windSpeed: Float // 0-1
-        public let transDelta: Float // 0-0.25
+        public let transDelta: Float // 0-1
         public let sunGlare: Float // 0-1
         let sunDamage: Float // 0-1
         public let precipitationBeginFadeIn: Float // 0-1
@@ -209,7 +209,7 @@ nonisolated public struct Weather: Sendable {
         guard reader.data.count == 19 else { return nil }
         let windSpeed = try Float(reader.readUInt8()) / 255
         _ = try reader.read(count: 2) // unknown, always 0
-        let transDelta = try Float(reader.readUInt8()) / 255 * 0.25
+        let transDelta = try Float(reader.readUInt8()) / 255
         let sunGlare = try Float(reader.readUInt8()) / 255
         let sunDamage = try Float(reader.readUInt8()) / 255
         let precipBeginFadeIn = try Float(reader.readUInt8()) / 255

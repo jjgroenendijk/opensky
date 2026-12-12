@@ -15,7 +15,7 @@ nonisolated public final class WeatherSystem {
     public typealias Transition = WeatherTransition
 
     public let store: WeatherStore
-    /// `fWeatherTransAccel`: how many times faster an accelerated change fades.
+    /// `fWeatherTransAccel`: an accelerated fade runs this plus 1 times faster.
     public var transitionAcceleration = SkySettings.vanilla.weatherTransAccel
     /// `fWeatherCloudSpeedMax`: scales every cloud layer's drift.
     public var cloudSpeedMax = SkySettings.vanilla.weatherCloudSpeedMax
@@ -27,23 +27,37 @@ nonisolated public final class WeatherSystem {
     static let rerollGameHours: Float = 6
     /// The `SkyrimClimate` volatility, which keeps the six-hour cadence.
     static let baseVolatility: Float = 50
+    /// `fWeatherTransMin` and `fWeatherTransMax`: the fade length in game hours.
+    static let transitionMinHours: Float = 0.01
+    static let transitionMaxHours: Float = 0.25
 
     // MARK: Selection + transition state
 
     /// XCLR regions of the current exterior cell; drives region selection.
     public private(set) var currentRegions: [FormID] = []
     /// Forced weather override; nil = automatic selection.
-    public private(set) var forced: FormID?
+    public internal(set) var forced: FormID?
     /// Reroll epoch — part of the deterministic pick seed.
     private var epoch: UInt64 = 0
     /// Settled source weather of the active blend (== `toWeather` when idle).
     private var fromWeather: FormID?
     /// Target weather the blend is moving toward.
-    private var toWeather: FormID?
+    var toWeather: FormID?
     /// 0 -> fully `fromWeather`, 1 -> fully `toWeather`.
-    private var transitionProgress: Float = 1
+    var transitionProgress: Float = 1
     private var transitionGameHours: Float = 0
-    private var gameHoursSinceRoll: Float = 0
+    var gameHoursSinceRoll: Float = 0
+    /// Game hours since the last transition started; a script override ends after the
+    /// climate's hold time.
+    var gameHoursSinceTransitionStart: Float = 0
+    /// A script override expires; one forced from the debug tools holds.
+    var overrideExpires = false
+    /// A non-override `SetActive` request, waiting for the running transition to end.
+    public internal(set) var pendingBaseWeather: FormID?
+    /// After a released or expired override, the next free update chooses again.
+    var choosesAfterRelease = false
+    /// How many times faster the running transition advances; 1 unless accelerated.
+    var transitionSpeed: Float = 1
     /// Cached resolve at the last update — recomputed only on update().
     public private(set) var resolvedWeather: ResolvedWeather?
     /// Freezes only weather cross-fade progress. Time-of-day resolution and
@@ -163,6 +177,9 @@ nonisolated public final class WeatherSystem {
     /// timed cross-fades over the derived duration.
     public func forceWeather(_ weather: FormID?, transition: Transition) {
         forced = weather
+        overrideExpires = false
+        pendingBaseWeather = nil
+        choosesAfterRelease = false
         guard let weather else {
             // Resume auto: keep showing the settled weather, let rerolls take
             // over from here.
@@ -176,17 +193,12 @@ nonisolated public final class WeatherSystem {
     /// a worldspace does.
     public func resumeAutomatic() {
         forced = nil
+        overrideExpires = false
+        pendingBaseWeather = nil
+        choosesAfterRelease = false
         gameHoursSinceRoll = 0
         guard let weather = pickAutomatic() else { return }
         beginTransition(to: weather, transition: .instant)
-    }
-
-    /// Starts `weather` without holding it, so the next reroll may replace it. A forced
-    /// weather wins, as an override does in the game.
-    public func startWeather(_ weather: FormID, transition: Transition) {
-        guard forced == nil else { return }
-        gameHoursSinceRoll = 0
-        beginTransition(to: weather, transition: transition)
     }
 
     /// The weathers the current regions and climate may pick, for `Weather.FindWeather`.
@@ -203,6 +215,9 @@ nonisolated public final class WeatherSystem {
         let elapsed = elapsedGameHours.isFinite ? max(0, elapsedGameHours) : 0
         advanceTransition(gameHours: elapsed)
         gameHoursSinceRoll += elapsed
+        gameHoursSinceTransitionStart += elapsed
+        expireOverride()
+        startWaitingRequest()
         if forced == nil, let interval = rerollInterval, gameHoursSinceRoll >= interval {
             gameHoursSinceRoll = 0
             reroll(startTransition: true)
@@ -222,14 +237,15 @@ nonisolated public final class WeatherSystem {
 
     private func advanceTransition(gameHours: Float) {
         guard !transitionsPaused, transitionProgress < 1 else { return }
-        let step = transitionGameHours > 0 ? gameHours / transitionGameHours : 1
+        let step = transitionGameHours > 0 ? gameHours * transitionSpeed / transitionGameHours : 1
         transitionProgress = simd_clamp(transitionProgress + step, 0, 1)
         if transitionProgress >= 1 {
             fromWeather = toWeather
+            transitionSpeed = 1
         }
     }
 
-    private func reroll(startTransition: Bool) {
+    func reroll(startTransition: Bool) {
         epoch &+= 1
         guard let next = pickAutomatic() else { return }
         if startTransition {
@@ -241,7 +257,7 @@ nonisolated public final class WeatherSystem {
         }
     }
 
-    private func beginTransition(to weather: FormID, transition: Transition) {
+    func beginTransition(to weather: FormID, transition: Transition) {
         // Settle any in-flight blend to its current visual before starting the
         // next, so back-to-back changes never pop.
         let source = transitionProgress >= 1 ? toWeather : fromWeather
@@ -250,18 +266,22 @@ nonisolated public final class WeatherSystem {
             fromWeather = weather
             toWeather = weather
             transitionProgress = 1
-        case .timed, .accelerated:
+        case .timed:
             guard weather != toWeather || transitionProgress < 1 else { return }
             toWeather = weather
-            transitionGameHours = store.weather(weather)?.data?.transDelta ?? 0
-            if transition == .accelerated, transitionAcceleration > 0 {
-                transitionGameHours /= transitionAcceleration
-            }
-            // Trans Delta is the fade's length in game hours, so 0 switches at once.
-            let fades = source != nil && transitionGameHours > 0
-            fromWeather = fades ? source : weather
-            transitionProgress = fades ? 0 : 1
+            transitionGameHours = Self.transitionHours(
+                delta: store.weather(weather)?.data?.transDelta ?? 0
+            )
+            fromWeather = source ?? weather
+            transitionProgress = source == nil ? 1 : 0
         }
+        transitionSpeed = 1
+        gameHoursSinceTransitionStart = 0
+    }
+
+    /// The fade length in game hours for a `WTHR` Trans Delta of 0 to 1.
+    static func transitionHours(delta: Float) -> Float {
+        transitionMinHours + simd_clamp(delta, 0, 1) * (transitionMaxHours - transitionMinHours)
     }
 
     private func pickAutomatic() -> FormID? {
@@ -300,7 +320,7 @@ nonisolated public final class WeatherSystem {
         resolvedWeather = ResolvedWeather.blend(source, target, time)
     }
 
-    private func climateTiming() -> Climate.Timing? {
+    func climateTiming() -> Climate.Timing? {
         climate?.timing
     }
 

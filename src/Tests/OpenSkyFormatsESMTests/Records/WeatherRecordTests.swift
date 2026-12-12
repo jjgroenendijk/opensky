@@ -171,7 +171,7 @@ struct WeatherRecordTests {
 
         let data = try #require(weather.data)
         #expect(data.windSpeed == Float(128) / 255)
-        #expect(data.transDelta == Float(51) / 255 * 0.25)
+        #expect(data.transDelta == Float(51) / 255)
         #expect(data.sunGlare == Float(200) / 255)
         #expect(data.sunDamage == Float(25) / 255)
         #expect(data.precipitationBeginFadeIn == Float(60) / 255)

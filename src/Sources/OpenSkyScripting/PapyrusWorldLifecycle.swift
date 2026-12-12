@@ -78,7 +78,9 @@ extension PapyrusWorldRuntime.Lifecycle {
 
     /// Queues `OnUnload` then `OnCellDetach`, the reverse of the attach order, and retires
     /// the cell's instances. A persistent instance survives with its variables. Any other
-    /// instance that handles one of the two events retires once they have run.
+    /// instance that handles one of the two events, or has a call in a wait, retires once
+    /// they have run: a wait keeps counting after the cell unloads
+    /// (docs/engine/papyrus-world.md#frame-hook-and-fixed-step).
     public func detach(cell: CellSceneLocation) {
         world.deferredScriptWork.removeAll { $0.cell == cell }
         if let unloaded = world.cellLoadedReferences.removeValue(forKey: cell) {
@@ -90,7 +92,7 @@ extension PapyrusWorldRuntime.Lifecycle {
         for key in keys.sorted() {
             let handles = enqueueDetachEvents(key)
             guard !world.persistentKeys.contains(key) else { continue }
-            if handles {
+            if handles || world.suspensionTracker.suspendedInstances.contains(key) {
                 world.retiringKeys.insert(key)
             } else {
                 retire(key)
@@ -114,6 +116,7 @@ extension PapyrusWorldRuntime.Lifecycle {
     func retireDrainedInstances() {
         guard !world.retiringKeys.isEmpty else { return }
         let waiting = Set(world.eventQueue.map(\.target)).union(world.busyInstances)
+            .union(world.suspensionTracker.suspendedInstances)
         for key in world.retiringKeys.sorted() where !waiting.contains(key) {
             world.retiringKeys.remove(key)
             retire(key)

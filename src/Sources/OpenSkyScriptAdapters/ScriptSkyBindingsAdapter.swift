@@ -84,18 +84,16 @@ extension ScriptSkyBindingsAdapter: PapyrusWeatherControlling {
         _ weather: ReferenceKey, held: Bool, instant: Bool, accelerated: Bool
     ) -> Bool {
         guard let system = weatherSystem, let id = weatherFormID(weather) else { return false }
-        let transition: WeatherSystem.Transition =
-            instant ? .instant : accelerated ? .accelerated : .timed
-        if held {
-            system.forceWeather(id, transition: transition)
+        if instant {
+            system.scriptForce(id, override: held)
         } else {
-            system.startWeather(id, transition: transition)
+            system.scriptSet(id, override: held, accelerate: accelerated)
         }
         return true
     }
 
     public func releaseWeather() {
-        weatherSystem?.forceWeather(nil, transition: .timed)
+        weatherSystem?.scriptReleaseOverride()
     }
 
     public func candidateWeathers() -> [ReferenceKey] {

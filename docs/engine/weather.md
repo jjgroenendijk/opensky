@@ -124,9 +124,6 @@ store 125, such as `SkyrimClear`, `SkyrimFog`, `SkyrimCloudy`, and `HelgenAttack
 The transition follows the game clock. The timescale changes its speed, it stops while the clock
 stops, and waiting or resting in a bed finishes it in one step. It ends when the progress passes 1.
 
-[WARNING] OpenSky scales the byte to 0 ... 0.25 game hours with no 0.01 floor, so a delta of 0
-switches at once.
-
 ## The first weather
 
 Entering a worldspace applies its climate and clears the weather. A worldspace with no climate
@@ -382,9 +379,8 @@ is instant.
 `fWeatherTransAccel` is 16 in `Skyrim.esm` (4 built in), so the rest runs 17 times faster. A second
 accelerate changes nothing, and the next weather fades at the normal speed.
 
-[WARNING] OpenSky starts a new transition at every `SetActive` call, even while one runs, instead
-of letting the request wait. It has no override expiry, and it divides the fade's length by
-`fWeatherTransAccel`.
+OpenSky keeps a weather forced from the developer tools, such as `game debug weather`, until it
+is released: only a script's override ends on its own.
 
 ## The opening
 

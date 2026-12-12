@@ -1,5 +1,4 @@
-// The sky GMSTs, the accelerated weather fade, and the celestial sky of the current
-// climate. Synthetic fixtures only.
+// The sky GMSTs and the celestial sky of the current climate. Synthetic fixtures only.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -27,15 +26,6 @@ struct SkySettingsTests {
         #expect(settings.weatherCloudSpeedMax == 0.4)
         #expect(settings.secunda.size == SkySettings.vanilla.secunda.size)
         #expect(settings.sunXExtreme == 400)
-    }
-
-    @Test func anAcceleratedFadeRunsFWeatherTransAccelTimesFaster() throws {
-        let system = try WeatherSystem(store: WeatherRuntimeTests.store(), worldspaceFormID: 0x500)
-        system.forceWeather(FormID(0x100), transition: .instant)
-        // Weather 0x200 fades over 0.25 game hours; sixteen times faster is 1/64 of an hour.
-        system.forceWeather(FormID(0x200), transition: .accelerated)
-        system.update(hour: 12, elapsedGameHours: 0.25 / 32)
-        #expect(abs(system.transitionFraction - 0.5) < 1e-3)
     }
 
     @Test func theCelestialSkyReadsTheWorldspaceClimate() throws {

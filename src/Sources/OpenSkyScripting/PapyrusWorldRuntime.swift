@@ -413,6 +413,11 @@ nonisolated public final class PapyrusWorldSuspensionTracker {
         Set(holdingIDs.compactMap { instanceByID[$0] })
     }
 
+    /// Instances with any suspended call, such as a `Utility.Wait`.
+    var suspendedInstances: Set<PapyrusInstanceKey> {
+        Set(instanceByID.values)
+    }
+
     /// The instance whose call `id` waits, or nil for an untracked call.
     public func instance(waiting id: UInt64) -> PapyrusInstanceKey? {
         instanceByID[id]

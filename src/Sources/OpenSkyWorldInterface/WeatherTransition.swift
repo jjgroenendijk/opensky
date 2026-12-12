@@ -4,6 +4,4 @@ nonisolated public enum WeatherTransition: Sendable {
     case instant
     /// Cross-fade over the target weather's derived transition duration.
     case timed
-    /// A timed fade that runs `transitionAcceleration` times faster.
-    case accelerated
 }
