@@ -91,18 +91,23 @@ static float imageSpaceQuarterValue(float4 quarters, float2 uv)
 
 // The game tone maps and grades its stored colour values, which are gamma values here, so
 // the pass works on toGamma of the scene and returns it linear (docs/rendering/image-space.md).
-static float4 imageSpaceGrade(float3 color, float2 uv, constant ImageSpaceUniforms &uniforms)
+// The bloom, in stored colour values and already scaled, joins after the curve, weighted by
+// how far the pixel stays below the receive-bloom threshold, so dark pixels take the most.
+static float4 imageSpaceGrade(
+    float3 color, float2 uv, constant ImageSpaceUniforms &uniforms, float3 bloom = float3(0.0))
 {
     float3 scene = toGamma(color);
     float bright = dot(scene, imageSpaceLuminance);
+    float mapped = bright;
     if (uniforms.toneMapping.z > 1.5 && uniforms.toneMapping.y > 0.0) {
         float lum = max(bright, 1.0e-5);
         float x = lum * imageSpaceQuarterValue(uniforms.quarterExposure, uv);
         bright = x;
         float white = uniforms.toneMapping.y * 1.1;
-        float mapped = x * (1.0 + x / (white * white)) / (1.0 + x);
+        mapped = x * (1.0 + x / (white * white)) / (1.0 + x);
         scene *= mapped / lum;
     }
+    scene += bloom * saturate(uniforms.bloom.w - mapped);
     float grey = dot(scene, imageSpaceLuminance);
     scene = mix(float3(grey), scene, uniforms.grading.x);
     scene = mix(scene, grey * uniforms.tint.rgb, uniforms.tint.a);
@@ -170,10 +175,8 @@ fragment float4 imageSpaceFragment(
     // which is also the contrast pivot, includes it.
     imageSpaceMeasure(in.position.xy, uv, color, uniforms, luminance);
     // The bloom passes blurred the part above the threshold at quarter size (BloomShaders).
-    if (uniforms.bloom.z > 0.0) {
-        color += bloomMap.sample(linearClamp, uv).rgb * uniforms.bloom.z;
-    }
-    return imageSpaceGrade(color, uv, uniforms);
+    float3 bloom = uniforms.bloom.z > 0.0 ? bloomMap.sample(linearClamp, uv).rgb : float3(0.0);
+    return imageSpaceGrade(color, uv, uniforms, bloom);
 }
 
 /// The same grade without the copy: it reads the pixel from tile memory, so it serves

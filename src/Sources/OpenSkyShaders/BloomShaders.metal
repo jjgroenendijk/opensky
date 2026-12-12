@@ -2,7 +2,8 @@
 
 // The game's bloom (docs/rendering/image-space-chain.md#bloom): a quarter-size copy of the
 // scene, the part above the threshold blurred across, then down, with 2n + 1 taps one
-// quarter-size texel apart. The composite adds the result times the bloom scale.
+// quarter-size texel apart, in the game's stored colour values (gamma values here) and times
+// the bloom scale. The tone map pass adds the result after its curve.
 
 constexpr sampler bloomLinear(filter::linear, address::clamp_to_edge);
 
@@ -36,7 +37,13 @@ kernel void quarterDownsample(
 }
 
 static inline float3 bloomBlur(
-    uint2 gid, int2 axis, texture2d<float> source, int radius, float threshold, bool brightPass)
+    uint2 gid,
+    int2 axis,
+    texture2d<float> source,
+    int radius,
+    float threshold,
+    float scale,
+    bool brightPass)
 {
     int2 last = int2(source.get_width(), source.get_height()) - 1;
     int row = clamp(radius, 1, 7) - 1;
@@ -45,7 +52,7 @@ static inline float3 bloomBlur(
         uint2 tap = uint2(clamp(int2(gid) + axis * step, int2(0), last));
         float3 colour = source.read(tap).rgb;
         if (brightPass) {
-            colour = max(colour - threshold, 0.0);
+            colour = max(toGamma(max(colour, 0.0)) - threshold, 0.0) * scale;
         }
         sum += colour * bloomWeights[row][abs(step)];
     }
@@ -62,7 +69,8 @@ kernel void bloomBlurAcross(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(1, 0), source, int(uniforms.bloom.x), uniforms.bloom.y, true);
+    float3 sum = bloomBlur(
+        gid, int2(1, 0), source, int(uniforms.bloom.x), uniforms.bloom.y, uniforms.bloom.z, true);
     output.write(float4(sum, 1.0), gid);
 }
 
@@ -75,7 +83,7 @@ kernel void bloomBlurDown(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(0, 1), source, int(uniforms.bloom.x), 0.0, false);
+    float3 sum = bloomBlur(gid, int2(0, 1), source, int(uniforms.bloom.x), 0.0, 1.0, false);
     output.write(float4(sum, 1.0), gid);
 }
 
@@ -95,7 +103,7 @@ kernel void screenBlurAcross(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(1, 0), source, screenBlurRadius(uniforms), 0.0, false);
+    float3 sum = bloomBlur(gid, int2(1, 0), source, screenBlurRadius(uniforms), 0.0, 1.0, false);
     output.write(float4(sum, 1.0), gid);
 }
 
@@ -108,6 +116,6 @@ kernel void screenBlurDown(
     if (any(gid >= uint2(output.get_width(), output.get_height()))) {
         return;
     }
-    float3 sum = bloomBlur(gid, int2(0, 1), source, screenBlurRadius(uniforms), 0.0, false);
+    float3 sum = bloomBlur(gid, int2(0, 1), source, screenBlurRadius(uniforms), 0.0, 1.0, false);
     output.write(float4(sum, 1.0), gid);
 }

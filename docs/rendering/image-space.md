@@ -298,7 +298,8 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
   `bUse64bitsHDRRenderTarget` option. A window cannot draw in the 11/11/10 format, so the
   OpenSky window always draws into a half-float target in linear sRGB, and the option does
   nothing. Offscreen frames, such as tests and previews, stay 8-bit unless they ask for more.
-- The receive-bloom threshold is not documented; OpenSky reads it but does not use it.
+- OpenSky averages the quarter-size bloom source in linear light, then raises it to 1/2.2
+  before the threshold, so the bloom holds stored colour values as in the game.
 - OpenSky measures the eye adaptation with every 16th pixel in each direction, not the game's
   chain of quarter-size reductions down to 2 x 2
   ([eye adaptation](image-space-chain.md#eye-adaptation)).
