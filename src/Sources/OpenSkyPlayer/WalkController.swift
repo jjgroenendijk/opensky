@@ -192,8 +192,7 @@ nonisolated public struct WalkController: Sendable {
             swim(
                 SwimStep(
                     surface: surface,
-                    wantedVelocity: plan.swimVerticalVelocity,
-                    floatLevel: plan.swimFloatLevel
+                    wantedVelocity: plan.swimVerticalVelocity
                 ),
                 dt: dt,
                 world: contact

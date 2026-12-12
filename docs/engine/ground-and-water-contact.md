@@ -193,6 +193,12 @@ jump at a low quay or a boat lifts the swimmer out of the water. The player may 
 swimming even when the animation graph refuses the jump action. A jump pressed deeper is not
 carried out.
 
+OpenSky moves every swimmer by these rules, with the camera pitch as the player's look pitch.
+Only motion at the configured speed is turned; root motion from a clip is not. A jump counts as
+at the surface up to a submersion of 0.71, because a resting swimmer sinks just past 0.7. The
+water-walker and horse rules below are not followed yet
+([issue](https://github.com/jjgroenendijk/opensky/issues/2752)).
+
 #### Water walkers
 
 An actor whose `WaterWalking` actor value is not 0 follows other rules. Its float level is 0.1

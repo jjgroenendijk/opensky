@@ -1,5 +1,6 @@
-// Swimming against synthetic water and ground: when it starts and stops, the float depth,
-// walking out onto a shore, a steep shore, and the jump out of the water. No game assets.
+// Swimming against synthetic water and ground: when it starts and stops, the resting depth,
+// diving by pitch, walking out onto a shore, a steep shore, and the jump out of the water.
+// No game assets.
 
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
@@ -35,12 +36,35 @@ struct SwimRuleTests {
     }
 
     @Test
-    func theFloatPointRestsTenUnitsUnderTheSurface() {
-        // Body height 128 and float level 1.3: the float point is 83.2 units up.
-        let feet = SwimRule.restingFeetHeight(surface: 0, bodyHeight: 128, floatLevel: 1.3)
-        #expect(abs(feet + 93.2) < 1e-3)
-        let npcFeet = SwimRule.restingFeetHeight(surface: 0, bodyHeight: 128, floatLevel: 1.6)
-        #expect(abs(npcFeet + 112.4) < 1e-3)
+    func aStillSwimmerRestsAtTheSwimSubmersion() {
+        #expect(abs(SwimRule.restingFeetHeight(surface: 0, bodyHeight: 128) + 89.6) < 1e-3)
+    }
+
+    @Test
+    func atTheSurfaceASwimmerCannotRiseAndSinks() {
+        #expect(SwimRule.verticalVelocity(wanted: 40, submersion: 0.6, gravityStep: 2) == -2)
+        #expect(SwimRule.verticalVelocity(wanted: -40, submersion: 0.6, gravityStep: 2) == -42)
+    }
+
+    @Test
+    func underWaterASwimmerKeepsItsWantedSpeed() {
+        #expect(SwimRule.verticalVelocity(wanted: 40, submersion: 0.8, gravityStep: 2) == 40)
+        #expect(SwimRule.verticalVelocity(wanted: 0, submersion: 1, gravityStep: 2) == 0)
+    }
+
+    @Test
+    func thePitchTurnsTheForwardSpeed() {
+        let turned = SwimRule.pitched(forwardSpeed: 80.1, pitch: -Float.pi / 6)
+        #expect(abs(turned.share - 0.866) < 1e-3)
+        #expect(abs(turned.vertical + 40.05) < 1e-2)
+        #expect(SwimRule.pitched(forwardSpeed: 80, pitch: 0.00005) == (1, 0))
+    }
+
+    @Test
+    func onlyASwimmerAtTheSurfaceJumpsOut() {
+        #expect(SwimRule.canJumpOut(submersion: 0.69))
+        #expect(SwimRule.canJumpOut(submersion: 0.705))
+        #expect(!SwimRule.canJumpOut(submersion: 0.75))
     }
 
     static func contact(
@@ -54,26 +78,40 @@ struct SwimRuleTests {
 
 struct WalkControllerSwimTests {
     @Test
-    func aSwimmerFloatsWithItsFloatPointJustUnderTheSurface() {
+    func aStillSwimmerSettlesAtTheSwimSubmersion() {
         let drive = SwimDrive()
-        var camera = CapsuleCollisionTests.camera(feet: SIMD3(-2000, 0, -40))
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(-2000, 0, -120))
         var controller = WalkController(cameraPosition: camera.position)
-        drive.run(&controller, camera: &camera, input: CameraInput(), steps: 1200)
+        drive.run(&controller, camera: &camera, input: CameraInput(), steps: 600)
 
+        // Under water a still swimmer keeps its depth; nothing lifts it.
         #expect(controller.isSwimming)
-        let floatPoint = SwimRule.floatPointHeight(
-            feetHeight: controller.feetPosition.z,
-            bodyHeight: PlayerCapsule.standard.height,
-            floatLevel: SwimRule.firstPersonFloatLevel
-        )
-        #expect(-floatPoint >= 0)
-        #expect(-floatPoint <= SwimRule.floatRestDepth + 1)
+        #expect(abs(controller.feetPosition.z + 120) < 0.5)
+    }
+
+    @Test
+    func lookingDownDivesAndLookingUpComesBack() {
+        let drive = SwimDrive()
+        let rest = SwimRule.restingFeetHeight(surface: 0, bodyHeight: PlayerCapsule.standard.height)
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(0, 0, rest))
+        var controller = WalkController(cameraPosition: camera.position)
+        drive.look(pitch: -Float.pi / 3)
+        drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 180)
+        let dived = controller.feetPosition.z
+        #expect(controller.isSwimming)
+        #expect(dived < rest - 100)
+
+        drive.look(pitch: Float.pi / 3)
+        drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 600)
+        #expect(controller.isSwimming)
+        #expect(controller.feetPosition.z > dived + 100)
+        #expect(controller.feetPosition.z < rest + 5)
     }
 
     @Test
     func aSwimmerOverAShallowBedKeepsSwimmingForward() {
-        // The bed is 40 units under the resting feet: inside the ground search, but the
-        // water is still deeper than 0.7 of the body. The swimmer starts low and rises.
+        // The bed is 10 units under the feet: inside the ground search, but the water is
+        // still deeper than 0.7 of the body, so the swimmer keeps swimming at its depth.
         let drive = SwimDrive(ground: { _ in
             TerrainGroundSample(height: -135, normal: SIMD3(0, 0, 1))
         })
@@ -87,12 +125,7 @@ struct WalkControllerSwimTests {
 
         #expect(!stopped)
         #expect(controller.feetPosition.x > 200)
-        let floatPoint = SwimRule.floatPointHeight(
-            feetHeight: controller.feetPosition.z,
-            bodyHeight: PlayerCapsule.standard.height,
-            floatLevel: SwimRule.firstPersonFloatLevel
-        )
-        #expect(abs(-floatPoint - SwimRule.floatRestDepth) < 1)
+        #expect(controller.feetPosition.z < -89)
     }
 
     @Test
@@ -132,7 +165,8 @@ struct WalkControllerSwimTests {
         // A quay whose top is 30 units above the water.
         let quay = DynamicBodyScene.box(center: SIMD3(300, 0, -485), half: SIMD3(270, 200, 515))
         let drive = SwimDrive(query: DynamicBodyScene.candidateQuery([quay]))
-        var camera = CapsuleCollisionTests.camera(feet: SIMD3(-30, 0, -93))
+        let rest = SwimRule.restingFeetHeight(surface: 0, bodyHeight: PlayerCapsule.standard.height)
+        var camera = CapsuleCollisionTests.camera(feet: SIMD3(-30, 0, rest + 1))
         var controller = WalkController(cameraPosition: camera.position)
         drive.run(&controller, camera: &camera, input: SwimDrive.forward, steps: 120)
         #expect(controller.isSwimming)
@@ -180,6 +214,11 @@ struct SwimDrive {
                 ? TerrainGroundSample(height: -150, normal: SIMD3(0, 0, 1))
                 : TerrainGroundSample(height: -150 + position.x * rise, normal: normal)
         }
+    }
+
+    /// Turns the swimmer's look, positive up.
+    func look(pitch: Float) {
+        bridge.actorState.setCamera(position: .zero, forward: SIMD3(1, 0, 0), pitch: pitch)
     }
 
     func run(

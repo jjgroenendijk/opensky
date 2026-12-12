@@ -176,6 +176,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Weather global meaning | OpenSky's reading | [weather format](../formats/weather.md) |
 | Location tie rule | Inferred | [locations](../formats/locations.md) |
 | Terrain with no height | No guessed height | [terrain](terrain.md) |
+| Swim jump at rest | A jump counts as at the surface up to submersion 0.71, as a resting swimmer sinks just past 0.7 | [ground and water](ground-and-water-contact.md#swimming-depth) |
 | Current push speed cap | The swim speed while swimming, else the run speed | [water physics](water-physics.md#actors-in-a-current) |
 | Cell water box floor | The lowest land height of the cell; 4096 units deep without land | [water physics](water-physics.md#where-the-boxes-come-from) |
 | Shaped current positions | Read as Havok units | [water physics](water-physics.md#current-lists) |
