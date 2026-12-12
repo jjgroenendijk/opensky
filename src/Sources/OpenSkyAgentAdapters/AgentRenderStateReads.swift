@@ -49,6 +49,16 @@ struct AgentRenderStateReads {
         ]
         result["weather"] = session.currentResolvedWeather.map(weatherLightingState) ?? .null
         result["room"] = Self.roomState(session.sky.roomLighting, cell: renderer.scene.lighting)
+        result["regionLights"] = .array(renderer.scene.pointLights.compactMap { light in
+            light.emittanceRegion.map { region in
+                let tint = light.regionTint(renderer.regionEmittance)
+                return [
+                    "region": AgentJSON.formID(region),
+                    "position": AgentJSON(light.position),
+                    "colour": AgentJSON(light.color * tint)
+                ]
+            }
+        })
         return .object(result)
     }
 

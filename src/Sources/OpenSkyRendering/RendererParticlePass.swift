@@ -83,7 +83,8 @@ extension Renderer {
         }
         let effect = ReactiveParticleDraw.Effect(
             uniforms: item.prepareEffect(
-                slot: state.slot, pointLightCount: lights.unshadowedCount, regions: regionEmittance
+                slot: state.slot, pointLightCount: lights.unshadowedCount,
+                regions: regionEmittance.colours
             ),
             lights: pointLightBuffer.gpuAddress + UInt64(lights.byteOffset),
             palette: streamedBinding(item.effect.palette ?? item.texture)

@@ -61,7 +61,11 @@ extension Renderer {
                 ? 1 : fade.share(light: live.position, radius: light.radius, camera: camera.eye)
             var uniform = PointLightUniform(
                 positionRadius: SIMD4(live.position, light.radius),
-                colorFalloff: SIMD4(live.color * share, light.falloffExponent),
+                colorFalloff: SIMD4(
+                    live.color * share
+                        * light.regionTint(regionEmittance),
+                    light.falloffExponent
+                ),
                 shadow: pointShadows.uniform(
                     sceneIndex: entry.index, radius: light.radius, depthBias: light.shadowDepthBias
                 )

@@ -163,7 +163,7 @@ public final class Renderer: NSObject {
     /// The regions the scene's `XEMI` references name, gathered once per scene.
     public private(set) lazy var emittanceRegions = scene.emittanceRegions
     /// Each region's weather `Effect Lighting` colour at this hour, set once per frame.
-    public var regionEmittance: [UInt32: SIMD3<Float>] = [:]
+    public var regionEmittance = RegionEmittance()
 
     /// The scene's caster bounds, built once per scene for the shadow pass.
     private(set) lazy var shadowCasters = ShadowCasterBounds(scene: scene)

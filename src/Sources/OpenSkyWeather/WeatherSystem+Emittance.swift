@@ -24,6 +24,11 @@ nonisolated extension WeatherSystem {
         return colours
     }
 
+    /// The transition fraction a region light is scaled by: 1 when no weather fades out.
+    public var emittanceTransition: Float {
+        outgoingWeatherID == nil ? 1 : transitionFraction
+    }
+
     /// The game keeps a weather per region; OpenSky runs one. So a region takes the
     /// active weather when it lists it, else its most likely weather.
     static func emittanceWeather(of region: Region, active: FormID?) -> FormID? {

@@ -72,6 +72,9 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public var lightsLandscape = true
     /// A reference flagged "never fades" skips the distance fade.
     public var neverFades = false
+    /// The region an `XEMI` names: its weather's effect lighting tints this light
+    /// (docs/engine/distant-lod.md#window-glow).
+    public var emittanceRegion: UInt32?
 
     public init(
         position: SIMD3<Float>,
@@ -91,6 +94,16 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
         self.shadowDepthBias = shadowDepthBias
     }
 
+    /// The factor on the light colour: the region colour with each channel capped at 1,
+    /// times the weather transition fraction. A light without a known region colour keeps
+    /// its own colour.
+    public func regionTint(_ regions: RegionEmittance) -> SIMD3<Float> {
+        guard let region = emittanceRegion, let colour = regions.colours[region] else {
+            return SIMD3(repeating: 1)
+        }
+        return simd_min(colour, SIMD3(repeating: 1)) * regions.transition
+    }
+
     /// Position and colour at `time` seconds; a steady light or `animated` false
     /// gives the base values.
     public func animated(
@@ -100,5 +113,17 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
         guard enabled, let animation else { return (position, color) }
         let sample = animation.sample(at: time)
         return (position + sample.offset, color * sample.intensity)
+    }
+}
+
+/// Each `XEMI` region's weather `Effect Lighting` colour for one frame.
+nonisolated public struct RegionEmittance: Sendable, Equatable {
+    public var colours: [UInt32: SIMD3<Float>]
+    /// The weather transition fraction, 1 when no weather fades out; it scales region lights.
+    public var transition: Float
+
+    public init(colours: [UInt32: SIMD3<Float>] = [:], transition: Float = 1) {
+        self.colours = colours
+        self.transition = transition
     }
 }
