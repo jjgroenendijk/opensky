@@ -1,5 +1,6 @@
 import OpenSkyAudio
 import OpenSkyBehavior
+public import OpenSkyFormatsESM
 import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyRenderCore
@@ -11,6 +12,7 @@ public import simd
 /// The ground, seat, package walk, and collision the player moves through. Part of
 /// `GameSessionPort`.
 public protocol SessionMotionPort: AnyObject {
+    var actorWater: [ReferenceKey: ActorWaterBreath] { get }
     var collisionQuery: CapsuleWorldCollider.CandidateQuery? { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }

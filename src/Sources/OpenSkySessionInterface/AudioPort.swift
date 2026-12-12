@@ -21,6 +21,8 @@ public protocol AudioPort: AnyObject {
         finished: (() -> Void)?
     )
     func stopSpeaking(_ speaker: ReferenceKey)
+    /// Whether `speaker` is saying or loading a line.
+    func isSpeaking(_ speaker: ReferenceKey) -> Bool
     func updateFootstepSet(feetArmatures: [FormID])
 }
 

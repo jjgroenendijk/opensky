@@ -72,6 +72,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakeScripts = FakeScriptPort()
     let fakeSequenceDoors = FakeSequenceDoorPort()
     let fakeStreamer = FakeCellStreamerPort()
+    let fakeStoryWorld = FakeStoryWorldPort()
     let fakeVehicleWorld = FakeVehicleWorldPort()
     let fakeVehicles = FakeVehiclePort()
     let fakeWorldState = FakeWorldStateStorePort()
@@ -113,6 +114,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var audio: any AudioPort {
         fakeAudio
+    }
+
+    var storyWorld: any StoryWorldPort {
+        fakeStoryWorld
     }
 
     var cinematicCamera: any CinematicCameraPort {

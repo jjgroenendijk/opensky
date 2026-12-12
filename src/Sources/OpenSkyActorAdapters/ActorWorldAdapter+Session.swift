@@ -68,8 +68,18 @@ extension ActorWorldAdapter {
             guard let gameSession else { return }
             self?.breathStep.advanceBreath(delta: delta, gameSession: gameSession)
             if let self {
+                let actors = combatActors()
                 breathStep.advanceDamagingWater(
-                    delta: delta, actors: combatActors(), holder: actorValueHolder(for:)
+                    delta: delta, actors: actors, holder: actorValueHolder(for:)
+                )
+                let frame = ActorWaterFrame(
+                    delta: delta, breathSeconds: gameSession.motion.breath.settings.breathSeconds,
+                    swimSpeed: gameSession.walkController.configuration.swimSpeed.value,
+                    playerUnderWater: gameSession.motion.breath.isSubmerged
+                )
+                ActorWaterReactionsStep(game: breathStep.game).advance(
+                    frame, actors: actors, states: &gameSession.motion.actorWater,
+                    holder: actorValueHolder(for:)
                 )
             }
             self?.game.inventory.advanceTorch(

@@ -127,6 +127,16 @@ extension AgentActorReadoutAdapter {
         return .object(fields)
     }
 
+    /// Null while the actor is dry.
+    private func breathState(of key: ReferenceKey) -> AgentJSON {
+        guard let water = game.gameSession?.motion.actorWater[key] else { return .null }
+        return [
+            "seconds": .init(water.remainingSeconds),
+            "underWaterSeconds": .init(water.underWaterSeconds),
+            "surfacing": .bool(water.isSurfacing)
+        ]
+    }
+
     private func detailRow(
         _ actor: CombatActorObservation, distance: Float
     ) -> [String: AgentJSON] {
@@ -138,6 +148,7 @@ extension AgentActorReadoutAdapter {
             "social": socialState(of: actor.key),
             "eyeTexture": actors.eyeTexture(of: actor.key),
             "severed": actors.severedState(of: actor.key),
+            "breath": breathState(of: actor.key),
             "storedPose": actors.storedPoseState(of: actor.key),
             "soundLoops": .array(
                 (game.gameSession?.soundDirector?.actorLoopNames(of: actor.key) ?? [])

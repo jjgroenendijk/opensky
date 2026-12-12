@@ -194,6 +194,25 @@ struct NPCMoverTraversalTests {
         #expect(mover.gait == .swim)
     }
 
+    /// Under water a swimmer has no buoyancy: it rises only because it asks to, toward the
+    /// swim-up point over the surface.
+    @Test func aSwimmerUnderWaterRisesTowardAWaypointAboveIt() {
+        let path = NPCMovementRuntimeTests.path(
+            waypoints: [SIMD3(400, 0, 725)], target: SIMD3(400, 0, 725)
+        )
+        var mover = Self.mover(path: path)
+        var world = NPCMovementRuntimeTests.world()
+        world.sampleWater = { _ in WaterReading(surface: 700) }
+        for _ in 0 ..< 20 {
+            _ = mover.advance(by: 0.05, world: world)
+        }
+        #expect(mover.isSwimming)
+        #expect(mover.controller.feetPosition.z > 20)
+        #expect(NPCMover.WalkStep.swimRise(toward: 0, from: 10, speed: 80, dt: 0.05) == 0)
+        #expect(NPCMover.WalkStep.swimRise(toward: 12, from: 10, speed: 80, dt: 0.05) == 40)
+        #expect(NPCMover.WalkStep.swimRise(toward: 500, from: 10, speed: 80, dt: 0.05) == 80)
+    }
+
     @Test func moverWadesInShallowWater() {
         let path = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(400, 0, 0)], target: SIMD3(400, 0, 0)

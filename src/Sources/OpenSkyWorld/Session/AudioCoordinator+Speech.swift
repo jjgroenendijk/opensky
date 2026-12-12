@@ -78,7 +78,7 @@ extension AudioCoordinator {
     }
 
     /// Whether `speaker` is saying or loading a line.
-    func isSpeaking(_ speaker: ReferenceKey) -> Bool {
+    public func isSpeaking(_ speaker: ReferenceKey) -> Bool {
         speech.channels[speaker] != nil
     }
 
