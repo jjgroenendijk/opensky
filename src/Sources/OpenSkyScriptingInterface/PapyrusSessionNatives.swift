@@ -32,6 +32,8 @@ public struct PapyrusSessionNatives {
     public var towardSun: (() -> SIMD3<Float>?)?
     /// Where the player's eyes are and the unit direction they look in.
     public var playerView: (() -> PapyrusPlayerView?)?
+    /// What the sun-gaze test reads; nil while there is no sun or no player.
+    public var sunGazeSky: (() -> PapyrusSunGazeSky?)?
     /// `Weather.GetSkyMode`: 0 no sky, 1 interior, 2 sky dome only, 3 full sky.
     public var skyMode: (() -> Int32)?
     /// The VMAD scripts of an item's base record, for `OnEquipped` and `OnRead`.
@@ -62,5 +64,29 @@ nonisolated public struct PapyrusPlayerView: Equatable, Sendable {
     public init(eye: SIMD3<Float>, forward: SIMD3<Float>) {
         self.eye = eye
         self.forward = forward
+    }
+}
+
+/// The facts `Game.IsPlayerSungazing` tests, read once a player update.
+nonisolated public struct PapyrusSunGazeSky: Equatable, Sendable {
+    /// The unit direction from the player toward the sun.
+    public var towardSun: SIMD3<Float>
+    /// The character's facing from its heading and pitch, not the camera's.
+    public var facing: SIMD3<Float>
+    public var isFullSky: Bool
+    /// The hour is from the climate's sunrise begin to its sunset end, both included.
+    public var isSunHours: Bool
+    /// 0 to 1: how much of the sun disc shows, faded in.
+    public var sunVisibility: Float
+
+    public init(
+        towardSun: SIMD3<Float>, facing: SIMD3<Float>, isFullSky: Bool, isSunHours: Bool,
+        sunVisibility: Float
+    ) {
+        self.towardSun = towardSun
+        self.facing = facing
+        self.isFullSky = isFullSky
+        self.isSunHours = isSunHours
+        self.sunVisibility = sunVisibility
     }
 }

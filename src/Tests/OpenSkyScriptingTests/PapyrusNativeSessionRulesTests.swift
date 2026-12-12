@@ -154,10 +154,47 @@ struct PapyrusNativeSessionRulesTests {
         #expect(started == ["Sequence2"])
     }
 
-    @Test func gazingNeedsTheLookWithinTheCone() {
-        #expect(PapyrusSunGaze.isGazing(forward: [1, 0, 0], towardSun: [1, 0.05, 0]))
-        #expect(!PapyrusSunGaze.isGazing(forward: [1, 0, 0], towardSun: [1, 0.2, 0]))
-        #expect(!PapyrusSunGaze.isGazing(forward: .zero, towardSun: [1, 0, 0]))
+    private static func noonSky(facing: SIMD3<Float>) -> PapyrusSunGazeSky {
+        PapyrusSunGazeSky(
+            towardSun: [1, 0, 0], facing: facing, isFullSky: true, isSunHours: true,
+            sunVisibility: 1
+        )
+    }
+
+    /// 8 degrees off the sun gazes (cos 0.9903) and 11 degrees off does not (cos 0.9816).
+    @Test func gazingNeedsTheFacingWithinTenDegrees() {
+        func facing(_ degrees: Float) -> SIMD3<Float> {
+            let radians = degrees * .pi / 180
+            return [cos(radians), sin(radians), 0]
+        }
+        #expect(PapyrusSunGaze.isGazing(Self.noonSky(facing: facing(8))))
+        #expect(!PapyrusSunGaze.isGazing(Self.noonSky(facing: facing(11))))
+        #expect(!PapyrusSunGaze.isGazing(Self.noonSky(facing: .zero)))
+    }
+
+    @Test func gazingNeedsTheFullSkyTheHoursAndAWholeSun() {
+        var sky = Self.noonSky(facing: [1, 0, 0])
+        #expect(PapyrusSunGaze.isGazing(sky))
+        sky.isFullSky = false
+        #expect(!PapyrusSunGaze.isGazing(sky))
+        sky = Self.noonSky(facing: [1, 0, 0])
+        sky.isSunHours = false
+        #expect(!PapyrusSunGaze.isGazing(sky))
+        sky = Self.noonSky(facing: [1, 0, 0])
+        sky.sunVisibility = 0.99
+        #expect(!PapyrusSunGaze.isGazing(sky))
+    }
+
+    @Test func theModifierAppliesOnceAfterHalfASecond() {
+        var timer = SunGazeTimer()
+        var applied: [Bool] = []
+        for gazing in [true, true, true, true, false, true, true, true] {
+            applied.append(timer.advance(gazing: gazing, seconds: 0.3))
+            if !gazing {
+                #expect(!timer.isGazing)
+            }
+        }
+        #expect(applied == [false, false, true, false, false, false, false, true])
     }
 
     @Test func theSunIsZeroWhileItIsDown() throws {
@@ -172,14 +209,14 @@ struct PapyrusNativeSessionRulesTests {
             .returned(.float(100 + PapyrusWorldStateBridge.sunDistance)))
     }
 
-    @Test func thePlayerSungazesWhileLookingAtTheSun() throws {
+    @Test func thePlayerSungazesFromTheNextPlayerUpdate() throws {
         let fixture = try Fixture.make()
+        fixture.session.bridge.natives.session.sunGazeSky = {
+            Self.noonSky(facing: [1, 0.01, 0])
+        }
         #expect(call(fixture, "Game", "IsPlayerSungazing", returnType: .boolean) ==
             .returned(.boolean(false)))
-        fixture.session.bridge.natives.session.towardSun = { [0, 0, 1] }
-        fixture.session.bridge.natives.session.playerView = {
-            PapyrusPlayerView(eye: .zero, forward: [0, 0.01, 1])
-        }
+        fixture.session.bridge.advanceFrame(by: 1 / 60)
         #expect(call(fixture, "Game", "IsPlayerSungazing", returnType: .boolean) ==
             .returned(.boolean(true)))
     }

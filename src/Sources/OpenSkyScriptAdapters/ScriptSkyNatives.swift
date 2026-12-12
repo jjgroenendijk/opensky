@@ -30,6 +30,21 @@ extension ScriptSkyBindingsAdapter {
             guard let camera = game?.gameSession?.freeFlyCamera else { return nil }
             return PapyrusPlayerView(eye: camera.position, forward: camera.forward)
         }
+        bridge.natives.session.sunGazeSky = { [weak game = self.game] in
+            guard
+                let game, let session = game.gameSession, let renderer = game.renderer,
+                let weather = session.weather
+            else { return nil }
+            let character = session.dialogueRestorePose ?? session.freeFlyCamera
+            return PapyrusSunGazeSky(
+                towardSun: renderer.frameInput.celestial?.sunDirection
+                    ?? -renderer.camera.sunDirection,
+                facing: character.forward,
+                isFullSky: game.streamer.isInterior != true,
+                isSunHours: weather.isSunHours(hour: session.gameClock.hourOfDay),
+                sunVisibility: renderer.skyCelestial?.sunVisibility.value ?? 0
+            )
+        }
         bridge.natives.session.skyMode = { [weak game = self.game] in
             game?.streamer.isInterior == true ? ScriptSkyBindingsAdapter.SkyMode
                 .interior : ScriptSkyBindingsAdapter.SkyMode.full

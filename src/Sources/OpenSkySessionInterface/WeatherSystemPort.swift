@@ -10,6 +10,8 @@ public protocol WeatherSystemPort: AnyObject {
     func forceWeather(_ weather: FormID?, transition: WeatherTransition)
     var forced: FormID? { get }
     func resumeAutomatic()
+    /// Whether `hour` lies from the weather's sunrise begin to its sunset end.
+    func isSunHours(hour: Float) -> Bool
     func setGlobalResolution(_ resolution: GlobalResolution?, reroll shouldReroll: Bool)
     var store: WeatherStore { get }
     func timeOfDayWeights(hour: Float) -> TimeOfDayWeights

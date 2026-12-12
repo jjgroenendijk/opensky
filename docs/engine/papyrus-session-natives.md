@@ -133,8 +133,8 @@ Failing any condition clears the flag and the timer. `OnPlayerBowShot` reports t
 when the arrow is released. Example: at noon outdoors with a clear sun, aiming 8 degrees off it
 gazes (cos 8° = 0.9903), and 11 degrees off does not (0.9816).
 
-OpenSky uses a 5-degree cone from the camera with none of the other conditions, and plays the
-modifier as soon as the view enters the cone.
+OpenSky takes the character's facing from the player's view angles, which the character shares
+in first and third person. Under a dialogue camera it uses the view from before the dialogue.
 
 ## Eye textures
 
