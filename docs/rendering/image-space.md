@@ -137,9 +137,30 @@ flowchart TD
   contest: a console command's global radial blur, and the kill cam's own blur, which always
   enters with strength 0 ([the zoom byte](../formats/camera-records.md#the-zoom-byte)). The
   centre of a modifier's blur is the `DNAM` centre, 0.5 and 0.5 (the screen centre) in the
-  vanilla records. With the use-target flag the centre is the target's place on screen, or
-  the screen centre when there is no target. For a pixel at distance `d` from the centre, in
-  screen units with no aspect correction:
+  vanilla records. With the use-target flag the `DNAM` centre is ignored. The centre is the
+  screen position of the centre of the target model's world bounds, projected each frame
+  through the world camera (0 at the left and top, 1 at the right and bottom), and each axis is
+  clamped to 0 to 1. When that point is behind the camera, x snaps to 1 (or to 0 if it was at or
+  past the left edge) and y stays clamped. When there is no target, the centre is 0.5, 0.5. Only
+  three game events give a target:
+  - The player being hit by an attacker that is not the player starts the fixed modifier
+    `GetHit` (0x162) at strength 1.5, a built-in setting, with no damage threshold. An
+    unblocked hit targets the attacker. A blocked hit, any share blocked above 0, starts it
+    with no target. An NPC victim never starts it.
+  - A "HitShader" text key in a NIF controller sequence (embedded model animation), on any
+    reference: actor, activator, static, projectile, or explosion. The key is matched on its
+    first 15 characters, `Enum: HitShader`, in any case, and carries no argument. It starts
+    `GetHit` with the reference as the target, at
+    `0.1 + 4.9 × (1 − d / fImpactShaderMaxDistance)` for a player distance `d` up to
+    `fImpactShaderMaxDistance` (5000), and not at all beyond. Example: `d` = 1000 gives 4.02.
+  - An explosion that affects the player starts its own modifier, targeting the explosion, at
+    `1 − (d / radius)²` with its image space radius, or 1 when that radius is 0 or less. The
+    centre is the centre of the explosion model's world bounds, with the children merged in.
+
+  Neither `GetHit` source starts while VATS runs, or on a reference with no 3D. Magic effects,
+  Papyrus `Apply` and `ApplyCrossFade`, and the engine's fixed modifiers give none. So Whirlwind
+  Sprint's `MAGShoutSprint03` blurs about the screen centre. For a pixel at distance `d` from
+  the centre, in screen units with no aspect correction:
   - `up = strength × (1 − 1 / (1 + rampUp × (d − start)))` when `d > start`, else 0;
   - `down = strength × (1 − 1 / (1 + rampDown × (d − downStart)))` when `d > downStart`,
     else 0;

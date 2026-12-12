@@ -36,8 +36,22 @@ colour is the weather's night sunlight (`NAM0` index 4). So LOD at night gets
 
 ## Projected LOD snow
 
-Object LOD shapes named `objsnow` or `objsnowHD` (and the ash ones) use a projected snow
-material, the default objects `SnowLODMaterial` and `SnowLODMaterialHD`:
+Object LOD shapes with one of eight names use a projected material. The name must equal the
+entry, in any case; it is not a prefix test. Each name also counts with `-LargeRef` after it. The
+material comes from a default object (`DOBJ`), looked up once per session, not by worldspace or
+editor ID:
+
+| Shape name | Default object | Vanilla material |
+| --- | --- | --- |
+| `objsnow` | `SLDM` | `SnowLODMaterial` |
+| `objsnowHD` | `SLHD` | `SnowLODMaterialHD` |
+| `objash` | `ALDM` | `AshLODMaterialMtns1P` (`Dragonborn.esm`) |
+| `objashHD` | `ALHD` | `AshMaterialSolstheimMtns1P` (`Dragonborn.esm`), not a LOD-named `MATO` |
+
+When `ALDM` or `ALHD` is missing, both ash names take the snow materials, so ash shapes show snow
+without Dragonborn. A snow name whose default object is missing gets no projected material. The
+names never overlap, so a shape matches at most one entry. The HD names, snow and ash, use the HD
+threshold:
 
 ```text
 s = N . (projection direction) x vertex alpha - cos(threshold) - falloff scale x noise(uv / noise UV scale)

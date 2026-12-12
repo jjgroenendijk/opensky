@@ -247,7 +247,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Rain occlusion depth range | 6,000 units above the camera to 4,000 below, straight down | [precipitation](../rendering/precipitation.md#roof-occlusion) |
 | Water screen-space reflection march | 24 steps from 24 units, each 1.25 times longer | [water](../rendering/water.md#screen-space-reflections) |
 | Water screen-space reflection length fade | Zero at one screen of distance | [water](../rendering/water.md#screen-space-reflections) |
-| Snow sparkle colour | The sun colour | [terrain](terrain.md#snow-ground) |
 | Directional material overlay | Drawn inside the shape, lit by the shape's terms; texture frame across the direction, with world y as its first axis | [surface shading](../rendering/surface-shading.md#directional-materials) |
 | Skin decal size and limit | At most 16 units; 35 kept when unset | [decals](../rendering/decals.md#skin-decals) |
 | Sky gradient heights | Horizon colour at 0 degrees, sky-lower at 17.5, sky-upper from 35 | [celestial sky](celestial-sky.md#drawing) |

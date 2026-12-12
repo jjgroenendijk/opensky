@@ -156,29 +156,52 @@ search as walking. The difference between the two rules keeps a swimmer at the e
 water from switching every update. A swimmer that is lifted clear of the water with no ground
 under it falls.
 
-### Floating depth
+### Swimming depth
 
-A swimmer floats at a fixed point on its body:
+The swimmer's look pitch turns its swim input. No pitch threshold, game setting, or INI value
+takes part. Each physics step the movement input becomes a wanted velocity: forward, side, and
+up. Only the swimming state (and flying) keeps the up part. There the wanted velocity is
+rotated about the actor's sideways axis by its pitch, unless the pitch is 0.0001 radians or
+less. Pitch is positive when the actor looks down, and for the player it is the look pitch:
 
 ```text
-float point = feet + 0.5 × body height × float level
+horizontal = S × cos(pitch)
+vertical   = -S × sin(pitch)
 ```
 
-| Character | Float level |
+`S` is the forward speed. The new velocity is the wanted velocity at once. Example: the swim
+walk speed in the data is 80.1 units per second. Looking 30 degrees down while moving forward
+gives 69.4 forward and 40.05 down. Animation-driven motion is rotated the same way when the INI
+option that applies pitch to extracted motion is on.
+
+After the velocity is set, the submersion decides the rest of the step:
+
+| Submersion | What the step does |
 | --- | --- |
-| The player | 1.3; 1.6 in one of the two views, most likely third person |
-| Every NPC and creature | 1.6 |
-| A character whose `WaterWalking` actor value is not 0 | 0.1, so it stands on the surface |
+| Under 0.7, at the surface | Any upward speed becomes 0. Gravity (world gravity times the controller's gravity multiplier, 1 by default) is added. A downward speed is kept |
+| 0.7 or more, under water | No gravity while the multiplier is exactly 1, and no buoyancy, so a still swimmer keeps its depth |
 
-While the float point is more than 10 units under the surface, the swimmer is pushed up with
-an acceleration equal to gravity. Within 10 units no push is added, so the float point rests
-about 10 units under the surface. Example: with a body height of 128 and float level 1.3, the
-float point is 83.2 units above the feet. The feet rest about 93 units under the surface. At
-float level 1.6 the float point is 102.4 units up, and the feet rest about 112 units under.
+So a swimmer cannot rise past about 0.7 submersion, and at the surface it sinks slowly back to
+that level. For a 128-unit body the feet rest about 89.6 units under the surface. Any pitch
+below level starts a dive at once. A swimmer comes back up only by looking up while it moves;
+there is no passive rise. NPCs come up through their AI. An actor with the horse keyword has
+any downward speed set to 0, so a horse never sinks below the 0.7 level.
 
-A swimmer whose float point is within 350 units of the surface counts as at the surface. A
-jump there ends swimming, and the jump height is 2 times the normal height. So a jump at a
-low quay or a boat lifts the swimmer out of the water.
+A jump while at the surface, submersion under 0.7, ends swimming. Its height is
+`fJumpHeightMin` (76) × the actor's scale × `fJumpSwimmingMult` (2), 152 units at scale 1, so a
+jump at a low quay or a boat lifts the swimmer out of the water. The player may jump while
+swimming even when the animation graph refuses the jump action. A jump pressed deeper is not
+carried out.
+
+#### Water walkers
+
+An actor whose `WaterWalking` actor value is not 0 follows other rules. Its float level is 0.1
+(other actors have about 1.3, and the player 1.6 in one of the two views). A float level below
+0.5 picks these rules; for anyone else the float level has no effect. Its reference point is at
+the feet, less a small offset of the collision shape. While that point is more than 10 units
+under the surface, gravity pushes it up. It counts as at the surface for a jump when the point
+is within 350 units under the surface. The player is also held no lower than 10 units under the
+surface.
 
 ### Getting out onto a shore
 

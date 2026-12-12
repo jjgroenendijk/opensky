@@ -85,9 +85,13 @@ A snow pixel has no such sparkle; it has the snow sparkles instead. The game's
 ### Snow meshes
 
 With improved snow on, a lit shape is snow when it sets SLSF2 bit 28 without bit 29 (tree
-animation), or SLSF1 bit 30. A shape with an LOD flag (SLSF2 bit 1, 2, 14, or 31) is never
-snow. Snow shading is the rim sheen and the sparkles of
-[snow ground](../engine/terrain.md#snow-ground), and the occlusion and specular rules below.
+animation), or SLSF1 bit 30 ("base object is snow"); tree animation does not block bit 30. A
+shape with an LOD flag (SLSF2 bit 1, 2, 14, or 31) is never snow. With projected UV (a snow
+directional material) bit 30 also gives the projected snow shading, and the share is
+`min(alpha + s, 1)` where the coverage `s` is above 0, else 0, so such a mesh sparkles only
+where it is covered. A multi-index snow shape (type 14) drawn as snow has a share of 1. Snow
+shading is the rim sheen and the sparkles of [snow ground](../engine/terrain.md#snow-ground),
+and the occlusion and specular rules below.
 The snow mask is the raw diffuse alpha, not times the vertex or material alpha. The shader
 type plays no part: 19 cave icicles of type 14 and 9 shapes of type 0 set bit 28.
 
