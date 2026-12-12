@@ -16,4 +16,9 @@ struct AgentSettingCommandTests {
             == .settings(["rendering.indirectLight=on", "graphics.bSAOEnable=0"]))
         #expect(try parse(["debug", "setting"]) == .settings([]))
     }
+
+    @Test func anEmptyListRestoresTheSavedSettings() throws {
+        #expect(try parse(["debug", "setting", ""]) == .settings([]))
+        #expect(try parse(["debug", "setting", " , "]) == .settings([]))
+    }
 }

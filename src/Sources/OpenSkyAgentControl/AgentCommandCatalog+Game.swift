@@ -298,7 +298,7 @@ nonisolated extension AgentCommandCatalog {
             "debug.setting", "Apply player settings over the saved ones until the next call.",
             positionals: [optionalText(
                 "values",
-                "Comma-separated id=value pairs; none restores them."
+                "Comma-separated id=value pairs; none or an empty list restores them."
             )]
         ),
         command(
