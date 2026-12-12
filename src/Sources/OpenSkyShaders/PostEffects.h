@@ -273,26 +273,28 @@ postFocusPlane(float3 camera, depth2d<float> depth, constant PostEffectUniforms 
         // The range is the width of the ramp past the focus distance.
         return {
             post.depthOfField.y, max(post.depthOfField.z, 1.0), max(post.depthOfField.x, 0.0),
-            sides == 0 ? 2u : sides};
+            sides};
     }
     float focus = postCentreFocus(camera, depth, post);
     float share = saturate((focus - 100.0) / 900.0);
-    return {focus, mix(100.0, 10000.0, share), mix(0.8, 0.56, share), sides == 0 ? 3u : sides};
+    return {focus, mix(100.0, 10000.0, share), mix(0.8, 0.56, share), sides};
 }
 
-// How much one view depth blurs, 0 to 1: a ramp from the focus distance over the range,
-// on the near side (1), the far side (2), or both (3).
+// How much one view depth blurs, 0 to 1: a ramp from the focus distance over the range, by
+// the code's low bits: both sides (0), the near side (1), the far side (2), or none (3).
 static inline float postFocusBlur(float z, PostFocus focus)
 {
     float nearBlur = saturate((focus.clear - z) / focus.span);
     float farBlur = saturate((z - focus.clear) / focus.span);
     switch (focus.sides) {
+    case 0:
+        return max(nearBlur, farBlur);
     case 1:
         return nearBlur;
-    case 3:
-        return max(nearBlur, farBlur);
-    default:
+    case 2:
         return farBlur;
+    default:
+        return 0.0;
     }
 }
 
