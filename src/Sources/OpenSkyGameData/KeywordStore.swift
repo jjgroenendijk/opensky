@@ -5,6 +5,7 @@
 import Foundation
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import Synchronization
 
 nonisolated public struct ResolvedKeyword: Equatable, Sendable {
     public let id: ResolvedFormID
@@ -15,6 +16,9 @@ nonisolated public struct ResolvedKeyword: Equatable, Sendable {
 nonisolated public struct KeywordStore: Sendable {
     private let index: RecordIndex
     private let table: ResolvedRecordTable<ResolvedKeyword>
+    /// Each form's resolved `KWDA` list, decoded once: a record's fields are compressed,
+    /// and a quest's alias fill asks about the same forms many times.
+    private let lists = KeywordListCache()
 
     public var skippedRecords: SkippedRecords {
         table.skipped
@@ -87,22 +91,48 @@ nonisolated public struct KeywordStore: Sendable {
     /// distinguishes a dangling form or keyword from a real non-membership.
     public func hasKeyword(_ keyword: ResolvedFormID, on form: ResolvedFormID) -> Bool? {
         // The table's id spells the plugin name as the load order does.
+        guard let keyword = self.keyword(keyword)?.id, let list = keywords(on: form) else {
+            return nil
+        }
+        return list.contains(keyword)
+    }
+
+    /// The resolved keywords of `form`'s winning record; nil for a form that is not
+    /// indexed or whose fields do not decode.
+    private func keywords(on form: ResolvedFormID) -> Set<ResolvedFormID>? {
+        if let cached = lists.list(of: form) {
+            return cached
+        }
         guard
-            let keyword = self.keyword(keyword)?.id,
             case let .record(indexed) = index.lookup(form),
             let fields = attempt({ try indexed.record.fields() }) else { return nil }
         var list = KeywordList()
         for field in fields {
             guard attempt({ try list.decode(field: field) }) != nil else { return nil }
         }
-        return list.keywords.contains { raw in
-            resolvedID(raw, fromPlugin: indexed.sourcePlugin) == keyword
-        }
+        let resolved = Set(list.keywords.compactMap {
+            resolvedID($0, fromPlugin: indexed.sourcePlugin)
+        })
+        lists.store(resolved, for: form)
+        return resolved
     }
 
     /// Human-readable reverse view for inspectors. A dangling link remains
     /// visible as its raw FormID instead of disappearing from the dump.
     public func displayString(for id: FormID, fromPlugin pluginName: String) -> String {
         resolve(id, fromPlugin: pluginName)?.keyword.editorID ?? "[UNRESOLVED] \(id)"
+    }
+}
+
+/// A shared, locked map, so copies of a `KeywordStore` share what one decoded.
+nonisolated private final class KeywordListCache: Sendable {
+    private let lists = Mutex<[ResolvedFormID: Set<ResolvedFormID>]>([:])
+
+    func list(of form: ResolvedFormID) -> Set<ResolvedFormID>? {
+        lists.withLock { $0[form] }
+    }
+
+    func store(_ list: Set<ResolvedFormID>, for form: ResolvedFormID) {
+        lists.withLock { $0[form] = list }
     }
 }
