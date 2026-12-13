@@ -5,39 +5,6 @@
 import Foundation
 import OpenSkyFormatsCore
 
-/// A palette's layers and timing, built from its `SNAM`.
-nonisolated public struct MusicPalette: Equatable, Sendable {
-    public static let maximumLayers = 3
-
-    /// Each layer's children; an empty layer stays silent.
-    public let layers: [[PlayableMusicTrack]]
-    public let durationSeconds: Float
-    /// `DNAM`, cut down to `FLTV`.
-    public let fadeOutSeconds: Float
-
-    public init(layers: [[PlayableMusicTrack]], duration: Float?, fadeOut: Float?) {
-        self.layers = Array(layers.prefix(Self.maximumLayers))
-        let duration = duration.map { $0.isFinite ? max($0, 0) : 0 } ?? 0
-        durationSeconds = duration
-        fadeOutSeconds = min(max(fadeOut ?? 0, 0), duration)
-    }
-
-    /// Splits `SNAM` at each null entry into at most three layers.
-    public static func layers<Child>(_ entries: [Child?]) -> [[Child]] {
-        var layers: [[Child]] = [[]]
-        for entry in entries {
-            if let entry {
-                layers[layers.count - 1].append(entry)
-            } else if layers.count < maximumLayers {
-                layers.append([])
-            } else {
-                break
-            }
-        }
-        return layers
-    }
-}
-
 nonisolated public struct MusicPaletteRun: Equatable, Sendable {
     public enum Step: Equatable, Sendable {
         case playing

@@ -52,7 +52,7 @@ nonisolated public struct PlacedRecordLookup: Sendable {
             case let .reference(reference) = record,
             let base = index.record(withFormID: reference.base)
         else { return [] }
-        return attempt { try base.decode { try ScriptData.scripts(of: $0) } } ?? []
+        return attempt { try base.decode { try RecordFields.scripts(of: $0) } } ?? []
     }
 
     /// The VMAD scripts of the base record behind `key`, such as a book's or an armour's.
@@ -63,7 +63,7 @@ nonisolated public struct PlacedRecordLookup: Sendable {
             let formID = resolver.localFormID(of: ResolvedFormID(plugin: name, objectID: objectID)),
             let found = index.record(withFormID: formID), !found.record.isDeleted
         else { return [] }
-        return attempt { try found.decode { try ScriptData.scripts(of: $0) } } ?? []
+        return attempt { try found.decode { try RecordFields.scripts(of: $0) } } ?? []
     }
 
     /// The mesh key of the reference's base model, such as

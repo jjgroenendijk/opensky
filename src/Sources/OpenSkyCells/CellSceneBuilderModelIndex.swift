@@ -113,7 +113,7 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
         var index: [UInt32: [AttachedScript]] = [:]
         for type in ScriptData.otherScriptedBaseTypes {
             index.merge(owner.recordIndex.loadOrderRecords(of: type) { record, _ in
-                try ScriptData.scripts(of: record)
+                try RecordFields.scripts(of: record)
             }.filter { !$0.value.isEmpty }) { _, later in later }
         }
         owner.caches.otherBaseScripts = index
