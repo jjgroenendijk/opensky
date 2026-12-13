@@ -21,8 +21,8 @@ final class UpscaleMaskPipelines {
         func make(_ recipe: (vertex: String, fragment: String)) throws
             -> any MTLRenderPipelineState
         {
-            try UpscaleResources.pipeline(
-                recipe, layout: nil, format: (UpscaleResources.reactiveFormat, true),
+            try UpscalePipelineBuild.pipeline(
+                recipe, layout: nil, format: (UpscalePipelineBuild.reactiveFormat, true),
                 source: (library, compiler)
             )
         }

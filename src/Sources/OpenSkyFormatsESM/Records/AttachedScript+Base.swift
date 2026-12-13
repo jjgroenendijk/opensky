@@ -84,7 +84,9 @@ nonisolated extension AttachedScript {
 nonisolated extension ScriptData {
     /// Placed base types with `VMAD` that `ModelBase` does not read (xEdit `wbDefinitionsTES5`).
     public static let otherScriptedBaseTypes: Set<FourCC> = ["ARMO", "LIGH"]
+}
 
+nonisolated extension RecordFields {
     /// The `VMAD` scripts of a base record of any type.
     public static func scripts(of record: ESMRecord) throws -> [AttachedScript] {
         var fields = try RecordFields(record: record, type: record.type)

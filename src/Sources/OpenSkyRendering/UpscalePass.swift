@@ -31,7 +31,6 @@ final class UpscaleResources {
 
     nonisolated static let motionFormat = MTLPixelFormat.rg16Float
     nonisolated static let outputFormat = MTLPixelFormat.rgba16Float
-    nonisolated static let reactiveFormat = MTLPixelFormat.r8Unorm
     static let uniformStride = (MemoryLayout<UpscaleMotionUniforms>.size + 0xFF) & -0x100
 
     init(view: MTKView, library: any MTLLibrary, compiler: PipelineCache) throws {
@@ -41,7 +40,7 @@ final class UpscaleResources {
             layout: MTLVertexDescriptor? = nil,
             format: MTLPixelFormat
         ) throws -> any MTLRenderPipelineState {
-            try Self.pipeline(
+            try UpscalePipelineBuild.pipeline(
                 recipe,
                 layout: layout,
                 format: (format, false),
@@ -95,32 +94,6 @@ final class UpscaleResources {
         spatialUnavailableReason = MTLFXSpatialScalerDescriptor.supportsMetal4FX(device)
             ? nil : "This GPU has no MetalFX spatial scaler"
         interpolatorUnavailableReason = FrameInterpolationSupport.unsupportedReason(device)
-    }
-
-    static func pipeline(
-        _ recipe: (vertex: String, fragment: String),
-        layout: MTLVertexDescriptor?,
-        format: (pixels: MTLPixelFormat, keepsLargest: Bool),
-        source: (library: any MTLLibrary, compiler: PipelineCache)
-    ) throws -> any MTLRenderPipelineState {
-        let vertex = MTL4LibraryFunctionDescriptor()
-        vertex.library = source.library
-        vertex.name = recipe.vertex
-        let fragment = MTL4LibraryFunctionDescriptor()
-        fragment.library = source.library
-        fragment.name = recipe.fragment
-        let descriptor = MTL4RenderPipelineDescriptor()
-        descriptor.label = recipe.fragment
-        descriptor.vertexFunctionDescriptor = vertex
-        descriptor.fragmentFunctionDescriptor = fragment
-        descriptor.vertexDescriptor = layout
-        descriptor.colorAttachments[0].pixelFormat = format.pixels
-        if format.keepsLargest, let color = descriptor.colorAttachments[0] {
-            color.blendingState = .enabled
-            color.rgbBlendOperation = .max
-            color.alphaBlendOperation = .max
-        }
-        return try source.compiler.makeRenderPipelineState(descriptor: descriptor)
     }
 }
 
@@ -278,7 +251,7 @@ final class UpscaleTargets {
     ) throws -> (reactive: (any MTLTexture)?, held: [any MTLTexture]) {
         guard let reactiveUsage else { return (nil, []) }
         let reactive = try privateTexture(
-            device: device, shape: (UpscaleResources.reactiveFormat, sizes.input),
+            device: device, shape: (UpscalePipelineBuild.reactiveFormat, sizes.input),
             usage: [.renderTarget, reactiveUsage], label: "UpscaleReactive"
         )
         let held = try ["UpscaleHeldA", "UpscaleHeldB"].map {

@@ -62,7 +62,7 @@ nonisolated struct UpscaleScalers {
         descriptor.motionTextureFormat = UpscaleResources.motionFormat
         descriptor.outputTextureFormat = UpscaleResources.outputFormat
         descriptor.isReactiveMaskTextureEnabled = true
-        descriptor.reactiveMaskTextureFormat = UpscaleResources.reactiveFormat
+        descriptor.reactiveMaskTextureFormat = UpscalePipelineBuild.reactiveFormat
         descriptor.inputWidth = request.input.x
         descriptor.inputHeight = request.input.y
         descriptor.outputWidth = request.output.x
