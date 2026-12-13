@@ -6,8 +6,12 @@ public import OpenSkyFormatsESM
 public import simd
 
 nonisolated public struct SkinDecalRuntime: Sendable {
-    /// `uMaxSkinDecals` when the settings give none; unverified.
-    public static let defaultLimit = 35
+    /// The game's `[Decals] uMaxSkinDecals` when the settings give none.
+    public static let defaultLimit = 100
+    /// The game's `[Display] iMaxSkinDecalsPerFrame` when the settings give none.
+    public static let defaultPerFrameLimit = 25
+    /// The game's per-actor skin decal limit, a `[Decals]` setting.
+    public static let perActorLimit = 25
     /// A body is small, so a mark is at most this wide; unverified.
     public static let maximumSize: Float = 16
 
@@ -19,6 +23,9 @@ nonisolated public struct SkinDecalRuntime: Sendable {
 
     public init() {
         decals.limit = Self.defaultLimit
+        decals.perFrameLimit = Self.defaultPerFrameLimit
+        decals.maximumDistance = nil
+        decals.spacesDecals = false
     }
 
     /// Places `look` where a hit struck `owner`, on the nearest of `bones` (world matrices
@@ -53,6 +60,10 @@ nonisolated public struct SkinDecalRuntime: Sendable {
         else { return nil }
         owners[id] = owner
         self.bones[id] = bone?.name
+        let mine = decals.decals.filter { owners[$0.id] == owner }
+        for old in mine.prefix(max(mine.count - Self.perActorLimit, 0)) {
+            decals.remove(id: old.id)
+        }
         let live = Set(decals.decals.map(\.id))
         owners = owners.filter { live.contains($0.key) }
         self.bones = self.bones.filter { live.contains($0.key) }
@@ -127,7 +138,8 @@ nonisolated extension Decal {
         }
         return Decal(
             id: id, look: look, center: point(center, 1), axisU: point(axisU, 0),
-            axisV: point(axisV, 0), uvRect: uvRect
+            axisV: point(axisV, 0), uvRect: uvRect, hitPoint: point(hitPoint, 1), width: width,
+            age: age
         )
     }
 }
@@ -135,10 +147,15 @@ nonisolated extension Decal {
 nonisolated extension DecalLook {
     /// The same look, at most `size` wide and high.
     public func capped(at size: Float) -> DecalLook {
-        DecalLook(
+        var look = DecalLook(
             texture: texture, width: Self.capped(width, size), height: Self.capped(height, size),
             color: color, hasSubtextures: hasSubtextures
         )
+        look.blends = blends
+        look.alphaTests = alphaTests
+        look.isLit = isLit
+        look.specular = specular
+        return look
     }
 
     private static func capped(_ range: ClosedRange<Float>, _ size: Float) -> ClosedRange<Float> {

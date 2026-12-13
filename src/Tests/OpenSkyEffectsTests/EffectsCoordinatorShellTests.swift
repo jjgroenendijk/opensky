@@ -70,7 +70,8 @@ struct EffectsCoordinatorShellTests {
         #expect(effects.decalsEnabled)
         #expect(!effects.skinDecalsEnabled)
         #expect(effects.decalLimit == 40)
-        #expect(effects.decals.perFrameLimit == 0)
+        // A value that is not a finite count falls back to the game's cap.
+        #expect(effects.decals.perFrameLimit == DecalRuntime.defaultPerFrameLimit)
     }
 
     @Test func bloodSettingsReadTheGameSettingsAndKeepTheRest() throws {

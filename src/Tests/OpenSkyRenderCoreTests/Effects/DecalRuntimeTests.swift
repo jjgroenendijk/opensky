@@ -37,7 +37,7 @@ struct DecalRuntimeTests {
         ))
         var runtime = DecalRuntime()
         runtime.place(grid, at: .zero, normal: SIMD3(0, 0, 1))
-        runtime.place(single, at: .zero, normal: SIMD3(0, 0, 1))
+        runtime.place(single, at: SIMD3(100, 0, 0), normal: SIMD3(0, 0, 1))
 
         let cell = runtime.decals[0].uvRect
         #expect(cell.z == 0.5 && cell.w == 0.5)
@@ -50,7 +50,7 @@ struct DecalRuntimeTests {
         var runtime = DecalRuntime()
         runtime.limit = 2
         for index in 0 ..< 3 {
-            runtime.place(look, at: SIMD3(Float(index), 0, 0), normal: SIMD3(0, 0, 1))
+            runtime.place(look, at: SIMD3(Float(index) * 100, 0, 0), normal: SIMD3(0, 0, 1))
         }
         #expect(runtime.decals.map(\.id) == [2, 3])
         #expect(runtime.placedTotal == 3)
@@ -64,11 +64,11 @@ struct DecalRuntimeTests {
         var runtime = DecalRuntime()
         runtime.perFrameLimit = 2
         for index in 0 ..< 3 {
-            runtime.place(look, at: SIMD3(Float(index), 0, 0), normal: SIMD3(0, 0, 1))
+            runtime.place(look, at: SIMD3(Float(index) * 100, 0, 0), normal: SIMD3(0, 0, 1))
         }
         #expect(runtime.decals.count == 2)
         runtime.beginFrame()
-        #expect(runtime.place(look, at: .zero, normal: SIMD3(0, 0, 1)) != nil)
+        #expect(runtime.place(look, at: SIMD3(500, 0, 0), normal: SIMD3(0, 0, 1)) != nil)
     }
 
     @Test func offOrADegenerateNormalPlacesNothing() throws {
