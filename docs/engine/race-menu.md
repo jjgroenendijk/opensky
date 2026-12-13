@@ -343,6 +343,12 @@ flowchart LR
     down around the player's model facing, not the camera.
 - The framing uses the player's position and heading wherever the player is, so a seated
   player is framed where they sit.
+- The race menu pauses the world: game time, AI, physics, and the sky stop, and every other
+  actor is frozen. The menu itself steps the player's third-person and first-person behaviour
+  graphs each frame on the real frame time, then updates the player's 3D and the menu camera. So
+  the idle breathing and the head look keep moving. Each paused frame the player's face
+  animation, expressions and morphs, is updated too. No other menu does this.
+  Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
 
 ### Lights
 

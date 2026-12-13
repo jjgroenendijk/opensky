@@ -127,6 +127,12 @@ link. So in the opening the player can look around during the fade in.
 - The hotkeys, the Favorites menu, and the keys that open menus (Tween, journal, inventory,
   magic, map, wait) stay blocked during a fade, also with the link. The console and quick
   save and quick load are never blocked.
+- The fade and its wait run on the real frame time, also while the game is paused.
+- A fade with a duration of 0 or less never runs, so the overlay stays open, and input stays
+  blocked, until a later fade with a positive duration ends. A fade out of that kind leaves the
+  frame clear, and a fade in leaves it covered.
+- A script fade out with a positive duration closes the overlay at its end, so the colour
+  clears at once.
 
 ## Third person
 

@@ -96,6 +96,41 @@ empty view.
 While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
 (`WRLD DATA 0x01`), as for an interior. This is the flag's only reader.
 
+### Zoom
+
+The world map camera keeps a zoom value `t` from 0 to 1. Each opening sets it to 0.25. The
+camera height is linear in `t`:
+
+`height = MNAM min height + t * (MNAM max height - MNAM min height) + ground`
+
+- `ground` follows the land straight under the camera: the first hit of a ray cast down onto
+  the LOD land, else the land height. Each frame it moves `clamp(4 * dt, 0, 1)` of the way to the
+  new reading, with `dt` the frame time capped at 0.033 s. When it changes, `t` changes the
+  other way, so the camera keeps its height. `t` does not go below 0, and it goes above 1 only
+  through this.
+- Each frame the zoom inputs are added up, and `t` drops by the sum times `fMapWorldZoomSpeed`.
+  Zoom In counts as positive. Each input is already scaled by the real frame time, which runs
+  while the game is paused:
+  - A mouse wheel event counts 1 times the map's mouse zoom multiplier, 2, however many notches
+    it carries. One event moves `t` by 4 times the frame time, about 0.067 at 60 frames a second.
+  - A held trigger counts its value, 0 to 1, every frame. A full pull moves `t` by 2 a second.
+- Zoom moves the camera straight up and down and never changes the pitch. The camera's x and y
+  offset is fixed at the opening, so the point under the screen centre drifts while zooming.
+- At either end the zoom stops. Zooming never switches to the local map; only the local map
+  key does.
+- Pan speed goes linearly from `fMapWorldMinPanSpeed` to `fMapWorldMaxPanSpeed` as `t` goes from
+  0 to 1.
+- The pitch moves softly within 30 degrees of the `MNAM` initial pitch, half of the range from
+  `fMapWorldMinPitch` to `fMapWorldMaxPitch`. A look step that moves further out is scaled by
+  `1 - |offset| / 30`, in degrees. The yaw has a soft limit of 40 degrees each way, half of
+  `fMapWorldYawRange`.
+
+The install's control map binds the map's Zoom In to the right trigger and the wheel up, and
+Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
+zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from
+its raw value 0 to 255, and 0 below 12.75.
+Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
+
 ### Map clouds
 
 The world map draws a cloud model over the land. It comes from the map's worldspace, the first
@@ -116,13 +151,13 @@ The world map's `[MapMenu]` settings, with their defaults:
 
 | Setting | Default | Meaning |
 | --- | --- | --- |
-| `fMapWorldMinPitch`, `fMapWorldMaxPitch` | 15, 75 | Pitch limits, in degrees |
-| `fMapWorldYawRange` | 80 | How far the view can turn, in degrees |
+| `fMapWorldMinPitch`, `fMapWorldMaxPitch` | 15, 75 | Half their range, 30 degrees, is the soft pitch limit around the `MNAM` initial pitch |
+| `fMapWorldYawRange` | 80 | Half of it, 40 degrees each way, is the soft yaw limit |
 | `fMapMenuNearClipPlane` | 128 | Near plane |
-| `fMapWorldZoomSpeed` | 2 | Zoom speed |
+| `fMapWorldZoomSpeed` | 2 | Zoom value `t` per second of full input ([zoom](#zoom)) |
 | `fMapWorldMinPanSpeed`, `fMapWorldMaxPanSpeed` | 60000, 75000 | Pan speed range |
-| `fMapWorldTransitionHeight` | 10000 | Height of the switch between the two views |
-| `fMapTransitionSpeed` | 0.75 | Speed of that switch |
+| `fMapWorldTransitionHeight` | 10000 | The camera height in the opening and closing flight where the world map drawing (map sky, LOD, depth blur) turns on or off |
+| `fMapTransitionSpeed` | 0.75 | Length of that flight, in seconds |
 | `fWorldMapFocalDepth` | 45000 | Focal depth |
 | `sMapWorldDefaultWorldSpace` | Tamriel | The fallback worldspace above |
 
@@ -190,8 +225,10 @@ The local map looks straight down without perspective: an orthographic camera, w
 object keeps its size at every height. It shows the bounds, the box around every collision
 object of the loaded area. Outdoors that is the loaded grid, `uGridsToLoad` 5, about 5 by 5
 cells. Indoors it is the interior's box, grown by 2000 units on each horizontal side. The
-view is turned so the interior's `NorthMarker` reference points up; outdoors the
-worldspace's north value turns it.
+view turns by the z rotation, as it is, of the `NorthMarker` reference (`STAT` 0x000003) in the
+player's cell, read once when the local view shows. Outdoors a world reads a marker only when it
+has fixed dimensions (`WRLD DATA 0x40`). In every other world, Tamriel included, north is up.
+Without a marker the turn is 0.
 
 The view's width `W` follows the zoom `t`, from 0 to 1:
 
@@ -199,7 +236,9 @@ The view's width `W` follows the zoom `t`, from 0 to 1:
 
 `Wb` is the bounds' width across the turned view. The view's height is always `W * 0.5625`,
 whatever the screen's shape. Each time the local map shows, the view centres on the player,
-or on the reference the map was opened for, and the zoom resets to `t = 0.5`. On each axis,
+or on the reference the map was opened for, and the zoom resets to `t = 0.5`. A wheel event adds
+`fMapLocalMouseZoomSpeed` to `t`, however many notches it carries. A held trigger adds
+`fMapLocalGamepadZoomSpeed` times its value each frame, so its speed depends on the frame rate. On each axis,
 the centre stays within `max(half the bounds - half the view, 0)` of the bounds' centre.
 Pan input is scaled by `W / fMapLocalMinFrustumWidth` and turned with the map.
 
@@ -216,7 +255,7 @@ likely do not hide the view because their meshes are one-sided.
 | --- | --- | --- |
 | `fMapLocalMinFrustumWidth` | 4000 | Width at full zoom |
 | `fMapLocalHeight` | 40000 | Camera height above the bounds' top |
-| `fMapLocalMouseZoomSpeed`, `fMapLocalGamepadZoomSpeed` | 0.1, 0.03 | Zoom per input step |
+| `fMapLocalMouseZoomSpeed`, `fMapLocalGamepadZoomSpeed` | 0.1, 0.03 | Zoom per wheel event, and per frame of a full trigger |
 | `fMapLocalMousePanSpeed`, `fMapLocalGamepadPanSpeed` | 20, 100 | Pan speed |
 | `fMapLocalCursorPanSpeed` | 2000 | Pan speed at the screen edge |
 | `fMapLocalMarkerSelectionDist` | 0.03 | Marker selection distance, a share of the view |

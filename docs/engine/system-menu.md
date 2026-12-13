@@ -139,6 +139,20 @@ removes every row without an `ID`, so a row the game does not support, such as
 `$Use Kinect Commands`, disappears. For Audio the engine also adds one slider per sound category
 after `$Master`. The movie then draws the list and starts `OPTIONS_LISTS_STATE` itself.
 
+The engine gives each row its `ID` by the row's place in the array, from fixed tables. The IDs
+are unique across the three pages, because one `OptionChange` handler serves them all:
+
+| Page | Places | IDs |
+| --- | --- | --- |
+| Gameplay | 0 to 11 | 0 to 11. Place 5 gets its ID only while a game global equals 1, likely the survival mode switch. Place 12 gets none. |
+| Display | 0 to 5 | 13 to 18 |
+| Display | 6 to 9 | None, so the movie removes these rows |
+| Display | 10 to 13 | 23 to 26 |
+| Audio | 0, `$Master` | 27 |
+| Audio | each later row | The `SNCT` FormID of its sound category, one row per category with the menu flag |
+
+So IDs 12 and 19 to 22 are never sent. Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
+
 A row that the movie changes calls `OptionChange([ID, value])`, and the engine writes that value
 to the store. An arrow key, a click on a stepper arrow, a slider, or a check box does this. So
 does the movie's `$Defaults` button, which sets each row to its `defaultVal`.
