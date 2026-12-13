@@ -125,7 +125,8 @@ graph only follows: it reads the mount's speed, turn, and sprint.
 - Walk and run speeds come from the movement type `Horse_Default_MT`; sprint uses the run speed of
   `Horse_Sprint_MT`.
 - Jump raises `forwardJumpStart` while moving and `standingRearUp` while standing.
-- The rider may look down at most `fMountedMaxLookingDown` degrees: 30 in `Update.esm`.
+- In some mount states the rider may look down at most `fMountedMaxLookingDown` degrees: 30 in
+  `Update.esm`; in the others 90. The rider may look up at most 25 degrees.
 - The rider keeps melee weapons, bows, and crossbows. Sneak, block, shouts, and attacks with
   anything else (fists, staves, spells) are dropped. Source: UESP "Skyrim:Combat", Horse-Mounted
   Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Drawing a
@@ -188,7 +189,8 @@ the dismount. A mount that dies or unloads drops the rider at once.
 ## Where OpenSky differs
 
 - [INFO] The ridden mount's capsule (radius 40, height 160) is OpenSky's value.
-- [INFO] The camera eye sits the player's standing eye height above the saddle.
+- [INFO] The camera eye sits the player's standing eye height above the saddle. The game uses the
+  first-person skeleton's `Camera1st [Cam1]` node ([first person](first-person.md#anchoring-the-rig)).
 - The rider's camera always uses the race's mount camera offset; the (0, -150, 90) offset with a
   ranged weapon drawn is not used.
 - [INFO] A dragon rider locks the nearest actor within 7500 units

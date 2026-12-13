@@ -14,6 +14,9 @@ is, and how the player's body is drawn.
 ## Camera modes
 
 There are three modes, and `F` (Toggle POV) cycles them: fly, walk (first person), and third person.
+In the game, Toggle POV switches only first and third person; fly is OpenSky's own mode. The game's
+first-person eye is the `Camera1st [Cam1]` node of the first-person skeleton, not a capsule eye
+height ([first person](first-person.md#anchoring-the-rig)).
 
 First and third person are the same simulated player: one capsule, one movement bridge, and one
 behavior graph. Only the eye differs. Everything that needs a player (the use-key ray, the trigger
@@ -65,6 +68,14 @@ view:
 
 Sharing the pivot with first person means both modes agree on what is in the middle of the screen.
 The orbit is a sphere: pitch raises the eye and shortens its horizontal reach at the same radius.
+
+## Pitch limits and the first-person spring
+
+In the game the look pitch is held within 90 degrees up and down. While the player sits (sit state 1
+to 4), the limit down is 40 degrees. A mounted player has other limits
+([riding](riding.md#steering)). On foot the first-person eye trails the body on a damped spring, so
+a step does not jerk the view; [camera on a vehicle](vehicle-camera.md#the-first-person-spring)
+gives its numbers. [WARNING] OpenSky has neither the sitting limit nor the spring.
 
 ## Collision zoom
 

@@ -149,8 +149,10 @@ activation already sends that event. When a package seats the AI-driven player, 
 opening's walk to the chopping block, the package sends it instead. The block's script waits
 for that event before the scene goes on.
 
-The seated player's body root goes on the seat's root, and the eye goes on the seat idle's
-head bone, as on a [cart seat](vehicles.md). After the entry clip ends, the eye stays
+The seated player's body root goes on the seat's root. In the game the eye is the first-person
+skeleton's `Camera1st [Cam1]` node, posed by the seat clips
+([camera on a vehicle](vehicle-camera.md#where-the-eye-is)). OpenSky puts the eye on the seat
+idle's head bone, as on a [cart seat](vehicles.md). After the entry clip ends, the eye stays
 where that clip left the head. The seat holds the player while no clip plays, because a
 walking step there would drop the player and the graph would leave the seat state. On sitting
 down, the first-person view turns the way the seat faces.
@@ -278,13 +280,15 @@ reads the mesh.
 | --- | --- |
 | `ObjectReference.IsFurnitureInUse(abIgnoreReserved)` | True when an actor holds any marker. With `abIgnoreReserved`, only an actor that sits counts |
 | `ObjectReference.IsFurnitureMarkerInUse(aiMarker, abIgnoreReserved)` | The same for one marker |
-| `Game.SetSittingRotation(afValue)` | Turns the seated player's first-person view `afValue` degrees from the seat's facing, at most 90 either way; negative looks left. A cart seat works the same way. It lasts until the player stands up |
+| `Game.SetSittingRotation(afValue)` | Turns the seated player's first-person view `afValue` degrees from the seat's facing; negative looks left. The limit either way is the global `SittingAngleLimit` in radians when it is above 0, and 90 degrees otherwise; both cart rides set 150 degrees. A cart seat works the same way. It lasts until the player stands up |
 
 The signatures and meanings come from the Creation Kit wiki pages of the same names, for
 example <https://ck.uesp.net/wiki/IsFurnitureInUse_-_ObjectReference>. The wiki says
 `SetSittingRotation` does nothing in third person; OpenSky follows that. The game keeps the value
-as the view's yaw offset from the seat, clamps it to 90 degrees, and sets it to 0 when the player
-is not sitting (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+as the view's yaw offset from the seat, clamps it to that limit every frame, and sets it to 0 when
+the player is not sitting. Look input adds 0.1 times the frame's horizontal look input to the same
+offset, which then holds. While a script has the looking control off, the offset runs back to 0 at
+2 radians a second ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
 
 ## Checking it in the game
 

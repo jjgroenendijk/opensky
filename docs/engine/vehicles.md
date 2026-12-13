@@ -145,9 +145,12 @@ install.
 A seat idle holds: its state in `0_master.hkx` plays a looping clip (`m_mode` 1), so the rider stays
 seated until another idle, such as a cart exit, replaces it ([idle runtime](idle-runtime.md)).
 
-The player follows the same rule. The player's root sits on the vehicle's root. While the player
-plays a seat idle, the first-person eye goes to the clip's `NPC Head [Head]` bone, so the view sits
-where that seat's head is. Without an idle, the eye sits the standing eye height above the vehicle's
+The player follows the same rule, for both of the player's skeleton roots: the third-person one
+and the first-person one. The first-person eye is the `Camera1st [Cam1]` node of the first-person
+skeleton, wherever the first-person graph puts it, so the seat clips place the view. While the
+player has a vehicle link, the first-person position spring and the camera collision are off
+([camera on a vehicle](vehicle-camera.md)). [WARNING] OpenSky puts the eye on the seat clip's
+`NPC Head [Head]` bone instead, and without an idle the standing eye height above the vehicle's
 root.
 
 A horse rider's root sits on the horse's `SaddleBone`, a node of
@@ -310,8 +313,11 @@ a marker.
 
 The first-person graph has only seat C: its idle, sway, and exit states, and the same arm
 wildcards. So the player always rides in seat C. `IdleCartPrisonerCIdle` puts the player's
-camera in a cart view mode that drops the cart's roll, and `IdleCartPrisonerCExit` ends it. The
-C exit state also sends `ZeroOutCameraPitch`, which levels the camera.
+camera in a cart view mode, and `IdleCartPrisonerCExit` ends it. The mode drops no axis: it
+applies the look pitch inside the cart's tilted frame. The C exit state also sends
+`ZeroOutCameraPitch`, which blends the look pitch to level over 0.75 s. Both rides turn the
+looking control off before the exit, so the seated yaw offset runs back to the seat's facing
+([camera on a vehicle](vehicle-camera.md#getting-out)).
 
 The exit clips themselves keep the root still: only the body moves. The travel in the table above
 is in the project's motion table ([animation data](../formats/animation-data.md)). So from
@@ -336,7 +342,9 @@ bone, read on the last frame before the event, at the ground height there, and t
 bone faces, compared with the bind pose, where the body faces +Y.
 
 The player stands at that point too. Its body bone comes from the exit idle's clip, because the
-player's body has no clip playback of its own. The player's view keeps its heading.
+player's body has no clip playback of its own. In the game, `ExitCartEnd` sets the seated yaw
+offset to 0 at once, so the view faces the way the clip turned the body. [WARNING] OpenSky's view
+keeps its heading.
 
 ## Saving
 
