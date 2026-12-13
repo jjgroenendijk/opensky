@@ -26,8 +26,24 @@ nonisolated public enum SettingsMovieBridge: Sendable {
     /// as a click, an arrow key, or the Defaults button does.
     static let optionChangeName = "OptionChange"
 
-    /// One engine row of a category. `id` is its index in the category, which the
-    /// movie hands back in `OptionChange`.
+    /// Row IDs of one category start at its index in `SettingsPageModel.categories` times
+    /// this. The movie rewrites a reused row clip only when its `ID` changes, so two
+    /// categories must not share an `ID`.
+    static let categoryIDStride = 100
+
+    /// The movie `ID` of row `index` of `group`.
+    static func movieID(_ group: PlayerSettingGroup, index: Int) -> Int {
+        (SettingsPageModel.categories.firstIndex(of: group) ?? 0) * categoryIDStride + index
+    }
+
+    /// The row index in `group` of a movie `ID`, or nil when the `ID` is another category's.
+    static func rowIndex(movieID: Int, in group: PlayerSettingGroup) -> Int? {
+        let index = movieID - Self.movieID(group, index: 0)
+        return (0 ..< categoryIDStride).contains(index) ? index : nil
+    }
+
+    /// One engine row of a category. `id` is its movie `ID`, which the movie hands back
+    /// in `OptionChange`.
     struct Row: Sendable {
         let id: Int
         let definition: PlayerSettingDefinition
@@ -71,7 +87,10 @@ nonisolated public enum SettingsMovieBridge: Sendable {
             {
                 guard let definition = store.catalog.definition(id) else { continue }
                 rows[group, default: []].append(
-                    Row(id: index, definition: definition, value: store.value(id))
+                    Row(
+                        id: movieID(group, index: index), definition: definition,
+                        value: store.value(id)
+                    )
                 )
             }
         }

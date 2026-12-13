@@ -59,8 +59,13 @@ extension SystemMenuCoordinator {
 
     /// The movie changed a row itself, after a click, an arrow key, or its Defaults
     /// button. The movie already shows the value.
-    func changeSetting(row: Int, to value: Double) {
-        guard model.page == .settings, settingsPage.rows.indices.contains(row) else { return }
+    /// `id` is the row's movie `ID`.
+    func changeSetting(id: Int, to value: Double) {
+        guard
+            model.page == .settings, let group = settingsPage.openGroup,
+            let row = SettingsMovieBridge.rowIndex(movieID: id, in: group),
+            settingsPage.rows.indices.contains(row)
+        else { return }
         settingsPage.select(row: row)
         settings.store.set(settingsPage.rows[row], to: value)
     }
@@ -233,7 +238,7 @@ extension SystemMenuCoordinator {
                 guard !SettingsMovieBridge.hiddenRows.contains(id) else { return nil }
                 return settings.store.catalog.definition(id).map {
                     SettingsMovieBridge.Row(
-                        id: index,
+                        id: SettingsMovieBridge.movieID(group, index: index),
                         definition: $0,
                         value: settings.store.value(id)
                     )
