@@ -8,8 +8,8 @@ tags: [tool, agents, skills, lint]
 
 # Agent instructions and their gates
 
-The agent files (`AGENTS.md` at the root and in some folders) and the skills in
-`.agents/skills/` hold the rules an agent follows. A rule that a machine checks is written
+The root `AGENTS.md`, the skills in `.agents/skills/`, and the agents in `.claude/agents/`
+hold the rules an agent follows. A rule that a machine checks is written
 there once, in one line that names its gate. A gate is a check that fails the run: a script
 in `tools/lint/` or `tools/format/`, a SwiftLint rule, a structural rule, or the compiler.
 `make check` and CI run every gate. The text keeps only what no gate can hold, and the reason for it.
@@ -45,7 +45,7 @@ the legal boundary, is then read less.
 | Random test order, no `.serialized` | `tools/lint/test-order.sh` |
 | A doc or script names only make targets that exist | `tools/lint/make-targets.sh` |
 | Docs links are relative, resolve, and pages stay short | `tools/lint/docs-links.sh`, `tools/lint/docs-length.sh` |
-| Each `AGENTS.md` has its `CLAUDE.md` link; skills keep their format | `tools/lint/agent-files.sh` |
+| Only the root `AGENTS.md` exists, with its `CLAUDE.md` link; skills keep their format | `tools/lint/agent-files.sh` |
 | Formatting of Swift, Metal, C++, Python, and Markdown | `make format-check` (`tools/format/`) |
 
 ## Rules only the text holds
@@ -64,20 +64,3 @@ No gate can check these, so the text states each one with its reason:
   and `committing-and-landing-work` skills). Measured 2026-11-08: one PR that added a gate and
   fixed the whole tree was open 13.5 hours, with 8 CI runs, 7 of them failed.
 - The writing style, and what a comment may hold.
-
-## Line counts
-
-Measured 2026-11-09, before and after the gated rules became one line each.
-
-| File | Before | After |
-| --- | --- | --- |
-| `AGENTS.md` | 271 | 148 |
-| `src/Sources/AGENTS.md` | 73 | 68 |
-| `src/Tests/AGENTS.md` | 130 | 118 |
-| `src/Tests/HostedTestSupport/AGENTS.md` | 45 | 29 |
-| `src/Tests/OpenSkyRealDataTests/AGENTS.md` | 55 | 42 |
-| `src/Tests/OpenSkyTests/AGENTS.md` | 56 | 28 |
-| `reference/AGENTS.md` | 23 | 22 |
-| Eleven skills | 1,100 | 1,109 |
-
-The skills grew by the worktree and slice rules. Their gated rules already named the gate.

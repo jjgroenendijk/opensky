@@ -54,9 +54,22 @@ second one after the fix. So before the push that should merge a change under
 the lines it lists. A line that only a target outside `T` runs is listed too, so name
 every target that covers the change.
 
-Find the suites for a file with `grep -rl 'TypeName' Tests`. Suite names follow the type
-under test (`BSAArchive` is covered by `BSAArchiveTests`). The plans and what each one builds
-are in `src/Tests/AGENTS.md`.
+Find the suites for a file with `grep -rl 'TypeName' src/Tests`. Suite names follow the type
+under test (`BSAArchive` is covered by `BSAArchiveTests`).
+
+The plans live in `src/config/TestPlans/`, and a plan builds only the bundles it lists, so a
+smaller plan runs sooner:
+
+| Plan | Bundles |
+| --- | --- |
+| `Quick` (the default) | every package test target, without the `.slow` and `.gpu` tests |
+| `GPU` | every unit target, only the `.gpu` tests |
+| `UnitTests` | everything; CI runs it on every push |
+| `UITests` | `OpenSkyUITests` alone |
+| `RealData`, `RealDataAll` | the `.smoke` real-data suites, or the whole real-data bundle |
+
+No plan puts the UI bundle beside an app-hosted one, because the two deadlock (gate:
+`tools/lint/test-plans.sh`, `docs/tools/test-runs.md`).
 
 A behavior change without a test that would have failed before it is unverified: write the
 test first, watch it fail, then fix.
@@ -145,7 +158,7 @@ These guard the machine and are not optional:
 
 A test that fails, then passes on the same code, is flaky. Do not rerun it until it passes,
 and never add a retry: both hide a real bug. `make test T='Target/Suite/test()' N=100`
-shows it fails sometimes. Then follow the rule in `src/Tests/AGENTS.md`: disable it with
+shows it fails sometimes. Then disable it with
 `.disabled("flaky: #NNN")` and open a `bug` issue with the failure message and how often it failed.
 
 ## Report it

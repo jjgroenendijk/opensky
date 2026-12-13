@@ -19,7 +19,7 @@
     "files": [],
     "expected_behavior": [
       "Considers a lint check or make target first, because a machine can check the rule",
-      "If prose is still needed, places it in the nested AGENTS.md or skill where it applies, not the root AGENTS.md",
+      "If prose is still needed, places it in the skill where it applies, not the root AGENTS.md",
       "States the reason with the rule"
     ]
   },

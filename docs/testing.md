@@ -8,9 +8,7 @@ tags: [testing, tooling, process]
 
 # Testing setup
 
-Tests run through `make`. Fixture rules are in `src/Tests/OpenSkyTests/AGENTS.md`,
-`src/Tests/OpenSkyRealDataTests/AGENTS.md`, `src/Tests/HostedTestSupport/AGENTS.md`, and the legal
-section of
+Tests run through `make`. Fixture rules are in the `writing-tests` skill and the legal section of
 `AGENTS.md`: synthetic data built in code only, never files taken from the game. How the test plans,
 the tag plans, coverage, and sanitizers work is on the [test runs](tools/test-runs.md) page.
 

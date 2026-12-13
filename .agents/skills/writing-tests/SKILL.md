@@ -1,8 +1,54 @@
-# AGENTS.md — Tests
+---
+name: writing-tests
+description: Writes and places tests and fixtures in OpenSky - which test target a suite goes
+  in, the testing and fixture libraries, generated port fakes, Swift Testing tags and
+  .unlessPlanSkips, random test order, and the rules of the app-hosted, shared hosted
+  support, and real-data bundles. Use when adding, moving, or fixing a test, a suite, a
+  fixture, a fake, or a test tag under src/Tests, or a test that reads the real install.
+---
 
-Each folder here builds one target, named like the folder, except `HostedTestSupport/`: a
-source folder that `OpenSkyTests` and `OpenSkyRealDataTests` both compile. `docs/tools/modules.md` lists
-them and the rules `src/Package.swift` enforces.
+# Writing tests
+
+Each folder under `src/Tests/` builds one target, named like the folder, except
+`HostedTestSupport/`: a source folder that `OpenSkyTests` and `OpenSkyRealDataTests` both
+compile. `docs/tools/modules.md` lists them and the rules `src/Package.swift` enforces. How to
+run tests, and which plan to pick, is in the `testing-and-verifying` skill.
+
+Fixtures are synthetic and built in code, never an extracted game file (root `AGENTS.md`,
+Legal & IP boundary).
+
+## Where a suite goes
+
+A suite goes in the package test target of the highest module it imports, in the order
+`src/Package.swift` declares them. Example: a record test that imports `OpenSkyFormatsESM` and
+`OpenSkyGameData` goes in `OpenSkyGameDataTests`.
+
+A suite stays in `OpenSkyTests` when it needs something a package test target cannot
+have:
+
+- the app module (`@testable import OpenSky`),
+- an acceptance chain in `src/Tests/OpenSkyTests/Acceptance/`,
+- two feature implementations, for example a Magic suite that spends real actor values.
+  It goes in `src/Tests/OpenSkyTests/<Feature>/`, named for the feature it tests, because a
+  feature's tests may build no implementation but their own (`tools/lint/module-graph.sh`, rule 5).
+
+A suite that reads the real install goes in `OpenSkyRealDataTests` (gate:
+`tools/lint/realdata-plan.sh`). The rules for that bundle, for `OpenSkyTests`, and for
+`HostedTestSupport/` are in [bundles.md](bundles.md).
+
+Inside a target, test folders use the subfolder names of the source they test: tests for
+`src/Sources/OpenSkyWorld/Streaming/CellStreamer.swift` live in `src/Tests/OpenSkyWorldTests/Streaming/`,
+and tests for app code live under `src/Tests/OpenSkyTests/App/`. Only cross-cutting folders are
+test-only: `Acceptance/` (end-to-end gates), `Fakes/`, and `Support/`. An acceptance suite
+is named for the behavior it checks, such as `CombatAcceptanceTests`, never for a milestone
+number.
+
+A suite that builds a `Renderer` goes in a package test target too. It passes
+`shaderLibrary: ShaderLibraryFixture.library(device: device)` from `OpenSkyEngineTesting`, which
+loads the `OpenSkyShaders` library once per device.
+
+When a test file nears the type body length limit, start a new file for the next suite
+instead of finding out in `make check`.
 
 ## Testing libraries
 
@@ -38,52 +84,6 @@ needs go in the test (gate: `tools/lint/fakes.sh`).
   `DialogueFixture+Store.swift` in `OpenSkyEngineTesting` over `DialogueFixture` in
   `OpenSkyFormatsTesting`.
 - A library holds no `@Test`. Put tests in the test target of the module they test.
-- Fixtures are synthetic and built in code, never an extracted game file (root
-  `AGENTS.md`, Legal & IP boundary).
-
-## Where a suite goes
-
-A suite goes in the package test target of the highest module it imports, in the order
-`src/Package.swift` declares them. Example: a record test that imports `OpenSkyFormatsESM` and
-`OpenSkyGameData` goes in `OpenSkyGameDataTests`.
-
-A suite stays in `OpenSkyTests` when it needs something a package test target cannot
-have:
-
-- the app module (`@testable import OpenSky`),
-- an acceptance chain in `src/Tests/OpenSkyTests/Acceptance/`,
-- two feature implementations, for example a Magic suite that spends real actor values.
-  It goes in `src/Tests/OpenSkyTests/<Feature>/`, named for the feature it tests, because a
-  feature's tests may build no implementation but their own (`tools/lint/module-graph.sh`, rule 5).
-
-Inside a target, test folders use the subfolder names of the source they test: tests for
-`src/Sources/OpenSkyWorld/Streaming/CellStreamer.swift` live in `src/Tests/OpenSkyWorldTests/Streaming/`,
-and tests for app code live under `src/Tests/OpenSkyTests/App/`. Only cross-cutting folders are
-test-only: `Acceptance/` (end-to-end gates), `Fakes/`, and `Support/`. An acceptance suite
-is named for the behavior it checks, such as `CombatAcceptanceTests`, never for a milestone
-number.
-
-A suite that builds a `Renderer` goes in a package test target too. It passes
-`shaderLibrary: ShaderLibraryFixture.library(device: device)` from `OpenSkyEngineTesting`, which
-loads the `OpenSkyShaders` library once per device.
-
-## Test plans
-
-`src/config/TestPlans/` holds the checked-in plans, so which bundles a run touches is
-reviewable configuration, not a flag. A plan builds only the bundles it lists, so the
-smaller the plan, the quicker the run. `make test PLAN=<name>` picks one:
-
-| Plan | Bundles |
-| --- | --- |
-| `Quick` (the default) | every package test target, without the `.slow` and `.gpu` tests |
-| `GPU` | every unit target, only the `.gpu` tests |
-| `UnitTests` | everything; CI runs it on every push |
-
-`UITests` lists `OpenSkyUITests` alone. `RealData` runs the `.smoke` real-data suites;
-`RealDataAll` runs the whole bundle. `T=` narrows a plan to some targets, such as
-`T=OpenSkyFormatsESMTests`. Which bundles each plan lists, and that no plan puts the UI bundle
-beside an app-hosted one (a deadlock), is checked (gate: `tools/lint/test-plans.sh`,
-`docs/tools/test-runs.md`).
 
 ## Tags
 
@@ -111,14 +111,3 @@ A missing tag or `.unlessPlanSkips` fails the check, and `make fix` adds it (gat
 
 Every plan runs its tests in random order, with no `.serialized` (gate:
 `tools/lint/test-order.sh`). A test that shares state reads only its own part of it.
-
-## Flaky tests
-
-A flaky test fails sometimes and passes sometimes on the same code. When you find one:
-
-1. Disable it with the issue that tracks it: `@Test(.disabled("flaky: #NNN"))`.
-2. Open a `bug` issue with the failure message and how often the test failed.
-3. Never add a retry. A retry hides the failure, and the bug stays.
-
-`make test T='Target/Suite/test()' N=100` reruns a test until it fails, to show it is flaky.
-`tools/lint/test-tags.sh` fails a `.disabled` trait that names no issue.

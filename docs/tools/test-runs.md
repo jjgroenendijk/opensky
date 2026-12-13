@@ -82,7 +82,7 @@ its allowance is a hang to find, not a limit to raise.
 ## Tags
 
 Swift Testing tags label suites and tests: `.gpu`, `.slow`, `.acceptance`, `.perf`, and `.parser`,
-from `src/Tests/OpenSkyTagsTesting/Tags.swift`. `src/Tests/AGENTS.md` says which suite carries
+from `src/Tests/OpenSkyTagsTesting/Tags.swift`. The `writing-tests` skill says which suite carries
 which, and
 `tools/lint/test-tags.sh` checks the ones a machine can find.
 

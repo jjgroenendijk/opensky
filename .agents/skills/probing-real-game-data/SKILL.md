@@ -14,9 +14,8 @@ A probe is not throwaway code. It lands in `openskycli`, so the next session, th
 the next agent writes it again from nothing.
 
 Two things this skill deliberately does not repeat: how to write a test in this repo
-(`src/Tests/OpenSkyTests/AGENTS.md` and `src/Tests/OpenSkyRealDataTests/AGENTS.md` load
-automatically when you
-touch those directories, and cover `@MainActor`, env gating, `make test PLAN=RealData`, and fixtures),
+(the `writing-tests` skill covers `@MainActor`, env gating, `make test PLAN=RealData`, and
+fixtures),
 and the CLI subcommand reference (`docs/tools/cli.md`).
 
 ## Build the probe into openskycli

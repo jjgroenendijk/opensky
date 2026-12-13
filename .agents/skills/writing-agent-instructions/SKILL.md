@@ -19,25 +19,24 @@ Sources: Anthropic, "The new rules of context engineering for Claude 5 generatio
 ## Where a new rule goes
 
 Pick the first place that fits. Check that the rule is not already written somewhere
-(`grep -rn` over `AGENTS.md`, `*/AGENTS.md`, `.agents/skills/`, `docs/`) and update that
+(`grep -rn` over `AGENTS.md`, `.agents/skills/`, `.claude/agents/`, `docs/`) and update that
 copy instead of adding a second one.
 
 1. **A lint rule or `make` target**, when a machine can check it. A check cannot be
    forgotten; prose can. Mirror a new gate in `ci.yml` (root `AGENTS.md`, Code quality).
 2. **A better name, type, or signature**, when the code can make the wrong use hard.
-3. **A nested `AGENTS.md`**, when the rule applies only in one folder, such as `src/Sources/`
-   or `src/Tests/`. It loads only when an agent works there. It needs a `CLAUDE.md` symlink
-   beside it; `make lint` checks this.
-4. **A skill**, when the rule applies only to one kind of task. Extend the matching skill;
-   add a new one only for a task no skill covers.
-5. **The root `AGENTS.md`**, only when it applies to nearly every task. Prefer gotchas:
+3. **A skill**, when the rule applies only to one kind of task or one folder, such as
+   `writing-engine-code` for `src/Sources/`. Extend the matching skill; add a new one only
+   for a task no skill covers. There are no nested `AGENTS.md` files; `make lint` fails one.
+4. **The root `AGENTS.md`**, only when it applies to nearly every task. Prefer gotchas:
    facts about this repo that an agent would get wrong without being told.
-6. **`docs/`**, when it explains a design, a format, or a tool rather than giving an
+5. **`docs/`**, when it explains a design, a format, or a tool rather than giving an
    instruction (`writing-wiki-docs` skill).
-7. **`docs/tools/environment.md`**, when it is a fact about this machine or the outside
+6. **`docs/tools/environment.md`**, when it is a fact about this machine or the outside
    world that will expire. Add the date observed.
-8. **Memory**, when it is a preference of the user or project state that the repo should
-   not record. Never copy into memory what the repo already says.
+7. **Memory**, only for project state or a private fact that the repo should not record. A
+   rule the user states goes into the repo by this list, not into memory, so every
+   session and every agent reads it. Never copy into memory what the repo already says.
 
 ## How to write a rule
 
@@ -103,7 +102,7 @@ in the wrong file, or missing its reason.
 
 ## Review an instruction file
 
-1. Measure it: `wc -l AGENTS.md */AGENTS.md .agents/skills/*/SKILL.md`.
+1. Measure it: `wc -l AGENTS.md .agents/skills/*/SKILL.md`.
 2. For each section, ask: does it apply to nearly every task? If not, move it by the list
    in "Where a new rule goes".
 3. Remove text that repeats code, `docs/`, another file, or a check that already enforces

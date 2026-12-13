@@ -1,8 +1,8 @@
-# AGENTS.md — reference
+# Reference game tooling
 
-Tooling for the Windows reference game: the real Skyrim SE under Wine 11 with DXVK, run
-beside OpenSky to compare the two. `docs/tools/reference-game.md` has the workflow.
-Nothing here ships in a release.
+Rules for changing the files under `reference/`: the Windows reference game, the real Skyrim SE
+under Wine with DXVK, run beside OpenSky to compare the two. `docs/tools/reference-game.md` has
+the workflow. Nothing here ships in a release.
 
 - The Wine prefix, Windows Steam, and the game copy live outside the repo and outside the
   install OpenSky reads, in the folder given to `make setup-reference ARGS=<dir>` (gate:
