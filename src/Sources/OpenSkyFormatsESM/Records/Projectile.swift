@@ -312,7 +312,8 @@ nonisolated public struct Projectile: Equatable, Sendable {
 
 /// PROJ fields flight does not read. xEdit dev-4.1.6 `PROJ`.
 nonisolated public struct ProjectileDetails: Equatable, Sendable {
-    let name: LString?
+    /// `FULL`, shown only in the prompt of a projectile that can be picked up.
+    public let name: LString?
     /// MODT of the projectile model, raw.
     let modelTextureHashes: Data?
     /// NAM1 — muzzle flash model path; NAM2 its texture hashes, raw.

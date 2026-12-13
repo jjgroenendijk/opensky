@@ -6,6 +6,7 @@ import OpenSkyCells
 import OpenSkyConditions
 import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyInventory
@@ -66,11 +67,18 @@ final class InventoryInteractions {
         return hosts.actorWorld.displayName(of: owner, base: base)
     }
 
+    /// A quest alias's name, else for a stuck projectile its `PROJ` `FULL`: it is drawn as
+    /// its ammunition, but never named after it (docs/engine/projectiles.md).
     func questDisplayName(of interaction: PlacedInteraction) -> String? {
-        guard let key = game.streamer.referenceEntry(formID: interaction.reference)?.key else {
-            return nil
+        guard
+            let key = SpawnedReferenceIdentity.key(for: interaction.reference)
+            ?? game.streamer.referenceEntry(formID: interaction.reference)?.key
+        else { return nil }
+        if let name = hosts.actorWorld.questDisplayName(of: key, baseName: interaction.name) {
+            return name
         }
-        return hosts.actorWorld.questDisplayName(of: key, baseName: interaction.name)
+        guard let stuck = hosts.combat.stuckProjectileActivation(key) else { return nil }
+        return stuck.name.flatMap { game.mapWorld.text($0, kind: .strings) } ?? ""
     }
 
     func registerInventoryWorldItems(stage: SessionStage) {

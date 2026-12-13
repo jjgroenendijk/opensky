@@ -98,6 +98,11 @@ extension CombatPort {
         archery?.projectiles.activateStuck(key)
     }
 
+    /// The record rules of a stuck projectile, nil for any other reference.
+    public func stuckProjectileActivation(_ key: ReferenceKey) -> ProjectileActivation? {
+        archery?.projectiles.stuckActivation(key)
+    }
+
     /// Whether the player's weapon is out; nil before melee starts.
     public var meleeWeaponInHand: Bool? {
         melee?.state.drawState.isWeaponInHand

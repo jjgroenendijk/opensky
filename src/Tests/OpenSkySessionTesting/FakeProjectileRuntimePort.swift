@@ -16,6 +16,8 @@ nonisolated public final class FakeProjectileRuntimePort: ProjectileRuntimePort 
     public var removeArrowsResult = 0
     public var activateStuckCalls: [ReferenceKey] = []
     public var activateStuckResult: StuckProjectileUse?
+    public var stuckActivationCalls: [ReferenceKey] = []
+    public var stuckActivationResult: ProjectileActivation?
     public var npcSpellAimCalls: [(point: SIMD3<Float>, concentration: Bool)] = []
     public var npcSpellAimResult: SIMD3<Float> = .zero
     public var loadPlacedRunesCalls: [(runes: [PlacedRuneSpec], cell: CellSceneLocation)] = []
@@ -42,6 +44,11 @@ nonisolated extension FakeProjectileRuntimePort {
     public func activateStuck(_ key: ReferenceKey) -> StuckProjectileUse? {
         activateStuckCalls.append(key)
         return activateStuckResult
+    }
+
+    public func stuckActivation(_ key: ReferenceKey) -> ProjectileActivation? {
+        stuckActivationCalls.append(key)
+        return stuckActivationResult
     }
 
     public func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float> {

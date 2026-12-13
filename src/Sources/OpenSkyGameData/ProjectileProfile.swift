@@ -166,23 +166,28 @@ nonisolated public struct ProjectileActivation: Equatable, Sendable {
     public var canBePickedUp: Bool
     public var canBeDisabled: Bool
     public var disableSound: FormID?
+    /// `FULL`: the name the prompt shows. Nil shows an empty name, never the ammunition's.
+    public var name: LString?
 
     /// A shot without a record, such as a dev shot, can be picked up.
     public init(
         canBePickedUp: Bool = true,
         canBeDisabled: Bool = false,
-        disableSound: FormID? = nil
+        disableSound: FormID? = nil,
+        name: LString? = nil
     ) {
         self.canBePickedUp = canBePickedUp
         self.canBeDisabled = canBeDisabled
         self.disableSound = disableSound
+        self.name = name
     }
 
     public init(record: Projectile) {
         self.init(
             canBePickedUp: record.flags.contains(.canBePickedUp),
             canBeDisabled: record.flags.contains(.canBeDisabled),
-            disableSound: record.disableSound
+            disableSound: record.disableSound,
+            name: record.details.name
         )
     }
 }

@@ -81,6 +81,14 @@ struct ProjectileStuckActivationTests {
         #expect(runtime.stuck.first?.arrow.isDisabled == true)
     }
 
+    /// The prompt names a stuck arrow by its `PROJ` `FULL`, which the record carries.
+    @Test func aStuckArrowKeepsItsProjectileName() throws {
+        let name = LString.tableID(0x1234)
+        let (runtime, key) = try Self.stuckArrow(ProjectileActivation(name: name))
+        #expect(runtime.stuckActivation(key)?.name == name)
+        #expect(runtime.stuckActivation(.generated(9999)) == nil)
+    }
+
     @Test func aKeyThatIsNoStuckProjectileIsLeftAlone() throws {
         let (runtime, _) = try Self.stuckArrow(ProjectileActivation())
         #expect(runtime.activateStuck(.generated(9999)) == nil)
