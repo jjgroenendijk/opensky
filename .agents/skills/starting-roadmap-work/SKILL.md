@@ -81,11 +81,9 @@ code itself.
 1. Assign the issue to yourself before any other step:
    `gh issue edit NNN --add-assignee @me`. The assignee shows other sessions that someone
    works on it.
-2. Branch from `origin/main`, make the first atomic commit, push it, and open a draft PR:
-   `gh pr create --draft`. The PR body closes the issue with `Closes #NNN`. CI runs the
-   whole unit plan on every push, so the draft collects test results while the work goes on.
-3. Push each further atomic commit to the draft PR as it is done.
-4. When the acceptance gate is met and verified, mark the PR ready:
+2. Branch from `origin/main`, make the first commit, push it, and open a draft PR:
+   `gh pr create --draft`. The PR body closes the issue with `Closes #NNN`.
+3. When the acceptance gate is met and verified, mark the PR ready:
    `gh pr ready <pr>`.
 
 Several issues at once run in phases across all of them: first every clean-room read, then
@@ -104,17 +102,15 @@ list nobody runs, and the session that knew the change is gone.
    broken reference game, keeps the issue open. Say in the PR and the issue what blocked it.
 3. A check that fails is fixed in the same PR, or opens a new issue with the result.
 
-- One branch and one PR per issue.
+## Rules while working
+
+- One branch and one PR per issue, or per batch when several issues run together.
 - A new check that fails across the tree lands in slices, each its own PR: first the check as
   a report that prints its count and fails nothing, then the fixes, one module or layer per
-  PR, then the gate, once the count on `main` is zero. One PR that adds the gate and fixes
-  the whole tree failed CI again and again: one such PR took 13.5 hours and 8 CI runs, 7 of
-  them failed, because each fix exposed the next finding only in CI.
-- Load the skill for the kind of work: `implementing-format-parsers`,
-  `driving-the-running-game`, `testing-and-verifying`, and `committing-and-landing-work` to land it.
+  PR, then the gate, once the count on `main` is zero. One PR that turns on the gate and
+  fixes the whole tree fails CI again and again, because each fix shows the next finding
+  only in CI.
 - Scope changes are issue edits, not doc edits.
-- A gap found in the area the task touches, such as a missing shader term or record field,
-  goes in this PR, after a check of that area for more gaps (root `AGENTS.md`).
 - Every issue you file during the task, a bug outside the task's area included, is fixed in
   this PR, in its own commit with `Closes #N`. Filing is not a way to defer work. Plan the
   fix before you file it. Leave it out only when the user sends it to another session.
