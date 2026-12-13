@@ -175,7 +175,7 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
         recutObstacles()
     }
 
-    public mutating func removeCell(_ location: CellSceneLocation) {
+    mutating func removeCell(_ location: CellSceneLocation) {
         cuttingObstaclesOnce { graph in graph.uninstallCell(location) }
     }
 

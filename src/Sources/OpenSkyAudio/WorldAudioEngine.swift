@@ -186,7 +186,7 @@ public final class WorldAudioEngine {
         categoryVolumes[category] ?? 1
     }
 
-    public func setVolume(_ volume: Float, for category: AudioCategory) {
+    func setVolume(_ volume: Float, for category: AudioCategory) {
         categoryVolumes[category] = simd_clamp(volume, 0, 1)
         applyCategoryGains()
     }

@@ -60,7 +60,7 @@ nonisolated public struct LIPFile: Equatable, Sendable {
         self.values = values
     }
 
-    public var duration: Double {
+    var duration: Double {
         Double(header.firstFrame + header.frameCount) / Self.framesPerSecond
     }
 
@@ -98,7 +98,7 @@ nonisolated public struct LIPFile: Equatable, Sendable {
     }
 
     /// The grid at audio time `seconds`, linear between frames and held at both ends.
-    public func sample(at seconds: Double) -> LIPSample {
+    func sample(at seconds: Double) -> LIPSample {
         let safeSeconds = seconds.isFinite ? max(0, seconds) : 0
         let row = safeSeconds * Self.framesPerSecond - Double(header.firstFrame)
         let clamped = min(max(row, 0), Double(header.frameCount - 1))
