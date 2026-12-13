@@ -13,7 +13,7 @@ Every line an agent reads at startup competes with the task for attention. The g
 the smallest set of instructions that still prevents the mistakes agents really make.
 
 Sources: Anthropic, "The new rules of context engineering for Claude 5 generation models"
-(claude.dev blog) and "Skill authoring best practices"
+(claude.dev blog), the Opus 5 prompting guide, and "Skill authoring best practices"
 (<https://platform.claude.com/docs/en/agents-and-tools/agent-skills/best-practices>).
 
 ## Where a new rule goes
@@ -55,6 +55,11 @@ copy instead of adding a second one.
 - No dates or "after version X" in instructions; git records history. Expiring facts go
   in `docs/tools/environment.md`.
 - Follow the writing style in the root `AGENTS.md`.
+- Before adding a rule, search for one that says the opposite, and settle the conflict in
+  one place. Two rules that clash make every agent stop and weigh them.
+- Do not add verification or double-check steps for their own sake. Opus checks its own
+  work, and such steps make it check twice. Keep a check only when it is specific to this
+  repo, such as a real-data run or an offscreen render.
 
 ## Skill format
 
@@ -109,3 +114,5 @@ in the wrong file, or missing its reason.
    it.
 4. Check that every path, symbol, and command named still exists.
 5. Run `make check`.
+6. Run Claude Code's `/doctor` command as a second opinion on the size of the skills and
+   `AGENTS.md`.
