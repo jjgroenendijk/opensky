@@ -3,7 +3,6 @@
 
 public import OpenSkyCells
 public import OpenSkyGameData
-import OpenSkyWeather
 public import OpenSkyWorld
 public import OpenSkyWorldState
 
@@ -14,6 +13,4 @@ nonisolated public protocol SessionRecordsPort: WorldRecordsPort, AudioRecordsPo
     var weatherStore: WeatherStore? { get }
 }
 
-extension WorldDataStores: SessionRecordsPort {
-    public var weatherStore: WeatherStore? { weatherSystem?.store }
-}
+extension WorldDataStores: SessionRecordsPort {}
