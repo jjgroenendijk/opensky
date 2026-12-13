@@ -227,5 +227,7 @@ the spring and the collision off do not apply. The mounted pitch limits are 25 d
   ([vehicles](vehicles.md#towing)). The seat gives the eye a position only: the cart's pitch and
   roll do not tilt the view.
 - The view faces the seat once, then turns freely. There is no seated yaw offset with the
-  `SittingAngleLimit` clamp, no pitch limits, no return at 2 rad/s, no cart view mode, and no
-  `ZeroOutCameraPitch` blend. So the exit does not turn or level the view.
+  `SittingAngleLimit` clamp, no return at 2 rad/s, no cart view mode, and no
+  `ZeroOutCameraPitch` blend. So the exit does not turn or level the view. The seated pitch
+  limits match: OpenSky holds the look down at `fSittingMaxLookingDown`, 40 by default.
+- The eye has no spring on foot, so there is nothing to turn off on a vehicle.

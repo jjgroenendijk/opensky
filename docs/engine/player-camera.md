@@ -75,7 +75,8 @@ In the game the look pitch is held within 90 degrees up and down. While the play
 to 4), the limit down is 40 degrees. A mounted player has other limits
 ([riding](riding.md#steering)). On foot the first-person eye trails the body on a damped spring, so
 a step does not jerk the view; [camera on a vehicle](vehicle-camera.md#the-first-person-spring)
-gives its numbers. [WARNING] OpenSky has neither the sitting limit nor the spring.
+gives its numbers. OpenSky holds a seated player's look down at `fSittingMaxLookingDown`, 40 by
+default. [WARNING] It has no spring.
 
 ## Collision zoom
 
