@@ -61,6 +61,22 @@ struct SkinDecalRuntimeTests {
         #expect(runtime.decals.decals.count == 1)
     }
 
+    @Test func anActorKeepsAtMostItsCapOfSkinDecals() throws {
+        let look = try #require(Self.look)
+        var runtime = SkinDecalRuntime()
+        runtime.decals.perFrameLimit = 0
+        let other = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x15)
+        runtime.place(look, on: other, at: SIMD3(0, 10, 60), ownerTransform: Self.at(0, 0))
+        for index in 0 ..< SkinDecalRuntime.perActorLimit + 3 {
+            runtime.place(
+                look, on: Self.actor, at: SIMD3(0, 10, Float(index)), ownerTransform: Self.at(0, 0)
+            )
+        }
+        let mine = runtime.decals.decals.filter { runtime.owners[$0.id] == Self.actor }
+        #expect(mine.count == SkinDecalRuntime.perActorLimit)
+        #expect(runtime.decals.decals.contains { runtime.owners[$0.id] == other })
+    }
+
     @Test func aDecalRidesTheNearestBodyBone() throws {
         let look = try #require(Self.look)
         var runtime = SkinDecalRuntime()

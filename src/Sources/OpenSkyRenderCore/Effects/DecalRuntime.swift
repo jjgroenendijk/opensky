@@ -17,9 +17,27 @@ nonisolated public struct DecalLook: Equatable, Sendable {
     public let color: SIMD3<Float>
     /// Without the flag the texture is a 2 x 2 grid of variants.
     public let hasSubtextures: Bool
+    /// `DODT` `0x2`: blends by the texture's alpha. Without it the decal is opaque.
+    public var blends = true
+    /// `DODT` `0x4`: pixels with alpha below 128 are thrown away.
+    public var alphaTests = false
+    /// False for a texture set with no normal map, which draws unlit.
+    public var isLit = true
+    /// The sun specular exponent of a lit decal; 0 turns specular off.
+    public var specular: Float = 0
+
+    /// The colour's fourth value the decal shaders read: 1 blends, 2 alpha-tests, 4 lights,
+    /// and 8 times the whole specular exponent above that.
+    public var shaderMode: Float {
+        let exponent = specular.isFinite ? min(max(specular, 0), Self.largestExponent) : 0
+        return (blends ? 1 : 0) + (alphaTests ? 2 : 0) + (isLit ? 4 : 0) + 8 * exponent.rounded()
+    }
+
+    /// Keeps `shaderMode` a whole number a 32-bit float holds exactly.
+    static let largestExponent: Float = 4096
 
     /// Nil when the decal data gives no positive size, so nothing could show.
-    public init?(texture: String, decal: DecalData) {
+    public init?(texture: String, decal: DecalData, isLit: Bool = true) {
         guard
             decal.maxWidth > 0, decal.maxHeight > 0,
             decal.maxWidth.isFinite, decal.maxHeight.isFinite
@@ -29,6 +47,9 @@ nonisolated public struct DecalLook: Equatable, Sendable {
         height = Self.range(decal.minHeight, decal.maxHeight)
         color = SIMD3<Float>(decal.color) / 255
         hasSubtextures = !decal.flags.contains(.noSubtextures)
+        blends = decal.flags.contains(.alphaBlending)
+        alphaTests = decal.flags.contains(.alphaTesting)
+        self.isLit = isLit
     }
 
     init(
@@ -60,6 +81,11 @@ nonisolated public struct Decal: Equatable, Sendable {
     public let axisV: SIMD3<Float>
     /// Origin and extent of the texture cell it shows.
     public let uvRect: SIMD4<Float>
+    /// The hit point and the full width as placed, for the spacing rule.
+    var hitPoint: SIMD3<Float>
+    var width: Float
+    /// Seconds since it was placed.
+    var age: Float = 0
 
     var normal: SIMD3<Float> {
         simd_normalize(simd_cross(axisU, axisV))
@@ -67,8 +93,16 @@ nonisolated public struct Decal: Equatable, Sendable {
 }
 
 nonisolated public struct DecalRuntime: Sendable {
-    /// The game's `uMaxDecals` when the settings give none.
-    public static let defaultLimit = 100
+    /// The game's `[Decals] uMaxDecals` when the settings give none.
+    public static let defaultLimit = 1000
+    /// The game's `[Display] iMaxDecalsPerFrame` when the settings give none.
+    public static let defaultPerFrameLimit = 100
+    /// The game's decal distance from the player, a `[Display]` setting.
+    public static let defaultDistance: Float = 800
+    /// The spacing rule's density factor; the game passes 16 for projectile decals.
+    static let spacingDensity: Float = 16
+    /// How long a decal lives, the game's `[Display]` default.
+    public static let defaultLifetime: Float = 30
     /// A decal sits this far off its surface, so it does not flicker in the depth test.
     public static let surfaceOffset: Float = 0.5
 
@@ -79,7 +113,13 @@ nonisolated public struct DecalRuntime: Sendable {
     }
 
     /// The game's `iMaxDecalsPerFrame`: places past it in one frame are dropped. 0 is no cap.
-    public var perFrameLimit = 0
+    public var perFrameLimit = Self.defaultPerFrameLimit
+    /// A decal farther than this from the viewer is not placed; nil places any distance.
+    public var maximumDistance: Float? = Self.defaultDistance
+    /// Seconds a decal lives; 0 or less keeps decals until the limit pushes them out.
+    public var lifetime = Self.defaultLifetime
+    /// The spacing rule refuses a decal too close to an old one. Skin decals turn it off.
+    public var spacesDecals = true
     public private(set) var placedThisFrame = 0
     public private(set) var decals: [Decal] = []
     public private(set) var placedTotal = 0
@@ -89,31 +129,48 @@ nonisolated public struct DecalRuntime: Sendable {
     public init() {}
 
     /// Places `look` on the surface at `position` facing `normal`. Nil when decals
-    /// are off or the normal has no direction.
+    /// are off, the normal has no direction, the hit is beyond `maximumDistance` of
+    /// `viewer`, or an old decal is too close. With a projectile's `direction` the decal
+    /// is square, turned around that direction, and projected onto the surface along it.
     @discardableResult
     public mutating func place(
         _ look: DecalLook,
         at position: SIMD3<Float>,
-        normal: SIMD3<Float>
+        normal: SIMD3<Float>,
+        direction: SIMD3<Float>? = nil,
+        viewer: SIMD3<Float>? = nil,
+        spaced: Bool = true
     ) -> Int? {
         guard
             enabled, limit > 0, simd_length_squared(normal) > 1e-8,
             perFrameLimit <= 0 || placedThisFrame < perFrameLimit
         else { return nil }
-        placedThisFrame += 1
+        if let viewer, let maximumDistance, simd_distance(viewer, position) > maximumDistance {
+            return nil
+        }
         let up = simd_normalize(normal)
-        let (tangent, bitangent) = Self.basis(around: up, angle: random.unit() * 2 * .pi)
+        let along = direction.flatMap(Self.projection(onto: up))
+        let (tangent, bitangent) = Self.basis(
+            around: along.map { -$0 } ?? up, angle: random.unit() * 2 * .pi
+        )
         let width = Self.pick(look.width, random.unit())
-        let height = Self.pick(look.height, random.unit())
+        let height = along == nil ? Self.pick(look.height, random.unit()) : width
+        guard !spacesDecals || !spaced || !isCrowded(at: position, size: max(width, height)) else {
+            return nil
+        }
+        placedThisFrame += 1
         let cell = look.hasSubtextures ? random.cell() : nil
+        let axes = (tangent * (width * 0.5), bitangent * (height * 0.5))
         let decal = Decal(
             id: nextID,
             look: look,
             center: position + up * Self.surfaceOffset,
-            axisU: tangent * (width * 0.5),
-            axisV: bitangent * (height * 0.5),
+            axisU: along.map { Self.project(axes.0, along: $0, onto: up) } ?? axes.0,
+            axisV: along.map { Self.project(axes.1, along: $0, onto: up) } ?? axes.1,
             uvRect: cell.map { SIMD4(Float($0.x) * 0.5, Float($0.y) * 0.5, 0.5, 0.5) }
-                ?? SIMD4(0, 0, 1, 1)
+                ?? SIMD4(0, 0, 1, 1),
+            hitPoint: position,
+            width: width
         )
         nextID += 1
         placedTotal += 1
@@ -127,6 +184,48 @@ nonisolated public struct DecalRuntime: Sendable {
         placedThisFrame = 0
     }
 
+    /// Ages every decal by `seconds` and drops those past `lifetime`. True when one went.
+    @discardableResult
+    public mutating func advance(_ seconds: Float) -> Bool {
+        guard lifetime > 0, seconds.isFinite, seconds > 0, !decals.isEmpty else { return false }
+        let count = decals.count
+        for index in decals.indices {
+            decals[index].age += seconds
+        }
+        decals.removeAll { $0.age >= lifetime }
+        return decals.count != count
+    }
+
+    /// Places `look` over decal `id` with the same shape, as an `IPCT` `ENAM` layer draws.
+    /// It is not counted against the frame or spaced.
+    @discardableResult
+    public mutating func layer(_ look: DecalLook, over id: Int) -> Int? {
+        guard let base = decals.last(where: { $0.id == id }) else { return nil }
+        let decal = Decal(
+            id: nextID, look: look, center: base.center, axisU: base.axisU, axisV: base.axisV,
+            uvRect: base.uvRect, hitPoint: base.hitPoint, width: 0, age: base.age
+        )
+        nextID += 1
+        decals.append(decal)
+        trim()
+        return decal.id
+    }
+
+    /// Drops one decal, as a per-actor cap does.
+    public mutating func remove(id: Int) {
+        decals.removeAll { $0.id == id }
+    }
+
+    /// The game's spacing rule: refused when the squared distance to an old hit point is at
+    /// most (size + old width)² / 16, newest first (docs/rendering/decals.md).
+    private func isCrowded(at position: SIMD3<Float>, size: Float) -> Bool {
+        decals.reversed().contains { old in
+            let reach = size + old.width
+            return simd_distance_squared(position, old.hitPoint)
+                <= reach * reach / Self.spacingDensity
+        }
+    }
+
     public mutating func removeAll() {
         decals.removeAll()
     }
@@ -137,6 +236,27 @@ nonisolated public struct DecalRuntime: Sendable {
             decals.removeFirst(excess)
         }
     }
+
+    /// The unit flight direction, when it meets the surface steeply enough to project.
+    private static func projection(onto up: SIMD3<Float>) -> (SIMD3<Float>) -> SIMD3<Float>? {
+        { direction in
+            guard simd_length_squared(direction) > 1e-8 else { return nil }
+            let unit = simd_normalize(direction)
+            return simd_dot(unit, up) < -Self.shallowestProjection ? unit : nil
+        }
+    }
+
+    /// `axis` moved along `direction` until it lies on the plane of `up`, as a box
+    /// projected along `direction` would draw it there.
+    private static func project(
+        _ axis: SIMD3<Float>, along direction: SIMD3<Float>, onto up: SIMD3<Float>
+    ) -> SIMD3<Float> {
+        axis - direction * (simd_dot(axis, up) / simd_dot(direction, up))
+    }
+
+    /// Below this cosine between the flight and the surface, the stretch would be extreme,
+    /// so the decal lies flat on the surface instead.
+    static let shallowestProjection: Float = 0.2
 
     private static func pick(_ range: ClosedRange<Float>, _ unit: Float) -> Float {
         range.lowerBound + (range.upperBound - range.lowerBound) * unit

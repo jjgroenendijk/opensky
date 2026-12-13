@@ -101,10 +101,12 @@ extension EffectsCoordinator {
 }
 
 nonisolated extension BloodEffectSettings {
-    /// The default blood decal; nil without a texture.
+    /// The default blood decal, blended by its texture's alpha; nil without a texture.
     func decalLook(size: ClosedRange<Float>) -> DecalLook? {
-        NIFShaderTextureSet.vfsKey(for: decalTexture).flatMap {
+        var look = NIFShaderTextureSet.vfsKey(for: decalTexture).flatMap {
             DecalLook(texture: $0, decal: DecalData(width: size, height: size))
         }
+        look?.blends = true
+        return look
     }
 }
