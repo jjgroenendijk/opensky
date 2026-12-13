@@ -38,7 +38,13 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
     }
 
     public var bounds: ObjectBounds?
+    /// The world model: `MODL`, or `MOD2` for an `ARMO`.
     public var model: ModelData?
+    /// ARMO `MOD4`, the world model a female NPC owner's placed piece shows
+    /// (docs/formats/armor.md).
+    public var femaleModel: ModelData?
+    /// ARMO `TNAM`: the armour whose ground models replace this one's.
+    public var armorTemplate: FormID?
     var destructible: Destructible?
     /// PNAM on ACTI, FURN, and FLOR. TACT PNAM has the same 4 bytes, unnamed by xEdit.
     var markerColor: SIMD4<UInt8>?
@@ -64,7 +70,13 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
     static func decode(_ fields: inout RecordFields) -> Self {
         var details = Self()
         details.bounds = fields.bounds()
-        details.model = fields.model()
+        if fields.recordType == "ARMO" {
+            details.model = fields.model(path: "MOD2", hashes: "MO2T", alternates: "MO2S")
+            details.femaleModel = fields.model(path: "MOD4", hashes: "MO4T", alternates: "MO4S")
+            details.armorTemplate = fields.formID("TNAM")
+        } else {
+            details.model = fields.model()
+        }
         details.destructible = fields.destructible()
         let type = fields.recordType
         if Self.markerColourTypes.contains(type) {

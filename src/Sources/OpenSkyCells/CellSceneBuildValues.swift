@@ -55,6 +55,8 @@ nonisolated public struct ResolvedBase: Sendable {
     public var treeData: ModelBaseDetails.TreeData?
     /// Header flag 0x02000000: the reference cuts the navmesh.
     public var isNavmeshObstacle: Bool
+    /// ARMO `MOD4`, shown when the reference's owner is a female NPC.
+    public var femaleModelPath: String?
 }
 
 /// A located CELL and its cell-children group; nil children means no references.

@@ -33,7 +33,9 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         let effective = resolved.references
         let collision = owner.collisionBuilder.triggers
             .buildCollision(resolved: resolved, location: location)
-        let instances = owner.records.instances.resolveInstances(refs: effective, counts: &counts)
+        let instances = owner.records.instances.resolveInstances(
+            refs: effective, cellOwner: found.cell.owner, counts: &counts
+        )
         let actors = owner.actorBuilder.buildInteriorActors(
             cell: found, location: location, localized: localized,
             deltas: resolved.deltas, collision: collision.staticCollision,
@@ -73,11 +75,8 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         scene.waterVolumes = owner.waterVolumeBuilder.buildWaterVolumes(
             refs: effective, cellWater: nil, grid: nil, terrain: nil
         )
-        return owner.objectBuilder.hazards.finished(
-            scene,
-            hazards: owner.objectBuilder.hazards.collectHazards(in: found, resolved: resolved),
-            collision: collision
-        )
+        let hazards = owner.objectBuilder.hazards.collectHazards(in: found, resolved: resolved)
+        return owner.objectBuilder.hazards.finished(scene, hazards: hazards, collision: collision)
     }
 }
 

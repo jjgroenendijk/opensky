@@ -140,7 +140,9 @@ nonisolated public final class CellSceneBuilder {
         let effective = resolved.references
         let collision = collisionBuilder.triggers
             .buildCollision(resolved: resolved, location: location)
-        let instances = records.instances.resolveInstances(refs: effective, counts: &counts)
+        let instances = records.instances.resolveInstances(
+            refs: effective, cellOwner: found.cell.owner, counts: &counts
+        )
         let actors = actorBuilder.buildExteriorActors(
             cell: found, world: world, coordinate: coordinate, localized: pluginLocalized,
             deltas: resolved.deltas, collision: collision.staticCollision,
@@ -155,10 +157,8 @@ nonisolated public final class CellSceneBuilder {
                 location: location,
                 doors: assembler.interactions.resolveDoors(refs: effective),
                 interactions: assembler.interactions.resolveInteractions(refs: effective),
-                terrain: environment.terrain,
-                grass: environment.grass,
-                water: environment.water,
-                sky: environment.sky,
+                terrain: environment.terrain, grass: environment.grass,
+                water: environment.water, sky: environment.sky,
                 lighting: nil,
                 pointLights: [],
                 staticCollision: collision.staticCollision,

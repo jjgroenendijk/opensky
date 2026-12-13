@@ -94,9 +94,10 @@ enum SweepRulesCommand {
     }
 
     /// Placed base types the engine builds: the model bases, statics, decals, lights,
-    /// sounds, addon nodes, and for a placed actor its NPC or leveled NPC.
+    /// sounds, addon nodes, idle markers, acoustic spaces, and for a placed actor its
+    /// NPC or leveled NPC.
     static let builtBaseTypes = ModelBase.supportedTypes
-        .union(["STAT", "TXST", "LIGH", "SOUN", "ADDN"])
+        .union(["STAT", "TXST", "LIGH", "SOUN", "ADDN", "IDLM", "ASPC"])
     static let builtActorTypes: Set<FourCC> = ["NPC_", "LVLN"]
 
     private static func npcPackages(_ inputs: Inputs, _ report: inout HeadlessSweepReport) {

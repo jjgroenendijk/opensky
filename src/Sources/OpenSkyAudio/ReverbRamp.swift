@@ -5,8 +5,8 @@
 import Foundation
 
 nonisolated public struct ReverbRamp: Equatable, Sendable {
-    /// dB per second: silent to 0 dB in one second.
-    static let rate: Float = 40
+    /// dB per second: silent to 0 dB in the game's 0.5 s reverb change time.
+    static let rate: Float = 80
 
     public private(set) var target = ReverbSetting.off
     /// The preset the node has loaded, nil while off.

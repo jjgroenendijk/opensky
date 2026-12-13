@@ -15,3 +15,11 @@ struct AudioRegionSoundGateTests {
         #expect(director.soundConditionsPass([]))
     }
 }
+
+extension AudioRegionSoundGateTests {
+    @Test func withoutAcousticSpaceRecordsNoBaseIsAnAcousticSpace() throws {
+        let engine = try WorldAudioDirectorFixture.makeRunningEngine()
+        let director = WorldAudioDirectorFixture.makeDirector(engine: engine, soundStore: nil)
+        #expect(!director.isAcousticSpace(0x100))
+    }
+}

@@ -51,6 +51,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
     /// (mesh path, FormID) so shared models sit together for instancing.
     nonisolated public func resolveInstances(
         refs: [PlacedReference],
+        cellOwner: FormID? = nil,
         counts: inout BuildCounts
     ) -> [ResolvedInstance] {
         guard !refs.isEmpty else { return [] }
@@ -71,7 +72,10 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                 Self.skipUnsupported(ref, counts: &counts)
                 continue
             }
-            guard let modelPath = ref.modelOverride ?? resolved.modelPath, !resolved.isEditorMarker
+            guard
+                let modelPath = ref.modelOverride
+                ?? worldModelPath(of: resolved, owner: ref.owner ?? cellOwner),
+                !resolved.isEditorMarker
             else {
                 counts.markers += 1
                 let base = resolved.formID.description
@@ -226,5 +230,21 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             )
         }
         return nil
+    }
+
+    /// An armour piece shows `MOD4` when its owner is a female NPC, else `MOD2`. A faction
+    /// owner gives `MOD2`, and an empty `MOD4` falls back to it (docs/formats/armor.md).
+    nonisolated func worldModelPath(of base: ResolvedBase, owner holder: FormID?) -> String? {
+        guard
+            let female = base.femaleModelPath, let holder,
+            let found = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
+                .record(withFormID: holder),
+            found.record.type == "NPC_",
+            let npc = attempt({
+                try ActorBase(record: found.record, localized: owner.file.isLocalized)
+            }),
+            npc.isFemale
+        else { return base.modelPath }
+        return female
     }
 }
