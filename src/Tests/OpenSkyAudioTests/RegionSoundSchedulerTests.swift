@@ -37,12 +37,34 @@ struct RegionSoundSchedulerTests {
         #expect((400 ... 600).contains(plays))
     }
 
-    @Test func aBlockedLoopStopsAtTheNextRoll() {
+    @Test func anEmptyListFadesTheLoopsQuicklyWithinTheCheckInterval() {
         var scheduler = RegionSoundScheduler(seed: 7)
         _ = scheduler.replace([wind]) { _ in true }
-        let commands = scheduler.advance(deltaTime: 5) { _ in false }
-        #expect(commands.stopLoops == [FormID(1)])
+        let early = scheduler.advance(deltaTime: 0.4) { _ in false }
+        #expect(early.fadeLoops.isEmpty)
+        let commands = scheduler.advance(deltaTime: 0.1) { _ in false }
+        #expect(commands.fadeLoops == [FormID(1)])
+        #expect(commands.fadeSeconds == 0.3)
+        #expect(commands.stopLoops.isEmpty)
         #expect(scheduler.playingLoops.isEmpty)
+    }
+
+    @Test func oneBlockedLoopFadesSlowlyWhileAnotherSoundMayPlay() {
+        var scheduler = RegionSoundScheduler(seed: 7)
+        let rain = RegionSound(entry: AmbienceBed.Entry(sound: FormID(4)), loops: true)
+        _ = scheduler.replace([wind, rain]) { _ in true }
+        let commands = scheduler.advance(deltaTime: 0.5) { $0 == rain }
+        #expect(commands.fadeLoops == [FormID(1)])
+        #expect(commands.fadeSeconds == 8)
+        #expect(scheduler.playingLoops == [FormID(4)])
+    }
+
+    @Test func anAllowedLoopStartsWithinTheCheckInterval() {
+        var scheduler = RegionSoundScheduler(seed: 7)
+        _ = scheduler.replace([wind]) { _ in false }
+        let commands = scheduler.advance(deltaTime: 0.5) { _ in true }
+        #expect(commands.startLoops == [FormID(1)])
+        #expect(commands.oneShot == nil)
     }
 
     @Test func aNewBedStopsTheOldLoops() {

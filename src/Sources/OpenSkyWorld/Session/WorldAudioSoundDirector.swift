@@ -84,6 +84,8 @@ public final class WorldAudioSoundDirector {
     /// against a fresh context to skip no-op restarts, and re-used as the bed
     /// to start when ambience is switched back on.
     var desiredBed = AmbienceBed.empty
+    /// How long a new bed loop fades in.
+    var ambienceLoopFadeIn = RegionSoundScheduler.loopFadeInSeconds
     /// Authored motion loops by placed reference. A close or cancelled
     /// animation boundary retires exactly its loop without touching ambience
     /// or unrelated effects.
