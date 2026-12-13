@@ -13,7 +13,7 @@ A docs page holds what the code cannot show. Everything else lives somewhere bet
 | --- | --- |
 | Who changed what, when, in which issue or milestone | `git log`, merged PRs, closed issues |
 | What a type or function does | Its name, its types, a short doc comment |
-| Which tests cover something | The test files. `grep -rl TypeName Tests` finds them |
+| Which tests cover something | The test files. `grep -rl TypeName src/Tests` finds them |
 | Milestone acceptance records | The PR or issue that closes the milestone |
 | Open work and plans | GitHub issues and milestones |
 | Numbers that change with the next commit (counts, timings) | Nowhere. Measure them when needed |
@@ -46,18 +46,7 @@ own, and an observation in the reference game is cited once there is one.
 
 A Mermaid diagram beside the prose is preferred, not required. A diagram shows a missing
 state or branch that prose hides, GitHub renders it, and a diff shows each change. Leave it
-out when it adds nothing, such as for a single formula. When you draw one, pick it by what the
-information is about:
-
-| The information | Diagram |
-| --- | --- |
-| One thing in one state at a time, moved by events: an actor, a menu, a quest stage | `stateDiagram-v2` |
-| Several parts that pass messages or events in a fixed order | `sequenceDiagram` |
-| A procedure, a check list, or a formula with branches | `flowchart TD` |
-| Records and the links between them | `erDiagram` |
-| How a value changes with one input: a falloff, a cap, a ramp | `xychart-beta` |
-| Timers and waits that overlap in time | `gantt` |
-| Rules from a mix of inputs, with no order and no flow | A table, not a diagram |
+out when it adds nothing, such as for a single formula.
 
 [mermaid-diagrams.md](mermaid-diagrams.md) has an example of each type, the mistakes to avoid
 when choosing, the syntax traps, and how to check that a diagram renders.
@@ -124,10 +113,6 @@ Byte layout table, then what was confirmed on the real install.
 
 ## Checks
 
-`make check` and CI run these:
-
-- `make format-check`: Markdown style.
-- `tools/lint/docs-links.sh`: every link inside `docs/` is relative and points at a file
-  that exists.
-- `tools/lint/docs-length.sh`: no page is longer than `DOCS_MAX_LINES` in the `Makefile`. A
-  page over the limit is split by topic, or cut. Do not raise the limit.
+`make check` checks Markdown style (`make format-check`), links (`tools/lint/docs-links.sh`),
+and page length (`tools/lint/docs-length.sh`). Split a page over the limit by topic, or cut it;
+do not raise the limit.
