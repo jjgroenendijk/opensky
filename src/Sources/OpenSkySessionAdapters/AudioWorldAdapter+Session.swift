@@ -45,6 +45,9 @@ extension AudioWorldAdapter {
         streamer.events.onAmbienceContextChanged = { [weak game = self.game] context in
             game?.audio.soundDirector?.handleAmbienceContext(context)
         }
+        streamer.events.isAcousticSpaceBase = { [weak game = self.game] base in
+            game?.audio.soundDirector?.isAcousticSpace(base) ?? false
+        }
         // The lights with a sound, gathered per cell (docs/formats/lighting.md).
         streamer.events.onCellAttached.register(.audio) { [weak self] attachment in
             guard let self, let location = attachment.scene.location else { return }

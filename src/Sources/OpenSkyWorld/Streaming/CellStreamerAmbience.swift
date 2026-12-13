@@ -19,6 +19,7 @@ nonisolated public struct AmbienceKey: Hashable, Sendable {
     let exteriorCenter: CellCoordinate?
     let regions: [UInt32]
     let acousticSpace: UInt32?
+    var placedSpace: UInt32?
 }
 
 extension CellStreamer.AmbienceSteps {
@@ -40,6 +41,12 @@ extension CellStreamer.AmbienceSteps {
     }
 
     private func currentAmbienceKey() -> AmbienceKey {
+        var key = cellAmbienceKey()
+        key.placedSpace = streamer.events.placedAcousticSpace?.rawValue
+        return key
+    }
+
+    private func cellAmbienceKey() -> AmbienceKey {
         if let interiorScene = streamer.interiorScene {
             return AmbienceKey(
                 isInterior: true,
@@ -61,18 +68,21 @@ extension CellStreamer.AmbienceSteps {
     }
 
     private func currentAmbienceContext(key: AmbienceKey) -> AmbienceContext {
+        let placed = key.placedSpace.map { FormID($0) }
         if key.isInterior {
             return AmbienceContext(
                 regions: [],
                 acousticSpace: key.acousticSpace.map { FormID($0) },
-                isInterior: true
+                isInterior: true,
+                placedSpace: placed
             )
         }
         let regions = (streamer.composition.cells[streamer.grid.center]?.regions) ?? []
         return AmbienceContext(
             regions: regions,
             acousticSpace: nil,
-            isInterior: false
+            isInterior: false,
+            placedSpace: placed
         )
     }
 

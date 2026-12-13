@@ -7,12 +7,11 @@ import Foundation
 public import OpenSkyFormatsCore
 
 nonisolated public struct ModelBase: Sendable {
-    /// Record types this decoder accepts. ARMO is not one: its world model is
-    /// MOD2/MOD3 and its body pieces come from ARMA, so a dropped armor piece
-    /// is not drawn yet, and the take path reports that.
+    /// Record types this decoder accepts. A placed ARMO draws its `MOD2` world model,
+    /// not the body pieces it puts on an actor.
     public static let supportedTypes: Set<FourCC> = [
         "MSTT", "TREE", "FLOR", "FURN", "ACTI", "TACT", "CONT", "DOOR",
-        "MISC", "WEAP", "AMMO", "ALCH", "INGR", "BOOK", "KEYM", "SLGM", "APPA", "SCRL"
+        "MISC", "WEAP", "AMMO", "ALCH", "INGR", "BOOK", "KEYM", "SLGM", "APPA", "SCRL", "ARMO"
     ]
 
     /// The subset of `supportedTypes` whose references are loose world items:
@@ -20,7 +19,7 @@ nonisolated public struct ModelBase: Sendable {
     /// `CellSceneBuilder.interactionAction(for:)` and by the take path, so both
     /// answer from one list.
     public static let itemTypes: Set<FourCC> = [
-        "MISC", "WEAP", "AMMO", "ALCH", "INGR", "BOOK", "KEYM", "SLGM", "APPA", "SCRL"
+        "MISC", "WEAP", "AMMO", "ALCH", "INGR", "BOOK", "KEYM", "SLGM", "APPA", "SCRL", "ARMO"
     ]
 
     /// Sound links of an activator, door, or container, grouped by meaning.
@@ -59,7 +58,9 @@ nonisolated public struct ModelBase: Sendable {
     public var isClosedInCombat = false
     /// MODL — mesh path relative to Data/ (e.g. "meshes\\trees\\treepineforest01.nif").
     /// Nil for bases with no model (rare outside markers).
-    public let modelPath: String?
+    public private(set) var modelPath: String?
+    /// ARMO `MOD4`: the world model a female NPC owner's piece shows.
+    public private(set) var femaleModelPath: String?
     /// Placed for the editor or for scripts; the game does not draw it.
     public let isEditorMarker: Bool
     /// Sound links for activator/door/container bases; nil when the record
@@ -101,7 +102,7 @@ nonisolated public struct ModelBase: Sendable {
         ContainerFlags(rawValue: containerFlags ?? 0).contains(.allowSoundsWhenAnimation)
     }
 
-    public let details: ModelBaseDetails
+    public private(set) var details: ModelBaseDetails
     /// Fields this decoder does not read, and fields too short to read.
     public let skipped: FieldTally
 
@@ -148,6 +149,7 @@ nonisolated public struct ModelBase: Sendable {
             && !(record.type == "DOOR" && fields.doorFlags & 0x02 != 0)
             && !(record.type == "FURN" && (fields.furnitureMarkers ?? 0) & 0x0200_0000 != 0)
         modelPath = details.model?.path
+        femaleModelPath = details.femaleModel?.path
         sounds = Self.buildSounds(
             activation: fields.activationSound,
             close: fields.closeSound,
@@ -262,5 +264,18 @@ nonisolated public struct ModelBase: Sendable {
     ) -> Sounds? {
         guard activation != nil || close != nil || loop != nil else { return nil }
         return Sounds(activation: activation, close: close, loop: loop)
+    }
+}
+
+nonisolated extension ModelBase {
+    /// This armour with its `TNAM` template's ground models, as the game copies them at
+    /// load (docs/formats/armor.md).
+    public func inheritingModels(from template: ModelBase) -> ModelBase {
+        var base = self
+        base.details.model = template.details.model
+        base.details.femaleModel = template.details.femaleModel
+        base.modelPath = template.modelPath
+        base.femaleModelPath = template.femaleModelPath
+        return base
     }
 }

@@ -10,6 +10,8 @@ public protocol WorldAudioSoundDirectorPort: AnyObject {
     func handleAmbienceContext(_ context: AmbienceContext)
     func handleInteraction(_ event: InteractionEvent)
     func handleInteractionAnimation(_ event: InteractionAnimationEvent)
+    /// Whether `base` is an `ASPC`, so a placed reference of it is an acoustic space box.
+    func isAcousticSpace(_ base: UInt32) -> Bool
     func isScriptSoundPlaying(_ id: Int32) -> Bool
     @discardableResult func playAnimationSound(
         editorID: String,

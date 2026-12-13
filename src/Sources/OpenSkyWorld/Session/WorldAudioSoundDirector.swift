@@ -84,7 +84,9 @@ public final class WorldAudioSoundDirector {
     /// against a fresh context to skip no-op restarts, and re-used as the bed
     /// to start when ambience is switched back on.
     var desiredBed = AmbienceBed.empty
-    /// How long a new bed loop fades in.
+    /// The context the bed came from, to tell a box entered in the same cell from a cell change.
+    var lastAmbienceContext: AmbienceContext?
+    /// How long a new bed loop fades in: an acoustic space's loop is quicker than a region's.
     var ambienceLoopFadeIn = RegionSoundScheduler.loopFadeInSeconds
     /// Authored motion loops by placed reference. A close or cancelled
     /// animation boundary retires exactly its loop without touching ambience
@@ -165,20 +167,35 @@ public final class WorldAudioSoundDirector {
             aspcStore: aspcStore
         )
         applyReverb(context)
+        let sameCell = lastAmbienceContext.map {
+            $0.regions == context.regions && $0.acousticSpace == context.acousticSpace
+                && $0.isInterior == context.isInterior
+        } ?? false
+        lastAmbienceContext = context
         guard bed != desiredBed else { return }
         desiredBed = bed
-        applyAmbienceState()
+        ambienceLoopFadeIn = context.currentSpace == nil
+            ? RegionSoundScheduler.loopFadeInSeconds : Self.spaceLoopFadeInSeconds
+        applyAmbienceState(fadeOut: sameCell ? Self.spaceLoopFadeOutSeconds : 0)
     }
+
+    /// The game's acoustic space loop fades, `[Audio]` INI defaults.
+    static let spaceLoopFadeInSeconds: Float = 3
+    static let spaceLoopFadeOutSeconds: Float = 8
 
     /// The acoustic space's reverb, or off outdoors and in a space without one.
     private func applyReverb(_ context: AmbienceContext) {
-        let reverb = context.acousticSpace
+        let reverb = context.currentSpace
             .flatMap { aspcStore?.acousticSpace($0)?.reverbModel }
             .flatMap { reverbs?($0) }
         let setting = ReverbSetting(record: reverb)
         guard setting != currentReverb else { return }
         currentReverb = setting
         engine.applyReverb(setting)
+    }
+
+    public func isAcousticSpace(_ base: UInt32) -> Bool {
+        aspcStore?.spaces[base] != nil
     }
 
     // MARK: - Readout entry points (Phase 3 verification surface)

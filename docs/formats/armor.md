@@ -50,13 +50,14 @@ On ARMO, `MODL` is a 4-byte ARMA FormID, not a path. `SkinNaked` has 25 of them.
 `MOD4` are the male and female world models, each with its `MO2T`/`MO4T` hashes and
 `MO2S`/`MO4S` alternate textures.
 
-A placed armour reference shows `MOD2`. It shows `MOD4` only when the reference's owner is a
-female NPC; the owner is the reference's own owner, else the cell's. A faction owner or no owner
-gives `MOD2`. An empty `MOD4` falls back to `MOD2`, but an empty `MOD2` does not fall back to
-`MOD4`. A model stored on the reference itself comes first. Placed armour behaves as a `MISC`
-item: activating it takes it, with its count, into the actor's inventory, and it has no physics
-beyond the collision in its mesh. Weapon and armor enchantment fields are on
-[record decoders](item-records.md).
+A placed armour reference shows `MOD2`. It shows `MOD4` only when the reference's owner is a female
+NPC; the owner is the reference's own owner, else the cell's. A faction owner or no owner gives
+`MOD2`. An empty `MOD4` falls back to `MOD2`, but an empty `MOD2` does not fall back to `MOD4`. A
+model stored on the reference itself comes first. Placed armour behaves as a `MISC` item: activating
+it takes it, with its count, into the actor's inventory, and it has no physics beyond the collision
+in its mesh. OpenSky copies only the ground models from `TNAM` for a placed piece, and does not read
+a model stored on the reference. Weapon and armor enchantment fields are on [record
+decoders](item-records.md).
 
 ## ARMA
 

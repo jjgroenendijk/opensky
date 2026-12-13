@@ -236,6 +236,7 @@ public final class CellStreamer {
         profiler.measure("triggers") {
             triggers.updateTriggerOccupancy(capsule)
             transitions.updateAutomaticDoors(feet: capsule?.feetPosition)
+            ambience.updatePlacedAcousticSpace(capsule)
         }
         navigation.advanceWorldSystems(frameTime: frameTime, player: capsule)
     }

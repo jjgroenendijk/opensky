@@ -14,6 +14,8 @@ nonisolated public final class FakeWorldAudioSoundDirectorPort: WorldAudioSoundD
     public var handleAmbienceContextCalls: [AmbienceContext] = []
     public var handleInteractionCalls: [InteractionEvent] = []
     public var handleInteractionAnimationCalls: [InteractionAnimationEvent] = []
+    public var isAcousticSpaceCalls: [UInt32] = []
+    public var isAcousticSpaceResult = false
     public var isScriptSoundPlayingCalls: [Int32] = []
     public var isScriptSoundPlayingResult = false
     public var playAnimationSoundCalls: [PlayAnimationSoundCall] = []
@@ -118,6 +120,11 @@ nonisolated extension FakeWorldAudioSoundDirectorPort {
 
     public func handleInteractionAnimation(_ event: InteractionAnimationEvent) {
         handleInteractionAnimationCalls.append(event)
+    }
+
+    public func isAcousticSpace(_ base: UInt32) -> Bool {
+        isAcousticSpaceCalls.append(base)
+        return isAcousticSpaceResult
     }
 
     public func isScriptSoundPlaying(_ id: Int32) -> Bool {

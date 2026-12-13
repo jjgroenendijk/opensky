@@ -95,6 +95,13 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 try ModelBase(record: record, localized: localized)
             }) { _, later in later }
         }
+        for (formID, base) in index {
+            guard
+                let template = base.details.armorTemplate,
+                let source = index[template.rawValue]
+            else { continue }
+            index[formID] = base.inheritingModels(from: source)
+        }
         owner.caches.modelBaseIndex = index
         return index
     }
@@ -160,7 +167,8 @@ nonisolated extension CellSceneBuilder.CellModelIndex {
                 isEditorMarker: base.isEditorMarker,
                 alternateTextures: base.details.model?.alternateTextures ?? [],
                 treeData: base.details.treeData,
-                isNavmeshObstacle: base.isNavmeshObstacle
+                isNavmeshObstacle: base.isNavmeshObstacle,
+                femaleModelPath: base.femaleModelPath
             )
         }
         return nil

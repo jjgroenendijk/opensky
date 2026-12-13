@@ -17,13 +17,25 @@ nonisolated public struct AmbienceContext: Equatable, Sendable {
     /// XCAS acoustic-space FormID for interior ambience; nil for exteriors.
     public let acousticSpace: FormID?
     public let isInterior: Bool
+    /// The placed acoustic space box that holds the player. It wins over the cell's own
+    /// space, and outdoors its region replaces the cell's regions
+    /// (docs/formats/acoustic-space.md#placed-acoustic-spaces).
+    public let placedSpace: FormID?
 
     static let empty = AmbienceContext(regions: [], acousticSpace: nil, isInterior: false)
 
-    public init(regions: [FormID], acousticSpace: FormID?, isInterior: Bool) {
+    public init(
+        regions: [FormID], acousticSpace: FormID?, isInterior: Bool, placedSpace: FormID? = nil
+    ) {
         self.regions = regions
         self.acousticSpace = acousticSpace
         self.isInterior = isInterior
+        self.placedSpace = placedSpace
+    }
+
+    /// The space whose ambience and reverb apply now.
+    public var currentSpace: FormID? {
+        placedSpace ?? acousticSpace
     }
 }
 
@@ -71,9 +83,9 @@ nonisolated public struct AmbienceBed: Equatable, Sendable {
         weatherStore: WeatherStore?,
         aspcStore: AcousticSpaceStore?
     ) -> AmbienceBed {
-        if context.isInterior {
+        if context.isInterior || context.placedSpace != nil {
             return resolveInterior(
-                acousticSpace: context.acousticSpace,
+                acousticSpace: context.currentSpace,
                 weatherStore: weatherStore,
                 aspcStore: aspcStore
             )

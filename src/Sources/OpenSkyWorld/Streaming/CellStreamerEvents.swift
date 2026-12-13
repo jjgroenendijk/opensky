@@ -29,6 +29,12 @@ public final class CellStreamerEvents {
     /// Last ambience key pushed; nil = never emitted. Guards against re-firing.
     /// Internal for the CellStreamerAmbience satellite to read/write.
     public var lastEmittedAmbienceKey: AmbienceKey?
+    /// The base of the placed acoustic space box that holds the player, if any.
+    public var placedAcousticSpace: FormID?
+    /// Whether a base FormID is an `ASPC`, so its placed references are acoustic spaces.
+    public var isAcousticSpaceBase: ((UInt32) -> Bool)?
+    var acousticBoxes = AcousticSpaceBoxes()
+    var acousticOccupancy = AcousticSpaceOccupancy()
     /// Fires with the current cell's music identity when it changes.
     public var onMusicContextChanged: ((MusicContext) -> Void)?
     public var musicFeed = MusicFeed()

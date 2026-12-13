@@ -128,8 +128,10 @@ zero decay, or a room or reverb gain at -60 dB or lower, switches reverb off. Ou
 no reverb. On the install, interior records span room filters -1 to -13 dB, reverb
 amplitudes 0 to 17 dB, and decays 193 to 3987 ms; `DefaultReverb` (-100 dB, 0 ms) means off.
 
-A change fades the wet level at 40 dB/s. A change of room first fades out, then switches the preset,
-then fades in, so the preset never jumps under a loud tail.
+A change fades the wet level at 80 dB/s, so silent to 0 dB takes the game's 0.5 s. A change of
+room first fades out, then switches the preset, then fades in, so the preset never jumps under a
+loud tail. The game changes the reverb in one 0.5 s step; OpenSky's fade out and in can take
+twice that.
 
 In the game, leaving a placed acoustic space or a cell with no acoustic space fades back to the
 default reverb over the transition time, not to silence at once
