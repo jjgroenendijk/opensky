@@ -143,6 +143,9 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexPostReflection = 36,
     /// The quarter-size copy the full-screen blur passes blurred, rgb.
     TextureIndexPostScreenBlur = 37,
+    /// An effect-shader membrane's fill texture and palette.
+    TextureIndexMembraneFill = 38,
+    TextureIndexMembranePalette = 39,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,

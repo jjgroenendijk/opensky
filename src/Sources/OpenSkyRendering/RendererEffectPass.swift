@@ -1,7 +1,7 @@
 // Effect models join the scene's draw lists; membranes re-draw their target's
 // meshes after the alpha-tested pass. See docs/rendering/visual-effects.md.
 
-import Metal
+public import Metal
 public import OpenSkyRenderCore
 import OpenSkyRenderResources
 import OpenSkyShaderTypes
@@ -28,12 +28,26 @@ extension Renderer {
         retireAllocations(retiring)
     }
 
-    /// Replaces the membranes and grows the rings for the draws they repeat.
-    public func setMembranes(_ membranes: [MembraneDraw]) throws {
+    /// Replaces the membranes and grows the rings for the draws they repeat. `textures`
+    /// holds the fill and palette textures by their `textures\` path.
+    public func setMembranes(
+        _ membranes: [MembraneDraw], textures: [String: any MTLTexture] = [:]
+    ) throws {
         effects.membranes = membranes
+        let old = Set(effects.membraneTextures.values.map { ObjectIdentifier($0) })
+        if Set(textures.values.map { ObjectIdentifier($0) }) != old {
+            let retiring = effects.membraneTextures.values.map { $0 as any MTLAllocation }
+            effects.membraneTextures = textures
+            let added = textures.values.map { $0 as any MTLAllocation }
+            if !added.isEmpty {
+                residencySet.addAllocations(added)
+                residencySet.commit()
+            }
+            retireAllocations(retiring)
+        }
         guard !membranes.isEmpty else { return }
         let groups = membranes.prefix(EffectLayer.membraneLimit)
-            .flatMap { membraneGroups(for: $0.target) }
+            .flatMap { membraneGroups(for: $0) }
         try growRings(
             drawCount: scene.drawCount + rigDrawCount + effects.scene.drawCount + groups.count,
             instanceCount: scene.instanceCount + rigInstanceCount + effects.scene.instanceCount
@@ -66,7 +80,7 @@ extension Renderer {
         state.encoder.setDepthStencilState(effects.depthState)
         state.encoder.setDepthBias(-1, slopeScale: -1, clamp: 0)
         for (index, membrane) in effects.membranes.prefix(EffectLayer.membraneLimit).enumerated() {
-            let groups = membraneGroups(for: membrane.target)
+            let groups = membraneGroups(for: membrane)
             let instances = groups.reduce(0) { $0 + $1.instances.count }
             guard
                 !groups.isEmpty,
@@ -74,8 +88,24 @@ extension Renderer {
                 state.instanceCursor + instances <= instanceSlotCapacity
             else { continue }
             var uniforms = MembraneUniforms(
-                fill: SIMD4(membrane.fill, 0),
-                edge: SIMD4(membrane.edge, membrane.edgeFalloff)
+                fill: SIMD4(membrane.fill, membrane.fillAlpha),
+                edge: SIMD4(membrane.edge, membrane.edgeFalloff),
+                uv: SIMD4(lowHalf: membrane.uvScale, highHalf: membrane.uvOffset),
+                params: SIMD4(
+                    membrane.edgeAlpha, membrane.alphaReference, membrane.paletteRow,
+                    membrane.colorScale
+                ),
+                flags: membrane.shaderFlags
+            )
+            let textures = effects.membraneTextures
+            let fallback = swf.whiteTexture
+            argumentTable.setTexture(
+                (membrane.fillTexture.flatMap { textures[$0] } ?? fallback).gpuResourceID,
+                index: TextureIndex.membraneFill.rawValue
+            )
+            argumentTable.setTexture(
+                (membrane.paletteTexture.flatMap { textures[$0] } ?? fallback).gpuResourceID,
+                index: TextureIndex.membranePalette.rawValue
             )
             let offset = EffectLayer.uniformStride
                 * (state.slot * EffectLayer.membraneLimit + index)
@@ -97,6 +127,15 @@ extension Renderer {
         }
         state.encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         state.encoder.setDepthStencilState(depthState)
+    }
+
+    /// The groups one membrane covers: its target's, or only their skin with flag 0x20.
+    func membraneGroups(for membrane: MembraneDraw) -> [DrawGroup] {
+        let groups = membraneGroups(for: membrane.target)
+        guard membrane.skinOnly else { return groups }
+        let skin = UInt32(ShadingTerm.faceDetail.rawValue | ShadingTerm.faceTint.rawValue)
+            | UInt32(ShadingTerm.skinTint.rawValue)
+        return groups.filter { $0.material.surface.flags & skin != 0 }
     }
 
     /// The draw groups of one target, cut down to its own instances.

@@ -188,6 +188,7 @@ extension Renderer {
         live.insertIdentifiers(of: sceneAllocations)
         live.insertIdentifiers(of: effects.scene.residencyAllocations)
         live.insertIdentifiers(of: effects.decalAllocations)
+        live.insertIdentifiers(of: effects.membraneTextures.values.map { $0 as any MTLAllocation })
         live.insertIdentifiers(of: effects.particleAllocations)
         live.insertIdentifiers(of: effects.loadingCover?.residencyAllocations ?? [])
         live.formUnion(effects.menuScene.resident.keys)

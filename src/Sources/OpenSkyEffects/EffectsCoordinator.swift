@@ -272,8 +272,7 @@ public final class EffectsCoordinator {
         visualEffects.aim { [world] in world?.effectCentre(of: $0) }
         ageFlashLights(seconds)
         ageBeams(seconds)
-        decals.beginFrame()
-        skinDecals.decals.beginFrame()
+        stepDecals(seconds)
         stepBlood(seconds, renderer: renderer)
         let world = world
         let effectModels = visualEffects.models(camera: world?.effectCamera) { anchor in
@@ -281,9 +280,7 @@ public final class EffectsCoordinator {
         }
         try drawing.draw((effectModels, extraModels), seconds: seconds, renderer: renderer)
         try syncDecals(renderer: renderer)
-        try renderer.setMembranes(visualEffects.membranes { anchor in
-            Self.membraneTarget(of: anchor, world: world)
-        })
+        try setMembranes(renderer: renderer)
         renderer.setBloodyWeapons(weaponBlood.strengths)
     }
 

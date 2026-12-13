@@ -94,7 +94,7 @@ enum EffectDecalBatches {
                 center: SIMD4(decal.center, depth),
                 axisU: SIMD4(decal.axisU, 0),
                 axisV: SIMD4(decal.axisV, 0),
-                color: SIMD4(decal.look.color, 1),
+                color: SIMD4(decal.look.color, decal.look.shaderMode),
                 uvRect: decal.uvRect
             ))
         }
@@ -111,4 +111,39 @@ enum EffectDecalBatches {
 private struct DecalBatchKey: Hashable {
     let texture: String
     let projected: Bool
+}
+
+extension EffectsCoordinator {
+    /// Starts the frame's decal counts and ages every decal; a static decal that expired
+    /// sends the decal set to the renderer again.
+    func stepDecals(_ seconds: Float) {
+        decals.beginFrame()
+        skinDecals.decals.beginFrame()
+        if decals.advance(seconds) {
+            decalsChanged = true
+        }
+        skinDecals.decals.advance(seconds)
+    }
+
+    func setMembranes(renderer: Renderer) throws {
+        let world = world
+        let membranes = visualEffects.membranes { anchor in
+            Self.membraneTarget(of: anchor, world: world)
+        }
+        try renderer.setMembranes(membranes, textures: membraneTextures(for: membranes))
+    }
+
+    /// Each fill and palette texture the membranes name, loaded once by the texture library.
+    func membraneTextures(for membranes: [MembraneDraw]) -> [String: any MTLTexture] {
+        var textures: [String: any MTLTexture] = [:]
+        guard let library = meshes?.textures else { return textures }
+        for path in membranes.flatMap({ [$0.fillTexture, $0.paletteTexture] }).compactMap(\.self)
+            where textures[path] == nil
+        {
+            textures[path] = library.texture(
+                key: NIFShaderTextureSet.vfsKey(for: path), usage: .color
+            )
+        }
+        return textures
+    }
 }
