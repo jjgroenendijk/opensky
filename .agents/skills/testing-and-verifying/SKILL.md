@@ -55,13 +55,12 @@ or the sanitizers locally before a push; push and run `make ci-wait`, which wait
 run and prints what failed. While it waits, start the next issue in its own worktree in this
 session, and return to the PR when the run ends.
 
-CI also checks that 80% of the branch's changed lines ran in a test. This check fails more
-pull request runs than failing tests do, and each failure costs a 15-minute run plus a
-second one after the fix. So before the push that should merge a change under
+CI also checks that 80% of the branch's changed lines ran in a test, and this check fails
+more runs than failing tests do. So before the push that should merge a change under
 `src/Sources/`, run the test targets that cover the change with `COVERAGE=1`, for example
 `make test T='OpenSkyMagicTests,OpenSkyMagicAdaptersTests' COVERAGE=1`, and add tests for
-the lines it lists. A line that only a target outside `T` runs is listed too, so name
-every target that covers the change.
+the lines it lists. Name every target that covers the change: a line only a target outside
+`T` runs is listed too.
 
 Find the suites for a file with `grep -rl 'TypeName' src/Tests`. Suite names follow the type
 under test (`BSAArchive` is covered by `BSAArchiveTests`).
@@ -96,9 +95,8 @@ The loops, from cheapest up:
 2. `make test-package T='Target[/Suite[/test()]],...'` for package test targets: `swift test`,
    no Xcode, no app. The first run compiles every package test target; later runs are
    incremental.
-3. `make test [PLAN=<plan>] [T=...]` builds and runs one plan through xcodebuild. `Quick`
-   (the default) is every package bundle without the slow and GPU tests; `GPU` is the GPU
-   tag; `UnitTests` is everything. `T=` narrows any plan to the targets it names.
+3. `make test [PLAN=<plan>] [T=...]` builds and runs one plan (table above) through
+   xcodebuild. `T=` narrows any plan to the targets it names.
 4. `make test-rerun PLAN=<plan> [T=...]` reruns the plan as last built, without the build
    system. Use it to rerun after reading a failure, not after an edit: it warns when a
    source changed since the build.
@@ -127,10 +125,6 @@ These commands build, so the background-shell rule in the root `AGENTS.md` appli
 every `make test*` and `make build-*`, `make lint-index`, and `make install`. `git push`
 builds nothing: the only git hook is `pre-commit`.
 
-- Build in your own linked worktree, one per issue (`git worktree add`). Each checkout has one
-  build tree, and two builds into one tree at the same time collide in xcodebuild's build
-  database. No lock stops a second build: `make` no longer waits for a slot.
-
 - Start the command itself in the background, not with `> file` redirection, and wait for
   the completion notification. Do not `cat` the task output, `sleep`, or loop on a log
   before it arrives; a hook blocks `sleep`. Each check is one more turn, and each turn
@@ -154,7 +148,6 @@ screen while the user may be working.
 - Do not run it as a routine check for engine, parser, rendering, tooling, or docs changes.
   The unit tests and the `make build-*` targets cover those. Write `UI tests not run: no UI test
   path changed` in the `Tests:` section.
-- Milestone acceptance is the one place where the whole plan runs.
 
 ## Real-data runs
 
@@ -163,11 +156,9 @@ These guard the machine and are not optional:
 - Real-data tests go through `make test` with a real-data plan only. It runs
   under the memory watchdog; a raw `xcodebuild` against the install once ran to 30 GB and locked the
   machine.
-- `make test PLAN=RealData` runs the smoke set, the suites tagged `.smoke`. `PLAN=RealDataAll`
-  runs every real-data test, for a milestone acceptance. Iterate with `T=...` on one test, and rerun
-  it only after a change that could alter the result.
+- Iterate with `T=...` on one test, and rerun it only after a change that could alter the
+  result.
 - A perf gate carries the `.perf` tag; `make test PLAN=Perf` runs every one, built optimized.
-- Captures and probe output go under `.logs/` (root `AGENTS.md`, Legal & IP boundary).
 
 ## Flaky tests
 
