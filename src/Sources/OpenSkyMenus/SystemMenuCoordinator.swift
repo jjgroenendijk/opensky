@@ -182,7 +182,7 @@ public final class SystemMenuCoordinator {
             SettingsMovieBridge.register(
                 runtime: runtime,
                 onRequest: { [weak self] group in self?.openSettingsCategory(group) ?? [] },
-                onChange: { [weak self] row, value in self?.changeSetting(row: row, to: value) }
+                onChange: { [weak self] row, value in self?.changeSetting(id: row, to: value) }
             )
             SystemMenuMovieBridge.registerCalls(
                 runtime: runtime,

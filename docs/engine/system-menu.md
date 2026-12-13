@@ -151,7 +151,13 @@ are unique across the three pages, because one `OptionChange` handler serves the
 | Audio | 0, `$Master` | 27 |
 | Audio | each later row | The `SNCT` FormID of its sound category, one row per category with the menu flag |
 
-So IDs 12 and 19 to 22 are never sent. Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
+So IDs 12 and 19 to 22 are never sent. Behaviour described from `SkyrimSE.exe` (SHA-256
+`846efccf…402f`), through a clean-room read.
+
+OpenSky numbers a row `100 * c + r`, where `c` is its category's place in the page list and `r`
+its place in the category. The IDs stay unique across the pages, which the movie needs: it
+rewrites a row clip it reuses from another page only when the clip's `ID` changes. They are not
+the game's IDs.
 
 A row that the movie changes calls `OptionChange([ID, value])`, and the engine writes that value
 to the store. An arrow key, a click on a stepper arrow, a slider, or a check box does this. So

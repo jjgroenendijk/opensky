@@ -36,16 +36,21 @@ struct SystemMenuPointerTests {
         menu.route(.button(.accept))
         menu.openSettingsCategory(.gameplay)
         let row = try #require(menu.settingsPage.rows.firstIndex(of: .invertLook))
-        menu.changeSetting(row: row, to: 1)
+        menu.changeSetting(id: SettingsMovieBridge.movieID(.gameplay, index: row), to: 1)
         #expect(settings.store.bool(.invertLook))
         #expect(menu.settingsPage.selectedRow == .invertLook)
-        menu.changeSetting(row: 999, to: 1)
+        menu.changeSetting(id: 999, to: 1)
+        menu.changeSetting(id: SettingsMovieBridge.movieID(.audio, index: row), to: 0)
+        #expect(settings.store.bool(.invertLook), "another category's ID changes nothing")
     }
 
     @Test @MainActor
     func aCategoryRequestFillsTheMovieRows() throws {
         let (menu, _) = Self.makeMenu()
-        let gameplay = menu.openSettingsCategory(.gameplay).map(\.definition.title)
+        let gameplayRows = menu.openSettingsCategory(.gameplay)
+        let gameplay = gameplayRows.map(\.definition.title)
+        let audioIDs = Set(menu.openSettingsCategory(.audio).map(\.id))
+        #expect(audioIDs.isDisjoint(with: gameplayRows.map(\.id)), "IDs differ across pages")
         #expect(!gameplay.contains("$Use Kinect Commands"))
         let rows = menu.openSettingsCategory(.audio)
         let runtime = AS2Runtime()
@@ -55,13 +60,14 @@ struct SystemMenuPointerTests {
         unknown.assign(.string("$Kinect"), for: "text")
         let list = runtime.makeArray([.object(master), .object(unknown)])
         SettingsMovieBridge.fill(list, with: rows, runtime: runtime)
-        #expect(master.lookup("ID")?.property.value == .integer(0))
+        let audioID = { SettingsMovieBridge.movieID(.audio, index: $0) }
+        #expect(master.lookup("ID")?.property.value == .integer(audioID(0)))
         #expect(master.lookup("value")?.property.value == .number(1))
         #expect(unknown.lookup("ID") == nil, "the movie drops a row without an ID")
         #expect(list.arrayLength == 2 + rows.count - 1, "the category volumes are added")
         let added = try #require(list.element(at: 2).objectValue)
         #expect(added.lookup("movieType")?.property.value == .integer(0))
-        #expect(added.lookup("ID")?.property.value == .integer(1))
+        #expect(added.lookup("ID")?.property.value == .integer(audioID(1)))
     }
 
     @Test func anOptionChangeCarriesTheRowAndTheValue() {
