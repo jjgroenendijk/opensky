@@ -52,12 +52,9 @@ or `Model:`. Allowed trailers:
    push to it directly.
 2. Branch from up-to-date `origin/main`, named `<type>/<issue>-<slug>` with the commit
    type, for example `feat/716-test-plans-and-tags` or `docs/707-rework-skills`.
-3. Atomic commits, each green. A "WIP" or vague message does not land: keep checkpoints
-   local, and rebase or squash them before you push.
-   A PR that closes several issues has one commit per issue, each with its own
-   `Fixes #n`, even when the user asks for a single PR: `git log` and a revert then work
-   per issue. Commit each issue when it is done, before the next one mixes into the same
-   files.
+3. Each issue, bug, or feature gets its own green commit with its own `Fixes #n`, so
+   `git log` and a revert work per item. Commit each one when it is done, before the next
+   mixes into the same files. Squash local checkpoints before you push.
 4. Open the PR as a draft after the first push: `gh pr create --draft`. Describe what and
    why, and cite the format specs used. Push each later atomic commit to it. CI runs the
    whole unit plan on every push, draft included, so push early and keep working while
@@ -85,6 +82,10 @@ A new check with findings across the tree lands as a report, then the fixes per 
 then the gate (`starting-roadmap-work`). Never one PR that turns on the gate and fixes all.
 
 ## Landing gotchas seen repeatedly
+
+- `git stash` is one stack for every worktree, so two sessions that stash at once pop each
+  other's work. Split work into commits with `git add`, and check that a commit builds alone
+  in a scratch `git worktree add --detach`.
 
 - A rebase merge writes new commits with new SHAs. In a stack of PRs, the next branch
   still holds the old copies of the merged commits. After the base PR merges, move the next

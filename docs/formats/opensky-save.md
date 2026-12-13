@@ -30,6 +30,8 @@ a `UInt16` byte length followed by that many UTF-8 bytes. The chunk payloads are
   tagged chunks with lengths. A build skips a chunk it does not know. But inside `RDLT`, an
   unknown component kind is an error, because a delta that silently lost a component gives a
   world that looks right and is wrong.
+- Older OpenSky saves are not a constraint. When the right design changes a saved component,
+  the change lands, and its commit says under Impact/Risk that older saves lose that data.
 
 ## Header
 

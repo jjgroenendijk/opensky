@@ -22,7 +22,9 @@ fresh session starts from `gh`, not from a doc.
   its own acceptance gate.
 - Every open issue belongs to a milestone, because the milestone list is how work is
   chosen: an issue without one is never picked up. Pass `--milestone` to `gh issue create`,
-  and pick the milestone whose description covers the area. When that milestone is closed,
+  and pick the milestone whose description covers that issue's own area, not the milestone
+  of the task that found it: a damage rule found during an audio task goes in the gameplay
+  milestone. When that milestone is closed,
   reopen it. `gh issue list --search "no:milestone"` must print nothing.
 - Labels: each issue has one type, `bug`, `enhancement`, `performance`, or
   `documentation`. Add `gap` when the issue describes a difference from Skyrim, so
@@ -53,7 +55,9 @@ wrong location misleads the agent that picks the issue up, so that agent finds t
 code itself.
 
 - Keep: the goal and its reason; an acceptance gate written as observable behavior; spec
-  and format references (`docs/formats/` pages, UESP, xEdit); game behavior; legal notes;
+  and format references (`docs/formats/` pages, UESP, xEdit); game behavior, with a link to
+  the `docs/` page and section that holds it (a GitHub URL on `main`), the one path an issue
+  names; legal notes;
   links to other issues and milestones; measurements, with the numbers and how they were
   taken written out.
 - Leave out: file paths, line numbers, type or function names used to say where a change
@@ -64,6 +68,13 @@ code itself.
   what was seen or measured into the issue instead.
 - A record, format, or feature named as the subject is fine, such as "the `.xwm` framing
   parser" or "`XLOC` lock data".
+
+## Editing an issue
+
+- When a merged change finishes part of an issue, delete that part from the body and fix the
+  title and the gate to match. Do not tick it or add a done note. This edit needs no ask.
+- When issues are merged, rewrite the kept issue as if it were new, with no "merged from" or
+  "moved to" lines. The link goes in the closing comment of the closed issue.
 
 ## Working an item
 
@@ -76,6 +87,10 @@ code itself.
 3. Push each further atomic commit to the draft PR as it is done.
 4. When the acceptance gate is met and verified, mark the PR ready:
    `gh pr ready <pr>`.
+
+Several issues at once run in phases across all of them: first every clean-room read, then
+one docs-only commit with every behaviour, then all the code, then one build and test run.
+They land in one branch and one PR, with one commit per issue.
 
 ## Verification in the same session
 
@@ -100,9 +115,9 @@ list nobody runs, and the session that knew the change is gone.
 - Scope changes are issue edits, not doc edits.
 - A gap found in the area the task touches, such as a missing shader term or record field,
   goes in this PR, after a check of that area for more gaps (root `AGENTS.md`).
-- A problem found in an area the task does not touch becomes a new issue
-  (`gh issue create`, with the `bug` label for a bug). Do not fix it in this PR unless it
-  blocks the task, so the PR stays about one issue and the problem is not lost.
+- Every issue you file during the task, a bug outside the task's area included, is fixed in
+  this PR, in its own commit with `Closes #N`. Filing is not a way to defer work. Plan the
+  fix before you file it. Leave it out only when the user sends it to another session.
 - An acceptance gate can depend on a whole subsystem that does not exist yet, such as a
   ragdoll on a living actor for a knockdown, while no open issue tracks it. Search the
   open issues first. If none matches, file one for the missing subsystem (`gap` label,
@@ -111,6 +126,8 @@ list nobody runs, and the session that knew the change is gone.
 - A performance idea becomes a new issue too, one issue per idea. The title states the
   win; the body states why it can be faster. No measurement is needed to file it. Do not
   make the change in this PR.
+- An idea for a cleaner design found during a refactor goes in one follow-up issue for the
+  whole task, not in the PR. File it at the first idea and add each later idea at once.
 
 ## Finishing a milestone
 

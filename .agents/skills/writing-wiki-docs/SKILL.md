@@ -37,7 +37,8 @@ again. If a fact is only about one parser or type, put it in a doc comment there
 Every behaviour learned from the game goes into a `docs/` page: from the reference game, a
 clean-room read, or a probe of the install. It cost real work to find, and an issue body or
 a chat reply is lost once the work moves on. Write down its formulas, constants, and a
-worked example.
+worked example. It lands in its own docs-only commit, before the code that uses it, even
+for a single issue.
 
 Behaviour from a clean-room read of the game program gets no source paragraph: the page does not
 name the read, its version, or that the rule is still unconfirmed. The behaviour stands on its

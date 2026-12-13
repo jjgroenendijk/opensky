@@ -42,26 +42,43 @@ needs time, input, or game state.
 
 ## Workflow
 
-1. Tell the user a game window will open, then start it:
-   `openskycli game launch`. It waits until
-   the world is loaded. The app opens a real window on the user's screen.
-2. Pause before you act: `game time pause`. A paused game only moves when you step it, so
+1. Set `OPENSKY_AGENT_SOCKET` to a short path of your own, such as
+   `/tmp/opensky-<issue>.sock`, on every `game` call. The default socket reaches the user's
+   own game or another session's app. A path over 104 bytes, such as one in the scratchpad,
+   gives the app no socket.
+2. Tell the user a game window will open, then start it with the real data root:
+   `openskycli game launch`. It waits until the world is loaded. The app opens a real window
+   on the user's screen; a placeholder data root adds a "data not found" alert to it.
+3. Mute it at once with `game debug sound off`, and again after the first `cell.loaded`,
+   because the user works beside it. To start a new game from the title menu, select `NEW`,
+   press Enter, wait until `state menu` shows `titleState` exactly `MainConfirm`, and press
+   Enter again. An Enter during `MainConfirmStartAnim` is dropped.
+4. Pause before you act: `game time pause`. A paused game only moves when you step it, so
    every result is the same on every run. Running time depends on the machine.
-3. Act in frames, not in shell sleeps: `game input hold forward --frames 60` steps 60
+5. Act in frames, not in shell sleeps: `game input hold forward --frames 60` steps 60
    frames of 1/60 s while forward is held. `game time step 10` steps without input.
-4. Wait for game events instead of guessing a delay:
+6. Wait for game events instead of guessing a delay:
    `game events --until cell.loaded --timeout 30`.
-5. Check with state reads: `game state player`, `state target`, `state menu`,
+7. Check with state reads: `game state player`, `state target`, `state menu`,
    `state quest <id>`, `state av <name>`.
-6. Look with `game screenshot`. It writes to `.logs/game-screenshot/<UTC>/` by default.
+8. Look with `game screenshot`. It writes to `.logs/game-screenshot/<UTC>/` by default.
    A capture shows game assets, so it stays in `.logs/` and never lands in a commit
    (root `AGENTS.md`, Legal & IP boundary).
-7. End with `game quit`, unless the user wants the window kept.
+9. End with `game quit` in the same command batch as the checks, and confirm with `pgrep`
+   that the app is gone. Close it before any step that does not drive it, such as an edit,
+   a build, a test, or a clean-room read, even when another capture follows soon: a running
+   game slows the whole machine, and a new launch costs less.
 
 For a check that must repeat, write a JSONL script with `expect` objects and run it with
 `game run <file>`; it stops at the first failed line. `--record <file>` on any call
 appends that call to a script, so record a run first to see the exact `args` keys. Keep
-scripts in `.logs/`: they need the user's install, so no tracked suite runs them.
+scripts in `.logs/`: they need the user's install, so no tracked suite runs them. A sequence
+you run again and again, such as launch, new game, wait, and capture, becomes an `openskycli`
+command (`developing-cli-commands` skill), not a shell script in the scratchpad.
+
+To see the launcher or other AppKit UI, capture only the app's window:
+`screencapture -x -o -l <windowID>`, with the window ID from `CGWindowListCopyWindowInfo` for
+the app's process. Never take a full-screen capture: it shows the user's other windows.
 
 ## When it fails
 
@@ -104,7 +121,9 @@ misroutes them. `openskycli reference status` says what the prefix still lacks;
    `reference shot`, and `reference capture` use that size by default; give OpenSky's
    `game screenshot` `--size 1280x720`. A Retina window holds twice the pixels.
 8. Close both games when the check is done, because two games slow the machine:
-   `game quit`, then `reference send qqq`.
+   `game quit`, then `reference send qqq`. `qqq` leaves Windows Steam running, so also run
+   the prefix's `steam.exe -shutdown`, then `wineserver -k` with `WINEPREFIX` set, and check
+   that no `steam` or `wine` process is left.
 
 To change the files under `reference/`, such as the prefix setup or the `bridge/` plugin,
 read [reference-tooling.md](reference-tooling.md) first.
