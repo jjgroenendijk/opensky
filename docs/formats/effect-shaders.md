@@ -129,6 +129,10 @@ SrcAlphaSat; 0 is Zero. The membrane blend operation is not read. The membrane z
 fourth; vanilla uses 3 (242 records) and 7 (38). The particle blend operation and z-test are not
 read.
 
+OpenSky draws every membrane with additive blending and one depth test, and does not read the
+blend or z-test members. A fill or palette texture that does not load draws as white. Membrane
+particles are not drawn yet.
+
 ## How the game emits particles
 
 With flag 0x8 clear, the actor emits particles (`ICO2`):

@@ -21,13 +21,36 @@ nonisolated public enum MembraneTarget: Hashable, Sendable {
     case actorWeapon(UInt32)
 }
 
-/// One membrane overlay for one frame. Colors are linear and already scaled by alpha.
+/// One membrane overlay for one frame. Colors are linear.
 nonisolated public struct MembraneDraw: Equatable, Sendable {
     public let target: MembraneTarget
     public let fill: SIMD3<Float>
     public let edge: SIMD3<Float>
     /// The exponent that narrows the edge glow to grazing angles.
     public let edgeFalloff: Float
+    public var fillAlpha: Float = 1
+    public var edgeAlpha: Float = 1
+    /// `ICON` and `NAM8`, relative to `textures\`.
+    public var fillTexture: String?
+    public var paletteTexture: String?
+    public var paletteColor = false
+    public var paletteAlpha = false
+    public var uvScale: SIMD2<Float> = .one
+    public var uvOffset: SIMD2<Float> = .zero
+    /// The holes reference, 0 to 1: pixels with a lower alpha are thrown away.
+    public var alphaReference: Float = 0
+    /// The fill colour scale; it multiplies the fill colour, or the palette colour.
+    public var colorScale: Float = 1
+    /// The palette's v for its colour: the fill colour's red, 0 to 1.
+    public var paletteRow: Float = 0
+    /// Only geometry with a FaceGen detail map or a skin tint, that is skin and face.
+    public var skinOnly = false
+
+    /// The shader's view of the flags (`MembraneFlag`).
+    var shaderFlags: UInt32 {
+        (fillTexture == nil ? 0 : 1) | (paletteTexture != nil && paletteColor ? 2 : 0)
+            | (paletteTexture != nil && paletteAlpha ? 4 : 0)
+    }
 
     public init(
         target: MembraneTarget,
@@ -65,6 +88,8 @@ public final class EffectLayer {
     /// The effect models of the current frame. Set through `Renderer.setEffectPlacements`.
     public internal(set) var scene = RenderScene(instances: [])
     public var membranes: [MembraneDraw] = []
+    /// The membranes' fill and palette textures by their `textures\` path.
+    var membraneTextures: [String: any MTLTexture] = [:]
     /// The strength of the blood on each bloody weapon. Set through `Renderer.setBloodyWeapons`.
     public internal(set) var bloodyWeapons: [MembraneTarget: Float] = [:]
     /// The loading screen's object. While set, the world does not draw.

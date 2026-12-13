@@ -388,15 +388,46 @@ fragment float4 projectedDecalFragment(
         shadowSampler);
 }
 
-// Effect-shader membrane: an additive glow over the target's meshes, brighter at
-// grazing angles (docs/rendering/visual-effects.md). Blending is one + one.
+// Effect-shader membrane over the target's meshes (docs/formats/effect-shaders.md, "How the
+// game draws a membrane"). The fill texture scrolls over the mesh UV; the edge term rises at
+// grazing angles. Blending is one + one, so the colour is already weighted by its alpha.
 fragment float4 membraneFragment(
     StaticVertexOut in [[stage_in]],
     constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],
-    constant MembraneUniforms &membrane [[buffer(BufferIndexMembraneUniforms)]])
+    constant MembraneUniforms &membrane [[buffer(BufferIndexMembraneUniforms)]],
+    texture2d<float> fillMap [[texture(TextureIndexMembraneFill)]],
+    texture2d<float> palette [[texture(TextureIndexMembranePalette)]],
+    sampler trilinear [[sampler(SamplerIndexTrilinear)]])
 {
     float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
     float facing = saturate(abs(dot(normalize(in.normal), toEye)));
-    float rim = pow(1.0 - facing, max(membrane.edge.a, 0.05));
-    return float4(membrane.fill.rgb + membrane.edge.rgb * rim, 0.0);
+    float edge = pow(1.0 - facing, max(membrane.edge.a, 0.05));
+    uint flags = membrane.flags;
+    float4 texel = (flags & MembraneFlagFillTexture) != 0u
+                       ? fillMap.sample(trilinear, in.texcoord * membrane.uv.xy + membrane.uv.zw)
+                       : float4(0.0, 0.0, 0.0, 1.0);
+    float fillAlpha = membrane.fill.a;
+    float edgeAlpha = membrane.params.x;
+    float scale = membrane.params.w;
+    float3 color;
+    float alpha;
+    if ((flags & (MembraneFlagPaletteColor | MembraneFlagPaletteAlpha)) != 0u) {
+        float base = fillAlpha + edge * edgeAlpha;
+        alpha = (flags & MembraneFlagPaletteAlpha) != 0u
+                    ? palette.sample(trilinear, float2(texel.a, base)).a
+                    : base;
+        float3 tint = (flags & MembraneFlagPaletteColor) != 0u
+                          ? palette.sample(trilinear, float2(texel.g, membrane.params.z)).rgb
+                          : (texel.rgb + membrane.fill.rgb);
+        color = tint * scale * alpha;
+    } else {
+        float fill = texel.a * fillAlpha;
+        color = (texel.rgb + membrane.fill.rgb) * scale * fill +
+                edge * edge * edgeAlpha * membrane.edge.rgb;
+        alpha = fill + edge * edgeAlpha;
+    }
+    if (alpha < membrane.params.y) {
+        discard_fragment();
+    }
+    return float4(color, 0.0);
 }

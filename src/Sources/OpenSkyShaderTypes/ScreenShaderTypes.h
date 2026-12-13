@@ -215,14 +215,31 @@ typedef struct
     unsigned int effects;
 } PostEffectUniforms;
 
+/// MembraneUniforms.flags bits.
+typedef NS_ENUM(EnumBackingType, MembraneFlag)
+{
+    /// The fill texture (`ICON`) is bound.
+    MembraneFlagFillTexture = 1,
+    /// The palette (`NAM8`) gives the colour.
+    MembraneFlagPaletteColor = 2,
+    /// The palette gives the alpha.
+    MembraneFlagPaletteAlpha = 4,
+};
+
 /// One effect-shader membrane drawn additively over its target's meshes
-/// (docs/rendering/visual-effects.md). Colors are linear and premultiplied by alpha.
+/// (docs/formats/effect-shaders.md, "How the game draws a membrane"). Colors are linear.
 typedef struct
 {
-    /// rgb fill color times the fill alpha; a unused.
+    /// rgb fill colour; a the fill alpha.
     vector_float4 fill;
-    /// rgb edge color times the edge alpha; a the edge falloff exponent.
+    /// rgb edge colour; a the edge falloff exponent.
     vector_float4 edge;
+    /// xy the fill texture scale; zw the scroll offset.
+    vector_float4 uv;
+    /// x the edge alpha, y the holes reference 0 to 1, z the palette row, w the colour scale.
+    vector_float4 params;
+    /// MembraneFlag bits.
+    unsigned int flags;
 } MembraneUniforms;
 
 #endif /* ScreenShaderTypes_h */
