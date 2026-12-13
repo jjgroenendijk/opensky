@@ -21,6 +21,7 @@ import OpenSkyWorldState
 @MainActor
 protocol DialogueMenuSpeechHost: AnyObject, SendableMetatype {
     var audio: any AudioPort { get }
+    var dialogue: any DialoguePort { get }
     var dialogueCamera: any DialogueCameraPort { get }
     var dialogueWorld: any DialogueWorldPort { get }
     var faceMorphs: any FaceMorphPort { get }
@@ -81,11 +82,9 @@ extension DialogueMenuController.SpeechAdapter {
         speakCurrentRun()
     }
 
-    /// Skipping the last run cuts its voice off, as skipping the text does.
+    /// The last run ended or was skipped. Its voice plays on until it ends, a topic is
+    /// picked, or the menu closes (docs/engine/dialogue.md#pacing-in-the-menu).
     func finishResponse() {
-        if let speaker = owner.model.speakerKey {
-            game.audio.stopSpeaking(speaker)
-        }
         switch owner.dialogue.finishResponse(speaker: owner.model.speakerKey) {
         case .close:
             close()
@@ -166,14 +165,19 @@ extension DialogueMenuController.SpeechAdapter {
             game.audio.stopSpeaking(speaker)
             return
         }
-        let options = owner.dialogue.runtime?.dialogue.info(line.info)
-            .map(SpokenLineOptions.init) ?? .standard
+        // The menu moves on when the speech timer runs out, not when the audio ends
+        // (docs/engine/dialogue.md#pacing-in-the-menu).
+        let timers = game.dialogue.speechTimers
+        let options = (owner.dialogue.runtime?.dialogue.info(line.info)
+            .map(SpokenLineOptions.init) ?? .standard)
+            .timed(speechDelay: timers.speechDelay, padding: timers.padded(0))
         let path = paths[line.index]
         game.audio.speak([path], speaker: speaker, options: options) { [weak owner] in
             owner?.speech.voiceEnded(line)
         }
     }
 
+    /// The speech timer of the run ran out.
     private func voiceEnded(_ line: DialogueResponseLine) {
         guard owner.isOpen, owner.model.line == line else { return }
         owner.advance()
