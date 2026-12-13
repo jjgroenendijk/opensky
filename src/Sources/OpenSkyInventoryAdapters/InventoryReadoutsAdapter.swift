@@ -27,6 +27,7 @@ public import OpenSkyWorldState
 public protocol InventoryReadoutsHost: AnyObject, SendableMetatype {
     var actorValues: any ActorValuePort { get }
     var actorWorld: any ActorWorldPort { get }
+    var combat: any CombatPort { get }
     var combatWorld: any CombatWorldPort { get }
     var crime: any CrimePort { get }
     var inventory: any InventoryPort { get }

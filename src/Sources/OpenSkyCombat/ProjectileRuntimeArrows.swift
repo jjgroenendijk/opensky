@@ -6,7 +6,7 @@ import Foundation
 public import OpenSkyCombatInterface
 public import OpenSkyConditions
 public import OpenSkyFormatsESM
-import OpenSkyGameData
+public import OpenSkyGameData
 import simd
 
 /// The arrows standing in actors, the clock they age on, and the recovery roll.
@@ -136,6 +136,11 @@ extension ProjectileRuntime {
             disableSound: disables ? rule.disableSound : nil,
             position: stuck[index].arrow.position
         )
+    }
+
+    /// The record rules of the stuck projectile `key`, nil for any other reference.
+    public func stuckActivation(_ key: ReferenceKey) -> ProjectileActivation? {
+        stuck.first { $0.key == key }?.arrow.activation
     }
 
     /// Pulls out every arrow standing in `host`: Papyrus `ClearExtraArrows`. Returns the count.

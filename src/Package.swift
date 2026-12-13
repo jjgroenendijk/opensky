@@ -1338,7 +1338,8 @@ targets += composition(
     "OpenSkyInventoryAdapters",
     dependencies: [
         "OpenSkyAIPackages", "OpenSkyCells", "OpenSkyConditions", "OpenSkyCrimeInterface",
-        "OpenSkyFactionsInterface", "OpenSkyFormatsESM", "OpenSkyGameData", "OpenSkyInventory",
+        "OpenSkyFactionsInterface", "OpenSkyFormatsCore", "OpenSkyFormatsESM",
+        "OpenSkyGameData", "OpenSkyInventory",
         "OpenSkyInventoryInterface", "OpenSkyMagicInterface", "OpenSkyMenusInterface",
         "OpenSkyPerceptionInterface", "OpenSkyPlayer", "OpenSkyProgressionInterface",
         "OpenSkyRenderCore", "OpenSkyRendering", "OpenSkyRuntimeState",
