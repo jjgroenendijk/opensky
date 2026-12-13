@@ -84,6 +84,7 @@ extension SceneRuntime.Playback {
         line.emotionType = action.emotionType ?? 0
         line.emotionValue = action.emotionValue ?? 0
         line.facesTarget = flags & SceneAction.faceTargetFlag != 0
+        line.checksVoiceRange = scene.flags.contains(.interruptible)
         run(index, duration: nil)
         runtime.pendingLines.lines[owner(index)] = line
         startLineClock(index)

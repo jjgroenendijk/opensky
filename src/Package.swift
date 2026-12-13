@@ -850,13 +850,13 @@ targets += domain(
     dependencies: [
         "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsMesh",
         "OpenSkyFormatsAnimation", "OpenSkyGameData", "OpenSkyBehavior", "OpenSkyPhysics",
-        "OpenSkyAudio", "OpenSkyRendering", "OpenSkyWorldState", "OpenSkyConditions",
+        "OpenSkyRendering", "OpenSkyWorldState", "OpenSkyConditions",
         "OpenSkyWorldInterface", "OpenSkyCombatInterface", "OpenSkyWorldConditionFunctions",
         "OpenSkyRuntimeState", "OpenSkyRenderCore", "OpenSkyRenderResources"
     ],
     tests: [
         "OpenSkyTagsTesting", "OpenSkyEngineTesting", "OpenSkyFormatsTesting",
-        "OpenSkyWorldTesting", "OpenSkyAudio", "OpenSkyImageKernels", "OpenSkyBehavior",
+        "OpenSkyWorldTesting", "OpenSkyImageKernels", "OpenSkyBehavior",
         "OpenSkyConditions", "OpenSkyFormatsAnimation", "OpenSkyFormatsCore",
         "OpenSkyFormatsESM", "OpenSkyFormatsMesh", "OpenSkyGameData", "OpenSkyPhysics",
         "OpenSkyRendering", "OpenSkyWorldInterface", "OpenSkyWorldState", "OpenSkyRenderCore",
@@ -990,7 +990,7 @@ targets += feature(
         "OpenSkyRenderResources", "OpenSkyWeather", "OpenSkyNavigation", "OpenSkyTerrain",
         "OpenSkyCamera", "OpenSkyRuntimeState", "OpenSkyActorPresentation",
         "OpenSkyObjectAnimation", "OpenSkyPlayer", "OpenSkyAIPackages", "OpenSkyCells",
-        "OpenSkyLoading"
+        "OpenSkyLoading", "OpenSkyFormatsAudio", "OpenSkyFormatsMesh"
     ],
     tests: [
         "OpenSkyTagsTesting", "OpenSkyWorldConditions", "OpenSkyWeather", "OpenSkyNavigation",
@@ -1507,8 +1507,8 @@ targets += composition(
         "OpenSkyWorldInterface", "OpenSkyWorldState"
     ],
     tests: [
-        "OpenSkyActorsInterface", "OpenSkyCombatInterface", "OpenSkyConditions", "OpenSkyCrime",
-        "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
+        "OpenSkyActorsInterface", "OpenSkyAudio", "OpenSkyCombatInterface", "OpenSkyConditions",
+        "OpenSkyCrime", "OpenSkyCrimeInterface", "OpenSkyDialogue", "OpenSkyDialogueInterface",
         "OpenSkyEngineTesting", "OpenSkyFormatsCore", "OpenSkyFormatsESM", "OpenSkyFormatsTesting",
         "OpenSkyGameData", "OpenSkyMenusInterface",
         "OpenSkyPhysics", "OpenSkyPlayer", "OpenSkyQuests", "OpenSkyQuestsInterface",

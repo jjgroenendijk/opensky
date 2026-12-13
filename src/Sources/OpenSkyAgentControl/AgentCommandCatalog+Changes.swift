@@ -108,6 +108,7 @@ nonisolated extension AgentCommandCatalog {
 
     static let musicRead: [AgentCommandSpec] = [
         command("state.music", "The playing music type and track, and what interrupts it."),
-        command("state.sounds", "The playing sounds, where they play, and the newest ones started.")
+        command("state.sounds", "Playing sounds, where they play, and the newest started."),
+        command("state.speech", "Voice lines now, lip drift, and how lines ended.")
     ]
 }

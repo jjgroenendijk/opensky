@@ -6,8 +6,12 @@
 import Foundation
 public import OpenSkyActorPresentation
 public import OpenSkyAudio
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsAudio
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import simd
 
 /// One actor's spoken line: the voice files still to say, in order.
 nonisolated struct SpeechQueue: Equatable {
@@ -32,12 +36,28 @@ nonisolated struct SpeechQueue: Equatable {
     }
 }
 
+/// A voice file whose lip track runs while its audio waits out the start delay.
+struct DelayedVoice {
+    let data: Data
+    let path: String
+    /// Render animation time the audio starts.
+    let due: Float
+}
+
 struct SpeechChannel {
     var queue: SpeechQueue
     /// Set while the current file's bytes load.
     var isWaiting = false
+    var delayed: DelayedVoice?
+    /// Render animation time the speech timer of the last file runs out, when the line
+    /// follows the timer.
+    var timerDue: Float?
     var playing: VoicePlayback?
     var lip: LipSyncPlayback?
+    /// Render animation time the current file's lip track went on the face.
+    var lipStart: Float?
+    /// Seconds the current file's audio waits after its lips: the lead and `fSpeechDelay`.
+    var audioDelay: Double = 0
     var options: SpokenLineOptions
     /// Runs when the last file played to its end, not when the line is stopped.
     var finished: (() -> Void)?
@@ -46,6 +66,8 @@ struct SpeechChannel {
 struct SpeechState {
     var channels: [ReferenceKey: SpeechChannel] = [:]
     var lastError: String?
+    /// Newest last, at most `SpeechReadout.endedLimit`.
+    var ended: [SpeechEndReadout] = []
 }
 
 extension AudioCoordinator {
@@ -61,6 +83,11 @@ extension AudioCoordinator {
             speech.lastError = engine?.isRunning == true ? "no game data" : "audio is off"
             return
         }
+        if options.checksRange, !isInVoiceRange(speaker, options: options) {
+            speech.lastError = "out of voice range"
+            noteEnd("outOfRange", speaker: speaker, file: paths.first)
+            return
+        }
         observeVoiceCompletion(engine: engine)
         speech.channels[speaker] = SpeechChannel(
             queue: SpeechQueue(paths: paths), options: options, finished: finished
@@ -71,10 +98,36 @@ extension AudioCoordinator {
     /// Cuts `speaker` off. Its finished callback does not run.
     public func stopSpeaking(_ speaker: ReferenceKey) {
         guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        noteEnd("stopped", speaker: speaker, channel: channel)
         if let playing = channel.playing {
             engine?.stopSource(id: playing.sourceID)
         }
-        channel.lip?.resetToBindPose()
+        channel.lip?.cut(at: world?.audioAnimationTime ?? 0)
+    }
+
+    /// The game's distance test for a line start: a box around the listener, per axis.
+    /// The `INFO`'s own output model sets the range; without one an NPC uses the 3D
+    /// dialogue default. A model with no attenuation has no limit.
+    func isInVoiceRange(_ speaker: ReferenceKey, options: SpokenLineOptions) -> Bool {
+        guard let world, let point = world.speakerHeadPosition(of: speaker) else { return true }
+        let limit: Float? = if let model = options.outputModel {
+            soundDirector?.outputModels?(model)?.attenuation?.maximumDistance
+        } else {
+            Self.dialogueVoiceRange
+        }
+        return Self.isInVoiceRange(point, listener: world.audioListenerPose.position, limit: limit)
+    }
+
+    /// `SOMDialogue3DDefault` `ANAM` maximum in `Skyrim.esm`, the NPC line default.
+    static let dialogueVoiceRange: Float = 3000
+
+    /// A distance equal to the limit on any axis is too far.
+    nonisolated static func isInVoiceRange(
+        _ point: SIMD3<Float>, listener: SIMD3<Float>, limit: Float?
+    ) -> Bool {
+        guard let limit else { return true }
+        let offset = simd_abs(point - listener)
+        return offset.x < limit && offset.y < limit && offset.z < limit
     }
 
     /// Whether `speaker` is saying or loading a line.
@@ -88,7 +141,7 @@ extension AudioCoordinator {
             guard let channel = speech.channels[speaker], let path = channel.queue.current else {
                 return nil
             }
-            let state = channel.isWaiting ? "loading" : "playing"
+            let state = channel.isWaiting ? "loading" : channel.delayed != nil ? "lips" : "playing"
             return "\(speaker) · \(AudioLabCore.shortVoiceName(path)) · "
                 + "\(channel.queue.position) of \(channel.queue.count) · \(state)"
         }
@@ -105,18 +158,48 @@ extension AudioCoordinator {
         speech.lastError
     }
 
-    /// Starts the files that waited for their bytes. Called from `drainVoice`.
+    /// Starts the files that waited for their bytes, and the audio that waited out its
+    /// start delay. Called from `drainVoice` each frame.
     func drainSpeech() {
-        for (speaker, channel) in speech.channels where channel.isWaiting {
-            playCurrent(speaker)
+        let now = world?.audioAnimationTime ?? 0
+        for (speaker, channel) in speech.channels {
+            if channel.isWaiting {
+                playCurrent(speaker)
+                continue
+            }
+            if let delayed = channel.delayed, now >= delayed.due {
+                speech.channels[speaker]?.delayed = nil
+                startAudio(speaker, delayed.data, path: delayed.path)
+            }
+            if let due = channel.timerDue, now >= due {
+                endOnTimer(speaker)
+            }
         }
+    }
+
+    /// The speech timer ran out: the line ends and the speaker stops talking, but the
+    /// audio plays on to its end.
+    private func endOnTimer(_ speaker: ReferenceKey) {
+        guard let channel = speech.channels.removeValue(forKey: speaker) else { return }
+        noteEnd("timer", speaker: speaker, channel: channel)
+        if let delayed = channel.delayed {
+            startDetachedAudio(delayed, options: channel.options, speaker: speaker)
+        }
+        channel.finished?()
     }
 
     func speechSourceFinished(_ id: Int) {
         guard
             let speaker = speech.channels.first(where: { $0.value.playing?.sourceID == id })?.key
         else { return }
-        speech.channels[speaker]?.lip?.finish(at: world?.audioAnimationTime ?? 0)
+        if let channel = speech.channels[speaker] {
+            // A finished source no longer reports its position: it played its whole length.
+            let length = channel.playing?.duration
+            noteEnd(
+                "finished", speaker: speaker, file: channel.queue.current, played: length,
+                length: length
+            )
+        }
         speech.channels[speaker]?.playing = nil
         advanceSpeech(speaker)
     }
@@ -135,7 +218,7 @@ extension AudioCoordinator {
         guard
             let channel = speech.channels[speaker],
             let path = channel.queue.current,
-            let voiceFiles, let engine
+            let voiceFiles, engine != nil
         else { return }
         speech.channels[speaker]?.isWaiting = false
         switch voiceFiles.state(of: path) {
@@ -146,45 +229,99 @@ extension AudioCoordinator {
             skip(speaker)
         case let .ready(data):
             voiceFiles.evict { $0 == path }
-            do {
-                let playback = try engine.playVoice(
-                    fuzData: data,
-                    name: path,
-                    worldPosition: world?.speakerHeadPosition(of: speaker) ?? triggerPosition(),
-                    soundCategory: engine.voiceCategory(
-                        conversation: world?.isConversationSpeaker(speaker) == true
-                    ),
-                    outputModel: channel.options.outputModel
-                        .flatMap { soundDirector?.outputModels?($0) }
-                )
-                speech.channels[speaker]?.playing = playback
-                speech.lastError = nil
-                startSpeakerLipSync(speaker, playback: playback, path: path)
-            } catch {
-                speech.lastError = "\(AudioLabCore.shortVoiceName(path)): \(error)"
-                skip(speaker)
+            let now = world?.audioAnimationTime ?? 0
+            if let padding = channel.options.timerPadding, channel.queue.pending.isEmpty {
+                let seconds = attempt { try FUZFile(data: data).audio().declaredDuration }
+                    .flatMap(\.self)
+                speech.channels[speaker]?.timerDue = now + Float((seconds ?? 0) + padding)
             }
+            // The lip track goes on the face now; the audio follows after `fSpeechDelay`
+            // plus the track's lead. A line with no lip file starts at once
+            // (docs/engine/lip-sync.md#the-games-lip-clock).
+            let lipData = channel.options.lipSync ? WorldAudioEngine.lipData(fuzData: data) : nil
+            let lead = startSpeakerLipSync(speaker, lipData: lipData)
+            let delay = lipData == nil
+                ? 0 : min(channel.options.speechDelay + lead, Self.longestVoiceDelay)
+            let lips = speech.channels[speaker]?.lip != nil
+            speech.channels[speaker]?.lipStart = lips ? now : nil
+            speech.channels[speaker]?.audioDelay = delay
+            guard delay > 0 else {
+                startAudio(speaker, data, path: path)
+                return
+            }
+            speech.channels[speaker]?.delayed = DelayedVoice(
+                data: data, path: path, due: now + Float(delay)
+            )
         }
+    }
+
+    /// The game caps the voice's start delay at 10 seconds.
+    static var longestVoiceDelay: Double {
+        10
+    }
+
+    private func startAudio(_ speaker: ReferenceKey, _ data: Data, path: String) {
+        guard let channel = speech.channels[speaker] else { return }
+        do {
+            guard let playback = try playVoice(data, path: path, options: channel.options, speaker)
+            else { return }
+            speech.channels[speaker]?.playing = playback
+            speech.lastError = nil
+        } catch {
+            speech.lastError = "\(AudioLabCore.shortVoiceName(path)): \(error)"
+            skip(speaker)
+        }
+    }
+
+    /// A line that ended on its timer before its audio started still plays the audio.
+    private func startDetachedAudio(
+        _ delayed: DelayedVoice, options: SpokenLineOptions, speaker: ReferenceKey
+    ) {
+        do {
+            _ = try playVoice(delayed.data, path: delayed.path, options: options, speaker)
+        } catch {
+            speech.lastError = "\(AudioLabCore.shortVoiceName(delayed.path)): \(error)"
+        }
+    }
+
+    private func playVoice(
+        _ data: Data, path: String, options: SpokenLineOptions, _ speaker: ReferenceKey
+    ) throws -> VoicePlayback? {
+        guard let engine else { return nil }
+        return try engine.playVoice(
+            fuzData: data,
+            name: path,
+            worldPosition: world?.speakerHeadPosition(of: speaker) ?? triggerPosition(),
+            soundCategory: engine.voiceCategory(
+                conversation: world?.isConversationSpeaker(speaker) == true
+            ),
+            outputModel: options.outputModel.flatMap { soundDirector?.outputModels?($0) }
+        )
     }
 
     /// A file that cannot play does not end the line early: the next one plays.
     private func skip(_ speaker: ReferenceKey) {
         guard speech.channels[speaker]?.queue.pending.isEmpty == false else {
             // The line ended on a failure, so nothing played to its end.
-            speech.channels[speaker] = nil
+            if let channel = speech.channels.removeValue(forKey: speaker) {
+                noteEnd("failed", speaker: speaker, channel: channel)
+            }
             return
         }
         advanceSpeech(speaker)
     }
 
-    private func startSpeakerLipSync(
-        _ speaker: ReferenceKey, playback: VoicePlayback, path: String
-    ) {
-        guard voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false
-        else { return }
+    /// Starts the speaker's lip track and returns the track's lead in seconds, 0 when no
+    /// track starts. A line flagged with no lip file keeps the mouth still.
+    private func startSpeakerLipSync(_ speaker: ReferenceKey, lipData: Data?) -> Double {
+        guard
+            voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false,
+            let path = speech.channels[speaker]?.queue.current
+        else { return 0 }
         let started = startLipSync(
-            playback: playback, path: path, on: world?.lipSyncTarget(for: speaker)
+            lipData: lipData, path: path, on: world?.lipSyncTarget(for: speaker)
         )
         speech.channels[speaker]?.lip = started.driver
+        return started.track?.audioLead ?? 0
     }
 }

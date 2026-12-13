@@ -15,6 +15,8 @@ nonisolated public struct SceneLine: Equatable, Sendable {
     public var emotionValue: UInt32 = 0
     /// The speaker turns to its listener before the line (action flag 0x8000).
     public var facesTarget = false
+    /// False in a scene that is not interruptible: its lines start at any distance.
+    public var checksVoiceRange = true
 
     /// A line with no host to time it.
     public static let defaultSeconds: Float = 3

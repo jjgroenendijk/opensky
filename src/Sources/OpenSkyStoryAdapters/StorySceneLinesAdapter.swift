@@ -121,7 +121,9 @@ extension StorySceneLinesAdapter {
                 of: info, voiceType: voiceTypeName(of: speaker), texts: texts, speech: speech
             )
         } ?? SceneCore.lineDuration(texts: texts, speech: speech)
-        return seconds.map { speech.padded($0) + max(speech.speechDelay, 0) }
+        let subtype = game.dialogue.index?.topic(ofInfo: info.formID)?.subtype
+        let unpadded = subtype.map(SpeechTimerSettings.unpaddedSubtypes.contains) ?? false
+        return seconds.map { unpadded ? $0 : speech.padded($0) }
     }
 
     /// A shared INFO (`DNAM`) says its target's text.
@@ -172,11 +174,12 @@ extension StorySceneLinesAdapter {
         for case let .speak(line) in commands {
             state.sceneEmotions[line.speaker] = line.emotionType == 0
                 ? nil : (line.emotionType, line.emotionValue)
-            speak(
+            LineStart(owner: self).startLine(
                 info: line.info,
                 speaker: line.speaker,
                 lookAt: line.lookAt,
-                seconds: line.seconds
+                seconds: line.seconds,
+                checksRange: line.checksVoiceRange
             )
         }
     }
@@ -185,28 +188,24 @@ extension StorySceneLinesAdapter {
     public func say(_ id: FormID, speaker: ReferenceKey) {
         guard let info = game.dialogue.runtime?.dialogue.info(id) else { return }
         let seconds = lineDuration(of: info, speaker: speaker) ?? SceneLine.defaultSeconds
-        speak(info: id, speaker: speaker, lookAt: .player, seconds: seconds)
+        startLine(info: id, speaker: speaker, lookAt: .player, seconds: seconds)
     }
 
-    /// Voices, subtitles, and shows one dialogue line, as a scene or a Say procedure does,
-    /// after the `fSpeechDelay` pause.
+    /// Says an AI line, such as a hello or a combat bark. It is dropped while the speaker
+    /// still talks or its voice still loads (docs/engine/lip-sync.md#what-stops-a-line).
     public func speak(
         info id: FormID,
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
         seconds: Float
     ) {
-        let delay = Double(max(game.dialogue.speechTimers.speechDelay, 0))
-        guard delay > 0 else {
-            startLine(info: id, speaker: speaker, lookAt: lookAt, seconds: seconds)
-            return
-        }
-        state.delayedLines.append(DelayedLine(
-            due: sceneCast.sceneSeconds + delay, info: id, speaker: speaker, lookAt: lookAt,
-            seconds: max(seconds - Float(delay), 0)
-        ))
+        guard !game.audio.isSpeaking(speaker) else { return }
+        startLine(info: id, speaker: speaker, lookAt: lookAt, seconds: seconds)
     }
 
+    /// Voices, subtitles, and shows one line, as a scene or a script's `Say` does. A line
+    /// the speaker still says is cut. The lip track starts now; the voice waits out
+    /// `fSpeechDelay` and the track's lead.
     public func startLine(
         info id: FormID,
         speaker: ReferenceKey,
@@ -252,16 +251,19 @@ extension StorySceneLinesAdapter.LineStart {
         info id: FormID,
         speaker: ReferenceKey,
         lookAt: ReferenceKey?,
-        seconds: Float
+        seconds: Float,
+        checksRange: Bool = true
     ) {
         guard
             let head = owner.game.dialogueWorld.headPosition(of: speaker)
             ?? owner.nonActorPosition(of: speaker)
         else { return }
         let info = owner.game.dialogue.runtime?.dialogue.info(id)
+        var options = info.map(SpokenLineOptions.init) ?? .standard
+        options.speechDelay = Double(max(owner.game.dialogue.speechTimers.speechDelay, 0))
+        options.checksRange = checksRange && speaker != .player
         owner.game.audio.speak(
-            owner.voicePaths(of: id, speaker: speaker), speaker: speaker,
-            options: info.map(SpokenLineOptions.init) ?? .standard
+            owner.voicePaths(of: id, speaker: speaker), speaker: speaker, options: options
         )
         if let lookAt {
             owner.game.headTracking.setLookTarget(

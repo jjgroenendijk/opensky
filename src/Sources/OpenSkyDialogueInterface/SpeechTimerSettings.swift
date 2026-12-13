@@ -115,6 +115,12 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
         )
     }
 
+    /// Breath and shout topics: the game turns the padding off just before an actor says
+    /// one (docs/engine/lip-sync.md#how-long-a-line-lasts).
+    public static let unpaddedSubtypes: Set<FourCC> = [
+        "OUTB", "ENBZ", "EXBZ", "LWBS", "VPSS", "VPSL", "VPES", "VPEL"
+    ]
+
     /// A voiced line's seconds with the gap the next line waits for.
     public func padded(_ seconds: Float) -> Float {
         seconds + finite(voiceFilePadding)

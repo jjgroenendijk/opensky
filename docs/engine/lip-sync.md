@@ -152,7 +152,11 @@ with a 1 s fade. These lower the volume only; they never stop a line.
 
 ## Where OpenSky differs
 
-- The audio position drives the lips, and the audio starts with the lip track, with no
-  `fSpeechDelay` and no lead.
-- At the end the last weights fade to the bind pose over 0.15 s instead of holding for 0.2 s and
-  dropping to 0.
+- The distance test measures from the speaker's head, not its feet. An NPC's range is the
+  `SOMDialogue3DDefault` maximum of 3000, fixed, not read from the default object. A line
+  that fails the test in an interruptible scene still keeps its length, so the scene waits for
+  it. A speaker whose body is not loaded gets a line of 0 s.
+- A script's `Say` with "speak in player's head" set is dropped like any other `Say`.
+- Voices are not grouped by distance. While the player is in dialogue, OpenSky lowers the other
+  voices to half their level and the music to 0.4, whatever the distance.
+- A track whose lip data does not decode still delays the audio by `fSpeechDelay`.

@@ -48,7 +48,6 @@ struct DialogueAcceptanceRenderTests {
         var onFrames: [[UInt8]] = []
 
         for (index, time) in Self.sampleTimes.enumerated() {
-            harness.clock.publish(time)
             harness.lip.isEnabled = false
             let off = try Self.frame(harness.renderer, time: Float(time))
             harness.lip.isEnabled = true

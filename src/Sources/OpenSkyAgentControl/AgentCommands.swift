@@ -55,6 +55,8 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case music
     /// The playing sounds and the newest ones started.
     case sounds
+    /// The voice lines said now, their lips against their audio, and how lines ended.
+    case speech
     /// The story-manager events fired this session, by code, and the newest ones.
     case story
     /// NPC conversations, walks, watchers, checked bodies, and social timers.
@@ -71,7 +73,7 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case condition(AgentConditionProbe)
     /// The static collision shapes whose bounds reach within `radius` of a point.
     case collision(position: SIMD3<Float>, radius: Float)
-    /// The loose rigid bodies: counts, the last step's contacts, and each awake body.
+    /// Loose rigid bodies: counts, last step's contacts, and each awake body.
     case physics
 
     public static let defaultActorRadius: Float = 4096
@@ -535,6 +537,7 @@ nonisolated extension AgentStateQuery {
     /// The reads named by one word that the switch above does not list.
     static let inspections: [String: AgentStateQuery] = [
         "stats": .stats, "assist": .assist, "alarm": .alarm, "projectiles": .projectiles,
-        "destruction": .destruction, "physics": .physics, "profile": .profile
+        "destruction": .destruction, "physics": .physics, "profile": .profile,
+        "speech": .speech
     ]
 }

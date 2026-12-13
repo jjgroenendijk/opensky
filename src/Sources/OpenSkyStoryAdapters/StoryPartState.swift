@@ -12,8 +12,7 @@ public final class StoryPartState {
     public var voiceTimer: SceneVoiceTimer?
     /// Voice file paths for scene and menu lines. Nil without game data.
     public var voiceLocator: VoiceLineLocator?
-    /// Lines waiting out `fSpeechDelay`, and the ambient speech pass's frame count.
-    public var delayedLines: [DelayedLine] = []
+    /// The ambient speech pass's frame count.
     /// The emotion of each speaker's scene action, until its line starts.
     public var sceneEmotions: [ReferenceKey: (type: UInt32, value: UInt32)] = [:]
     public var framesSinceAmbientSpeech = 0

@@ -79,6 +79,24 @@ nonisolated public struct LIPFile: Equatable, Sendable {
         }
     }
 
+    /// Seconds the game plays the grid for: its frames at 30 per second from the line start.
+    public var frameTrackLength: Double {
+        Double(header.frameCount) / Self.framesPerSecond
+    }
+
+    /// Seconds the audio starts after the grid, from a negative first frame; 0 otherwise.
+    public var audioLead: Double {
+        Double(max(0, -header.firstFrame)) / Self.framesPerSecond
+    }
+
+    /// The game's lip frame `seconds` after the line started: row `seconds * 30`, rounded
+    /// down, with no blend, and the last row held past the end.
+    public func frame(atTrackTime seconds: Double) -> LIPSample {
+        let safeSeconds = seconds.isFinite ? max(0, seconds) : 0
+        let row = min(Int(safeSeconds * Self.framesPerSecond), max(header.frameCount - 1, 0))
+        return LIPSample(values: (0 ..< header.slotsPerFrame).map { value(frame: row, slot: $0) })
+    }
+
     /// The grid at audio time `seconds`, linear between frames and held at both ends.
     public func sample(at seconds: Double) -> LIPSample {
         let safeSeconds = seconds.isFinite ? max(0, seconds) : 0

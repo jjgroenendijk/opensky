@@ -1,5 +1,4 @@
 @testable import OpenSkyActorPresentation
-@testable import OpenSkyAudio
 @testable import OpenSkyFormatsAnimation
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -7,95 +6,107 @@ import OpenSkyWorldInterface
 import Synchronization
 import Testing
 
-@Suite("Audio-clock lip-sync playback")
+@Suite("Frame-time lip-sync playback")
 struct LipSyncPlaybackTests {
-    @Test("a synthetic audio clock produces the known interpolated weight sequence")
-    func syntheticClockIntegration() throws {
+    private static let frame = Float(1 / LIPFile.framesPerSecond)
+
+    private func started(at time: Float) throws -> (LipSyncPlayback, LipMorphSink) {
         let morph = LipMorphSink()
         let playback = LipSyncPlayback(faceMorph: morph)
-        let clock = VoicePlaybackClock()
         try playback.start(
             track: LIPFile(data: LIPFixture.file()),
-            clock: clock,
-            line: "synthetic line",
-            animationTime: 10
+            line: "line",
+            animationTime: time
         )
+        return (playback, morph)
+    }
 
+    @Test("frames step at 30 per second with no blend between them")
+    func framesStepWithoutBlend() throws {
+        let (playback, morph) = try started(at: 10)
         #expect(playback.update(at: 10) == 1)
         #expect(abs((morph.weights["Aah"] ?? 0) - 0.2) < 0.0001)
+        _ = playback.update(at: 10 + Self.frame * 0.9)
+        #expect(abs((morph.weights["Aah"] ?? 0) - 0.2) < 0.0001)
         #expect(abs((morph.weights["BigAah"] ?? 0) - 0.4) < 0.0001)
-
-        clock.publish(0.5 / LIPFile.framesPerSecond)
-        _ = playback.update(at: 10.5)
-        #expect(abs((morph.weights["Aah"] ?? 0) - 0.5) < 0.0001)
-        #expect(abs((morph.weights["BigAah"] ?? 0) - 0.5) < 0.0001)
-        #expect(playback.snapshot.clockMode == .audio)
-        #expect(playback.snapshot.activeLine == "synthetic line")
+        _ = playback.update(at: 10 + Self.frame * 1.01)
+        #expect(abs((morph.weights["Aah"] ?? 0) - 0.8) < 0.0001)
+        #expect(playback.snapshot.activeLine == "line")
     }
 
-    @Test("a missing source switches once to the line-anchored wall clock")
-    func wallClockFallbackDoesNotResync() throws {
-        let morph = LipMorphSink()
-        let playback = LipSyncPlayback(faceMorph: morph)
-        let clock = VoicePlaybackClock()
-        try playback.start(
-            track: LIPFile(data: LIPFixture.file()),
-            clock: clock,
-            line: "fallback",
-            animationTime: 5
-        )
-        clock.publish(nil)
-        _ = playback.update(at: 5.01)
-        let fallbackTime = playback.snapshot.trackTime
-        clock.publish(0.9)
-        _ = playback.update(at: 5.02)
-
-        #expect(playback.snapshot.clockMode == .wallClock)
-        #expect(fallbackTime > 0)
-        #expect(playback.snapshot.trackTime < 0.03)
-    }
-
-    @Test("wall-clock fallback releases when the lip track ends")
-    func wallClockFallbackReleasesAtTrackEnd() throws {
-        let morph = LipMorphSink()
-        let playback = LipSyncPlayback(faceMorph: morph)
-        let clock = VoicePlaybackClock()
+    @Test("uneven and long frames move the track by the whole frame time")
+    func unevenFramesFollowTheFrameTime() throws {
+        let (playback, morph) = try started(at: 0)
         let track = try LIPFile(data: LIPFixture.file())
-        playback.start(track: track, clock: clock, line: "fallback end", animationTime: 5)
-        clock.publish(nil)
-        _ = playback.update(at: 5 + Float(track.duration))
-        _ = playback.update(at: 5 + Float(track.duration) + LipSyncPlayback.decayDuration / 2)
-
-        #expect(playback.snapshot.isDecaying)
-        #expect(abs((morph.weights["Aah"] ?? 0) - 0.4) < 0.0001)
+        for time: Float in [0.004, 0.013, 0.031, 0.034, 0.065] {
+            _ = playback.update(at: time)
+            let expected = track.frame(atTrackTime: Double(time)).values[0]
+            #expect(abs((morph.weights["Aah"] ?? 0) - expected) < 0.0001)
+            #expect(abs(playback.snapshot.trackTime - Double(time)) < 0.000_01)
+        }
     }
 
-    @Test("finished lines decay instead of snapping and then clear")
-    func decayRamp() throws {
-        let morph = LipMorphSink()
-        let playback = LipSyncPlayback(faceMorph: morph)
-        let clock = VoicePlaybackClock()
-        try playback.start(
-            track: LIPFile(data: LIPFixture.file()),
-            clock: clock,
-            line: "decay",
-            animationTime: 1
-        )
-        _ = playback.update(at: 1)
-        playback.finish(at: 1)
-        _ = playback.update(at: 1 + LipSyncPlayback.decayDuration / 2)
-
-        #expect(playback.snapshot.isDecaying)
-        #expect(abs((morph.weights["Aah"] ?? 0) - 0.1) < 0.0001)
-
-        _ = playback.update(at: 1 + LipSyncPlayback.decayDuration)
+    @Test("the last frame holds 0.2 s past the end, then every weight drops to 0")
+    func lastFrameHoldsThenDrops() throws {
+        let (playback, morph) = try started(at: 1)
+        let end = Float(2) * Self.frame
+        _ = playback.update(at: 1 + end + 0.15)
+        #expect(playback.snapshot.isHolding)
+        #expect(abs((morph.weights["Aah"] ?? 0) - 0.8) < 0.0001)
+        _ = playback.update(at: 1 + end + 0.21)
         #expect(morph.weights.isEmpty)
         #expect(playback.snapshot.activeLine == nil)
+    }
+
+    @Test("a negative first frame is the audio's lead")
+    func negativeFirstFrameLeadsTheAudio() throws {
+        let early = try LIPFile(data: LIPFixture.file(body: LIPFixture.body(firstFrame: -2)))
+        let late = try LIPFile(data: LIPFixture.file(body: LIPFixture.body(firstFrame: 3)))
+        #expect(abs(early.audioLead - 2.0 / 30) < 0.000_001)
+        #expect(late.audioLead == 0)
+        #expect(early.frameTrackLength == 2.0 / 30)
+    }
+
+    @Test("the track's lead keeps it on the face that much longer")
+    func theLeadDelaysTheRemoval() throws {
+        let morph = LipMorphSink()
+        let playback = LipSyncPlayback(faceMorph: morph)
+        let track = try LIPFile(data: LIPFixture.file(body: LIPFixture.body(firstFrame: -2)))
+        playback.start(track: track, line: "lead", animationTime: 0)
+        let removal = Float(track.frameTrackLength + track.audioLead) + 0.2
+        _ = playback.update(at: removal - 0.01)
+        #expect(playback.snapshot.isHolding)
+        _ = playback.update(at: removal + 0.01)
+        #expect(playback.snapshot.activeLine == nil)
+        #expect(morph.weights.isEmpty)
+    }
+
+    @Test("a cut blends the face back to rest over 0.75 s")
+    func aCutBlendsToRest() throws {
+        let (playback, morph) = try started(at: 0)
+        _ = playback.update(at: 0)
+        playback.cut(at: 1)
+        #expect(playback.snapshot.activeLine == nil)
+        #expect(abs((morph.weights["Aah"] ?? 0) - 0.2) < 0.0001)
+        _ = playback.update(at: 1.375)
+        #expect(abs((morph.weights["Aah"] ?? 0) - 0.1) < 0.0001)
+        _ = playback.update(at: 1.76)
+        #expect(morph.weights.isEmpty)
+        #expect(playback.update(at: 2) == 0)
+    }
+
+    @Test("a reset clears the mouth at once")
+    func aResetClearsAtOnce() throws {
+        let (playback, morph) = try started(at: 0)
+        _ = playback.update(at: 0)
+        playback.resetToBindPose()
+        #expect(morph.weights.isEmpty)
+        #expect(playback.update(at: 0.01) == 0)
     }
 }
 
 extension LipSyncPlaybackTests {
-    @Test("head angles reach the skeleton, decay, and clear")
+    @Test("head angles reach the skeleton and clear after the hold")
     func headMotion() throws {
         let morph = LipMorphSink()
         let head = LipHeadSink()
@@ -104,17 +115,13 @@ extension LipSyncPlaybackTests {
             .init(frame: 0, slot: 30, value: 0.1),
             .init(frame: 0, slot: 32, value: -0.2)
         ])))
-        playback.start(track: track, clock: VoicePlaybackClock(), line: "nod", animationTime: 0)
+        playback.start(track: track, line: "nod", animationTime: 0)
 
         _ = playback.update(at: 0)
         #expect(head.speechHeadMotion == LipHeadMotion(pitch: 0.1, roll: 0, yaw: -0.2))
         #expect(playback.snapshot.head == head.speechHeadMotion)
 
-        playback.finish(at: 0)
-        _ = playback.update(at: LipSyncPlayback.decayDuration / 2)
-        #expect(abs(head.speechHeadMotion.pitch - 0.05) < 0.0001)
-
-        _ = playback.update(at: LipSyncPlayback.decayDuration)
+        _ = playback.update(at: Float(track.frameTrackLength) + 0.25)
         #expect(head.speechHeadMotion == .zero)
     }
 }

@@ -19,7 +19,6 @@ struct LipSyncRenderRealDataTests {
         let harness = try HeimskrFace.lipSyncHarness()
         var deltas: [Int] = []
         for (index, time) in Self.sampleTimes.enumerated() {
-            harness.clock.publish(time)
             harness.lip.isEnabled = false
             let off = try frame(
                 harness.renderer,

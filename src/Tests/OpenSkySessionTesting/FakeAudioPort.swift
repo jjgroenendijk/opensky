@@ -20,6 +20,7 @@ nonisolated public final class FakeAudioPort: AudioPort {
     public var stopSpeakingCalls: [ReferenceKey] = []
     public var isSpeakingCalls: [ReferenceKey] = []
     public var isSpeakingResult = false
+    public var speechReadoutValue: SpeechReadout?
     public var updateFootstepSetCalls: [[FormID]] = []
 
     public init() {}
@@ -60,6 +61,15 @@ nonisolated extension FakeAudioPort {
     public func isSpeaking(_ speaker: ReferenceKey) -> Bool {
         isSpeakingCalls.append(speaker)
         return isSpeakingResult
+    }
+
+    public var speechReadout: SpeechReadout {
+        get {
+            guard let speechReadoutValue
+            else { preconditionFailure("FakeAudioPort.speechReadout is unset") }
+            return speechReadoutValue
+        }
+        set { speechReadoutValue = newValue }
     }
 
     public func updateFootstepSet(feetArmatures: [FormID]) {

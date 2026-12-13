@@ -2,6 +2,7 @@
 
 import Foundation
 import OpenSkyActorsInterface
+import OpenSkyAudio
 import OpenSkyDialogue
 import OpenSkyDialogueInterface
 import OpenSkyFormatsCore
@@ -63,13 +64,12 @@ struct StorySceneTalkTests {
         #expect(adapter.voicePaths(of: FormID(0x91), speaker: Self.speaker).isEmpty)
     }
 
-    @Test func aDelayedLineWaitsForItsTime() {
-        adapter.speak(info: FormID(0x91), speaker: Self.speaker, lookAt: nil, seconds: 2)
-        #expect(adapter.state.delayedLines.map(\.info) == [FormID(0x91)])
+    @Test func aLineStartsAtOnceAndOnlyItsVoiceWaitsOutTheSpeechDelay() {
+        host.fakeDialogue.speechTimersValue?.speechDelay = 0.1
         host.fakeDialogueWorld.headPositionResult = .zero
-        adapter.ambientTalk.tickAmbientSpeech()
-        #expect(host.fakeAudio.speakCalls.isEmpty)
-        #expect(adapter.state.delayedLines.count == 1)
+        adapter.speak(info: FormID(0x91), speaker: Self.speaker, lookAt: .player, seconds: 2)
+        #expect(host.fakeAudio.speakCalls.map(\.options.speechDelay) == [Double(Float(0.1))])
+        #expect(host.fakeHeadTracking.setLookTargetCalls.count == 1)
     }
 
     @Test func aLineWithoutDelayIsVoicedAndSubtitled() {

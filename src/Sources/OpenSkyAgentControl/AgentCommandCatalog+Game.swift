@@ -11,7 +11,7 @@ nonisolated extension AgentCommandCatalog {
         command("state.target", "The reference under the crosshair."),
         command(
             "state.actors",
-            "Loaded actors near the player, with their leveled rolls and behaviour graphs.",
+            "Loaded actors near the player, their leveled rolls and behaviour graphs.",
             options: [
                 value("radius", "units", "Search radius in game units. Default: 4096."),
                 value("detailed", "count", "Nearest actors that get a full row. Default: 8.")
@@ -59,7 +59,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "state.physics",
-            "The loose rigid bodies: counts, the last step's contacts, and each awake body."
+            "Loose rigid bodies: counts, last step's contacts, and each awake body."
         ),
         command(
             "state.furniture", "An actor's seat, or a piece of furniture's markers.",
@@ -89,7 +89,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "state.favor",
-            "Follower command mode: the phase, follower, last decision, and last outcome."
+            "Follower command mode: phase, follower, last decision and outcome."
         ),
         command(
             "state.objects", "Each running object graph; with a reference, also its bones.",
@@ -97,7 +97,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "state.effects",
-            "Each running effect or armour addon graph: its actor, state, and last event.",
+            "Each running effect or armour addon graph: actor, state, last event.",
             positionals: [optionalText("ref", "Only the sub-graphs on this actor.")]
         ),
         command(

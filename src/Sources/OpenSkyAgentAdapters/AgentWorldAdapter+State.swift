@@ -47,6 +47,7 @@ extension AgentWorldAdapter {
         case .newGame: game.menuWorld.lastNewGame?.json ?? ["start": .null]
         case .music: changes.musicState()
         case .sounds: render.soundsState()
+        case .speech: render.speechState()
         case .story: objects.storyState()
         case .social: socialState()
         case .stats: frameReadout.statsState()
@@ -156,7 +157,8 @@ extension AgentWorldAdapter {
             case let .global(editorID): try owner.frameReadout.globalState(editorID)
             case .time: owner.frameReadout.timeState()
             case .frame: owner.frameReadout.frameState()
-            case .view, .newGame, .music, .sounds, .condition, .grab, .story, .social, .stats,
+            case .view, .newGame, .music, .sounds, .speech, .condition, .grab, .story, .social,
+                 .stats,
                  .profile:
                 try owner.sessionState(query)
             }
