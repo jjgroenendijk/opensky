@@ -31,15 +31,14 @@ nonisolated extension SWFMovieRuntime {
     }
 
     /// The line under `y`, in pixels from the field's top, counting the scrolled-off lines;
-    /// -1 when no line is there. Lines stack at the same advance `getCharBoundaries` uses.
+    /// -1 when no line is there. Lines stack at the advances `getCharBoundaries` uses.
     func lineIndex(atY y: Double, of node: SWFDisplayObject) -> Int {
         guard
             y.isFinite, y >= 0,
-            let layout = measuredLayout(of: node, characters: false), layout.lineAdvance > 0
+            let layout = measuredLayout(of: node, characters: false)
         else { return -1 }
         let firstLine = windowsLines(node) ? textScroll(of: node) - 1 : 0
-        let line = firstLine + Int(Float(y) * Self.twipsPerPixel / layout.lineAdvance)
-        return line < layout.lineStarts.count ? line : -1
+        return layout.line(atOffset: Float(y) * Self.twipsPerPixel, from: firstLine) ?? -1
     }
 
     /// The field's text length in UTF-16 units, as the movie counts it.

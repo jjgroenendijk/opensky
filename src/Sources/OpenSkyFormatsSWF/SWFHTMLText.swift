@@ -5,19 +5,31 @@
 import Foundation
 
 /// An `<img>` tag: a bitmap the movie exports under `source`, such as "E.png", drawn in
-/// the line at `width` by `height` pixels. `verticalSpace` moves it down by that many
-/// pixels when negative, as the GFx `vspace` attribute does.
+/// the line at `width` by `height` pixels. `verticalSpace` is the GFx `vspace`: a positive
+/// value raises it, scaled by the shown height over `bitmapHeight`.
 nonisolated public struct SWFInlineImage: Equatable, Sendable {
     public let source: String
     public var width: Float
     public var height: Float
     public var verticalSpace: Float
+    /// The bitmap's own height in pixels, 0 while unknown.
+    public var bitmapHeight: Float
 
-    public init(source: String, width: Float, height: Float, verticalSpace: Float = 0) {
+    public init(
+        source: String, width: Float, height: Float, verticalSpace: Float = 0,
+        bitmapHeight: Float = 0
+    ) {
         self.source = source
         self.width = width
         self.height = height
         self.verticalSpace = verticalSpace
+        self.bitmapHeight = bitmapHeight
+    }
+
+    /// Twips from the baseline down to the picture's bottom: one scaled pixel, less `vspace`.
+    var depthBelowBaseline: Float {
+        let scale = bitmapHeight > 0 ? height / bitmapHeight : 1
+        return scale * (1 - verticalSpace) * SWFTextLayout.twipsPerPixel
     }
 }
 

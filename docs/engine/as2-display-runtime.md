@@ -188,6 +188,10 @@ Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a c
 Whether the game divides DefineFont3 values by 20 at load is not confirmed; only the 1024 scale
 at layout is.
 
+OpenSky reads the leading only from the field's `Leading` in its `DefineEditText` layout.
+`TextFormat.leading` and `<textformat leading='n'>` are not read, so such text takes the font
+leading.
+
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:
 
 - `getLineOffset(line)` gives the index of the line's first character, or -1 for a negative line

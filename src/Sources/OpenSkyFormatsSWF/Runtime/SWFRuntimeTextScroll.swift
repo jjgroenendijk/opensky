@@ -21,13 +21,12 @@ nonisolated extension SWFMovieRuntime {
             case let .string(mode) = node.object.lookup("verticalAutoSize")?.property.value
             ?? .undefined,
             ["top", "center", "bottom"].contains(mode),
-            let layout = measuredLayout(of: node, characters: false), layout.lineCount > 0
+            let layout = measuredLayout(of: node, characters: false),
+            let last = layout.lines.last
         else {
             return box
         }
-        let gutter = 2 * Self.twipsPerPixel
-        let height = Float(layout.lineCount - 1) * layout.lineAdvance + layout.lineHeight
-            + 2 * gutter
+        let height = last.top + last.height + 2 * SWFTextLayout.gutter
         switch mode {
         case "top":
             box.maxY = box.minY + height
