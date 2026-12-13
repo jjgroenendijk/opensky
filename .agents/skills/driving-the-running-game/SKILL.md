@@ -62,8 +62,6 @@ needs time, input, or game state.
 7. Check with state reads: `game state player`, `state target`, `state menu`,
    `state quest <id>`, `state av <name>`.
 8. Look with `game screenshot`. It writes to `.logs/game-screenshot/<UTC>/` by default.
-   A capture shows game assets, so it stays in `.logs/` and never lands in a commit
-   (root `AGENTS.md`, Legal & IP boundary).
 9. End with `game quit` in the same command batch as the checks, and confirm with `pgrep`
    that the app is gone. Close it before any step that does not drive it, such as an edit,
    a build, a test, or a clean-room read, even when another capture follows soon: a running
@@ -93,8 +91,6 @@ the app's process. Never take a full-screen capture: it shows the user's other w
   `events --until cell.loaded`, then retry.
 - `timeout` on `time step`: the window is hidden or minimized, so no frame draws. Ask
   the user to keep it visible.
-- A wrong answer from the game is a bug in OpenSky, not in the script. File it with the
-  `bug` label (root `AGENTS.md`).
 
 ## The Windows reference game
 
