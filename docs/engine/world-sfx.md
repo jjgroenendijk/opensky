@@ -73,7 +73,7 @@ an exterior its `RDAT` region replaces the cell's regions
 The new bed is compared with the old one, and only the changes stop or start sources. A scene
 swap sends the context again, so an interior entered twice still refreshes.
 
-In the game, the region sounds are checked at most every 500 ms. When the list of allowed
+The region sounds are checked at most every 500 ms, as in the game. When the list of allowed
 sounds becomes empty, the playing loops fade out over 300 ms. A single loop whose conditions stop
 holding fades out over 8 s, and a region loop fades in over 6 s; both are `[Audio]` INI settings.
 
@@ -89,8 +89,10 @@ Each `RDSA` entry holds a sound, a set of weather flags, and a chance
 
 An entry may play when the current weather is in its weather flags and its `SNDR` conditions
 pass with the player as subject. No flags means all weather. Indoors there is no weather, so
-every entry may play. Each roll checks the loops again, so a weather change starts or stops a
-loop within a few seconds.
+every entry may play. The loops are checked every 500 ms, so a weather change starts or stops
+a loop within half a second. A loop that may no longer play fades out over 8 s, or over 300 ms
+when no sound may play any more. A region loop fades in over 6 s. A loop of an old bed stops at
+once.
 
 Example: the Helgen road region has a wind loop and a gust with chance 0.07. The wind plays the
 whole time. The gust plays about once a minute, not as a second loop.

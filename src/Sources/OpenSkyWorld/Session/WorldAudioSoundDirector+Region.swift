@@ -26,9 +26,10 @@ extension WorldAudioSoundDirector {
     }
 
     /// Single path from wanted state to playing state, shared by the context
-    /// change and the control toggle so the two cannot drift apart.
-    func applyAmbienceState() {
-        retireAmbience()
+    /// change and the control toggle so the two cannot drift apart. The old loops fade
+    /// out over `fadeOut` seconds; 0 stops them at once.
+    func applyAmbienceState(fadeOut: Float = 0) {
+        retireAmbience(fadeOut: fadeOut)
         guard ambienceEnabled, engine.isRunning else { return }
         let sounds = desiredBed.entries.compactMap(regionSound)
         run(regionSounds.replace(sounds, mayPlay: regionSoundGate()))
@@ -55,6 +56,11 @@ extension WorldAudioSoundDirector {
         for sound in commands.stopLoops {
             if let sourceID = ambienceLoopSources.removeValue(forKey: sound) {
                 engine.stopSource(id: sourceID)
+            }
+        }
+        for sound in commands.fadeLoops {
+            if let sourceID = ambienceLoopSources.removeValue(forKey: sound) {
+                engine.fadeOutAndStopSource(id: sourceID, overSeconds: commands.fadeSeconds)
             }
         }
         for sound in commands.startLoops {
@@ -85,14 +91,19 @@ extension WorldAudioSoundDirector {
                 guard regionSounds.playingLoops.contains(sound), ambienceLoopSources[sound] == nil
                 else { return false }
                 ambienceLoopSources[sound] = source
+                engine.fadeSource(id: source, to: 0, overSeconds: 0)
+                engine.fadeSource(id: source, to: 1, overSeconds: ambienceLoopFadeIn)
                 return true
             }
     }
 
-    private func retireAmbience() {
+    private func retireAmbience(fadeOut: Float) {
         ambienceGeneration += 1
         _ = regionSounds.stopAll()
-        for sourceID in Array(ambienceLoopSources.values) + ambienceOneShotSources {
+        for sourceID in ambienceLoopSources.values {
+            engine.fadeOutAndStopSource(id: sourceID, overSeconds: fadeOut)
+        }
+        for sourceID in ambienceOneShotSources {
             engine.stopSource(id: sourceID)
         }
         ambienceLoopSources.removeAll()

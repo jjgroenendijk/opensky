@@ -41,6 +41,8 @@ struct WorldAudioDirectorAmbienceTests {
 
         director.handleAmbienceContext(Fixture.regionContext)
         let sourceID = try #require(engine.sources.first?.id)
+        // The loop fades in over 6 s.
+        engine.advanceFades(deltaTime: 6)
 
         engine.updateListener(
             worldPosition: SIMD3<Float>(1_000_000, 1_000_000, 0), yaw: 0, pitch: 0
