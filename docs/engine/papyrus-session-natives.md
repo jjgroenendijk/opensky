@@ -56,8 +56,16 @@ A fade out waits `afSecsBeforeFade`, then covers the frame over `afFadeDuration`
 covers the frame at once, waits, then uncovers it, as the wiki example "spend 2 seconds on a
 black screen before fading in" says. `abBlackFade` false fades to white. The fader lays over
 every image-space modifier ([image space](../rendering/image-space.md)) and runs on the game
-clock, so it stops while the world is paused. A loading screen draws over it, and a load or a
-new game clears it. `openskycli game debug fade` starts one, and `state frame` shows it.
+clock, so it stops while the world is paused. `openskycli game debug fade` starts one, and
+`state frame` shows it.
+
+- A script fade out does not hold. The overlay closes when the fade time ends, so the frame shows
+  again at once.
+- A fade started while one runs goes on from the current alpha.
+- While the overlay is open, the wait before the fade included, player input is dropped
+  ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
+- A load opens its own opaque fader and holds it through the load. With the INI defaults it
+  waits 1.5 s after the load ends, then fades in over 1.0 s. A load door uses the same fader.
 
 ## Actor and reference rules
 

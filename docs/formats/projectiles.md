@@ -65,7 +65,8 @@ arrow stops and releases its sound when it hits. Any other projectile releases t
 ends (explodes, expires, or fades), so the sound stops following it, and stops for good when the
 projectile is deleted. On the masters 163 `PROJ` set the sound; none sets the countdown or disable
 sound. `FULL` is shown only in the prompt of a projectile that can be picked up
-([projectiles](../engine/projectiles.md)); 44 of 236 vanilla `PROJ` have one.
+([projectiles](../engine/projectiles.md)); 44 of 236 vanilla `PROJ` have one. A reference's own
+display name replaces it. With no `FULL` the name is empty; the ammo's name is never used.
 
 What the game does with the flags:
 

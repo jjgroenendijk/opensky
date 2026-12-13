@@ -199,7 +199,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
-| Text line spacing | Ascent plus descent plus the field's `Leading`; the font's `FontLeading` is left out | [AS2 display runtime](as2-display-runtime.md#text) |
 | A one-entry ARMA skin swap list | Swaps nothing; the `NAM0`/`NAM1` set stays | [armour](../formats/armor.md#skin-texture) |
 | Far particle systems | Stepped in the update bands, waiting at most 1/15 s | [update bands](update-bands.md#systems-that-use-the-bands) |
 | Grass near lists | The draw distance plus 1,024 units, built again after the camera moves 512 to 1,024 units | [update bands](update-bands.md#grass) |
@@ -277,7 +276,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Distant LOD level limit | `2 x level1`, capped | [distant LOD](distant-lod.md) |
 | First-person shadow rule | OpenSky's rule | [first person](first-person.md) |
 | Main menu smoke and start | Placement checked by eye | [main menu](main-menu.md) |
-| Race menu camera turn axis and light frame | 10 degree turn about the vertical; lights in the player's frame | [race menu](race-menu.md#lights) |
 | `RFCT` rotate-to-face flag | Not used | [visual effects](../rendering/visual-effects.md) |
 | Local map eye height | 1000 units above the bounds' top, not the game's `fMapLocalHeight`; the view has no shadows or distance fog | [world map](world-map.md#openskys-local-map) |
 | HDR display lift | A pixel above white before the tone curve is lifted by `1 + (headroom - 1) * over / (1 + over)`; the game has no HDR display output | [image space](../rendering/image-space.md#hdr-display) |
@@ -325,7 +323,6 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Already-known tome notice | `sAlreadyKnown`, a space, the spell name, and a full stop | [spellcasting](spellcasting.md#reading-a-tome) |
 | Alchemy craft button | Shown with two or more chosen ingredients, whether or not they share an effect | [crafting](crafting.md#buttons-and-questions) |
 | Load door name | Interior: the far cell's `FULL`; exterior: the worldspace's `FULL`, never the cell's | [interaction](interaction.md#load-doors) |
-| Inline picture height | The bottom of an `<img>` picture sits on the baseline; a negative `vspace` moves it down | [AS2 display runtime](as2-display-runtime.md#text) |
 | Menu controller count | One controller, GFx's default, whatever is connected | [AS2 input](as2-input.md#who-sets-the-focus) |
 | Tween camera turn direction | Skills turns the view up, Magic left, Items right, and Map down, as the entries sit | [Tween menu](tween-menu.md#camera) |
 | Installed Content list | Always the seven-entry `HMCC` list, never the Anniversary Edition `HMAE` one | [system menu](system-menu.md#help-and-installed-content) |

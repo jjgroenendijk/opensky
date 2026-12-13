@@ -193,7 +193,9 @@ The quest's stage fragments set up the player's camera for the ride
 | `Fragment_227` | Sets `SittingAngleLimit` back to 0, and enables movement and looking |
 
 The game drops player input while a fade overlay is open, except while the player has a vehicle
-link. So the player can look around during the fade in of the titles.
+link. So the player can look around during the fade in of the titles. The link lets all player
+control input pass, so the player could also move and act when no other disable applies. Menu
+keys and hotkeys stay blocked for the whole fade ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
 
 ## Titles and the road
 

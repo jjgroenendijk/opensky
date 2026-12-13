@@ -36,7 +36,31 @@ Left and right arrows turn the pages, and Escape closes the book.
 ### The text the movie gets
 
 The text is the record's localized `DESC`. When the item carries quest text data, the engine
-first fills in its text tokens, such as `<Alias=Name>`. Then it makes one pass over the text:
+first fills in its text tokens, such as `<Alias=Name>`. Without that data the text goes to the
+movie unchanged, tokens included.
+
+The quest text data names an owner quest and the quest's instance. It sits on the book's
+reference, or on its inventory entry, so it travels with the item. A reference gets it when it
+fills a reference alias that has a Display Name or the "Uses Stored Text" flag. Data that
+already belongs to another quest is not overwritten. The tokens:
+
+- `<Alias=Name>` gives the display name of the alias's reference. `<Alias=Player>` always works.
+- `<Alias.Sub=Name>` takes an actor sub-tag: `Pronoun`, `PronounObj`, `PronounPos`,
+  `PronounPosObj`, `PronounRef`, `PronounInt`, `Gender`, `ShortName`, or a race sub-tag. Any
+  other sub-tag gives the full name. "Cap" in the sub-tag capitalises the first letter.
+- `<Global=EditorID>` works only for a global in the quest's text globals. It shows the value
+  with no decimals, or two decimals for a float global.
+- `<Relationship.…=…>` tokens are filled in too, and `<BaseName>` inside an alias display name
+  means the reference's base name.
+- A token with no `=` stays as written.
+- An empty alias, an unknown alias or global, or a quest that cannot be found gives
+  `sInvalidTagString`, "[...]" (set by `Dawnguard.esm`).
+
+The same filler serves message boxes, quest objectives, the journal, HUD notifications, dialogue
+text, and reference display names. Behaviour described from `SkyrimSE.exe` (SHA-256
+`846efccf…402f`), through a clean-room read.
+
+Then the engine makes one pass over the text:
 
 - Each carriage return (CR) becomes a space. A line feed (LF) stays. So the CR LF line ends of
   the vanilla text reach the movie as a space and an LF.
