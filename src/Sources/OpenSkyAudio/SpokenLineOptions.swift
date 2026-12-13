@@ -35,4 +35,14 @@ nonisolated public struct SpokenLineOptions: Equatable, Sendable {
         lipSync = !info.flags.contains(.noLipFile)
         outputModel = info.flags.contains(.hasAudioOutputOverride) ? info.audioOutputOverride : nil
     }
+
+    /// These options for a line that follows the speech timer: the audio waits `delay`
+    /// after the lips, and the line ends `padding` after the audio length. A negative or
+    /// broken setting counts as 0.
+    public func timed(speechDelay delay: Float, padding: Float) -> Self {
+        var options = self
+        options.speechDelay = Double(delay.isFinite ? max(delay, 0) : 0)
+        options.timerPadding = Double(padding.isFinite ? max(padding, 0) : 0)
+        return options
+    }
 }

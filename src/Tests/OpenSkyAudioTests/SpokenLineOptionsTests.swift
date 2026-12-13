@@ -17,4 +17,17 @@ struct SpokenLineOptionsTests {
         let unflagged = try DialogueFixture.info(DialogueFixture.word("ONAM", 0x801))
         #expect(SpokenLineOptions(unflagged) == .standard)
     }
+
+    @Test func aTimedLineWaitsTheSpeechDelayAndEndsOnItsPadding() {
+        let timed = SpokenLineOptions(lipSync: false).timed(speechDelay: 0.1, padding: 0.5)
+        #expect(abs(timed.speechDelay - 0.1) < 1e-6)
+        #expect(timed.timerPadding == 0.5)
+        #expect(!timed.lipSync)
+    }
+
+    @Test func aBrokenTimerSettingCountsAsZero() {
+        let timed = SpokenLineOptions.standard.timed(speechDelay: -1, padding: .nan)
+        #expect(timed.speechDelay == 0)
+        #expect(timed.timerPadding == 0)
+    }
 }
