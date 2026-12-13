@@ -152,7 +152,7 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var complexions: [ReferenceKey: FormID] = [:]
     /// Absent `MRKS`: every marker is as its record flags say.
     var markers: [SaveStoryEntry<MapMarkerState>] = []
-    /// Absent `FOGM`: the local map is fogged everywhere.
+    /// Absent `FOGS`: the local map is fogged everywhere.
     var fog: [SaveStoryEntry<LocalMapFogState>] = []
     /// Absent `PMRK`: the player placed no marker.
     var playerMarkers: [SaveStoryEntry<PlayerSetMapMarker>] = []

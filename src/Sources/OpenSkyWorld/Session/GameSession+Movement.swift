@@ -95,6 +95,14 @@ extension GameSession.MovementSteps {
         session.lastTransitionDelta = session.transitionClock.advance(
             to: session.renderer.wallClock.now, paused: false
         )
+        if session.worldSimPaused, session.menuAnimatesPlayer() {
+            session.locomotion.advanceInPausedMenu(
+                deltaTime: min(session.lastTransitionDelta, WalkController.maximumFrameTime)
+            )
+        }
+        if session.weatherSteps.fadeHoldsPlayerInput {
+            input.releaseAll()
+        }
         var frameInput = input.makeInput(dt: dt)
         if session.motion.isPlayerParalysed, session.movementMode.isPlayerControlled {
             frameInput = frameInput.holdingStill

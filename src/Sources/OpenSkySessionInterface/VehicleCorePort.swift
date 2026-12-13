@@ -5,4 +5,5 @@ public import OpenSkyWorldInterface
 public protocol VehicleCorePort {
     var links: [ReferenceKey: VehicleLink] { get }
     var mounts: [ReferenceKey: ReferenceKey] { get }
+    var boardedRiders: Set<ReferenceKey> { get }
 }

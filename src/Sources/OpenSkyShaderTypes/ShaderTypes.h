@@ -43,7 +43,8 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     /// cached RenderMesh geometry immutable while actors sharing it use
     /// independent expression weights.
     BufferIndexMorphDeltas = 14,
-    /// Per-frame image-space composite uniforms (ImageSpaceUniforms).
+    /// Per-frame image-space composite uniforms (ImageSpaceUniforms). The local map's
+    /// image pass, which draws after the grade, binds its LocalMapLookUniforms here.
     BufferIndexImageSpaceUniforms = 15,
     /// One membrane overlay's colors (MembraneUniforms).
     BufferIndexMembraneUniforms = 16,
@@ -146,6 +147,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// An effect-shader membrane's fill texture and palette.
     TextureIndexMembraneFill = 38,
     TextureIndexMembranePalette = 39,
+    /// The local map's fog vertex alphas, r8.
+    TextureIndexLocalMapFog = 40,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,

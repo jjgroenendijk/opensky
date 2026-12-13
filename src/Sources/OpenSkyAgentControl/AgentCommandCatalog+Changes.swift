@@ -4,11 +4,11 @@
 nonisolated extension AgentCommandCatalog {
     private static let formHelp = "A load-order hex FormID."
     private static let anyRefHelp =
-        "The player, the crosshair target, or any reference's hex FormID."
+        "The player, the crosshair target, or any hex FormID."
 
     static let worldChanges: [AgentCommandSpec] = [
         command(
-            "debug.imod", "Apply or remove an image space modifier, as ImageSpaceModifier does.",
+            "debug.imod", "Apply or remove an image space modifier.",
             positionals: [requiredText("modifier", "The IMAD. " + formHelp)],
             options: [
                 value("strength", "x", "Strength, 1 by default."),
@@ -67,7 +67,7 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
-            "debug.release", "Let a looping sound finish its pass, as a SoundRelease event does.",
+            "debug.release", "Let a looping sound finish its pass, as SoundRelease does.",
             positionals: [required("id", "The sound's id from state sounds.")]
         ),
         command(
@@ -80,7 +80,7 @@ nonisolated extension AgentCommandCatalog {
             options: [value("by", "ref", "The activator. Default: player.")]
         ),
         command(
-            "debug.decal", "Strike a loaded actor with a blade hit on its side facing you.",
+            "debug.decal", "Strike a loaded actor with a blade hit on its near side.",
             positionals: [requiredText("ref", "The actor: target or a loaded reference's FormID.")],
             options: [value("height", "units", "Height above the feet; 100 by default.")]
         ),
@@ -90,7 +90,7 @@ nonisolated extension AgentCommandCatalog {
             options: [value("at", "ref", "Where to place it. Default: player.")]
         ),
         command(
-            "debug.damage", "Damage a destructible object, as ObjectReference.DamageObject does.",
+            "debug.damage", "Damage a destructible object, as DamageObject does.",
             positionals: [
                 requiredText("ref", anyRefHelp),
                 required("amount", "The damage, a finite number.")
@@ -98,7 +98,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "debug.detectionevent",
-            "Make a sound event of the player at the player's feet, for detection.",
+            "Make a detection sound event at the player's feet.",
             positionals: [required(
                 "level",
                 "The sound level: 10 silent, 50 normal, 200 very loud."

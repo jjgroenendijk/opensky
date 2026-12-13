@@ -71,6 +71,8 @@ public protocol AgentControlWorld: AnyObject {
     func pointMenu(x: Float, y: Float, click: Bool) throws(AgentFailure) -> AgentJSON
     /// Types into the open menu that takes text, such as the race menu's name row.
     func typeText(_ text: String) throws(AgentFailure) -> AgentJSON
+    /// Turns the mouse wheel by `steps` over the open menu.
+    func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON
     /// Presses and releases one keyboard key, as a key in the game window does.
     func pressKey(_ key: String) throws(AgentFailure) -> AgentJSON
 

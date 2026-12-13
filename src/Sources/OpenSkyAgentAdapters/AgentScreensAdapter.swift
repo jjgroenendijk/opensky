@@ -2,6 +2,7 @@ import Foundation
 import OpenSkyActorsInterface
 public import OpenSkyAgentControl
 import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
 import OpenSkyGameData
@@ -34,6 +35,7 @@ public protocol AgentScreensHost: AnyObject, SendableMetatype {
     var movies: any MoviePlayerPort { get }
     var renderer: (any RendererPort)? { get }
     var titleSequence: any TitleSequencePort { get }
+    var gameSession: (any GameSessionPort)? { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -43,6 +45,15 @@ public struct AgentScreensAdapter {
 }
 
 extension AgentScreensAdapter {
+    /// Only the map reads the wheel.
+    public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
+        guard game.mapMenu.mode != nil else {
+            throw AgentFailure(.notFound, "no open menu reads the mouse wheel now")
+        }
+        game.mapMenu.zoom(steps: steps, gamepad: false)
+        return ["steps": .init(steps)]
+    }
+
     /// The Tween menu: the highlighted entry, whether Skills reads "LEVEL UP", and
     /// whether its close animation runs.
     var tweenState: AgentJSON {
@@ -150,12 +161,14 @@ extension AgentScreensAdapter {
             "mode": .init(game.mapMenu.mode?.rawValue), "selected": .init(snapshot.selected),
             "lastResult": .init(snapshot.lastResult), "playerMarker": .init(snapshot.playerMarker),
             "compassPlayerMarker": compass ?? .null,
+            "hidesDistantWater": .bool(game.gameSession?.mapHidesDistantWater == true),
             "focus": game.mapMenu.camera.map { .array([.init($0.focus.x), .init($0.focus.y)]) }
                 ?? .null,
             "localView": game.mapMenu.localCamera.map { view in
                 [
                     "centre": .array([.init(view.centre.x), .init(view.centre.y)]),
-                    "width": .init(view.width), "zoom": .init(view.zoom)
+                    "width": .init(view.width), "zoom": .init(view.zoom),
+                    "northDegrees": .init(MatrixMath.degrees(fromRadians: view.north))
                 ]
             } ?? .null
         ]

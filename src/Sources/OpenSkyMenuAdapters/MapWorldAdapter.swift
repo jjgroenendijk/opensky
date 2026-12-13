@@ -18,6 +18,7 @@ public import OpenSkyMenusInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
+public import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
 public import OpenSkyScriptingInterface
@@ -158,6 +159,14 @@ extension MapWorldAdapter: MapMenuWorld {
         calls.setCinematicCamera(nil)
     }
 
+    public var localMapNorth: Float {
+        calls.localMapNorth
+    }
+
+    public func setLocalMapLook(_ look: LocalMapLook?) {
+        calls.setLocalMapLook(look)
+    }
+
     public var localMapFog: LocalMapFogState {
         get { calls.localMapFog }
         set { calls.setLocalMapFog(newValue) }
@@ -265,6 +274,24 @@ final class MapSiteReads {
         return strings
     }
 
+    /// A marker with no name of its own takes the map name of the regions around it.
+    private func placeName(at position: SIMD3<Float>) -> String {
+        let store = game.gameSession?.weather?.store
+        let world = mapWorldspace?.editorID.flatMap { store?.worldspaceByEditorID[$0] }
+        let regions = world.map { world in
+            store?.mapCandidates(
+                store?.mapRegions(at: SIMD2(position.x, position.y), worldspace: FormID(world))
+                    ?? [], text: { [weak self] in self?.text($0) }
+            ) ?? []
+        } ?? []
+        return RegionPlaceName.name(
+            of: .point(regions: regions), worldName: text(mapWorldspace?.name),
+            wilderness: game.menuRecords.map {
+                SaveTexts.resolve(store: $0.gameSettings) { [weak self] in self?.text($0) }
+            }?.wilderness ?? RegionPlaceName.wilderness
+        )
+    }
+
     private func sites() -> [MapMarkerSite] {
         guard
             let name = mapWorldspace?.editorID,
@@ -282,7 +309,8 @@ final class MapSiteReads {
         (records?.markers.markers(in: world) ?? []).map { entry in
             MapMarkerSite(
                 key: ReferenceKey(resolved: entry.reference),
-                name: text(entry.name) ?? "\(entry.reference.objectID)",
+                name: text(entry.name).flatMap { $0.isEmpty ? nil : $0 }
+                    ?? placeName(at: entry.position),
                 position: entry.position,
                 state: MapMarkerState(record: entry.marker),
                 iconType: entry.marker.type?.rawValue ?? 0

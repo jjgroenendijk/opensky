@@ -6,6 +6,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkyWorldInterface
 import Testing
@@ -21,6 +22,8 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         minHeight: 50000, maxHeight: 80000, initialPitch: 50
     )
     var localMapFog = LocalMapFogState()
+    var localMapNorth: Float = 0
+    var localMapLook: LocalMapLook?
     var fastTravelContext = FastTravelContext()
     var questTargets: [QuestTargetMarker] = []
     var view: (eye: SIMD3<Float>, lookAt: SIMD3<Float>)?
@@ -51,6 +54,10 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     }
 
     func handleMenuInput(_ event: MenuInputEvent) {}
+
+    func setLocalMapLook(_ look: LocalMapLook?) {
+        localMapLook = look
+    }
 
     func mapMarkerSites() -> [MapMarkerSite] {
         sites
@@ -158,7 +165,8 @@ struct MapMenuCoordinatorTests {
         #expect(world.stats == ["Locations Discovered"])
         #expect(world.sites[0].state.canTravelTo)
         #expect(!world.sites[1].state.isVisible)
-        #expect(world.localMapFog.exploredCount(.exterior(CellCoordinate(x: 0, y: 0))) > 0)
+        let home = LocalMapFogUnit(cell: .exterior(CellCoordinate(x: 0, y: 0)))
+        #expect(world.localMapFog.seenCount(home) > 0)
         #expect(!world.compassLocations.isEmpty)
         menu.tick()
         #expect(world.notices.count == 1, "no repeat before the player moves")
@@ -212,7 +220,7 @@ struct MapMenuCoordinatorTests {
         #expect(world.sites.allSatisfy { $0.state.isVisible && $0.state.canTravelTo })
         #expect(menu.snapshot.lastResult == "Markers revealed: 1")
         menu.resetFog()
-        #expect(world.localMapFog.explored.isEmpty)
+        #expect(world.localMapFog.squares.isEmpty)
     }
 
     @Test @MainActor
@@ -236,7 +244,7 @@ struct MapMenuCoordinatorTests {
         #expect(menuMode.topMenu == MapMenuCoordinator.identifier)
         #expect((world.view?.eye.z ?? 0) >= 50000)
         #expect(menu.snapshot.selected == "Riverwood")
-        menu.zoom(by: 100_000)
+        menu.zoom(steps: 100, gamepad: false)
         #expect(menu.snapshot.cameraHeight == 50000, "zoom clamps at the minimum height")
         menu.route(.button(.accept))
         #expect(world.travelled == ["Riverwood"])
@@ -372,17 +380,39 @@ struct MapMenuCoordinatorTests {
             timeScale: 1
         ) == 0)
     }
+}
 
-    @Test
-    func localMapProjectsAndSplitsFog() {
-        let view = LocalMapView.exterior(player: SIMD3(100, 100, 0), grid: 1)
-        #expect(view.project(SIMD3(2048, 2048, 0)) == SIMD2(0.5, 0.5))
-        #expect(view.project(SIMD3(9000, 0, 0)) == nil)
-        let square = LocalMapFog.square(
-            of: SIMD3(4095, 0, 0),
-            cell: .exterior(CellCoordinate(x: 0, y: 0))
-        )
-        #expect(square.column == 7)
-        #expect(square.row == 0)
+@MainActor
+extension MapMenuCoordinatorTests {
+    @Test func theLocalMapZoomsByTheGameSpeedsAndHandsTheFogToTheRenderer() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerCell = .interior(FormID(0x138C))
+        world.localMapBounds = (SIMD3(-10000, -10000, 0), SIMD3(10000, 10000, 500))
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open()
+        #expect(world.localMapLook?.fog?.columns == LocalMapFogMesh.interiorVertices)
+        let start = menu.localCamera?.zoom ?? 0
+        menu.zoom(steps: 1, gamepad: false)
+        #expect(abs((menu.localCamera?.zoom ?? 0) - start - 0.1) < 1e-5)
+        menu.zoom(steps: -1, gamepad: true)
+        #expect(abs((menu.localCamera?.zoom ?? 0) - start - 0.07) < 1e-5)
+        menu.close()
+        #expect(world.localMapLook == nil)
+    }
+
+    @Test func fogIsRevealedIndoorsOnlyWhenTheSnappedSquareChanges() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerCell = .interior(FormID(0x138C))
+        world.playerPosition = SIMD3(3000, 3000, 0)
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        let block = LocalMapFogUnit(cell: .interior(FormID(0x138C)), block: .zero)
+        #expect(world.localMapFog.seenCount(block) > 0)
+        world.localMapFog = LocalMapFogState()
+        world.playerPosition = SIMD3(3010, 3010, 0)
+        menu.tick()
+        #expect(world.localMapFog.squares.isEmpty, "same square: no check")
     }
 }

@@ -86,6 +86,8 @@ nonisolated public struct WaterDrawItem: Sendable {
     public var flowNeighbours: [String?] = []
     /// The cube map the water reflects: the cell's or worldspace's `XWEM`, or the default.
     public var environmentMap: String?
+    /// Water past the loaded cells, at the worldspace's LOD water height.
+    public var isDistant = false
 
     public init(mesh: RenderMesh, modelMatrix: float4x4, look: WaterLook, bounds: ModelBounds?) {
         self.mesh = mesh
