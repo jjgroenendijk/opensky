@@ -41,14 +41,20 @@ shows. Drawing the weapon or the fists lifts them into the lower corners, as in 
 
 ## Anchoring the rig
 
-The first-person skeleton has one bone the third-person skeleton does not: `Camera1st [Cam1]`. In
-the install it sits at rig-space `(0, 0, 121)` with identity rotation, and it does not move across a
-stepped movement cycle. So vanilla's movement graph does not animate it.
+The first-person skeleton has one bone the third-person skeleton does not: `Camera1st [Cam1]`.
+In the install it sits at rig-space `(0, 0, 120.5)` with identity rotation, and it does not move
+across a stepped movement cycle. So vanilla's movement graph does not animate it.
 
-The rig is still anchored through it: `eyeMatrix * cameraBone.inverse`. So the bone lands exactly
-on the eye whatever its pose. No view bob is made up, because the data has none. A set that does
-animate the bone moves the view with no new code. A rig with no camera bone, or a singular one,
-falls back to a fixed drop of 121 units from the eye.
+The game works the other way round. It places the rig's root at the actor, or at the cart's body
+while the player rides one, and reads the eye from `Camera1st`. So a clip that moves `Camera1st` or
+`NPC Root`, such as a cart seat clip, moves the view ([camera on a vehicle](vehicle-camera.md)).
+The game makes up no view bob, but on foot it trails the eye behind the body on a damped spring
+([the first-person spring](vehicle-camera.md#the-first-person-spring)), which OpenSky lacks.
+
+OpenSky anchors the rig through the bone instead: `eyeMatrix * cameraBone.inverse`. So the bone
+lands exactly on the eye whatever its pose. A set that does animate the bone moves the view with no
+new code. A rig with no camera bone, or a singular one, falls back to a fixed drop of 121 units
+from the eye.
 
 ## Which rig draws
 
@@ -98,7 +104,8 @@ load at full detail.
 The install has no first-person field of view OpenSky can read: no such game setting in
 `Skyrim.esm`, and no matching key in `Skyrim_Default.ini`. So it is an OpenSky setting. It defaults
 to the renderer's 65 degrees, is limited to 30 to 120, and applies to the whole frame, not only the
-arms. Vanilla's is a comfort setting, not a lens on the hands.
+arms. Vanilla's is a comfort setting, not a lens on the hands. The game program's own default for
+the first-person and the world field of view is 80.
 
 ## Equipment
 

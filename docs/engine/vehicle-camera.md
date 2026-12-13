@@ -1,0 +1,221 @@
+---
+type: Subsystem
+title: Camera on a vehicle
+description: How the player's camera moves while the player rides a cart as a passenger - where the eye is, why the view bobs with the cart, the cart view mode, the seated look limits - and how the game forces the view while the player gets out.
+tags: [engine, camera, player, vehicles]
+---
+
+# Camera on a vehicle
+
+This page covers the player's view while the player is a cart passenger: in the opening ride of
+`MQ101` and in the paid carriage ride. How the player gets on and off is on the
+[vehicles](vehicles.md) page. A horse rider is different; see [the horse](#the-horse).
+
+In the reference game the first-person view bobs up and down with the cart while it rolls. When
+the player gets out, the view turns back toward the seat's facing and levels out without the
+player's input.
+
+## Where the eye is
+
+The first-person eye is the world pose of the node `Camera1st [Cam1]` of the first-person
+skeleton (`meshes\actors\character\_1stperson\skeleton.nif`). In the bind pose it is a bone under
+`NPC Root [Root]` at (0, 0, 120.5). It is not the head bone, and it is not a fixed offset from the
+cart.
+
+While the player has a vehicle link, the game sets both of the player's skeleton roots, the
+third-person one and the first-person one, to the transform of the cart's physics body every
+update:
+
+- The position is the body's position in physics units times 69.99125, the game's unit scale.
+- The rotation is the body's whole rotation: heading, pitch, and roll.
+- There is no offset, no filter, and no smoothing.
+- The player's reference takes that position and the heading. So the body cannot turn on its own.
+
+The seat position itself must then come from the first-person seat C clips, which move
+`Camera1st` or the root under it. The first-person graph has only seat C, so the player always
+rides there ([vehicles](vehicles.md#how-an-exit-state-ends)).
+
+## Why the view bobs
+
+The bob has two sources, and neither has a number of its own:
+
+- The cart's physics body. Its bounce and sway on the road reach the eye through the root, with
+  every axis. The size and speed of that motion come from the cart's physics: the masses,
+  friction, and wheel damping of the [tow rig](cart-tow-rig.md).
+- The first-person seat C clips: `CartPrisonerCIdle`, `CartPrisonerCSway`, and
+  `CartPrisonerCExit`. Whatever they do to `Camera1st` shows in the view.
+
+[WARNING] How far the seat C clips move `Camera1st` is not measured yet, because their tracks are
+spline-compressed and `openskycli hkx` does not decode those.
+
+Nothing else adds to it:
+
+- The game has no head-bob setting and no made-up view bob.
+- The camera shake does not run. It starts only from a `CameraShake` graph event or the script
+  shake call, and the cart states fire neither.
+- The first-person position spring, which smooths steps on foot, is off while the player has a
+  vehicle link ([the spring](#the-first-person-spring)). So is the first-person camera collision.
+
+## The cart view mode
+
+The game splits the eye node's world rotation into heading, pitch, and roll. It adds the
+[seated yaw offset](#looking-around-while-seated) to the heading and the player's look pitch to
+the pitch, then builds the rotation again. The cart view mode changes only the order of the axes:
+
+| Mode | Order of the split and the build | Effect |
+| --- | --- | --- |
+| Normal | Heading, pitch, roll | The roll is applied last, about the line of sight |
+| Cart | Heading, roll, pitch | The look pitch is applied last, inside the cart's tilted frame |
+
+So in the cart mode, looking up or down follows the tilted cart. In both modes all four kinds of
+motion reach the view: pitch, roll, yaw, and height. None is dropped and none is smoothed.
+
+The mode is one global flag:
+
+- Starting the idle `IdleCartPrisonerCIdle` sets it. Starting `IdleCartPrisonerCExit` clears it.
+  Any actor that starts one of these idles does this, not only the player. In `MQ101` a prisoner
+  in cart 1 also plays the C exit, which clears the flag.
+- It is not saved, and loading a game does not reset it.
+- It acts only while the player has a vehicle link and the view is first person.
+
+## Looking around while seated
+
+The body heading follows the cart, so horizontal look is a yaw offset on top of the eye node. The
+view therefore turns with the cart.
+
+- While the looking control is on, each frame the offset gains 0.1 times the frame's horizontal
+  look input. It stays where the player leaves it; it does not spring back.
+- While a script has the looking control off, the offset moves back to 0 at 2.0 radians a second
+  (about 115 degrees a second) and stops at exactly 0.
+- Every frame the offset is clamped to the limit either way. The limit is the global
+  `SittingAngleLimit`, in radians, when it is above 0, and 90 degrees otherwise.
+- When the player's sit state is not 3, the offset is 0 at once.
+- `Game.SetSittingRotation(deg)` writes the offset directly, in degrees. The clamp applies on the
+  next frame ([furniture](furniture.md#papyrus)).
+
+`Skyrim.esm` sets `SittingAngleLimit` to 0.0. Both rides raise it to 2.618 (150 degrees) while
+the player sits: `MQ101` in its stage fragment `Fragment_4`, and `CarriageSystemScript` in
+`RideInCart`. `MQ101` `Fragment_227` and `CarriageSystemScript` `StopRiding` set it back to 0.
+
+Vertical look is the player's look pitch, added to the eye node's pitch. While the sit state is 1
+to 4, the pitch is held between 90 degrees up and 40 degrees down. The 40 is a game setting that
+`Skyrim.esm` does not set. Both limits are relative to the eye node, so to the cart and the clip,
+not to the world.
+
+While a fade overlay is open, the game drops player input, except while the player has a vehicle
+link. So in the opening the player can look around during the fade in.
+
+## Third person
+
+The engine does not stop Toggle POV on a vehicle, but both rides stop it: `MQ101` `Fragment_4`
+disables camera switching, and `CarriageSystemScript` disables it and forces first person twice.
+
+If third person is reached anyway, it is the normal third-person camera:
+
+- Its rotation is the look pitch, the body heading plus the orbit offset, and a roll of 0. So it
+  turns with the cart but takes neither its pitch nor its roll.
+- Its pivot follows the body, which moves with the cart body, so it bobs with the cart's height.
+- The cart view mode and the seated yaw offset do not apply. The sit pitch limits do.
+
+## Getting out
+
+The exit takes the view out of the player's hands. Both rides disable the looking control before
+the exit: `MQ101` in `Fragment_209`, `CarriageSystemScript` in `StopRiding`. Then the script plays
+the player's exit idle, `IdleCartPrisonerCExit` in `MQ101`.
+
+```mermaid
+sequenceDiagram
+    participant S as Script
+    participant G as First-person graph
+    participant C as Camera
+    S->>C: looking control off
+    Note over C: yaw offset runs back to 0 at 2 rad/s
+    S->>G: IdleCartPrisonerCExit
+    Note over C: cart view mode off, normal axis order
+    G->>C: ExitCartBegin, HeadTrackingOff, ZeroOutCameraPitch
+    Note over C: roots leave the cart body, the clip's root motion moves the body
+    Note over C: look pitch blends to 0 over 0.75 s, pitch input ignored
+    Note over C: the eye follows Camera1st through the clip's 180 degree turn
+    G->>C: ExitCartEnd
+    Note over C: link and sit state cleared, yaw offset 0 at once
+    Note over C: pitch limits back to 90 either way, spring and collision back
+    S->>C: looking control on
+    Note over C: free control again
+```
+
+The forced turn the player sees is the yaw offset running back to 0 while the clip turns the body
+about 180 degrees. There is no separate camera drive: the eye is still `Camera1st`.
+
+`ZeroOutCameraPitch` blends; it does not snap. With the look pitch `p0` when the event arrives and
+`t` the time since then, grown each frame by the frame time times the game's time ratio (1 in
+normal play):
+
+```text
+u     = t / 0.75
+w     = 3u^2 - 2u^3
+pitch = p0 * (1 - w)      until t >= 0.75, then exactly 0
+```
+
+The 0.75 s is a game setting default. During the blend the look pitch input is ignored and the
+sit clamp still applies. The event leaves the yaw alone. A pitch of 0 is level with the eye node,
+not with the world horizon. While the animation pitch override (`CameraOverrideStart`) is on, it
+wins over the blend; the cart states do not start it.
+
+Worked example: the player looks 30 degrees down and 150 degrees left when the looking control
+goes off. The yaw offset reaches 0 after 2.618 / 2.0 = 1.31 s. When `ZeroOutCameraPitch` arrives,
+the pitch is 15 degrees down after 0.375 s (u 0.5, w 0.5), 3.1 degrees down after 0.6 s (u 0.8,
+w 0.896), and level at 0.75 s. The seat C exit clip runs 15.67 s, so both settle long before the
+player stands.
+
+Free control comes back only when a script turns the looking control on again:
+`CarriageSystemScript` in `NotifyOnCartExit`, and `MQ101` in `Fragment_227`.
+
+## Graph events that move a camera
+
+These events come from the response maps in `meshes\responses\`. The cart states fire only the
+idle events, `AnimObjectUnequip`, `ExitCartBegin`, `ExitCartEnd`, the `HeadTracking` events, and
+`ZeroOutCameraPitch`.
+
+| Event | What it does | Fired in the cart |
+| --- | --- | --- |
+| `ZeroOutCameraPitch` | The pitch blend above | Yes |
+| `CameraOverrideStart`, `CameraOverrideStop` | From the camera's own actor only: in first person the look pitch follows `Camera1st`'s pitch every frame, and input is ignored | No |
+| `PitchOverrideStart`, `PitchOverrideEnd` | First person only: stops the arm pitch scaling | No |
+| `StartAnimatedCamera`, `StartAnimatedCameraDelta`, `EndAnimatedCamera` | Hand the view to an animated node of the third-person skeleton | No |
+| `CameraShake` | The camera shake | No |
+| `StopHorseCamera` | The horse camera | No |
+
+## The first-person spring
+
+On foot the first-person eye trails the body a little, so a step does not jerk the view. It runs
+only while the player has no vehicle link:
+
+| Value | Default |
+| --- | --- |
+| Leftover offset kept per second, vertical | 0.001, so each frame it is multiplied by 0.001^dt |
+| Leftover offset kept per second, horizontal | 0.0001 |
+| Velocity damping, vertical | 0.6 |
+| Velocity damping, horizontal | 0.4 |
+| Reset | An eye jump of more than 300 units |
+| Fade out | Above 500 units a second |
+| Weight rise after `ExitCartEnd` | 1.5 a second |
+
+Other camera defaults in the game program: the hold delay before Toggle POV goes to third person
+is 0.25 s, and the first-person and world fields of view are both 80.
+
+## The horse
+
+A horse rider has no vehicle link, so the root sync, the cart view mode, and the rule that turns
+the spring and the collision off do not apply. The mounted pitch limits are 25 degrees up and
+`fMountedMaxLookingDown` down (30 in `Update.esm`), the second only in some mount states and
+90 degrees in the others ([riding](riding.md#the-camera-on-a-horse)).
+
+## Where OpenSky differs
+
+- The eye goes on the seat idle's `NPC Head [Head]` bone, not on `Camera1st`.
+- The cart has no physics body, so the view has none of its bounce
+  ([vehicles](vehicles.md#towing)). The seat gives the eye a position only: the cart's pitch and
+  roll do not tilt the view.
+- The view faces the seat once, then turns freely. There is no seated yaw offset with the
+  `SittingAngleLimit` clamp, no pitch limits, no return at 2 rad/s, no cart view mode, and no
+  `ZeroOutCameraPitch` blend. So the exit does not turn or level the view.

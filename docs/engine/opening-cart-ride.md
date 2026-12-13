@@ -181,6 +181,20 @@ units ahead, even a little to one side, it waits until the actor moves. It plans
 actors and never gives up its path because of them. Its cart, which follows the horse, then never
 passes through that actor.
 
+## The player's view
+
+The quest's stage fragments set up the player's camera for the ride
+([camera on a vehicle](vehicle-camera.md)):
+
+| Fragment | What it does to the view |
+| --- | --- |
+| `Fragment_4` | Sets `SittingAngleLimit` to 2.618 (150 degrees) and disables camera switching |
+| `Fragment_209` | Disables looking before the riders get out |
+| `Fragment_227` | Sets `SittingAngleLimit` back to 0, and enables movement and looking |
+
+The game drops player input while a fade overlay is open, except while the player has a vehicle
+link. So the player can look around during the fade in of the titles.
+
 ## Titles and the road
 
 The opening titles ([main menu](main-menu.md#new-game)) end at a fixed place on the cart's road.
