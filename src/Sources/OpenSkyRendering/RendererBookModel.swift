@@ -3,6 +3,7 @@
 // cuts into it. See docs/engine/books.md#the-3d-book.
 
 @preconcurrency @unsafe public import Metal
+import OpenSkyFormatsCore
 public import OpenSkyRenderCore
 import OpenSkyRenderResources
 import OpenSkyShaderTypes
@@ -51,9 +52,12 @@ extension Renderer {
         let retiring = layer.allocations
         layer.rig = rig
         layer.pages = pages
-        layer.nextPage = nil
+        layer.pendingPages = [:]
         layer.lastPageDrawn = nil
         layer.takesMenuMovie = pages != nil
+        if pages == nil, let movie = swf.movie {
+            try setSubframes(1, of: movie)
+        }
         if rig == nil {
             layer.lights = []
             layer.camera = nil
@@ -82,15 +86,31 @@ extension Renderer {
         set { effects.bookModel.camera = newValue }
     }
 
-    /// The page target the next frame draws the menu movie into.
+    /// Builds the menu movie as it stands now for page target `index`; the frame draws it
+    /// into that page. The caller shows the page's state in the movie first.
     public func drawBookPage(_ index: Int) {
+        let layer = effects.bookModel
         guard
-            effects.bookModel.pages != nil, effects.bookModel.takesMenuMovie,
-            (0 ..< BookPageTargets.count).contains(index)
+            let pages = layer.pages, layer.takesMenuMovie, let movie = swf.movie,
+            (0 ..< BookPageTargets.count).contains(index),
+            attempt({ try setSubframes(BookPageTargets.count, of: movie) }) != nil
         else {
             return
         }
-        effects.bookModel.nextPage = index
+        let rect = pages.textRect * Float(pages.pages[index].width)
+        layer.pendingPages[index] = buildSWFFrame(
+            (movie, 1), viewport: SIMD2(rect.z, rect.w), contentScale: 1
+        )
+    }
+
+    /// One ring region per page, so the four page states of a frame do not overwrite
+    /// each other.
+    private func setSubframes(_ count: Int, of movie: SWFMovieResources) throws {
+        let retired = try movie.setSubframes(count, device: device)
+        guard !retired.isEmpty else { return }
+        residencySet.addAllocations(movie.residencyAllocations)
+        residencySet.commit()
+        retireAllocations(retired)
     }
 
     public var lastBookPageDrawn: Int? {
@@ -102,17 +122,22 @@ extension Renderer {
         effects.bookModel.pages != nil && effects.bookModel.takesMenuMovie
     }
 
-    /// Fills one page target with the paper, then draws the movie stage into its text
-    /// rectangle. Runs in its own pass before the scene pass samples the page.
-    func encodeBookPage(slot: Int) {
+    /// Fills each page target built this frame with the paper, then draws its movie state
+    /// into the text rectangle. Each page is its own pass before the scene pass samples it.
+    func encodeBookPages(slot: Int) {
         let layer = effects.bookModel
-        guard
-            let index = layer.nextPage, let pages = layer.pages, layer.takesMenuMovie,
-            let movie = swf.movie
-        else {
-            return
+        let built = layer.pendingPages.sorted { $0.key < $1.key }
+        layer.pendingPages = [:]
+        guard let pages = layer.pages, layer.takesMenuMovie else { return }
+        for (index, frame) in built {
+            encodeBookPage(index, frame: frame, pages: pages, slot: slot)
         }
-        layer.nextPage = nil
+    }
+
+    private func encodeBookPage(
+        _ index: Int, frame: SWFFrameBuilder, pages: BookPageTargets, slot: Int
+    ) {
+        let layer = effects.bookModel
         let target = pages.pages[index]
         let descriptor = Self.bookPagePass(target: target, depthStencil: pages.depthStencil)
         guard let encoder = commandBuffer.makeRenderCommandEncoder(descriptor: descriptor) else {
@@ -140,10 +165,7 @@ extension Renderer {
             encoder: encoder, slot: slot, frustum: Frustum(viewProjection: matrix_identity_float4x4)
         )
         var stats = SWFDrawStats()
-        encodeSWFMovie(
-            (movie, 1), viewport: SIMD2(rect.z, rect.w), contentScale: 1, state: &state,
-            stats: &stats
-        )
+        encodeSWFFrame(frame, subframe: index, state: &state, stats: &stats)
         encoder.barrier(
             afterStages: .fragment,
             beforeQueueStages: .fragment,

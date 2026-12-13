@@ -83,8 +83,9 @@ public final class BookModelLayer {
     /// Whether the menu movie draws into the pages instead of the screen. Off once the
     /// menu closes, while the book still moves away.
     var takesMenuMovie = false
-    /// The page target the next frame draws the movie into; nil draws none.
-    var nextPage: Int?
+    /// The movie as each page target shows it, built this frame and encoded before the
+    /// scene pass; a page not in it keeps what it drew last.
+    var pendingPages: [Int: SWFFrameBuilder] = [:]
     /// The page the last frame drew, for the readout.
     public internal(set) var lastPageDrawn: Int?
     /// The drawable's height in pixels, the side of a page target.

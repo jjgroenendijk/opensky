@@ -37,7 +37,6 @@ public final class BookModelPresenter: BookModelPresenting {
     private var textures: TextureLibrary?
     private var phase: Phase?
     private var lastTick: Double?
-    private var nextPage = 0
 
     public init(
         renderer: @escaping () -> (any RendererPort)?,
@@ -216,20 +215,21 @@ public final class BookModelPresenter: BookModelPresenting {
         renderer.bookModelCamera = BookModelPlacement.camera(aspectRatio: aspectRatio)
         renderer.bookModelLights = BookModelPlacement.lights
         if shown.closeStart == nil {
-            drawNextPage(renderer)
+            drawPages(renderer)
         }
         phase = .shown(shown)
     }
 
-    /// One page target a frame, in turn, so the pages follow the movie's own timing.
-    private func drawNextPage(_ renderer: any RendererPort) {
-        let page = nextPage
-        nextPage = (nextPage + 1) % BookPageTargets.count
-        attempt {
-            try renderer
-                .updateSWFRuntime { BookMenuMovieBridge.showPage(atOffset: page, runtime: $0) }
+    /// All four page targets every frame, as the game draws them: the movie shows each
+    /// page in turn, and the renderer builds the page from that state.
+    private func drawPages(_ renderer: any RendererPort) {
+        for page in 0 ..< BookPageTargets.count {
+            attempt {
+                try renderer
+                    .updateSWFRuntime { BookMenuMovieBridge.showPage(atOffset: page, runtime: $0) }
+            }
+            renderer.drawBookPage(page)
         }
-        renderer.drawBookPage(page)
     }
 
     private func hide() {
@@ -237,6 +237,5 @@ public final class BookModelPresenter: BookModelPresenting {
             attempt { try renderer()?.setBookModel(nil, pages: nil) }
         }
         phase = nil
-        nextPage = 0
     }
 }

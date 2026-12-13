@@ -284,10 +284,18 @@ bar. Once it is in:
 
 - The page shapes `Base Page1` to `Base Page4` draw page targets 0 to 3 as their colour textures.
   The paper under the text is the texture the model gave `Base Page1`.
-- The menu movie no longer draws to the screen. Each frame draws one page: the menu calls
-  `ShowPageAtOffset(i)` on `/BookMenu_mc`, and the renderer draws the movie stage into target `i`,
-  in turn 0, 1, 2, 3. The movie lays out its pages on a timer, so the pages follow it within four
-  frames. The stage, 300 by 475 pixels, keeps its shape inside the `PageText` rectangle.
+- The menu movie no longer draws to the screen. Each frame draws all four pages: for each page
+  `i` the menu calls `ShowPageAtOffset(i)` on `/BookMenu_mc`, and the renderer draws the movie
+  stage into target `i`. Each page keeps its own slice of the movie's vertex ring, so the four
+  draws of one frame do not overwrite each other. The stage, 300 by 475 pixels, keeps its shape
+  inside the `PageText` rectangle.
+- The movie is the book or the note that the model says, as the placement is. Until the model
+  has loaded the movie waits; a model that fails, or a book without one, takes the record's
+  `DATA` type.
+- When the book has quest text data, its tokens are filled in before the rest of the engine's
+  pass. OpenSky keeps the quest text data as a quest display name on the reference. A placed
+  book takes its own; a book from the inventory takes the data of a reference with the same
+  base, because OpenSky does not move the data onto the inventory entry.
 - The text gets the engine's pass before `SetBookText`. The `img://` pictures load off the main
   thread first, and the movie starts once each has loaded or failed. Each picture goes into the
   movie as a bitmap exported under its `img://` name, which the `<img>` tag draws.
@@ -316,11 +324,7 @@ bar. Once it is in:
   until a test in the game shows what it does.
 - A book without a model, such as one whose `INAM` names nothing, shows only the movie, drawn
   flat.
-- The movie still takes book or note from the record's `DATA` type; only the placement takes it
-  from the model.
 - The book always starts its glide at the world start point, (-23, -501, 60), with its rest
   turn and scale 1. The game starts a book from the inventory at the inventory preview's
   transform, and a book from the world with that reference's turn and scale.
-- OpenSky draws one page target a frame, in turn. The game draws all four every frame, so a
-  page that changes shows four frames later at most in OpenSky.
-- Text tokens such as `<Alias=Name>` are not filled in from quest text data.
+- A carried book matches its quest text data by base, so two copies of one book share it.
