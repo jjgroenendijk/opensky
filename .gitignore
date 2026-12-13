@@ -76,7 +76,8 @@ node_modules/
 # Profiling artifacts from running debug builds
 *.profraw
 
-# ── Agent harness state (.claude): only the skills symlink and the hooks are tracked
+# ── Agent harness state (.claude): only the skills symlink, the hooks and the agents are tracked
 .claude/*
 !.claude/skills
 !.claude/settings.json
+!.claude/agents
