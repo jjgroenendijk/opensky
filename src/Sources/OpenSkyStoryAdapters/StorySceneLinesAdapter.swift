@@ -43,7 +43,6 @@ public protocol StorySceneLinesHost: AnyObject, SendableMetatype {
 public struct StorySceneLinesAdapter {
     public let game: any StorySceneLinesHost
     public let state: StoryPartState
-    public let sceneCast: StorySceneCastAdapter
     public let now: () -> Date
 }
 

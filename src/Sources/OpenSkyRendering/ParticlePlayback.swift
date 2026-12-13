@@ -135,15 +135,6 @@ nonisolated public struct ParticleSimulator: Sendable {
         inheritPosition = nil
     }
 
-    /// Re-centers a camera-following emitter and its existing particles by
-    /// the same world-space delta. Placed NIF emitters never call this path.
-    mutating func translate(by delta: SIMD3<Float>) {
-        placementTransform.columns.3 += SIMD4(delta, 0)
-        for index in particles.indices {
-            particles[index].position += delta
-        }
-    }
-
     /// Moves the emitter to `placement`. A world-space system's particles stay where
     /// they were born, so only new ones start from the new place; a local-space
     /// system's particles move and turn with it.
@@ -508,10 +499,6 @@ nonisolated public final class ParticlePlayback: Sendable {
         }
     }
 
-    func translate(by delta: SIMD3<Float>) {
-        state.withLock { $0.simulator.translate(by: delta) }
-    }
-
     public func move(to placement: float4x4) {
         state.withLock { $0.simulator.move(to: placement) }
     }
@@ -544,14 +531,6 @@ nonisolated public final class ParticlePlayback: Sendable {
     var drawsRibbons: Bool {
         let definition = simulator.definition
         return lightning != nil || definition.isStrip
-    }
-
-    func reset() {
-        state.withLock {
-            $0.simulator.reset(seed: seed)
-            $0.simulationTime = 0
-            $0.lightningPlay = LightningBolt.Play()
-        }
     }
 
     public func seek(to time: Float, wind: WindState, emissionScale: Float) {

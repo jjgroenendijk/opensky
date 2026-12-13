@@ -44,9 +44,8 @@ nonisolated public struct ActorWaterReaction: Equatable, Sendable {
 nonisolated public struct ActorWaterBreath: Equatable, Sendable {
     /// Seconds of one unbroken stay under water before coming up says the gasp.
     public static let gaspSeconds: Float = 4
-    /// The swim-up goal is this far above the surface, with this radius.
+    /// The swim-up goal is this far above the surface.
     public static let surfaceLift: Float = 25
-    public static let surfaceRadius: Float = 25
 
     public let fullSeconds: Float
     public private(set) var remainingSeconds: Float

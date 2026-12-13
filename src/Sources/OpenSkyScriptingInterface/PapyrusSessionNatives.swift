@@ -56,14 +56,12 @@ public struct PapyrusStoryNatives {
     public init() {}
 }
 
-/// The player's eye and look direction.
+/// The player's eye.
 nonisolated public struct PapyrusPlayerView: Equatable, Sendable {
     public let eye: SIMD3<Float>
-    public let forward: SIMD3<Float>
 
-    public init(eye: SIMD3<Float>, forward: SIMD3<Float>) {
+    public init(eye: SIMD3<Float>) {
         self.eye = eye
-        self.forward = forward
     }
 }
 

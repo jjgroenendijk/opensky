@@ -203,7 +203,7 @@ struct PapyrusNativeSessionRulesTests {
             .returned(.float(0)))
         fixture.session.bridge.natives.session.towardSun = { [0, 0, 1] }
         fixture.session.bridge.natives.session.playerView = {
-            PapyrusPlayerView(eye: [0, 0, 100], forward: [1, 0, 0])
+            PapyrusPlayerView(eye: [0, 0, 100])
         }
         #expect(call(fixture, "Game", "GetSunPositionZ", returnType: .float) ==
             .returned(.float(100 + PapyrusWorldStateBridge.sunDistance)))

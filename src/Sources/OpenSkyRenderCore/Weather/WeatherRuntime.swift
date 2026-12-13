@@ -216,10 +216,6 @@ nonisolated public struct PrecipitationState: Equatable, Sendable {
         }
     }
 
-    public var intensity: Float {
-        max(rainIntensity, snowIntensity)
-    }
-
     public static func blend(
         _ lhs: PrecipitationState,
         _ rhs: PrecipitationState,

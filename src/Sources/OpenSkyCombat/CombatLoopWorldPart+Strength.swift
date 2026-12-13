@@ -12,10 +12,6 @@ extension CombatLoopWorldPart {
         StrengthReads(owner: self).facts(of: key)
     }
 
-    func combatPlayerDetects(_ key: ReferenceKey) -> Bool {
-        StrengthReads(owner: self).playerDetects(key)
-    }
-
     var combatArmourFactors: (scaling: Float, base: Float) {
         (shared.weaponDamage.armorScalingFactor, shared.weaponDamage.armorBaseFactor)
     }
@@ -55,11 +51,6 @@ extension CombatLoopWorldPart {
                 armourPieces: pieces.count { $0.type != .clothing },
                 health: health.current
             )
-        }
-
-        /// The player detects an actor it has in line of sight within its view.
-        func playerDetects(_ key: ReferenceKey) -> Bool {
-            true
         }
 
         private func weaponFigure(_ weapon: MeleeWeaponProfile, of key: ReferenceKey) -> Float {
