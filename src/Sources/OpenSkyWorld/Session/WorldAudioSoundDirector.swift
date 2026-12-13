@@ -21,7 +21,7 @@ public final class WorldAudioSoundDirector {
     let engine: WorldAudioEngine
     let soundStore: SoundRecordStore?
     let weatherStore: WeatherStore?
-    private let aspcStore: AcousticSpaceStore?
+    let aspcStore: AcousticSpaceStore?
     /// Sound files by canonical path, loaded off the main actor in production.
     let assets: AudioAssetLoader
     /// Bumped on each bed change, so a bed file that arrives late for an old bed is dropped.
@@ -32,10 +32,8 @@ public final class WorldAudioSoundDirector {
     var ambienceLoopSources: [FormID: Int] = [:]
     /// Source ids of the region one-shots that may still play.
     var ambienceOneShotSources: [Int] = []
-    /// The weather the region sounds follow; no weather lets every entry play.
-    var currentWeather: () -> Weather.Precipitation = { .none }
-    /// Whether a sound's CTDA conditions pass for the player. Unwired, they pass.
-    var soundConditionsPass: ([Condition]) -> Bool = { _ in true }
+    /// What decides whether a region sound may play.
+    var regionGates = RegionGates()
     /// The request each interaction loop is for. A loop that arrives after its door
     /// closed finds another token, or none, and does not start.
     var interactionLoopTokens: [FormID: Int] = [:]
@@ -185,13 +183,23 @@ public final class WorldAudioSoundDirector {
 
     /// The acoustic space's reverb, or off outdoors and in a space without one.
     private func applyReverb(_ context: AmbienceContext) {
-        let reverb = context.currentSpace
-            .flatMap { aspcStore?.acousticSpace($0)?.reverbModel }
-            .flatMap { reverbs?($0) }
-        let setting = ReverbSetting(record: reverb)
+        let setting = ReverbPick(owner: self).setting(for: context)
         guard setting != currentReverb else { return }
         currentReverb = setting
         engine.applyReverb(setting)
+    }
+
+    /// Picks the reverb of the acoustic space the listener is in.
+    struct ReverbPick {
+        unowned let owner: WorldAudioSoundDirector
+
+        func setting(for context: AmbienceContext) -> ReverbSetting {
+            let reverbs = owner.reverbs
+            let reverb = context.currentSpace
+                .flatMap { owner.aspcStore?.acousticSpace($0)?.reverbModel }
+                .flatMap { reverbs?($0) }
+            return ReverbSetting(record: reverb)
+        }
     }
 
     public func isAcousticSpace(_ base: UInt32) -> Bool {
@@ -225,5 +233,15 @@ extension WorldAudioSoundDirector {
     /// The actor loop update, apart from the director's other sounds.
     struct ActorLoopUpdate {
         let director: WorldAudioSoundDirector
+    }
+}
+
+extension WorldAudioSoundDirector {
+    /// The weather and the condition test a region sound must pass.
+    struct RegionGates {
+        /// The weather the region sounds follow; no weather lets every entry play.
+        var currentWeather: () -> Weather.Precipitation = { .none }
+        /// Whether a sound's CTDA conditions pass for the player. Unwired, they pass.
+        var soundConditionsPass: ([Condition]) -> Bool = { _ in true }
     }
 }

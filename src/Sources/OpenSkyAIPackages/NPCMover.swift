@@ -153,12 +153,7 @@ public struct NPCMover {
         }
         updateTilt()
         emissions.landing = controller.takeLanding()
-        emissions.drive = NPCLocomotionDriveUpdate(
-            actor: actor,
-            intent: LocomotionIntent(moveForward: 1, run: gait == .run),
-            gait: gait,
-            groundMaterial: controller.groundMaterial
-        )
+        emissions.drive = WalkReads(owner: self).walkingDrive()
         collectTriggerEdges(world: world, into: &emissions)
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
@@ -281,11 +276,7 @@ public struct NPCMover {
     ) {
         state = finalState
         gait = .walk
-        emissions.drive = NPCLocomotionDriveUpdate(
-            actor: actor,
-            intent: .still,
-            gait: .walk
-        )
+        emissions.drive = WalkReads(owner: self).stillDrive()
         emissions.persistence.append(persistence(reason: reason))
         emissions.noteTriggers(entered: [], left: occupiedTriggers, by: actor)
         occupiedTriggers.removeAll()

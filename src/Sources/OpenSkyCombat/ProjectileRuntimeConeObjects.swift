@@ -45,7 +45,7 @@ extension ProjectileAreaHits {
             from: previous, to: projectile.position,
             radius: projectile.profile.coneRadius(travelled: projectile.state.travelled)
         )
-        pushBodies(of: &projectile, sphere: sphere)
+        ConeEffects(owner: owner).pushBodies(of: &projectile, sphere: sphere)
         triggerRunes(by: projectile, sphere: sphere)
         guard let objects = owner.explosions?.world?.coneObjects(overlapping: sphere.bounds)
         else { return }
@@ -53,9 +53,9 @@ extension ProjectileAreaHits {
             guard let contact = sphere.contact(withBox: object.bounds) else { continue }
             switch handling(of: object, by: projectile) {
             case .hitEventOnly:
-                sendHit(of: projectile, to: object)
+                ConeEffects(owner: owner).sendHit(of: projectile, to: object)
             case .spellTarget where projectile.coneHandled.insert(object.key).inserted:
-                castSpell(of: projectile, on: object, at: contact)
+                ConeEffects(owner: owner).castSpell(of: projectile, on: object, at: contact)
             case .spellTarget, nil:
                 break
             }
@@ -74,58 +74,63 @@ extension ProjectileAreaHits {
         return object.takesSpell ? .spellTarget : nil
     }
 
-    private func pushBodies(of projectile: inout LiveProjectile, sphere: ConeSphere) {
-        guard
-            let explosions = owner.explosions, let impulses = explosions.impulses,
-            let bodies = impulses.world, let world = owner.world
-        else { return }
-        for body in bodies.impulseBodies() where !projectile.coneHandled.contains(body.key) {
-            guard let contact = sphere.contact(
-                withSphere: body.position,
-                radius: body.boundingRadius
-            )
-            else { continue }
-            projectile.coneHandled.insert(body.key)
-            let line = ConeObjectLine(from: projectile.launchPosition, to: contact)
+    /// What a cone does to what it meets: pushes bodies, sends `OnHit`, casts its spell.
+    struct ConeEffects {
+        let owner: ProjectileRuntime
+
+        func pushBodies(of projectile: inout LiveProjectile, sphere: ConeSphere) {
             guard
-                line.isClear(sweep: { world.sweepProjectile($0) }, ignoring: nil),
-                let push = GameplayImpulse.cone(
-                    force: (projectile.profile.impactForce, explosions.nextSpin()),
-                    line: (projectile.launchPosition, contact), body: body,
-                    settings: impulses.settings
+                let explosions = owner.explosions, let impulses = explosions.impulses,
+                let bodies = impulses.world, let world = owner.world
+            else { return }
+            for body in bodies.impulseBodies() where !projectile.coneHandled.contains(body.key) {
+                guard let contact = sphere.contact(
+                    withSphere: body.position,
+                    radius: body.boundingRadius
                 )
-            else { continue }
-            bodies.applyBodyImpulse(push)
-            impulses.record(.push(body.key, impulse: simd_length(push.linear), cause: .cone))
+                else { continue }
+                projectile.coneHandled.insert(body.key)
+                let line = ConeObjectLine(from: projectile.launchPosition, to: contact)
+                guard
+                    line.isClear(sweep: { world.sweepProjectile($0) }, ignoring: nil),
+                    let push = GameplayImpulse.cone(
+                        force: (projectile.profile.impactForce, explosions.nextSpin()),
+                        line: (projectile.launchPosition, contact), body: body,
+                        settings: impulses.settings
+                    )
+                else { continue }
+                bodies.applyBodyImpulse(push)
+                impulses.record(.push(body.key, impulse: simd_length(push.linear), cause: .cone))
+            }
         }
-    }
 
-    /// `OnHit` with the shooter, the arrow's weapon if any, and the `PROJ`; flags false.
-    func sendHit(of projectile: LiveProjectile, to object: ConeObject) {
-        sendHit(of: projectile, to: object.key)
-    }
+        /// `OnHit` with the shooter, the arrow's weapon if any, and the `PROJ`; flags false.
+        func sendHit(of projectile: LiveProjectile, to object: ConeObject) {
+            sendHit(of: projectile, to: object.key)
+        }
 
-    func sendHit(of projectile: LiveProjectile, to target: ReferenceKey) {
-        owner.world?.reportScriptHit(ScriptHitEvent(
-            target: target, aggressor: projectile.shooter,
-            source: projectile.payload.arrow?.weapon, projectile: projectile.profile.projectile
-        ))
-    }
+        func sendHit(of projectile: LiveProjectile, to target: ReferenceKey) {
+            owner.world?.reportScriptHit(ScriptHitEvent(
+                target: target, aggressor: projectile.shooter,
+                source: projectile.payload.arrow?.weapon, projectile: projectile.profile.projectile
+            ))
+        }
 
-    /// The cone's spell, through the normal step of a projectile hit, with no `OnHit`.
-    private func castSpell(
-        of projectile: LiveProjectile, on object: ConeObject, at contact: SIMD3<Float>
-    ) {
-        guard let world = owner.world, let payload = projectile.payload.spell else { return }
-        let line = ConeObjectLine(from: projectile.launchPosition, to: contact)
-        guard line.isClear(sweep: { world.sweepProjectile($0) }, ignoring: object.reference)
-        else { return }
-        let targets = SpellHitTargeting.targets(
-            of: payload, landing: (contact, object.key),
-            candidates: world.projectileTargets(), excluding: projectile.shooter,
-            settings: owner.areaSettings
-        )
-        world.applySpellHit(SpellHit(payload: payload, targets: targets, impact: contact))
+        /// The cone's spell, through the normal step of a projectile hit, with no `OnHit`.
+        func castSpell(
+            of projectile: LiveProjectile, on object: ConeObject, at contact: SIMD3<Float>
+        ) {
+            guard let world = owner.world, let payload = projectile.payload.spell else { return }
+            let line = ConeObjectLine(from: projectile.launchPosition, to: contact)
+            guard line.isClear(sweep: { world.sweepProjectile($0) }, ignoring: object.reference)
+            else { return }
+            let targets = SpellHitTargeting.targets(
+                of: payload, landing: (contact, object.key),
+                candidates: world.projectileTargets(), excluding: projectile.shooter,
+                settings: owner.areaSettings
+            )
+            world.applySpellHit(SpellHit(payload: payload, targets: targets, impact: contact))
+        }
     }
 }
 

@@ -22,7 +22,10 @@ extension WorldAudioSoundDirector {
     public func tickAmbience(deltaTime: Float) {
         guard ambienceEnabled, engine.isRunning else { return }
         let mayPlay = regionSoundGate()
-        run(regionSounds.advance(deltaTime: deltaTime, mayPlay: mayPlay))
+        RegionCommands(owner: self).run(regionSounds.advance(
+            deltaTime: deltaTime,
+            mayPlay: mayPlay
+        ))
     }
 
     /// Single path from wanted state to playing state, shared by the context
@@ -32,7 +35,7 @@ extension WorldAudioSoundDirector {
         retireAmbience(fadeOut: fadeOut)
         guard ambienceEnabled, engine.isRunning else { return }
         let sounds = desiredBed.entries.compactMap(regionSound)
-        run(regionSounds.replace(sounds, mayPlay: regionSoundGate()))
+        RegionCommands(owner: self).run(regionSounds.replace(sounds, mayPlay: regionSoundGate()))
     }
 
     private func regionSound(_ entry: AmbienceBed.Entry) -> RegionSound? {
@@ -41,38 +44,19 @@ extension WorldAudioSoundDirector {
             return nil
         }
         return RegionSound(
-            entry: entry, loops: Self.loops(descriptor), conditions: descriptor.conditions
+            entry: entry, loops: descriptor.playsAsLoop, conditions: descriptor.conditions
         )
     }
 
     /// The weather is read once per decision, not once per sound.
     private func regionSoundGate() -> (RegionSound) -> Bool {
-        let weather = currentWeather()
-        let conditionsPass = soundConditionsPass
+        let weather = regionGates.currentWeather()
+        let conditionsPass = regionGates.soundConditionsPass
         return { $0.entry.plays(in: weather) && conditionsPass($0.conditions) }
     }
 
-    private func run(_ commands: RegionSoundCommands) {
-        for sound in commands.stopLoops {
-            if let sourceID = ambienceLoopSources.removeValue(forKey: sound) {
-                engine.stopSource(id: sourceID)
-            }
-        }
-        for sound in commands.fadeLoops {
-            if let sourceID = ambienceLoopSources.removeValue(forKey: sound) {
-                engine.fadeOutAndStopSource(id: sourceID, overSeconds: commands.fadeSeconds)
-            }
-        }
-        for sound in commands.startLoops {
-            startRegionSound(sound, loops: true)
-        }
-        if let sound = commands.oneShot {
-            startRegionSound(sound, loops: false)
-        }
-    }
-
     /// A loop whose file arrives after the scheduler stopped it does not start.
-    private func startRegionSound(_ sound: FormID, loops: Bool) {
+    func startRegionSound(_ sound: FormID, loops: Bool) {
         let generation = ambienceGeneration
         playback
             .playResolved(
@@ -116,5 +100,34 @@ extension WorldAudioSoundDirector {
         let live = Set(engine.sources.map(\.id))
         ambienceLoopSources = ambienceLoopSources.filter { live.contains($0.value) }
         ambienceOneShotSources.removeAll { !live.contains($0) }
+    }
+}
+
+extension WorldAudioSoundDirector {
+    /// Stops, fades, and starts the region sounds the scheduler asked for.
+    struct RegionCommands {
+        unowned let owner: WorldAudioSoundDirector
+
+        func run(_ commands: RegionSoundCommands) {
+            for sound in commands.stopLoops {
+                if let sourceID = owner.ambienceLoopSources.removeValue(forKey: sound) {
+                    owner.engine.stopSource(id: sourceID)
+                }
+            }
+            for sound in commands.fadeLoops {
+                if let sourceID = owner.ambienceLoopSources.removeValue(forKey: sound) {
+                    owner.engine.fadeOutAndStopSource(
+                        id: sourceID,
+                        overSeconds: commands.fadeSeconds
+                    )
+                }
+            }
+            for sound in commands.startLoops {
+                owner.startRegionSound(sound, loops: true)
+            }
+            if let sound = commands.oneShot {
+                owner.startRegionSound(sound, loops: false)
+            }
+        }
     }
 }

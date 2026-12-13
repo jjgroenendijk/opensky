@@ -280,7 +280,7 @@ public final class EffectsCoordinator {
         }
         try drawing.draw((effectModels, extraModels), seconds: seconds, renderer: renderer)
         try syncDecals(renderer: renderer)
-        try setMembranes(renderer: renderer)
+        try MembraneUpload(owner: self).set(renderer: renderer)
         renderer.setBloodyWeapons(weaponBlood.strengths)
     }
 

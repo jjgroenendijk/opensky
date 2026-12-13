@@ -27,29 +27,34 @@ extension RagdollWorldAdapter {
             excluded.formUnion([pair.lead, pair.partner])
         }
         let hit = standing.filter { !excluded.contains($0.key) }
-            .flatMap { hitBodies(of: $0.key, near: bounds) }
+            .flatMap { HitBodies(owner: self).posed(of: $0.key, near: bounds) }
         return (controllers(excluded) + hit).filter { $0.bounds.overlaps(bounds) }
     }
+}
 
-    /// The posed hit bodies of `actor` when its race puts them on `L_BIPED_NO_CC`.
-    private func hitBodies(
-        of actor: ReferenceKey,
-        near bounds: ModelBounds
-    ) -> [StaticCollisionShape] {
-        guard
-            game.effectsWorld.race(of: actor)?.flags.contains(.bodyAvoidsControllers) == true,
-            let pose = poseReads.ragdollPose(of: actor)
-        else { return [] }
-        let origin = pose.actorToWorld.columns.3
-        let centre = bounds.centre
-        guard
-            simd_distance(SIMD2(origin.x, origin.y), SIMD2(centre.x, centre.y))
-            <= Self.hitBodyReach,
-            let definition = game.ragdoll.ragdollDefinition(of: actor)
-        else { return [] }
-        return definition.keyframedShapes(
-            animatedBoneMatrices: pose.animatedBoneMatrices, actorToWorld: pose.actorToWorld,
-            owner: HitBodyOwner(key: actor, reference: pose.reference, cell: pose.cell)
-        )
+extension RagdollWorldAdapter {
+    /// The keyframed hit bodies of one actor, posed from its ragdoll.
+    struct HitBodies {
+        let owner: RagdollWorldAdapter
+
+        /// The posed hit bodies of `actor` when its race puts them on `L_BIPED_NO_CC`.
+        func posed(of actor: ReferenceKey, near bounds: ModelBounds) -> [StaticCollisionShape] {
+            let game = owner.game
+            guard
+                game.effectsWorld.race(of: actor)?.flags.contains(.bodyAvoidsControllers) == true,
+                let pose = owner.poseReads.ragdollPose(of: actor)
+            else { return [] }
+            let origin = pose.actorToWorld.columns.3
+            let centre = bounds.centre
+            guard
+                simd_distance(SIMD2(origin.x, origin.y), SIMD2(centre.x, centre.y))
+                <= RagdollWorldAdapter.hitBodyReach,
+                let definition = game.ragdoll.ragdollDefinition(of: actor)
+            else { return [] }
+            return definition.keyframedShapes(
+                animatedBoneMatrices: pose.animatedBoneMatrices, actorToWorld: pose.actorToWorld,
+                owner: HitBodyOwner(key: actor, reference: pose.reference, cell: pose.cell)
+            )
+        }
     }
 }

@@ -105,23 +105,37 @@ public final class EffectsWorldAdapter {
     /// The explosion runtime the combat coordinator owns. Without effect records it
     /// has no world, and nothing detonates.
     public func makeExplosions() -> ExplosionRuntime {
-        guard let records = game.combatRecords?.effectRecords else { return ExplosionRuntime() }
-        let explosions = ExplosionRuntime(
-            records: records,
-            itemPlugin: EffectsBasePlugin.name,
-            world: self
-        )
-        explosions.impulses = bodyImpulses.makeImpulses(world: self)
-        if let settings = game.combatRecords?.gameSettings {
-            let swap = records.resolve(
-                ExplosionImageSpaceSwap.modifierFormID, fromPlugin: EffectsBasePlugin.name
+        ExplosionSetup(owner: self).make()
+    }
+}
+
+extension EffectsWorldAdapter {
+    /// Builds the explosion runtime over the effect records and the image-space swap.
+    struct ExplosionSetup {
+        let owner: EffectsWorldAdapter
+
+        func make() -> ExplosionRuntime {
+            let game = owner.game
+            guard let records = game.combatRecords?.effectRecords else {
+                return ExplosionRuntime()
+            }
+            let explosions = ExplosionRuntime(
+                records: records,
+                itemPlugin: EffectsBasePlugin.name,
+                world: owner
             )
-            .flatMap { records.recordType($0) == "IMAD" ? $0 : nil }
-            explosions.imageSpaceSwap = ExplosionImageSpaceSwap.resolve(
-                store: settings, modifier: swap
-            )
+            explosions.impulses = owner.bodyImpulses.makeImpulses(world: owner)
+            if let settings = game.combatRecords?.gameSettings {
+                let swap = records.resolve(
+                    ExplosionImageSpaceSwap.modifierFormID, fromPlugin: EffectsBasePlugin.name
+                )
+                .flatMap { records.recordType($0) == "IMAD" ? $0 : nil }
+                explosions.imageSpaceSwap = ExplosionImageSpaceSwap.resolve(
+                    store: settings, modifier: swap
+                )
+            }
+            return explosions
         }
-        return explosions
     }
 }
 

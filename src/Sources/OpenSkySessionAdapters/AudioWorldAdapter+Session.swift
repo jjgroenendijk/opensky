@@ -36,47 +36,84 @@ extension AudioWorldAdapter {
 
     private func registerAudioCallbacks(stage: SessionStage) {
         let streamer = stage.streamer
-        streamer.events.onInteraction.register(.audio) { [weak game = self.game] event in
-            game?.audio.soundDirector?.handleInteraction(event)
-        }
-        streamer.events.onInteractionAnimation = { [weak game = self.game] event in
-            game?.audio.soundDirector?.handleInteractionAnimation(event)
-        }
-        streamer.events.onAmbienceContextChanged = { [weak game = self.game] context in
-            game?.audio.soundDirector?.handleAmbienceContext(context)
-        }
-        streamer.events.isAcousticSpaceBase = { [weak game = self.game] base in
-            game?.audio.soundDirector?.isAcousticSpace(base) ?? false
-        }
+        let sounds = StreamerSounds(game: game)
+        streamer.events.onInteraction.register(.audio) { sounds.interaction($0) }
+        streamer.events.onInteractionAnimation = { sounds.interactionAnimation($0) }
+        streamer.events.onAmbienceContextChanged = { sounds.ambience($0) }
+        streamer.events.isAcousticSpaceBase = { sounds.isAcousticSpace($0) }
         // The lights with a sound, gathered per cell (docs/formats/lighting.md).
         streamer.events.onCellAttached.register(.audio) { [weak self] attachment in
             guard let self, let location = attachment.scene.location else { return }
-            placedLights.byCell[location] = lightSounds(in: attachment.scene.references)
+            CellLights(owner: self).attach(location, references: attachment.scene.references)
         }
         streamer.events.onCellDetached.register(.audio) { [weak self] location in
             self?.placedLights.byCell[location] = nil
         }
         stage.gameSession.audio.placedSoundSources = { [weak self, weak streamer] in
-            self?.placedSoundSources { streamer?.referenceEntry(formID: $0) } ?? []
+            guard let self else { return [] }
+            return LightSoundSources(owner: self)
+                .sources { streamer?.referenceEntry(formID: $0) }
         }
-        let water = WaterSoundReads(
+        let water = StreamerSounds.waterReads(
             isExterior: { [weak streamer] in streamer.map { !$0.isInterior } },
-            waterType: { [weak streamer] point in
-                streamer?.collision.water(
-                    at: SIMD3(point.x, point.y, CellSceneComposition.anyHeight)
-                )?.waterType
-            },
-            surface: { [weak streamer] in streamer?.collision.sampleWaterHeight(at: $0) },
-            ground: { [weak streamer] in streamer?.collision.sampleTerrain(at: $0)?.height }
+            collision: { [weak streamer] in streamer?.collision }
         )
         stage.gameSession.audio.waterSoundInputs = { [weak self] listener in
             self?.waterSoundFrame(listener: listener, reads: water)
         }
-        streamer.events.onMusicContextChanged = { [weak game = self.game] context in
+        streamer.events.onMusicContextChanged = { sounds.music($0) }
+        streamer.events.musicFeed.locationMusicType = {
+            sounds.locationMusicType(of: $0.locationKey)
+        }
+    }
+
+    /// The streamer's sound events, handed to the directors the game holds.
+    struct StreamerSounds {
+        weak var game: (any AudioWorldHost)?
+
+        init(game: any AudioWorldHost) {
+            self.game = game
+        }
+
+        func interaction(_ event: InteractionEvent) {
+            game?.audio.soundDirector?.handleInteraction(event)
+        }
+
+        func interactionAnimation(_ event: InteractionAnimationEvent) {
+            game?.audio.soundDirector?.handleInteractionAnimation(event)
+        }
+
+        func ambience(_ context: AmbienceContext) {
+            game?.audio.soundDirector?.handleAmbienceContext(context)
+        }
+
+        func isAcousticSpace(_ base: UInt32) -> Bool {
+            game?.audio.soundDirector?.isAcousticSpace(base) ?? false
+        }
+
+        func music(_ context: MusicContext) {
             game?.audio.musicDirector?.handleMusicContext(context)
         }
-        streamer.events.musicFeed.locationMusicType = { [weak game = self.game] scene in
-            game?.runtimeStateWorld.locationMusicType(of: scene.locationKey)
+
+        func locationMusicType(of location: CellLocationKey) -> FormID? {
+            game?.runtimeStateWorld.locationMusicType(of: location)
+        }
+
+        /// The water under the listener, read from the streamer's collision.
+        static func waterReads(
+            isExterior: @escaping () -> Bool?,
+            collision: @escaping () -> CellStreamer.CollisionSteps?
+        ) -> WaterSoundReads {
+            WaterSoundReads(
+                isExterior: isExterior,
+                waterType: { point in
+                    collision()?.water(
+                        at: SIMD3(point.x, point.y, CellSceneComposition.anyHeight)
+                    )?.waterType
+                },
+                surface: { collision()?.sampleWaterHeight(at: $0) },
+                ground: { collision()?.sampleTerrain(at: $0)?.height }
+            )
         }
     }
 }

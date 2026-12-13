@@ -100,21 +100,7 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
     }
 
     public func actorGraphCandidates() -> [ActorGraphCandidate] {
-        let streamer = game.streamer
-        // A rider plays the rider clips of its mount's gait instead.
-        let links = game.vehicleWorld.vehicles.core.links
-        return game.actorWorld.combatActors().compactMap { actor in
-            guard
-                !actor.isDead, links[actor.key] == nil,
-                let placed = streamer.residentActorEntry(key: actor.key)?.placedActor,
-                let graphBase = graphEvents.graphBase(of: actor.key, base: placed.base),
-                let path = graphBase.path
-            else { return nil }
-            return ActorGraphCandidate(
-                key: actor.key, projectPath: path, feet: actor.feet, rotationZ: actor.heading,
-                weight: graphBase.weight, scale: placed.scale
-            )
-        }
+        GraphReads(owner: self).candidates()
     }
 
     public var actorGraphViewer: SIMD3<Float>? {
@@ -123,15 +109,46 @@ extension ActorGraphWorldAdapter: ActorGraphWorld {
 
     /// A seat, a furniture clip, a paired clip, or a flight already places the actor.
     public func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey) {
-        let idles = game.idleWorld.idles
-        guard
-            idles.furnitureResolution.uses[actor] == nil, idles.rootMotion(of: actor) == nil,
-            !idles.pairs.contains(where: { $0.lead == actor || $0.partner == actor }),
-            game.dragonFlight.phase(of: actor) == .grounded
-        else { return }
-        game.streamer.moveStandingActor(
-            actor, by: step.displacement, turning: step.headingTurn
-        )
+        GraphReads(owner: self).applyRootMotion(step, to: actor)
+    }
+}
+
+extension ActorGraphWorldAdapter {
+    /// Which actors get a graph, and when a graph's root motion moves its actor.
+    struct GraphReads {
+        let owner: ActorGraphWorldAdapter
+
+        func candidates() -> [ActorGraphCandidate] {
+            let game = owner.game
+            let streamer = game.streamer
+            // A rider plays the rider clips of its mount's gait instead.
+            let links = game.vehicleWorld.vehicles.core.links
+            return game.actorWorld.combatActors().compactMap { actor in
+                guard
+                    !actor.isDead, links[actor.key] == nil,
+                    let placed = streamer.residentActorEntry(key: actor.key)?.placedActor,
+                    let graphBase = owner.graphEvents.graphBase(of: actor.key, base: placed.base),
+                    let path = graphBase.path
+                else { return nil }
+                return ActorGraphCandidate(
+                    key: actor.key, projectPath: path, feet: actor.feet, rotationZ: actor.heading,
+                    weight: graphBase.weight, scale: placed.scale
+                )
+            }
+        }
+
+        func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey) {
+            let game = owner.game
+            let idles = game.idleWorld.idles
+            guard
+                idles.furnitureResolution.uses[actor] == nil, idles.rootMotion(of: actor) == nil,
+                !idles.pairs.contains(where: { $0.lead == actor || $0.partner == actor }),
+                game.dragonFlight.phase(of: actor) == .grounded
+            else { return }
+            game.streamer.moveStandingActor(
+                actor, by: step.displacement, turning: step.headingTurn
+            )
+        }
     }
 }
 

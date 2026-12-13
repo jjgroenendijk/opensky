@@ -142,13 +142,31 @@ nonisolated extension CellSceneBuilder.CellReferenceBuilder {
     nonisolated func leveledRoll(
         of key: ReferenceKey, base: FormID, deltas: [ReferenceKey: ReferenceStateDelta]
     ) -> LeveledRoll {
+        CellSceneBuilder.CellBaseScripts(owner: owner)
+            .leveledRoll(of: key, base: base, deltas: deltas)
+    }
+
+    nonisolated private func baseScripts(
+        of record: RuntimeReferenceRecord, key: ReferenceKey,
+        deltas: [ReferenceKey: ReferenceStateDelta]
+    ) -> [AttachedScript] {
+        CellSceneBuilder.CellBaseScripts(owner: owner)
+            .scripts(of: record, key: key, deltas: deltas)
+    }
+}
+
+extension CellSceneBuilder.CellBaseScripts {
+    /// A placed actor's roll, at the player level `deltas` froze for it.
+    nonisolated func leveledRoll(
+        of key: ReferenceKey, base: FormID, deltas: [ReferenceKey: ReferenceStateDelta]
+    ) -> LeveledRoll {
         owner.leveling.roll(
             for: key, base: base, cell: nil,
             frozenLevel: deltas[key]?.component(LeveledRollState.self)?.playerLevel
         )
     }
 
-    nonisolated private func baseScripts(
+    nonisolated func scripts(
         of record: RuntimeReferenceRecord, key: ReferenceKey,
         deltas: [ReferenceKey: ReferenceStateDelta]
     ) -> [AttachedScript] {

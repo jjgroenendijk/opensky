@@ -44,12 +44,7 @@ extension CombatProjectileWorldPart {
 
     /// The chance starts at 100 and goes through Calculate Mine Explode Chance.
     func playerSetsOffMine() -> Bool {
-        let chance = shared.world.perks.perkModified(
-            100, at: .calculateMineExplodeChance, on: .player,
-            given: (subjects: PerkEvaluationSubjects(owner: .player), seams: ConditionContext())
-        )
-        let roll = Float(shared.archeryRandom.percent())
-        return MineFuse.playerPasses(chance: chance, roll: roll)
+        MineReads(owner: self).playerSetsOffMine()
     }
 
     var projectileIsOutdoors: Bool {
@@ -57,7 +52,26 @@ extension CombatProjectileWorldPart {
     }
 
     func explosiveShotSkill(of shooter: ReferenceKey) -> Float? {
-        guard let index = ActorValueIdentity.index(named: "Archery") else { return nil }
-        return shared.world.actorValues(of: shooter)?(index)
+        MineReads(owner: self).explosiveShotSkill(of: shooter)
+    }
+
+    /// The player's mine roll and the shooter's skill, from the perks and actor values.
+    struct MineReads {
+        let owner: CombatProjectileWorldPart
+
+        func playerSetsOffMine() -> Bool {
+            let shared = owner.shared
+            let chance = shared.world.perks.perkModified(
+                100, at: .calculateMineExplodeChance, on: .player,
+                given: (subjects: PerkEvaluationSubjects(owner: .player), seams: ConditionContext())
+            )
+            let roll = Float(shared.archeryRandom.percent())
+            return MineFuse.playerPasses(chance: chance, roll: roll)
+        }
+
+        func explosiveShotSkill(of shooter: ReferenceKey) -> Float? {
+            guard let index = ActorValueIdentity.index(named: "Archery") else { return nil }
+            return owner.shared.world.actorValues(of: shooter)?(index)
+        }
     }
 }

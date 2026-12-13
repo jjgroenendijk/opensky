@@ -69,24 +69,6 @@ extension StoryWorldAdapter {
 }
 
 extension StoryWorldAdapter {
-    /// Limits `search` to the searched cells: the loaded references by the resident
-    /// worldspace, the persistent ones by the worldspace whose persistent cell holds them.
-    static func limitToSearchedCells(
-        _ search: inout QuestReferenceSearch, locations: LocationStore,
-        residentWorldspace: String?, persistentWorlds: [ReferenceKey: ResolvedFormID]
-    ) {
-        let ranges = locations.worldspaceCellRanges
-        let loaded = search.references
-        let residentRange = residentWorldspace.flatMap(ranges.range(editorID:))
-        search.isInSearchedCells = { key in
-            isInRange(loaded[key], residentRange)
-        }
-        let persistent = search.persistent
-        search.isInSearchedCellsOutside = { key in
-            isInRange(persistent?[key], persistentWorlds[key].flatMap { ranges.byWorldspace[$0] })
-        }
-    }
-
     /// Each persistent reference's worldspace; interior ones are left out.
     static func persistentWorlds(of locations: LocationStore) -> [ReferenceKey: ResolvedFormID] {
         var worlds: [ReferenceKey: ResolvedFormID] = [:]
@@ -96,15 +78,39 @@ extension StoryWorldAdapter {
         return worlds
     }
 
-    /// With no range or no position the reference is not limited.
-    private static func isInRange(
-        _ entry: RuntimeReferenceEntry?, _ range: WorldspaceCellRange?
-    ) -> Bool {
-        guard
-            let range,
-            let position = entry?.placedReference?.placement.position
-            ?? entry?.placedActor?.placement.position
-        else { return true }
-        return range.contains(position)
+    /// Which references a quest alias search may pick, by the cells searched.
+    enum SearchedCells {
+        /// Limits `search` to the searched cells: the loaded references by the resident
+        /// worldspace, the persistent ones by the worldspace whose persistent cell holds them.
+        static func limit(
+            _ search: inout QuestReferenceSearch, locations: LocationStore,
+            residentWorldspace: String?, persistentWorlds: [ReferenceKey: ResolvedFormID]
+        ) {
+            let ranges = locations.worldspaceCellRanges
+            let loaded = search.references
+            let residentRange = residentWorldspace.flatMap(ranges.range(editorID:))
+            search.isInSearchedCells = { key in
+                isInRange(loaded[key], residentRange)
+            }
+            let persistent = search.persistent
+            search.isInSearchedCellsOutside = { key in
+                isInRange(
+                    persistent?[key],
+                    persistentWorlds[key].flatMap { ranges.byWorldspace[$0] }
+                )
+            }
+        }
+
+        /// With no range or no position the reference is not limited.
+        private static func isInRange(
+            _ entry: RuntimeReferenceEntry?, _ range: WorldspaceCellRange?
+        ) -> Bool {
+            guard
+                let range,
+                let position = entry?.placedReference?.placement.position
+                ?? entry?.placedActor?.placement.position
+            else { return true }
+            return range.contains(position)
+        }
     }
 }

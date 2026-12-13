@@ -125,25 +125,31 @@ extension EffectsCoordinator {
         skinDecals.decals.advance(seconds)
     }
 
-    func setMembranes(renderer: Renderer) throws {
-        let world = world
-        let membranes = visualEffects.membranes { anchor in
-            Self.membraneTarget(of: anchor, world: world)
-        }
-        try renderer.setMembranes(membranes, textures: membraneTextures(for: membranes))
-    }
+    /// Hands the renderer this frame's membranes and the textures they name.
+    struct MembraneUpload {
+        unowned let owner: EffectsCoordinator
 
-    /// Each fill and palette texture the membranes name, loaded once by the texture library.
-    func membraneTextures(for membranes: [MembraneDraw]) -> [String: any MTLTexture] {
-        var textures: [String: any MTLTexture] = [:]
-        guard let library = meshes?.textures else { return textures }
-        for path in membranes.flatMap({ [$0.fillTexture, $0.paletteTexture] }).compactMap(\.self)
-            where textures[path] == nil
-        {
-            textures[path] = library.texture(
-                key: NIFShaderTextureSet.vfsKey(for: path), usage: .color
-            )
+        func set(renderer: Renderer) throws {
+            let world = owner.world
+            let membranes = owner.visualEffects.membranes { anchor in
+                EffectsCoordinator.membraneTarget(of: anchor, world: world)
+            }
+            try renderer.setMembranes(membranes, textures: textures(for: membranes))
         }
-        return textures
+
+        /// Each fill and palette texture the membranes name, loaded once by the texture
+        /// library.
+        func textures(for membranes: [MembraneDraw]) -> [String: any MTLTexture] {
+            var textures: [String: any MTLTexture] = [:]
+            guard let library = owner.meshes?.textures else { return textures }
+            for path in membranes.flatMap({ [$0.fillTexture, $0.paletteTexture] })
+                .compactMap(\.self) where textures[path] == nil
+            {
+                textures[path] = library.texture(
+                    key: NIFShaderTextureSet.vfsKey(for: path), usage: .color
+                )
+            }
+            return textures
+        }
     }
 }

@@ -72,6 +72,18 @@ struct AudioCoordinatorTests {
         #expect(audio.audioMasterVolume == 1)
     }
 
+    /// The build makes the engine and its directors, but does not start the engine.
+    @Test
+    func theEngineBuildMakesTheDirectorsWithoutStarting() {
+        let (audio, world) = Self.makeCoordinator()
+        defer { withExtendedLifetime(world) {} }
+        AudioCoordinator.EngineBuild(owner: audio).build()
+        #expect(audio.engine?.isEnabled == false)
+        #expect(audio.soundDirector != nil)
+        #expect(audio.musicDirector != nil)
+        #expect(audio.footstepDirector != nil)
+    }
+
     @Test
     func musicPickerReadsTheFileSystemOnce() async {
         let (audio, world) = Self.makeCoordinator()

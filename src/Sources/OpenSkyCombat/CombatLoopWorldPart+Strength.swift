@@ -13,7 +13,7 @@ extension CombatLoopWorldPart {
     }
 
     var combatArmourFactors: (scaling: Float, base: Float) {
-        (shared.weaponDamage.armorScalingFactor, shared.weaponDamage.armorBaseFactor)
+        SharedCalls(owner: self).armourFactors
     }
 
     struct StrengthReads {

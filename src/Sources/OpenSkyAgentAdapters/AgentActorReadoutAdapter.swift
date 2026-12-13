@@ -74,7 +74,10 @@ extension AgentActorReadoutAdapter {
         let rows = near.enumerated().map { index, entry in
             var fields = shortRow(entry.1, distance: entry.0)
             if index < detailed {
-                fields.merge(detailRow(entry.1, distance: entry.0)) { _, new in new }
+                fields
+                    .merge(DetailRows(owner: self).row(entry.1, distance: entry.0)) { _, new in
+                        new
+                    }
             }
             return AgentJSON.object(fields)
         }
@@ -111,62 +114,6 @@ extension AgentActorReadoutAdapter {
         ]
     }
 
-    private func graphState(of key: ReferenceKey) -> AgentJSON {
-        let graph: AgentJSON = game.actorGraphs.readout(for: key).map(details.graphState) ?? .null
-        guard case var .object(fields) = graph else { return graph }
-        let names = [
-            ActorStateGraphNames.getUpType, CombatGraphNames.rightHandType,
-            CombatGraphNames.leftHandType, CombatGraphNames.rightHandEquipped,
-            CombatGraphNames.leftHandEquipped, CombatGraphNames.magicEquipped
-        ]
-        for name in names {
-            if case let .int(value) = game.actorGraphs.variable(named: name, on: key) {
-                fields[name] = .init(Int(value))
-            }
-        }
-        return .object(fields)
-    }
-
-    /// Null while the actor is dry.
-    private func breathState(of key: ReferenceKey) -> AgentJSON {
-        guard let water = game.gameSession?.motion.actorWater[key] else { return .null }
-        return [
-            "seconds": .init(water.remainingSeconds),
-            "underWaterSeconds": .init(water.underWaterSeconds),
-            "surfacing": .bool(water.isSurfacing)
-        ]
-    }
-
-    private func detailRow(
-        _ actor: CombatActorObservation, distance: Float
-    ) -> [String: AgentJSON] {
-        let base = game.streamer.referenceEntry(key: actor.key)?.placedActor?.base
-        return [
-            "leveled": details.leveledState(of: actor.key, base: base),
-            "height": .init(game.streamer.npcHeightScale?(actor.key) ?? 1),
-            "detection": detection(by: actor.key),
-            "social": socialState(of: actor.key),
-            "eyeTexture": actors.eyeTexture(of: actor.key),
-            "severed": actors.severedState(of: actor.key),
-            "breath": breathState(of: actor.key),
-            "storedPose": actors.storedPoseState(of: actor.key),
-            "soundLoops": .array(
-                (game.gameSession?.soundDirector?.actorLoopNames(of: actor.key) ?? [])
-                    .map(AgentJSON.string)
-            ),
-            "skinDecals": .array(render.skinDecalBones(of: actor.key).map(AgentJSON.string)),
-            "constraints": actors.physicsConstraints(of: actor.key),
-            "ragdoll": actors.ragdollBodies(of: actor.key),
-            "lagBones": .object(
-                (game.actorPlayback(for: actor.key)?.lagBoneOffsets ?? [:])
-                    .mapValues(AgentJSON.init)
-            ),
-            "graph": graphState(of: actor.key),
-            "voice": AgentGameplayReadout(game: hub.hosts).voiceState(of: actor.key),
-            "bands": details.bands(of: actor.key, distance: distance)
-        ]
-    }
-
     public func actorValueState(_ text: String, name: String) throws(AgentFailure) -> AgentJSON {
         guard let values = game.actorValues.runtime else {
             throw AgentFailure(.notReady, "actor values are not loaded")
@@ -186,15 +133,15 @@ extension AgentActorReadoutAdapter {
 }
 
 extension AgentActorReadoutAdapter {
-    private var details: AgentActorDetails {
+    var details: AgentActorDetails {
         AgentActorDetails(game: game)
     }
 
-    private var render: AgentRenderAdapter {
+    var render: AgentRenderAdapter {
         AgentRenderAdapter(hub: hub, game: hub.hosts)
     }
 
-    private var actors: AgentActorsAdapter {
+    var actors: AgentActorsAdapter {
         AgentActorsAdapter(hub: hub, game: hub.hosts)
     }
 }
@@ -263,7 +210,7 @@ struct AgentActorDetails {
 
 extension AgentActorReadoutAdapter {
     /// What the actor's last detection check of the player found.
-    private func detection(by key: ReferenceKey) -> AgentJSON {
+    func detection(by key: ReferenceKey) -> AgentJSON {
         guard let pair = game.perception.runtime?.state(observer: key, target: .player)
         else { return .null }
         let event = game.perception.runtime?.soundEvent(of: .player)
@@ -325,6 +272,76 @@ extension AgentActorReadoutAdapter {
                 "position": .init(interaction.position),
                 "theft": .bool(game.inventory.itemPanels.targetOwnership()?.isTheft == true),
                 "rayHit": rayHit
+            ]
+        }
+    }
+}
+
+extension AgentActorReadoutAdapter {
+    /// The full row of a near actor: its graph, breath, social state, and render facts.
+    struct DetailRows {
+        let owner: AgentActorReadoutAdapter
+
+        func graphState(of key: ReferenceKey) -> AgentJSON {
+            let game = owner.game
+            let graph: AgentJSON = game.actorGraphs.readout(for: key)
+                .map(owner.details.graphState) ?? .null
+            guard case var .object(fields) = graph else { return graph }
+            let names = [
+                ActorStateGraphNames.getUpType, CombatGraphNames.rightHandType,
+                CombatGraphNames.leftHandType, CombatGraphNames.rightHandEquipped,
+                CombatGraphNames.leftHandEquipped, CombatGraphNames.magicEquipped
+            ]
+            for name in names {
+                if case let .int(value) = game.actorGraphs.variable(named: name, on: key) {
+                    fields[name] = .init(Int(value))
+                }
+            }
+            return .object(fields)
+        }
+
+        /// Null while the actor is dry.
+        func breathState(of key: ReferenceKey) -> AgentJSON {
+            let game = owner.game
+            guard let water = game.gameSession?.motion.actorWater[key] else { return .null }
+            return [
+                "seconds": .init(water.remainingSeconds),
+                "underWaterSeconds": .init(water.underWaterSeconds),
+                "surfacing": .bool(water.isSurfacing)
+            ]
+        }
+
+        func row(
+            _ actor: CombatActorObservation, distance: Float
+        ) -> [String: AgentJSON] {
+            let game = owner.game
+            let base = game.streamer.referenceEntry(key: actor.key)?.placedActor?.base
+            return [
+                "leveled": owner.details.leveledState(of: actor.key, base: base),
+                "height": .init(game.streamer.npcHeightScale?(actor.key) ?? 1),
+                "detection": owner.detection(by: actor.key),
+                "social": owner.socialState(of: actor.key),
+                "eyeTexture": owner.actors.eyeTexture(of: actor.key),
+                "severed": owner.actors.severedState(of: actor.key),
+                "breath": breathState(of: actor.key),
+                "storedPose": owner.actors.storedPoseState(of: actor.key),
+                "soundLoops": .array(
+                    (game.gameSession?.soundDirector?.actorLoopNames(of: actor.key) ?? [])
+                        .map(AgentJSON.string)
+                ),
+                "skinDecals": .array(
+                    owner.render.skinDecalBones(of: actor.key)
+                        .map(AgentJSON.string)
+                ),
+                "constraints": owner.actors.physicsConstraints(of: actor.key),
+                "ragdoll": owner.actors.ragdollBodies(of: actor.key),
+                "lagBones": .object(
+                    (game.actorPlayback(for: actor.key)?.lagBoneOffsets ?? [:])
+                        .mapValues(AgentJSON.init)
+                ),
+                "graph": graphState(of: actor.key),
+                "voice": AgentGameplayReadout(game: owner.hub.hosts).voiceState(of: actor.key),
+                "bands": owner.details.bands(of: actor.key, distance: distance)
             ]
         }
     }

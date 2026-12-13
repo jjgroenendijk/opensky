@@ -56,9 +56,7 @@ extension MagicHeldMagicAdapter {
     }
 
     public func markEaten(_ key: ReferenceKey) {
-        game.scripts.bridge?.updateScriptedState(of: key) {
-            $0.setFlag(ScriptedStateName.eaten, true)
-        }
+        MagicLights(owner: self).markEaten(key)
     }
 
     public func aimRay(of key: ReferenceKey) -> MagicAimRay? {
@@ -179,36 +177,18 @@ extension MagicHeldMagicAdapter {
     /// actor, an aimed one stays where it landed. A casting light floats at the same
     /// place while its caster readies the spell. Projectile and flash lights follow.
     func publishMagicLights() {
-        guard let renderer = game.renderer else { return }
-        let effects = game.effectsWorld
-        let spells = game.magic.magicLights.compactMap { light -> RenderPointLight? in
-            let position: SIMD3<Float>? = switch light.anchor {
-            case let .point(point): point
-            case let .actor(key): handLightPosition(of: key)
-            }
-            return position.flatMap { effects.renderLight(light.light, at: $0, strength: 1) }
-        }
-        let casting = state.castingLights.keys.sorted {
-            ("\($0.caster)", $0.hand.rawValue) < ("\($1.caster)", $1.hand.rawValue)
-        }.compactMap { slot in
-            state.castingLights[slot].flatMap { light in
-                castingLightPosition(slot).flatMap {
-                    effects.renderLight(light, at: $0, strength: 1)
-                }
-            }
-        }
-        renderer.transientPointLights = spells + casting + effects.projectileAndFlashLights()
+        MagicLights(owner: self).publish()
     }
 
     /// The hand's magic node, or in front of the eye when the actor has no posed bones.
-    private func castingLightPosition(_ slot: CastingLightSlot) -> SIMD3<Float>? {
+    func castingLightPosition(_ slot: CastingLightSlot) -> SIMD3<Float>? {
         if let node = game.effectsWorld.effectBones(of: slot.caster)[slot.hand.magicNode] {
             return SIMD3(node.columns.3.x, node.columns.3.y, node.columns.3.z)
         }
         return handLightPosition(of: slot.caster)
     }
 
-    private func handLightPosition(of key: ReferenceKey) -> SIMD3<Float>? {
+    func handLightPosition(of key: ReferenceKey) -> SIMD3<Float>? {
         guard let ray = aimRay(of: key) else { return nil }
         return MagicHoldCore.lightPosition(
             eye: ray.origin, forward: ray.direction, settings: game.magic.holdSettings
@@ -303,5 +283,41 @@ struct MagicHazardPlacement {
             id: game.effectsWorld.nextHazardKey(), spec: spec, position: point
         ))
         return true
+    }
+}
+
+extension MagicHeldMagicAdapter {
+    /// The spell lights the renderer draws, and the eaten mark a feeding leaves.
+    struct MagicLights {
+        let owner: MagicHeldMagicAdapter
+
+        func publish() {
+            let game = owner.game
+            guard let renderer = game.renderer else { return }
+            let effects = game.effectsWorld
+            let spells = game.magic.magicLights.compactMap { light -> RenderPointLight? in
+                let position: SIMD3<Float>? = switch light.anchor {
+                case let .point(point): point
+                case let .actor(key): owner.handLightPosition(of: key)
+                }
+                return position.flatMap { effects.renderLight(light.light, at: $0, strength: 1) }
+            }
+            let casting = owner.state.castingLights.keys.sorted {
+                ("\($0.caster)", $0.hand.rawValue) < ("\($1.caster)", $1.hand.rawValue)
+            }.compactMap { slot in
+                owner.state.castingLights[slot].flatMap { light in
+                    owner.castingLightPosition(slot).flatMap {
+                        effects.renderLight(light, at: $0, strength: 1)
+                    }
+                }
+            }
+            renderer.transientPointLights = spells + casting + effects.projectileAndFlashLights()
+        }
+
+        func markEaten(_ key: ReferenceKey) {
+            owner.game.scripts.bridge?.updateScriptedState(of: key) {
+                $0.setFlag(ScriptedStateName.eaten, true)
+            }
+        }
     }
 }

@@ -285,18 +285,6 @@ public final class CombatLoopRuntime: CombatControlling {
 
     // MARK: - Internal, for the satellite
 
-    /// Advances one actor's machine by exactly one fixed step, creating it the
-    /// first time that actor fights.
-    ///
-    /// Here rather than in the satellite because `behaviors` is `private(set)`
-    /// and that is per file: the satellite decides what to tell a machine but
-    /// must not be able to rewrite its phase behind the runtime's back.
-    func stepBehavior(
-        of key: ReferenceKey, inputs: CombatBehaviorInputs
-    ) -> CombatBehaviorStep {
-        FightSteps(owner: self).stepBehavior(of: key, inputs: inputs)
-    }
-
     /// A new machine for `key`, with its combat style folded into the settings.
     public func makeMachine(for key: ReferenceKey) -> CombatBehaviorMachine {
         MachineSetup(owner: self).makeMachine(for: key)
@@ -369,9 +357,9 @@ public final class CombatLoopRuntime: CombatControlling {
         guard let world else { return }
         stepSeconds += Double(Self.fixedStepSeconds)
         let hostility = driveBehaviors(world: world)
-        CombatWeaponReadiness(owner: self).stepWeaponChoices(world: world)
-        CombatWeaponReadiness(owner: self).stepHandTypes(world: world)
-        CombatWeaponReadiness(owner: self).stepWeaponDraws(world: world)
+        WeaponReadiness(owner: self).stepWeaponChoices(world: world)
+        WeaponReadiness(owner: self).stepHandTypes(world: world)
+        WeaponReadiness(owner: self).stepWeaponDraws(world: world)
         state = CombatLoopState.derive(
             actors: world.combatActors(),
             hostility: { [weak world] key in
@@ -561,10 +549,12 @@ extension CombatLoopRuntime {
     }
 }
 
-/// Each NPC fighter's weapon: when it draws, which one it chooses, and the hand type its
-/// graph reads.
-struct CombatWeaponReadiness {
-    let owner: CombatLoopRuntime
+extension CombatLoopRuntime {
+    /// Each NPC fighter's weapon: when it draws, which one it chooses, and the hand type
+    /// its graph reads.
+    struct WeaponReadiness {
+        let owner: CombatLoopRuntime
+    }
 }
 
 /// How actors join a fight: aggro radii, foe scans, assistance, and the aggressor marks.

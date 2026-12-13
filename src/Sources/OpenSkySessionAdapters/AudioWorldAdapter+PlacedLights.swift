@@ -24,41 +24,54 @@ final class PlacedLightSounds {
 }
 
 extension AudioWorldAdapter {
-    /// The placed lights of one cell whose record names a sound.
-    func lightSounds(in references: RuntimeReferenceIndex) -> [PlacedLightSound] {
-        let records = game.effects.records
-        return references.sortedEntries().compactMap { entry in
-            guard
-                let base = entry.placedReference?.base,
-                let light = records.lights.resolve(
-                    base, fromPlugin: FormIDResolver.loadOrderSpaceName
-                ),
-                let key = records.resolve(light.record.details.sound, from: light),
-                let sound = records.loadOrderFormID(key)
-            else { return nil }
-            return PlacedLightSound(entry: entry, sound: sound)
+    /// The lights with a sound in each attached cell.
+    struct CellLights {
+        let owner: AudioWorldAdapter
+
+        func attach(_ location: CellSceneLocation, references: RuntimeReferenceIndex) {
+            owner.placedLights.byCell[location] = sounds(in: references)
+        }
+
+        /// The placed lights of one cell whose record names a sound.
+        func sounds(in references: RuntimeReferenceIndex) -> [PlacedLightSound] {
+            let records = owner.game.effects.records
+            return references.sortedEntries().compactMap { entry in
+                guard
+                    let base = entry.placedReference?.base,
+                    let light = records.lights.resolve(
+                        base, fromPlugin: FormIDResolver.loadOrderSpaceName
+                    ),
+                    let key = records.resolve(light.record.details.sound, from: light),
+                    let sound = records.loadOrderFormID(key)
+                else { return nil }
+                return PlacedLightSound(entry: entry, sound: sound)
+            }
         }
     }
 
     /// The light sounds that play this frame: those of lights neither disabled nor deleted.
-    func placedSoundSources(
-        referenceEntry: @escaping (FormID) -> RuntimeReferenceEntry?
-    ) -> [PlacedSoundSource] {
-        let world = game.worldState
-        let enable = EnableParentResolver(
-            delta: { world.delta(for: $0) },
-            parent: referenceEntry
-        )
-        return placedLights.byCell.values.joined().compactMap { light in
-            let state = world.resolvedState(for: light.entry)
-            guard !state.deletion.isDeleted else { return nil }
-            let enabled = light.entry.enableParent == nil
-                ? state.enableState.isEnabled : enable.isEnabled(light.entry)
-            guard enabled else { return nil }
-            return PlacedSoundSource(
-                key: light.entry.key, sound: light.sound,
-                position: state.transform.placement.position
+    struct LightSoundSources {
+        let owner: AudioWorldAdapter
+
+        func sources(
+            referenceEntry: @escaping (FormID) -> RuntimeReferenceEntry?
+        ) -> [PlacedSoundSource] {
+            let world = owner.game.worldState
+            let enable = EnableParentResolver(
+                delta: { world.delta(for: $0) },
+                parent: referenceEntry
             )
+            return owner.placedLights.byCell.values.joined().compactMap { light in
+                let state = world.resolvedState(for: light.entry)
+                guard !state.deletion.isDeleted else { return nil }
+                let enabled = light.entry.enableParent == nil
+                    ? state.enableState.isEnabled : enable.isEnabled(light.entry)
+                guard enabled else { return nil }
+                return PlacedSoundSource(
+                    key: light.entry.key, sound: light.sound,
+                    position: state.transform.placement.position
+                )
+            }
         }
     }
 }

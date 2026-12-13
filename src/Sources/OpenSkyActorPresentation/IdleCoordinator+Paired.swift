@@ -24,30 +24,7 @@ extension IdleCoordinator {
     /// Ends each pair whose first synchronized clip stopped, or that ran too long. A
     /// clip that stops early with the player in the pair cancels the kill cam.
     func endFinishedPairs(now: Float, actors: [ReferenceKey: IdleActorPresence] = [:]) {
-        var finished: [PairedAnimationPlay] = []
-        for index in pairs.indices {
-            let play = pairs[index]
-            var marks: [ReferenceKey: BehaviorSynchronizedMark] = [:]
-            for actor in [play.lead, play.partner] {
-                marks[actor] = world?.synchronizedMark(of: actor)
-            }
-            let stopped = PairedAnimationCore.clipStopped(in: &pairs[index]) {
-                marks[$0] != nil
-            }
-            if stopped, [play.lead, play.partner].contains(where: {
-                marks[$0] == nil && play.synchronizedActors.contains($0)
-                    && PairedAnimationCore.stoppedEarly(play, stopped: $0)
-            }) {
-                world?.cancelKillCam()
-            }
-            for (actor, mark) in marks {
-                pairs[index].clipProgress[actor] = mark.clipProgress
-            }
-            if stopped || PairedAnimationCore.hasExpired(pairs[index], now: now) {
-                finished.append(pairs[index])
-            }
-        }
-        for play in finished {
+        for play in PairEnds(owner: self).finished(now: now) {
             finishPair(play, actors: actors)
         }
     }
@@ -201,4 +178,38 @@ nonisolated struct PairEndCheck: Equatable, Sendable {
 
     let actor: ReferenceKey
     var waits = 0
+}
+
+extension IdleCoordinator {
+    /// Reads each pair's synchronized clips to find the pairs that end now.
+    struct PairEnds {
+        unowned let owner: IdleCoordinator
+
+        func finished(now: Float) -> [PairedAnimationPlay] {
+            var finished: [PairedAnimationPlay] = []
+            for index in owner.pairs.indices {
+                let play = owner.pairs[index]
+                var marks: [ReferenceKey: BehaviorSynchronizedMark] = [:]
+                for actor in [play.lead, play.partner] {
+                    marks[actor] = owner.world?.synchronizedMark(of: actor)
+                }
+                let stopped = PairedAnimationCore.clipStopped(in: &owner.pairs[index]) {
+                    marks[$0] != nil
+                }
+                if stopped, [play.lead, play.partner].contains(where: {
+                    marks[$0] == nil && play.synchronizedActors.contains($0)
+                        && PairedAnimationCore.stoppedEarly(play, stopped: $0)
+                }) {
+                    owner.world?.cancelKillCam()
+                }
+                for (actor, mark) in marks {
+                    owner.pairs[index].clipProgress[actor] = mark.clipProgress
+                }
+                if stopped || PairedAnimationCore.hasExpired(owner.pairs[index], now: now) {
+                    finished.append(owner.pairs[index])
+                }
+            }
+            return finished
+        }
+    }
 }

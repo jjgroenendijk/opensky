@@ -96,11 +96,7 @@ extension CombatMotionAdapter {
 
     /// A fighter turns until it is within the combat aim tolerance of the point.
     public func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
-        let race = game.effectsWorld.race(of: key)?.details.properties?.aimAngleTolerance
-        _ = game.streamer.faceActor(
-            key, towards: point,
-            toleranceDegrees: CombatAimTolerance.degrees(raceAimAngle: race)
-        )
+        PlacementCalls(owner: self).faceActor(key, toward: point)
     }
 
     public func stopActor(_ key: ReferenceKey) {
@@ -160,11 +156,7 @@ extension CombatMotionAdapter {
     }
 
     public func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        let streamer = game.streamer
-        return ShapeSweeper.firstHit(
-            query: query,
-            shapes: streamer.staticCollisionCandidates(overlapping: query.bounds)
-        )
+        PlacementCalls(owner: self).sweep(query)
     }
 
     public func groundHit(
@@ -189,12 +181,7 @@ extension CombatMotionAdapter {
         _ reference: ReferenceSpawnState,
         in location: CellSceneLocation
     ) -> ReferenceKey? {
-        let key = game.worldState.allocateGeneratedKey()
-        game.worldState.set(reference, for: key, in: location)
-        // The AMMO model carries a movable body. A stuck arrow stays where it hit, so
-        // physics must not drop it out of the wall.
-        game.worldState.set(ReferenceMotionType.keyframed, for: key, in: location)
-        return key
+        PlacementCalls(owner: self).spawn(reference, in: location)
     }
 
     /// Dropping the whole delta, as `WorldItemRuntime.removeFromWorld` does,
@@ -259,6 +246,40 @@ extension CombatMotionAdapter: CombatActorMotion {
 }
 
 extension CombatMotionAdapter {
+    /// Turns a fighter, sweeps a shape through the static world, and spawns a reference.
+    struct PlacementCalls {
+        let owner: CombatMotionAdapter
+
+        func faceActor(_ key: ReferenceKey, toward point: SIMD3<Float>) {
+            let game = owner.game
+            let race = game.effectsWorld.race(of: key)?.details.properties?.aimAngleTolerance
+            _ = game.streamer.faceActor(
+                key, towards: point,
+                toleranceDegrees: CombatAimTolerance.degrees(raceAimAngle: race)
+            )
+        }
+
+        func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
+            let streamer = owner.game.streamer
+            return ShapeSweeper.firstHit(
+                query: query,
+                shapes: streamer.staticCollisionCandidates(overlapping: query.bounds)
+            )
+        }
+
+        func spawn(
+            _ reference: ReferenceSpawnState, in location: CellSceneLocation
+        ) -> ReferenceKey? {
+            let worldState = owner.game.worldState
+            let key = worldState.allocateGeneratedKey()
+            worldState.set(reference, for: key, in: location)
+            // The AMMO model carries a movable body. A stuck arrow stays where it hit, so
+            // physics must not drop it out of the wall.
+            worldState.set(ReferenceMotionType.keyframed, for: key, in: location)
+            return key
+        }
+    }
+
     /// Where a ray meets the land, and the combat style of an actor's package.
     struct SessionReads {
         let owner: CombatMotionAdapter

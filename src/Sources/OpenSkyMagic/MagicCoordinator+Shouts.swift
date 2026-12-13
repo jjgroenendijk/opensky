@@ -60,17 +60,7 @@ extension MagicCoordinator.ShoutVoice {
 
     /// The shouts on an NPC's own and race spell lists (`SPLO` entries that name a `SHOU`).
     public func npcShouts(of holder: ActorValueHolder) -> [ResolvedShout] {
-        guard
-            let shoutStore = coordinator.shoutStore,
-            let spellBaselines = coordinator.spellBaselines,
-            let spellPluginName = coordinator.spellPluginName else { return [] }
-        let roll = spellBaselines.templates.leveling.roll(
-            of: holder,
-            frozenLevel: coordinator.caster?.spellbook.store.frozenLeveledLevel(of: holder.key)
-        )
-        return spellBaselines.baseline(for: holder.subject, roll: roll).all.compactMap {
-            shoutStore.resolve($0, fromPlugin: spellPluginName)
-        }
+        ShoutChecks(voice: self).npcShouts(of: holder)
     }
 
     /// An NPC starts a voice cast of `spell`, a word's spell. False while its voice
@@ -186,14 +176,6 @@ extension MagicCoordinator.ShoutVoice {
         return nil
     }
 
-    /// Entry point 82 on a base of 0: `AllowShoutingPerk` adds 1 once its quest stage is done.
-    var isShoutAllowed: Bool {
-        coordinator.world.perkModified(
-            0, at: .modShoutOK, on: .player,
-            subjects: PerkEvaluationSubjects(owner: .player), seams: ConditionContext()
-        ) > 0
-    }
-
     var equippedShout: ResolvedShout? {
         coordinator.world.shoutKnowledge.equipped.flatMap { coordinator.shouts[$0] }
     }
@@ -300,14 +282,7 @@ extension MagicCoordinator.ShoutVoice {
     }
 
     func shoutRefusal() -> ShoutRefusal? {
-        guard isShoutAllowed else { return .notAllowed }
-        guard coordinator.shoutMachine.cooldown <= 0
-        else { return .recovering(seconds: coordinator.shoutMachine.cooldown) }
-        guard let shout = equippedShout else { return .noShoutEquipped }
-        guard unlockedWordCount(of: shout) > 0 else { return .noWordUnlocked }
-        let casting = SpellHand.allCases
-            .contains { coordinator.caster?.phase(of: $0).isCasting ?? false }
-        return casting ? .casting : nil
+        ShoutChecks(voice: self).refusal()
     }
 
     private func fireShout(words: Int) {
@@ -344,5 +319,48 @@ extension MagicCoordinator.ShoutVoice {
     /// The player's shout cooldown a save brought back, in seconds.
     public func restoreShoutCooldown(_ seconds: Float) {
         coordinator.shoutMachine.startCooldown(seconds)
+    }
+}
+
+extension MagicCoordinator.ShoutVoice {
+    /// The NPC's shout list and the checks the player's shout passes first.
+    struct ShoutChecks {
+        let voice: MagicCoordinator.ShoutVoice
+
+        func npcShouts(of holder: ActorValueHolder) -> [ResolvedShout] {
+            let coordinator = voice.coordinator
+            guard
+                let shoutStore = coordinator.shoutStore,
+                let spellBaselines = coordinator.spellBaselines,
+                let spellPluginName = coordinator.spellPluginName else { return [] }
+            let roll = spellBaselines.templates.leveling.roll(
+                of: holder,
+                frozenLevel: coordinator.caster?.spellbook.store.frozenLeveledLevel(of: holder.key)
+            )
+            return spellBaselines.baseline(for: holder.subject, roll: roll).all.compactMap {
+                shoutStore.resolve($0, fromPlugin: spellPluginName)
+            }
+        }
+
+        /// Entry point 82 on a base of 0: `AllowShoutingPerk` adds 1 once its quest stage is
+        /// done.
+        var isShoutAllowed: Bool {
+            voice.coordinator.world.perkModified(
+                0, at: .modShoutOK, on: .player,
+                subjects: PerkEvaluationSubjects(owner: .player), seams: ConditionContext()
+            ) > 0
+        }
+
+        func refusal() -> ShoutRefusal? {
+            let coordinator = voice.coordinator
+            guard isShoutAllowed else { return .notAllowed }
+            guard coordinator.shoutMachine.cooldown <= 0
+            else { return .recovering(seconds: coordinator.shoutMachine.cooldown) }
+            guard let shout = voice.equippedShout else { return .noShoutEquipped }
+            guard voice.unlockedWordCount(of: shout) > 0 else { return .noWordUnlocked }
+            let casting = SpellHand.allCases
+                .contains { coordinator.caster?.phase(of: $0).isCasting ?? false }
+            return casting ? .casting : nil
+        }
     }
 }

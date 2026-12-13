@@ -51,7 +51,7 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
 
     @discardableResult
     func applyCombatDamage(_ amount: Float, to key: ReferenceKey) -> Bool {
-        shared.damage.applyHealthDamage(amount, to: key, attacker: nil)
+        SharedCalls(owner: self).applyDamage(amount, to: key)
     }
 
     /// An NPC's blow keeps its attacker, so its death push points away from it.
@@ -315,7 +315,8 @@ final class CombatLoopWorldPart: CombatSharedPart, CombatLoopWorld {
     func startCombatKillMove(
         by actor: ReferenceKey, on target: ReferenceKey, damage: Float, action: String
     ) -> Bool {
-        shared.damage.startCombatKillMove(by: actor, on: target, damage: damage, action: action)
+        SharedCalls(owner: self)
+            .startKillMove(by: actor, on: target, damage: damage, action: action)
     }
 }
 
@@ -359,7 +360,7 @@ extension CombatLoopWorldPart {
     }
 
     func combatPackageWeaponsAwayActors() -> Set<ReferenceKey> {
-        shared.world.movement.packageWeaponsAwayActors()
+        SharedCalls(owner: self).packageWeaponsAwayActors()
     }
 
     func combatGraphIsEquipping(_ actor: ReferenceKey) -> Bool {
@@ -389,9 +390,32 @@ extension CombatLoopWorldPart {
     func sayCombatBash(by key: ReferenceKey, to target: ReferenceKey) {
         shared.world.sayBash(by: key, to: target)
     }
+}
 
-    func makeRuntime(_ data: CombatSessionData) -> CombatLoopRuntime {
-        CombatSteps(owner: self).makeRuntime(data)
+extension CombatLoopWorldPart {
+    /// Calls that reach the shared damage, movement, and weapon damage parts.
+    struct SharedCalls {
+        unowned let owner: CombatLoopWorldPart
+
+        func applyDamage(_ amount: Float, to key: ReferenceKey) -> Bool {
+            owner.shared.damage.applyHealthDamage(amount, to: key, attacker: nil)
+        }
+
+        func startKillMove(
+            by actor: ReferenceKey, on target: ReferenceKey, damage: Float, action: String
+        ) -> Bool {
+            owner.shared.damage
+                .startCombatKillMove(by: actor, on: target, damage: damage, action: action)
+        }
+
+        func packageWeaponsAwayActors() -> Set<ReferenceKey> {
+            owner.shared.world.movement.packageWeaponsAwayActors()
+        }
+
+        var armourFactors: (scaling: Float, base: Float) {
+            let damage = owner.shared.weaponDamage
+            return (damage.armorScalingFactor, damage.armorBaseFactor)
+        }
     }
 }
 

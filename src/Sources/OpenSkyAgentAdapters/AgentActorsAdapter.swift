@@ -43,40 +43,12 @@ struct AgentActorsAdapter {
 
 extension AgentActorsAdapter {
     func setDrunk(_ reference: String, drunk: Bool) throws(AgentFailure) -> AgentJSON {
-        let actor = try hub.resolveReference(reference)
-        let event = drunk ? ActorGraphNames.drunkStart : ActorGraphNames.drunkStop
-        let taken: Bool
-        if actor.key == .player {
-            guard let locomotion = game.gameSession?.locomotion else { throw hub.notReady() }
-            taken = locomotion.raiseGraphEvent(named: event)
-        } else {
-            guard game.actorGraphs.instance(of: actor.key) != nil else {
-                throw AgentFailure(.invalidArgument, "\(reference) runs no behaviour graph")
-            }
-            taken = game.actorGraphs.raise(event, on: actor.key)
-        }
-        return [
-            "ref": .formID(actor.formID.rawValue), "event": .string(event), "taken": .bool(taken)
-        ]
+        try DebugChanges(owner: self).setDrunk(reference, drunk: drunk)
     }
 
     /// `debug perk`: the grant `Actor.AddPerk` makes, which also gives the perk's abilities.
     func setPlayerPerk(_ editorID: String, owned: Bool) throws(AgentFailure) -> AgentJSON {
-        guard
-            let runtime = game.perks.runtime,
-            let holder = game.actorWorld.actorValueHolder(for: .player)
-        else { throw hub.notReady() }
-        guard let perk = runtime.perks.perks.first(where: {
-            $0.editorID?.lowercased() == editorID.lowercased()
-        }) else {
-            throw AgentFailure(.notFound, "no perk '\(editorID)'")
-        }
-        let key = ReferenceKey(resolved: perk.id)
-        let changed = owned ? game.perks.add(key, to: holder) : game.perks.remove(key, from: holder)
-        return [
-            "perk": .string(perk.editorID ?? editorID), "changed": .bool(changed),
-            "owned": .bool(game.perks.ownership(of: .player)?.contains(key) ?? false)
-        ]
+        try DebugChanges(owner: self).setPlayerPerk(editorID, owned: owned)
     }
 
     func forceBeastForm(_ name: String) throws(AgentFailure) -> AgentJSON {
@@ -175,10 +147,69 @@ extension AgentActorsAdapter {
 
     /// Each ragdoll body of `key` with its bone and world position, or null with no ragdoll.
     func ragdollBodies(of key: ReferenceKey) -> AgentJSON {
-        guard let ragdoll = game.ragdoll.runtime?.world.instance(for: key) else { return .null }
-        return .array(zip(ragdoll.definition.bones, ragdoll.bodies).map { bone, body in
-            ["bone": .string(bone.boneName), "position": .init(body.originPosition)]
-        })
+        DebugChanges(owner: self).ragdollBodies(of: key)
+    }
+}
+
+extension AgentActorsAdapter {
+    /// The drunk, perk, and ragdoll debug commands, read and written through the hosts.
+    struct DebugChanges {
+        let owner: AgentActorsAdapter
+
+        var hub: AgentHub {
+            owner.hub
+        }
+
+        var game: any AgentActorsHost {
+            owner.game
+        }
+
+        func setDrunk(_ reference: String, drunk: Bool) throws(AgentFailure) -> AgentJSON {
+            let actor = try hub.resolveReference(reference)
+            let event = drunk ? ActorGraphNames.drunkStart : ActorGraphNames.drunkStop
+            let taken: Bool
+            if actor.key == .player {
+                guard let locomotion = game.gameSession?.locomotion else { throw hub.notReady() }
+                taken = locomotion.raiseGraphEvent(named: event)
+            } else {
+                guard game.actorGraphs.instance(of: actor.key) != nil else {
+                    throw AgentFailure(.invalidArgument, "\(reference) runs no behaviour graph")
+                }
+                taken = game.actorGraphs.raise(event, on: actor.key)
+            }
+            return [
+                "ref": .formID(actor.formID.rawValue), "event": .string(event),
+                "taken": .bool(taken)
+            ]
+        }
+
+        func setPlayerPerk(_ editorID: String, owned: Bool) throws(AgentFailure) -> AgentJSON {
+            guard
+                let runtime = game.perks.runtime,
+                let holder = game.actorWorld.actorValueHolder(for: .player)
+            else { throw hub.notReady() }
+            guard let perk = runtime.perks.perks.first(where: {
+                $0.editorID?.lowercased() == editorID.lowercased()
+            }) else {
+                throw AgentFailure(.notFound, "no perk '\(editorID)'")
+            }
+            let key = ReferenceKey(resolved: perk.id)
+            let changed = owned ? game.perks.add(key, to: holder) : game.perks.remove(
+                key,
+                from: holder
+            )
+            return [
+                "perk": .string(perk.editorID ?? editorID), "changed": .bool(changed),
+                "owned": .bool(game.perks.ownership(of: .player)?.contains(key) ?? false)
+            ]
+        }
+
+        func ragdollBodies(of key: ReferenceKey) -> AgentJSON {
+            guard let ragdoll = game.ragdoll.runtime?.world.instance(for: key) else { return .null }
+            return .array(zip(ragdoll.definition.bones, ragdoll.bodies).map { bone, body in
+                ["bone": .string(bone.boneName), "position": .init(body.originPosition)]
+            })
+        }
     }
 }
 

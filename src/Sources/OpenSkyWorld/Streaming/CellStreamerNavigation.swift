@@ -48,6 +48,10 @@ extension CellStreamer.NavigationSteps {
         streamer.navigationState.graph.setDoorObstacles(obstacles)
     }
 
+    func obstacleCuts(near point: SIMD3<Float>, radius: Float) -> [NavigationObstacleCut] {
+        streamer.navigationState.graph.obstacleCuts(near: point, radius: radius)
+    }
+
     func spots(near point: SIMD3<Float>, within radius: Float, largeActor: Bool) -> [SIMD3<Float>] {
         streamer.navigationState.graph.spots(near: point, within: radius, largeActor: largeActor)
     }
@@ -167,6 +171,6 @@ extension CellStreamer {
     public func navigationObstacleCuts(
         near point: SIMD3<Float>, radius: Float
     ) -> [NavigationObstacleCut] {
-        navigationState.graph.obstacleCuts(near: point, radius: radius)
+        navigation.obstacleCuts(near: point, radius: radius)
     }
 }

@@ -52,7 +52,7 @@ extension ScriptWorldAdapter {
         // The streamer tests trigger volumes once per walk-mode frame; each edge
         // queues one event per script on the volume's reference.
         streamer.events.onTriggerTransition.register(.scripts) { [weak self] event in
-            guard let self, triggerSees(event) else { return }
+            guard let self, TriggerKeywords(owner: self).sees(event) else { return }
             state.bridge?.triggers.handleTriggerTransition(event)
         }
         streamer.events.onCellAttached.register(.scripts) { [weak self] attachment in

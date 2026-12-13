@@ -41,13 +41,13 @@ struct ScriptTriggerKeywordTests {
 
     @Test func aVolumeWithoutAKeywordSeesEveryone() {
         let event = TriggerTransitionEvent(reference: .generated(9), phase: .enter)
-        #expect(adapter.triggerSees(event))
+        #expect(ScriptWorldAdapter.TriggerKeywords(owner: adapter).sees(event))
     }
 
     @Test func aKeywordVolumeIgnoresAnActorItCannotCheck() {
         let event = TriggerTransitionEvent(reference: Self.volume, phase: .enter, actor: .player)
-        #expect(!adapter.triggerSees(event))
+        #expect(!ScriptWorldAdapter.TriggerKeywords(owner: adapter).sees(event))
         adapter.state.bridge = bridge
-        #expect(!adapter.triggerSees(event))
+        #expect(!ScriptWorldAdapter.TriggerKeywords(owner: adapter).sees(event))
     }
 }

@@ -2,7 +2,7 @@
 // can be an object or an actor (CK wiki, "Enable Parent"). See docs/engine/traps.md.
 
 public import OpenSkyFormatsESM
-public import OpenSkyWorldState
+import OpenSkyWorldState
 
 nonisolated public struct EnableParentPool: Sendable {
     public var references: [FormID: PlacedReference]
@@ -17,9 +17,9 @@ nonisolated public struct EnableParentPool: Sendable {
     }
 }
 
-nonisolated extension CellSceneBuilder {
+nonisolated extension CellSceneBuilder.CellReferenceBuilder {
     /// Finds a parent in the build's own `entries` first, then in `pool`.
-    nonisolated public func enableResolver(
+    func enableResolver(
         entries: [FormID: RuntimeReferenceEntry],
         pool: EnableParentPool,
         deltas: [ReferenceKey: ReferenceStateDelta]
@@ -29,12 +29,12 @@ nonisolated extension CellSceneBuilder {
                 return entry
             }
             if let reference = pool.references[formID] {
-                return self.referenceBuilder.runtimeEntry(
+                return runtimeEntry(
                     formID: formID, isPersistent: true, record: .reference(reference)
                 )
             }
             return pool.actors[formID].flatMap {
-                self.referenceBuilder.runtimeEntry(
+                runtimeEntry(
                     formID: formID,
                     isPersistent: true,
                     record: .actor($0)

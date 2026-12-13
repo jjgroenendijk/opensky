@@ -6,6 +6,7 @@ import OpenSkyCombat
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyPhysics
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -19,6 +20,15 @@ struct CombatMotionTests {
     }
 
     private static let foe = ReferenceKey.plugin(name: "base.esm", objectID: 0x20)
+
+    /// A sweep tests the static shapes near its path; with none it hits nothing.
+    @Test func aSweepAsksTheStreamerForNearbyShapes() {
+        let query = ShapeSweepQuery.sphere(
+            center: .zero, radius: 0.5, direction: SIMD3(1, 0, 0), maximumDistance: 10
+        )
+        #expect(adapter.motion.sweep(query) == nil)
+        #expect(host.fakeStreamer.collision.staticCollisionCandidatesCalls.count == 1)
+    }
 
     @Test func aPackageOrDisabledAIKeepsAnActorOutOfCombat() {
         #expect(!adapter.movement.packageIgnoresCombat(Self.foe))

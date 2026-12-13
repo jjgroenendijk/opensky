@@ -44,6 +44,13 @@ struct NPCShoutTests {
         .plugin(name: Self.plugin.lowercased(), objectID: id)
     }
 
+    /// Without spell baselines no spell list can name a shout.
+    @Test func anNPCWithoutBaselinesHasNoShouts() throws {
+        let (coordinator, world) = try session()
+        let holder = try #require(world.holders[Self.dragon])
+        #expect(coordinator.shoutVoice.npcShouts(of: holder).isEmpty)
+    }
+
     /// The second word: start and end lines, the spell on the event, and its 45 s recovery.
     @Test func aTwoWordShoutSpeaksBothLinesAndFiresOnTheEvent() throws {
         let (coordinator, world) = try session()

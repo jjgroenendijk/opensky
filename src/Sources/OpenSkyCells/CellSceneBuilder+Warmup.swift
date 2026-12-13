@@ -15,36 +15,7 @@ nonisolated extension CellSceneBuilder {
     public func warmupPlan(
         for coordinates: [CellCoordinate], worldspaceEditorID: String
     ) -> CellWarmupPlan {
-        guard let files = fileSystem else { return CellWarmupPlan() }
-        let statIndex = modelIndex.statIndexBuildingIfNeeded()
-        let modelBaseIndex = modelIndex.modelBaseIndexBuildingIfNeeded()
-        var models: [ModelData] = []
-        for coordinate in coordinates {
-            guard let source = attempt({ try modelIndex.exteriorBuildSource(
-                worldspaceEditorID: worldspaceEditorID, gridX: coordinate.x, gridY: coordinate.y
-            ) }) else { continue }
-            var counts = BuildCounts()
-            for collected in referenceBuilder.collectTaggedReferences(
-                in: source.cell,
-                counts: &counts
-            ) {
-                let base = collected.reference.base.rawValue
-                if let stat = statIndex[base], !stat.isEditorMarker, let model = stat.model {
-                    models.append(model)
-                } else if
-                    let other = modelBaseIndex[base], !other.isEditorMarker,
-                    let model = other.details.model
-                {
-                    models.append(model)
-                }
-            }
-        }
-        return CellWarmupPlan(
-            models: models,
-            textureSets: modelIndex.textureSetIndexBuildingIfNeeded(),
-            addOns: addOnWarmupModelsBuildingIfNeeded(),
-            archivePath: files.archivePath(for:)
-        )
+        WarmupPlanner(owner: self).plan(for: coordinates, worldspaceEditorID: worldspaceEditorID)
     }
 
     /// Works out the files of `coordinates` and asks the disk for them on the warm-up
@@ -65,19 +36,64 @@ nonisolated extension CellSceneBuilder {
         return plan
     }
 
-    /// `ADDN` models by `DATA` index, without the always-loaded nodes the game loads
-    /// once per session.
+    /// Starts the add-on model index for the texture warmup, or returns it once built.
     func addOnWarmupModelsBuildingIfNeeded() -> [UInt32: ModelData] {
-        if let models = caches.addOnWarmupModels {
+        WarmupPlanner(owner: self).addOnModelsBuildingIfNeeded()
+    }
+
+    /// Reads the cells' records to find the files a warm-up asks for.
+    nonisolated struct WarmupPlanner {
+        let owner: CellSceneBuilder
+
+        func plan(
+            for coordinates: [CellCoordinate], worldspaceEditorID: String
+        ) -> CellWarmupPlan {
+            guard let files = owner.fileSystem else { return CellWarmupPlan() }
+            let statIndex = owner.modelIndex.statIndexBuildingIfNeeded()
+            let modelBaseIndex = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
+            var models: [ModelData] = []
+            for coordinate in coordinates {
+                guard let source = attempt({ try owner.modelIndex.exteriorBuildSource(
+                    worldspaceEditorID: worldspaceEditorID, gridX: coordinate.x, gridY: coordinate.y
+                ) }) else { continue }
+                var counts = BuildCounts()
+                for collected in owner.referenceBuilder.collectTaggedReferences(
+                    in: source.cell,
+                    counts: &counts
+                ) {
+                    let base = collected.reference.base.rawValue
+                    if let stat = statIndex[base], !stat.isEditorMarker, let model = stat.model {
+                        models.append(model)
+                    } else if
+                        let other = modelBaseIndex[base], !other.isEditorMarker,
+                        let model = other.details.model
+                    {
+                        models.append(model)
+                    }
+                }
+            }
+            return CellWarmupPlan(
+                models: models,
+                textureSets: owner.modelIndex.textureSetIndexBuildingIfNeeded(),
+                addOns: addOnModelsBuildingIfNeeded(),
+                archivePath: files.archivePath(for:)
+            )
+        }
+
+        /// `ADDN` models by `DATA` index, without the always-loaded nodes the game loads
+        /// once per session.
+        func addOnModelsBuildingIfNeeded() -> [UInt32: ModelData] {
+            if let models = owner.caches.addOnWarmupModels {
+                return models
+            }
+            let records = owner.recordIndex
+                .loadOrderRecords(of: "ADDN") { record, _ in try AddonNode(record: record) }
+            let models = AddonNodeTable.slots(of: records.sorted { $0.key < $1.key }.map(\.value))
+                .compactMapValues { node in
+                    node.isAlwaysLoaded ? nil : node.model
+                }
+            owner.caches.addOnWarmupModels = models
             return models
         }
-        let records = recordIndex
-            .loadOrderRecords(of: "ADDN") { record, _ in try AddonNode(record: record) }
-        let models = AddonNodeTable.slots(of: records.sorted { $0.key < $1.key }.map(\.value))
-            .compactMapValues { node in
-                node.isAlwaysLoaded ? nil : node.model
-            }
-        caches.addOnWarmupModels = models
-        return models
     }
 }

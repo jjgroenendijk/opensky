@@ -124,7 +124,7 @@ public final class CellStreamer {
     /// Rings swapped in since the session started, for `state frame`.
     var ringSwapCount = 0
     /// Cells a ring swap put on screen whose scripts have not attached yet.
-    var queuedAttachments: [CellAttachment] = []
+    var queuedAttachments = AttachmentQueue()
     /// The center whose distant ring was last integrated or failed.
     public internal(set) var settledLODCenter: CellCoordinate?
     /// The center whose quick first ring was rebuilt once to add its large references.
@@ -136,9 +136,7 @@ public final class CellStreamer {
         didSet {
             actorPoseRevision &+= 1
             interiorRevision &+= 1
-            interiorActorPlacements = interiorScene.map {
-                ResidentActorPlacement.index([(location: $0.location, references: $0.references)])
-            }
+            interiorActorPlacements = InteriorPlacements(scene: interiorScene)
         }
     }
 
@@ -147,7 +145,7 @@ public final class CellStreamer {
     var activateChildIndex: (revision: SIMD2<UInt64>, children: [FormID: [ActivateChild]])?
 
     /// Nil outside an interior, where `composition` answers instead.
-    private(set) var interiorActorPlacements: [ReferenceKey: ResidentActorPlacement]?
+    private(set) var interiorActorPlacements = InteriorPlacements(scene: nil)
     public var transitionInFlight: FormID?
     public var interactionTarget: InteractionTarget?
     /// The nearest collision the view ray met in the last pick, usable or not.
@@ -545,5 +543,23 @@ extension CellStreamer.FrameUpdate {
             owner.requests.append(contentsOf: owner.coverage.requestsNearestFirst(actions.requests))
         }
         return changed
+    }
+}
+
+extension CellStreamer {
+    /// The cells whose scripts wait to attach, oldest first.
+    struct AttachmentQueue {
+        var cells: [CellAttachment] = []
+    }
+
+    /// Where each actor of the interior stands; nil outside an interior.
+    struct InteriorPlacements {
+        let byKey: [ReferenceKey: ResidentActorPlacement]?
+
+        init(scene: CellScene?) {
+            byKey = scene.map {
+                ResidentActorPlacement.index([(location: $0.location, references: $0.references)])
+            }
+        }
     }
 }

@@ -44,11 +44,20 @@ extension CombatLoopRuntime {
     /// Hands one event an NPC's graph fired to that actor's shot. An arrow the shot
     /// was waiting on leaves now.
     public func hearGraphEvent(_ event: String, from actor: ReferenceKey) {
-        guard actor != .player, var shot = archers.graphShots[actor] else { return }
-        let leaving = shot.hear(event)
-        archers.graphShots[actor] = leaving == nil ? shot : nil
-        if let leaving {
-            world?.fireCombatArrow(leaving)
+        GraphShotEvents(owner: self).hear(event, from: actor)
+    }
+
+    /// Hands graph events to the archers' held shots.
+    struct GraphShotEvents {
+        unowned let owner: CombatLoopRuntime
+
+        func hear(_ event: String, from actor: ReferenceKey) {
+            guard actor != .player, var shot = owner.archers.graphShots[actor] else { return }
+            let leaving = shot.hear(event)
+            owner.archers.graphShots[actor] = leaving == nil ? shot : nil
+            if let leaving {
+                owner.world?.fireCombatArrow(leaving)
+            }
         }
     }
 }

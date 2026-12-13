@@ -40,7 +40,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
                 } failed: { _ in }
             }
         let byFormID = owner.referenceBuilder.states.entriesByFormID(resolved.entries)
-        let enable = owner.enableResolver(
+        let enable = owner.referenceBuilder.enableResolver(
             entries: byFormID,
             pool: parentPool,
             deltas: resolved.deltas
