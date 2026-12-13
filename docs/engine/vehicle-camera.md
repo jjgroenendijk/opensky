@@ -115,6 +115,19 @@ not to the world.
 While a fade overlay is open, the game drops player input, except while the player has a vehicle
 link. So in the opening the player can look around during the fade in.
 
+- The overlay is the `Fader Menu`. Only whether it is open counts, not its alpha. A script fade
+  (`Game.FadeOutGame`), a loading screen or load door, the skills menu, Sleep/Wait, and fast
+  travel open it. It is open during the wait before a fade starts, too.
+- Dropped input is gone, not queued. The move and look values drop to zero when the input is
+  dropped. A key held through the fade acts again only on a new input event after the fade.
+- The vehicle link is only the one Papyrus `SetVehicle` or the console sets. Riding a horse or
+  sitting in furniture does not count. The cart exit clears the link.
+- With the link, all player control input passes, not only look. Other control disables, such
+  as `DisablePlayerControls` or the sitting angle limit, still apply.
+- The hotkeys, the Favorites menu, and the keys that open menus (Tween, journal, inventory,
+  magic, map, wait) stay blocked during a fade, also with the link. The console and quick
+  save and quick load are never blocked.
+
 ## Third person
 
 The engine does not stop Toggle POV on a vehicle, but both rides stop it: `MQ101` `Fragment_4`

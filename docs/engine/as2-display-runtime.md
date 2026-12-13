@@ -154,19 +154,39 @@ It does not count for `bottomScroll` or `maxscroll`.
 
 `htmlText` takes its styles from the tags ([HTML text](../formats/swf-text.md#html-text)).
 `<img src='name' width='w' height='h' vspace='v'>` draws the bitmap the movie exports under
-`name` in the line, `w` by `h` pixels. A size the tag leaves out comes from the bitmap. The
-picture takes its width in the line. Reading `htmlText` back gives the HTML as it was assigned,
+`name` in the line, `w` by `h` pixels. A size the tag leaves out, or gives as 0, comes from the
+bitmap. Width and height scale on their own, so a tag with only `width` stretches the picture.
+The tag also takes `id`, `hspace`, and `align` (`baseline`, `left`, `right`), but `hspace` and
+`align` change nothing.
+
+The picture is always inline, like one large glyph at the pen. It does not float, and text does
+not wrap beside it. It advances the pen by its width plus 2 pixels. Let `scaleY` be the shown
+height over the bitmap's height. The picture's bottom sits `scaleY × (1 - vspace)` pixels below
+the baseline, so with `vspace` 0 it hangs 1 scaled pixel below it, and a positive `vspace`
+raises it. The part above the baseline counts as its ascent and the part below as its descent,
+so a tall picture makes a tall line.
+
+Reading `htmlText` back gives the HTML as it was assigned,
 or the field's authored HTML, so a script that adds to it keeps its styles and pictures.
 
 Each carriage return (CR) and each line feed (LF) in `htmlText` ends a line and counts as one
 character. GFx never joins them, so a CR LF pair gives two breaks with an empty line between
 them. A line break inside `<p align>` starts a line with that alignment.
 
-In OpenSky, one line's top is the font's ascent plus its descent plus the field's `Leading`
-below the line above it. The font's own `FontLeading` is left out. No source gives this rule
-([unverified values](unverified-values.md#rendering)). Example: with the font's leading added,
-the title page of a vanilla book is taller than the book's 475-pixel page and runs onto a
-second, empty page.
+Line spacing, in twips (1/20 pixel):
+
+- A glyph's ascent, descent, and leading are the font's values times the font size over a
+  1024-unit EM square. A font whose ascent and descent are both 0 uses 960 and 64.
+- A line's height is `round(max ascent + max descent)` over all its glyphs and pictures.
+- The leading is the paragraph's, when one is set: `TextFormat.leading`, `<textformat
+  leading='n'>`, or the field's `Leading`, in whole pixels. Without one, the line takes the
+  largest font leading of its glyphs. The two are never added.
+- The next line starts `round(height + leading)` below this line's top.
+- The text sits 2 pixels in from each edge. Auto-size adds 4 pixels to the size.
+
+Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
+Whether the game divides DefineFont3 values by 20 at load is not confirmed; only the 1024 scale
+at layout is.
 
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:
 

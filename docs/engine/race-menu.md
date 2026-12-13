@@ -298,7 +298,9 @@ the width and height, and stands at a distance that scales with the screen's sha
 | Body | (0.5, 0.5) | 175 x height / width | 20 units |
 
 At 16:9 the face framing stands about 56 units away and the body framing about 98. Both framings
-turn a further 10 degrees. The field of view does not change.
+then turn the camera 10 degrees to the left, counter-clockwise seen from above, about the world
+vertical through the camera. The turn comes after the aim, so the player sits right of the
+screen centre. The field of view does not change.
 
 ```mermaid
 flowchart LR
@@ -326,26 +328,29 @@ flowchart LR
 
 - The player's behaviour graph gets the event `OffsetBoundStandingPlayerInstant`, a standing
   pose with no blend.
-- The graph variable `LookAtOnGain` is set to 0.06. Closing puts the old value back.
+- The graph variable `LookAtOnGain` is set to 0.06. Closing puts the old value back. The event
+  and the store and set run again after each model reload, such as a race or sex change. So
+  after a reload the stored value is already 0.06, and closing leaves 0.06.
 - The third-person body is drawn, even in first person. Closing hides it again if it was hidden.
 - The player cannot turn the character. The mouse and the stick move the head's look target
   instead, a point 50 units from the eye:
-  - Mouse: only while a button is held and the cursor is right of 0.45 of the screen width.
-    Each step adds -dx/600 and -dy/300 to two values, each kept in -1..1.
+  - Mouse: only while a button is held that was pressed with the cursor right of 0.45 of the
+    screen width. A release ends it. Each step adds -dx/600 and -dy/300 to two values, each
+    kept in -1..1.
   - Stick: the stick values are used directly. A push near the edge (length squared above 0.99)
-    holds the target until the stick returns to the centre.
+    holds the target, and centring the stick does not reset it.
   - The two values give a turn of up to 120 degrees left or right and up to 30 degrees up or
-    down around the player's facing.
+    down around the player's model facing, not the camera.
 - The framing uses the player's position and heading wherever the player is, so a seated
   player is framed where they sit.
 
 ### Lights
 
-The menu adds two lights near the player, at (0.5, -600, 60.5) and (0.5, -150, 60.5), with colour
-(0.98, 0.95, 0.83) and radius 1400. Their dimmers are 0.65 and 1.75.
-
-[WARNING] The axis of the 10 degree turn and the frame of the two light positions are not known;
-see [unverified values](unverified-values.md).
+The game defines a race menu light set of two lights, at (0.5, -600, 60.5) and (0.5, -150, 60.5),
+with colour (0.98, 0.95, 0.83) and radius 1400, and dimmers 0.65 and 1.75. The set belongs to the
+separate interface 3D scene, with its own camera, and its positions are in that scene's frame.
+Nothing in the game turns the set on, so these lights never light the player.
+Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
 
 ### In OpenSky
 

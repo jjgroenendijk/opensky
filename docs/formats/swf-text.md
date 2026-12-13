@@ -34,7 +34,9 @@ length-prefixed `FontName`, `NumGlyphs` UI16, then:
 
 DefineFont3 has the same bytes, but its glyph and layout values use an EM square 20 times
 finer (spec p. 179). The EM square is 1024 units for DefineFont2 and 20480 for DefineFont3.
-To get pixels, multiply by `fontSize / unitsPerEM`.
+To get pixels, multiply by `fontSize / unitsPerEM`. The game lays text out on a 1024-unit EM
+for every font, which gives the same result. Whether it divides DefineFont3 values by 20 at load
+is not confirmed.
 
 A device-font placeholder has `NumGlyphs == 0` and no OffsetTable, CodeTable, or layout.
 `hudmenu.swf` has one.
@@ -160,7 +162,9 @@ kerning>`, `<b>`, and `<img>`.
   decode to their characters. An unknown one stays as written.
 - Each style draws as its own run, in its own font, size, and colour. Kerning applies only
   inside one style.
-- `<img>` draws a bitmap in the line ([AS2 display runtime](../engine/as2-display-runtime.md#text)).
+- `<img>` draws a bitmap in the line. It takes `src`, `id`, `width`, `height`, `vspace`,
+  `hspace`, and `align`; `hspace` and `align` have no effect
+  ([AS2 display runtime](../engine/as2-display-runtime.md#text)).
 - `<b>` and `kerning` change nothing: vanilla picks a bold font through `face`.
 
 ## Vanilla fonts and text
