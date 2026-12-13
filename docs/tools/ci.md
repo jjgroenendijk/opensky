@@ -136,6 +136,11 @@ for the shaders is Xcode's, through `xcrun`, the same as locally.
 
 actionlint also runs shellcheck on each `run:` script, so the two share a job and a pin.
 
+When local and CI disagree on a format or lint rule, move the pin to the Homebrew version and
+fix the code. No check compares local versions with the pins: local is the newest by policy,
+so such a check only reports noise. [Dependency updates](#dependency-updates) move the pins
+each week.
+
 ## Dependency updates
 
 Renovate (`.github/renovate.json`) opens one pull request each Monday with every update. CI runs on

@@ -54,6 +54,9 @@ Reversing formats is fine. Redistributing Bethesda content or code is not. There
   this machine `/Volumes/data/steam/steamapps/`.
 - Dependencies: the standard library and Apple frameworks first, then SwiftPM packages. Record
   each new one and its reason in `docs/decisions/`; its license must allow redistribution.
+- Helper Python runs through uv, which picks the version and the packages:
+  `uv run --python 3.14 --with pillow script.py`. Install a missing tool with brew or uv
+  instead of working around it.
 
 ## Where things live
 
@@ -115,21 +118,28 @@ Code documents itself through names and types. A comment holds only the why the 
 show: at most about 3 lines on a declaration, no history ("was", issue numbers), and no
 restating of names. A format fact gets one line and a link to its `docs/formats/` page.
 
+Text for readers outside the repo, such as a README or a PR body, states plain facts. It avoids
+the patterns on Wikipedia's "Signs of AI writing" page: lists of three, "not X, but Y" lines,
+slogan fragments, grand headings, and words such as showcase, crucial, and seamless.
+
 ## How agents work here
 
 - Confirm Skyrim internals against an open spec or observed data; training data is
   confidently wrong about byte layouts.
 - A gap in the area you work on (a shader term, a record field): check the area for more, and
   build them all in the same PR, listed in its body. Its neighbours were usually never built.
-- Each of these becomes its own GitHub issue, never an inline fix, and an issue body states
-  intent with no file paths or code (`starting-roadmap-work` skill):
-  - a performance idea, labelled `performance`, the title stating the win;
-  - a pre-existing bug in an area the task does not touch, labelled `bug`, with how to
-    reproduce it; fix it inline only when it blocks the task, and say so in the commit;
-  - a difference from Skyrim, labelled `gap`; search the open ones first and add to a match.
+- Each of these becomes its own GitHub issue, and an issue body states intent with no file
+  paths or code (`starting-roadmap-work` skill):
+  - a pre-existing bug, labelled `bug`, with how to reproduce it;
+  - a difference from Skyrim, labelled `gap`; search the open ones first and add to a match;
+  - a performance idea, labelled `performance`, the title stating the win.
+  Fix each bug and gap you file in the same PR, in its own commit; a performance idea waits
+  for its own PR.
 - A value chosen without a source gets a row in `docs/engine/unverified-values.md`.
-- Do the whole task in the main session; parallel agents have collided in one worktree. The
-  one exception is the read-only clean-room read in `using-outside-sources`.
+- Do the whole task in the main session, code searches and web lookups included: no Explore,
+  Plan, general-purpose, or web-fetch agent. Parallel agents have collided in one worktree,
+  and a second-hand summary of a source has been wrong. The one exception is the clean-room
+  read through the `cleanroom-reader` agent (`using-outside-sources`).
 
 ## Skills — load before the matching work
 

@@ -96,7 +96,8 @@ internal disk holds only the app's asset cache. About twenty worktrees are alive
 tree is 1.5 to 8 GB, so the trees filled the internal disk. The data volume is a USB disk that
 writes at about 135 MB/s against the internal disk's 2 GB/s. Measured on 2026-10-18, a fresh Debug
 `make build-app` there took 84 to 126 s when every task hit the
-[compilation cache](#compilation-caching).
+[compilation cache](#compilation-caching). When the internal disk fills, delete the build trees
+of merged branches, never the asset cache.
 
 ## Build trees
 

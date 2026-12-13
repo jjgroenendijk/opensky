@@ -19,7 +19,15 @@ The mechanics behind every command below are in `docs/testing.md`.
 Every build or test run costs minutes of wall time on this machine. So do not build after
 each file. Make every edit the
 change needs, then run one check, read the result, fix everything it reports, and run again.
-A session that builds after each edit spends its whole time waiting.
+A session that builds after each edit spends its whole time waiting. This holds for a compile
+check too, and for docs, skill, and issue edits: finish them all before the first build. Then
+start the `Quick` plan and `make check` together in the background, fix all they report in one
+pass, and run the slow suites only after that passes.
+
+The machine is never idle: other sessions build all the time. A result under load is the real
+case. Do not ask for a rerun on an idle machine, and do not excuse a wrong result with load.
+Load may slow loading, but it must never change what loads or in what order; such a
+difference is a bug.
 
 ## Pick what to run from the diff
 
@@ -44,7 +52,8 @@ not touch but that calls into it. Reasonable defaults, not rules:
 The whole unit plan (`make test PLAN=UnitTests`) and the sanitizers run in CI: the
 unit plan on every push, the sanitizers and `make lint-index` weekly. Do not run the unit plan
 or the sanitizers locally before a push; push and run `make ci-wait`, which waits for the
-run and prints what failed.
+run and prints what failed. While it waits, start the next issue in its own worktree in this
+session, and return to the PR when the run ends.
 
 CI also checks that 80% of the branch's changed lines ran in a test. This check fails more
 pull request runs than failing tests do, and each failure costs a 15-minute run plus a
@@ -73,6 +82,10 @@ No plan puts the UI bundle beside an app-hosted one, because the two deadlock (g
 
 A behavior change without a test that would have failed before it is unverified: write the
 test first, watch it fail, then fix.
+
+Check a tool's output by running the tool itself and reading what it wrote, not with a side
+script that calls its internals: the point is to check the real pipeline. Treat each item of
+an issue as a claim to check against the current code and data; issue checklists go stale.
 
 ## Run it cheaply
 
@@ -124,6 +137,8 @@ builds nothing: the only git hook is `pre-commit`.
   re-reads the whole context. Wait for CI the same way, with `make ci-wait`.
 - The output already lists each error once, with repository paths. Read it from the
   notification. Open the transcript only when the output says errors were not shown.
+- `make tour-check` draws no frame while the screen is locked, so it times out. Check
+  `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` before you suspect the code.
 - After a failed compile the build drops the driver records of the failed targets itself
   (`docs/tools/build-system.md`). Do not delete `.swiftmodule` folders by hand.
 
