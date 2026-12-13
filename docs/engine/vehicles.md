@@ -78,7 +78,11 @@ the cart as a trailer on a tow line that has play, and wheels that have friction
   relative to the horse.
 
 [WARNING] The tow line approximates the game's physics. The play gives the lag seen in the game;
-the wheel friction has no source. The wheels never slip sideways, and the cart cannot tip.
+the wheel friction has no source. The wheels never slip sideways, and the cart cannot tip. The
+game's cart bobs: its 36-sided, off-centre wheel hulls lift the axles by up to about 0.4 units, and
+the ground moves the wheels. The horse's gait does not reach it
+([how the cart moves up and down](cart-tow-rig.md#how-the-cart-moves-up-and-down)). OpenSky's
+cart has none of that bob.
 
 ## Wheels
 
@@ -92,7 +96,9 @@ cart its own copy of the mesh, with each wheel's shapes bound to its node, the w
 object is drawn ([object animation](object-animation.md)). Each wheel turns about the
 model's X axis by the distance it rolled forward, divided by its radius. The radius is the height
 of the wheel node's centre: about 59 for the back wheels of the prisoner carriage and about 48 for
-the front ones.
+the front ones. [WARNING] The game's wheels roll on their collision hulls, whose radius is about
+55.4 at the back and 47.0 at the front ([the cart's bodies](cart-tow-rig.md#the-carts-bodies)).
+So OpenSky's back wheels turn about 6% slower than the game's.
 
 Each axle counts how far it rolled and how far it turned. A wheel rolls its axle's distance, plus
 its side offset times the turn, so the outer wheel of a curve rolls further than the inner one.

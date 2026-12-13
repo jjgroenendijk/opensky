@@ -31,22 +31,32 @@ update:
 - There is no offset, no filter, and no smoothing.
 - The player's reference takes that position and the heading. So the body cannot turn on its own.
 
-The seat position itself must then come from the first-person seat C clips, which move
-`Camera1st` or the root under it. The first-person graph has only seat C, so the player always
-rides there ([vehicles](vehicles.md#how-an-exit-state-ends)).
+The seat position comes from the first-person seat C clips. They hold the root still, apart from
+a fixed 3 degree turn, and move `Camera1st` to about (-43.8, -104, 187.6) from the root. The
+first-person graph has only seat C, so the player always rides there
+([vehicles](vehicles.md#how-an-exit-state-ends)).
 
 ## Why the view bobs
 
 The bob has two sources, and neither has a number of its own:
 
 - The cart's physics body. Its bounce and sway on the road reach the eye through the root, with
-  every axis. The size and speed of that motion come from the cart's physics: the masses,
-  friction, and wheel damping of the [tow rig](cart-tow-rig.md).
-- The first-person seat C clips: `CartPrisonerCIdle`, `CartPrisonerCSway`, and
-  `CartPrisonerCExit`. Whatever they do to `Camera1st` shows in the view.
+  every axis. The wheel hulls and the ground make that motion
+  ([how the cart moves up and down](cart-tow-rig.md#how-the-cart-moves-up-and-down)). The view
+  takes the body's pose at the end of the last physics step, with no interpolation, so at a frame
+  rate other than 60 it judders too ([the physics step](cart-tow-rig.md#the-physics-step)).
+- The first-person seat C clips. They move `Camera1st` and keep all three of its axes.
 
-[WARNING] How far the seat C clips move `Camera1st` is not measured yet, because their tracks are
-spline-compressed and `openskycli hkx` does not decode those.
+The seat C clips, decoded from the install:
+
+| Clip | Length | `Camera1st` motion |
+| --- | --- | --- |
+| `CartPrisonerCIdle`, `CartPrisonerCSway` | 9.13 s, 275 frames at 30 a second, looping | About 0.75 units up and down, 1.8 forward and back, and 0.8 sideways; pitch over about 2.7 degrees (0 to -2.8 in the sway), roll over 3 to 4 degrees (-1.9 to 2.3), yaw over 1.4 to 1.9 degrees |
+| `CartPrisonerCExit` | 11.43 s | The height goes from 187 up to 217 and down to 158; the view turns about 180 degrees, and the pitch reaches 35 degrees either way |
+
+The idle and the sway make one slow swell of about 9 s, with gentler wobbles of 1 to 3 s on it.
+The camera rises over the first 2.5 s, falls until about 5 s, rises a little near 6 s, and falls
+again until 9 s. The cart's own motion adds to this.
 
 Nothing else adds to it:
 

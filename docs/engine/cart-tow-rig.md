@@ -21,8 +21,10 @@ unit is about 70 game units. Masses are in Havok kilograms.
 
 1. It moves the horse. The horse takes the cart's heading. It stands 200 units ahead of the cart's
    origin, on the cart's +Y axis, at its own height.
-2. It sets the mass of every rigid body in the cart's model to 130.
+2. It sets the mass of every rigid body in the cart's model to 130. The inertia and the centre of
+   mass stay as the file gives them, so the carriage keeps the inertia of a 12,000 kg body.
 3. It builds the hitch, described below.
+4. It turns off deactivation on every body of the cart.
 
 ## The cart's bodies
 
@@ -34,7 +36,26 @@ The model holds six bodies. All are dynamic, on the props layer.
 | `FrontBar`, a beam across the front | 1 convex hull | 100 |
 | Each of the 4 wheels | 1 convex hull of 72 points | 150 |
 
-The back wheels have a radius of about 52 units, the front ones about 43.5.
+Each wheel hull is two rims of 36 points, 10 degrees apart: a 36-sided prism, rounded by a convex
+shell of 3.5 units. The corners of the back wheels sit 51.96 units from the hull's centre, those
+of the front wheels 43.53. With the shell, the wheels roll on a radius of about 55.4 at the back
+and 47.0 at the front. Each hull's centre sits off its hinge axis: 0.36 units at the back and 0.45
+at the front.
+
+The file gives these physics values. Every body has restitution 0.4, box inertia, the quality
+type for moving bodies, and a low deactivation level. Velocities are capped at 100 Havok units
+a second (7,000 units a second; the file's 104.4 is cut on load) and 31.57 radians a second.
+
+| Value | Carriage | Each wheel | `FrontBar` |
+| --- | --- | --- | --- |
+| Inertia, diagonal, Havok units | 19449, 7834, 23191 | back 64.2, 32.9, 32.9; front 46.5, 24.05, 24.05 | 92.93 on each axis |
+| Centre of mass, from the body's origin, units | (2.7, -97.6, 121.4) | back (-1.3 or 2.8, 0, -0.36); front about (1.7, -0.4, 0.18) | (1.2, 0.4, -2.7) |
+| Friction | 0.5 | back 100, front 0.5 | 0.5 |
+| Linear damping | 0.0996 | | |
+| Angular damping | 0.0498 | | |
+| Allowed penetration, Havok units | 0.15 | | 0.15 |
+
+The empty cells are the values the code replaces, below.
 
 Five constraints from the file join them:
 
@@ -48,11 +69,13 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
 
 ## What the code adds
 
-- An anti-tip push. When the carriage rolls more than about 45 degrees, or lies upside down, each
-  physics step pushes it back upright about its forward axis.
-- On every wheel: friction 100, small linear and angular damping, and an extra downward force of
-  3.5 times gravity, so the wheels grip the ground.
-- Small damping on `FrontBar`.
+- An anti-tip push. When the carriage's up axis leans sideways by more than about 45 degrees, or
+  the carriage lies upside down, each physics step gives it an angular impulse of 500 about its
+  forward axis.
+- On every wheel: friction 100, linear damping 0.005, angular damping 0.01, an allowed penetration
+  of about 0.3 Havok units, and an extra downward force of mass times 3.5 times 9.81 each step, so
+  the wheels grip the ground.
+- Damping of 0.01, linear and angular, on `FrontBar`.
 - A helper body: a small sphere, radius 4, that follows the horse's `HorseSpine2` bone every frame.
   It is driven by the animation, not by forces. It is in the horse's collision group, on the
   "biped without controller" layer.
@@ -63,16 +86,82 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
   helper spheres. It does not collide with ragdoll bodies, because the props layer does not meet
   the biped layer.
 - The hitch: a joint from `FrontBar` to the helper. Its point on `FrontBar` is the tip of the
-  shafts, about 210 units ahead of and 49 units above the turntable. The tip may slide about 52
-  units along an axis close to vertical. It cannot move sideways or forward and back from the
-  spine. Every rotation is free.
+  shafts, about 210 units ahead of and 49 units above the turntable. The tip slides along a line
+  through the helper: the `HorseSpine2` bone's Y axis, tilted 10 degrees about the bone's X axis,
+  about 2 degrees from vertical in the horse's bind pose. It may slide 0.75 Havok units (52.5
+  units) either way from the helper's centre, 105 units in all, with hard stops and no spring,
+  motor, or friction. It cannot move across the line. Every rotation is free.
 
 When the horse stops, the helper stops, and the hitch holds the shaft tip. No brake acts. The
 cart loses its speed to wheel friction and damping.
 
-Nothing keeps the cart awake on purpose, and nothing puts it to sleep on purpose, so the physics
-engine's normal sleep rule applies. A walking horse moves the helper, and that, or contact from a
-moving body, wakes the cart. Whether a standing horse's helper lets the cart sleep is not known.
+The cart is never deactivated while it is tethered, because the tether turned deactivation off on
+all its bodies. A standing horse's idle still moves the helper, and the part of that motion across
+the hitch line still nudges the cart a little.
+
+## How the cart moves up and down
+
+The cart has no suspension, spring, or damper. Each wheel turns on a free hinge and is rigid in
+the other five directions; the only give is the constraint solver's softness (4 iterations, a
+correction factor of 0.6, and damping 1.0 per step). So the carriage moves up and down, pitches,
+and rolls only by where its four wheels touch the ground:
+
+| Source | Motion of the axle | How often |
+| --- | --- | --- |
+| The 36-sided wheel hulls | Up and down by R(1 - cos 5°): about 0.20 units at the back, 0.17 at the front | 36 times a turn: every 9.7 units rolled at the back and 8.2 at the front |
+| The hull centres off their hinge axes | Up and down by about 0.36 at the back and 0.45 at the front, either way | Once a turn: every 348 units rolled at the back and 295 at the front |
+| The terrain and the static collision under the wheels | The ground's own height | As the wheels cross the ground |
+
+The left and right wheels have the same offset and start alike, so the off-centre hulls give heave
+and pitch, not roll. The ground is the largest source. The wheels touch it as ordinary physics
+bodies; the game makes no ground query for the cart. The axles are 215 units apart, so a 1-unit
+height difference between them pitches the carriage about 0.27 degrees. The wheels of one axle are
+146 to 153 units apart, so a 1-unit difference rolls it about 0.39 degrees.
+
+The rest of the rig adds no bob:
+
+- The hitch line is close to vertical and the tip slides freely along it, so the horse's gait does
+  not lift or press the shafts. Only the motion across the line reaches the cart: the forward and
+  back surge and the sideways sway. When the spine bone pitches, the line turns about the helper;
+  the tip sits about 9 units from the helper's centre, so it moves less than a unit.
+- In the bind pose the tip rests about 9 units below the helper, so it has about 43 units of travel
+  down and 61 up. At a stop the horse lifts or presses the shafts and pitches the carriage with
+  `FrontBar`. That takes a change of grade of about 10 degrees or more between the cart and the
+  horse.
+- `FrontBar` turns only about the vertical axis, so it holds the carriage's pitch and roll.
+- The anti-tip push acts only past a 45 degree lean.
+
+The carriage's inertia smooths its pitch and roll. It has the inertia of 12,000 kg and the mass of
+130, so it turns about 92 times less readily than its mass suggests. A push at one axle mostly
+lifts the whole carriage and tilts it only slowly. So pitch and roll lag behind the wheels.
+
+When the wheels stop rolling, the bob stops. Contacts are inelastic at low speed and the damping is
+small, so any rocking dies within a few physics steps.
+
+### What it looks like
+
+These sizes are estimated from the geometry and the values above, not measured, for a cart at
+150 units a second:
+
+| Motion | Size | Rate |
+| --- | --- | --- |
+| Buzz from the wheel facets | Under 0.2 units | About 15 to 18 bumps a second, seen through 60 physics steps a second, so 3 or 4 samples a bump |
+| Heave from the off-centre hulls | About 0.4 units either way, pitch about 0.1 to 0.2 degrees | 0.4 to 0.5 a second |
+| The ground | A few units of height and a few degrees of pitch; roll about 1 degree or less on a road | As the wheels cross slope changes of the 128-unit land grid: about 1 to 2 a second per axle |
+| Lag of pitch and roll behind the wheels | About 0.1 to 0.3 s | |
+
+### The physics step
+
+The world steps 1/60 s at a time, times the game's time multiplier, at most 3 steps a frame. A
+frame's physics time is capped at 0.05 s; the rest carries over, as does the time of a frame
+shorter than 0.001 s, which runs no step. A second, complex mode steps 1/30 s, at most once a
+frame. Gravity is (0, 0, -9.81) Havok units a second squared, about -687 units.
+
+The cart's 3D and the rider's root take the carriage body's pose at the end of the last step.
+Nothing interpolates between steps and nothing smooths the pose. So the cart judders when the frame
+rate is not 60: above 60 some frames repeat a pose, and between 30 and 60 frames alternate between
+1 and 2 steps. A seated player's view rides with the cart, so the judder shows as the scenery and
+the horse stepping against the view ([camera on a vehicle](vehicle-camera.md#why-the-view-bobs)).
 
 ## The harness and the shafts
 
@@ -112,4 +201,4 @@ play, and wheels with friction, instead ([vehicles](vehicles.md#towing)). From t
 the horse's placement at the start of the tether, the front axle's 40 degree limit, and the
 result of the hitch: the cart lags by 8 units, stops with its horse, and sways, and the shaft tip
 stays near the horse. OpenSky tethers the horse 200 units ahead, not 209.9, and its cart does not
-bounce on rough ground.
+bounce: it has none of the [motion above](#how-the-cart-moves-up-and-down).
