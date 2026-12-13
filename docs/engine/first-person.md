@@ -105,7 +105,9 @@ The install has no first-person field of view OpenSky can read: no such game set
 `Skyrim.esm`, and no matching key in `Skyrim_Default.ini`. So it is an OpenSky setting. It defaults
 to the renderer's 65 degrees, is limited to 30 to 120, and applies to the whole frame, not only the
 arms. Vanilla's is a comfort setting, not a lens on the hands. The game program's own default for
-the first-person and the world field of view is 80.
+the first-person and the world field of view is 80. That is the horizontal angle at 4:3
+([reference game](../tools/reference-game.md#field-of-view)), about 64.3 degrees vertical, so
+OpenSky's 65 matches it.
 
 ## Equipment
 
