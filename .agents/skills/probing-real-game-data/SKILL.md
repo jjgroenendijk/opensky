@@ -8,15 +8,10 @@ description: Runs engine code against the real Skyrim SE install to check a pars
 
 # Probing real game data
 
-Sanctioned path for "run engine code against the real install and look at the result".
 A probe is not throwaway code. It lands in `openskycli`, so the next session, the user, and
-`tools/probe.sh` can run the same check again. A throwaway probe is lost after one session, and
-the next agent writes it again from nothing.
+`tools/probe.sh` can run the same check again.
 
-Two things this skill deliberately does not repeat: how to write a test in this repo
-(the `writing-tests` skill covers `@MainActor`, env gating, `make test PLAN=RealData`, and
-fixtures),
-and the CLI subcommand reference (`docs/tools/cli.md`).
+How to write a test is in the `writing-tests` skill; the CLI reference is `docs/tools/cli.md`.
 
 ## Build the probe into openskycli
 
@@ -69,20 +64,8 @@ Output belongs to one run, not to `.logs/` at large: allocate a run directory wi
 mistake an older capture for this run's. `make prune` ages those directories out. The
 convention is `docs/tools/run-output.md`.
 
-Screenshot and UI-test automation are not usable on every machine; check
-`docs/tools/environment.md` before reaching for them.
-
-## When the test host hangs
-
-A real-data test host that hangs at 0% CPU before running is a known environment failure,
-not a bug in your probe (`docs/tools/environment.md`). Do not keep killing and retrying it:
-move that one check into `openskycli` and drive it with `make run-cli`. That promotes the CLI
-above step 1 for that check only — the ranked list above still governs everything else.
-
 ## What lands in the commit
 
 - The new or extended `openskycli` command, with `docs/tools/cli.md` and the other updates
   the `developing-cli-commands` skill lists, or the real-data test that stays.
 - The finding itself, in `docs/formats/<name>.md` or a comment at the parse site.
-- Never the probe output: captures and reports stay in `.logs/`. Check `git status` before
-  committing.
