@@ -68,8 +68,10 @@ case "$plan" in
         esac
         bundle=OpenSkyTests
         guard "$OPENSKY_DERIVED_DATA" 12288
+        # The app's debug-dylib stub links with `-rpath @executable_path`, and so does clang for
+        # the sanitizer runtime. ld then warns "duplicate -rpath", and a warning fails the run.
         set -- "$@" -testPlan Sanitizers -only-test-configuration "$configuration" \
-            -parallel-testing-enabled NO test
+            -parallel-testing-enabled NO ENABLE_DEBUG_DYLIB=NO test
         ;;
     *)
         echo "[ERROR] PLAN must be one of: Quick UnitTests GPU AgentControl UITests RealData RealDataAll Perf Sanitizers" >&2
