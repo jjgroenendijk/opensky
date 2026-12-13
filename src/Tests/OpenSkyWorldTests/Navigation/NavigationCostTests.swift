@@ -255,7 +255,7 @@ struct NavigationCostTests {
         return graph.findPath(query).path?.stats.corridorTriangleCount
     }
 
-    private static func placed(at point: SIMD3<Float>) -> simd_float4x4 {
+    static func placed(at point: SIMD3<Float>) -> simd_float4x4 {
         var transform = matrix_identity_float4x4
         transform.columns.3 = SIMD4(point, 1)
         return transform
@@ -268,7 +268,7 @@ struct NavigationCostTests {
 
     /// Six triangles round the origin: the short way from triangle 0 to 2 crosses 1, the
     /// long way crosses 5, 4, and 3.
-    private static func ring(
+    static func ring(
         preferred: Set<Int>,
         water: Set<Int>
     ) throws -> RuntimeNavigationGraph {

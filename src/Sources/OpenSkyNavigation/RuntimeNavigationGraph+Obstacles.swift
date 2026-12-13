@@ -20,6 +20,9 @@ nonisolated struct NavigationObstacleIndex: Sendable {
     var settled: [NavigationObstaclePiece] = []
     /// The obstacle references over each triangle. No door check passes them.
     var blocked: [NavigationTriangleID: [FormID]] = [:]
+    /// How many cell changes are open; each cut waits until the last one closes.
+    var openChanges = 0
+    var cutWaits = false
 }
 
 nonisolated extension RuntimeNavigationGraph {
@@ -62,7 +65,22 @@ nonisolated extension RuntimeNavigationGraph {
         }.sorted()
     }
 
+    /// Runs `body`, then cuts the triangles once if anything in it asked for a cut. A
+    /// streaming step that loads and drops several cells cuts once, not twice per cell.
+    public mutating func cuttingObstaclesOnce(_ body: (inout Self) -> Void) {
+        obstacles.openChanges += 1
+        body(&self)
+        obstacles.openChanges -= 1
+        guard obstacles.openChanges == 0, obstacles.cutWaits else { return }
+        obstacles.cutWaits = false
+        recutObstacles()
+    }
+
     mutating func recutObstacles() {
+        guard obstacles.openChanges == 0 else {
+            obstacles.cutWaits = true
+            return
+        }
         obstacles.byTriangle = [:]
         obstacles.blocked = [:]
         let sorted = obstacles.doors.values.sorted { $0.door.rawValue < $1.door.rawValue }
@@ -85,7 +103,7 @@ nonisolated extension RuntimeNavigationGraph {
     /// The triangles `slab` flags, skipping those marked overlapping.
     private func cut(by slab: NavigationDoorSlab) -> [NavigationTriangleID] {
         var nodes: [NavigationTriangleID] = []
-        for mesh in navmeshes.values {
+        for mesh in navmeshes.values where slab.reaches(mesh.flatBounds) {
             for (index, triangle) in mesh.triangles.enumerated()
                 where !triangle.flags.contains(.overlapping) && slab.covers(triangle)
             {
@@ -151,6 +169,8 @@ nonisolated struct NavigationDoorSlab {
     let halves: [Float]
     let bottom: Float
     let top: Float
+    /// How far the box reaches from its centre along x and along y.
+    let flatReach: SIMD2<Float>
 
     init(center: SIMD3<Float>, axes: [SIMD3<Float>], halves: [Float]) {
         var halves = halves
@@ -163,6 +183,17 @@ nonisolated struct NavigationDoorSlab {
         self.center = center
         self.axes = axes
         self.halves = halves
+        flatReach = zip(axes, halves).reduce(SIMD2<Float>.zero) { reach, pair in
+            reach + abs(SIMD2(pair.0.x, pair.0.y)) * pair.1
+        }
+    }
+
+    /// Whether the box's x and y ranges meet `bounds`. A box outside them covers no
+    /// triangle there, so a cut skips the mesh or the triangle.
+    func reaches(_ bounds: (minimum: SIMD2<Float>, maximum: SIMD2<Float>)) -> Bool {
+        let middle = SIMD2(center.x, center.y)
+        return all(bounds.maximum .>= middle - flatReach)
+            && all(bounds.minimum .<= middle + flatReach)
     }
 
     init(_ obstacle: NavigationDoorObstacle) {
@@ -183,13 +214,19 @@ nonisolated struct NavigationDoorSlab {
     }
 
     func covers(_ triangle: RuntimeNavigationTriangle) -> Bool {
-        let corners = [
+        let (first, second, third) = (
             triangle.vertices.first, triangle.vertices.second, triangle.vertices.third
-        ]
-        let low = corners.map(\.z).min() ?? 0
-        let high = corners.map(\.z).max() ?? 0
+        )
+        let low = min(first.z, second.z, third.z)
+        let high = max(first.z, second.z, third.z)
         guard high >= bottom - Self.belowBottom, low <= top - Self.belowTop else { return false }
-        return overlapsFlat(corners.map { SIMD2($0.x, $0.y) })
+        let flat = [first, second, third].map { SIMD2($0.x, $0.y) }
+        let bounds = (
+            minimum: simd_min(flat[0], simd_min(flat[1], flat[2])),
+            maximum: simd_max(flat[0], simd_max(flat[1], flat[2]))
+        )
+        guard reaches(bounds) else { return false }
+        return overlapsFlat(flat)
     }
 
     /// Separating axes in the ground plane: the box's two flat sides and the triangle's edges.

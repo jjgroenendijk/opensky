@@ -2,7 +2,7 @@
 
 import Foundation
 import OpenSkyCombat
-import OpenSkyCombatAdapters
+@testable import OpenSkyCombatAdapters
 import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -141,5 +141,14 @@ struct EffectsBodyImpulsesTests {
             ImpulseTouch(struck: crate, otherMass: 0, speed: 600),
             ImpulseTouch(struck: other, otherMass: 20, speed: 300)
         ])
+    }
+}
+
+extension EffectsBodyImpulsesTests {
+    /// Without loaded records the race read gives no answer, so no caller keeps one.
+    @Test func aRaceReadWithoutRecordsGivesNoAnswer() {
+        let reads = EffectsRaceReads(game: host)
+        #expect(reads.race(ofBase: FormID(0x100)) == nil)
+        #expect(reads.base(of: .player) == nil)
     }
 }

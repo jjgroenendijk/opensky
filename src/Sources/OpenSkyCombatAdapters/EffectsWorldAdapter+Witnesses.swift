@@ -75,7 +75,12 @@ extension EffectsWorldAdapter {
     }
 
     public func race(of actor: ReferenceKey) -> Race? {
-        bodyImpulses.race(of: actor)
+        let reads = bodyImpulses.races
+        guard let base = reads.base(of: actor) else { return nil }
+        if let known = state.racesByBase[base.rawValue] { return known }
+        guard let race = reads.race(ofBase: base) else { return nil }
+        state.racesByBase[base.rawValue] = race
+        return race
     }
 
     public func actorHealth(of actor: ReferenceKey) -> (current: Float, maximum: Float)? {

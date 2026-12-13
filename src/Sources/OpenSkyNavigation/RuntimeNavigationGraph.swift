@@ -37,6 +37,8 @@ nonisolated public struct RuntimeNavigationMesh: Sendable {
     public let edgeLinks: [NavmeshGeometry.EdgeLink]
     public let doorLinksByTriangle: [Int: [FormID]]
     let hasPreferredTriangles: Bool
+    /// The smallest and largest x and y of all vertices, so a cut skips a far mesh.
+    let flatBounds: (minimum: SIMD2<Float>, maximum: SIMD2<Float>)
 
     public init(navmesh: Navmesh, cell: CellSceneLocation) {
         formID = navmesh.formID
@@ -63,10 +65,24 @@ nonisolated public struct RuntimeNavigationMesh: Sendable {
             )
         }
         hasPreferredTriangles = triangles.contains { $0.flags.contains(.preferred) }
+        flatBounds = Self.flatBounds(of: navmesh.geometry.vertices)
         doorLinksByTriangle = Dictionary(
             grouping: navmesh.geometry.doorLinks.filter { $0.triangle >= 0 },
             by: { Int($0.triangle) }
         ).mapValues { links in links.map(\.door).sorted { $0.rawValue < $1.rawValue } }
+    }
+
+    private static func flatBounds(
+        of vertices: [SIMD3<Float>]
+    ) -> (minimum: SIMD2<Float>, maximum: SIMD2<Float>) {
+        guard let first = vertices.first else { return (.zero, .zero) }
+        var minimum = SIMD2(first.x, first.y)
+        var maximum = minimum
+        for vertex in vertices.dropFirst() {
+            minimum = simd_min(minimum, SIMD2(vertex.x, vertex.y))
+            maximum = simd_max(maximum, SIMD2(vertex.x, vertex.y))
+        }
+        return (minimum, maximum)
     }
 
     func triangle(_ index: Int) -> RuntimeNavigationTriangle? {
@@ -132,7 +148,13 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     private(set) var hasPreferredTriangles = false
 
     public mutating func setCell(_ location: CellSceneLocation, contents: NavigationCellContents) {
-        removeCell(location)
+        cuttingObstaclesOnce { graph in graph.installCell(location, contents: contents) }
+    }
+
+    private mutating func installCell(
+        _ location: CellSceneLocation, contents: NavigationCellContents
+    ) {
+        uninstallCell(location)
         installedCells[location] = contents.stateSequence
         let meshIDs = contents.navmeshes.map(\.formID.rawValue)
         cellNavmeshes[location] = meshIDs
@@ -154,6 +176,10 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     }
 
     public mutating func removeCell(_ location: CellSceneLocation) {
+        cuttingObstaclesOnce { graph in graph.uninstallCell(location) }
+    }
+
+    private mutating func uninstallCell(_ location: CellSceneLocation) {
         installedCells.removeValue(forKey: location)
         for meshID in cellNavmeshes.removeValue(forKey: location) ?? [] {
             guard let removed = navmeshes.removeValue(forKey: meshID) else { continue }
@@ -181,8 +207,10 @@ nonisolated public struct RuntimeNavigationGraph: Sendable {
     }
 
     public mutating func retainCells(_ locations: Set<CellSceneLocation>) {
-        for location in Array(installedCells.keys) where !locations.contains(location) {
-            removeCell(location)
+        cuttingObstaclesOnce { graph in
+            for location in Array(graph.installedCells.keys) where !locations.contains(location) {
+                graph.uninstallCell(location)
+            }
         }
     }
 
