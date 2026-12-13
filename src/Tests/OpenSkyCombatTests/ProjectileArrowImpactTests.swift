@@ -1,5 +1,5 @@
-// An arrow plays its bow's impact data set, with that impact's hazard
-// (docs/engine/footstep.md).
+// An arrow plays its bow's impact data set, with that impact's hazard and the arrow's
+// flight direction (docs/engine/footstep.md).
 
 @testable import OpenSkyAudio
 @testable import OpenSkyCombat
@@ -8,6 +8,7 @@
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 @testable import OpenSkyPhysics
+import simd
 import Testing
 
 @MainActor
@@ -35,5 +36,24 @@ struct ProjectileArrowImpactTests {
         #expect(world.impactHazards == [FormID(0x500)])
         let played = try #require(world.impacts.first)
         #expect(played.sound == FormID(0x501))
+        #expect(simd_normalize(played.direction ?? .zero).x > 0.99)
+    }
+}
+
+@MainActor
+struct MeleeImpactSecondSoundTests {
+    @Test func thePlayersHitPlaysTheSecondSoundAndKeepsTheRest() throws {
+        let impact = try Impact(record: ESMFixture.record("IPCT", formID: 0x300, fields: [
+            ("SNAM", ESMFixture.u32(0x501)), ("NAM1", ESMFixture.u32(0x502))
+        ]))
+        var resolved = ResolvedMeleeImpact(sound: FormID(0x501), impact: impact)
+        resolved.direction = SIMD3(1, 0, 0)
+        resolved.surfaceNormal = SIMD3(0, 0, 1)
+        let played = resolved.playedByThePlayer()
+        #expect(played.sound == FormID(0x502))
+        #expect(played.direction == SIMD3(1, 0, 0))
+        #expect(played.surfaceNormal == SIMD3(0, 0, 1))
+        let plain = ResolvedMeleeImpact(sound: FormID(0x501))
+        #expect(plain.playedByThePlayer() == plain)
     }
 }

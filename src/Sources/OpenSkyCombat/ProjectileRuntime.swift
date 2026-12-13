@@ -245,10 +245,11 @@ public final class ProjectileRuntime {
         if bounces {
             ProjectileLandings(owner: self).bounce(projectile, off: impact)
         }
-        let didStick = !detonated && !bounces && ProjectileLandings(owner: self).stick(
-            projectile,
-            at: impact
-        )
+        let didStick = !detonated && !bounces && !landing.destroys
+            && ProjectileLandings(owner: self).stick(
+                projectile,
+                at: impact
+            )
         var trace = record(
             projectile,
             outcome: detonated ? .detonated : (impact.isActor ? .hitActor : .hitStatic),

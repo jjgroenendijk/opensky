@@ -61,6 +61,8 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
 
     /// What `target` is blocking with, or nil when it is not blocking.
     func meleeBlock(of target: ReferenceKey) -> MeleeBlockKind?
+    /// The shield and weapon `target` blocks with, for the impact material.
+    func meleeBlockGear(of target: ReferenceKey) -> MeleeBlockGear
 
     /// The blocker's fortify and perk multiplier, which is `MeleeDamage`'s
     /// `bonusMultiplier`. The session answers; the default 1 means no Fortify Block
@@ -87,6 +89,8 @@ public protocol MeleeCombatWorld: ScriptHitReporting, SkillUseReporting, WeaponE
     func canPowerBash() -> Bool
     /// The player's Block skill, and the base rating of its shield or nil without one.
     func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?)
+    /// The `BIDS` impact set of the shield the player wears, or nil without one.
+    func meleeShieldBashImpactDataSet() -> FormID?
     /// The load-order identity of `weapon`, which a skill use names as its object.
     func meleeResolvedWeapon(_ weapon: FormID?) -> ResolvedFormID?
 
@@ -210,6 +214,14 @@ nonisolated extension MeleeCombatWorld {
 
     public func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
         (MeleeDamage.defaultBlockSkill, nil)
+    }
+
+    public func meleeShieldBashImpactDataSet() -> FormID? {
+        nil
+    }
+
+    public func meleeBlockGear(of _: ReferenceKey) -> MeleeBlockGear {
+        MeleeBlockGear(wearsShield: false)
     }
 
     public func meleeResolvedWeapon(_: FormID?) -> ResolvedFormID? {

@@ -21,10 +21,32 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     /// Relative to `textures\`, as `TXST` stores it.
     public let diffusePath: String
     public let decal: DecalData
+    /// The texture set's normal map. Without one the decal draws unlit (docs/formats/land.md#txst).
+    public var normalPath: String?
+    /// The projectile's flight direction: its decal is square and projects along it
+    /// (docs/rendering/decals.md#what-the-game-does). Nil for any other impact.
+    public var direction: SIMD3<Float>?
+    /// The specular exponent, or nil: a decal turns on specular at its shininess when that
+    /// is above 1, unless its texture set has `DNAM` `0x1` (docs/formats/land.md#txst).
+    public var specularShininess: Float?
+    /// `IPCT` `ENAM`: a second texture set drawn over this decal with the same shape.
+    public var layer: DecalLayer?
 
-    public init(diffusePath: String, decal: DecalData) {
+    public init(diffusePath: String, decal: DecalData, normalPath: String? = nil) {
         self.diffusePath = diffusePath
         self.decal = decal
+        self.normalPath = normalPath
+    }
+}
+
+/// The second texture set of an impact decal.
+nonisolated public struct DecalLayer: Equatable, Sendable {
+    public let diffusePath: String
+    public let normalPath: String?
+
+    public init(diffusePath: String, normalPath: String? = nil) {
+        self.diffusePath = diffusePath
+        self.normalPath = normalPath
     }
 }
 
@@ -174,7 +196,19 @@ nonisolated public final class FootstepStore {
             let diffuse = textureSet.diffusePath,
             let decal = impact.decal ?? textureSet.decal
         else { return nil }
-        return ImpactDecal(diffusePath: diffuse, decal: decal)
+        var found = ImpactDecal(
+            diffusePath: diffuse, decal: decal, normalPath: textureSet.normalPath
+        )
+        if !textureSet.flags.contains(.noSpecularMap), decal.shininess > 1 {
+            found.specularShininess = decal.shininess
+        }
+        if
+            let second = impact.secondaryTextureSet.flatMap({ textureSets[$0.rawValue] }),
+            let path = second.diffusePath
+        {
+            found.layer = DecalLayer(diffusePath: path, normalPath: second.normalPath)
+        }
+        return found
     }
 
     /// Every tag one gait of a set answers to, in record order.

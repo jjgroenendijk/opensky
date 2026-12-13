@@ -127,9 +127,9 @@ nonisolated public struct ArmorDetails: Equatable, Sendable {
     let ragdollConstraintTemplate: String?
     public internal(set) var equipType: FormID?
     /// BIDS — the IPDS a shield bash plays.
-    var bashImpactDataSet: FormID?
+    public internal(set) var bashImpactDataSet: FormID?
     /// BAMT — the MATT a block hits instead of the armor's own.
-    var alternateBlockMaterial: FormID?
+    public internal(set) var alternateBlockMaterial: FormID?
     var destructible: Destructible?
     public let scriptData: ScriptData
 

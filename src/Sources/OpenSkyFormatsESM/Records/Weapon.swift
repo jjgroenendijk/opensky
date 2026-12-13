@@ -293,7 +293,7 @@ nonisolated public struct WeaponDetails: Equatable, Sendable {
     /// WNAM — the STAT whose model the player's weapon shows, in both views.
     public internal(set) var firstPersonModel: FormID?
     /// BAMT — the MATT a block hits instead of the weapon's own.
-    var alternateBlockMaterial: FormID?
+    public internal(set) var alternateBlockMaterial: FormID?
     /// SNAM — plays when the weapon launches its projectile.
     public internal(set) var fireSound: FormID?
     /// XNAM — the fire sound for the player in first person.

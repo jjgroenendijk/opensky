@@ -55,13 +55,29 @@ struct MeleeBlowLanding {
         world.reportScriptHit(event)
         let staggered = stagger(hit.target, damage: damage, random: &random)
         // A swing only strikes actors; the race's impact material picks the entry.
-        let dataSet = MeleeImpactChoice.dataSet(
+        let swing = MeleeImpactChoice.dataSet(
             weapon: (weapon.weapon, weapon.impactDataSet),
             raceSet: world.unarmedImpactDataSet(of: world.meleeAttacker.key),
             blocked: damage.wasBlocked
         )
+        let dataSet = kind.isBash
+            ? MeleeImpactChoice.bashDataSet(
+                shield: world.meleeShieldBashImpactDataSet(), weapon: weapon.bashImpactDataSet,
+                swing: swing
+            )
+            : swing
+        let race = world.impactMaterial(of: hit.target)
+        // A blocked blow strikes the blocker's gear; a weapon without `BAMT` plays nothing.
+        let material = damage.wasBlocked
+            ? MeleeImpactChoice.blockedMaterial(world.meleeBlockGear(of: hit.target), race: race)
+            : race
+        if damage.wasBlocked, material == nil { return staggered }
         var impact = dataSet.flatMap {
-            impacts?.resolve(dataSet: $0, material: world.impactMaterial(of: hit.target))
+            impacts?.resolve(dataSet: $0, material: material)
+        }
+        let normalHit = !kind.isBash && !damage.wasBlocked
+        if normalHit, world.meleeAttacker.key == .player, let resolved = impact {
+            impact = resolved.playedByThePlayer()
         }
         impact?.target = hit.target
         if let impact {

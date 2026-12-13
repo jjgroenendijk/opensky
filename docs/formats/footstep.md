@@ -120,6 +120,10 @@ What the game does with them:
   otherwise; with no struck material it is destroyed.
 - The placement radius and the sound level have no reader.
 
+OpenSky turns the impact model to the orientation axis but adds no random turn. A duration
+of 0 keeps the model's own lifetime. A bash that strikes no block uses the race's `NAM4` as
+the struck material.
+
 The decal rules are on the [impacts and decals](../rendering/decals.md) page.
 
 ## ARMA SNDD

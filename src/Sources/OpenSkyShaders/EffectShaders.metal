@@ -237,8 +237,29 @@ vertex DecalVertexOut decalVertex(
     return out;
 }
 
+// The decal colour's fourth value (DecalLook.shaderMode): 1 blends by the texture's alpha,
+// 2 throws away alpha below 128, 4 lights it, and the value / 8 is the specular exponent.
+// Without a normal map a decal is unlit.
+static float4 decalDiffuse(float4 texel, float4 color)
+{
+    uint mode = uint(color.a + 0.5) & 7u;
+    if ((mode & 2u) != 0u && texel.a < 128.0 / 255.0) {
+        discard_fragment();
+    }
+    if ((mode & 1u) != 0u && texel.a <= 0.002) {
+        discard_fragment();
+    }
+    return float4(texel.rgb * color.rgb, (mode & 1u) != 0u ? texel.a : 1.0);
+}
+
+static bool decalIsLit(float4 color)
+{
+    return (uint(color.a + 0.5) & 4u) != 0u;
+}
+
 static float4 litDecal(
     float4 diffuse,
+    float4 color,
     float3 normal,
     float3 world,
     constant FrameUniforms &frame,
@@ -250,7 +271,15 @@ static float4 litDecal(
     float shadow = sunShadowFactor(world, frame, shadowMap, auxiliary, shadowSampler);
     float3 illumination =
         frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame);
-    return float4(applyFog(diffuse.rgb * toLinear(illumination), world, frame), diffuse.a);
+    float3 lit = diffuse.rgb * toLinear(illumination);
+    float exponent = floor((color.a + 0.5) / 8.0);
+    if (exponent > 0.0 && lambert > 0.0) {
+        float3 toEye = normalize(frame.cameraPosition - world);
+        float3 halfway = normalize(toEye - frame.sunDirection);
+        float highlight = pow(saturate(dot(normal, halfway)), exponent) * shadow;
+        lit += toLinear(frame.sunColor) * highlight;
+    }
+    return float4(applyFog(lit, world, frame), diffuse.a);
 }
 
 fragment float4 decalFragment(
@@ -262,12 +291,12 @@ fragment float4 decalFragment(
     sampler trilinear [[sampler(SamplerIndexTrilinear)]],
     sampler shadowSampler [[sampler(SamplerIndexShadowCompare)]])
 {
-    float4 diffuse = diffuseMap.sample(trilinear, in.texcoord) * in.color;
-    if (diffuse.a <= 0.002) {
-        discard_fragment();
+    float4 diffuse = decalDiffuse(diffuseMap.sample(trilinear, in.texcoord), in.color);
+    if (!decalIsLit(in.color)) {
+        return float4(applyFog(diffuse.rgb, in.worldPosition, frame), diffuse.a);
     }
     return litDecal(
-        diffuse, normalize(in.normal), in.worldPosition, frame, shadowMap, auxiliary,
+        diffuse, in.color, normalize(in.normal), in.worldPosition, frame, shadowMap, auxiliary,
         shadowSampler);
 }
 
@@ -350,12 +379,13 @@ fragment float4 projectedDecalFragment(
     }
     float2 texcoord =
         decal.uvRect.xy + float2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5) * decal.uvRect.zw;
-    float4 diffuse = diffuseMap.sample(trilinear, texcoord) * decal.color;
-    if (diffuse.a <= 0.002) {
-        discard_fragment();
+    float4 diffuse = decalDiffuse(diffuseMap.sample(trilinear, texcoord), decal.color);
+    if (!decalIsLit(decal.color)) {
+        return float4(applyFog(diffuse.rgb, surface, frame), diffuse.a);
     }
     return litDecal(
-        diffuse, normalize(depthAxis), surface, frame, shadowMap, auxiliary, shadowSampler);
+        diffuse, decal.color, normalize(depthAxis), surface, frame, shadowMap, auxiliary,
+        shadowSampler);
 }
 
 // Effect-shader membrane: an additive glow over the target's meshes, brighter at

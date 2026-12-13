@@ -41,14 +41,17 @@ blasts, the rune marks, and the dragon landing set it, and all of them leave a d
 
 | Step | What OpenSky does |
 | --- | --- |
-| Size | A random width and height inside the `DODT` minimum and maximum |
-| Turn | A random angle around the surface normal |
+| Size | A projectile's decal is square: one random width inside the `DODT` minimum and maximum. Other decals pick a random width and height |
+| Turn | A random angle around the projectile's direction, or around the surface normal for other decals |
+| Shape | A projectile's square is projected onto the surface along its flight, so an oblique hit stretches it |
 | Texture | One cell of a 2 x 2 grid, unless `DODT` has the no-subtextures flag |
 | Color | `DODT` color, divided by 255, times the texture |
+| Alpha | `DODT` `0x2` blends by the texture's alpha, and `0x4` throws away alpha below 128. With neither the decal is opaque |
 | Place | 0.5 units off the surface, depth tested, no depth write |
 
-The decals draw after the effect membranes, lit by the sun, ambient light, and shadow, with
-fog. The random values come from a fixed seed, so a run places the same decals each time.
+A decal whose texture set has a normal map draws after the effect membranes, lit by the sun,
+ambient light, and shadow, with fog. One without a normal map draws unlit, with fog. The random
+values come from a fixed seed, so a run places the same decals each time.
 
 `[Decals] uMaxDecals` limits the live decals, 1000 by default; the oldest goes first. `[Display]
 iMaxDecalsPerFrame` limits the decals placed in one frame, 100 by default; later ones that frame
@@ -79,10 +82,11 @@ are dropped. A decal lives 30 s by default, a `[Display]` setting.
   newest first. A refused hit changes nothing else: no old decal is refreshed, and the per-frame
   count does not grow. A forced decal, or the `[Decals]` force-all option (off by default),
   skips the rule.
-- Look: `DODT` flag 0x2 alpha-blends the decal and 0x4 alpha-tests it at 128. The colour / 255
-  and the `IPCT` angle threshold go to the decal. The width, height, and `DODT` depth are divided
-  by the struck node's world scale. The decal clips to a box of width and height, reaching the
-  depth to both sides of the hit point along the projection, so 2 × depth thick. The texture set picks the lighting ([TXST](../formats/land.md#txst)).
+- Look: `DODT` flag 0x2 alpha-blends the decal and 0x4 alpha-tests it at 128. The colour / 255 and
+  the `IPCT` angle threshold go to the decal. The width, height, and `DODT` depth are divided by the
+  struck node's world scale. The decal clips to a box of width and height, reaching the depth to
+  both sides of the hit point along the projection, so 2 × depth thick. The texture set picks the
+  lighting ([TXST](../formats/land.md#txst)).
 
 ## Skin decals
 
@@ -113,11 +117,20 @@ the ground:
   iMaxSkinDecalsPerFrame` limits those placed in one frame, 25 by default, and a `[Decals]`
   setting limits them to 25 per actor. `bDecals` off also turns them off.
 
-## Approximations
+## Where OpenSky differs
 
 - A skin decal marks every skinned mesh inside its box, so a second actor standing in the box
-  is marked too. Picking the bone by the nearest origin, the
-  box depth, the 16-unit size cap, and the default limit of 35 are OpenSky's own.
-- A decal is one flat quad. It does not wrap around a corner or follow uneven ground.
+  is marked too. Picking the bone by the nearest origin, the box depth, and the 16-unit size cap
+  are OpenSky's own. Past 25 on one actor, its oldest skin decal goes.
+- The spacing rule checks every live decal, not only those on the struck object, because a
+  contact point does not say which object it hit. Blood sprayed around a hit skips the rule.
+- Every hit decals the surface it struck once; OpenSky does not walk the render geometry under
+  the struck body, so hidden pieces are not skipped.
+- A decal is one flat quad. It does not wrap around a corner or follow uneven ground. A shot
+  that meets the surface at a cosine of 0.2 or less lays its decal flat instead of stretching it.
+- A lit decal uses the surface normal, not its own normal map, and has no parallax, glow, or
+  environment look. Its specular follows the game's rule for when it is on and uses the
+  shininess as the exponent, but it is a plain sun highlight at full strength, with no gloss
+  map.
 - The 2 x 2 subtexture grid is a reading of the vanilla blood textures, not a confirmed rule.
 - Vanilla footstep `IPCT` records have a dust model and no decal, so steps leave no marks.

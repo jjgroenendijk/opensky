@@ -15,6 +15,19 @@ nonisolated public struct ResolvedMeleeImpact: Equatable, Sendable {
     public var target: ReferenceKey?
     /// The struck surface's normal; nil for an actor.
     public var surfaceNormal: SIMD3<Float>?
+    /// A projectile's flight direction, which its decal projects along.
+    public var direction: SIMD3<Float>?
+
+    /// The impact as the player's own normal hit plays it: the `IPCT` `NAM1` second sound
+    /// in place of the main one, when it has one (docs/formats/footstep.md#ipct).
+    public func playedByThePlayer() -> ResolvedMeleeImpact {
+        guard let secondary = impact?.secondarySound else { return self }
+        var played = ResolvedMeleeImpact(sound: secondary, impact: impact)
+        played.target = target
+        played.surfaceNormal = surfaceNormal
+        played.direction = direction
+        return played
+    }
 
     public init(
         sound: FormID,

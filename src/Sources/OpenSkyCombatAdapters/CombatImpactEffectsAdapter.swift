@@ -41,9 +41,9 @@ extension CombatImpactEffectsAdapter {
         } else {
             .ground
         }
-        game.effects.showImpact(
-            impact, decal: store?.decal(of: impact), at: position, on: surface
-        )
+        var decal = store?.decal(of: impact)
+        decal?.direction = resolved.direction
+        game.effects.showImpact(impact, decal: decal, at: position, on: surface)
     }
 
     /// The race's `NAM4`, so a blade on flesh finds the blood impact.

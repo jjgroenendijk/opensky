@@ -35,13 +35,12 @@ extension EffectsCoordinator {
         lastImpact = (impact, decal)
         let normal = surfaceNormal(surface)
         if impactModelsEnabled, let path = impact.modelPath {
-            let anchor: EffectAnchor = impact.facesSurface
-                ? .surface(position, normal: normal) : .point(position)
+            let axis = impact.modelAxis(normal: normal, travel: decal?.direction)
             visualEffects.attach(
                 VisualEffectSpec(name: path, artModel: path, membrane: nil),
-                to: anchor,
+                to: axis.map { .surface(position, normal: $0) } ?? .point(position),
                 cause: .impact,
-                duration: Self.instantArtDuration
+                duration: impact.modelSeconds ?? Self.instantArtDuration
             )
         }
         guard let look = decal?.look else { return }
@@ -55,8 +54,15 @@ extension EffectsCoordinator {
             )
             return
         }
-        if decals.place(look, at: decalPosition(position, on: surface), normal: normal) != nil {
+        let placed = decals.place(
+            look, at: decalPosition(position, on: surface), normal: normal,
+            direction: decal?.direction, viewer: playerPosition
+        )
+        if let placed {
             decalsChanged = true
+            if let layer = decal?.layerLook {
+                decals.layer(layer, over: placed)
+            }
         }
     }
 
@@ -67,8 +73,10 @@ extension EffectsCoordinator {
     ) -> Bool {
         guard
             let look = decal.look,
-            decals.place(look, at: position, normal: surfaceNormal(.surface(normal: normal)))
-            != nil
+            decals.place(
+                look, at: position, normal: surfaceNormal(.surface(normal: normal)),
+                viewer: playerPosition, spaced: false
+            ) != nil
         else { return false }
         decalsChanged = true
         return true
@@ -163,18 +171,52 @@ nonisolated extension Impact {
         model.map(\.path).flatMap { $0.isEmpty ? nil : $0 }
     }
 
-    /// Orientation 0 turns the model to the surface; the others follow the
-    /// projectile, which a contact point does not carry, so they stand upright.
-    var facesSurface: Bool {
-        effect?.orientation == 0
+    /// The axis the model's up turns to: 1 against the projectile's travel, 2 the travel
+    /// mirrored about the surface, any other value the surface normal. Without the travel,
+    /// 1 and 2 stand upright (docs/formats/footstep.md).
+    func modelAxis(normal: SIMD3<Float>, travel: SIMD3<Float>?) -> SIMD3<Float>? {
+        let unit = travel.flatMap { simd_length_squared($0) > 1e-8 ? simd_normalize($0) : nil }
+        switch effect?.orientation {
+        case 1: return unit.map { -$0 }
+        case 2: return unit.map { $0 - 2 * simd_dot($0, normal) * normal }
+        default: return normal
+        }
+    }
+
+    /// The `DATA` effect duration: the impact model's lifetime. Nil for 0.
+    var modelSeconds: Float? {
+        effect.flatMap { $0.duration > 0 && $0.duration.isFinite ? $0.duration : nil }
     }
 }
 
 nonisolated extension ImpactDecal {
+    /// The `ENAM` layer's look: this decal's data with the second texture set.
+    var layerLook: DecalLook? {
+        guard let layer else { return nil }
+        var second = ImpactDecal(
+            diffusePath: layer.diffusePath, decal: decal, normalPath: layer.normalPath
+        )
+        second.specularShininess = specularShininess
+        return second.look
+    }
+
     /// Nil without a texture or a positive size.
     var look: DecalLook? {
         NIFShaderTextureSet.vfsKey(for: diffusePath).flatMap {
-            DecalLook(texture: $0, decal: decal)
+            var look = DecalLook(
+                texture: $0, decal: decal, isLit: normalPath.map { !$0.isEmpty } ?? false
+            )
+            look?.specular = specularShininess ?? 0
+            return look
+        }
+    }
+}
+
+extension EffectsCoordinator {
+    /// The player's feet, which the game measures the decal distance from.
+    var playerPosition: SIMD3<Float>? {
+        world?.effectTransform(of: .player).map {
+            SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z)
         }
     }
 }
