@@ -3,9 +3,10 @@ name: using-outside-sources
 description: Decides which third-party sources about Skyrim internals OpenSky may use and how -
   SKSE (scripts, C++ source, co-save), CommonLibSSE, the Address Library, xEdit, nif.xml,
   hkxcmd, OpenMW, Havok reimplementations, mod source code - with a tier for each source, what
-  may be taken from it, and the clean-room read for source code built on the game binary. Use
-  before reading, citing, or taking anything from such a source, when a task asks how SKSE or
-  CommonLibSSE does something, or when deciding whether a source is allowed.
+  may be taken from it, and the clean-room read through the cleanroom-reader agent, for source
+  code built on the game binary and for SkyrimSE.exe itself. Use before reading, citing, or
+  taking anything from such a source, when a task asks how SKSE, CommonLibSSE, or the game
+  program does something, or when deciding whether a source is allowed.
 ---
 
 # Using outside sources
@@ -45,6 +46,7 @@ record signatures, and Papyrus function names are fine to use.
 | SKSE C++ source (`src/skse64`) | 2 | Source available, not open source |
 | CommonLibSSE | 2 | MIT licence, but built from the binary |
 | hkxcmd `compat/` | 2 | Built against the Havok SDK |
+| `SkyrimSE.exe` | 2 | Only through the `cleanroom-reader` agent; the owner approved this |
 | Address Library, offset or RTTI dumps | 3 | Only binary structure |
 | Bethesda code, decompiles, leaks, Havok SDK headers | 3 | Root `AGENTS.md`, legal section |
 | Skyrim Together source | 3 | Hooks the binary; SKSE's licence accuses it of copyright infringement |
@@ -62,29 +64,27 @@ Unsure -> treat it as the higher tier, ask the user, then add the source to the 
 
 ## Tier 2: the clean-room read
 
-The session that writes OpenSky code never reads Tier 2 source. A read-only sub-agent reads
-it and returns a prose description. Because the sub-agent edits nothing, it cannot collide
-with the main session's worktree.
+The session that writes OpenSky code never reads a Tier 2 source or the game program. The
+`cleanroom-reader` agent (`.claude/agents/cleanroom-reader.md`) reads it and returns a prose
+description. It edits nothing in the repo, so it cannot collide with the main session's
+worktree.
 
-1. Look for a Tier 1 source first. Use Tier 2 only when no Tier 1 source covers the fact.
-2. Start an `Explore` sub-agent. Run one at a time; one read may carry several related
-   questions. Its prompt names the functions or values, lists the `docs/` pages that already
-   describe them, and says that the reply must:
-   - describe only interop facts: inputs, outputs, edge cases, error results, constants
-     visible from scripts or data files;
-   - contain no code, pseudocode, offsets, addresses, field names, or class names from the
-     source;
-   - come from its own analysis of the source and the game data. It ignores the offline
-     wiki mirrors in `.cache/`, because the read is the independent check on the wiki and
-     the docs, and a wiki can be wrong;
-   - end with "Doc corrections": for each listed page, the section and the claim that its
-     analysis shows wrong, and the information the page lacks;
-   - name the file and commit it read.
-3. Check the reply against the same list. A reply that breaks it is thrown away. Do not
-   carry any part of it into the repo, and start a new sub-agent with a stricter prompt.
-4. Write the description into the matching `docs/` page, citing the file and commit as
-   "behaviour described from". Document every behaviour the read returns, preferably with a
-   diagram (`writing-wiki-docs`, "Game behaviour read from the game").
+1. Look for a Tier 1 source first: the UESP mirror, the install's data, or the reference
+   game. Use a read when they do not answer the question.
+2. Start the `cleanroom-reader` agent. Run one at a time; put all of a batch's related
+   questions in one read. The agent file already holds the reply rules, the sources it may
+   use, and its notebook, so the prompt holds only:
+   - the questions, numbered;
+   - the `docs/` pages that already describe the behaviour;
+   - for a Tier 2 source, the file or folder to read.
+3. Check the reply against the rules in the agent file: interop facts only; no code,
+   pseudocode, addresses, offsets, or names from the program or source; a "Doc corrections"
+   section. A reply that breaks them is thrown away. Do not carry any part of it into the
+   repo, and start a new read with a stricter prompt.
+4. Write the description into the matching `docs/` page. For a source, cite the file and
+   commit as "behaviour described from"; a read of the program gets no source paragraph.
+   Document every behaviour the read returns, preferably with a diagram
+   (`writing-wiki-docs`, "Game behaviour read from the game").
 5. Apply every item of the reply's "Doc corrections" in the same docs commit as the new
    behaviour, also on pages the task does not otherwise touch. Go through the list one item
    at a time: edit the page, or tell the user why the item is rejected. The reply lives only
@@ -93,8 +93,10 @@ with the main session's worktree.
 7. Confirm the behaviour in the reference game, driven through `openskycli reference`
    (`driving-the-running-game`), or record in the page that it is unconfirmed.
 
-The main session may open the Tier 2 source's README, licence, and file list to find the
-right file for the prompt. It does not open source files.
+The main session may open a Tier 2 source's README, licence, and file list to find the
+right file for the prompt. It does not open source files, and it never opens the reader's
+analysis database or notebook in `/Volumes/data/opensky-behaviour-read/`, because they hold
+decompiled code and addresses.
 
 ## Never
 
