@@ -42,6 +42,8 @@ struct CombatHitPartsTests {
         #expect(world.spellHits.isEmpty)
         #expect(!part.canPowerBash())
         #expect(part.meleeBashSource().shieldRating == nil)
+        #expect(!part.meleeBlockGear(of: Self.foe).wearsShield)
+        #expect(part.meleeShieldBashImpactDataSet() == nil)
     }
 
     @Test func meleeStaminaIsPaidOnlyWithStaminaLeft() {

@@ -9,7 +9,7 @@ public import OpenSkyFormatsCore
 nonisolated public struct Impact: Equatable, Sendable {
     /// DATA. The first four members are required; the rest arrived later.
     public struct Effect: Equatable, Sendable {
-        let duration: Float
+        public let duration: Float
         /// 0 surface normal, 1 projectile vector, 2 projectile reflection.
         public let orientation: UInt32
         let angleThreshold: Float
@@ -19,7 +19,7 @@ nonisolated public struct Impact: Equatable, Sendable {
         /// Bit 0: no decal data.
         public let flags: UInt8?
         /// 0 default, 1 destroy, 2 bounce, 3 impale, 4 stick.
-        let result: UInt8?
+        public let result: UInt8?
 
         init(_ reader: inout BinaryReader) throws {
             duration = try reader.readFloat32()

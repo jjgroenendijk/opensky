@@ -10,13 +10,18 @@ import OpenSkyPhysics
 import simd
 
 extension ProjectileLandings {
-    /// Whether a landed arrow bounces instead of sticking. A hit on an actor that took
-    /// no damage was deflected by a shield.
+    /// Whether a landed arrow bounces instead of sticking. The `IPCT` result decides when
+    /// it names one; else a hit on an actor that took no damage was deflected by a shield.
     func bounces(
         _ projectile: LiveProjectile, at impact: ProjectileImpact,
         landing: ProjectilePayloadLanding.Report
     ) -> Bool {
         guard projectile.payload.arrow != nil else { return false }
+        switch landing.impactResult {
+        case 1, 3, 4: return false
+        case 2: return true
+        default: break
+        }
         guard impact.isActor else { return !owner.arrows.holds(material: impact.material) }
         return landing.keptArrow == nil
     }

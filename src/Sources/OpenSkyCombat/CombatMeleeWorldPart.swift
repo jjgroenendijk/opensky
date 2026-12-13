@@ -41,6 +41,16 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
         shared.strikes.meleeBlock(of: target)
     }
 
+    func meleeBlockGear(of target: ReferenceKey) -> MeleeBlockGear {
+        let shield = shared.strikes.shieldArmor(of: target)
+        return MeleeBlockGear(
+            wearsShield: shield != nil,
+            shieldMaterial: shield?.details.alternateBlockMaterial,
+            weaponMaterial: CombatLoopWorldPart(shared: shared).combatWeapon(of: target)
+                .blockMaterial
+        )
+    }
+
     func meleeHitFacts(
         on target: ReferenceKey, event: String, weaponStagger: Float
     ) -> HitReactionFacts {
@@ -104,6 +114,10 @@ final class CombatMeleeWorldPart: CombatSharedPart, MeleeCombatWorld {
 
     func meleeBashSource() -> (blockSkill: Float, shieldRating: Float?) {
         shared.strikes.meleeBashSource()
+    }
+
+    func meleeShieldBashImpactDataSet() -> FormID? {
+        shared.strikes.shieldArmor(of: .player)?.details.bashImpactDataSet
     }
 
     /// The player's own swing: the melee runtime only ever swings for the player.

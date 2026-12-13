@@ -28,4 +28,29 @@ struct MeleeImpactChoiceTests {
         #expect(MeleeImpactChoice.dataSet(weapon: fists, raceSet: nil, blocked: false)
             == FormID(0x21))
     }
+
+    @Test func aBashPlaysTheShieldSetThenTheWeaponSetThenTheSwing() {
+        let shield = FormID(0x40), weapon = FormID(0x41), swing = FormID(0x42)
+        #expect(MeleeImpactChoice.bashDataSet(shield: shield, weapon: weapon, swing: swing)
+            == shield)
+        #expect(MeleeImpactChoice.bashDataSet(shield: nil, weapon: weapon, swing: swing)
+            == weapon)
+        #expect(MeleeImpactChoice.bashDataSet(shield: nil, weapon: nil, swing: swing) == swing)
+    }
+
+    @Test func aShieldBlockStrikesTheShieldsMaterialElseTheRaces() {
+        let race = FormID(0x50)
+        let plain = MeleeBlockGear(wearsShield: true, weaponMaterial: FormID(0x52))
+        #expect(MeleeImpactChoice.blockedMaterial(plain, race: race) == race)
+        let metal = MeleeBlockGear(wearsShield: true, shieldMaterial: FormID(0x51))
+        #expect(MeleeImpactChoice.blockedMaterial(metal, race: race) == FormID(0x51))
+    }
+
+    @Test func aWeaponBlockStrikesTheWeaponsMaterialOrNothing() {
+        let race = FormID(0x50)
+        let blade = MeleeBlockGear(wearsShield: false, weaponMaterial: FormID(0x52))
+        #expect(MeleeImpactChoice.blockedMaterial(blade, race: race) == FormID(0x52))
+        let bare = MeleeBlockGear(wearsShield: false)
+        #expect(MeleeImpactChoice.blockedMaterial(bare, race: race) == nil)
+    }
 }

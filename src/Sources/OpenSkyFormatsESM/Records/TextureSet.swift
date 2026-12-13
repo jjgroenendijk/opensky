@@ -12,9 +12,9 @@ nonisolated public struct TextureSet: Sendable {
             self.rawValue = rawValue
         }
 
-        static let noSpecularMap = Flags(rawValue: 0x0001)
-        static let faceGenTextures = Flags(rawValue: 0x0002)
-        static let modelSpaceNormalMap = Flags(rawValue: 0x0004)
+        public static let noSpecularMap = Flags(rawValue: 0x0001)
+        public static let faceGenTextures = Flags(rawValue: 0x0002)
+        public static let modelSpaceNormalMap = Flags(rawValue: 0x0004)
     }
 
     /// The TX00-TX07 slot names, from xEdit dev-4.1.6.

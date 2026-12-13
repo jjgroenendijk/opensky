@@ -30,16 +30,37 @@ struct ProjectilePayloadLanding {
         let spellHit: SpellHitReport?
         /// An arrow that struck an actor, which may keep it.
         let keptArrow: (arrow: ArrowPayload, target: ReferenceKey)?
+        /// The struck `IPCT`'s result: 1 destroy, 2 bounce, 3 impale, 4 stick; 0 or nil
+        /// leaves it to the default rule (docs/formats/footstep.md).
+        var impactResult: UInt8?
+
+        /// The impact destroys the projectile, so it neither bounces nor sticks.
+        var destroys: Bool {
+            impactResult == 1
+        }
     }
 
     func land(_ projectile: LiveProjectile, impact: ProjectileImpact) -> Report {
         let arrow = applyArrow(projectile, impact: impact)
         let spellHit = applySpell(projectile, impact: impact)
+        let result = impactResult(of: impact, projectile: projectile)
         playImpact(of: impact, projectile: projectile)
         ProjectileBodyPush(explosions: explosions).pushStruckBody(projectile, impact: impact)
         damageStruckObject(projectile, impact: impact)
         detonateExplosion(of: projectile, impact: impact)
-        return Report(appliedDamage: arrow.damage, spellHit: spellHit, keptArrow: arrow.kept)
+        return Report(
+            appliedDamage: arrow.damage, spellHit: spellHit, keptArrow: arrow.kept,
+            impactResult: result
+        )
+    }
+
+    /// The result byte of the `IPCT` this hit plays.
+    private func impactResult(of impact: ProjectileImpact, projectile: LiveProjectile) -> UInt8? {
+        guard let world, let impacts else { return nil }
+        let payload = projectile.payload
+        let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
+        let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
+        return dataSet.flatMap { impacts.impact(dataSet: $0, material: material)?.effect?.result }
     }
 
     // MARK: - Private
@@ -183,6 +204,7 @@ struct ProjectilePayloadLanding {
         }
         resolved.target = impact.target
         resolved.surfaceNormal = impact.normal
+        resolved.direction = projectile.state.velocity
         world.playProjectileImpact(resolved, at: impact.position)
         world.noteProjectileSound(
             level: resolved.impact?.effect?.soundLevel, at: impact.position,

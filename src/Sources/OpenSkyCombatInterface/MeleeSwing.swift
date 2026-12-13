@@ -31,6 +31,12 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
     /// WEAP flags-2 `0x1000`: a struck actor does not react to the hit with hostility,
     /// a crime, or a fight (docs/formats/item-records.md#weap).
     public var isNonHostile = false
+    /// WEAP `BIDS`: the impact set a bash with this weapon plays, when no shield's applies
+    /// (docs/engine/melee-combat.md#impact-sound).
+    public var bashImpactDataSet: FormID?
+    /// WEAP `BAMT`: the material a blow blocked with this weapon strikes
+    /// (docs/engine/footstep.md#melee-impacts).
+    public var blockMaterial: FormID?
 
     public init(
         damage: Float,
@@ -82,6 +88,8 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
             weight: weight
         )
         profile.isNonHostile = isNonHostile
+        profile.bashImpactDataSet = bashImpactDataSet
+        profile.blockMaterial = blockMaterial
         return profile
     }
 
@@ -99,5 +107,7 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
             weight: record.itemValue.weight.isFinite ? max(0, record.itemValue.weight) : 0
         )
         isNonHostile = record.moreFlags.contains(.nonHostile)
+        bashImpactDataSet = record.blockBashImpactDataSet
+        blockMaterial = record.details.alternateBlockMaterial
     }
 }

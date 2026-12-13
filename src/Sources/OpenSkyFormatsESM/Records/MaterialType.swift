@@ -115,9 +115,6 @@ nonisolated public struct MaterialType: Equatable, Sendable {
 
 /// The `PNAM` links of every material, walked from a child towards its root.
 nonisolated public struct MaterialParents: Equatable, Sendable {
-    /// Vanilla chains are two or three deep; a loop in a plugin stops here.
-    public static let maximumDepth = 16
-
     private let parents: [UInt32: FormID]
     private let impactDataSets: [UInt32: FormID]
 
@@ -155,8 +152,8 @@ nonisolated public struct MaterialParents: Equatable, Sendable {
     public func chain(from material: FormID?) -> [FormID] {
         guard let material else { return [] }
         var chain = [material]
+        // The game walks without a depth limit; a loop in a plugin stops at its repeat.
         while
-            chain.count < Self.maximumDepth,
             let parent = parents[chain[chain.count - 1].rawValue],
             !chain.contains(parent)
         {

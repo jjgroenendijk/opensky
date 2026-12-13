@@ -176,12 +176,17 @@ extension CombatShared {
 
         /// The base armour rating of the shield `key` wears, or nil without one.
         func shieldRating(of key: ReferenceKey) -> Float? {
-            shared.world.gearReads.equippedItems(of: key).lazy.compactMap { worn -> Float? in
+            shieldArmor(of: key).map { Float($0.armorRating & 0xFFFF) / 100 }
+        }
+
+        /// The shield `key` wears, or nil without one.
+        func shieldArmor(of key: ReferenceKey) -> Armor? {
+            shared.world.gearReads.equippedItems(of: key).lazy.compactMap { worn -> Armor? in
                 guard
                     let armor = shared.items?.armor[worn.item.rawValue],
                     armor.bodyTemplate?.slots.contains(.shield) ?? false
                 else { return nil }
-                return Float(armor.armorRating & 0xFFFF) / 100
+                return armor
             }.first
         }
 
