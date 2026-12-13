@@ -8,16 +8,6 @@ description: Reverse-engineers and implements a Skyrim SE file format - spec cit
 
 # Implementing a file format
 
-The root `AGENTS.md` section "Legal & IP boundary" is the contract. This skill is the how.
-
-## Workflow
-
-1. Find the source of the layout.
-2. Pick the module and copy a model file.
-3. Write a pure parser.
-4. Test it with synthetic fixtures, then check it on the real install.
-5. Write the `docs/formats/` page in the same commit.
-
 ## 1. Find the source
 
 - A format with a page in `docs/formats/` is already cited and confirmed. Trust the page,
@@ -58,8 +48,7 @@ Parsers are pure: bytes or a record in, values out. The model files show each ru
 - Read bytes with `BinaryReader` from `OpenSkyFormatsCore/Binary/`. Do not hand-roll
   offset math on `Data`.
 - Return clean Swift types, not a copy of the on-disk struct.
-- Fail with `throws` and the family's typed error (`BSAError`, `ESMError`). A force-unwrap,
-  force-try, or force-cast is a SwiftLint error, so `make check` catches it.
+- Fail with `throws` and the family's typed error (`BSAError`, `ESMError`).
 - Real files carry mod quirks, and malformed input must not crash the engine. An unknown
   field, block, or variant is skipped and counted, not trapped. A record with many skip
   reasons counts them in a `SkipTally` (`PerkSkipKind` in `Perk.swift` is the model), so a
@@ -79,9 +68,6 @@ a one-line why. The spec links and the evidence go in the page, not in the code.
 - Put the suite in `src/Tests/OpenSkyFormats<Family>Tests/<Format>/` with
   `@Suite(.tags(.parser))`. `tools/lint/test-tags.sh` checks the tag. A suite that also builds
   engine state goes in the test target of the highest module it imports (`writing-tests` skill).
-- A bug fix starts with a fixture that reproduces it and a test that fails.
-- Run `make test-package T='OpenSkyFormats<Family>Tests/<Suite>'` while working, then
-  `make test` before pushing.
 - Check the layout on the real install with `make run-cli ARGS=...` or a real-data suite
   under `src/Tests/OpenSkyRealDataTests/Formats/`, run by `make test PLAN=RealData`. A new probe
   becomes an `openskycli` option or subcommand, not throwaway code
