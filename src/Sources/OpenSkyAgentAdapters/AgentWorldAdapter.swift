@@ -113,6 +113,10 @@ public final class AgentWorldAdapter {
         AgentFrameReadoutAdapter(hub: hub, game: hub.hosts)
     }
 
+    var frameProfile: AgentFrameProfileAdapter {
+        AgentFrameProfileAdapter(hub: hub)
+    }
+
     public var actorReadout: AgentActorReadoutAdapter {
         AgentActorReadoutAdapter(hub: hub, game: hub.hosts)
     }

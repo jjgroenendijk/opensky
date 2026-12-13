@@ -89,7 +89,7 @@ extension AIPackageActsAdapter {
         case let .shout(selector, target, options):
             return shout.shout(
                 AIPackageShoutAdapter.Request(selector: selector, target: target, options: options),
-                by: actor, references: references
+                by: actor, namedSpell: references.shoutSpell(for:)
             )
         default:
             return .failed

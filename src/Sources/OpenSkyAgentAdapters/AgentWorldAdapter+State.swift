@@ -52,7 +52,7 @@ extension AgentWorldAdapter {
         case .social: socialState()
         case .stats: frameReadout.statsState()
         case .grab: try changes.grabState()
-        case .profile: AgentFrameProfileAdapter(hub: hub).state()
+        case .profile: frameProfile.state()
         case let .condition(probe):
             try conditionState(probe)
         default: try view.viewState()

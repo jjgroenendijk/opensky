@@ -38,12 +38,14 @@ extension AIPackageShoutAdapter {
         let options: ShoutPackageOptions
     }
 
+    /// `namedSpell` gives the spell of the highest word of the shout a selector names.
     func shout(
-        _ request: Request, by actor: ReferenceKey, references: AIPackageActsAdapter.References
+        _ request: Request, by actor: ReferenceKey,
+        namedSpell: (Package.Target?) -> ReferenceKey?
     ) -> PackageActionResult {
         guard
             let holder = game.actorWorld.actorValueHolder(for: actor),
-            let spell = spell(of: request.selector, holder: holder, references: references)
+            let spell = spell(of: request.selector, holder: holder, namedSpell: namedSpell)
         else { return .failed }
         if let wait = readiness(of: actor, for: request) {
             return wait
@@ -95,7 +97,7 @@ extension AIPackageShoutAdapter {
     private func spell(
         of selector: Package.Target?,
         holder: ActorValueHolder,
-        references: AIPackageActsAdapter.References
+        namedSpell: (Package.Target?) -> ReferenceKey?
     ) -> ReferenceKey? {
         guard let selector else { return nil }
         if selector.kind == .objectType {
@@ -103,7 +105,7 @@ extension AIPackageShoutAdapter {
             return game.magic.shoutVoice.npcShouts(of: holder).lazy
                 .compactMap(Self.highestSpell).first
         }
-        return references.shoutSpell(for: selector)
+        return namedSpell(selector)
     }
 
     static func highestSpell(of shout: ResolvedShout) -> ReferenceKey? {
