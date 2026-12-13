@@ -291,6 +291,7 @@ struct EffectsTrapWeapon {
             enchantment: game.magic.weaponEnchantments.enchantmentProfile(of: weaponID)
         )
         payload.spendsAmmunition = false
+        payload.impactDataSet = bow.impactDataSet
         let shot = ProjectileShot(profile: arrow.profile, payload: .arrow(payload))
         return runtime.projectiles.fire(shot, from: shooter) != nil
     }

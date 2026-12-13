@@ -12,16 +12,13 @@ nonisolated extension ProjectileShot {
         damage: ArcheryDamageResult,
         weapon: FormID? = nil,
         ammunition: FormID? = nil,
-        enchantment: ItemEnchantmentProfile? = nil
+        enchantment: ItemEnchantmentProfile? = nil,
+        impactDataSet: FormID? = nil
     ) -> ProjectileShot {
-        ProjectileShot(
-            profile: profile,
-            payload: .arrow(ArrowPayload(
-                damage: damage,
-                weapon: weapon,
-                ammunition: ammunition,
-                enchantment: enchantment
-            ))
+        var payload = ArrowPayload(
+            damage: damage, weapon: weapon, ammunition: ammunition, enchantment: enchantment
         )
+        payload.impactDataSet = impactDataSet
+        return ProjectileShot(profile: profile, payload: .arrow(payload))
     }
 }

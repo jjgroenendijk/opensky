@@ -148,16 +148,18 @@ struct ProjectilePayloadLanding {
         ))
     }
 
-    /// The `IPCT` hazard the spell's impact data set picks for the surface struck.
+    /// The `IPCT` hazard the shot's impact data set picks for the surface struck, placed
+    /// with the shooter as its creator.
     private func placeImpactHazard(
-        of spell: SpellPayload?, at position: SIMD3<Float>, material: FormID?
+        of projectile: LiveProjectile, dataSet: FormID?, at position: SIMD3<Float>,
+        material: FormID?
     ) {
         guard
-            let world, let impacts, let spell,
-            let dataSet = spell.launchedImpactDataSet,
+            let world, let impacts, let dataSet,
             let hazard = impacts.impact(dataSet: dataSet, material: material)?.hazard
         else { return }
-        var launch = HazardLaunch(payload: spell)
+        var launch = projectile.payload.spell.map { HazardLaunch(payload: $0) }
+            ?? HazardLaunch(creator: projectile.shooter, area: 0, duration: 0)
         launch.fromProjectile = true
         world.placeImpactHazard(hazard, at: position, launch: launch)
     }
@@ -166,15 +168,13 @@ struct ProjectilePayloadLanding {
     private func playImpact(of impact: ProjectileImpact, projectile: LiveProjectile) {
         guard let world, let impacts else { return }
         let payload = projectile.payload
-        // A spell shows its MGEF impact data set. An arrow resolves through the
-        // ammunition's chain; AMMO has no INAM, so it carries the unarmed profile's
-        // nil data set.
+        // A spell shows its MGEF impact data set, an arrow its bow's `INAM`.
         let material = impact.material ?? impact.target.flatMap { world.impactMaterial(of: $0) }
-        let spellImpact = payload.spell?.launchedImpactDataSet.flatMap {
-            impacts.resolve(dataSet: $0, material: material)
-        }
-        placeImpactHazard(of: payload.spell, at: impact.position, material: material)
-        guard var resolved = spellImpact ?? impacts.resolve(weapon: .unarmed, material: material)
+        let dataSet = payload.spell?.launchedImpactDataSet ?? payload.arrow?.impactDataSet
+        placeImpactHazard(of: projectile, dataSet: dataSet, at: impact.position, material: material)
+        guard
+            var resolved = dataSet.flatMap({ impacts.resolve(dataSet: $0, material: material) })
+            ?? impacts.resolve(weapon: .unarmed, material: material)
         else {
             if let target = impact.target {
                 world.showDefaultBlood(on: target, at: impact.position, melee: false)

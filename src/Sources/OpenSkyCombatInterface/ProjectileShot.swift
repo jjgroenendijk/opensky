@@ -99,6 +99,9 @@ nonisolated public struct ArrowPayload: Equatable, Sendable {
     /// The stagger value and the kind of the weapon that fired it, for the hit reaction.
     public var stagger: Float = 0
     public var handType = CombatHandType.bow
+    /// The firing weapon's `INAM`: the impact set the arrow's impact resolves through
+    /// (docs/engine/projectiles.md#impact).
+    public var impactDataSet: FormID?
 
     public init(
         damage: ArcheryDamageResult,
