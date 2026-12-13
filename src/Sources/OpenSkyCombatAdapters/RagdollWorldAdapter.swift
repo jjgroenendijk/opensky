@@ -79,36 +79,51 @@ public final class RagdollWorldAdapter {
 
     /// Nil without game data, so the runtime stays nil.
     public func sessionData() -> RagdollSessionData? {
-        game.combatRecords.map { provider in
-            RagdollSessionData(
-                collisionModels: game.audioFileSystem.map(NIFCollisionLibrary.init),
-                deathSettings: DeathSettings.resolve(store: provider.gameSettings)
-            )
-        }
+        CommandRun(owner: self).sessionData()
     }
 
     public func run(_ commands: [RagdollCommand]) {
-        for command in commands {
-            switch command {
-            case let .reportMurder(key):
-                game.crime.reportMurder(of: key)
-                game.cinematicWorld.actorDied(key)
-            case let .publishPoses(poses):
-                game.renderer?.scene.ragdollPoses = poses
-            case let .publishPlayerRagdoll(bones):
-                game.gameSession?.playerAnimation?.setRagdollBones(bones)
-            case let .publishSeveredHeads(poses):
-                game.renderer?.scene.severedHeadPoses = poses
-            case let .enterBleedout(key):
-                recovery.enterBleedout(key)
-            case let .leaveBleedout(key):
-                recovery.leaveBleedout(key)
-            case let .enterKnockdown(key):
-                recovery.enterKnockdown(key)
-            case let .getUp(key, feet, yaw):
-                recovery.getUp(key, feet: feet, yaw: yaw)
-            case let .endKnockdown(key):
-                recovery.endKnockdown(key)
+        CommandRun(owner: self).run(commands)
+    }
+
+    /// Carries out the ragdoll runtime's commands in the session.
+    struct CommandRun {
+        let owner: RagdollWorldAdapter
+
+        func sessionData() -> RagdollSessionData? {
+            let game = owner.game
+            return game.combatRecords.map { provider in
+                RagdollSessionData(
+                    collisionModels: game.audioFileSystem.map(NIFCollisionLibrary.init),
+                    deathSettings: DeathSettings.resolve(store: provider.gameSettings)
+                )
+            }
+        }
+
+        func run(_ commands: [RagdollCommand]) {
+            let game = owner.game
+            for command in commands {
+                switch command {
+                case let .reportMurder(key):
+                    game.crime.reportMurder(of: key)
+                    game.cinematicWorld.actorDied(key)
+                case let .publishPoses(poses):
+                    game.renderer?.scene.ragdollPoses = poses
+                case let .publishPlayerRagdoll(bones):
+                    game.gameSession?.playerAnimation?.setRagdollBones(bones)
+                case let .publishSeveredHeads(poses):
+                    game.renderer?.scene.severedHeadPoses = poses
+                case let .enterBleedout(key):
+                    owner.recovery.enterBleedout(key)
+                case let .leaveBleedout(key):
+                    owner.recovery.leaveBleedout(key)
+                case let .enterKnockdown(key):
+                    owner.recovery.enterKnockdown(key)
+                case let .getUp(key, feet, yaw):
+                    owner.recovery.getUp(key, feet: feet, yaw: yaw)
+                case let .endKnockdown(key):
+                    owner.recovery.endKnockdown(key)
+                }
             }
         }
     }

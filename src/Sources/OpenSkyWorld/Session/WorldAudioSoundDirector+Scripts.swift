@@ -20,7 +20,7 @@ extension WorldAudioSoundDirector {
         let id = scriptSounds.begin(waitToken: waitToken)
         playback.playResolved(
             id: formID, at: position, kind: "Script",
-            loops: Self.loops(descriptor),
+            loops: descriptor.playsAsLoop,
             adopt: { [weak self] source in
                 guard let self else { return false }
                 let adoption = scriptSounds.adopt(id, source: source)

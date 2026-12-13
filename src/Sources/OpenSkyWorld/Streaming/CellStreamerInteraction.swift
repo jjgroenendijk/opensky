@@ -174,7 +174,7 @@ extension CellStreamer.ResidentSteps {
     /// One resident ACHR in constant time. An interior scene replaces the
     /// exterior composition.
     public func residentActorPlacement(key: ReferenceKey) -> ResidentActorPlacement? {
-        if let interiorActorPlacements = streamer.interiorActorPlacements {
+        if let interiorActorPlacements = streamer.interiorActorPlacements.byKey {
             return interiorActorPlacements[key]
         }
         return streamer.composition.actorPlacements[key]
@@ -183,7 +183,7 @@ extension CellStreamer.ResidentSteps {
     /// One entry of `residentActorEntries()` in constant time.
     public func residentActorEntry(key: ReferenceKey) -> RuntimeReferenceEntry? {
         if let interiorScene = streamer.interiorScene {
-            return streamer.interiorActorPlacements?[key] == nil ? nil : interiorScene
+            return streamer.interiorActorPlacements.byKey?[key] == nil ? nil : interiorScene
                 .references[key]
         }
         return streamer.composition.actorEntry(key: key)

@@ -65,7 +65,9 @@ struct AudioWorldSoundRecordsTests {
         let references = try RuntimeReferenceIndex(entries: [
             Self.reference(0x0A00, base: 0x0800), Self.reference(0x0A01, base: 0x0801)
         ])
-        let lights = audio.lightSounds(in: references)
+        let cells = AudioWorldAdapter.CellLights(owner: audio)
+        cells.attach(.interior(FormID(0x10)), references: references)
+        let lights = try #require(audio.placedLights.byCell[.interior(FormID(0x10))])
         #expect(lights.map(\.entry.formID) == [FormID(0x0A00)])
         #expect(lights.map(\.sound) == [FormID(Self.sound)])
     }
@@ -91,12 +93,12 @@ struct AudioWorldSoundRecordsTests {
         ]
         let state = WorldStateStore()
         host.fakeWorldState.resolvedStateResult = state.resolvedState(for: entry)
-        let sources = audio.placedSoundSources { _ in nil }
+        let sources = AudioWorldAdapter.LightSoundSources(owner: audio).sources { _ in nil }
         #expect(sources.map(\.sound) == [FormID(Self.sound)])
         #expect(sources.map(\.key) == [entry.key])
         state.set(ReferenceDeletionState.deleted, for: entry.key)
         host.fakeWorldState.resolvedStateResult = state.resolvedState(for: entry)
-        #expect(audio.placedSoundSources { _ in nil }.isEmpty)
+        #expect(AudioWorldAdapter.LightSoundSources(owner: audio).sources { _ in nil }.isEmpty)
     }
 
     /// Ground under the water surface is wet; nothing loaded gives no frame.

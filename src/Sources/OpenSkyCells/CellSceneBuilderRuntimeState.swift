@@ -98,7 +98,7 @@ nonisolated extension CellSceneBuilder.CellReferenceStateBuilder {
     ) -> [PlacedReference] {
         guard !refs.isEmpty else { return refs }
         let entriesByFormID = entriesByFormID(entries)
-        let enable = owner.enableResolver(
+        let enable = owner.referenceBuilder.enableResolver(
             entries: entriesByFormID,
             pool: parentPool,
             deltas: deltas

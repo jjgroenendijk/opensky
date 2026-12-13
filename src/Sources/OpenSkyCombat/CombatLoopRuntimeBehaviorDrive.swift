@@ -46,7 +46,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
                 to: &inputs, of: (actor.key, target.key), weapons: (right, left), world: world
             )
         }
-        let step = owner.stepBehavior(of: actor.key, inputs: inputs)
+        let step = CombatLoopRuntime.FightSteps(owner: owner)
+            .stepBehavior(of: actor.key, inputs: inputs)
         reads.bookPlace(step.booksPlace, of: inputs.place, by: actor.key, around: target.key)
         let bashing = owner.behaviors[actor.key]?.isBashing == true
         let swing = bashing ? NPCSwing(hand: .right, weapons: [right], shoots: false)
@@ -252,44 +253,14 @@ extension CombatLoopRuntime.BehaviorStrikes {
         target: MeleeTarget,
         world: any CombatLoopWorld
     ) {
-        strikeObjects(actor: actor, weapon: weapon, toward: target.feet, world: world)
+        ObjectStrikes(strikes: self)
+            .strike(actor: actor, weapon: weapon, toward: target.feet, world: world)
         guard CombatLoopRuntime.BehaviorInputReads(owner: owner).reaches(
             actor: actor,
             weapon: weapon,
             target: target
         ) else { return }
         apply(from: actor, weapon: weapon, to: target.key, world: world)
-    }
-
-    /// A destructible object inside the swing takes the blow's damage, as from the player.
-    func strikeObjects(
-        actor: CombatActorObservation, weapon: MeleeWeaponProfile, toward point: SIMD3<Float>,
-        world: any CombatLoopWorld
-    ) {
-        let settings = owner.settings
-        let reach = MeleeSwing.reach(
-            weapon: weapon,
-            settings: settings,
-            actorScale: actor.scale,
-            unarmedReach: actor.unarmedReach
-        )
-        let objects = world.combatDestructibles(
-            within: reach + actor.capsule.height, of: actor.feet
-        )
-        guard !objects.isEmpty else { return }
-        let volume = MeleeSwing.volume(
-            feet: actor.feet, capsule: actor.capsule,
-            facing: owner.facing(from: actor.feet, toward: point, fallback: actor.yaw),
-            reach: reach
-        )
-        for hit in MeleeHitDetector.hits(swing: volume, targets: objects, attacker: actor.key) {
-            let damage = landing(world).appliedDamage(
-                by: actor.key,
-                weapon: weapon,
-                on: hit.target
-            )
-            world.damageCombatDestructible(hit.target, amount: damage)
-        }
     }
 
     /// Which hand a swing that starts now uses, and with which weapons. A bow always
@@ -442,5 +413,42 @@ extension CombatLoopRuntime.BehaviorStrikes {
         let turn = owner.facing(from: actor.feet, toward: point, fallback: actor.yaw) - actor
             .yaw
         return atan2f(sinf(turn), cosf(turn))
+    }
+}
+
+extension CombatLoopRuntime.BehaviorStrikes {
+    struct ObjectStrikes {
+        let strikes: CombatLoopRuntime.BehaviorStrikes
+
+        /// A destructible object inside the swing takes the blow's damage, as from the player.
+        func strike(
+            actor: CombatActorObservation, weapon: MeleeWeaponProfile, toward point: SIMD3<Float>,
+            world: any CombatLoopWorld
+        ) {
+            let settings = strikes.owner.settings
+            let reach = MeleeSwing.reach(
+                weapon: weapon,
+                settings: settings,
+                actorScale: actor.scale,
+                unarmedReach: actor.unarmedReach
+            )
+            let objects = world.combatDestructibles(
+                within: reach + actor.capsule.height, of: actor.feet
+            )
+            guard !objects.isEmpty else { return }
+            let volume = MeleeSwing.volume(
+                feet: actor.feet, capsule: actor.capsule,
+                facing: strikes.owner.facing(from: actor.feet, toward: point, fallback: actor.yaw),
+                reach: reach
+            )
+            for hit in MeleeHitDetector.hits(swing: volume, targets: objects, attacker: actor.key) {
+                let damage = strikes.landing(world).appliedDamage(
+                    by: actor.key,
+                    weapon: weapon,
+                    on: hit.target
+                )
+                world.damageCombatDestructible(hit.target, amount: damage)
+            }
+        }
     }
 }

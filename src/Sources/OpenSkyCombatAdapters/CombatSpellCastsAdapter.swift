@@ -127,10 +127,11 @@ extension CombatSpellCastsAdapter {
             else { return nil }
             game.magic.itemUse.grantAuthoredSpells(to: holder)
             let known = runtime.spellbook.knownSpells(of: holder)
+            let options = SpellCandidates(game: game)
             var facts = CombatCastingFacts(
                 magicka: values.current(of: holder).magicka,
-                spells: known.map { candidate($0, runtime: runtime) }
-                    + [staffCandidate(of: holder, runtime: runtime)].compactMap(\.self),
+                spells: known.map { options.candidate($0, runtime: runtime) }
+                    + [options.staffCandidate(of: holder, runtime: runtime)].compactMap(\.self),
                 shouts: CombatShoutChoice.allowsShouts(
                     recoveryLeft: game.magic.shoutVoice.npcVoiceCast(of: key)?.recoverySeconds ?? 0
                 ) ? game.magic.shoutVoice.npcShouts(of: holder).compactMap(shoutOption) : []
@@ -188,11 +189,16 @@ extension CombatSpellCastsAdapter {
                 )
             )
         }
+    }
+
+    /// Each known spell and a held staff as a combat option.
+    struct SpellCandidates {
+        let game: any CombatSpellCastsHost
 
         /// A held staff is an option while its charge is above one cast's cost
         /// (`fCombatInventoryResourceCurrentRequiredMult`, 1). Its cost is paid with
         /// charge, so the magicka test does not apply (docs/engine/combat-equipment.md).
-        private func staffCandidate(
+        func staffCandidate(
             of holder: ActorValueHolder, runtime: any CasterRuntimePort
         ) -> CombatSpellCandidate? {
             guard
@@ -207,7 +213,7 @@ extension CombatSpellCastsAdapter {
             )
         }
 
-        private func candidate(
+        func candidate(
             _ spell: ResolvedSpell,
             runtime: any CasterRuntimePort,
             paidWithCharge: Bool = false
@@ -223,7 +229,7 @@ extension CombatSpellCastsAdapter {
             option.scriptDelay = spell.effects.compactMap(\.effect?.effect.data)
                 .filter { $0.archetype == .script }.map(\.scriptAIDelay).max()
             option.score = NPCSpellRating.score(of: spell, range: option.range)
-            option.magnitudeSum = Self.magnitudeSum(of: spell)
+            option.magnitudeSum = CastingFactsReads.magnitudeSum(of: spell)
             return CombatSpellCandidate(
                 option: option,
                 isSpell: spell.spellType == .spell,

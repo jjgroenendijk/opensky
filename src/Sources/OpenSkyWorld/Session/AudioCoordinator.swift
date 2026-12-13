@@ -115,20 +115,7 @@ public final class AudioCoordinator {
 
     /// Nil when the play started or waits for its file; else the reason.
     func playAudioFile(named name: String) -> AudioTriggerRefusal? {
-        guard let engine, engine.isRunning, let assets else { return .engineNotRunning }
-        var reason: AudioTriggerRefusal?
-        let position = triggerPosition()
-        assets.request(name) { result in
-            do {
-                // Vanilla `.xwm` is all music, but the trigger tests the positional path.
-                try engine.playPositional(asset: result.get(), request: AudioPlayRequest(
-                    name: name, category: .effects, worldPosition: position
-                ))
-            } catch {
-                reason = .playFailed(reason: String(describing: error))
-            }
-        }
-        return reason
+        EngineBuild(owner: self).playAudioFile(named: name)
     }
 
     /// Holds across the engine's lazy start, so a run muted early stays silent.
@@ -149,53 +136,7 @@ public final class AudioCoordinator {
     }
 
     private func buildEngine() {
-        let engine = WorldAudioEngine()
-        engine.isOutputMuted = outputMuted
-        self.engine = engine
-        let audioData = world?.audioWorldData
-        let weatherStore = audioData?.weatherSystem?.store
-        let fileSystem = world?.audioFileSystem
-        let assets = fileSystem.map { AudioAssetLoader(files: $0) }
-            ?? AudioAssetLoader(immediate: { throw VFSError.fileNotFound(path: $0) })
-        self.assets = assets
-        voiceFiles = fileSystem.map { files in
-            AssetLoader { path in
-                try VoiceLineFiles.contents(
-                    forPath: path, exists: files.exists, read: files.contents(forPath:)
-                )
-            }
-        }
-        let director = WorldAudioSoundDirector(
-            engine: engine,
-            soundStore: audioData?.soundStore,
-            weatherStore: weatherStore,
-            aspcStore: audioData?.aspcStore,
-            assets: assets,
-            effectRecords: audioData?.effectRecords
-        )
-        RegionSoundGate.gate(director, world: world)
-        soundDirector = director
-        let music = WorldMusicDirector(
-            engine: engine,
-            musicStore: audioData?.musicStore,
-            weatherStore: weatherStore,
-            fileSystem: fileSystem
-        )
-        musicDirector = music
-        let footsteps = WorldAudioFootstepDirector(
-            engine: engine,
-            footstepStore: audioData?.footstepStore,
-            soundStore: audioData?.soundStore,
-            assets: assets
-        )
-        footsteps.materialTypes = audioData?.materialTypes ?? .empty
-        footsteps.outputModels = director.outputModels
-        footstepDirector = footsteps
-        world?.audioStarted(engine: engine, sounds: director, music: music, footsteps: footsteps)
-        // The body is usually assembled before audio is on, so do not wait for an equip change.
-        if let armatures = world?.playerFeetArmatures {
-            footsteps.updateFootstepSet(feetArmatures: armatures)
-        }
+        EngineBuild(owner: self).build()
     }
 }
 
@@ -204,11 +145,11 @@ extension AudioCoordinator {
     enum RegionSoundGate {
         static func gate(_ director: WorldAudioSoundDirector, world: (any AudioWorld)?) {
             let weather = world?.audioWorldData?.weatherSystem
-            director.currentWeather = { [weak weather] in
+            director.regionGates.currentWeather = { [weak weather] in
                 guard let weather, let id = weather.currentWeatherID else { return .none }
                 return weather.store.weather(id)?.data?.precipitation ?? .none
             }
-            director.soundConditionsPass = { [weak world] conditions in
+            director.regionGates.soundConditionsPass = { [weak world] conditions in
                 world?.playerConditionsPass(conditions) ?? true
             }
         }
@@ -222,5 +163,87 @@ extension PlayerBody {
         assembly.visual.parts
             .filter { $0.slots.contains(.feet) }
             .map(\.armature)
+    }
+}
+
+extension AudioCoordinator {
+    /// Builds the engine and its directors on first use, and plays a test file on it.
+    struct EngineBuild {
+        unowned let owner: AudioCoordinator
+
+        func build() {
+            let engine = WorldAudioEngine()
+            engine.isOutputMuted = owner.outputMuted
+            owner.engine = engine
+            let world = owner.world
+            let audioData = world?.audioWorldData
+            let weatherStore = audioData?.weatherSystem?.store
+            let fileSystem = world?.audioFileSystem
+            let assets = fileSystem.map { AudioAssetLoader(files: $0) }
+                ?? AudioAssetLoader(immediate: { throw VFSError.fileNotFound(path: $0) })
+            owner.assets = assets
+            owner.voiceFiles = fileSystem.map { files in
+                AssetLoader { path in
+                    try VoiceLineFiles.contents(
+                        forPath: path, exists: files.exists, read: files.contents(forPath:)
+                    )
+                }
+            }
+            let director = WorldAudioSoundDirector(
+                engine: engine,
+                soundStore: audioData?.soundStore,
+                weatherStore: weatherStore,
+                aspcStore: audioData?.aspcStore,
+                assets: assets,
+                effectRecords: audioData?.effectRecords
+            )
+            RegionSoundGate.gate(director, world: owner.world)
+            owner.soundDirector = director
+            let music = WorldMusicDirector(
+                engine: engine,
+                musicStore: audioData?.musicStore,
+                weatherStore: weatherStore,
+                fileSystem: fileSystem
+            )
+            owner.musicDirector = music
+            let footsteps = WorldAudioFootstepDirector(
+                engine: engine,
+                footstepStore: audioData?.footstepStore,
+                soundStore: audioData?.soundStore,
+                assets: assets
+            )
+            footsteps.materialTypes = audioData?.materialTypes ?? .empty
+            footsteps.outputModels = director.outputModels
+            owner.footstepDirector = footsteps
+            world?.audioStarted(
+                engine: engine,
+                sounds: director,
+                music: music,
+                footsteps: footsteps
+            )
+            // The body is usually assembled before audio is on, so do not wait for an equip change.
+            if let armatures = world?.playerFeetArmatures {
+                footsteps.updateFootstepSet(feetArmatures: armatures)
+            }
+        }
+
+        func playAudioFile(named name: String) -> AudioTriggerRefusal? {
+            guard let engine = owner.engine, engine.isRunning, let assets = owner.assets else {
+                return .engineNotRunning
+            }
+            var reason: AudioTriggerRefusal?
+            let position = owner.triggerPosition()
+            assets.request(name) { result in
+                do {
+                    // Vanilla `.xwm` is all music, but the trigger tests the positional path.
+                    try engine.playPositional(asset: result.get(), request: AudioPlayRequest(
+                        name: name, category: .effects, worldPosition: position
+                    ))
+                } catch {
+                    reason = .playFailed(reason: String(describing: error))
+                }
+            }
+            return reason
+        }
     }
 }

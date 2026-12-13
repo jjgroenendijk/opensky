@@ -121,7 +121,7 @@ extension CellNPCMovers {
 
     func advanceNPCMovement(frameTime: Float) {
         bindNPCMovementCallbacks()
-        holdingRests { advanceMovers(frameTime: frameTime) }
+        holdingRests { MoverFrame(streamer: streamer).advance(frameTime: frameTime) }
         bakeBuiltRests()
         streamer.actors.onNPCPosesChanged?(streamer.actors.npcMovement.instanceDeltas())
     }
@@ -135,58 +135,6 @@ extension CellNPCMovers {
         streamer.npcMovementState.heldRests = nil
         rests.forEach(deliverRest)
         return result
-    }
-
-    private func advanceMovers(frameTime: Float) {
-        let lookups = NPCFrameLookups()
-        var world = NPCMovementWorld(
-            sampleGround: { [weak streamer] position in
-                streamer?.collision.sampleTerrain(at: position)
-            },
-            collisionQuery: { [weak streamer] bounds in
-                streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
-            },
-            repath: { [weak streamer] query in
-                streamer?.navigation.findPath(query) ?? .miss(.disconnected)
-            },
-            cellAt: { [weak streamer] position in
-                streamer?.actors.movers.navigationCell(at: position)
-            },
-            triggersAt: { [weak streamer] state in
-                Set(streamer?.triggers.triggerVolumes(intersecting: state).map(\.reference) ?? [])
-            },
-            hasGround: { [weak streamer] position in
-                streamer?.interiorScene != nil || streamer?.collision
-                    .sampleTerrain(at: position) != nil
-            },
-            standingActors: { [weak streamer] in streamer?.actors.npcStandingActors?() ?? [] },
-            sampleWater: { [weak streamer] position in streamer?.collision.water(at: position) },
-            waterPushRace: { [weak streamer] actor in
-                lookups.waterPushRace(actor) { streamer?.actors.npcWaterPushRace?($0) ?? .normal }
-            },
-            vehicleActors: streamer.npcMovementState.vehicleLinkedActors,
-            collisionQueryIgnoringVehicles: { [weak streamer] bounds, own in
-                streamer?.collision
-                    .collisionCandidates(overlapping: bounds, ignoringVehicles: own) ?? []
-            },
-            movementSpeeds: { [weak streamer] actor in
-                lookups.movementSpeeds(actor) {
-                    streamer?.npcMovementState.movementSpeeds?($0) ?? ActorMovementSpeeds()
-                }
-            }
-        )
-        world.viewer = streamer.viewerPosition
-        world.isPushable = { [weak streamer] actor in
-            lookups.isPushable(actor) { streamer?.npcMovementState.isPushable?($0) ?? true }
-        }
-        streamer.actors.npcMovement.advance(by: frameTime, world: world)
-        for push in streamer.actors.npcMovement.takeCharacterPushes() {
-            if push.actor == .player {
-                streamer.npcMovementState.onPlayerPushed?(push.velocity)
-            } else {
-                streamer.actors.pushActor(push.actor, velocity: push.velocity)
-            }
-        }
     }
 
     /// Called from `noteStateMutation` while a rest write is in progress. The actor
@@ -282,5 +230,70 @@ extension CellNPCMovers {
             let swim = streamer.npcMovementState.swimBreadcrumbs.trail(from: start, to: point)
         else { return result }
         return .path(.through(swim))
+    }
+}
+
+extension CellNPCMovers {
+    /// One frame of NPC movement over the streamer's collision, navigation, and triggers.
+    struct MoverFrame {
+        let streamer: CellStreamer
+
+        func advance(frameTime: Float) {
+            let lookups = NPCFrameLookups()
+            var world = NPCMovementWorld(
+                sampleGround: { [weak streamer] position in
+                    streamer?.collision.sampleTerrain(at: position)
+                },
+                collisionQuery: { [weak streamer] bounds in
+                    streamer?.collision.characterCollisionCandidates(overlapping: bounds) ?? []
+                },
+                repath: { [weak streamer] query in
+                    streamer?.navigation.findPath(query) ?? .miss(.disconnected)
+                },
+                cellAt: { [weak streamer] position in
+                    streamer?.actors.movers.navigationCell(at: position)
+                },
+                triggersAt: { [weak streamer] state in
+                    Set(
+                        streamer?.triggers.triggerVolumes(intersecting: state)
+                            .map(\.reference) ?? []
+                    )
+                },
+                hasGround: { [weak streamer] position in
+                    streamer?.interiorScene != nil || streamer?.collision
+                        .sampleTerrain(at: position) != nil
+                },
+                standingActors: { [weak streamer] in streamer?.actors.npcStandingActors?() ?? [] },
+                sampleWater: { [weak streamer] position in
+                    streamer?.collision.water(at: position)
+                },
+                waterPushRace: { [weak streamer] actor in
+                    lookups
+                        .waterPushRace(actor) { streamer?.actors.npcWaterPushRace?($0) ?? .normal }
+                },
+                vehicleActors: streamer.npcMovementState.vehicleLinkedActors,
+                collisionQueryIgnoringVehicles: { [weak streamer] bounds, own in
+                    streamer?.collision
+                        .collisionCandidates(overlapping: bounds, ignoringVehicles: own) ?? []
+                },
+                movementSpeeds: { [weak streamer] actor in
+                    lookups.movementSpeeds(actor) {
+                        streamer?.npcMovementState.movementSpeeds?($0) ?? ActorMovementSpeeds()
+                    }
+                }
+            )
+            world.viewer = streamer.viewerPosition
+            world.isPushable = { [weak streamer] actor in
+                lookups.isPushable(actor) { streamer?.npcMovementState.isPushable?($0) ?? true }
+            }
+            streamer.actors.npcMovement.advance(by: frameTime, world: world)
+            for push in streamer.actors.npcMovement.takeCharacterPushes() {
+                if push.actor == .player {
+                    streamer.npcMovementState.onPlayerPushed?(push.velocity)
+                } else {
+                    streamer.actors.pushActor(push.actor, velocity: push.velocity)
+                }
+            }
+        }
     }
 }

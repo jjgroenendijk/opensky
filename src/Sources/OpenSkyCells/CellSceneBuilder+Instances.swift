@@ -20,16 +20,6 @@ import OpenSkyWorldState
 import simd
 
 nonisolated extension CellSceneBuilder.CellInstanceResolver {
-    func enableParents(
-        _ resolved: EffectiveReferences,
-        pool: EnableParentPool
-    ) -> ActorEnableParents {
-        ActorEnableParents(
-            references: owner.referenceBuilder.states.entriesByFormID(resolved.entries),
-            pool: pool
-        )
-    }
-
     /// Decodes the meshes of the placed models in parallel before the serial build.
     nonisolated private func predecodeModels(
         of refs: [PlacedReference],
@@ -74,7 +64,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
             }
             guard
                 let modelPath = ref.modelOverride
-                ?? worldModelPath(of: resolved, owner: ref.owner ?? cellOwner),
+                ?? WorldModelPick(owner: owner).path(of: resolved, holder: ref.owner ?? cellOwner),
                 !resolved.isEditorMarker
             else {
                 counts.markers += 1
@@ -234,17 +224,21 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
 
     /// An armour piece shows `MOD4` when its owner is a female NPC, else `MOD2`. A faction
     /// owner gives `MOD2`, and an empty `MOD4` falls back to it (docs/formats/armor.md).
-    nonisolated func worldModelPath(of base: ResolvedBase, owner holder: FormID?) -> String? {
-        guard
-            let female = base.femaleModelPath, let holder,
-            let found = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
-                .record(withFormID: holder),
-            found.record.type == "NPC_",
-            let npc = attempt({
-                try ActorBase(record: found.record, localized: owner.file.isLocalized)
-            }),
-            npc.isFemale
-        else { return base.modelPath }
-        return female
+    nonisolated struct WorldModelPick {
+        let owner: CellSceneBuilder
+
+        func path(of base: ResolvedBase, holder: FormID?) -> String? {
+            guard
+                let female = base.femaleModelPath, let holder,
+                let found = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
+                    .record(withFormID: holder),
+                found.record.type == "NPC_",
+                let npc = attempt({
+                    try ActorBase(record: found.record, localized: owner.file.isLocalized)
+                }),
+                npc.isFemale
+            else { return base.modelPath }
+            return female
+        }
     }
 }

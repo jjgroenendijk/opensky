@@ -15,36 +15,36 @@ extension CombatCoordinator {
     }
 
     public var projectileShooter: ProjectileShooter {
-        projectileWorld.projectileShooter
+        WorldCalls(owner: self).projectileShooter
     }
 
     public func projectileTargets() -> [MeleeTarget] {
-        projectileWorld.projectileTargets()
+        WorldCalls(owner: self).projectileTargets()
     }
 
     public func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
-        projectileWorld.sweepProjectile(query)
+        WorldCalls(owner: self).sweepProjectile(query)
     }
 
     public func combatActor(key: ReferenceKey) -> CombatActorObservation? {
-        loopWorld.combatActor(key: key)
+        WorldCalls(owner: self).combatActor(key: key)
     }
 
     public func engagedEnemy(playerFeet: SIMD3<Float>) -> CombatActorObservation? {
-        loopWorld.engagedEnemy(playerFeet: playerFeet)
+        WorldCalls(owner: self).engagedEnemy(playerFeet: playerFeet)
     }
 
     public func combatHostility(of key: ReferenceKey) -> ActorHostility {
-        loopWorld.combatHostility(of: key)
+        WorldCalls(owner: self).combatHostility(of: key)
     }
 
     @discardableResult
     public func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool {
-        loopWorld.raiseCombatEvent(name, on: target)
+        WorldCalls(owner: self).raiseCombatEvent(name, on: target)
     }
 
     public func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {
-        loopWorld.writeCombatVariable(value, named: name)
+        WorldCalls(owner: self).writeCombatVariable(value, named: name)
     }
 
     @discardableResult
@@ -54,12 +54,13 @@ extension CombatCoordinator {
         attacker: ReferenceKey?,
         canSever: Bool
     ) -> Bool {
-        shared.damage.applyHealthDamage(amount, to: target, attacker: attacker, canSever: canSever)
+        WorldCalls(owner: self)
+            .applyHealthDamage(amount, to: target, attacker: attacker, canSever: canSever)
     }
 
     @discardableResult
     public func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
-        let damage = shared.damage.applyFall(height: height, speed: speed, to: actor)
+        let damage = WorldCalls(owner: self).applyFall(height: height, speed: speed, to: actor)
         if damage > 0 {
             reactToPain(actor, cause: .hardLanding)
         }
@@ -70,37 +71,18 @@ extension CombatCoordinator {
     /// difficulty of damage taken by the player or dealt by the player to an NPC.
     @discardableResult
     public func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
-        guard amount > 0 else { return false }
-        let isPlayer = target == .player
-        let scaled = DifficultyDamage.scaled(
-            amount, attackerIsPlayer: !isPlayer, targetIsPlayer: isPlayer,
-            multipliers: shared.damage.difficultyMultipliers
-        )
-        return scaled > 0 && shared.world.damageHealth(by: scaled, of: target)
+        WorldCalls(owner: self).applyEnvironmentDamage(amount, to: target)
     }
 
     public func isInKillMove(_ key: ReferenceKey) -> Bool {
-        shared.world.isInKillMove(key)
+        WorldCalls(owner: self).isInKillMove(key)
     }
 
     /// Starts a pain reaction unless `actor` reacted within `fPainDelay`.
     /// See docs/engine/hit-reactions.md#pain-reaction.
     @discardableResult
     public func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
-        guard
-            shared.loop?.world?.combatActor(key: actor)?.isDead != true,
-            !shared.world.movement.isKnockedDown(actor),
-            !shared.world.movement.isRagdolling(actor),
-            shared.painWaits.react(actor, delay: shared.pain.delaySeconds)
-        else { return false }
-        let reaction = PainReaction(actor: actor, cause: cause, settings: shared.pain)
-        shared
-            .painReactions = Array(
-                (shared.painReactions + [reaction])
-                    .suffix(Self.painReadoutLimit)
-            )
-        shared.pendingCommands.append(.painReaction(reaction))
-        return true
+        WorldCalls(owner: self).reactToPain(actor, cause: cause)
     }
 
     /// The pain reactions the state read keeps.
@@ -113,15 +95,15 @@ extension CombatCoordinator {
 
     @discardableResult
     public func forceKnockBack(_ target: ReferenceKey, damage: Float) -> HitKnock? {
-        shared.damage.forceKnockBack(target, damage: damage)
+        WorldCalls(owner: self).forceKnockBack(target, damage: damage)
     }
 
     public var impulses: ImpulseRuntime? {
-        shared.explosions.impulses
+        WorldCalls(owner: self).impulses
     }
 
     public func adjustingForDifficulty(_ use: SkillUseEvent) -> SkillUseEvent {
-        shared.damage.adjustingForDifficulty(use)
+        WorldCalls(owner: self).adjustingForDifficulty(use)
     }
 
     @discardableResult
@@ -135,11 +117,112 @@ extension CombatCoordinator {
 
     /// The first weapon the player has equipped, or nil when unarmed.
     public func playerWeapon() -> Weapon? {
-        shared.gear.playerWeapon()
+        WorldCalls(owner: self).playerWeapon()
     }
 
     public var bowZoomTimeScale: Float {
-        shared.gear.bowZoomTimeScale
+        WorldCalls(owner: self).bowZoomTimeScale
+    }
+}
+
+extension CombatCoordinator {
+    /// Answers the session's calls outside a frame step from the combat parts.
+    struct WorldCalls {
+        let owner: CombatCoordinator
+
+        func applyHealthDamage(
+            _ amount: Float, to target: ReferenceKey, attacker: ReferenceKey?, canSever: Bool
+        ) -> Bool {
+            owner.shared.damage
+                .applyHealthDamage(amount, to: target, attacker: attacker, canSever: canSever)
+        }
+
+        func applyFall(height: Float, speed: Float, to actor: ReferenceKey) -> Float {
+            owner.shared.damage.applyFall(height: height, speed: speed, to: actor)
+        }
+
+        func forceKnockBack(_ target: ReferenceKey, damage: Float) -> HitKnock? {
+            owner.shared.damage.forceKnockBack(target, damage: damage)
+        }
+
+        func adjustingForDifficulty(_ use: SkillUseEvent) -> SkillUseEvent {
+            owner.shared.damage.adjustingForDifficulty(use)
+        }
+
+        var projectileShooter: ProjectileShooter {
+            owner.projectileWorld.projectileShooter
+        }
+
+        func projectileTargets() -> [MeleeTarget] {
+            owner.projectileWorld.projectileTargets()
+        }
+
+        func sweepProjectile(_ query: ShapeSweepQuery) -> ShapeSweepHit? {
+            owner.projectileWorld.sweepProjectile(query)
+        }
+
+        func combatActor(key: ReferenceKey) -> CombatActorObservation? {
+            owner.loopWorld.combatActor(key: key)
+        }
+
+        func engagedEnemy(playerFeet: SIMD3<Float>) -> CombatActorObservation? {
+            owner.loopWorld.engagedEnemy(playerFeet: playerFeet)
+        }
+
+        func combatHostility(of key: ReferenceKey) -> ActorHostility {
+            owner.loopWorld.combatHostility(of: key)
+        }
+
+        func raiseCombatEvent(_ name: String, on target: ReferenceKey?) -> Bool {
+            owner.loopWorld.raiseCombatEvent(name, on: target)
+        }
+
+        func writeCombatVariable(_ value: BehaviorVariableValue, named name: String) {
+            owner.loopWorld.writeCombatVariable(value, named: name)
+        }
+
+        func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
+            guard amount > 0 else { return false }
+            let shared = owner.shared
+            let isPlayer = target == .player
+            let scaled = DifficultyDamage.scaled(
+                amount, attackerIsPlayer: !isPlayer, targetIsPlayer: isPlayer,
+                multipliers: shared.damage.difficultyMultipliers
+            )
+            return scaled > 0 && shared.world.damageHealth(by: scaled, of: target)
+        }
+
+        func isInKillMove(_ key: ReferenceKey) -> Bool {
+            owner.shared.world.isInKillMove(key)
+        }
+
+        func reactToPain(_ actor: ReferenceKey, cause: PainCause) -> Bool {
+            let shared = owner.shared
+            guard
+                shared.loop?.world?.combatActor(key: actor)?.isDead != true,
+                !shared.world.movement.isKnockedDown(actor),
+                !shared.world.movement.isRagdolling(actor),
+                shared.painWaits.react(actor, delay: shared.pain.delaySeconds)
+            else { return false }
+            let reaction = PainReaction(actor: actor, cause: cause, settings: shared.pain)
+            shared.painReactions = Array(
+                (shared.painReactions + [reaction]).suffix(CombatCoordinator.painReadoutLimit)
+            )
+            shared.pendingCommands.append(.painReaction(reaction))
+            return true
+        }
+
+        var impulses: ImpulseRuntime? {
+            owner.shared.explosions.impulses
+        }
+
+        func playerWeapon() -> Weapon? {
+            owner.shared.gear.playerWeapon()
+        }
+
+        var bowZoomTimeScale: Float {
+            owner.shared.gear.bowZoomTimeScale
+        }
     }
 }
 

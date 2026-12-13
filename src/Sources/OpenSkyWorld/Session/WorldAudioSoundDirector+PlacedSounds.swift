@@ -35,7 +35,7 @@ extension WorldAudioSoundDirector {
             return
         }
         placedSounds[source.key] = source.sound
-        let loops = Self.loops(descriptor)
+        let loops = descriptor.playsAsLoop
         nextLoopToken += 1
         let token = nextLoopToken
         placedSoundTokens[source.key] = token

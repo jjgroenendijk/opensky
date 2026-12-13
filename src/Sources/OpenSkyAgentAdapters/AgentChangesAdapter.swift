@@ -43,7 +43,7 @@ struct AgentChangesAdapter {
 extension AgentChangesAdapter {
     func perform(_ change: AgentWorldChange) throws(AgentFailure) -> AgentJSON {
         switch change {
-        case let .imageSpaceModifier(request): try applyModifier(request)
+        case let .imageSpaceModifier(request): try Grants(owner: self).applyModifier(request)
         case let .cast(spell, caster, target): try cast(spell, from: caster, at: target)
         case let .spell(spell, reference, known): try setSpell(spell, on: reference, known: known)
         case let .equipSpell(spell, reference, hands, equipped):
@@ -66,41 +66,13 @@ extension AgentChangesAdapter {
         case let .spawn(base, anchor): try spawn(base, at: anchor)
         case let .damage(reference, amount): try damage(reference, amount: amount)
         case let .detectionEvent(level): try makeDetectionEvent(level)
-        case let .shout(shout, words): try giveShout(shout, words: words)
+        case let .shout(shout, words): try Grants(owner: self).giveShout(shout, words: words)
         default: throw AgentFailure(.unsupported, "this change has no handler")
         }
     }
 
     func musicState() -> AgentJSON {
-        guard let music = game.audio.musicDirector?.readout else { return ["music": .null] }
-        return [
-            "musicType": .string(music.musicType),
-            "musicTypeFormID": music.musicTypeFormID.map { .formID($0.rawValue) } ?? .null,
-            "state": .string(music.state), "track": .init(music.trackPath),
-            "trackIndex": .init(music.trackIndex), "trackCount": .init(music.trackCount),
-            "elapsedSeconds": .init(music.elapsedSeconds), "paused": .bool(music.paused),
-            "combat": .bool(music.combat), "special": .init(music.interruptedBySpecial),
-            "scripted": .array(music.scriptedMusic.map { .formID($0.rawValue) }),
-            "enabled": .bool(music.enabled), "refusal": .init(music.refusal),
-            "ducked": .array(music.duckedTypes.map(AgentJSON.string)),
-            "layers": .array(music.layerTracks.map(AgentJSON.string)),
-            "stopping": .init(music.stoppingTracks),
-            "threat": threatState()
-        ]
-    }
-
-    /// The battle music decision: the player's strength, the enemies' total, and the result
-    /// (docs/engine/combat-strength.md).
-    private func threatState() -> AgentJSON {
-        guard let threat = game.combat.loop?.musicThreat else { return .null }
-        return [
-            "playerStrength": .init(threat.playerStrength),
-            "enemyStrength": .init(threat.enemyStrength),
-            "threatRatio": .init(threat.threatRatio),
-            "fairFights": .init(threat.fairFights),
-            "wanted": .bool(threat.wanted),
-            "musicOn": .bool(threat.musicOn)
-        ]
+        MusicReads(game: game).musicState()
     }
 
     private var bridge: any PapyrusWorldStateBridgePort {
@@ -141,23 +113,6 @@ extension AgentChangesAdapter {
             return .formID(spawned.rawValue)
         }
         return try bridge.localFormID(of: key).map { .formID($0.rawValue) } ?? .null
-    }
-
-    private func applyModifier(_ request: AgentModifierRequest) throws(AgentFailure) -> AgentJSON {
-        guard let session = game.gameSession else { throw hub.notReady() }
-        let key = try form(request.modifier)
-        if request.remove {
-            game.effects.stopModifier(key, fadeOut: request.fadeSeconds, on: &session.imageSpace)
-        } else {
-            let started = game.effects.startModifier(
-                key, strength: request.strength, looping: request.crossFade,
-                fadeIn: request.fadeSeconds, on: &session.imageSpace
-            )
-            guard started else {
-                throw AgentFailure(.notFound, "\(request.modifier) is no image space modifier")
-            }
-        }
-        return ["modifiers": session.imageSpace.modifiers.agentJSON]
     }
 
     private func cast(
@@ -206,24 +161,6 @@ extension AgentChangesAdapter {
         return try [
             "ref": formJSON(actorKey), "equipped": .bool(equipped), "changed": .object(changed)
         ]
-    }
-
-    /// The scripted state the shout natives write; the word notices and stats are left out.
-    private func giveShout(_ text: String, words count: Int) throws(AgentFailure) -> AgentJSON {
-        let shoutKey = try form(text)
-        guard let shout = game.magic.shouts[shoutKey] else {
-            throw AgentFailure(.notFound, "\(text) is no shout")
-        }
-        let words = shout.words.compactMap(\.word).prefix(count)
-            .map { ReferenceKey(resolved: $0.id) }
-        try bridge.updateScriptedState(of: .player) { state in
-            Self.grant(shoutKey, words: Array(words), to: &state)
-        }
-        var taught: [AgentJSON] = []
-        for word in words {
-            try taught.append(formJSON(word))
-        }
-        return try ["shout": formJSON(shoutKey), "words": .array(taught)]
     }
 
     static func grant(
@@ -386,4 +323,88 @@ struct AgentSkinDecal {
 
     /// About the radius of a person's body, so the point lies on the skin, not inside it.
     static let bodyRadius: Float = 15
+}
+
+extension AgentChangesAdapter {
+    /// The music director's state and the battle music decision.
+    struct MusicReads {
+        let game: any AgentChangesHost
+
+        func musicState() -> AgentJSON {
+            guard let music = game.audio.musicDirector?.readout else { return ["music": .null] }
+            return [
+                "musicType": .string(music.musicType),
+                "musicTypeFormID": music.musicTypeFormID.map { .formID($0.rawValue) } ?? .null,
+                "state": .string(music.state), "track": .init(music.trackPath),
+                "trackIndex": .init(music.trackIndex), "trackCount": .init(music.trackCount),
+                "elapsedSeconds": .init(music.elapsedSeconds), "paused": .bool(music.paused),
+                "combat": .bool(music.combat), "special": .init(music.interruptedBySpecial),
+                "scripted": .array(music.scriptedMusic.map { .formID($0.rawValue) }),
+                "enabled": .bool(music.enabled), "refusal": .init(music.refusal),
+                "ducked": .array(music.duckedTypes.map(AgentJSON.string)),
+                "layers": .array(music.layerTracks.map(AgentJSON.string)),
+                "stopping": .init(music.stoppingTracks),
+                "threat": threatState()
+            ]
+        }
+
+        /// The battle music decision: the player's strength, the enemies' total, and the result
+        /// (docs/engine/combat-strength.md).
+        func threatState() -> AgentJSON {
+            guard let threat = game.combat.loop?.musicThreat else { return .null }
+            return [
+                "playerStrength": .init(threat.playerStrength),
+                "enemyStrength": .init(threat.enemyStrength),
+                "threatRatio": .init(threat.threatRatio),
+                "fairFights": .init(threat.fairFights),
+                "wanted": .bool(threat.wanted),
+                "musicOn": .bool(threat.musicOn)
+            ]
+        }
+    }
+
+    /// Image space modifiers and shouts the agent gives.
+    struct Grants {
+        let owner: AgentChangesAdapter
+
+        func applyModifier(_ request: AgentModifierRequest) throws(AgentFailure) -> AgentJSON {
+            let game = owner.game
+            guard let session = game.gameSession else { throw owner.hub.notReady() }
+            let key = try owner.form(request.modifier)
+            if request.remove {
+                game.effects.stopModifier(
+                    key,
+                    fadeOut: request.fadeSeconds,
+                    on: &session.imageSpace
+                )
+            } else {
+                let started = game.effects.startModifier(
+                    key, strength: request.strength, looping: request.crossFade,
+                    fadeIn: request.fadeSeconds, on: &session.imageSpace
+                )
+                guard started else {
+                    throw AgentFailure(.notFound, "\(request.modifier) is no image space modifier")
+                }
+            }
+            return ["modifiers": session.imageSpace.modifiers.agentJSON]
+        }
+
+        /// The scripted state the shout natives write; the word notices and stats are left out.
+        func giveShout(_ text: String, words count: Int) throws(AgentFailure) -> AgentJSON {
+            let shoutKey = try owner.form(text)
+            guard let shout = owner.game.magic.shouts[shoutKey] else {
+                throw AgentFailure(.notFound, "\(text) is no shout")
+            }
+            let words = shout.words.compactMap(\.word).prefix(count)
+                .map { ReferenceKey(resolved: $0.id) }
+            try owner.bridge.updateScriptedState(of: .player) { state in
+                AgentChangesAdapter.grant(shoutKey, words: Array(words), to: &state)
+            }
+            var taught: [AgentJSON] = []
+            for word in words {
+                try taught.append(owner.formJSON(word))
+            }
+            return try ["shout": owner.formJSON(shoutKey), "words": .array(taught)]
+        }
+    }
 }

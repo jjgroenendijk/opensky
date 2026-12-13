@@ -24,10 +24,8 @@ extension NPCMovementRuntime {
     public func characterBodies(
         standing: [NPCNeighbour], feetHeight: Float, excluding excluded: Set<ReferenceKey>
     ) -> [StaticCollisionShape] {
-        NPCAvoidance.bodyShapes(
-            crowd(standing: standing).filter { !excluded.contains($0.key) },
-            feetHeight: feetHeight
-        )
+        TouchPushes(owner: self)
+            .characterBodies(standing: standing, feetHeight: feetHeight, excluding: excluded)
     }
 
     /// The pushes for the player and the standing actors since the last call.
@@ -39,36 +37,8 @@ extension NPCMovementRuntime {
     /// Every walker pushes each character it touches, where it stands after this step. A
     /// walker or a slide takes the push at once; the rest wait in `pendingCharacterPushes`.
     mutating func pushTouchedCharacters(world: NPCMovementWorld) {
-        let crowd = neighbourSnapshot(world: world)
-        for pusher in crowd {
-            guard let mover = movers[pusher.key] else { continue }
-            let airborne = CharacterPush.isAirborne(
-                isGrounded: mover.controller.isGrounded,
-                verticalVelocity: mover.controller.verticalVelocity
-            )
-            // The walk speed it asked for: a walker held against a body still pushes it.
-            let wanted = mover.lastStep.map { simd_length($0.wanted) > 0 ? $0.speed : 0 } ?? 0
-            guard wanted > 0 || airborne else { continue }
-            let touchable = world.towsCart(pusher.key)
-                ? world.bodiesBlockingCart(of: pusher.key, among: crowd) : crowd
-            for other in touchable where other.key != pusher.key {
-                let allowed = CharacterPush.pushes(
-                    pusher: CharacterPush.priority(isPlayer: false),
-                    pushed: CharacterPush.priority(isPlayer: other.key == .player),
-                    resists: !world.isPushable(other.key)
-                )
-                guard
-                    allowed,
-                    let away = CharacterPush.contact(
-                        pusher: pusher.pushBody,
-                        touched: other.pushBody
-                    )
-                else { continue }
-                let velocity = CharacterPush.velocity(
-                    pusherSpeed: wanted, pusherAirborne: airborne, away: away
-                )
-                give(velocity, to: other.key)
-            }
+        for push in TouchPushes(owner: self).pushes(world: world) {
+            give(push.velocity, to: push.actor)
         }
     }
 
@@ -89,5 +59,76 @@ nonisolated extension NPCNeighbour {
         CharacterPushBody(
             parts: longBody?.footprint ?? [(centre: position, radius: radius)], span: span
         )
+    }
+}
+
+extension NPCMovementRuntime {
+    /// Reads the crowd for the character bodies and for the pushes each walker gives.
+    struct TouchPushes {
+        let owner: NPCMovementRuntime
+
+        func crowd(standing: [NPCNeighbour]) -> [NPCNeighbour] {
+            let walking = owner.movers.keys.sorted().compactMap { key -> NPCNeighbour? in
+                guard let mover = owner.movers[key] else { return nil }
+                let feet = mover.controller.feetPosition
+                let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
+                var neighbour = NPCNeighbour(
+                    key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
+                    speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
+                )
+                neighbour.longBody = mover.longBody.map {
+                    NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
+                }
+                neighbour.span = feet.z ... feet.z + mover.capsule.height
+                return neighbour
+            }
+            let walkers = Set(owner.movers.keys)
+            return walking + standing.filter { !walkers.contains($0.key) }
+        }
+
+        func characterBodies(
+            standing: [NPCNeighbour], feetHeight: Float, excluding excluded: Set<ReferenceKey>
+        ) -> [StaticCollisionShape] {
+            NPCAvoidance.bodyShapes(
+                crowd(standing: standing).filter { !excluded.contains($0.key) },
+                feetHeight: feetHeight
+            )
+        }
+
+        func pushes(world: NPCMovementWorld) -> [NPCCharacterPush] {
+            var pushes: [NPCCharacterPush] = []
+            let crowd = owner.neighbourSnapshot(world: world)
+            for pusher in crowd {
+                guard let mover = owner.movers[pusher.key] else { continue }
+                let airborne = CharacterPush.isAirborne(
+                    isGrounded: mover.controller.isGrounded,
+                    verticalVelocity: mover.controller.verticalVelocity
+                )
+                // The walk speed it asked for: a walker held against a body still pushes it.
+                let wanted = mover.lastStep.map { simd_length($0.wanted) > 0 ? $0.speed : 0 } ?? 0
+                guard wanted > 0 || airborne else { continue }
+                let touchable = world.towsCart(pusher.key)
+                    ? world.bodiesBlockingCart(of: pusher.key, among: crowd) : crowd
+                for other in touchable where other.key != pusher.key {
+                    let allowed = CharacterPush.pushes(
+                        pusher: CharacterPush.priority(isPlayer: false),
+                        pushed: CharacterPush.priority(isPlayer: other.key == .player),
+                        resists: !world.isPushable(other.key)
+                    )
+                    guard
+                        allowed,
+                        let away = CharacterPush.contact(
+                            pusher: pusher.pushBody,
+                            touched: other.pushBody
+                        )
+                    else { continue }
+                    let velocity = CharacterPush.velocity(
+                        pusherSpeed: wanted, pusherAirborne: airborne, away: away
+                    )
+                    pushes.append(NPCCharacterPush(actor: other.key, velocity: velocity))
+                }
+            }
+            return pushes
+        }
     }
 }

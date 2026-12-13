@@ -15,7 +15,7 @@ extension ProjectileAreaHits {
             else { continue }
             // A cast rune has no reference for a script to sit on.
             if rune.isPlaced {
-                sendHit(of: projectile, to: rune.shooter)
+                ConeEffects(owner: owner).sendHit(of: projectile, to: rune.shooter)
             }
         }
     }

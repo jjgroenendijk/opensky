@@ -7,7 +7,7 @@ import OpenSkyFormatsESM
 import OpenSkyPhysics
 import simd
 
-extension CombatWeaponReadiness {
+extension CombatLoopRuntime.WeaponReadiness {
     /// One fixed step of every fighter's weapon choice. A swap puts the held weapon away
     /// first; the new one is equipped once it is away, and the draw step draws it.
     func stepWeaponChoices(world: any CombatLoopWorld) {

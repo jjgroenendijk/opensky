@@ -11,8 +11,8 @@ struct AudioRegionSoundGateTests {
         let engine = try WorldAudioDirectorFixture.makeRunningEngine()
         let director = WorldAudioDirectorFixture.makeDirector(engine: engine, soundStore: nil)
         AudioCoordinator.RegionSoundGate.gate(director, world: nil)
-        #expect(director.currentWeather() == .none)
-        #expect(director.soundConditionsPass([]))
+        #expect(director.regionGates.currentWeather() == .none)
+        #expect(director.regionGates.soundConditionsPass([]))
     }
 }
 

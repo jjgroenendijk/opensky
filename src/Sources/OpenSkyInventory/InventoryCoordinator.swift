@@ -117,24 +117,9 @@ public final class InventoryCoordinator {
                 count: $0.count,
                 name: name(of: $0.item),
                 stolen: $0.stolen,
-                detail: detail(of: $0.item)
+                detail: StackDetail(owner: self).detail(of: $0.item)
             )
         }
-    }
-
-    /// The record's family line, then the souls the player's own copies hold.
-    private func detail(of item: FormID) -> String? {
-        guard let runtime else { return nil }
-        let souls = runtime.inventory.copies(of: item, in: runtime.player)
-            .filter { $0.soul != 0 }
-            .map { texts.soul.name(of: SoulLevel(rawValue: $0.soul)) }
-        let filled = souls.isEmpty ? nil : "filled copies: " + souls.joined(separator: ", ")
-        let lines = [
-            runtime.inventory.baselines.items.familyDetail(item, souls: texts.soul),
-            filled
-        ]
-        .compactMap(\.self)
-        return lines.isEmpty ? nil : lines.joined(separator: "; ")
     }
 
     @discardableResult
@@ -324,5 +309,28 @@ extension InventoryCoordinator {
     /// The sentences the alchemy and crafting readouts show.
     public struct ReadoutLines: Sendable {
         let coordinator: InventoryCoordinator
+    }
+}
+
+extension InventoryCoordinator {
+    /// The detail line of one stack in the readout.
+    struct StackDetail {
+        unowned let owner: InventoryCoordinator
+
+        /// The record's family line, then the souls the player's own copies hold.
+        func detail(of item: FormID) -> String? {
+            guard let runtime = owner.runtime else { return nil }
+            let texts = owner.texts
+            let souls = runtime.inventory.copies(of: item, in: runtime.player)
+                .filter { $0.soul != 0 }
+                .map { texts.soul.name(of: SoulLevel(rawValue: $0.soul)) }
+            let filled = souls.isEmpty ? nil : "filled copies: " + souls.joined(separator: ", ")
+            let lines = [
+                runtime.inventory.baselines.items.familyDetail(item, souls: texts.soul),
+                filled
+            ]
+            .compactMap(\.self)
+            return lines.isEmpty ? nil : lines.joined(separator: "; ")
+        }
     }
 }

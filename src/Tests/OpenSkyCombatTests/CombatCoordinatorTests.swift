@@ -77,7 +77,9 @@ struct CombatCoordinatorTests {
         let inputs = CombatBehaviorInputs(
             actorPosition: SIMD3(100, 0, 0), targetPosition: .zero
         )
-        _ = loop?.stepBehavior(of: Self.guardKey, inputs: inputs)
+        _ = loop.map {
+            CombatLoopRuntime.FightSteps(owner: $0).stepBehavior(of: Self.guardKey, inputs: inputs)
+        }
         let moves = coordinator.assistReadout.closeMoves
         #expect(moves.map(\.actor) == [Self.guardKey])
         #expect(moves.first?.current == nil)

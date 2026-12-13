@@ -61,11 +61,7 @@ extension EffectsBlastsAdapter {
 
     /// A record without a sound level sounds at the normal level.
     public func noteExplosionSound(owner: ReferenceKey, level: UInt32?, at position: SIMD3<Float>) {
-        guard let runtime = game.perception.runtime else { return }
-        let level = level.flatMap(DetectionSoundLevel.init(rawValue:)) ?? .normal
-        runtime.noteSoundEvent(
-            owner: owner, level: runtime.settings.actionSound(for: level), at: position
-        )
+        BlastSenses(owner: self).noteExplosionSound(by: owner, level: level, at: position)
     }
 
     /// The sound index is built from the base plugin, so only its sounds play.
@@ -76,14 +72,8 @@ extension EffectsBlastsAdapter {
     public func startExplosionImageSpace(
         _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>? = nil
     ) {
-        guard
-            let gameSession = game.gameSession,
-            let adapter = game.effects.records.imageSpaceAdapters.record(modifier)
-        else { return }
-        gameSession.imageSpace.modifiers.start(
-            adapter.record, key: modifier, strength: strength,
-            target: target.map { ModifierTarget(point: $0) }
-        )
+        BlastSenses(owner: self)
+            .startExplosionImageSpace(modifier, strength: strength, target: target)
     }
 
     public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
@@ -98,13 +88,7 @@ extension EffectsBlastsAdapter {
 
     /// A thin sphere swept along the line through the static world.
     public func explosionObstruction(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Float? {
-        let offset = end - start
-        let length = simd_length(offset)
-        guard length > Self.sightProbeRadius else { return nil }
-        return game.combat.sweepProjectile(.sphere(
-            center: start, radius: Self.sightProbeRadius, direction: offset / length,
-            maximumDistance: length
-        ))?.distance
+        BlastSenses(owner: self).explosionObstruction(from: start, to: end)
     }
 
     /// The resident placed objects with `DEST` data inside the radius. Actors are left out.
@@ -133,11 +117,8 @@ extension EffectsBlastsAdapter {
     }
 
     public func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
-        game.effects.showModel(path, at: .point(position), cause: .explosion)
+        BlastSenses(owner: self).showExplosionModel(path, at: position)
     }
-
-    /// The radius of the sphere that tests a blast's line of sight.
-    private static let sightProbeRadius: Float = 1
 
     /// Above every visual effect instance id, so a projectile keeps its own particles.
     static let projectileInstanceBase = 1 << 30
@@ -257,6 +238,53 @@ extension EffectsBlastsAdapter {
 }
 
 extension EffectsBlastsAdapter {
+    /// What a blast tells the senses: its sound to the perception, its image space and
+    /// model to the view, and whether the static world hides it.
+    struct BlastSenses {
+        /// The radius of the sphere that tests a blast's line of sight.
+        static let sightProbeRadius: Float = 1
+
+        let owner: EffectsBlastsAdapter
+
+        func noteExplosionSound(
+            by source: ReferenceKey, level: UInt32?, at position: SIMD3<Float>
+        ) {
+            guard let runtime = owner.game.perception.runtime else { return }
+            let level = level.flatMap(DetectionSoundLevel.init(rawValue:)) ?? .normal
+            runtime.noteSoundEvent(
+                owner: source, level: runtime.settings.actionSound(for: level), at: position
+            )
+        }
+
+        func startExplosionImageSpace(
+            _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?
+        ) {
+            let game = owner.game
+            guard
+                let gameSession = game.gameSession,
+                let adapter = game.effects.records.imageSpaceAdapters.record(modifier)
+            else { return }
+            gameSession.imageSpace.modifiers.start(
+                adapter.record, key: modifier, strength: strength,
+                target: target.map { ModifierTarget(point: $0) }
+            )
+        }
+
+        func explosionObstruction(from start: SIMD3<Float>, to end: SIMD3<Float>) -> Float? {
+            let offset = end - start
+            let length = simd_length(offset)
+            guard length > Self.sightProbeRadius else { return nil }
+            return owner.game.combat.sweepProjectile(.sphere(
+                center: start, radius: Self.sightProbeRadius, direction: offset / length,
+                maximumDistance: length
+            ))?.distance
+        }
+
+        func showExplosionModel(_ path: String, at position: SIMD3<Float>) {
+            owner.game.effects.showModel(path, at: .point(position), cause: .explosion)
+        }
+    }
+
     /// Plays explosion sounds and finds and places the objects an explosion touches.
     struct BlastObjects {
         let owner: EffectsBlastsAdapter

@@ -160,7 +160,7 @@ nonisolated extension CellSceneBuilder.CellActorBuilder {
         build.counts.discovered = actors.count + malformed.count
         build.counts.failures = malformed.count
         build.counts.failureReasons = malformed
-        let enable = owner.enableResolver(
+        let enable = owner.referenceBuilder.enableResolver(
             entries: parents.references
                 .merging(owner.referenceBuilder.states.entriesByFormID(build.entries)) { $1 },
             pool: parents.pool, deltas: deltas

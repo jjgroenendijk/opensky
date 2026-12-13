@@ -208,7 +208,7 @@ extension StoryWorldAdapter {
                 var search = owner?.questReferenceSearch()
                 search?.persistent = persistent
                 if let locations, var limited = search {
-                    StoryWorldAdapter.limitToSearchedCells(
+                    StoryWorldAdapter.SearchedCells.limit(
                         &limited, locations: locations,
                         residentWorldspace: owner?.socialSearch.game.streamer.residentWorldspace,
                         persistentWorlds: worlds

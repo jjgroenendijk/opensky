@@ -252,7 +252,7 @@ public final class IdleCoordinator {
         endFinishedPairs(now: now, actors: actors)
         approachMarks(now: now)
         claimMarkers(actors: actors)
-        updatePackageIdles(actors: actors)
+        PackageIdles(owner: self).update(actors: actors)
         for key in sessions.keys.sorted() {
             guard let actor = actors[key] else { continue }
             step(actor, now: now)
@@ -328,7 +328,7 @@ public final class IdleCoordinator {
             return
         }
         if session.marker == nil, session.packageList != nil, now >= session.reselectAt {
-            selectPackageIdle(for: actor, now: now)
+            PackageIdles(owner: self).select(for: actor, now: now)
             return
         }
         guard

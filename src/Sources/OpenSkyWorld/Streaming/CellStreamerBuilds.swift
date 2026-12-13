@@ -210,7 +210,7 @@ extension CellStreamer.BuildSteps {
             departed.textureKeys.formUnion(scene.assets.textureKeys)
         }
         streamer.pending.removeAll()
-        streamer.queuedAttachments.removeAll()
+        streamer.queuedAttachments.cells.removeAll()
         streamer.requests.removeAll()
         streamer.warmedCells.removeAll()
         streamer.rebuildRequests.removeAll()

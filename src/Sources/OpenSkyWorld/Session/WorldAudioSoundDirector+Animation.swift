@@ -25,7 +25,7 @@ extension WorldAudioSoundDirector {
             return false
         }
         guard sfxEnabled, engine.isRunning else { return true }
-        guard Self.loops(descriptor) else {
+        guard descriptor.playsAsLoop else {
             playback.playResolved(id: descriptor.formID, at: position, kind: "animation sound")
             return true
         }
@@ -89,9 +89,12 @@ extension WorldAudioSoundDirector {
     private func descriptor(editorID: String) -> SoundDescriptor? {
         soundStore?.resolve(named: editorID)?.descriptor
     }
+}
 
-    static func loops(_ descriptor: SoundDescriptor) -> Bool {
-        switch descriptor.looping {
+extension SoundDescriptor {
+    /// True for a looping descriptor, including both envelope loops.
+    var playsAsLoop: Bool {
+        switch looping {
         case .some(.loop), .some(.envelopeFast), .some(.envelopeSlow): true
         default: false
         }

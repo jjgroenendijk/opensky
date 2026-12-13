@@ -31,7 +31,7 @@ extension NPCMover {
     }
 
     public var instanceDelta: float4x4 {
-        NPCDrawDelta.from(drawn: authoredPlacement, to: drawnTransform, scale: scale)
+        WalkReads(owner: self).instanceDelta
     }
 
     /// Moving along its heading at its gait's speed, toward the next waypoint.

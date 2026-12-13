@@ -109,11 +109,10 @@ extension NPCMover {
     /// Steers a static walker along its curve. The points before its segment's end count
     /// as reached.
     mutating func followCurve() {
-        guard var follower = curve else { return }
-        let feet = controller.feetPosition
-        curveDirection = follower.steer(from: SIMD2(feet.x, feet.y)).direction
-        curve = follower
-        waypointIndex = max(waypointIndex, min(follower.segment + 1, path.waypoints.count - 1))
+        guard let step = WalkReads(owner: self).curveStep() else { return }
+        curveDirection = step.direction
+        curve = step.follower
+        waypointIndex = max(waypointIndex, min(step.follower.segment + 1, path.waypoints.count - 1))
     }
 
     /// The race's ramps: the heading turns with the angle controller, and the speed
@@ -168,6 +167,53 @@ extension NPCMover {
     /// and whether a waypoint is reached.
     struct WalkReads {
         let owner: NPCMover
+
+        /// The graph drive of a walker that moves forward at its gait.
+        func walkingDrive() -> NPCLocomotionDriveUpdate {
+            NPCLocomotionDriveUpdate(
+                actor: owner.actor,
+                intent: LocomotionIntent(moveForward: 1, run: owner.gait == .run),
+                gait: owner.gait,
+                groundMaterial: owner.controller.groundMaterial
+            )
+        }
+
+        /// The graph drive of a walker that stopped.
+        func stillDrive() -> NPCLocomotionDriveUpdate {
+            NPCLocomotionDriveUpdate(actor: owner.actor, intent: .still, gait: .walk)
+        }
+
+        var instanceDelta: float4x4 {
+            NPCDrawDelta.from(
+                drawn: owner.authoredPlacement, to: owner.drawnTransform, scale: owner.scale
+            )
+        }
+
+        /// The curve follower after one steer, and the direction it steers.
+        func curveStep() -> (direction: SIMD2<Float>, follower: StaticCurveFollower)? {
+            guard var follower = owner.curve else { return nil }
+            let feet = owner.controller.feetPosition
+            let direction = follower.steer(from: SIMD2(feet.x, feet.y)).direction
+            return (direction, follower)
+        }
+
+        func touch(_ longBody: LongBodyShape) -> NPCTurnAway? {
+            let feet = owner.controller.feetPosition
+            let flat = SIMD2(feet.x, feet.y)
+            for end in longBody.endFeet(at: feet, yaw: owner.yaw, lift: 0) {
+                let mine = (centre: SIMD2(end.x, end.y), radius: longBody.endRadius)
+                for neighbour in owner.neighbours {
+                    let parts = neighbour.longBody?.footprint
+                        ?? [(centre: neighbour.position, radius: neighbour.radius)]
+                    for part in parts {
+                        if let turn = NPCTurnAway.start(end: mine, feet: flat, other: part) {
+                            return turn
+                        }
+                    }
+                }
+            }
+            return nil
+        }
 
         /// The hop over a ledge that starts at the current waypoint, or nil.
         func ledgeHop() -> NPCLedgeHop? {

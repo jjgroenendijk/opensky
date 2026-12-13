@@ -117,66 +117,79 @@ nonisolated public final class CellSceneBuilder {
         gridY: Int32,
         state: WorldStateSnapshot = .empty
     ) throws -> CellScene {
-        // The touched keys drive unload eviction (docs/engine/cell-streaming.md).
-        assembler.resetTouchedAssets()
-        let source = try modelIndex.exteriorBuildSource(
-            worldspaceEditorID: worldspaceEditorID, gridX: gridX, gridY: gridY
+        try ExteriorSceneBuild(owner: self).build(
+            worldspaceEditorID: worldspaceEditorID, gridX: gridX, gridY: gridY, state: state
         )
-        let (world, found) = (source.world, source.cell)
-        var counts = BuildCounts()
-        let collected = referenceBuilder.collectTaggedReferences(in: found, counts: &counts)
-        let coordinate = CellCoordinate(x: gridX, y: gridY)
-        let refs = doorTransitions.exteriorReferences(
-            local: collected.map(\.reference), world: world,
-            coordinate: coordinate, localized: pluginLocalized
-        )
-        counts.totalRefs = refs.count + counts.malformedRefs
-        let location = CellSceneLocation.exterior(coordinate)
-        let parents = doorTransitions.persistentParentPool(in: world, localized: pluginLocalized)
-        let resolved = referenceBuilder.states.effectiveReferences(
-            (refs, collected), state: state, location: location,
-            worldspace: worldspaceEditorID, parentPool: parents, counts: &counts
-        )
-        let effective = resolved.references
-        let collision = collisionBuilder.triggers
-            .buildCollision(resolved: resolved, location: location)
-        let instances = records.instances.resolveInstances(
-            refs: effective, cellOwner: found.cell.owner, counts: &counts
-        )
-        let actors = actorBuilder.buildExteriorActors(
-            cell: found, world: world, coordinate: coordinate, localized: pluginLocalized,
-            deltas: resolved.deltas, collision: collision.staticCollision,
-            parents: records.instances.enableParents(resolved, pool: parents)
-        )
-        let environment = assembler.buildEnvironment(found: found, worldspace: world.worldspace)
-        let volumes = waterVolumeBuilder.waterVolumes(effective, found: found, in: environment)
-        let scene = assembler.makeScene(
-            cell: (found, (x: gridX, y: gridY)),
-            instances: instances,
-            geometry: CellGeometryBuild(
-                location: location,
-                doors: assembler.interactions.resolveDoors(refs: effective),
-                interactions: assembler.interactions.resolveInteractions(refs: effective),
-                terrain: environment.terrain, grass: environment.grass,
-                water: environment.water, sky: environment.sky,
-                lighting: nil,
-                pointLights: [],
-                staticCollision: collision.staticCollision,
-                triggerVolumes: collision.triggerVolumes,
-                dynamicBodies: collision.dynamicBodies,
-                navmeshes: referenceBuilder.collectNavmeshes(in: found),
-                actors: actors,
-                world: world,
-                referenceEntries: resolved.entries,
-                stateSequence: state.sequence,
-                vehicleFollowers: resolved.vehicleFollowers,
-                waterVolumes: volumes
-            ),
-            counts: counts
-        )
-        let hazards = objectBuilder
-            .hazards.collectHazards(in: found, resolved: resolved, parentPool: parents)
-        return objectBuilder.hazards.finished(scene, hazards: hazards, collision: collision)
+    }
+
+    /// Builds one exterior cell's scene from its records and the runtime state.
+    nonisolated struct ExteriorSceneBuild {
+        let owner: CellSceneBuilder
+
+        func build(
+            worldspaceEditorID: String, gridX: Int32, gridY: Int32, state: WorldStateSnapshot
+        ) throws -> CellScene {
+            // The touched keys drive unload eviction (docs/engine/cell-streaming.md).
+            owner.assembler.resetTouchedAssets()
+            let source = try owner.modelIndex.exteriorBuildSource(
+                worldspaceEditorID: worldspaceEditorID, gridX: gridX, gridY: gridY
+            )
+            let (world, found) = (source.world, source.cell)
+            var counts = BuildCounts()
+            let collected = owner.referenceBuilder
+                .collectTaggedReferences(in: found, counts: &counts)
+            let coordinate = CellCoordinate(x: gridX, y: gridY)
+            let refs = owner.doorTransitions.exteriorReferences(
+                local: collected.map(\.reference), world: world,
+                coordinate: coordinate, localized: owner.pluginLocalized
+            )
+            counts.totalRefs = refs.count + counts.malformedRefs
+            let location = CellSceneLocation.exterior(coordinate)
+            let parents = owner.doorTransitions
+                .persistentParentPool(in: world, localized: owner.pluginLocalized)
+            let resolved = owner.referenceBuilder.states.effectiveReferences(
+                (refs, collected), state: state, location: location,
+                worldspace: worldspaceEditorID, parentPool: parents, counts: &counts
+            )
+            let effective = resolved.references
+            let collision = owner.collisionBuilder.triggers
+                .buildCollision(resolved: resolved, location: location)
+            let instances = owner.records.instances
+                .resolveInstances(refs: effective, cellOwner: found.cell.owner, counts: &counts)
+            let entries = owner.referenceBuilder.states.entriesByFormID(resolved.entries)
+            let actors = owner.actorBuilder.buildExteriorActors(
+                cell: found, world: world, coordinate: coordinate, localized: owner.pluginLocalized,
+                deltas: resolved.deltas, collision: collision.staticCollision,
+                parents: ActorEnableParents(references: entries, pool: parents)
+            )
+            let environment = owner.assembler
+                .buildEnvironment(found: found, worldspace: world.worldspace)
+            let volumes = owner.waterVolumeBuilder
+                .waterVolumes(effective, found: found, in: environment)
+            let scene = owner.assembler.makeScene(
+                cell: (found, (x: gridX, y: gridY)),
+                instances: instances,
+                geometry: CellGeometryBuild(
+                    location: location,
+                    doors: owner.assembler.interactions.resolveDoors(refs: effective),
+                    interactions: owner.assembler.interactions.resolveInteractions(refs: effective),
+                    terrain: environment.terrain, grass: environment.grass,
+                    water: environment.water, sky: environment.sky,
+                    lighting: nil, pointLights: [], staticCollision: collision.staticCollision,
+                    triggerVolumes: collision.triggerVolumes,
+                    dynamicBodies: collision.dynamicBodies,
+                    navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
+                    actors: actors, world: world,
+                    referenceEntries: resolved.entries, stateSequence: state.sequence,
+                    vehicleFollowers: resolved.vehicleFollowers, waterVolumes: volumes
+                ),
+                counts: counts
+            )
+            let hazards = owner.objectBuilder
+                .hazards.collectHazards(in: found, resolved: resolved, parentPool: parents)
+            return owner.objectBuilder.hazards
+                .finished(scene, hazards: hazards, collision: collision)
+        }
     }
 }
 
@@ -412,6 +425,11 @@ nonisolated extension CellSceneBuilder {
     }
 
     nonisolated struct CellReferenceBuilder {
+        let owner: CellSceneBuilder
+    }
+
+    /// The scripts a placed reference's base carries, and a placed actor's leveled roll.
+    nonisolated struct CellBaseScripts {
         let owner: CellSceneBuilder
     }
 

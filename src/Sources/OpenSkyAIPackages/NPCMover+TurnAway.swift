@@ -33,30 +33,12 @@ extension NPCMover {
     /// Starts a turn away when an end touches a neighbour, then turns by this step's share.
     mutating func turnAwayFromCharacters(frameTime: Float) {
         if turnAway == nil, let longBody {
-            turnAway = touch(longBody)
+            turnAway = WalkReads(owner: self).touch(longBody)
         }
         guard var turn = turnAway else { return }
         let share = min(max(frameTime, 0), turn.remaining)
         yaw += turn.direction * NPCTurnAway.rate * share
         turn.remaining -= share
         turnAway = turn.remaining > 0 ? turn : nil
-    }
-
-    private func touch(_ longBody: LongBodyShape) -> NPCTurnAway? {
-        let feet = controller.feetPosition
-        let flat = SIMD2(feet.x, feet.y)
-        for end in longBody.endFeet(at: feet, yaw: yaw, lift: 0) {
-            let mine = (centre: SIMD2(end.x, end.y), radius: longBody.endRadius)
-            for neighbour in neighbours {
-                let parts = neighbour.longBody?.footprint
-                    ?? [(centre: neighbour.position, radius: neighbour.radius)]
-                for part in parts {
-                    if let turn = NPCTurnAway.start(end: mine, feet: flat, other: part) {
-                        return turn
-                    }
-                }
-            }
-        }
-        return nil
     }
 }

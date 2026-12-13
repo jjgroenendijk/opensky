@@ -217,9 +217,7 @@ public struct NPCMovementRuntime {
         onPersist?(mover.persistence(reason: .halt))
         // The same still-drive a mover publishes when it finishes on its own,
         // so the gait clip stops rather than looping on a standing actor.
-        onDrive?(NPCLocomotionDriveUpdate(
-            actor: actor, intent: .still, gait: .walk
-        ))
+        onDrive?(NPCMover.WalkReads(owner: mover).stillDrive())
         return true
     }
 
@@ -411,22 +409,7 @@ extension NPCMovementRuntime {
     /// Every walker where it stands, with its long body, then the standing actors that do
     /// not walk.
     public func crowd(standing: [NPCNeighbour]) -> [NPCNeighbour] {
-        let walking = movers.keys.sorted().compactMap { key -> NPCNeighbour? in
-            guard let mover = movers[key] else { return nil }
-            let feet = mover.controller.feetPosition
-            let moved = mover.lastStep.map { simd_length(SIMD2($0.moved.x, $0.moved.y)) } ?? 0
-            var neighbour = NPCNeighbour(
-                key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
-                speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
-            )
-            neighbour.longBody = mover.longBody.map {
-                NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
-            }
-            neighbour.span = feet.z ... feet.z + mover.capsule.height
-            return neighbour
-        }
-        let walkers = Set(movers.keys)
-        return walking + standing.filter { !walkers.contains($0.key) }
+        TouchPushes(owner: self).crowd(standing: standing)
     }
 
     public func readouts() -> [NPCMovementReadout] {

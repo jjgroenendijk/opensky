@@ -2,7 +2,7 @@
 
 import Foundation
 import OpenSkyActorAdapters
-import OpenSkyActorPresentation
+@testable import OpenSkyActorPresentation
 import OpenSkyConditions
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
@@ -29,6 +29,20 @@ struct ActorGraphIdleTests {
         // An actor that is not placed has no base whose embedded weapons could be pruned.
         graphs.actorLoadedWithoutGraph(Self.actor) { _ in false }
         #expect(host.fakeInventory.runtime == nil)
+    }
+
+    /// No combat actor means no graph candidate; root motion moves a standing actor.
+    @Test func graphCandidatesAndRootMotionUseTheWorld() {
+        let graphs = ActorGraphWorldAdapter(game: host, stage: nil)
+        #expect(graphs.actorGraphCandidates().isEmpty)
+        host.fakeDragonFlight.phaseResult = .grounded
+        let idles = FakeIdlePort()
+        idles.furnitureResolutionValue = FurnitureConditionResolution(uses: [:], isAvailable: true)
+        host.fakeIdleWorld.idles = idles
+        graphs.applyRootMotion(
+            ActorRootMotionStep(displacement: SIMD2(1, 0), headingTurn: 0), to: Self.actor
+        )
+        #expect(host.fakeStreamer.actors.moveStandingActorCalls.count == 1)
     }
 
     @Test func animationEventsReachCameraHeadAndEffectGraphs() {

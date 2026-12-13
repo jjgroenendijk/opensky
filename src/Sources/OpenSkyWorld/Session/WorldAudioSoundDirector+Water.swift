@@ -35,82 +35,105 @@ extension WorldAudioSoundDirector {
 
     /// The open sound of the water under the listener, from the frame's sample.
     public func updateWaterSound(_ frame: WaterSoundFrame?, deltaTime: Float) {
-        guard let frame, frame.isExterior, sfxEnabled, engine.isRunning else {
-            fadeOutWaterCopies()
-            water.sound = nil
-            water.sampler = WaterSoundSampler()
-            return
-        }
-        if
-            let next = frame.water,
-            next.sound != water.sound || next.hasFirstCopy != water.hasFirstCopy
-        {
-            fadeOutWaterCopies()
-            water.sound = next.sound
-            water.hasFirstCopy = next.hasFirstCopy
-        }
-        guard
-            let sound = water.sound,
-            let descriptor = soundStore?.descriptor(sound),
-            let radius = soundRadius(descriptor), radius > 0
-        else { return }
-        let count = water.sampler.step(
-            listener: frame.listener, radius: radius, wetGround: frame.wetGround
-        )
-        guard count > 0, let position = water.sampler.position else {
-            fadeOutWaterCopies()
-            return
-        }
-        let levels = WaterSoundSampler.levels(count: count, hasFirstCopy: water.hasFirstCopy)
-        let step = WaterCopyStep(descriptor: descriptor, position: position, deltaTime: deltaTime)
-        if let level = levels.first {
-            stepWaterCopy(\.first, level: level, step)
-        }
-        stepWaterCopy(\.second, level: levels.second, step)
-    }
-
-    /// Starts the copy when missing, else moves it and sets its level under the fade in.
-    private func stepWaterCopy(
-        _ slot: WritableKeyPath<WaterAmbience, WaterAmbience.Copy?>, level: Float,
-        _ step: WaterCopyStep
-    ) {
-        let (descriptor, position, deltaTime) = (step.descriptor, step.position, step.deltaTime)
-        let loops = Self.loops(descriptor)
-        guard var copy = water[keyPath: slot] else {
-            nextLoopToken += 1
-            let token = nextLoopToken
-            water[keyPath: slot] = WaterAmbience.Copy(token: token)
-            playback.playResolved(
-                id: descriptor.formID, at: position, kind: "water sound", loops: loops
-            ) { [weak self] sourceID in
-                guard let self, water[keyPath: slot]?.token == token else { return false }
-                engine.fadeSource(id: sourceID, to: 0, overSeconds: 0)
-                water[keyPath: slot]?.sourceID = sourceID
-                return true
-            }
-            return
-        }
-        copy.age += deltaTime
-        if let id = copy.sourceID {
-            let fadeIn = min(copy.age / Self.waterFadeInSeconds, 1)
-            engine.moveSource(id: id, to: position)
-            engine.fadeSource(id: id, to: level * fadeIn, overSeconds: 0)
-        }
-        water[keyPath: slot] = copy
-    }
-
-    private func fadeOutWaterCopies() {
-        for copy in [water.first, water.second].compactMap(\.self) {
-            if let id = copy.sourceID {
-                engine.fadeOutAndStopSource(id: id, overSeconds: Self.waterFadeOutSeconds)
-            }
-        }
-        water.first = nil
-        water.second = nil
+        WaterSounds(owner: self).update(frame, deltaTime: deltaTime)
     }
 
     /// The source ids of the water copies that play, for the readout and tests.
     var waterSourceIDs: [Int] {
         [water.first?.sourceID, water.second?.sourceID].compactMap(\.self)
+    }
+}
+
+extension WorldAudioSoundDirector {
+    /// Steps the two water copies from the frame's water sample.
+    struct WaterSounds {
+        unowned let owner: WorldAudioSoundDirector
+
+        func update(_ frame: WaterSoundFrame?, deltaTime: Float) {
+            guard let frame, frame.isExterior, owner.sfxEnabled, owner.engine.isRunning else {
+                fadeOutWaterCopies()
+                owner.water.sound = nil
+                owner.water.sampler = WaterSoundSampler()
+                return
+            }
+            if
+                let next = frame.water,
+                next.sound != owner.water.sound || next.hasFirstCopy != owner.water.hasFirstCopy
+            {
+                fadeOutWaterCopies()
+                owner.water.sound = next.sound
+                owner.water.hasFirstCopy = next.hasFirstCopy
+            }
+            guard
+                let sound = owner.water.sound,
+                let descriptor = owner.soundStore?.descriptor(sound),
+                let radius = owner.soundRadius(descriptor), radius > 0
+            else { return }
+            let count = owner.water.sampler.step(
+                listener: frame.listener, radius: radius, wetGround: frame.wetGround
+            )
+            guard count > 0, let position = owner.water.sampler.position else {
+                fadeOutWaterCopies()
+                return
+            }
+            let levels = WaterSoundSampler.levels(
+                count: count,
+                hasFirstCopy: owner.water.hasFirstCopy
+            )
+            let step = WaterCopyStep(
+                descriptor: descriptor,
+                position: position,
+                deltaTime: deltaTime
+            )
+            if let level = levels.first {
+                stepWaterCopy(\.first, level: level, step)
+            }
+            stepWaterCopy(\.second, level: levels.second, step)
+        }
+
+        /// Starts the copy when missing, else moves it and sets its level under the fade in.
+        func stepWaterCopy(
+            _ slot: WritableKeyPath<WaterAmbience, WaterAmbience.Copy?>, level: Float,
+            _ step: WaterCopyStep
+        ) {
+            let (descriptor, position, deltaTime) = (step.descriptor, step.position, step.deltaTime)
+            let loops = descriptor.playsAsLoop
+            guard var copy = owner.water[keyPath: slot] else {
+                owner.nextLoopToken += 1
+                let token = owner.nextLoopToken
+                owner.water[keyPath: slot] = WaterAmbience.Copy(token: token)
+                owner.playback.playResolved(
+                    id: descriptor.formID, at: position, kind: "owner.water sound", loops: loops
+                ) { [weak owner] sourceID in
+                    guard
+                        let owner,
+                        owner.water[keyPath: slot]?.token == token else { return false }
+                    owner.engine.fadeSource(id: sourceID, to: 0, overSeconds: 0)
+                    owner.water[keyPath: slot]?.sourceID = sourceID
+                    return true
+                }
+                return
+            }
+            copy.age += deltaTime
+            if let id = copy.sourceID {
+                let fadeIn = min(copy.age / WorldAudioSoundDirector.waterFadeInSeconds, 1)
+                owner.engine.moveSource(id: id, to: position)
+                owner.engine.fadeSource(id: id, to: level * fadeIn, overSeconds: 0)
+            }
+            owner.water[keyPath: slot] = copy
+        }
+
+        func fadeOutWaterCopies() {
+            for copy in [owner.water.first, owner.water.second].compactMap(\.self) {
+                if let id = copy.sourceID {
+                    owner.engine.fadeOutAndStopSource(
+                        id: id,
+                        overSeconds: WorldAudioSoundDirector.waterFadeOutSeconds
+                    )
+                }
+            }
+            owner.water.first = nil
+            owner.water.second = nil
+        }
     }
 }

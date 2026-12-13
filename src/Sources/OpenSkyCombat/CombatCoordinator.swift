@@ -32,7 +32,7 @@ public final class CombatCoordinator {
         guard let data else { return }
         shared.melee = meleeWorld.makeRuntime(data)
         shared.archery = projectileWorld.makeRuntime(data)
-        shared.loop = loopWorld.makeRuntime(data)
+        shared.loop = LoopSetup(world: loopWorld).make(data)
     }
 
     /// Nil without game data. The readouts then report themselves unavailable.
@@ -106,11 +106,7 @@ public final class CombatCoordinator {
     /// Steps the loop after melee, archery and the ragdolls, because it reads
     /// what they did this frame.
     public func advanceLoop(by delta: Float) -> [CombatCommand] {
-        shared.scriptSpellWaits = shared.scriptSpellWaits.compactMapValues {
-            $0 > delta ? $0 - delta : nil
-        }
-        shared.painWaits.advance(by: delta)
-        shared.loop?.advance(by: delta)
+        FrameAdvances(owner: self).advanceLoop(by: delta)
         return takeCommands()
     }
 
@@ -155,6 +151,26 @@ extension CombatCoordinator {
             return CombatFrameSteps(shared: shared).advanceArchery(
                 events: events, intent: intent, isPlayerControlled: isPlayerControlled, delta: delta
             )
+        }
+
+        func advanceLoop(by delta: Float) {
+            let shared = owner.shared
+            shared.scriptSpellWaits = shared.scriptSpellWaits.compactMapValues {
+                $0 > delta ? $0 - delta : nil
+            }
+            shared.painWaits.advance(by: delta)
+            shared.loop?.advance(by: delta)
+        }
+    }
+}
+
+extension CombatCoordinator {
+    /// Builds the combat loop runtime over its world part.
+    struct LoopSetup {
+        let world: CombatLoopWorldPart
+
+        func make(_ data: CombatSessionData) -> CombatLoopRuntime {
+            CombatLoopWorldPart.CombatSteps(owner: world).makeRuntime(data)
         }
     }
 }

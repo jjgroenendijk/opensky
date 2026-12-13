@@ -44,25 +44,25 @@ extension CellStreamer.TriggerSteps {
     /// in one swap, so the scripts take them one per frame, and no frame pays for all.
     func queueCellAttached(_ scene: CellScene, firstIntegration: Bool) {
         guard scene.location != nil else { return }
-        streamer.queuedAttachments.append(
+        streamer.queuedAttachments.cells.append(
             CellAttachment(scene: scene, isFirstIntegration: firstIntegration)
         )
     }
 
     /// Announces the oldest queued cell, once per frame.
     func emitNextQueuedAttachment() {
-        guard !streamer.queuedAttachments.isEmpty else { return }
-        let next = streamer.queuedAttachments.removeFirst()
+        guard !streamer.queuedAttachments.cells.isEmpty else { return }
+        let next = streamer.queuedAttachments.cells.removeFirst()
         emitCellAttached(next.scene, firstIntegration: next.isFirstIntegration)
     }
 
     private func takeQueuedAttachment(at location: CellSceneLocation) -> CellAttachment? {
         guard
-            let index = streamer.queuedAttachments.firstIndex(where: {
+            let index = streamer.queuedAttachments.cells.firstIndex(where: {
                 $0.scene.location == location
             })
         else { return nil }
-        return streamer.queuedAttachments.remove(at: index)
+        return streamer.queuedAttachments.cells.remove(at: index)
     }
 }
 

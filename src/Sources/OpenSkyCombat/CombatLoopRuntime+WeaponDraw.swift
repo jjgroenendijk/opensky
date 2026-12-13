@@ -7,7 +7,7 @@ import OpenSkyBehavior
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 
-extension CombatWeaponReadiness {
+extension CombatLoopRuntime.WeaponReadiness {
     /// Keeps each resident NPC's `iRightHandType` and `iLeftHandType` equal to what its hands
     /// hold, sheathed or drawn: a new graph, a loaded 3D, and an equipment change all show as
     /// a difference from the graph's own value (docs/engine/actor-state-graph.md#drawn-hands).
@@ -73,7 +73,7 @@ extension CombatWeaponReadiness {
     }
 }
 
-extension CombatWeaponReadiness {
+extension CombatLoopRuntime.WeaponReadiness {
     /// Tells an actor's graph to draw or sheathe its weapon, and which hands are out once
     /// the draw or the sheathe completes
     /// (docs/engine/actor-state-graph.md#inputs-the-engine-writes).

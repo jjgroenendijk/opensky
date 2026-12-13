@@ -80,7 +80,7 @@ struct StorySearchedCellsTests {
         search.persistent = try RuntimeReferenceIndex(entries: [
             Self.entry(0x30, x: 8200), Self.entry(0x31, x: 100)
         ])
-        StoryWorldAdapter.limitToSearchedCells(
+        StoryWorldAdapter.SearchedCells.limit(
             &search, locations: locations, residentWorldspace: "testworld",
             persistentWorlds: worlds
         )
