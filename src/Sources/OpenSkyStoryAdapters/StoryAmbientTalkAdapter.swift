@@ -51,20 +51,10 @@ extension StoryAmbientTalkAdapter {
     /// a second rather than every frame.
     public static let ambientSpeechInterval = 15
 
-    /// Starts the lines whose delay has passed, then runs the ambient pass on its interval.
+    /// Runs the ambient pass on its interval.
     public func tickAmbientSpeech() {
         let now = sceneCast.sceneSeconds
         game.dialogue.advanceDialogueMode(now: now)
-        let due = state.delayedLines.filter { $0.due <= now }
-        state.delayedLines.removeAll { $0.due <= now }
-        for line in due {
-            sceneLines.startLine(
-                info: line.info,
-                speaker: line.speaker,
-                lookAt: line.lookAt,
-                seconds: line.seconds
-            )
-        }
         if game.streamer.dynamicBodies.lastPushCount > 0 {
             commentOnPlayer(.knockOver)
         }
@@ -181,7 +171,7 @@ extension StoryAmbientTalkAdapter {
 
     /// The first line of the topic whose conditions pass, said by `speaker`. An actor
     /// speaks as itself, and a dead one says nothing; another reference picks the line
-    /// as `speakAs`.
+    /// as `speakAs`. Like an AI line, it is dropped while the speaker still talks.
     public func say(topic: FormID, speaker: ReferenceKey, speakAs: ReferenceKey?) -> Bool {
         let actor = game.actorWorld.combatActor(key: speaker)
         let voice = actor == nil ? speakAs ?? speaker : speaker
@@ -211,15 +201,6 @@ extension StoryAmbientTalkAdapter {
     }
 
     // The author named these idles, so they play without their own conditions.
-}
-
-/// A line waiting out `fSpeechDelay` before it starts.
-public struct DelayedLine {
-    public let due: Double
-    public let info: FormID
-    public let speaker: ReferenceKey
-    public let lookAt: ReferenceKey?
-    public let seconds: Float
 }
 
 extension StoryAmbientTalkAdapter {

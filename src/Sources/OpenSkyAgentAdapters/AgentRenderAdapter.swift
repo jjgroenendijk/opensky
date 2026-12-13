@@ -229,6 +229,10 @@ extension AgentRenderAdapter {
         stateReads.soundsState()
     }
 
+    public func speechState() -> AgentJSON {
+        stateReads.speechState()
+    }
+
     func skinDecalBones(of actor: ReferenceKey) -> [String] {
         stateReads.skinDecalBones(of: actor)
     }

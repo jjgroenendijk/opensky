@@ -24,11 +24,13 @@ struct SceneRuntimeTests {
     @Test func playsPhasesInOrder() throws {
         let store = WorldStateStore()
         let scene = try SceneFixture.scene()
-        let line = SceneLine(
+        var line = SceneLine(
             speaker: DialogueRuntimeFixture.speakerKey,
             topic: FormID(DialogueRuntimeFixture.ordinaryTopic),
             info: FormID(DialogueRuntimeFixture.ordinaryInfo)
         )
+        // The fixture scene is not interruptible, so its lines skip the voice range test.
+        line.checksVoiceRange = false
         let started = try SceneFixture.runtime(store: store, scene: scene).start(id)
         #expect(steps(started) == [.began, .phaseStarted(0), .actionStarted(0), .line(line)])
         #expect(store.component(SceneRuntimeState.self, for: scene.key)?.isRunning(0) == true)

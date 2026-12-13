@@ -166,7 +166,6 @@ extension AudioCoordinator {
             speechSourceFinished(id)
             guard voice.playing?.sourceID == id else { return }
             voice.finished = true
-            voice.lipPlayback?.finish(at: world?.audioAnimationTime ?? 0)
         }
     }
 
@@ -174,38 +173,41 @@ extension AudioCoordinator {
         voice.lipPlayback?.resetToBindPose()
         voice.lipPlayback = nil
         guard voice.lipSyncEnabled else { return }
-        let started = startLipSync(playback: playback, path: path, on: world?.lipSyncTarget())
+        let started = startLipSync(
+            lipData: playback.lipData, path: path, on: world?.lipSyncTarget(), audioStarted: true
+        )
         voice.lipPlayback = started.driver
     }
 
-    /// Drives `target`'s mouth from the line's lip track. Returns the driver, or
-    /// the reason it did not start; the audio plays either way.
+    /// Puts the line's lip track on `target`'s face now. When the audio already started,
+    /// as in the picker, the track counts its lead as passed. Returns the driver and the
+    /// track, both nil when it did not start; the log says why, and the audio plays either way.
     func startLipSync(
-        playback: VoicePlayback, path: String, on target: LipSyncPlayback?
-    ) -> (driver: LipSyncPlayback?, error: String?) {
-        guard let lipData = playback.lipData else {
+        lipData: Data?, path: String, on target: LipSyncPlayback?, audioStarted: Bool = false
+    ) -> (driver: LipSyncPlayback?, track: LIPFile?) {
+        guard let lipData else {
             Self.lipSyncLogger.info("[INFO] lip sync miss: line has no lip data")
-            return (nil, "line has no lip data")
+            return (nil, nil)
         }
         guard let target else {
             Self.lipSyncLogger.info("[INFO] lip sync miss: no actor with TRI bindings")
-            return (nil, "no selected actor with expression TRI bindings")
+            return (nil, nil)
         }
         do {
             let track = try LIPFile(data: lipData)
             target.isEnabled = true
+            let now = world?.audioAnimationTime ?? 0
             target.start(
                 track: track,
-                clock: playback.clock,
                 line: AudioLabCore.shortVoiceName(path),
-                animationTime: world?.audioAnimationTime ?? 0
+                animationTime: audioStarted ? now - Float(track.audioLead) : now
             )
-            return (target, nil)
+            return (target, track)
         } catch {
             Self.lipSyncLogger.error(
                 "[ERROR] lip decode: \(String(describing: error), privacy: .public)"
             )
-            return (nil, String(describing: error))
+            return (nil, nil)
         }
     }
 }

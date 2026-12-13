@@ -93,4 +93,9 @@ struct AgentWorldChangeCommandTests {
         let args = AgentArguments(command: "state.music", values: [:])
         #expect(try AgentStateQuery.parse("music", args) == .music)
     }
+
+    @Test func speechIsAStateRead() throws {
+        let args = AgentArguments(command: "state.speech", values: [:])
+        #expect(try AgentStateQuery.parse("speech", args) == .speech)
+    }
 }

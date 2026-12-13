@@ -47,7 +47,7 @@ struct HeimskrFace {
         )
     }
 
-    /// The face with the `voicePath` lip track started at time zero on a fresh clock.
+    /// The face with the `voicePath` lip track started at animation time zero.
     @MainActor
     static func lipSyncHarness() throws -> LipSyncFaceHarness {
         let face = try load()
@@ -56,17 +56,9 @@ struct HeimskrFace {
             FUZFile(data: face.fileSystem.contents(forPath: voicePath)).lipData
         )
         let lip = LipSyncPlayback(faceMorph: face.playback)
-        let clock = VoicePlaybackClock()
-        try lip.start(
-            track: LIPFile(data: lipData),
-            clock: clock,
-            line: voicePath,
-            animationTime: 0
-        )
+        try lip.start(track: LIPFile(data: lipData), line: voicePath, animationTime: 0)
         return try LipSyncFaceHarness(
-            renderer: face.renderer(animations: [face.playback, lip]),
-            lip: lip,
-            clock: clock
+            renderer: face.renderer(animations: [face.playback, lip]), lip: lip
         )
     }
 
@@ -118,5 +110,4 @@ struct HeimskrFace {
 struct LipSyncFaceHarness {
     let renderer: Renderer
     let lip: LipSyncPlayback
-    let clock: VoicePlaybackClock
 }

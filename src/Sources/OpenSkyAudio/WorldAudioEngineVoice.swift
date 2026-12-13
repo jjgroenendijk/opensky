@@ -6,6 +6,7 @@
 import AVFAudio
 public import Foundation
 import OpenSkyFormatsAudio
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import simd
 
@@ -58,6 +59,11 @@ extension WorldAudioEngine {
             lipData: container.lipData,
             clock: clock
         )
+    }
+
+    /// The `.lip` part of a `.fuz` line, read before its audio starts; nil when it has none.
+    nonisolated public static func lipData(fuzData: Data) -> Data? {
+        attempt { try FUZFile(data: fuzData).lipData }.flatMap(\.self)
     }
 
     /// A `.wav` line's length from its frames; an `.xwm` line's from its packet table.

@@ -140,4 +140,11 @@ struct SpeechTimerTests {
         #expect(NPCSpeechLine.bump.subtype == "ACAC")
         #expect(NPCSpeechLine.playerAction("PCSH").subtype == "PCSH")
     }
+
+    @Test func breathAndShoutTopicsGetNoPadding() {
+        for subtype: FourCC in ["OUTB", "ENBZ", "EXBZ", "LWBS", "VPSS", "VPSL", "VPES", "VPEL"] {
+            #expect(SpeechTimerSettings.unpaddedSubtypes.contains(subtype))
+        }
+        #expect(!SpeechTimerSettings.unpaddedSubtypes.contains("HELO"))
+    }
 }

@@ -67,14 +67,12 @@ struct DialogueAcceptanceBudgetTests {
     func onelipSyncUpdateWritesAtMostOneWeightPerMappedViseme() throws {
         let sink = LipSyncBudgetSink()
         let playback = LipSyncPlayback(faceMorph: sink)
-        let clock = VoicePlaybackClock()
         let track = try LIPFile(data: LIPFixture.file())
-        playback.start(track: track, clock: clock, line: "budget", animationTime: 0)
+        playback.start(track: track, line: "budget", animationTime: 0)
 
         let ceiling = LipCurveMapping.slotTargets.count
         #expect(ceiling > 0)
         for step in 0 ... 40 {
-            clock.publish(Double(step) * track.duration / 40)
             _ = playback.update(at: Float(step) * 0.05)
             #expect(
                 sink.weights.count <= ceiling,
@@ -84,46 +82,41 @@ struct DialogueAcceptanceBudgetTests {
         #expect(sink.maximumWeightCount > 0, "the track never wrote a weight at all")
     }
 
-    /// A finished line costs one decay and then nothing. Without that, every
+    /// A cut line costs one blend to rest and then nothing. Without that, every
     /// line a session ever said would keep being sampled.
     @Test
-    func afinishedLineStopsCostingAnythingAfterOneDecay() throws {
+    func acutLineStopsCostingAnythingAfterOneBlend() throws {
         let sink = LipSyncBudgetSink()
         let playback = LipSyncPlayback(faceMorph: sink)
-        let clock = VoicePlaybackClock()
         try playback.start(
             track: LIPFile(data: LIPFixture.file()),
-            clock: clock,
             line: "decay",
             animationTime: 0
         )
         _ = playback.update(at: 0)
-        playback.finish(at: 0)
+        playback.cut(at: 0)
 
-        #expect(playback.update(at: LipSyncPlayback.decayDuration / 2) > 0)
-        _ = playback.update(at: LipSyncPlayback.decayDuration)
-        #expect(playback.update(at: LipSyncPlayback.decayDuration * 4) == 0)
+        #expect(playback.update(at: LipSyncPlayback.cutBlend / 2) > 0)
+        _ = playback.update(at: LipSyncPlayback.cutBlend)
+        #expect(playback.update(at: LipSyncPlayback.cutBlend * 4) == 0)
         #expect(sink.weights.isEmpty)
     }
 
     /// The A/B seam the gate's capture pairs are taken across is also the way a
     /// session pays nothing for lip sync: switched off, an update writes no
-    /// weights whatever the clock says.
+    /// weights whatever the time.
     @Test
     func adisabledSeamWritesNothing() throws {
         let sink = LipSyncBudgetSink()
         let playback = LipSyncPlayback(faceMorph: sink)
-        let clock = VoicePlaybackClock()
         try playback.start(
             track: LIPFile(data: LIPFixture.file()),
-            clock: clock,
             line: "off",
             animationTime: 0
         )
         playback.isEnabled = false
         sink.reset()
 
-        clock.publish(0.2)
         #expect(playback.update(at: 0.2) == 0)
         #expect(sink.weights.isEmpty)
     }
