@@ -149,19 +149,9 @@ struct ProjectileWorldDefaultsTests {
 
     /// A spell that lands on stone places the hazard its stone impact's `NAM2` names.
     @Test func aSpellLandingPlacesItsImpactHazard() throws {
-        let impact = try Impact(record: ESMFixture.record("IPCT", formID: 0x300, fields: [
+        let (runtime, world) = try ProjectileImpactFixture.runtime(impactFields: [
             ("NAM2", ESMFixture.u32(0x500))
-        ]))
-        let dataSet = ImpactDataSet(
-            formID: FormID(0x400), editorID: nil,
-            entries: [ImpactDataSet.Entry(material: FormID(1), impact: FormID(0x300))]
-        )
-        let world = FakeProjectileWorld()
-        world.wall = FakeProjectileWorld.Wall(x: 300, reference: FormID(0x20), material: FormID(1))
-        let runtime = ProjectileRuntime(settings: .synthetic, world: world)
-        runtime.impacts = MeleeImpactResolver(footsteps: FootstepStore(
-            sets: [], footsteps: [], impactDataSets: [dataSet], impacts: [impact]
-        ))
+        ])
         var payload = SpellPayload(
             spell: .plugin(name: "base.esm", objectID: 0x600), sourcePlugin: "Base.esm",
             caster: .player, entries: [], isHostile: true, ignoresResistance: false,

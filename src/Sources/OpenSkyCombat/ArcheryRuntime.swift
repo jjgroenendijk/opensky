@@ -141,7 +141,8 @@ public final class ArcheryRuntime {
             ),
             weapon: bow.weapon,
             ammunition: consumesArrow ? arrow.item : nil,
-            enchantment: bow.enchantment
+            enchantment: bow.enchantment,
+            impactDataSet: bow.impactDataSet
         )
         shot.isBolt = arrow.isBolt
         heldSeconds = 0
