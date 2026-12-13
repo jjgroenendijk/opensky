@@ -65,7 +65,6 @@ A new subcommand copies a sibling, such as `ReferenceArguments+Bridge.swift`.
 1. `make build-cli` (background shell).
 2. `make test T=OpenSkyCLIArgumentsTests` runs the convention and parse tests. It is
    the only CLI test target; there is no `OpenSkyCLITests`.
-3. `make check`, which includes `tools/lint/cli-conventions.sh`.
-4. Run the command once against the install, or against the running app or reference game
+3. Run the command once against the install, or against the running app or reference game
    for `game` and `reference`. Close any game you started. `make probe` runs every probe
    command and skips when the install is absent.
