@@ -247,7 +247,6 @@ public final class PackageCoordinator {
     /// Actors that keep watching a fight that just ended.
     var spectators = SpectatorMemory()
     private static let aliasRefreshInterval: Float = 1
-    static let departureGraceSeconds = PackageAbsence.graceSeconds
     static let departureGraceFrames = PackageAbsence.graceFrames
     /// The `Player` `NPC_` record in `Skyrim.esm`.
     static let playerBase = FormID(0x7)

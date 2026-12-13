@@ -15,7 +15,6 @@ nonisolated public struct MusicType: Sendable {
         }
 
         public static let playsOneSelection = Flags(rawValue: 0x0001)
-        public static let abruptTransition = Flags(rawValue: 0x0002)
         public static let cycleTracks = Flags(rawValue: 0x0004)
         /// Only meaningful together with `cycleTracks` (UESP MUSC).
         public static let maintainTrackOrder = Flags(rawValue: 0x0008)

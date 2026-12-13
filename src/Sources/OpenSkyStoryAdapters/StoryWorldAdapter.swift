@@ -397,7 +397,7 @@ final class StoryFrameSteps {
     }
 
     var sceneLines: StorySceneLinesAdapter {
-        StorySceneLinesAdapter(game: hosts, state: state, sceneCast: sceneCast, now: now)
+        StorySceneLinesAdapter(game: hosts, state: state, now: now)
     }
 
     var sceneCast: StorySceneCastAdapter {

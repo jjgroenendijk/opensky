@@ -16,13 +16,12 @@ nonisolated public protocol LipHeadMotionApplying: AnyObject, Sendable {
 
 nonisolated public struct LipSyncSnapshot: Equatable, Sendable {
     public static let empty = LipSyncSnapshot(
-        activeLine: nil, trackTime: 0, unmappedActiveSlots: [], isHolding: false, head: .zero
+        activeLine: nil, trackTime: 0, isHolding: false, head: .zero
     )
 
     public let activeLine: String?
     /// Seconds since the lip track went on the face, in frame time.
     public let trackTime: Double
-    public let unmappedActiveSlots: [Int]
     /// True after the last frame, while it holds before the weights drop to 0.
     public let isHolding: Bool
     public let head: LipHeadMotion
@@ -98,7 +97,7 @@ nonisolated public final class LipSyncPlayback: RenderAnimation {
             startAnimationTime: animationTime
         )
         let snapshot = LipSyncSnapshot(
-            activeLine: line, trackTime: 0, unmappedActiveSlots: [], isHolding: false, head: .zero
+            activeLine: line, trackTime: 0, isHolding: false, head: .zero
         )
         state.withLock {
             $0.session = session
@@ -130,7 +129,6 @@ nonisolated public final class LipSyncPlayback: RenderAnimation {
         let snapshot = LipSyncSnapshot(
             activeLine: current.line,
             trackTime: trackTime,
-            unmappedActiveSlots: mapped.unmappedActiveSlots,
             isHolding: trackTime >= length,
             head: mapped.head
         )

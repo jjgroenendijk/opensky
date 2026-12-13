@@ -110,10 +110,6 @@ extension EffectsBodyImpulsesAdapter {
         races.isPushable(actor)
     }
 
-    public func race(of actor: ReferenceKey) -> Race? {
-        races.race(of: actor)
-    }
-
     public func actorHealth(of actor: ReferenceKey) -> (current: Float, maximum: Float)? {
         game.combatWorld.health(of: actor)
     }

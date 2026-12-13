@@ -28,7 +28,7 @@ extension ScriptSkyBindingsAdapter {
         }
         bridge.natives.session.playerView = { [weak game = self.game] in
             guard let camera = game?.gameSession?.freeFlyCamera else { return nil }
-            return PapyrusPlayerView(eye: camera.position, forward: camera.forward)
+            return PapyrusPlayerView(eye: camera.position)
         }
         bridge.natives.session.sunGazeSky = { [weak game = self.game] in
             guard
