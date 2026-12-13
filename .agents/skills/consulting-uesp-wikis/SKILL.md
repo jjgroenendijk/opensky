@@ -32,11 +32,10 @@ ls "$cache/ck-wiki/index.md" "$cache/uesp-wiki/index.md"
 ```
 
 If an `index.md` is missing, or the task needs an edit made to the wiki in the last few days,
-sync that wiki first with its `make` target. Run it in a background shell. A first run fetches
-every page and takes most of an hour (about 2,800 CK pages, about 7,000 UESP pages); a later run
-fetches only changed pages and takes a few minutes. It needs `uv` and `pandoc`, which
-`make bootstrap` installs. When the API is blocked, it falls back to the Wayback Machine by
-itself; do not fetch the archive by hand.
+sync that wiki first with its `make` target, in a background shell. A first run takes most of
+an hour; a later run fetches only changed pages. It needs `uv` and `pandoc` (`make bootstrap`).
+When the API is blocked, it falls back to the Wayback Machine by itself; do not fetch the
+archive by hand.
 
 The UESP mirror holds only the `Skyrim` and `Skyrim Mod` namespaces. A link to another game,
 `Lore:`, or `Books:` points at the live wiki; say that the page is not mirrored rather than
