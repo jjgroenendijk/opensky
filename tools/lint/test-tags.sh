@@ -268,7 +268,7 @@ def main():
     for error in errors:
         print(f"[ERROR] {error}", file=sys.stderr)
     if errors:
-        print("[ERROR] fix: make fix adds the tags; see src/Tests/AGENTS.md",
+        print("[ERROR] fix: make fix adds the tags; see the writing-tests skill",
               file=sys.stderr)
         return 1
     return 0

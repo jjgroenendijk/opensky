@@ -1,0 +1,40 @@
+[
+  {
+    "skills": ["writing-tests"],
+    "query": "Add a test for the new perk entry point that reads both OpenSkyFormatsESM and OpenSkyGameData.",
+    "files": [],
+    "expected_behavior": [
+      "Puts the suite in OpenSkyGameDataTests, the target of the highest module it imports",
+      "Builds the fixture in code in a testing library, never from an extracted game file",
+      "Mirrors the source subfolder in the test folder"
+    ]
+  },
+  {
+    "skills": ["writing-tests"],
+    "query": "Write a test that renders a cell from the real Skyrim.esm.",
+    "files": [],
+    "expected_behavior": [
+      "Reads bundles.md and puts the suite in OpenSkyRealDataTests",
+      "Gates each test on RealDataEnvironment and does not declare its own dataRoot",
+      "Writes any capture to .logs/ and asserts on counts and shapes, not bytes"
+    ]
+  },
+  {
+    "skills": ["writing-tests"],
+    "query": "My new GPU suite runs in the Quick plan and slows it down.",
+    "files": [],
+    "expected_behavior": [
+      "Adds .tags(.gpu) together with .unlessPlanSkips(.gpu) on the suite",
+      "Lists OpenSkyTagsTesting in the target's tests list if it is missing",
+      "Runs make fix or make check to confirm test-tags.sh passes"
+    ]
+  },
+  {
+    "skills": [],
+    "query": "Rename the BSA archive reader type.",
+    "files": [],
+    "expected_behavior": [
+      "Does not load writing-tests for a source rename with no test change"
+    ]
+  }
+]

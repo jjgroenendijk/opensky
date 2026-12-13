@@ -65,7 +65,7 @@ Parsers are pure: bytes or a record in, values out. The model files show each ru
   reasons counts them in a `SkipTally` (`PerkSkipKind` in `Perk.swift` is the model), so a
   test can assert on what was skipped.
 - Types are `nonisolated public` and `Sendable`, with an explicit `public init(...)` where
-  another module builds them (`src/Sources/AGENTS.md`, Swift conventions).
+  another module builds them (`writing-engine-code` skill, Swift conventions).
 
 Comments stay short (root `AGENTS.md`, Writing style). The file header says what the format
 is in a line or two and links its page, like `Footstep.swift`. A non-obvious byte step gets
@@ -78,7 +78,7 @@ a one-line why. The spec links and the evidence go in the page, not in the code.
   of a mod file.
 - Put the suite in `src/Tests/OpenSkyFormats<Family>Tests/<Format>/` with
   `@Suite(.tags(.parser))`. `tools/lint/test-tags.sh` checks the tag. A suite that also builds
-  engine state goes in the test target of the highest module it imports (`src/Tests/AGENTS.md`).
+  engine state goes in the test target of the highest module it imports (`writing-tests` skill).
 - A bug fix starts with a fixture that reproduces it and a test that fails.
 - Run `make test-package T='OpenSkyFormats<Family>Tests/<Suite>'` while working, then
   `make test` before pushing.

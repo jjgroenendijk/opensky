@@ -1,0 +1,40 @@
+[
+  {
+    "skills": ["writing-engine-code"],
+    "query": "Add a merchant restock rule that runs when the player opens the barter menu.",
+    "files": [],
+    "expected_behavior": [
+      "Puts the rule in a coordinator in its feature module, not in a GameViewController+X.swift file",
+      "Makes types other modules use public, with an explicit public init and Sendable where needed",
+      "Imports a higher module only from an extension file in that higher module"
+    ]
+  },
+  {
+    "skills": ["writing-engine-code"],
+    "query": "Renderer.swift is over the 600-line warning. Split it.",
+    "files": [],
+    "expected_behavior": [
+      "Moves a group of members to a satellite file such as RendererScenePass.swift",
+      "Checks which members need same-file private(set) access before moving them",
+      "Keeps moved bodies at their old indentation in a top-level type, not one nested in an extension"
+    ]
+  },
+  {
+    "skills": ["writing-engine-code"],
+    "query": "Rename the logger parameter to log in all 140 files that use it.",
+    "files": [],
+    "expected_behavior": [
+      "Makes the edit with a script, not file by file in the conversation",
+      "Reviews git diff --stat and a sample of the hunks",
+      "Builds once after the whole edit"
+    ]
+  },
+  {
+    "skills": [],
+    "query": "Write the docs page for the XWM audio format.",
+    "files": [],
+    "expected_behavior": [
+      "Does not load writing-engine-code for a docs-only task"
+    ]
+  }
+]

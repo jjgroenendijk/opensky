@@ -19,7 +19,7 @@
 # runner deadlock.
 #
 # A suite counts as env-gated when its file reads `RealDataEnvironment` (the
-# gate src/Tests/OpenSkyRealDataTests/AGENTS.md prescribes) or declares its own
+# gate the writing-tests skill prescribes) or declares its own
 # `dataRoot: GameDataRoot?`, and the type carries at least one @Test.
 set -eu
 # shellcheck source=tools/checks-lib.sh

@@ -5,7 +5,8 @@ description: Drives the live OpenSky app from the terminal with openskycli game 
   state, teleport, change actor values or items, wait for events, take screenshots, and
   replay JSONL scripts. Also drives the Windows reference game under Wine with openskycli
   reference - start it, load a save, read its state, run console commands, answer a
-  message box, save, and sync the view between both games. Use when a task asks to play,
+  message box, save, and sync the view between both games, and the rules for changing the
+  reference tooling under reference/. Use when a task asks to play,
   walk, test, or debug something in the running game window or the reference game, or when
   openskycli game or reference reports notRunning.
 ---
@@ -104,6 +105,9 @@ misroutes them. `openskycli reference status` says what the prefix still lacks;
    `game screenshot` `--size 1280x720`. A Retina window holds twice the pixels.
 8. Close both games when the check is done, because two games slow the machine:
    `game quit`, then `reference send qqq`.
+
+To change the files under `reference/`, such as the prefix setup or the `bridge/` plugin,
+read [reference-tooling.md](reference-tooling.md) first.
 
 If `reference` reports that the bridge is not running while the game is up, the game has not written
 its state for 3 s. A cell load stops it for a few seconds; wait and retry. A longer stall while

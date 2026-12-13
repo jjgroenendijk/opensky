@@ -1,7 +1,7 @@
 #!/bin/sh
-# Agent instruction files. Claude Code loads a nested CLAUDE.md, not a nested
-# AGENTS.md, so every tracked AGENTS.md needs a CLAUDE.md symlink beside it or
-# it never loads. Each skill keeps the limits of the Agent Skills format: a
+# Agent instruction files. The root AGENTS.md is the only one, with a CLAUDE.md
+# symlink beside it, because Claude Code loads CLAUDE.md. A folder's rules go in
+# a skill, which loads by task, not in a nested AGENTS.md. Each skill keeps the limits of the Agent Skills format: a
 # `name` equal to its folder, a description of at most 1024 characters, a body
 # of at most 500 lines, and an evals.json with at least three scenarios.
 set -eu
@@ -11,7 +11,7 @@ if [ "${1:-}" = --self-check ]; then
     tree="$(self_check_tree)"
     mkdir -p "$tree/docs"
     echo '# Agents' >"$tree/docs/AGENTS.md"
-    expect_failure "$0" "$tree" "docs/CLAUDE.md must be a symlink to AGENTS.md"
+    expect_failure "$0" "$tree" "docs/AGENTS.md: a folder's rules go in a skill"
 fi
 
 cd "$(git rev-parse --show-toplevel)"
@@ -22,13 +22,12 @@ fail() {
   status=1
 }
 
-for agents in $(git ls-files -- 'AGENTS.md' '*/AGENTS.md'); do
-  dir="$(dirname "$agents")"
-  link="$dir/CLAUDE.md"
-  if [ ! -L "$link" ] || [ "$(readlink "$link")" != "AGENTS.md" ]; then
-    fail "$link must be a symlink to AGENTS.md: ln -s AGENTS.md $link"
-  fi
+for nested in $(git ls-files -- '*/AGENTS.md' '*/CLAUDE.md'); do
+  fail "$nested: a folder's rules go in a skill, not a nested agent file"
 done
+if [ -f AGENTS.md ] && { [ ! -L CLAUDE.md ] || [ "$(readlink CLAUDE.md)" != "AGENTS.md" ]; }; then
+  fail "CLAUDE.md must be a symlink to AGENTS.md: ln -s AGENTS.md CLAUDE.md"
+fi
 
 for skill_dir in .agents/skills/*/; do
   skill="$(basename "$skill_dir")"

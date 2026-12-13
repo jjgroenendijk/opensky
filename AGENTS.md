@@ -5,10 +5,9 @@ Creation Engine, Gamebryo lineage) for macOS in Swift and Metal 4. It loads a us
 legally-owned install from disk and runs it. Trade-offs resolve in this order: legal
 cleanliness, correctness, native feel, performance, feature completeness.
 
-This file holds what applies to every task; a folder's `AGENTS.md` holds its own rules, and
-skills hold the workflows. A rule a machine checks is one line naming its gate
-(`docs/tools/agent-instructions.md`). A change to layout, tooling, or conventions updates the
-matching file in the same commit.
+This file holds what applies to every task; skills hold the rest, a folder's rules included.
+A rule a machine checks is one line naming its gate (`docs/tools/agent-instructions.md`).
+A change to layout, tooling, or conventions updates the matching file in the same commit.
 
 ## Legal & IP boundary — non-negotiable
 
@@ -138,11 +137,13 @@ restating of names. A format fact gets one line and a link to its `docs/formats/
 | --- | --- |
 | `starting-roadmap-work` | Choosing the next item, starting or closing an issue, or closing a milestone |
 | `committing-and-landing-work` | Committing, pushing, or opening and merging a pull request |
+| `writing-engine-code` | Adding, moving, or splitting Swift or Metal code under `src/Sources`, or one edit across many files |
+| `writing-tests` | Adding, moving, or fixing a test, fixture, fake, or tag under `src/Tests` |
 | `implementing-format-parsers` | Adding or changing any file format parser |
 | `writing-wiki-docs` | Adding or materially changing anything under `docs/` |
 | `probing-real-game-data` | Running engine code against the real Skyrim SE install |
 | `developing-cli-commands` | Adding or changing an `openskycli` command, option, or help text |
-| `driving-the-running-game` | Driving the live app with `openskycli game`, or the reference game with `openskycli reference` |
+| `driving-the-running-game` | Driving the live app with `openskycli game`, or the reference game with `openskycli reference`, or changing `reference/` |
 | `testing-and-verifying` | Running any test, build check, or verification, and before pushing |
 | `consulting-uesp-wikis` | Looking up the Creation Kit or UESP wiki, or syncing their offline copies |
 | `using-outside-sources` | Reading or taking anything from SKSE, CommonLibSSE, xEdit, nif.xml, OpenMW, or another third-party source |
