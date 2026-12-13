@@ -10,7 +10,7 @@ nonisolated public struct PointLightPick: Equatable, Sendable {
     public static let capacity = 8
     public fileprivate(set) var count = 0
     public fileprivate(set) var indices = SIMD8<Int32>(repeating: -1)
-    public var isEmpty: Bool { indices[0] < 0 }
+    var isEmpty: Bool { indices[0] < 0 }
 }
 
 nonisolated extension RenderScene {

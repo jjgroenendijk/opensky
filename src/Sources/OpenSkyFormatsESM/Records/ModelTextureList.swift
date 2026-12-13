@@ -16,7 +16,7 @@ nonisolated public struct ModelTextureList: Equatable, Sendable {
     /// `ADDN` `DATA` indexes.
     public private(set) var addonIndexes: [UInt32] = []
 
-    public init() {}
+    init() {}
 
     public init(data: Data, formVersion: UInt16) throws {
         guard formVersion >= Self.firstFormVersion else { return }
@@ -43,7 +43,7 @@ nonisolated public struct ModelTextureList: Equatable, Sendable {
     }
 
     /// A second MODT for the same model adds to both lists.
-    public mutating func append(_ other: Self) {
+    mutating func append(_ other: Self) {
         textures += other.textures
         addonIndexes += other.addonIndexes
         clamp()

@@ -23,7 +23,7 @@ nonisolated public struct DisplayHeadroomState: Equatable, Sendable {
 
     /// How much a pixel past white is lifted: 1 at or below white, and towards the
     /// headroom as the pre-curve luminance grows. The shader holds the same formula.
-    public static func lift(luminance: Float, headroom: Float) -> Float {
+    static func lift(luminance: Float, headroom: Float) -> Float {
         guard headroom > 1, luminance.isFinite else { return 1 }
         let over = max(luminance - 1, 0)
         return 1 + (headroom - 1) * over / (1 + over)

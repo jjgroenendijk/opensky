@@ -22,7 +22,7 @@ nonisolated public struct ModelData: Equatable, Sendable {
     public let formVersion: UInt16
     public let alternateTextures: [AlternateTexture]
 
-    public var textureHashes: Data? {
+    var textureHashes: Data? {
         textureHashFields.first
     }
 

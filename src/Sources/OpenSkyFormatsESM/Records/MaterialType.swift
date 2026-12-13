@@ -34,7 +34,7 @@ nonisolated public struct MaterialType: Equatable, Sendable {
 
     /// FNAM bit 0: a character climbs an edge of this material as a step, whatever its
     /// height (docs/engine/ground-and-water-contact.md#steps).
-    public var isStair: Bool {
+    var isStair: Bool {
         flags & 0x1 != 0
     }
 

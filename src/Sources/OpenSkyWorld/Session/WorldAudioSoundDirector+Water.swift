@@ -110,7 +110,7 @@ extension WorldAudioSoundDirector {
     }
 
     /// The source ids of the water copies that play, for the readout and tests.
-    public var waterSourceIDs: [Int] {
+    var waterSourceIDs: [Int] {
         [water.first?.sourceID, water.second?.sourceID].compactMap(\.self)
     }
 }

@@ -7,9 +7,9 @@ public import OpenSkyFormatsCore
 
 nonisolated public struct AddonNode: Equatable, Sendable {
     /// `DNAM` flag: every reference's node is an emitter of one shared particle system.
-    public static let masterParticleSystemFlag: UInt16 = 0x1
+    static let masterParticleSystemFlag: UInt16 = 0x1
     /// `DNAM` flag: the game loads the node once per session, not with each model.
-    public static let alwaysLoadedFlag: UInt16 = 0x2
+    static let alwaysLoadedFlag: UInt16 = 0x2
 
     public var sharesMasterParticleSystem: Bool {
         (flags ?? 0) & Self.masterParticleSystemFlag != 0

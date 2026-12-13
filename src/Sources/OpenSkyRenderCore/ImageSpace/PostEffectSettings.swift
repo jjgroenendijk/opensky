@@ -88,7 +88,7 @@ nonisolated public struct VolumetricLightGrid: Equatable, Sendable, CustomString
     public let slices: Int
 
     /// The game's sizes for `iVolumetricLightingQuality` 0, 1, and 2.
-    public static let byQuality = [
+    static let byQuality = [
         Self(width: 160, height: 96, slices: 50),
         Self(width: 224, height: 128, slices: 70),
         Self(width: 320, height: 192, slices: 90)

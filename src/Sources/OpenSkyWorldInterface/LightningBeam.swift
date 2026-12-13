@@ -4,9 +4,9 @@ public import OpenSkyFormatsESM
 /// stretched along +Y to the hit point, and fades out (docs/engine/lightning-beams.md).
 nonisolated public struct LightningBeam: Equatable, Sendable {
     /// A beam older than this is removed, whatever its alpha.
-    public static let longestLife: Float = 5
+    static let longestLife: Float = 5
     /// The `BeamEnd` node's Y in the vanilla beam models.
-    public static let beamEndY: Float = 512
+    static let beamEndY: Float = 512
     /// The `AttachLight` node's Y in the vanilla beam models.
     public static let lightY: Float = 200
 
