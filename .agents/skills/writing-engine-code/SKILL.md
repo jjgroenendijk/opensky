@@ -36,9 +36,6 @@ gate that checks them; the rest are what no gate can see.
 - An extension file is named `Type+Feature.swift`, for example
   `Package+Schedule.swift`. File names stay unique inside a target, because Swift rejects
   two files with one name in the same module.
-- Game logic goes in a coordinator in its feature module, never a `GameViewController+X.swift`
-  file, which the package tests and the CLI cannot reach (gate: `syntax-rules.sh`
-  `game_view_controller_extension`). `VendorCore` with `VendorCoordinator` is the example.
 
 ## Splitting a file or a type
 
@@ -59,7 +56,6 @@ gate that checks them; the rest are what no gate can see.
 - Swift-to-Metal shared structs go in `OpenSkyShaderTypes/ShaderTypes.h` with explicit
   `simd`-aligned layout. There is no bridging header, so a Swift file that uses one writes
   `import OpenSkyShaderTypes`. Metal shaders keep writing `#import "ShaderTypes.h"`.
-- Every target is in Swift 6 mode (gate: `tools/lint/swift-baseline.sh`).
 - The default actor isolation is `MainActor`. An extension of a `nonisolated` type is
   declared `nonisolated extension` unless it deliberately names a global actor, because the
   type's isolation does not carry into a separate extension. Isolation is per declaration,
