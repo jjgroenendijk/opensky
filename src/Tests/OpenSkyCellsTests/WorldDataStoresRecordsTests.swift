@@ -13,6 +13,9 @@ struct WorldDataStoresRecordsTests {
         #expect(records.locationKeywords == nil)
         #expect(records.leveledScriptEdits == nil)
         #expect(records.questStore == nil)
+        #expect(WorldDataStores(
+            scriptFormIDResolver: FormIDResolver(pluginName: "Base.esm", masters: [])
+        ).weatherStore == nil)
     }
 
     @Test func theLockpickComesFromTheLockData() {
