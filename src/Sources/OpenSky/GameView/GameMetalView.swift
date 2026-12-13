@@ -71,6 +71,8 @@ final class GameMetalView: MTKView {
     var onTypedText: ((String) -> Bool)?
     /// The console key; true when the developer console took it.
     var onConsoleKey: (() -> Bool)?
+    /// Mouse wheel steps in a menu, positive away from the player.
+    var onMenuScroll: ((Float) -> Void)?
 
     /// The path every key press takes, shared with the agent control server.
     var dispatcher: GameInputDispatcher {
@@ -389,5 +391,16 @@ extension GameMetalView {
     /// With the map on top, its own keys win over the Menu Mode keys.
     private var inMap: Bool {
         menuMode?.topMenu == .mapMenu
+    }
+}
+
+extension GameMetalView {
+    override func scrollWheel(with event: NSEvent) {
+        guard inMenu, event.scrollingDeltaY != 0 else { return }
+        // A trackpad reports points; about 10 points count as one wheel step. A wheel event
+        // is one step however many notches it carries, as in the game.
+        let steps = event.hasPreciseScrollingDeltas
+            ? Float(event.scrollingDeltaY) / 10 : (event.scrollingDeltaY > 0 ? 1 : -1)
+        onMenuScroll?(steps)
     }
 }

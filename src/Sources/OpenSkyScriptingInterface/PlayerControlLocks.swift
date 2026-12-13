@@ -39,6 +39,12 @@ nonisolated public struct PlayerControlLocks: Equatable, Sendable {
     public var waitingDisabled = false
     /// `abShowControlsDisabledMessage`: a locked Activate shows `sCharGenControlsDisabled`.
     public var showsChargenMessage = false
+    /// A fade overlay is open: the keys that open menus and the hotkeys do nothing, and
+    /// without a vehicle link neither does any player control
+    /// (docs/engine/vehicle-camera.md#looking-around-while-seated).
+    public var isFaderOpen = false
+    /// `SetVehicle` linked the player to a vehicle.
+    public var hasVehicleLink = false
 
     public static let none = Self()
 

@@ -1,5 +1,6 @@
 // The fader `Game.FadeOutGame` drives: wait, then fade the frame to black or white, or
-// back. Pure. See docs/engine/papyrus-session-natives.md.
+// back. The overlay is open from the start to the end of the fade, and a fade out does not
+// hold; a fade with no duration never ends. Pure. See docs/engine/papyrus-session-natives.md.
 
 import simd
 
@@ -12,30 +13,42 @@ nonisolated public struct ScreenFade: Equatable, Sendable {
     private var delay: Float = 0
     private var duration: Float = 0
     private var elapsed: Float = 0
+    /// A fade with no duration never runs, so its overlay stays open at its start until a
+    /// later fade ends.
+    private var holdsOpen = false
 
     public init() {}
 
-    /// A fade in starts covered, so its wait shows the colour, as the wiki example says.
+    /// A fade in starts covered, so its wait shows the colour, as the wiki example says. A
+    /// fade started while one runs goes on from the current cover.
     public mutating func start(fadingOut: Bool, black: Bool, delay: Float, duration: Float) {
+        let wasOpen = isOpen
         colour = black ? .zero : SIMD3(repeating: 1)
-        from = fadingOut ? cover : 1
-        target = fadingOut ? 1 : 0
         self.delay = Self.seconds(delay)
         self.duration = Self.seconds(duration)
         elapsed = 0
+        holdsOpen = self.duration == 0
+        from = holdsOpen ? (fadingOut ? 0 : 1) : wasOpen || fadingOut ? cover : 1
+        target = holdsOpen ? from : fadingOut ? 1 : 0
         cover = from
         advance(0)
     }
 
     public mutating func advance(_ deltaTime: Float) {
+        guard !holdsOpen else { return }
         elapsed += Self.seconds(deltaTime)
-        let progress = duration > 0 ? (elapsed - delay) / duration : (elapsed >= delay ? 1 : 0)
-        cover = simd_mix(from, target, simd_clamp(progress, 0, 1))
+        cover = isOpen ? simd_mix(from, target, simd_clamp((elapsed - delay) / duration, 0, 1)) : 0
     }
 
     /// Whether the fade still changes the cover.
     public var isRunning: Bool {
-        elapsed < delay + duration
+        !holdsOpen && elapsed < delay + duration
+    }
+
+    /// Whether the fade overlay is open: from the start, the wait included, to the end of the
+    /// fade, or for good after a fade with no duration. Player input is dropped while it is open.
+    public var isOpen: Bool {
+        holdsOpen || isRunning
     }
 
     /// The colour in RGB and the cover in `w`, as `ImageSpaceParameters.fade` takes it.

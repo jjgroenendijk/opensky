@@ -26,6 +26,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var applyGraphicsSettingsCalls: [PlayerSettingsStore] = []
     public var cellReset: CellResetCoordinator?
     public var clearScriptScreenEffectsCallCount = 0
+    public var fadeHoldsPlayerInput = false
     public var currentTimescale: Float = 0
     public var dialogueRestorePose: FreeFlyCamera?
     public var frameStepsValue: FrameSchedule<FrameStep, SIMD3<Float>>?
@@ -59,6 +60,8 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var timeOfDay: Float = 0
     public var uiSceneValue: UIScene?
     public var menuViewOffsetValue: MenuViewOffset?
+    public var localMapLook: LocalMapLook?
+    public var mapHidesDistantWater = false
     public var updateWeatherCalls: [Float] = []
     public var viewFOVYRadians: Float = 0
     public var walkController: WalkController = FakeWalkPort()

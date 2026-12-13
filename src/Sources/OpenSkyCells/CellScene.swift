@@ -105,6 +105,9 @@ nonisolated public struct CellScene: Sendable {
     public var worldMaxHeights: WorldMaxHeights?
     /// CELL `XCIM`, the interior's image space, spelled in `ownerPluginName`.
     public var imageSpace: FormID?
+    /// The cell's `FULL` name and its worldspace's, for the place name a save shows.
+    public var cellName: LString?
+    public var worldspaceName: LString?
     /// Activators and doors a behaviour graph animates, posed through their buffers.
     public var animatedObjects: [CellAnimatedObject] = []
     /// Towed carts whose wheels turn, posed through their buffers.

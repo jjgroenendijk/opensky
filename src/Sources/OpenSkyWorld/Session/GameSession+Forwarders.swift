@@ -16,6 +16,10 @@ extension GameSession {
         weatherSteps.clearScriptScreenEffects()
     }
 
+    public var fadeHoldsPlayerInput: Bool {
+        weatherSteps.fadeHoldsPlayerInput
+    }
+
     public func reseedMovement(camera newCamera: SceneCamera) {
         movementSteps.reseedMovement(camera: newCamera)
     }

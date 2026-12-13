@@ -3,12 +3,17 @@
 
 public import OpenSkyCells
 public import OpenSkyGameData
+import OpenSkyWeather
 public import OpenSkyWorld
 public import OpenSkyWorldState
 
 /// The loaded records the audio, runtime-state, and save adapters read.
 nonisolated public protocol SessionRecordsPort: WorldRecordsPort, AudioRecordsPort {
     var globalStore: GlobalStore? { get }
+    /// The weather and region records, for a place's region name.
+    var weatherStore: WeatherStore? { get }
 }
 
-extension WorldDataStores: SessionRecordsPort {}
+extension WorldDataStores: SessionRecordsPort {
+    public var weatherStore: WeatherStore? { weatherSystem?.store }
+}

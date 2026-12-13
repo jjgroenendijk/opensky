@@ -76,7 +76,11 @@ nonisolated public final class WeatherStore {
         var skipped = SkippedRecords()
         weathers = loadOrder.indexRecords(of: "WTHR", skipped: &skipped) { try Weather(record: $0) }
         climates = loadOrder.indexRecords(of: "CLMT", skipped: &skipped) { try Climate(record: $0) }
-        regions = loadOrder.indexRecords(of: "REGN", skipped: &skipped) { try Region(record: $0) }
+        // RDMP is an lstring, so regions decode with the plugin's localized flag.
+        let regionList = loadOrder.decodeRecords(of: "REGN", skipped: &skipped) {
+            try Region(record: $0, localized: $1)
+        }
+        regions = Dictionary(regionList.map { ($0.formID.rawValue, $0) }) { _, new in new }
         let worlds = loadOrder.decodeRecords(of: "WRLD", skipped: &skipped) {
             try Worldspace(record: $0, localized: $1)
         }

@@ -42,7 +42,7 @@ nonisolated public struct SaveTexts: Equatable, Sendable {
     public var quicksaveAbbrev = "Quicksave"
     public var unknownLocation = "Unknown"
     /// The name of an exterior cell without one of its own.
-    public var wilderness = "Exterior"
+    public var wilderness = RegionPlaceName.wilderness
     /// `SetInChargen` turned saving off.
     public var cannotSaveNow = "You cannot save right now."
     /// The quick keys while a menu pauses the game.

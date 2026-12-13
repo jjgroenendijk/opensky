@@ -36,6 +36,9 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
         .statics, .actors, .distantLOD, .terrain, .water, .sky, .grass, .particles
     ]
 
+    /// What the local map draws.
+    public static let localMap: RenderLayer = [.statics, .terrain]
+
     /// Stable presentation order for the readout checkboxes and the readout.
     /// Ordering by raw value would be equally stable but would put the sky
     /// between water and grass; this groups geometry before atmosphere.
@@ -164,12 +167,14 @@ extension Renderer {
     /// kept its shadow would be actively misleading.
     var effectiveRenderLayers: RenderLayer {
         guard effects.loadingCover == nil else { return .loadingCover }
-        return RenderLayerPolicy.effective(
+        let layers = RenderLayerPolicy.effective(
             mask: renderDebug.layers,
             grassEnabled: grassEnabled,
             particlesEnabled: particlesEnabled,
             precipitationEnabled: precipitationEnabled
         )
+        // The local map draws only land and statics: no actors, markers, or effects.
+        return frameInput.localMapLook == nil ? layers : layers.intersection(.localMap)
     }
 
     /// Whether the scene pass binds the debug pipelines this frame.

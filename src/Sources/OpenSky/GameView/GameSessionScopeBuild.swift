@@ -74,7 +74,7 @@ struct GameSessionScopeBuild {
         let provider = stage.data
         scope.streamer.placedRecords = provider.placedRecords
         scope.streamer.navmeshRoutes = provider.navmeshRoutes
-        gameSession.loadedGridRadius = scope.streamer.grid.radius
+        linkSessionQueries(gameSession: gameSession)
         scope.streamer.doorState.doors = DoorSettings.resolve(store: provider.gameSettings)
         if let cellRunner = scope.cellRunner {
             gameSession.renderer.attachTextureStreaming(to: cellRunner)
@@ -348,6 +348,12 @@ extension GameSessionScopeBuild {
         monitor.onCapturedButton = { [weak scope] code in
             scope?.systemMenu.captureGamepad(code: code) ?? false
         }
+        monitor.onMenuZoom = { [weak scope] steps, frameTime in
+            scope?.mapMenu.zoom(steps: steps, gamepad: true, frameTime: frameTime)
+        }
+        monitor.onMenuLookAxis = { [weak scope] stick in
+            scope?.raceMenu.lookStick(stick)
+        }
     }
 }
 
@@ -368,6 +374,15 @@ extension GameSessionScopeBuild {
 }
 
 extension GameSessionScopeBuild {
+    func linkSessionQueries(gameSession: GameSession) {
+        gameSession.loadedGridRadius = scope.streamer.grid.radius
+        // `SetVehicle` linked the player; a horse or a seat does not count.
+        gameSession.playerHasVehicleLink = { [unowned scope] in
+            scope.vehicles.core.boardedRiders.contains(.player)
+        }
+        gameSession.menuAnimatesPlayer = { [unowned scope] in scope.raceMenu.isOpen }
+    }
+
     /// A rider's use key dismounts, and in command mode it picks the follower's target,
     /// instead of activating the world; a held press on a loose object grabs it. The cells
     /// follow the player's own view, never a map or cinematic camera.

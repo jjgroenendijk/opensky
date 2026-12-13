@@ -139,12 +139,9 @@ from black: 14 s of black, then 15 s to full view. It then opens the titles and 
 script's timer then starts `Sequence1`, waits 5 s, starts `Sequence2`, waits 12 s, starts
 `Sequence3`, waits 5 s, starts `Sequence4`, waits 10 s, and closes the titles. The movie runs at 30
 frames a second, and each clip's own length ends its title; the timer only starts the next one.
-
-The `Fader Menu` is open for all 29 s of this fade. The keys that open menus and the hotkeys are
-dropped for that time ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
-
 The gaps between the titles are `RegisterForSingleUpdate` calls of `MQ101QuestScript`, not
-`Utility.Wait` calls.
+`Utility.Wait` calls. The `Fader Menu` is open for all 29 s of the fade, and drops the menu keys
+and hotkeys ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
 
 The script waits count real time. `Utility.Wait` turns its seconds into whole milliseconds, cut
 toward zero, at most 86,400,000 ms (86,400 s). Each script update adds the time of the real-time

@@ -142,6 +142,25 @@ extension MenuWorldSkillsRaceAdapter {
     public func raceMenuClosed() {
         game.scripts.runtime?.queueRaceSwitchComplete(actor: .player)
     }
+
+    public func playerGraphReal(named name: String) -> Float? {
+        game.gameSession?.locomotion.realVariable(named: name)
+    }
+
+    public func setPlayerGraphReal(_ value: Float, named name: String) {
+        game.gameSession?.locomotion.writeReal(value, to: name)
+    }
+
+    public func raisePlayerGraphEvent(_ name: String) {
+        game.gameSession?.locomotion.raise(name)
+    }
+
+    public func setPlayerHeadLook(_ look: RaceMenuHeadLook?) {
+        guard let session = game.gameSession else { return }
+        session.locomotion.lookTargetOverride = look?.target(
+            eye: session.playerEyePosition, facingYaw: session.locomotion.status.yaw
+        )
+    }
 }
 
 extension MenuWorldSkillsRaceAdapter {

@@ -7,6 +7,7 @@ import OpenSkyFormatsTesting
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
+import simd
 import Testing
 
 @MainActor
@@ -53,6 +54,26 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
     }
 
     func handleMenuInput(_ event: MenuInputEvent) {}
+
+    var graphReals: [String: Float] = ["LookAtOnGain": 0.3]
+    var graphEvents: [String] = []
+    var headLook: RaceMenuHeadLook?
+
+    func playerGraphReal(named name: String) -> Float? {
+        graphReals[name]
+    }
+
+    func setPlayerGraphReal(_ value: Float, named name: String) {
+        graphReals[name] = value
+    }
+
+    func raisePlayerGraphEvent(_ name: String) {
+        graphEvents.append(name)
+    }
+
+    func setPlayerHeadLook(_ look: RaceMenuHeadLook?) {
+        headLook = look
+    }
 }
 
 struct RaceMenuCoordinatorTests {
@@ -220,5 +241,59 @@ struct RaceMenuCoordinatorTests {
         menu.open(limited: false)
         menu.route(.button(.xButton))
         #expect(!menu.isOpen)
+    }
+
+    @Test @MainActor
+    func theMenuPosesThePlayerAndPutsTheLookGainBack() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(limited: true)
+        #expect(world.graphEvents == ["OffsetBoundStandingPlayerInstant"])
+        #expect(world.graphReals["LookAtOnGain"] == 0.06)
+        #expect(world.headLook == RaceMenuHeadLook())
+        menu.close()
+        #expect(world.graphReals["LookAtOnGain"] == 0.3)
+        #expect(world.headLook == nil)
+    }
+
+    /// A race change reloads the model, so the pose runs again and stores 0.06, as in the game.
+    @Test @MainActor
+    func aRaceChangePosesAgainAndKeepsTheSlowGain() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(limited: false)
+        let race = menu.model?.identity.race
+        menu.pendingMovieRequests = [.race(race == FormID(0x13746) ? 1 : 0)]
+        menu.applyMovieRequests(renderer: nil)
+        #expect(menu.model?.identity.race != race)
+        #expect(world.graphEvents.count == 2)
+        menu.close()
+        #expect(world.graphReals["LookAtOnGain"] == 0.06)
+    }
+
+    @Test @MainActor
+    func aDragRightOfTheMenuAndTheStickTurnTheHead() throws {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(limited: true)
+        let size = SIMD2<Float>(1000, 500)
+        menu.lookPointer(MenuPointerEvent(.pressed, location: SIMD2(300, 200), viewSize: size))
+        menu.route(.pointer(deltaX: 60, deltaY: 0))
+        #expect(world.headLook?.value == .zero, "a press over the menu side does not look")
+        menu.lookPointer(MenuPointerEvent(.pressed, location: SIMD2(600, 200), viewSize: size))
+        menu.route(.pointer(deltaX: 60, deltaY: -30))
+        #expect(world.headLook?.value == SIMD2(-0.1, 0.1))
+        menu.lookPointer(MenuPointerEvent(.released, location: SIMD2(600, 200), viewSize: size))
+        menu.route(.pointer(deltaX: 60, deltaY: 0))
+        #expect(world.headLook?.value == SIMD2(-0.1, 0.1), "a release ends the look")
+        menu.lookStick(SIMD2(1, 0))
+        #expect(world.headLook?.value == SIMD2(1, 0))
+        menu.lookStick(.zero)
+        #expect(world.headLook?.value == SIMD2(1, 0), "a centred stick keeps the look")
+        let look = try #require(world.headLook)
+        let target = look.target(eye: SIMD3(0, 0, 100), facingYaw: 0)
+        #expect(abs(look.yaw + 120 * .pi / 180) < 1e-5, "full right turns 120 degrees clockwise")
+        #expect(abs(simd_distance(target, SIMD3(0, 0, 100)) - 50) < 1e-3)
+        #expect(target.y < 0, "a clockwise turn from +X looks towards -Y")
     }
 }
