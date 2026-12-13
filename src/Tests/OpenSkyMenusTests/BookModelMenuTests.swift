@@ -39,9 +39,11 @@ struct BookModelMenuTests {
     /// The menu holds its world weakly, so the test keeps it.
     private let world = FakeMenuScreenWorld()
 
-    private func menu(model: String?) -> (BookMenuCoordinator, FakeBookModel) {
+    private func menu(
+        model: String?, isNote: Bool = false
+    ) -> (BookMenuCoordinator, FakeBookModel) {
         world.books[FormID(0x10)] = BookContent(
-            title: "Notes", text: "Hello", isNote: false, modelPath: model
+            title: "Notes", text: "Hello", isNote: isNote, modelPath: model
         )
         let book = FakeBookModel()
         let menu = BookMenuCoordinator(
@@ -64,6 +66,24 @@ struct BookModelMenuTests {
         )
         #expect(menu.bookModelReadout?.phase == .open)
         #expect(menu.bookModelReadout?.posedBones == 0)
+    }
+
+    /// A record that says note, with a model of four page nodes, lays out as a book. The movie
+    /// waits while the model loads, and a model that fails falls back to the record.
+    @Test func theModelDecidesBookOrNote() {
+        let (menu, book) = menu(model: "Clutter\\Books\\Book01.nif", isNote: true)
+        #expect(menu.open(item: FormID(0x10)))
+        book.readout = BookModelReadout(
+            modelPath: "book01.nif", phase: .loading, isNote: false, isFlipping: false
+        )
+        #expect(menu.movieKind == nil)
+        book.readout?.phase = .opening
+        #expect(menu.movieKind == false)
+        book.readout?.phase = .failed
+        #expect(menu.movieKind == true)
+        let (flat, _) = self.menu(model: nil, isNote: true)
+        #expect(flat.open(item: FormID(0x10)))
+        #expect(flat.movieKind == true)
     }
 
     @Test func aBookWithoutAModelLeavesItShut() {

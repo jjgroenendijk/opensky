@@ -139,20 +139,41 @@ extension Renderer {
         _ layer: (movie: SWFMovieResources, opacity: Float), viewport: SIMD2<Float>,
         contentScale: Float? = nil, state: inout ScenePassState, stats: inout SWFDrawStats
     ) {
-        let movie = layer.movie
+        let frame = buildSWFFrame(
+            layer, viewport: viewport, contentScale: contentScale ?? swf.scale
+        )
+        encodeSWFFrame(frame, subframe: 0, state: &state, stats: &stats)
+    }
+
+    /// The draws of the movie's current command stream, built on the CPU, so a caller can
+    /// build several states of one movie in a frame and encode them later.
+    func buildSWFFrame(
+        _ layer: (movie: SWFMovieResources, opacity: Float), viewport: SIMD2<Float>,
+        contentScale: Float
+    ) -> SWFFrameBuilder {
         var frame = SWFFrameBuilder(
-            movie: movie,
+            movie: layer.movie,
             viewport: viewport,
-            contentScale: contentScale ?? swf.scale,
+            contentScale: contentScale,
             glyphAtlas: uiResources.glyphAtlas
         )
         frame.opacity = layer.opacity
         frame.build()
+        return frame
+    }
+
+    /// Encodes a built frame into ring region `subframe` of this frame's slot.
+    func encodeSWFFrame(
+        _ frame: SWFFrameBuilder, subframe: Int, state: inout ScenePassState,
+        stats: inout SWFDrawStats
+    ) {
+        let movie = frame.movie
         stats.skippedItems += frame.skipped + movie.buildSkipped
         uploadUIAtlasIfNeeded()
-        guard !frame.ops.isEmpty else { return }
-        writeSWFFrameData(frame: frame, movie: movie, slot: state.slot)
-        encodeSWFOps(frame: frame, movie: movie, state: &state, stats: &stats)
+        guard !frame.ops.isEmpty, subframe < movie.subframes else { return }
+        let ring = state.slot * movie.subframes + subframe
+        writeSWFFrameData(frame: frame, movie: movie, slot: ring)
+        encodeSWFOps(frame: frame, ring: ring, state: &state, stats: &stats)
     }
 
     private func writeSWFFrameData(frame: SWFFrameBuilder, movie: SWFMovieResources, slot: Int) {
@@ -174,10 +195,11 @@ extension Renderer {
 
     private func encodeSWFOps(
         frame: SWFFrameBuilder,
-        movie: SWFMovieResources,
+        ring: Int,
         state: inout ScenePassState,
         stats: inout SWFDrawStats
     ) {
+        let movie = frame.movie
         let encoder = state.encoder
         encoder.setCullMode(.none)
         argumentTable.setTexture(
@@ -194,8 +216,8 @@ extension Renderer {
             swf.repeatSampler.gpuResourceID, index: SamplerIndex.swfRepeat.rawValue
         )
         let uniformStride = Self.alignedSWFUniformsSize
-        let uniformBase = state.slot * max(1, movie.drawCapacity) * uniformStride
-        let glyphBase = state.slot * max(1, movie.glyphQuadCapacity) * 6
+        let uniformBase = ring * max(1, movie.drawCapacity) * uniformStride
+        let glyphBase = ring * max(1, movie.glyphQuadCapacity) * 6
             * MemoryLayout<SWFVertex>.stride
         for op in frame.ops {
             switch op.kind {

@@ -161,6 +161,6 @@ extension Renderer {
         refreshFrameDrawGroups()
         encodeTextureStreaming(target: target)
         encodeRayTracedShadows()
-        encodeBookPage(slot: slot)
+        encodeBookPages(slot: slot)
     }
 }

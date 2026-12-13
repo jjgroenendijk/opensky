@@ -78,6 +78,9 @@ nonisolated public final class SWFMovieResources {
     /// counts anything beyond it as skipped.
     public private(set) var drawCapacity: Int
     public private(set) var glyphQuadCapacity: Int
+    /// States of the movie each frame encodes, each in its own ring region: 4 while the
+    /// book draws its four pages from the movie, else 1.
+    public private(set) var subframes = 1
     /// Fills/texts unresolvable when the current stream was planned (missing
     /// fonts, degenerate matrices) plus the flattener's own skips; folded into
     /// the per-frame skipped stat.
@@ -125,6 +128,19 @@ nonisolated public final class SWFMovieResources {
         uniformBuffer = try Self.makeUniformRing(device: device, capacity: drawCapacity)
     }
 
+    /// Sizes the rings for `count` movie states a frame. Returns the buffers to retire.
+    func setSubframes(_ count: Int, device: any MTLDevice) throws -> [any MTLAllocation] {
+        let count = max(1, count)
+        guard count != subframes else { return [] }
+        let uniforms = try Self.makeUniformRing(device: device, capacity: drawCapacity * count)
+        let glyphs = try Self.makeGlyphBuffer(device: device, capacity: glyphQuadCapacity * count)
+        let retiring: [any MTLAllocation] = [uniformBuffer, glyphVertexBuffer]
+        uniformBuffer = uniforms
+        glyphVertexBuffer = glyphs
+        subframes = count
+        return retiring
+    }
+
     /// Replaces the command stream and its text plans, growing the rings when
     /// the new stream needs more slots than the old one. Returns the buffers
     /// the caller must retire (empty when nothing grew), so the renderer can
@@ -140,14 +156,14 @@ nonisolated public final class SWFMovieResources {
         var retiring: [any MTLAllocation] = []
         if needed.draws > drawCapacity {
             let capacity = Self.headroom(needed.draws)
-            let buffer = try Self.makeUniformRing(device: device, capacity: capacity)
+            let buffer = try Self.makeUniformRing(device: device, capacity: capacity * subframes)
             retiring.append(uniformBuffer)
             uniformBuffer = buffer
             drawCapacity = capacity
         }
         if needed.glyphs > glyphQuadCapacity {
             let capacity = Self.headroom(needed.glyphs)
-            let buffer = try Self.makeGlyphBuffer(device: device, capacity: capacity)
+            let buffer = try Self.makeGlyphBuffer(device: device, capacity: capacity * subframes)
             retiring.append(glyphVertexBuffer)
             glyphVertexBuffer = buffer
             glyphQuadCapacity = capacity

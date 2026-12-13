@@ -60,10 +60,15 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
     public let bookModel: (any BookModelPresenting)?
     /// Loads the pictures a book's text names; nil leaves them out.
     private let pictures: BookPictures?
+    /// Fills in the quest text tokens of a book's text: the text, the item, and the
+    /// reference read where it lies. Nil keeps the text as written.
+    private let questText: ((String, FormID, FormID?) -> String)?
     /// The text whose movie waits for its pictures.
     private var waitingText: BookText?
     /// Cancel started the close glide; the menu closes once the book is gone.
     private var isClosingModel = false
+    /// Whether the movie lays out one page a spread, fixed when it starts.
+    private var movieIsNote = false
 
     public init(
         menuMode: MenuModeController,
@@ -71,11 +76,13 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         hud: (any MenuLayerOwner)? = nil,
         world: (any BookMenuWorld)? = nil,
         bookModel: (any BookModelPresenting)? = nil,
-        pictures: BookPictures? = nil
+        pictures: BookPictures? = nil,
+        questText: ((String, FormID, FormID?) -> String)? = nil
     ) {
         self.world = world
         self.bookModel = bookModel
         self.pictures = pictures
+        self.questText = questText
         bar = MenuMovieOverlay(movies: movies) { [weak world] in world?.renderer }
         super.init(
             identifier: Self.identifier, movieReadsKeys: false, menuMode: menuMode,
@@ -102,7 +109,9 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
             model.open(modelPath: path)
         }
         openScreen()
-        waitingText = BookText(content.text)
+        waitingText = BookText(
+            questText?(content.text, item, takeOffer?.reference) ?? content.text
+        )
         startMovieOnceThePicturesAreIn()
         let button = takeButton
         bar.start(
@@ -171,7 +180,7 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
     }
 
     private func turn(forward: Bool) {
-        let isNote = content?.isNote ?? false
+        let isNote = movieIsNote
         if movie.isLoaded {
             var turned = false
             movie.publish {
@@ -200,10 +209,13 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         }
     }
 
+    /// The movie waits for the pictures, and for the model, which decides book or note.
     private func startMovieOnceThePicturesAreIn() {
-        guard let text = waitingText, pictures?.isReady(text.pictures) != false else { return }
+        guard
+            let text = waitingText, pictures?.isReady(text.pictures) != false,
+            let isNote = movieKind else { return }
         waitingText = nil
-        let isNote = content?.isNote ?? false
+        movieIsNote = isNote
         startMovie(
             path: BookMenuMovieBridge.moviePath,
             adaptScene: { [pictures] in pictures?.adding(text.pictures, to: $0) ?? $0 },
@@ -211,7 +223,21 @@ public final class BookMenuCoordinator: MenuScreen<Never> {
         )
     }
 
+    /// The model's page nodes decide book or note; the record's type byte only without a
+    /// model. Nil while the model loads.
+    var movieKind: Bool? {
+        guard content?.modelPath != nil, let readout = bookModel?.readout else {
+            return content?.isNote ?? false
+        }
+        switch readout.phase {
+        case .loading: return nil
+        case .failed: return content?.isNote ?? false
+        case .opening, .open, .closing: return readout.isNote
+        }
+    }
+
     override func didClose() {
+        movieIsNote = false
         waitingText = nil
         isClosingModel = false
         bookModel?.close()
