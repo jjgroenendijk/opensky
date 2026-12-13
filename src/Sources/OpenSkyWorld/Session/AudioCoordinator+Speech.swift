@@ -171,6 +171,7 @@ extension AudioCoordinator {
                 speech.channels[speaker]?.delayed = nil
                 startAudio(speaker, delayed.data, path: delayed.path)
             }
+            followVoiceClock(speaker, now: now)
             if let due = channel.timerDue, now >= due {
                 endOnTimer(speaker)
             }
@@ -240,8 +241,9 @@ extension AudioCoordinator {
             // (docs/engine/lip-sync.md#the-games-lip-clock).
             let lipData = channel.options.lipSync ? WorldAudioEngine.lipData(fuzData: data) : nil
             let lead = startSpeakerLipSync(speaker, lipData: lipData)
-            let delay = lipData == nil
-                ? 0 : min(channel.options.speechDelay + lead, Self.longestVoiceDelay)
+            let delay = Self.voiceDelay(
+                hasLips: lipData != nil, speechDelay: channel.options.speechDelay, lead: lead
+            )
             let lips = speech.channels[speaker]?.lip != nil
             speech.channels[speaker]?.lipStart = lips ? now : nil
             speech.channels[speaker]?.audioDelay = delay
@@ -255,9 +257,27 @@ extension AudioCoordinator {
         }
     }
 
+    /// While the audio plays, the lip track runs on the voice's clock: the audio clock and
+    /// the animation clock step apart, and the mouth must stay on the voice.
+    private func followVoiceClock(_ speaker: ReferenceKey, now: Float) {
+        guard
+            let channel = speech.channels[speaker], channel.lipStart != nil,
+            let played = channel.playing?.clock.position
+        else { return }
+        let trackTime = Float(played + channel.audioDelay)
+        channel.lip?.follow(trackTime: trackTime, at: now)
+        speech.channels[speaker]?.lipStart = now - trackTime
+    }
+
     /// The game caps the voice's start delay at 10 seconds.
-    static var longestVoiceDelay: Double {
+    nonisolated static var longestVoiceDelay: Double {
         10
+    }
+
+    nonisolated static func voiceDelay(
+        hasLips: Bool, speechDelay: Double, lead: Double
+    ) -> Double {
+        hasLips ? min(speechDelay + lead, longestVoiceDelay) : 0
     }
 
     private func startAudio(_ speaker: ReferenceKey, _ data: Data, path: String) {
@@ -313,7 +333,7 @@ extension AudioCoordinator {
 
     /// Starts the speaker's lip track and returns the track's lead in seconds, 0 when no
     /// track starts. A line flagged with no lip file keeps the mouth still.
-    private func startSpeakerLipSync(_ speaker: ReferenceKey, lipData: Data?) -> Double {
+    func startSpeakerLipSync(_ speaker: ReferenceKey, lipData: Data?) -> Double {
         guard
             voice.lipSyncEnabled, speech.channels[speaker]?.options.lipSync != false,
             let path = speech.channels[speaker]?.queue.current

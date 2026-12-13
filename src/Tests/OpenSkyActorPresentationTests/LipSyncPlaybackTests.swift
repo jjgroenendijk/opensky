@@ -46,6 +46,16 @@ struct LipSyncPlaybackTests {
         }
     }
 
+    @Test("the track follows the voice clock it is given")
+    func theTrackFollowsTheVoiceClock() throws {
+        let (playback, _) = try started(at: 0)
+        playback.follow(trackTime: 0.15, at: 0.2)
+        playback.follow(trackTime: -1, at: 0.2)
+        playback.follow(trackTime: .nan, at: 0.2)
+        _ = playback.update(at: 0.3)
+        #expect(abs(playback.snapshot.trackTime - 0.25) < 0.000_01)
+    }
+
     @Test("the last frame holds 0.2 s past the end, then every weight drops to 0")
     func lastFrameHoldsThenDrops() throws {
         let (playback, morph) = try started(at: 1)

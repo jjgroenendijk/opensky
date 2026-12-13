@@ -32,7 +32,7 @@ nonisolated private struct LipSyncSession: Sendable {
     let track: LIPFile
     let binding: LipTargetBinding
     let line: String
-    let startAnimationTime: Float
+    var startAnimationTime: Float
 }
 
 /// A cut line's face on its way back to rest.
@@ -105,6 +105,13 @@ nonisolated public final class LipSyncPlayback: RenderAnimation {
             $0.cut = nil
             $0.snapshot = snapshot
         }
+    }
+
+    /// Puts the running track at `trackTime` at animation time `time`, so the mouth follows
+    /// the voice's own clock (docs/engine/lip-sync.md#the-games-lip-clock).
+    public func follow(trackTime: Float, at time: Float) {
+        guard trackTime.isFinite, time.isFinite, trackTime >= 0 else { return }
+        state.withLock { $0.session?.startAnimationTime = time - trackTime }
     }
 
     @discardableResult
