@@ -2,15 +2,7 @@
 
 Rules for the three places a package test target cannot replace.
 
-- OpenSkyTests
-- HostedTestSupport
-- OpenSkyRealDataTests
-
 ## OpenSkyTests
-
-The suites that need the app module, an acceptance chain, or two feature implementations.
-The last kind lives in `<Feature>/`, for example `Magic/CasterRuntimeTests`. Every other suite
-goes in a package test target, including one that builds a `Renderer`.
 
 `src/Tests/HostedTestSupport/` holds the fixtures this bundle shares with
 `OpenSkyRealDataTests`; `Support/` holds the ones only this bundle uses. Other fixtures come
@@ -50,9 +42,6 @@ its own type and the fixture in another, as `CellStreamerTests` and `CellStreame
 
 A type that only shares constants gets its own namespace, as `WorldTimeAcceptanceClock` does.
 `make fix` rewrites a static-only `struct` to an `enum`, which a Swift Testing suite cannot be.
-
-The default actor isolation is the main actor here too: a fake that touches AppKit is
-`@MainActor`, and an extension of a `nonisolated` type says `nonisolated extension`.
 
 ## OpenSkyRealDataTests
 
