@@ -26,7 +26,7 @@ Signatures and behaviour come from the Creation Kit wiki pages named after each 
 | --- | --- |
 | `Game.RequestSave`, `Game.RequestAutoSave` | Writes a save in a new slot, or in the autosave slot |
 | `Game.QuitToMainMenu`, `Debug.QuitGame` | Ends the session, or quits the app |
-| `Game.FadeOutGame` | Waits, then fades the frame to black or white, or back, on the game clock ([fades](#fades)) |
+| `Game.FadeOutGame` | Waits, then fades the frame to black or white, or back, on the real frame time ([fades](#fades)) |
 | `Game.TriggerScreenBlood`, `Game.ClearTempEffects` | Adds screen blood splatters, or clears them |
 | `Game.ShowTitleSequenceMenu`, `Game.HideTitleSequenceMenu` | Shows or removes `interface\titles.swf` over the world ([new game](main-menu.md#new-game)) |
 | `Game.StartTitleSequence` | Plays the named clip of the titles movie, such as `Sequence1` |
@@ -55,13 +55,15 @@ and gravity, so the player flies through walls. That is OpenSky's fly mode.
 A fade out waits `afSecsBeforeFade`, then covers the frame over `afFadeDuration`. A fade in
 covers the frame at once, waits, then uncovers it, as the wiki example "spend 2 seconds on a
 black screen before fading in" says. `abBlackFade` false fades to white. The fader lays over
-every image-space modifier ([image space](../rendering/image-space.md)) and runs on the game
-clock, so it stops while the world is paused. `openskycli game debug fade` starts one, and
+every image-space modifier ([image space](../rendering/image-space.md)) and runs on the real
+frame time, so it goes on while the world is paused. `openskycli game debug fade` starts one, and
 `state frame` shows it.
 
 - A script fade out does not hold. The overlay closes when the fade time ends, so the frame shows
   again at once.
 - A fade started while one runs goes on from the current alpha.
+- A fade with a duration of 0 or less never runs: the overlay stays open at its start, clear for
+  a fade out and covered for a fade in, until a later fade with a positive duration ends.
 - While the overlay is open, the wait before the fade included, player input is dropped
   ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
 - A load opens its own opaque fader and holds it through the load. With the INI defaults it
