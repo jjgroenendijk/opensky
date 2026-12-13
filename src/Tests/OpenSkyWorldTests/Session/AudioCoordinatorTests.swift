@@ -3,7 +3,7 @@
 
 import Foundation
 @testable import OpenSkyActorPresentation
-import OpenSkyAudio
+@testable import OpenSkyAudio
 @testable import OpenSkyCells
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
@@ -160,5 +160,100 @@ struct AudioCoordinatorTests {
         audio.lipSyncEnabled = false
         #expect(!audio.lipSyncEnabled)
         #expect(audio.lipSyncSnapshot == .empty)
+    }
+}
+
+extension AudioCoordinatorTests {
+    /// A line playing for `played` seconds of audio, the lips started `audioDelay` before.
+    private static func playingChannel(
+        _ path: String, played: Double, audioDelay: Double, timerDue: Float? = nil
+    ) -> SpeechChannel {
+        var queue = SpeechQueue(paths: [path])
+        _ = queue.next()
+        var channel = SpeechChannel(queue: queue, options: .standard)
+        let clock = VoicePlaybackClock()
+        clock.publish(played)
+        channel.playing = VoicePlayback(sourceID: 7, duration: 3, lipData: nil, clock: clock)
+        channel.lipStart = 0
+        channel.audioDelay = audioDelay
+        channel.timerDue = timerDue
+        return channel
+    }
+
+    @Test
+    func theLipsFollowTheVoiceClockAndATimerEndsTheLine() {
+        let (audio, world) = Self.makeCoordinator()
+        let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x10)
+        let timed = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x11)
+        var finished = false
+        audio.speech.channels[talker] = Self.playingChannel("a.fuz", played: 1, audioDelay: 0.2)
+        audio.speech.channels[timed] = Self.playingChannel(
+            "b.fuz", played: 0.5, audioDelay: 0, timerDue: 4
+        )
+        audio.speech.channels[timed]?.finished = { finished = true }
+        world.audioAnimationTime = 5
+        audio.drainSpeech()
+        let readout = audio.speechReadout
+        #expect(readout.lines.map(\.file) == ["a.fuz"])
+        let line = readout.lines.first
+        #expect(abs((line?.lipSeconds ?? 0) - 1.2) < 1e-5)
+        #expect(abs(line?.lipDrift ?? 1) < 1e-5)
+        #expect(line?.state == "playing")
+        #expect(readout.ended.map(\.reason) == ["timer"])
+        #expect(readout.ended.first?.playedSeconds == 0.5)
+        #expect(finished)
+    }
+
+    @Test
+    func aStoppedLineIsNotedAndASpeakerWithNoHeadIsInRange() {
+        let (audio, _) = Self.makeCoordinator()
+        let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x12)
+        audio.speech.channels[talker] = Self.playingChannel("c.fuz", played: 2, audioDelay: 0)
+        audio.stopSpeaking(talker)
+        #expect(audio.speechReadout.ended.map(\.reason) == ["stopped"])
+        #expect(audio.speechReadout.ended.first?.audioLength == 3)
+        #expect(audio.isInVoiceRange(talker, options: .standard))
+    }
+}
+
+extension AudioCoordinatorTests {
+    @Test
+    func theVoiceWaitsForTheLipsAndTheDelayIsCapped() {
+        #expect(AudioCoordinator.voiceDelay(hasLips: false, speechDelay: 0.3, lead: 0.2) == 0)
+        #expect(AudioCoordinator.voiceDelay(hasLips: true, speechDelay: 0.3, lead: 0.2) == 0.5)
+        #expect(AudioCoordinator.voiceDelay(hasLips: true, speechDelay: 9, lead: 4) == 10)
+    }
+
+    /// With no engine the audio cannot start, so the line waits and nothing breaks.
+    @Test
+    func aDelayedVoiceStartsWhenDueAndATimerLetsItPlayOn() {
+        let (audio, world) = Self.makeCoordinator()
+        let due = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x13)
+        let timed = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x14)
+        var waiting = Self.playingChannel("d.fuz", played: 0, audioDelay: 0.5)
+        waiting.playing = nil
+        waiting.delayed = DelayedVoice(data: Data(), path: "d.fuz", due: 1)
+        audio.speech.channels[due] = waiting
+        var ending = waiting
+        ending.timerDue = 1
+        ending.delayed = DelayedVoice(data: Data(), path: "e.fuz", due: 9)
+        audio.speech.channels[timed] = ending
+        world.audioAnimationTime = 2
+        audio.drainSpeech()
+        #expect(audio.speech.channels[due]?.delayed == nil)
+        #expect(audio.speech.channels[due]?.playing == nil)
+        #expect(audio.speech.channels[timed] == nil)
+        #expect(audio.speechReadout.ended.map(\.reason) == ["timer"])
+    }
+
+    @Test
+    func noLipTrackStartsWithoutDataOrAFace() {
+        let (audio, _) = Self.makeCoordinator()
+        let talker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x15)
+        #expect(audio.startLipSync(lipData: nil, path: "f.fuz", on: nil).driver == nil)
+        #expect(audio.startLipSync(lipData: Data([1]), path: "f.fuz", on: nil).track == nil)
+        audio.speech.channels[talker] = Self.playingChannel("f.fuz", played: 0, audioDelay: 0)
+        #expect(audio.startSpeakerLipSync(talker, lipData: Data([1])) == 0)
+        #expect(audio.speech.channels[talker]?.lip == nil)
     }
 }
