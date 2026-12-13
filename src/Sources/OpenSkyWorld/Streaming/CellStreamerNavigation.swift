@@ -101,15 +101,17 @@ extension CellStreamer.NavigationSteps {
     public func reconcileNavigation() {
         let resident = residentNavigationScenes()
         defer { reconcileMovingObstacles(in: Array(resident.values)) }
-        streamer.navigationState.graph.retainCells(Set(resident.keys))
-        for location in resident.keys.sorted(by: CellSceneLocation.isOrderedBefore) {
-            guard
-                let scene = resident[location],
-                streamer.navigationState.graph.installedCells[location] != scene.stateSequence
-            else {
-                continue
+        streamer.navigationState.graph.cuttingObstaclesOnce { graph in
+            graph.retainCells(Set(resident.keys))
+            for location in resident.keys.sorted(by: CellSceneLocation.isOrderedBefore) {
+                guard
+                    let scene = resident[location],
+                    graph.installedCells[location] != scene.stateSequence
+                else {
+                    continue
+                }
+                graph.setCell(location, scene: scene)
             }
-            streamer.navigationState.graph.setCell(location, scene: scene)
         }
     }
 

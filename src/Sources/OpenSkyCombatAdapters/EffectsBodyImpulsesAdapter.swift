@@ -325,14 +325,20 @@ struct EffectsRaceReads {
     }
 
     func race(of actor: ReferenceKey) -> Race? {
-        guard
-            let base = actor == .player ? nil : game.streamer.residents
-                .residentActorEntry(key: actor)?
-                .placedActor?.base,
-            let resolver = game.combatRecords?.actorValueBaselines?.resolver
-        else { return nil }
+        guard let base = base(of: actor), let race = race(ofBase: base) else { return nil }
+        return race
+    }
+
+    func base(of actor: ReferenceKey) -> FormID? {
+        actor == .player ? nil : game.streamer.residents.residentActorEntry(key: actor)?
+            .placedActor?.base
+    }
+
+    /// Nil when the records are not loaded, so a caller does not keep that answer.
+    func race(ofBase base: FormID) -> Race?? {
+        guard let resolver = game.combatRecords?.actorValueBaselines?.resolver else { return nil }
         let identity = ActorIdentityRecords(resolver: resolver)
-        return identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] }
+        return .some(identity.race(ofBase: base).flatMap { identity.races[$0.rawValue] })
     }
 
     func hasNoKnockdowns(_ actor: ReferenceKey) -> Bool {

@@ -46,6 +46,8 @@ nonisolated public struct CellSceneComposition {
     /// Kept apart from `cells`, so a collision query walks small values and does not
     /// copy each whole `CellScene` out of the dictionary.
     private var residentCollision: [StaticCollisionSet] = []
+    /// Each resident cell's triggers in (x, y) cell order, so a query copies no scene.
+    private var residentTriggers: [TriggerVolumeSet] = []
     private var residentWater: [WaterVolumeSet] = []
     /// `actorEntries()`, merged when residency changes rather than on each read.
     private var residentActors: [RuntimeReferenceEntry] = []
@@ -310,7 +312,7 @@ nonisolated public struct CellSceneComposition {
     /// Trigger broadphase over resident cells, so a volume on a seam is found from either
     /// side. Cells go in (x, y) order, because script event order must be stable.
     public func triggerCandidates(overlapping bounds: ModelBounds) -> [TriggerVolume] {
-        orderedCells().flatMap { $0.triggerVolumes.candidates(overlapping: bounds) }
+        residentTriggers.flatMap { $0.candidates(overlapping: bounds) }
     }
 
     /// Volumes the player capsule is currently inside, over every resident
@@ -320,15 +322,7 @@ nonisolated public struct CellSceneComposition {
         intersecting capsule: PlayerCapsule,
         at feetPosition: SIMD3<Float>
     ) -> [TriggerVolume] {
-        orderedCells().flatMap {
-            $0.triggerVolumes.volumes(intersecting: capsule, at: feetPosition)
-        }
-    }
-
-    private func orderedCells() -> [CellScene] {
-        cells.sorted { lhs, rhs in
-            (lhs.key.x, lhs.key.y) < (rhs.key.x, rhs.key.y)
-        }.map(\.value)
+        residentTriggers.flatMap { $0.volumes(intersecting: capsule, at: feetPosition) }
     }
 
     func triggerStats() -> TriggerVolumeStats {
@@ -449,6 +443,7 @@ nonisolated extension CellSceneComposition {
         }
         let sorted = cells.sorted { ($0.key.x, $0.key.y) < ($1.key.x, $1.key.y) }
         residentCoordinates = sorted.map(\.key)
+        residentTriggers = sorted.map(\.value.triggerVolumes)
         residentReferences = sorted
             .map { (location: $0.value.location, references: $0.value.references) }
         actorPlacements = ResidentActorPlacement.index(residentReferences)
