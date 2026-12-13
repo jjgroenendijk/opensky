@@ -34,7 +34,8 @@ struct SWFRuntimeTextScrollTests {
     private static func started() throws -> (SWFMovieRuntime, SWFDisplayObject) {
         var builder = SWFEditTextBodyBuilder()
         builder.characterId = 3
-        builder.bounds = SWFRect(xMin: 0, xMax: 4000, yMin: 0, yMax: 2000)
+        // Two 1000-twip lines and the two 40-twip gutters.
+        builder.bounds = SWFRect(xMin: 0, xMax: 4000, yMin: 0, yMax: 2080)
         builder.flags.hasText = true
         builder.flags.hasFont = true
         builder.flags.multiline = true
@@ -147,10 +148,10 @@ struct SWFRuntimeTextScrollTests {
     }
 
     /// The grown field reports its height: four 1000-twip lines and two 2-pixel gutters
-    /// make 204 pixels, where the authored box is 100. A list stacks rows by this height.
+    /// make 204 pixels, where the authored box is 104. A list stacks rows by this height.
     @Test func aVerticallyAutoSizedFieldReportsItsGrownHeight() throws {
         let (runtime, field) = try Self.started()
-        #expect(runtime.displayProperty(.height, of: field) == .number(100))
+        #expect(runtime.displayProperty(.height, of: field) == .number(104))
         field.object.assign(.string("top"), for: "verticalAutoSize")
         #expect(runtime.displayProperty(.height, of: field) == .number(204))
         #expect(runtime.displayProperty(.positionY, of: field) == .number(0))

@@ -263,6 +263,7 @@ extension SWFMovieRuntime {
                 {
                     sized.width = sized.width > 0 ? sized.width : Float(bitmap.width)
                     sized.height = sized.height > 0 ? sized.height : Float(bitmap.height)
+                    sized.bitmapHeight = Float(bitmap.height)
                 }
                 return sized
             }

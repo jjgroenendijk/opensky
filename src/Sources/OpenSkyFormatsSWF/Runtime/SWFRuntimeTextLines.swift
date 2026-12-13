@@ -24,9 +24,6 @@ extension SWFMovieRuntime {
     /// Installs the line methods of a text field and measures its layout.
     nonisolated struct TextLineNatives {
         let owner: SWFMovieRuntime
-        /// The 2-pixel inset GFx adds around a field's text.
-        static let gutter = 2.0
-
         static func installTextFieldLines(_ runtime: AS2Runtime, prototype: AS2Object) {
             AS2Runtime.method(runtime, on: prototype, name: "getLineOffset") { context in
                 guard
@@ -52,10 +49,11 @@ extension SWFMovieRuntime {
                     character.isFinite,
                     let box = layout.characterBoxes.first(where: { $0.character == Int(character) })
                 else { return .null }
-                let top = Float(box.line) * layout.lineAdvance
+                let line = layout.lines[box.line]
+                let top = line.top + SWFTextLayout.gutter
                 let frame = RectangleBox(
-                    x: Double(box.x / 20) + Self.gutter, y: Double(top / 20) + Self.gutter,
-                    width: Double(box.width / 20), height: Double(layout.lineHeight / 20)
+                    x: Double(box.x / 20), y: Double(top / 20),
+                    width: Double(box.width / 20), height: Double(line.height / 20)
                 )
                 return SWFMovieRuntime.makeRectangle(context.runtime, frame)
             }
@@ -70,17 +68,19 @@ extension SWFMovieRuntime {
                     let layout = owner.measuredLayout(of: node, characters: true)
                 else { return .undefined }
                 let line = try context.number(0)
-                guard line.isFinite, line >= 0, Int(line) < max(1, layout.lineStarts.count) else {
+                guard line.isFinite, line >= 0, layout.lines.indices.contains(Int(line)) else {
                     return .undefined
                 }
+                let metricsOfLine = layout.lines[Int(line)]
                 let boxes = layout.characterBoxes.filter { $0.line == Int(line) }
                 let left = boxes.map(\.x).min() ?? 0
                 let right = boxes.map { $0.x + $0.width }.max() ?? left
                 let metrics = context.runtime.makeObject()
                 let values: [(String, Float)] = [
-                    ("x", left), ("width", right - left), ("height", layout.lineAdvance),
-                    ("ascent", layout.ascent), ("descent", layout.lineHeight - layout.ascent),
-                    ("leading", layout.lineAdvance - layout.lineHeight)
+                    ("x", left), ("width", right - left), ("height", metricsOfLine.advance),
+                    ("ascent", metricsOfLine.ascent),
+                    ("descent", metricsOfLine.height - metricsOfLine.ascent),
+                    ("leading", metricsOfLine.advance - metricsOfLine.height)
                 ]
                 for (name, twips) in values {
                     metrics.assign(.number(Double(twips / 20)), for: name)
