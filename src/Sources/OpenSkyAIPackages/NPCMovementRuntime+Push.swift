@@ -109,6 +109,8 @@ extension NPCMovementRuntime {
                 guard wanted > 0 || airborne else { continue }
                 let touchable = world.towsCart(pusher.key)
                     ? world.bodiesBlockingCart(of: pusher.key, among: crowd) : crowd
+                let slack = world.usesProxyController(pusher.key)
+                    ? CharacterPush.proxyContactSlack : CharacterPush.contactSlack
                 for other in touchable where other.key != pusher.key {
                     let allowed = CharacterPush.pushes(
                         pusher: CharacterPush.priority(isPlayer: false),
@@ -119,7 +121,8 @@ extension NPCMovementRuntime {
                         allowed,
                         let away = CharacterPush.contact(
                             pusher: pusher.pushBody,
-                            touched: other.pushBody
+                            touched: other.pushBody,
+                            slack: slack
                         )
                     else { continue }
                     let velocity = CharacterPush.velocity(

@@ -17,7 +17,8 @@ final class MenuHost: LoadingScreenPresentationHost, LoadingScreenWorldHost, Map
     MenuScreensGiftListsHost, MenuScreensGuidesHost, MenuScreensRestHost, MenuScreensWorldHost,
     MenuWorldHost,
     MenuWorldNewGameHost, MenuWorldScriptMenusHost, MenuWorldSettingsApplyHost,
-    MenuWorldSkillsRaceHost, MenuWorldTeleportsHost, MessageCameraEffectsHost, MessageWorldHost,
+    MenuWorldRaceGearHost, MenuWorldSkillsRaceHost, MenuWorldTeleportsHost,
+    MessageCameraEffectsHost, MessageWorldHost,
     MovieWorldHost, PerkActivationWorldHost
 {
     let fakeActorValues = FakeActorValuePort()

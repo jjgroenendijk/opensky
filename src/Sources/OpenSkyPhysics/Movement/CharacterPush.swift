@@ -14,6 +14,9 @@ nonisolated public enum CharacterPush {
     /// Two bodies this close count as touching, beyond the sum of their radii: the 0.1 Havok
     /// unit contact tolerance of a rigid-body controller.
     public static let contactSlack: Float = 0.1 * NIFCollisionModel.havokToEngineScale
+    /// The proxy controller's tighter tolerance, 0.05 Havok units
+    /// (docs/engine/character-contacts.md).
+    public static let proxyContactSlack: Float = 0.05 * NIFCollisionModel.havokToEngineScale
 
     /// In the air: off the ground and moving up or down. A controller that has not run its
     /// fall step yet, such as a new or resting one, reads off the ground at zero speed.
@@ -47,7 +50,7 @@ nonisolated public enum CharacterPush {
     /// pusher to the touched character, or nil when no part touches. Each part is an upright
     /// capsule over its circle, as tall as its body's span.
     public static func contact(
-        pusher: CharacterPushBody, touched: CharacterPushBody
+        pusher: CharacterPushBody, touched: CharacterPushBody, slack: Float = contactSlack
     ) -> SIMD2<Float>? {
         var best: (gap: Float, away: SIMD2<Float>)?
         for mine in pusher.parts {
@@ -58,7 +61,7 @@ nonisolated public enum CharacterPush {
                 )
                 let gap = (simd_length_squared(away) + rise * rise).squareRoot()
                     - mine.radius - other.radius
-                guard gap <= contactSlack, simd_length(away) > 1e-4 else { continue }
+                guard gap <= slack, simd_length(away) > 1e-4 else { continue }
                 if best.map({ gap < $0.gap }) ?? true {
                     best = (gap, away)
                 }

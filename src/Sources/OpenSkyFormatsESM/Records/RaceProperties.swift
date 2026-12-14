@@ -51,9 +51,9 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
     public let angularAccelerationRate: Float
     /// Degrees: how close a turn must come to its bearing before the actor faces it.
     public let angularTolerance: Float
-    /// 0x01 advanced avoidance, 0x02 non-hostile, 0x10 allow mounted combat.
-    /// Optional in xEdit.
-    let flags2: UInt32?
+    /// The second flags word; optional in xEdit. What each bit does:
+    /// docs/formats/race-data.md.
+    let flags2: Flags2?
     public let mountOffsets: MountOffsets?
 
     init(_ reader: inout BinaryReader) throws {
@@ -76,7 +76,7 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
         flightRadius = try reader.readFloat32()
         angularAccelerationRate = try reader.readFloat32()
         angularTolerance = try reader.readFloat32()
-        flags2 = try reader.bytesRemaining >= 4 ? reader.readUInt32() : nil
+        flags2 = try reader.bytesRemaining >= 4 ? Flags2(rawValue: reader.readUInt32()) : nil
         guard reader.bytesRemaining >= 36 else {
             mountOffsets = nil
             return
@@ -88,9 +88,42 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
 }
 
 nonisolated extension RaceProperties {
+    /// `DATA` flags 2.
+    public struct Flags2: OptionSet, Equatable, Sendable {
+        public let rawValue: UInt32
+
+        public init(rawValue: UInt32) {
+            self.rawValue = rawValue
+        }
+
+        /// Velocity-obstacle avoidance, only while `bUseVelocityObstacles:Pathfinding` is on.
+        public static let velocityObstacleAvoidance = Flags2(rawValue: 0x1)
+        /// An actor with Aggression 0 and Confidence 0 flees instead of fighting.
+        public static let fleesInsteadOfFighting = Flags2(rawValue: 0x2)
+        /// A ridden mount skips its own AI.
+        public static let riddenMountSkipsAI = Flags2(rawValue: 0x8)
+        /// A ridden mount that is not a horse may start combat.
+        public static let riddenMountMayFight = Flags2(rawValue: 0x10)
+    }
+
+    public var behaviourFlags: Flags2 {
+        flags2 ?? []
+    }
+
     /// The slot a biped object index names; -1 names none.
     static func slots(ofBipedObject index: Int32) -> BodySlots? {
         (0 ..< 32).contains(index) ? BodySlots(rawValue: 1 << UInt32(index)) : nil
+    }
+
+    /// The slot whose cover keeps a severed head from being built and the race menu
+    /// takes off (docs/formats/race-data.md).
+    public var headSlots: BodySlots? {
+        Self.slots(ofBipedObject: headBipedObject)
+    }
+
+    /// The slot whose cover hides a severed head's hair and the race menu takes off.
+    public var hairSlots: BodySlots? {
+        Self.slots(ofBipedObject: hairBipedObject)
     }
 
     /// The slot whose worn armour is the actor's shield.

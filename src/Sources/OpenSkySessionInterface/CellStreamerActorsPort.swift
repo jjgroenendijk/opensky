@@ -31,6 +31,7 @@ public protocol CellStreamerActorsPort {
     var npcMovement: NPCMovementRuntime { get }
     func npcMovementReadouts() -> [NPCMovementReadout]
     var npcMovementSpeeds: ((ReferenceKey) -> ActorMovementSpeeds)? { get }
+    var npcUsesProxyController: ((ReferenceKey) -> Bool)? { get }
     func publishCarriedPoses(_ poses: [ReferenceKey: ReferenceTransformOverride])
     func publishVehicleLinks(_ linked: [ReferenceKey: Set<UInt32>])
     func setVehiclePose(_ pose: float4x4, for formID: FormID)

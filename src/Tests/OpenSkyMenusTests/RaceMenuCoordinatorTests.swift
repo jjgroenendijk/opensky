@@ -24,6 +24,19 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
         RaceChoice(formID: FormID(0x13748), name: "Redguard")
     ]
     var applied: [PlayerIdentityState] = []
+    var worn: [FormID] = [FormID(0x12E4D)]
+    var takenOff: [FormID] = []
+
+    func takeOffForRaceMenu() -> [FormID] {
+        takenOff = worn
+        worn = []
+        return takenOff
+    }
+
+    func putBackAfterRaceMenu(_ items: [FormID]) {
+        worn += items
+    }
+
     var closedCount = 0
 
     func applyPlayerIdentity(_ identity: PlayerIdentityState) {
@@ -127,6 +140,17 @@ struct RaceMenuCoordinatorTests {
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.routeMovie(.button(.accept), renderer: port)
         #expect(menu.pendingMovieRequests.isEmpty)
+    }
+
+    @Test @MainActor
+    func theMenuTakesOffHeadGearWhileOpenAndPutsItBack() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        #expect(menu.open(limited: false))
+        #expect(world.worn.isEmpty)
+        #expect(world.takenOff == [FormID(0x12E4D)])
+        menu.close()
+        #expect(world.worn == [FormID(0x12E4D)])
     }
 
     @Test @MainActor

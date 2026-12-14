@@ -34,9 +34,8 @@ public protocol MenuWorldHost: MenuInputConsumer, SendableMetatype {
 }
 
 /// Every host a `MenuWorldAdapter` part reads, all one object.
-public typealias MenuWorldHosts = MenuWorldHost & MenuWorldNewGameHost & MenuWorldScriptMenusHost &
-    MenuWorldSettingsApplyHost &
-    MenuWorldSkillsRaceHost &
+public typealias MenuWorldHosts = MenuWorldHost & MenuWorldNewGameHost & MenuWorldRaceGearHost &
+    MenuWorldScriptMenusHost & MenuWorldSettingsApplyHost & MenuWorldSkillsRaceHost &
     MenuWorldTeleportsHost
 
 public final class MenuWorldAdapter {
@@ -53,7 +52,7 @@ public final class MenuWorldAdapter {
 
     /// The world of the race and skills menus.
     public private(set) lazy var skillsRace = MenuWorldSkillsRaceAdapter(
-        game: hosts, state: state
+        game: hosts, state: state, gear: MenuWorldRaceGearAdapter(game: hosts)
     )
 
     public var newGame: MenuWorldNewGameAdapter {

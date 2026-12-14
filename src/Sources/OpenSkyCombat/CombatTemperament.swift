@@ -29,6 +29,12 @@ nonisolated public struct CombatTemperament: Equatable, Sendable {
 
     static let modifierRange = CombatAISettings.vanilla.confidenceModifierRange
 
+    /// The race flags 2 `0x2` rule: only an actor with Aggression 0 and Confidence 0 flees
+    /// instead of fighting (docs/formats/race-data.md).
+    static func fleesInsteadOfFighting(aggression: Float, confidence: Float) -> Bool {
+        aggression == 0 && confidence == 0
+    }
+
     /// Cowardly "will always flee", foolhardy "will never flee". Between them the actor
     /// breaks off below its `breakOffStrength`: 0.375 cautious, 0.15 average, 0.0375 brave.
     var breaksOff: Bool {

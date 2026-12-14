@@ -91,6 +91,28 @@ struct ConditionActorActionFunctionTests {
         #expect(outcomes == [.true, .false])
     }
 
+    /// An NPC's race attack carries its `ATKD` keyword as a form; it matches the same keyword.
+    @Test func aRaceAttackMatchesItsKeywordForm() throws {
+        let file = try KeywordFixture.plugin(keywords: [
+            KeywordFixture.recordBytes(formID: 0x914E8, editorID: "PowerAttackTypeSide")
+        ])
+        var action = ActorActionFacts(attackState: .swing)
+        action.attackType = FormID(0x914E8)
+        var state = ActorConditionState(
+            current: ActorValues(repeating: 100), maximums: ActorValues(repeating: 100)
+        )
+        state.action = action
+        var context = try ConditionEvaluatorFixture.populatedContext()
+        context.actors = ActorStateResolution(states: [Self.subject: state])
+        context.data = ConditionDataResolution(
+            keywords: KeywordStore(plugins: [("Skyrim.esm", file)]), sourcePlugin: "Skyrim.esm"
+        )
+        var evaluator = ConditionEvaluator(context: context.using(.standard))
+        #expect(try evaluator.evaluate(ConditionEvaluatorFixture.comparing(
+            functionIndex: 697, 0, 1, parameter1: 0x914E8
+        )) == .true)
+    }
+
     @Test func anUnobservedActionFailsWithAReason() throws {
         #expect(try Self.value(569, equals: 0, action: nil).failures == [.unavailableActorState])
     }

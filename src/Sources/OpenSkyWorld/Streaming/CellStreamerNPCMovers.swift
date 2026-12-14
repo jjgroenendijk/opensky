@@ -286,6 +286,9 @@ extension CellNPCMovers {
             world.isPushable = { [weak streamer] actor in
                 lookups.isPushable(actor) { streamer?.npcMovementState.isPushable?($0) ?? true }
             }
+            world.usesProxyController = { [weak streamer] actor in
+                streamer?.npcMovementState.usesProxyController?(actor) ?? false
+            }
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
             for push in streamer.actors.npcMovement.takeCharacterPushes() {
                 if push.actor == .player {

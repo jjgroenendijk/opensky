@@ -86,6 +86,12 @@ struct CombatBodyPartsTests {
         return matrix
     }
 
+    /// A race whose short DATA holds no flags 2 word reads as no behaviour flags.
+    @Test func aShortRaceDataHasNoBehaviourFlags() {
+        let combat = CombatWorldAdapter(game: host)
+        #expect(combat.raceBehaviourFlags(of: Self.actor).isEmpty)
+    }
+
     @Test func theNearestNodeGivesThePartAndItsValues() throws {
         let combat = CombatWorldAdapter(game: host)
         let head = try #require(combat.struckBodyPart(

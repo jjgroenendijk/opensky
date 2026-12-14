@@ -59,20 +59,43 @@ struct ActorVisualDecapitationTests {
         #expect(cut.body.attachments.count == 1, "the weapon stays in the hand")
         #expect(cut.body.headCut == DismemberCut(side: .body, keepsUnpartitioned: false))
 
-        #expect(cut.head.parts.map(\.modelPath) == ["helmet.nif", "hood.nif", "headgore.nif"])
-        #expect(cut.head.parts.map(\.cut) == [
+        #expect(cut.head?.parts.map(\.modelPath) == ["helmet.nif", "hood.nif", "headgore.nif"])
+        #expect(cut.head?.parts.map(\.cut) == [
             nil, DismemberCut(side: .head, keepsUnpartitioned: false), nil
         ])
-        #expect(cut.head.attachments.isEmpty)
-        #expect(cut.head.faceGenMeshPath == "meshes\\face.nif")
-        #expect(cut.head.headCut == DismemberCut(side: .head, keepsUnpartitioned: true))
+        #expect(cut.head?.attachments.isEmpty == true)
+        #expect(cut.head?.faceGenMeshPath == "meshes\\face.nif")
+        #expect(cut.head?.headCut == DismemberCut(side: .head, keepsUnpartitioned: true))
+    }
+
+    /// Armour over the race's head slot leaves no head to build; over its hair slot, the
+    /// head loses its hair.
+    @Test func theRaceHeadAndHairSlotsDecideTheHead() {
+        let look = visual(parts: [part(1, "body.nif", [.body])])
+        #expect(look.decapitated(gore: [], headSlots: [.body]).head == nil)
+        var hairy = look
+        hairy.headParts = HeadPartSet(parts: [
+            Self.headPart(0x10, .hair), Self.headPart(0x11, .eyes)
+        ], misses: [])
+        let bald = hairy.decapitated(gore: [], headSlots: [.head], hairSlots: [.body])
+        #expect(bald.head?.headParts.parts.map(\.formID) == [FormID(0x11)])
+        let kept = hairy.decapitated(gore: [], headSlots: [.head], hairSlots: [.hair])
+        #expect(kept.head?.headParts.parts.count == 2)
+    }
+
+    private static func headPart(_ id: UInt32, _ type: HeadPart.PartType) -> ResolvedHeadPart {
+        ResolvedHeadPart(
+            formID: FormID(id), editorID: nil, partType: type, origin: .raceDefault,
+            modelPath: "p.nif",
+            diffuseTexture: nil, normalTexture: nil, tint: nil
+        )
     }
 
     @Test func aRaceWithoutGoreStillSplits() {
         let cut = visual(parts: [part(1, "body.nif", [.body])]).decapitated(gore: [])
         #expect(cut.body.parts.map(\.modelPath) == ["body.nif"])
-        #expect(cut.head.parts.isEmpty)
-        #expect(cut.head.faceGenMeshPath != nil)
+        #expect(cut.head?.parts.isEmpty == true)
+        #expect(cut.head?.faceGenMeshPath != nil)
     }
 }
 
@@ -182,5 +205,8 @@ struct DecapitationArmourRuleTests {
         #expect(resolver.decapitationGore(for: look(female: false))
             .map(\.modelPath) == ["neck.nif"])
         #expect(resolver.decapitationGore(for: look(female: true)).isEmpty)
+        let cut = resolver.decapitate(look(female: false))
+        #expect(cut.body.parts.map(\.modelPath) == ["neck.nif"])
+        #expect(cut.head != nil, "a race with no head slot keeps the head")
     }
 }

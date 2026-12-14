@@ -169,6 +169,16 @@ The `ActorTypeHorse` or mount keyword also marks an actor as a mount when it loa
   goal stays one radius above the ground ([dragon flight](../engine/dragon-flight.md#the-flight-path)).
 - Shield and body biped objects: the armour skill roll leaves out the armour in the race's
   shield slot and counts the armour in its body slot twice. A race with -1 has no such slot.
+- Head and hair biped objects: the race menu takes off the armour over either slot, and
+  everything held in a hand, while it is open, and puts them back on when it closes. A cut
+  head is not built while armour covers the head slot, and loses its hair while armour covers
+  the hair slot.
+- Flags 2 `0x2`: a fleeing actor of such a race with Aggression 0 and Confidence 0 turns on the
+  player at the player's first hit, with no friendly-fire allowance. OpenSky does not yet act on
+  `0x1`, `0x8`, or `0x10` ([#2809](https://github.com/jjgroenendijk/opensky/issues/2809)).
+- `0x1000000`: a walker of such a race keeps its push contacts at the proxy tolerance of 0.05
+  Havok units, not 0.1 ([character contacts](../engine/character-contacts.md)).
+  `openskycli game state actors` shows `controller` as `proxy` or `rigidBody`.
 - `0x80000000`: the actor's path requests avoid roads, with the two cost factors above
   ([navigation](../engine/navigation.md#search)).
 - `0x8000`: a walking actor with no look target looks along its path

@@ -61,6 +61,9 @@ extension AIWorldAdapter {
         streamer.actors.npcIsPushable = { [weak game] actor in
             !(game?.effectsWorld.race(of: actor)?.flags.contains(.notPushable) ?? false)
         }
+        streamer.actors.npcUsesProxyController = { [weak game] actor in
+            game?.effectsWorld.race(of: actor)?.flags.contains(.usesProxyController) ?? false
+        }
         streamer.actors.onPlayerPushed = { [weak gameSession] velocity in
             gameSession?.walkController.takeCharacterPush(velocity)
         }

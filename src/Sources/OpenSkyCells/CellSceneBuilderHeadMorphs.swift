@@ -38,6 +38,7 @@ nonisolated extension CellSceneBuilder.CellMorphBuilder {
             guard case let .headPart(part) = model.role, let record = records[part.formID.rawValue]
             else { continue }
             let files = record.morphPaths.compactMap { morph -> (String, TRIFile)? in
+                guard HeadMorphSwitches.vanilla.applies(morph.kind) else { return nil }
                 let path = Self.meshKey(morph.path)
                 guard case let .success(tri) = faceMorphFile(path, fileSystem: fileSystem) else {
                     result.misses.append(FaceMorphAssociationMiss(
