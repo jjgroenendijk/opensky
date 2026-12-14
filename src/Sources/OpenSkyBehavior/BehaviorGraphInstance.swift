@@ -410,7 +410,7 @@ nonisolated public final class BehaviorGraphInstance {
 
     /// The current value of one binding, or nil with a tally entry when it
     /// cannot be applied.
-    private func resolve(_ binding: HKBVariableBinding) -> BehaviorVariableValue? {
+    func resolve(_ binding: HKBVariableBinding) -> BehaviorVariableValue? {
         let value = binding.bindingType == 1
             ? characterProperty(binding).flatMap(characterProperties.value(named:))
             : binding.bindingType == 0 ? variables.value(at: binding.variableIndex) : nil
@@ -426,44 +426,6 @@ nonisolated public final class BehaviorGraphInstance {
             return nil
         }
         return .bool(value.intValue & (1 << bit) != 0)
-    }
-}
-
-nonisolated extension BehaviorGraphInstance {
-    /// The name of the character property a type 1 binding reads, from the graph's list.
-    func characterProperty(_ binding: HKBVariableBinding) -> String? {
-        let index = binding.variableIndex
-        guard characterPropertyNames.indices.contains(index) else { return nil }
-        return characterPropertyNames[index]
-    }
-
-    /// True when `node`'s binding set names a binding that disables it.
-    public func isDisabled(_ node: BehaviorCompiledNode) -> Bool {
-        guard
-            let compiled = node.bindings,
-            let index = compiled.enableIndex,
-            let value = resolve(compiled.bindings[index])
-        else {
-            return false
-        }
-        return !value.boolValue
-    }
-}
-
-nonisolated extension [String: BehaviorVariableValue] {
-    /// The bound float for `path`, or `fallback` when nothing is bound there.
-    /// `path` may be spelled with or without the Havok `m_` prefix.
-    func float(_ path: String, or fallback: Float) -> Float {
-        value(path)?.realValue ?? fallback
-    }
-
-    /// The bound integer for `path`, or `fallback`.
-    func int(_ path: String, or fallback: Int) -> Int {
-        value(path)?.intValue ?? fallback
-    }
-
-    private func value(_ path: String) -> BehaviorVariableValue? {
-        self[BehaviorCompiledBindings.normalizedMemberPath(path)]
     }
 }
 

@@ -27,14 +27,13 @@ struct CartExitGraphRealDataTests {
         let race = try #require(races.last { $0.editorID == "NordRace" })
         let model = try #require(race.details.behaviorGraphs.male)
         let asset = try BehaviorProjectAsset.load(
-            fileSystem: files, projectPath: ActorGraphCore.projectPath(modelPath: model.path),
-            folderClips: true
+            fileSystem: files, projectPath: ActorGraphCore.projectPath(modelPath: model.path)
         )
         let instance = BehaviorGraphInstance(
             graph: asset.behavior, in: asset.objectGraph,
             skeleton: BehaviorSkeleton(asset.skeleton),
             clips: InstallBehaviorClipSource(
-                fileSystem: files, paths: asset.clipPaths, projectFolder: asset.projectFolder
+                fileSystem: files, paths: asset.clipPaths
             )
         )
         instance.references = InstallBehaviorReferenceSource(
