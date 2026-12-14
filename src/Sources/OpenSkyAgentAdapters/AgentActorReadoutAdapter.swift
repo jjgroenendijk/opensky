@@ -110,7 +110,11 @@ extension AgentActorReadoutAdapter {
                 .map { .string($0.rawValue) } ?? .null,
             "detects": game.perception.runtime
                 .map { .string("\($0.state(observer: actor.key, target: .player).state)") }
-                ?? .null
+                ?? .null,
+            "controller": .string(
+                game.streamer.actors.npcUsesProxyController?(actor.key) == true
+                    ? "proxy" : "rigidBody"
+            )
         ]
     }
 

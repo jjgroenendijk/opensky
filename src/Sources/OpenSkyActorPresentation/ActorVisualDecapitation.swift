@@ -11,7 +11,8 @@ public import OpenSkyWorldInterface
 /// The two pieces a cut makes of one actor.
 nonisolated public struct DecapitatedVisual: Equatable, Sendable {
     public let body: ResolvedActorVisual
-    public let head: ResolvedActorVisual
+    /// Nil when armour covers the race's head slot: the game builds no severed head then.
+    public let head: ResolvedActorVisual?
 }
 
 nonisolated extension ResolvedActorVisual {
@@ -23,7 +24,11 @@ nonisolated extension ResolvedActorVisual {
     /// This look split at the neck. `gore` is the race's decapitation armour: its slot 51
     /// armature joins the body, its slot 50 armature the head. The face and head parts
     /// are drawn on both, each keeping its own side of their partitions.
-    public func decapitated(gore: [ResolvedBodyPart]) -> DecapitatedVisual {
+    /// `headSlots` and `hairSlots` are the race's: covered, the first builds no head and the
+    /// second hides the head's hair.
+    public func decapitated(
+        gore: [ResolvedBodyPart], headSlots: BodySlots? = nil, hairSlots: BodySlots? = nil
+    ) -> DecapitatedVisual {
         var bodyPieces: [ResolvedBodyPart] = []
         var headPieces: [ResolvedBodyPart] = []
         for part in parts + gore {
@@ -46,8 +51,17 @@ nonisolated extension ResolvedActorVisual {
         }
         var body = replacing(parts: bodyPieces, attachments: attachments)
         body.headCut = DismemberCut(side: .body, keepsUnpartitioned: false)
+        if let headSlots, equippedSlots.overlaps(headSlots) {
+            return DecapitatedVisual(body: body, head: nil)
+        }
         var head = replacing(parts: headPieces, attachments: [])
         head.headCut = DismemberCut(side: .head, keepsUnpartitioned: true)
+        if let hairSlots, equippedSlots.overlaps(hairSlots) {
+            head.headParts = HeadPartSet(
+                parts: head.headParts.parts.filter { $0.partType != .hair },
+                misses: head.headParts.misses
+            )
+        }
         return DecapitatedVisual(body: body, head: head)
     }
 
@@ -101,6 +115,16 @@ nonisolated extension ActorVisualResolver {
             return model?.isEmpty == false
         }
         return fits ? armor : nil
+    }
+
+    /// `visual` cut at the neck by its race's gore armour and head and hair slots.
+    public func decapitate(_ visual: ResolvedActorVisual) -> DecapitatedVisual {
+        let properties = visual.appearance.race.value
+            .flatMap { races[$0.rawValue]?.details.properties }
+        return visual.decapitated(
+            gore: decapitationGore(for: visual),
+            headSlots: properties?.headSlots, hairSlots: properties?.hairSlots
+        )
     }
 
     /// The decapitation armour as parts for this look, each with its own skin texture.

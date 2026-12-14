@@ -41,6 +41,17 @@ struct CharacterPushTests {
         ) == nil)
     }
 
+    /// A proxy controller keeps contacts half as far out as a rigid-body controller.
+    @Test func aProxyControllerReachesLessFar() {
+        let gap = (CharacterPush.contactSlack + CharacterPush.proxyContactSlack) / 2
+        let pusher = CharacterPushBody(parts: [(centre: .zero, radius: 20)])
+        let touched = CharacterPushBody(parts: [(centre: [40 + gap, 0], radius: 20)])
+        #expect(CharacterPush.contact(pusher: pusher, touched: touched) != nil)
+        #expect(CharacterPush.contact(
+            pusher: pusher, touched: touched, slack: CharacterPush.proxyContactSlack
+        ) == nil)
+    }
+
     /// Two capsules side by side touch; one far above the other does not, although their
     /// circles overlap on the ground plane.
     @Test func theContactTestsTheBodiesInThreeDimensions() {

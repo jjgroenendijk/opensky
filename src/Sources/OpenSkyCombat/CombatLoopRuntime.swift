@@ -184,8 +184,13 @@ public final class CombatLoopRuntime: CombatControlling {
     }
 
     /// What `key`'s combat mind is doing, as the condition functions read it.
+    /// A swing in progress carries its picked attack's type keyword.
     public func actionFacts(of key: ReferenceKey) -> ActorActionFacts? {
-        behaviors[key].map(ActorActionFacts.init)
+        guard var facts = behaviors[key].map(ActorActionFacts.init) else { return nil }
+        if facts.attackState != .none {
+            facts.attackType = swings.pickedAttacks[key]?.data.attackType
+        }
+        return facts
     }
 
     /// What `key` is blocking with, or nil when its guard is down. The answer
@@ -529,6 +534,12 @@ extension CombatLoopRuntime {
         /// False while a friend or an ally takes the blow without fighting back.
         func turnsOnPlayer(_ target: ReferenceKey) -> Bool {
             guard owner.hostility(of: target) != .hostile else { return true }
+            if
+                owner.behaviors[target]?.phase == .fleeing,
+                owner.world?.combatFleesInsteadOfFighting(target) == true
+            {
+                return true
+            }
             return owner.friendlyFire.noteHit(
                 on: target,
                 reaction: owner.world?.combatReaction(toPlayerOf: target),

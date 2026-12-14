@@ -26,8 +26,6 @@ nonisolated public struct Race: Sendable {
         var gender: Gender?
         var headDataStarted = false
         var headGender: Gender?
-        var maleHeadParts: [FormID] = []
-        var femaleHeadParts: [FormID] = []
 
         mutating func consumeMetadata(_ field: ESMField, localized: Bool) throws -> Bool {
             var reader = BinaryReader(field.data)
@@ -55,14 +53,6 @@ nonisolated public struct Race: Sendable {
             case "NAM0":
                 headDataStarted = true
                 headGender = nil
-            case "HEAD":
-                guard headDataStarted else { return }
-                let id = try FormID(reader.readUInt32())
-                if headGender == .male {
-                    maleHeadParts.append(id)
-                } else if headGender == .female {
-                    femaleHeadParts.append(id)
-                }
             case "ANAM":
                 let path = try reader.readZString()
                 (maleSkeletonPath, femaleSkeletonPath) = Race.assignSkeleton(
@@ -128,6 +118,8 @@ nonisolated public struct Race: Sendable {
         /// Health regenerates at the full rate in combat: trolls and the werewolf.
         public static let regeneratesHealthInCombat = Flags(rawValue: 0x0008_0000)
         public static let noWeaponBlood = Flags(rawValue: 0x0200_0000)
+        /// A non-player actor gets the proxy character controller, as the player does.
+        public static let usesProxyController = Flags(rawValue: 0x0100_0000)
         /// A spell leaves along the magic node's own heading and pitch.
         public static let aimsFromMagicNode = Flags(rawValue: 0x0001_0000)
         /// A new shader effect runs beside a matching one instead of replacing it.
@@ -220,10 +212,6 @@ nonisolated public struct Race: Sendable {
     public let maleSkeletonPath: String?
     /// ANAM under the female (FNAM) skeleton block.
     public let femaleSkeletonPath: String?
-    /// HEAD references under the male FaceGen head-data marker.
-    public let maleHeadParts: [FormID]
-    /// HEAD references under the female FaceGen head-data marker.
-    public let femaleHeadParts: [FormID]
     /// Every other field: DATA in full, attacks, body models, movement, chargen head data.
     public let details: RaceDetails
     public let skipped: FieldTally
@@ -250,8 +238,6 @@ nonisolated public struct Race: Sendable {
         spells = state.spells
         maleSkeletonPath = state.maleSkeletonPath
         femaleSkeletonPath = state.femaleSkeletonPath
-        maleHeadParts = state.maleHeadParts
-        femaleHeadParts = state.femaleHeadParts
         var walk = try RaceFieldWalk(record: record, localized: localized)
         (details, skipped) = walk.run()
     }
@@ -326,5 +312,18 @@ nonisolated public struct Race: Sendable {
             female = path
         }
         return (male, female)
+    }
+}
+
+nonisolated extension Race {
+    /// The default head parts (`HEAD`) under the male FaceGen head data. An NPC gets one for
+    /// each head part type it lacks (docs/formats/head-parts.md).
+    public var maleHeadParts: [FormID] {
+        details.headData.male.headParts.compactMap(\.part)
+    }
+
+    /// The default head parts under the female FaceGen head data.
+    public var femaleHeadParts: [FormID] {
+        details.headData.female.headParts.compactMap(\.part)
     }
 }

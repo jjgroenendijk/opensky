@@ -119,6 +119,9 @@ struct CellStreamerNPCMovementTests {
         let streamer = try Self.streamerWithWalker()
         streamer.actors.npcIsPushable = { _ in true }
         #expect(streamer.actors.npcIsPushable?(Self.actor) == true)
+        #expect(streamer.actors.npcUsesProxyController == nil)
+        streamer.actors.npcUsesProxyController = { _ in true }
+        #expect(streamer.actors.npcUsesProxyController?(Self.actor) == true)
         streamer.actors.onPlayerPushed = { _ in }
         #expect(streamer.actors.onPlayerPushed != nil)
         _ = streamer.actors.pushActor(Self.actor, velocity: SIMD2(50, 0))

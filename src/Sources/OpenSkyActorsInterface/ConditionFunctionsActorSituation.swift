@@ -60,7 +60,13 @@ nonisolated enum ConditionFunctionsActorSituation {
                 let keyword = store.resolve(parameter.asFormID, fromPlugin: plugin)
             else { return .failure(.unavailableData(.keyword)) }
             return ConditionFunctionsActorAction.action(call) { action in
-                ConditionFunctions.isTrue(action.attackTypeKeyword == keyword.keyword.editorID)
+                let raceAttack = action.attackType.flatMap {
+                    store.resolve($0, fromPlugin: FormIDResolver.loadOrderSpaceName)
+                }
+                return ConditionFunctions.isTrue(
+                    action.attackTypeKeyword == keyword.keyword.editorID
+                        || raceAttack?.id == keyword.id
+                )
             }
         })
     }

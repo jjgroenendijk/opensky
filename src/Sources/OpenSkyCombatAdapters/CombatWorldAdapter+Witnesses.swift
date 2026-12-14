@@ -279,6 +279,10 @@ extension CombatWorldAdapter {
         reports.isGuard(key)
     }
 
+    public func raceBehaviourFlags(of key: ReferenceKey) -> RaceProperties.Flags2 {
+        impactEffects.raceDetails(of: key)?.properties?.behaviourFlags ?? []
+    }
+
     public func attacksPlayerOnSightForCrimes(_ key: ReferenceKey) -> Bool {
         reports.attacksPlayerOnSightForCrimes(key)
     }

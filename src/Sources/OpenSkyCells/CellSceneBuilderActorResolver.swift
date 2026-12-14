@@ -78,7 +78,7 @@ nonisolated extension CellSceneBuilder.CellActorResolver {
             let placed = actorApplyingRuntimeTransform(actor, entry: entry, deltas: deltas)
             let death = entry.flatMap { deltas[$0.key]?.component(ActorDeathState.self) }
             guard death?.severedNode != nil else { return .resolved(placed, visual, head: nil) }
-            let cut = visual.decapitated(gore: resolvers.visual.decapitationGore(for: visual))
+            let cut = resolvers.visual.decapitate(visual)
             return .resolved(placed, cut.body, head: cut.head)
         } catch {
             return .failed(String(describing: error))

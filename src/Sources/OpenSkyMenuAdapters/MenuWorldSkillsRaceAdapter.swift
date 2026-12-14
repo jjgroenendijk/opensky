@@ -44,10 +44,12 @@ public protocol MenuWorldSkillsRaceHost: MenuInputConsumer, SendableMetatype {
 public final class MenuWorldSkillsRaceAdapter: RaceMenuWorld, SkillsMenuWorld {
     public let game: any MenuWorldSkillsRaceHost
     let state: MenuPartState
+    let gear: MenuWorldRaceGearAdapter
 
-    init(game: any MenuWorldSkillsRaceHost, state: MenuPartState) {
+    init(game: any MenuWorldSkillsRaceHost, state: MenuPartState, gear: MenuWorldRaceGearAdapter) {
         self.game = game
         self.state = state
+        self.gear = gear
     }
 }
 

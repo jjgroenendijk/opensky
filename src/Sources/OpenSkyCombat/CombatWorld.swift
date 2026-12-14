@@ -202,6 +202,8 @@ public protocol CombatWorld: AnyObject {
         -> CombatCrimeStanding
     /// Whether `key` polices a crime faction as a guard.
     func isGuard(_ key: ReferenceKey) -> Bool
+    /// `key`'s race `DATA` flags 2.
+    func raceBehaviourFlags(of key: ReferenceKey) -> RaceProperties.Flags2
     /// Whether `key` belongs to `faction` at rank 0 or more.
     func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool
     /// Whether `key` attacks the player on sight for the player's crimes.

@@ -40,6 +40,7 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     private(set) var perkQuestions: [PerkEntryPoint: PerkEvaluationSubjects] = [:]
     private(set) var spellHits: [SpellHit] = []
     var healths: [ReferenceKey: (current: Float, maximum: Float)] = [:]
+    var raceFlags: [ReferenceKey: RaceProperties.Flags2] = [:]
     var perkEntriesOwned: Set<PerkEntryPoint> = []
     var equipped: [ReferenceKey: [(item: FormID, temperLevel: Int32)]] = [:]
     var leftHands: [ReferenceKey: LeftHandHold] = [:]
@@ -111,10 +112,6 @@ final class FakeCoordinatorWorld: CombatWorld, CombatActorMotion, CombatReportin
     func actorValues(of key: ReferenceKey) -> ((Int32) -> Float?)? {
         guard let entries = values[key] else { return nil }
         return { entries[$0] }
-    }
-
-    func perkMultiplier(at _: PerkEntryPoint, on key: ReferenceKey) -> Float {
-        perkMultipliers[key] ?? 1
     }
 
     func perkModified(
@@ -351,6 +348,10 @@ struct LimbDamageCall {
 }
 
 extension FakeCoordinatorWorld {
+    func perkMultiplier(at _: PerkEntryPoint, on key: ReferenceKey) -> Float {
+        perkMultipliers[key] ?? 1
+    }
+
     func isMember(_ key: ReferenceKey, of faction: ReferenceKey) -> Bool {
         factionMembers[faction]?.contains(key) ?? false
     }

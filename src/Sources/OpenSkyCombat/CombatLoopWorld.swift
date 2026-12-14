@@ -300,6 +300,9 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     ) -> Bool
     /// What `key` makes of the player through factions and relationships.
     func combatReaction(toPlayerOf key: ReferenceKey) -> ActorReaction?
+    /// True when `key`'s race has flags 2 `0x2` and `key` has Aggression 0 and Confidence 0:
+    /// it flees, and a hit from the player while it flees puts it in the player's fight.
+    func combatFleesInsteadOfFighting(_ key: ReferenceKey) -> Bool
     /// What `observer` makes of `target`, another actor.
     func combatReaction(of observer: ReferenceKey, toward target: ReferenceKey) -> ActorReaction?
     /// True when `observer`'s aggression and its reaction to `target` make it attack
@@ -512,4 +515,11 @@ nonisolated public struct CombatPlayerMelee: Equatable, Sendable {
     public var phase: MeleeAttackPhase
     public var kind: MeleeStrikeKind
     public var weapon: MeleeWeaponProfile
+}
+
+extension CombatLoopWorld {
+    /// No race flags 2 by default, as in a test world.
+    public func combatFleesInsteadOfFighting(_: ReferenceKey) -> Bool {
+        false
+    }
 }

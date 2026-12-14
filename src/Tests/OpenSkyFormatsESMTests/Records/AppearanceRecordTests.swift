@@ -180,11 +180,12 @@ struct AppearanceRecordDecodeTests {
         fields += ESMFixture.field("ANAM", ESMFixture.zstring("skel_f.nif"))
         fields += ESMFixture.field("NAM0", Data())
         fields += ESMFixture.field("MNAM", Data())
-        fields += uint32Field("HEAD", 0x10)
-        fields += uint32Field("HEAD", 0x11)
+        // Each head part is an INDX slot index followed by its HEAD form.
+        fields += uint32Field("INDX", 0) + uint32Field("HEAD", 0x10)
+        fields += uint32Field("INDX", 1) + uint32Field("HEAD", 0x11)
         fields += ESMFixture.field("NAM0", Data())
         fields += ESMFixture.field("FNAM", Data())
-        fields += uint32Field("HEAD", 0x20)
+        fields += uint32Field("INDX", 0) + uint32Field("HEAD", 0x20)
         let race = try Race(
             record: ESMFixture.parseRecord(ESMFixture.record("RACE", formID: 1, data: fields)),
             localized: false

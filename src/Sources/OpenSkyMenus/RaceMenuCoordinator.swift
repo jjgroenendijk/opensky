@@ -24,6 +24,10 @@ public protocol RaceMenuWorld: AnyObject {
     func applyPlayerIdentity(_ identity: PlayerIdentityState)
     /// Fires `OnRaceSwitchComplete` on the player's scripts.
     func raceMenuClosed()
+    /// Takes off the gear over the race's head and hair slots and the held items; returns
+    /// what came off.
+    func takeOffForRaceMenu() -> [FormID]
+    func putBackAfterRaceMenu(_ items: [FormID])
     /// The race's preset faces (`RPRM` or `RPRF`), each read from its NPC_ record.
     func racePresets(race: FormID, isFemale: Bool) -> [RacePreset]
     var menuInputConsumer: (any MenuInputConsumer)? { get }
@@ -67,6 +71,8 @@ public final class RaceMenuCoordinator {
     private var typedName = ""
     /// The head look while the menu is open.
     public internal(set) var headLook: RaceMenuHeadLook?
+    /// What the open menu took off, put back on when it closes.
+    private var takenOff: [FormID] = []
     /// `LookAtOnGain` from before the menu, put back on close.
     var storedLookGain: Float?
     /// The preset applied last, so the next press moves on from it.
@@ -117,6 +123,7 @@ public final class RaceMenuCoordinator {
             world.applyPlayerIdentity(reset)
         }
         headLook = RaceMenuHeadLook()
+        takenOff = world.takeOffForRaceMenu()
         posePlayer()
         isEditingName = false
         // The limited menu opens on the body framing.
@@ -205,6 +212,8 @@ public final class RaceMenuCoordinator {
         isEditingName = false
         menuMode.dismiss(Self.identifier)
         world?.applyPlayerIdentity(model.identity)
+        world?.putBackAfterRaceMenu(takenOff)
+        takenOff = []
         world?.raceMenuClosed()
         let race = model.value(.race)
         lastResult = "\(model.identity.name), \(race), \(model.value(.sex))"

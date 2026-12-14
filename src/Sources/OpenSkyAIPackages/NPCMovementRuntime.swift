@@ -43,6 +43,9 @@ public struct NPCMovementWorld {
 
     /// False for an actor whose race has `DATA` flag `0x400`, which no character pushes.
     public var isPushable: (ReferenceKey) -> Bool = { _ in true }
+    /// True for an actor whose race has `DATA` flag `0x1000000`: it moves on the proxy
+    /// controller, whose contacts reach less far.
+    public var usesProxyController: (ReferenceKey) -> Bool = { _ in false }
 
     public init(
         sampleGround: @escaping WalkController.GroundSampler,

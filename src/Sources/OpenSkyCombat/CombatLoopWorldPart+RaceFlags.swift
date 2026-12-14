@@ -1,0 +1,18 @@
+// The race flags 2 rules the combat loop reads (docs/formats/race-data.md).
+
+import OpenSkyFormatsESM
+import OpenSkyGameData
+
+extension CombatLoopWorldPart {
+    func combatFleesInsteadOfFighting(_ key: ReferenceKey) -> Bool {
+        guard
+            shared.world.raceBehaviourFlags(of: key).contains(.fleesInsteadOfFighting),
+            let values = shared.world.actorValues(of: key),
+            let aggression = values(Self.aggressionIndex),
+            let confidence = values(Self.confidenceIndex)
+        else { return false }
+        return CombatTemperament.fleesInsteadOfFighting(
+            aggression: aggression, confidence: confidence
+        )
+    }
+}

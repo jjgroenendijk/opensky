@@ -3,6 +3,7 @@
 // See docs/engine/condition-functions-world.md#combat-actions.
 
 import Foundation
+public import OpenSkyFormatsESM
 
 /// `GetAttackState` codes, from the Creation Kit wiki page `GetAttackState`.
 nonisolated public enum ActorAttackState: Int, Equatable, Sendable {
@@ -38,6 +39,9 @@ nonisolated public struct ActorActionFacts: Equatable, Sendable {
     /// The editor ID of the attack's type keyword, such as `PowerAttackTypeSide`, which
     /// `IsAttackType` reads. Nil for a plain swing.
     public var attackTypeKeyword: String?
+    /// An NPC attack's type keyword (`ATKD`), in load-order space; `IsAttackType` compares it
+    /// with its keyword.
+    public var attackType: FormID?
 
     public init(
         attackState: ActorAttackState = .none,

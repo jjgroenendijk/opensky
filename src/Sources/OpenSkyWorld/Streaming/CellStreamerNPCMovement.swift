@@ -29,6 +29,8 @@ public struct CellStreamerNPCMovementState {
     var waterPushRace: ((ReferenceKey) -> WaterPushRace)?
     /// False for an actor no character pushes (race `DATA` flag `0x400`); nil pushes all.
     var isPushable: ((ReferenceKey) -> Bool)?
+    /// True for an actor on the proxy controller (race `DATA` flag `0x1000000`).
+    var usesProxyController: ((ReferenceKey) -> Bool)?
     /// A walker pushed the player, units per second on the ground plane.
     var onPlayerPushed: ((SIMD2<Float>) -> Void)?
     /// The half size of an actor's skeleton bound (`BBX`), once it has loaded.
@@ -172,6 +174,11 @@ extension CellStreamer.ActorSteps {
     public var npcIsPushable: ((ReferenceKey) -> Bool)? {
         get { streamer.npcMovementState.isPushable }
         nonmutating set { streamer.npcMovementState.isPushable = newValue }
+    }
+
+    public var npcUsesProxyController: ((ReferenceKey) -> Bool)? {
+        get { streamer.npcMovementState.usesProxyController }
+        nonmutating set { streamer.npcMovementState.usesProxyController = newValue }
     }
 
     public var onPlayerPushed: ((SIMD2<Float>) -> Void)? {
