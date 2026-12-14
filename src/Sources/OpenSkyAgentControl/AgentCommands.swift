@@ -267,6 +267,8 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     /// Switches the camera mode: `fly`, `first`, or `third`. The fly camera is a developer
     /// view the Toggle POV key does not reach.
     case camera(mode: String)
+    /// The game's velocity-obstacle switch for walkers.
+    case avoidance(on: Bool)
     /// Plays an `IDLE` with a target, as `PlayIdleWithTarget` does: a paired idle plays
     /// on both actors.
     case paired(reference: String, target: String, idle: String)

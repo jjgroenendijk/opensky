@@ -112,6 +112,7 @@ nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     public var nextWaypoint: SIMD3<Float>?
     public var target: SIMD3<Float>?
     public var lastStep: NPCMoveStepReadout?
+    public var steering: NPCSteeringReadout?
     public var commands: NPCMoveCommandCounts?
 
     public init(
@@ -155,5 +156,27 @@ nonisolated public struct NPCLocomotionDriveUpdate: Equatable, Sendable {
         self.intent = intent
         self.gait = gait
         self.groundMaterial = groundMaterial
+    }
+}
+
+/// How a walker steered round other actors at its last step.
+nonisolated public struct NPCSteeringReadout: Equatable, Sendable {
+    /// Its race has flags 2 `0x1` and the game's switch is on.
+    public var usesVelocityObstacles: Bool
+    /// The heading it took to pass a moving actor; nil while it follows its path.
+    public var heading: SIMD2<Float>?
+    /// Seconds it has stood waiting for a clear heading.
+    public var blockedSeconds: Float
+
+    public init(usesVelocityObstacles: Bool, heading: SIMD2<Float>?, blockedSeconds: Float) {
+        self.usesVelocityObstacles = usesVelocityObstacles
+        self.heading = heading
+        self.blockedSeconds = blockedSeconds
+    }
+
+    public var text: String {
+        guard usesVelocityObstacles else { return "zones" }
+        let turn = heading.map { "heading \($0.x), \($0.y)" } ?? "on path"
+        return "velocityObstacles \(turn) blocked \((blockedSeconds * 100).rounded() / 100) s"
     }
 }

@@ -47,6 +47,7 @@ final class GameViewController: NSViewController, GameWindowContent {
     var soundMixTimings = SoundMixTimings()
     /// The game's frame time rules from its INI files, for every clock that steps the world.
     var frameTimeSmoothing = FrameTimeSmoothing()
+    var pathfindingSettings = PathfindingSettings()
 
     /// Thread-safe effective INI and settings LOD values shared with the off-main
     /// DistantLODBuilder. AppDelegate replaces this before view load.
@@ -183,6 +184,7 @@ final class GameViewController: NSViewController, GameWindowContent {
             renderer: gameSession.renderer,
             radius: terrainLODConfigurationStore.snapshot().configuration.loadedGridRadius
         )
+        streamer.actors.npcVelocityObstaclesEnabled = pathfindingSettings.usesVelocityObstacles
         let session = GameSessionScope(
             worldData: loaded.data,
             cellRunner: loaded.runner,

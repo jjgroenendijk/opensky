@@ -21,17 +21,18 @@ nonisolated enum NPCActorAvoidance {
     /// `fDefaultAvoidNodeCost`: the zone just ahead of a stuck walker.
     static let stuckCost: Float = 32
 
-    /// The standing actors a walker watches that lie ahead along `path`, nearest
-    /// first, at most `maximumActors`.
+    /// The actors a walker watches that lie ahead along `path`, nearest first, at most
+    /// `maximumActors`. A walker that steers by velocity obstacles leaves moving ones out.
     static func ahead(
-        on path: [SIMD2<Float>], from walker: NPCNeighbour, neighbours: [NPCNeighbour]
+        on path: [SIMD2<Float>], from walker: NPCNeighbour, neighbours: [NPCNeighbour],
+        includesMovers: Bool = false
     ) -> [NPCNeighbour] {
         let watch = min(max(walker.speed * watchTime, watchRange.lowerBound), watchRange.upperBound)
             + walker.radius / 2
         let feet = walker.position
         let line = [feet] + path
         return neighbours.filter { neighbour in
-            neighbour.speed < standingSpeed
+            (includesMovers || neighbour.speed < standingSpeed)
                 && simd_distance(neighbour.position, feet) <= watch + neighbour.radius
                 && isAhead(neighbour.position, along: line)
         }

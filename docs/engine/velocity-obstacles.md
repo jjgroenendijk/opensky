@@ -58,3 +58,21 @@ A walker avoids an actor only when that actor ranks above it:
 The walker's own rank uses the speed it wants. Only this steering builds blocked time. Past
 `fMaxTimeBlockedByActors` (1 s), with more than half the walker's radius of path left, the
 walk reports itself blocked, and the path's owner may fail the path.
+
+## In OpenSky
+
+OpenSky builds the steering, the ranks, and the 1 s blocked limit. It differs in these ways:
+
+- An obstacle's radius is its character capsule's radius, at least 16, not its bound's.
+- Movers of one size give way in the order of their reference's object ID.
+- A walker has no deceleration, so the navmesh edges are judged over 1 s.
+- The goal circle is the waypoint tolerance, 12 units.
+- An open edge counts when one of its triangle's corners lies within 128 units of the walker's
+  feet in height. An edge the walker already touches counts only while it moves toward it.
+- A walker held past the 1 s limit gets one new search. A Patrol then walks to the same point
+  again on the next update. Other procedures fail as
+  [package schedules](package-schedules.md#in-a-session) describes.
+- An actor that walks but has no mover, such as a fighter, counts as standing.
+
+`openskycli game debug avoidance on|off` sets the switch, and `state packages <ref>` shows
+`moverSteering`: `zones`, or `velocityObstacles` with the heading taken and the blocked time.

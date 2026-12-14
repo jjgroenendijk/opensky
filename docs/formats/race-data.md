@@ -176,8 +176,12 @@ The `0x8` and `0x10` rules need that mark and a rider.
   head is not built while armour covers the head slot, and loses its hair while armour covers
   the hair slot.
 - Flags 2 `0x2`: a fleeing actor of such a race with Aggression 0 and Confidence 0 turns on the
-  player at the player's first hit, with no friendly-fire allowance. OpenSky does not yet act on
-  `0x1`, `0x8`, or `0x10` ([#2809](https://github.com/jjgroenendijk/opensky/issues/2809)).
+  player at the player's first hit, with no friendly-fire allowance.
+- Flags 2 `0x1`: a walker of such a race, or of no race, steers round moving actors by velocity
+  obstacles while the `bUseVelocityObstacles` switch is on
+  ([velocity obstacles](../engine/velocity-obstacles.md)).
+- OpenSky does not yet act on `0x8` or `0x10`
+  ([#2809](https://github.com/jjgroenendijk/opensky/issues/2809)).
 - `0x1000000`: a walker of such a race keeps its push contacts at the proxy tolerance of 0.05
   Havok units, not 0.1 ([character contacts](../engine/character-contacts.md)).
   `openskycli game state actors` shows `controller` as `proxy` or `rigidBody`.

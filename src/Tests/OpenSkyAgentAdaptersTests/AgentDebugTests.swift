@@ -173,4 +173,11 @@ struct AgentDebugTests {
         #expect(abs(session.motion.seatedYawOffset + .pi / 6) < 1e-5)
         #expect(session.motion.isCartView)
     }
+
+    @Test func theAvoidanceCommandSetsTheGameSwitch() {
+        #expect(failure(of: .avoidance(on: false)) == nil)
+        #expect(host.fakeStreamer.actors.npcVelocityObstaclesEnabled == false)
+        #expect(failure(of: .avoidance(on: true)) == nil)
+        #expect(host.fakeStreamer.actors.npcVelocityObstaclesEnabled)
+    }
 }

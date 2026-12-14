@@ -289,6 +289,7 @@ extension CellNPCMovers {
             world.usesProxyController = { [weak streamer] actor in
                 streamer?.npcMovementState.usesProxyController?(actor) ?? false
             }
+            addSteering(to: &world)
             streamer.actors.npcMovement.advance(by: frameTime, world: world)
             for push in streamer.actors.npcMovement.takeCharacterPushes() {
                 if push.actor == .player {
@@ -296,6 +297,23 @@ extension CellNPCMovers {
                 } else {
                     streamer.actors.pushActor(push.actor, velocity: push.velocity)
                 }
+            }
+        }
+
+        /// The velocity-obstacle hooks: the race flag behind the game's switch, the player's
+        /// detection, and the open navmesh edges.
+        private func addSteering(to world: inout NPCMovementWorld) {
+            world.usesVelocityObstacles = { [weak streamer] actor in
+                guard let state = streamer?.npcMovementState, state.velocityObstaclesEnabled
+                else { return false }
+                return state.usesVelocityObstacles?(actor) ?? false
+            }
+            world.detectsPlayer = { [weak streamer] actor in
+                streamer?.npcMovementState.detectsPlayer?(actor) ?? true
+            }
+            world.openEdges = { [weak streamer] point, radius in
+                streamer?.navigation.openEdges(near: point, within: radius)
+                    .map { VelocityObstacleEdge(start: $0.start, end: $0.end) } ?? []
             }
         }
     }

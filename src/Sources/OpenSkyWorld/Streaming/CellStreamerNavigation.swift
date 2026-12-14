@@ -52,6 +52,12 @@ extension CellStreamer.NavigationSteps {
         streamer.navigationState.graph.obstacleCuts(near: point, radius: radius)
     }
 
+    func openEdges(
+        near point: SIMD3<Float>, within radius: Float
+    ) -> [(start: SIMD2<Float>, end: SIMD2<Float>)] {
+        streamer.navigationState.graph.openEdges(near: point, within: radius)
+    }
+
     func spots(near point: SIMD3<Float>, within radius: Float, largeActor: Bool) -> [SIMD3<Float>] {
         streamer.navigationState.graph.spots(near: point, within: radius, largeActor: largeActor)
     }

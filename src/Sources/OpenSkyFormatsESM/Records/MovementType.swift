@@ -26,6 +26,12 @@ nonisolated public struct MovementType: Equatable, Sendable {
         /// Nil in the 10-float form the dragon flight types use.
         public let rotateWhileMovingRun: Float?
 
+        /// Every left and right speed is above 0: a walker may face its path while it steps
+        /// aside.
+        public var movesSideways: Bool {
+            [leftWalk, leftRun, rightWalk, rightRun].allSatisfy { $0 > 0 }
+        }
+
         /// The floats in file order, for round-trip tests and reporting.
         var values: [Float] {
             [

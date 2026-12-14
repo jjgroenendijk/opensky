@@ -310,6 +310,10 @@ nonisolated extension AgentCommandCatalog {
             positionals: [required("mode", "One of fly, first, or third.")]
         ),
         command(
+            "debug.avoidance", "Turn walkers' velocity-obstacle steering on or off.",
+            positionals: [required("on", "Either on or off; on is the game's default.")]
+        ),
+        command(
             "debug.seatlook", "Turn a seated player's view and set the cart view flag.",
             positionals: [
                 required("yaw", "Degrees the view turns from the seat; positive turns right."),

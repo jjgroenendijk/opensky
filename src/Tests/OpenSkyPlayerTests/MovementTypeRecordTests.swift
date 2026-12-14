@@ -30,6 +30,10 @@ struct MovementTypeRecordTests {
         #expect(decoded.speeds?.values == Self.speeds)
         #expect(decoded.speeds?.forwardWalk == 47.2)
         #expect(decoded.speeds?.forwardRun == 222)
+        #expect(decoded.speeds?.movesSideways == true)
+        var still = Self.speeds
+        still[2] = 0
+        #expect(MovementType.Speeds(values: still)?.movesSideways == false)
     }
 
     @Test
