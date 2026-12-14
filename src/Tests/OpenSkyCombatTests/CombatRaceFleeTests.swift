@@ -4,6 +4,7 @@
 @testable import OpenSkyCombat
 import OpenSkyCombatFixtures
 @testable import OpenSkyFormatsESM
+import OpenSkyGameData
 import Testing
 
 @MainActor
@@ -24,6 +25,19 @@ struct CombatRaceFleeTests {
         world.values[Self.deer] = [0: 0]
         #expect(!loop.combatFleesInsteadOfFighting(Self.deer), "a missing value is not 0")
         #expect(FakeCombatWorld().combatFleesInsteadOfFighting(Self.deer) == false)
+    }
+
+    /// A ridden mount the gate refuses starts no combat; any other actor may.
+    @Test func theRiddenMountGateDecidesWhoMayStartCombat() {
+        let coordinator = CombatCoordinator(world: FakeCoordinatorWorld(), data: nil)
+        let loop = coordinator.loopWorld
+        #expect(coordinator.riddenMountGate(Self.deer) == nil)
+        #expect(loop.combatMayStart(Self.deer))
+        coordinator.riddenMountGate = { _ in
+            RiddenMountCombatGate(hasHorseKeyword: true, raceFlags: [], riderIsPlayer: true)
+        }
+        #expect(!loop.combatMayStart(Self.deer))
+        #expect(FakeCombatWorld().combatMayStart(Self.deer))
     }
 }
 

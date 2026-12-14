@@ -36,6 +36,9 @@ extension MountWorldAdapter {
     private func registerMounts(stage: SessionStage) {
         let gameSession = stage.gameSession
         gameSession.motion.playerMount = self
+        dragonRidingHost.combat.riddenMountGate = { [weak self] key in
+            self?.riddenMountGate(of: key)
+        }
         doorGate.registerDoorGate()
     }
 }

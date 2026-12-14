@@ -26,6 +26,20 @@ struct MountRulesTests {
             == .mount(.horse, saddleBone: "SaddleBone", steals: true))
     }
 
+    @Test func aDragonWhoseRiderDrivesItRidesAsAHorse() {
+        let dragon = Self.candidate {
+            $0.hasHorseKeyword = false
+            $0.isDragon = true
+            $0.allowMountActor = 1
+        }
+        #expect(MountRules.decide(dragon, isRiding: false)
+            == .mount(.dragon, saddleBone: "SaddleBone", steals: false))
+        var driven = dragon
+        driven.riderDrives = true
+        #expect(MountRules.decide(driven, isRiding: false)
+            == .mount(.horse, saddleBone: "SaddleBone", steals: false))
+    }
+
     @Test func aRefusalNamesItsReason() {
         #expect(MountRules.decide(Self.candidate(), isRiding: true) == .refuse(.alreadyRiding))
         #expect(MountRules.decide(nil, isRiding: false) == .refuse(.notLoaded))

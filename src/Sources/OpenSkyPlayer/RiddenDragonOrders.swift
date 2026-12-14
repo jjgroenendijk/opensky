@@ -131,6 +131,13 @@ nonisolated public struct RiddenDragonOrders: Equatable, Sendable {
         return true
     }
 
+    /// The dragon starts its own fight: it locks an enemy and attacks it.
+    mutating func startFight(with enemy: ReferenceKey) {
+        lockedTarget = enemy
+        isAttacking = true
+        breath = .ready
+    }
+
     /// Attack (the sneak key): needs a locked target. Returns false without one.
     mutating func toggleAttack() -> Bool {
         guard lockedTarget != nil else { return false }

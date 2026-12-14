@@ -180,8 +180,11 @@ The `0x8` and `0x10` rules need that mark and a rider.
 - Flags 2 `0x1`: a walker of such a race, or of no race, steers round moving actors by velocity
   obstacles while the `bUseVelocityObstacles` switch is on
   ([velocity obstacles](../engine/velocity-obstacles.md)).
-- OpenSky does not yet act on `0x8` or `0x10`
-  ([#2809](https://github.com/jjgroenendijk/opensky/issues/2809)).
+- Flags 2 `0x8`: a ridden mount of such a race, or with `ActorTypeHorse`, is driven by its
+  rider. Any other ridden mount, such as a dragon, keeps its own flight.
+- Flags 2 `0x10`: a ridden mount starts combat only with this bit, never with `ActorTypeHorse`,
+  and never while the player gets off. The ridden dragon's attack order and its own choice of
+  the next enemy pass this check ([aggro radius](../engine/aggro-radius.md)).
 - `0x1000000`: a walker of such a race keeps its push contacts at the proxy tolerance of 0.05
   Havok units, not 0.1 ([character contacts](../engine/character-contacts.md)).
   `openskycli game state actors` shows `controller` as `proxy` or `rigidBody`.

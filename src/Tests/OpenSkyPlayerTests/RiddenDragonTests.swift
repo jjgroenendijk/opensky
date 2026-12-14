@@ -21,6 +21,8 @@ private final class FakeDragonMountWorld: MountWorld {
     /// The lock's candidates; nil means the actor in view alone.
     var inRange: [ReferenceKey]?
     var allowsLanding = true
+    var mayFight = true
+    var enemies: [ReferenceKey] = []
 
     func mountCandidate(_ key: ReferenceKey) -> MountCandidate? {
         guard key == Self.dragon else { return nil }
@@ -58,6 +60,14 @@ private final class FakeDragonMountWorld: MountWorld {
 
     func livingActorFeet(_ key: ReferenceKey) -> SIMD3<Float>? {
         key == Self.enemy ? enemyFeet : (key == Self.other ? otherFeet : nil)
+    }
+
+    func riddenMountMayStartCombat() -> Bool {
+        mayFight
+    }
+
+    func enemyCandidates() -> [ReferenceKey] {
+        enemies.filter { livingActorFeet($0) != nil }
     }
 }
 
@@ -154,6 +164,38 @@ struct RiddenDragonTests {
         world.enemyFeet = nil
         fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
         #expect(mounts.dragonOrders.lockedTarget == nil, "a dead target unlocks")
+    }
+
+    @Test func theGateRefusesTheAttackOrder() {
+        let (mounts, world) = seated()
+        world.inView = FakeDragonMountWorld.enemy
+        world.mayFight = false
+        fly(mounts, seconds: 6)
+        fly(mounts, seconds: 1.0 / 30) { $0.jump = true }
+        fly(mounts, seconds: 1.0 / 30) { $0.sneak = true }
+        #expect(mounts.dragonOrders.lockedTarget == FakeDragonMountWorld.enemy)
+        #expect(!mounts.dragonOrders.isAttacking, "a refused mount starts no fight")
+    }
+
+    @Test func aFightGoesOnToTheNextEnemy() {
+        let (mounts, world) = seated()
+        world.otherFeet = SIMD3(500, 2000, 0)
+        world.enemies = [FakeDragonMountWorld.enemy, FakeDragonMountWorld.other]
+        fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.lockedTarget == FakeDragonMountWorld.enemy)
+        #expect(mounts.dragonOrders.isAttacking, "the dragon starts its own fight")
+        world.enemyFeet = nil
+        fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.lockedTarget == FakeDragonMountWorld.other)
+        #expect(mounts.dragonOrders.isAttacking)
+    }
+
+    @Test func withoutTheGateTheDragonFightsNobodyOnItsOwn() {
+        let (mounts, world) = seated()
+        world.mayFight = false
+        world.enemies = [FakeDragonMountWorld.enemy]
+        fly(mounts, seconds: 1.0 / 30)
+        #expect(mounts.dragonOrders.lockedTarget == nil)
     }
 
     @Test func withTheToggleOffTheLockHoldsOnlyWhileJumpIsHeld() {

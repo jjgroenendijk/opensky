@@ -285,6 +285,7 @@ extension CombatLoopRuntime {
                 influence: influence,
                 temperament: world.combatTemperament(of: actor.key, toward: target.key)
             )
+            inputs.mayStartCombat = world.combatMayStart(actor.key)
             if reach.shoots {
                 let range = NPCArcheryRange(
                     style: owner.styleTuning(of: actor.key) ?? .neutral,

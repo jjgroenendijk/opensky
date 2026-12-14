@@ -48,6 +48,15 @@ struct CombatBehaviorMachineTests {
         #expect(machine.isEngaged)
     }
 
+    @Test func aRiddenMountTheGateRefusesStartsNoFight() {
+        var machine = Fixture.machine()
+        var inputs = Fixture.inputs(distance: 4000)
+        inputs.mayStartCombat = false
+        let first = machine.step(seconds: Fixture.step, inputs: inputs)
+        #expect(!first.startedFight)
+        #expect(machine.phase == .idle)
+    }
+
     // MARK: - Approach and spacing
 
     @Test func theActorApproachesUntilItIsInsideItsOwnReach() {

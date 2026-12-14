@@ -20,6 +20,9 @@ nonisolated public struct MountCandidate: Equatable, Sendable {
     public var isDead = false
     /// `ActorTypeHorse` on the race or the actor: a mount without a perk.
     public var hasHorseKeyword = false
+    /// The rider drives it: a horse, or a race with flags 2 `0x8`. Otherwise a dragon
+    /// runs its own flight.
+    public var riderDrives = false
     public var isKnockedDown = false
     /// From the rider to the mount, in units.
     public var distance: Float = 0
@@ -67,7 +70,7 @@ nonisolated public enum MountRules: Sendable {
         guard !candidate.isKnockedDown else { return .refuse(.knockedDown) }
         guard !candidate.isRidden else { return .refuse(.ridden) }
         guard candidate.distance <= maximumMountDistance else { return .refuse(.tooFar) }
-        let kind: MountKind = candidate.isDragon ? .dragon : .horse
+        let kind: MountKind = candidate.isDragon && !candidate.riderDrives ? .dragon : .horse
         if !candidate.hasHorseKeyword, candidate.allowMountActor == 0 {
             return .refuse(candidate.isDragon ? .needsPerk : .notMount)
         }

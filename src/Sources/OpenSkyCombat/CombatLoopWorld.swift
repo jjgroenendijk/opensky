@@ -303,6 +303,8 @@ public protocol CombatLoopWorld: ScriptHitReporting, SkillUseReporting {
     /// True when `key`'s race has flags 2 `0x2` and `key` has Aggression 0 and Confidence 0:
     /// it flees, and a hit from the player while it flees puts it in the player's fight.
     func combatFleesInsteadOfFighting(_ key: ReferenceKey) -> Bool
+    /// False for a ridden mount the start-combat gate refuses.
+    func combatMayStart(_ key: ReferenceKey) -> Bool
     /// What `observer` makes of `target`, another actor.
     func combatReaction(of observer: ReferenceKey, toward target: ReferenceKey) -> ActorReaction?
     /// True when `observer`'s aggression and its reaction to `target` make it attack
@@ -521,5 +523,9 @@ extension CombatLoopWorld {
     /// No race flags 2 by default, as in a test world.
     public func combatFleesInsteadOfFighting(_: ReferenceKey) -> Bool {
         false
+    }
+
+    public func combatMayStart(_: ReferenceKey) -> Bool {
+        true
     }
 }

@@ -27,6 +27,8 @@ public protocol CombatPort: AnyObject {
         attacker: ReferenceKey?
     ) -> Bool
     var archery: ArcheryRuntime? { get }
+    /// The ridden-mount gate every start of combat passes.
+    var riddenMountGate: RiddenMountGateRead { get set }
     /// What `state assist` shows of the combat helper rules.
     var assistReadout: CombatAssistReadout { get }
     var projectileReadout: ProjectileReadout { get }

@@ -143,6 +143,8 @@ nonisolated struct CombatBehaviorInputs: Equatable, Sendable {
     /// True when a script called `StartCombat`, which engages the actor without
     /// waiting for it to perceive anything and keeps it engaged while it cannot.
     var isForced: Bool
+    /// False for a ridden mount the start-combat gate refuses: it starts no fight.
+    var mayStartCombat = true
     /// What the actor could cast and what it can pay for.
     var casting: CombatCastingProfile
     /// What running magic effects force on the actor, such as fear.

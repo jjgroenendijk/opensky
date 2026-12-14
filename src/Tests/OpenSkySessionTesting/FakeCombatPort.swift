@@ -33,6 +33,7 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var applyHealthDamageCalls: [ApplyHealthDamageCall] = []
     public var applyHealthDamageResult = false
     public var archery: ArcheryRuntime?
+    public var riddenMountGateValue: RiddenMountGateRead?
     public var assistReadoutValue: CombatAssistReadout?
     public var projectileReadoutValue: ProjectileReadout?
     public var combatActorCalls: [ReferenceKey] = []
@@ -196,6 +197,15 @@ nonisolated extension FakeCombatPort {
             attacker: attacker
         ))
         return applyHealthDamageResult
+    }
+
+    public var riddenMountGate: RiddenMountGateRead {
+        get {
+            guard let riddenMountGateValue
+            else { preconditionFailure("FakeCombatPort.riddenMountGate is unset") }
+            return riddenMountGateValue
+        }
+        set { riddenMountGateValue = newValue }
     }
 
     public var assistReadout: CombatAssistReadout {
