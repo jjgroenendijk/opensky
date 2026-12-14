@@ -43,6 +43,13 @@ so a warning actor also warns a stranger NPC that comes near.
 An actor already in combat uses the Attack distance alone and starts combat at once. The
 target can be the player or an NPC.
 
+Every start of combat, from this rule, a hit, an alarm, a script, or a rider's attack order,
+passes one gate for a ridden mount. A ridden mount with the `ActorTypeHorse` keyword never
+starts combat. Any other ridden mount starts it only when its race has flags 2 `0x10`
+([race data](../formats/race-data.md)), and one with no race never does. When the rider is the
+player, the gate also refuses during a flight to a fast-travel marker and while the player
+gets off. The gate looks only at the mount and its rider, not at the target.
+
 ```mermaid
 flowchart TD
     A[Noticed target inside a distance] --> B{Inside Attack?}

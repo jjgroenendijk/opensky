@@ -261,24 +261,20 @@ original target. A second stall, or a failed search, gives up. There is no loop 
 
 The game checks a walker that cannot go on in three ways. None of them ends the package.
 
-- Steering. Each frame the walker checks whether its wanted direction hits something within
-  1 s, and at least 0.25 s ahead. If it does, it tries a few other headings and may slow to half
-  speed. It takes a clear heading, and its blocked time goes back to 0. With no clear heading it
-  keeps pushing in its wanted direction, and the frame time adds to its blocked time.
+- Steering by velocity obstacles, for a walker of a race with flags 2 `0x1` while
+  `bUseVelocityObstacles:Pathfinding` is on. It turns the walker aside from moving actors, or
+  stands it still, and only it builds blocked time ([velocity obstacles](velocity-obstacles.md)).
 - Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at
   most `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
   `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and
   `fMaxAvoidanceRadius` (512), plus half its own radius, plus that actor's radius. An actor
-  slower than 5 units a second counts as standing. A standing actor is looked at again when it
-  starts or stops moving, and a moving one after `fMaxTimeSizeAvoidNode` (1 s) of watching. It
-  gets an avoid zone of its radius plus `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost`
-  (24), only when it lies ahead of the walker along the current path: a later path segment, or
-  further along the same one. While the walker is blocked, an actor faster than 5 units a second
-  gets no zone. Then the path is planned again round all the zones. Each zone is a sphere at the
-  actor's place at that moment. It belongs to the new path request and does not move. A walker
-  blocked for over `fMaxTimeBlockedByActors` (1 s) fails its path, the same failure as the stuck
-  check but with no avoid zone. This check runs only while more than half the walker's radius of
-  path remains.
+  slower than 5 units a second counts as standing. It gets an avoid zone of its radius plus
+  `fAvoidNodeRadiusAdd` (11), cost `fAvoidNodeCost` (24), only when it lies ahead of the
+  walker along the current path: a later path segment, or further along the same one. While
+  the walker steers by velocity obstacles, an actor faster than 5 units a second gets no zone.
+  Then the path is planned again round all the zones. Each zone is a sphere at the actor's
+  place at that moment. It belongs to the new path request and does not move. Without
+  velocity obstacles a walker held by actors is never reported blocked.
 - Stuck check. Over a window of at least 1 s the game compares where the walker wanted to go
   with where it went. Less than 10% of the wanted move counts as stuck. When the wanted move
   was small, at most 0.66 times the walker's radius, path following only starts again.
