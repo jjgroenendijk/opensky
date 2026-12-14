@@ -7,6 +7,7 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMenusInterface
+public import OpenSkyRenderCore
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldInterface
 import simd
@@ -35,6 +36,8 @@ public protocol MapMenuWorld: AnyObject {
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
     var localMapFog: LocalMapFogState { get set }
+    /// The local map's look and fog for the renderer; nil when the local map is closed.
+    func setLocalMapLook(_ look: LocalMapLook?)
     func showNotification(_ text: String)
     func showWorldNotice(_ notice: WorldNotice)
     /// Plays the discovery music for a marker of `TNAM` type `markerType`.
@@ -235,6 +238,7 @@ public final class MapMenuCoordinator {
                 )
             }
         }
+        world.setLocalMapLook(localCamera.map { _ in LocalMapLook(fog: nil) })
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
         refreshSelection()
@@ -249,6 +253,7 @@ public final class MapMenuCoordinator {
         localCamera = nil
         selected = nil
         menuMode.dismiss(Self.identifier)
+        world?.setLocalMapLook(nil)
         world?.clearMapView()
     }
 

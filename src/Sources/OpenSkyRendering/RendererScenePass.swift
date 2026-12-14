@@ -481,7 +481,8 @@ extension Renderer {
         refraction.splits = refractionSplits()
         guard
             let descriptor = scenePassDescriptor(
-                sceneTarget, grade: grade, storesDepth: waterDepth.copies || refraction.splits
+                sceneTarget, grade: grade,
+                storesDepth: waterDepth.copies || refraction.splits || drawsLocalMapLook
             ),
             let encoder = commandBuffer.makeRenderCommandEncoder(
                 descriptor: withSunProbe(descriptor, slot: slot)
@@ -499,6 +500,8 @@ extension Renderer {
                 )
             else { return false }
         }
+        guard encodeLocalMapLook(descriptor: descriptor, frameOffset: frameOffset, state: &state)
+        else { return false }
         // World-space diagnostics remain depth-tested and sit below every
         // screen-space layer.
         encodeWorldOverlay(state: &state)

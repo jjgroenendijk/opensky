@@ -6,6 +6,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyRenderCore
 import OpenSkyScriptingInterface
 import OpenSkyWorldInterface
 import Testing
@@ -21,6 +22,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         minHeight: 50000, maxHeight: 80000, initialPitch: 50
     )
     var localMapFog = LocalMapFogState()
+    var localMapLook: LocalMapLook?
     var fastTravelContext = FastTravelContext()
     var questTargets: [QuestTargetMarker] = []
     var view: (eye: SIMD3<Float>, lookAt: SIMD3<Float>)?
@@ -51,6 +53,10 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     }
 
     func handleMenuInput(_ event: MenuInputEvent) {}
+
+    func setLocalMapLook(_ look: LocalMapLook?) {
+        localMapLook = look
+    }
 
     func mapMarkerSites() -> [MapMarkerSite] {
         sites
@@ -384,5 +390,20 @@ struct MapMenuCoordinatorTests {
         )
         #expect(square.column == 7)
         #expect(square.row == 0)
+    }
+}
+
+@MainActor
+extension MapMenuCoordinatorTests {
+    @Test func theLocalMapHandsItsLookToTheRenderer() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerCell = .interior(FormID(0x138C))
+        world.localMapBounds = (SIMD3(-10000, -10000, 0), SIMD3(10000, 10000, 500))
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open()
+        #expect(world.localMapLook == LocalMapLook(fog: nil))
+        menu.close()
+        #expect(world.localMapLook == nil)
     }
 }

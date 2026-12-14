@@ -6,6 +6,7 @@ import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenus
 import OpenSkyMenusInterface
+import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
@@ -40,6 +41,10 @@ extension MapWorldAdapter.HostCalls {
 
     func setCinematicCamera(_ pose: CinematicCameraPose?) {
         game.gameSession?.setCinematicCamera(pose)
+    }
+
+    func setLocalMapLook(_ look: LocalMapLook?) {
+        game.gameSession?.localMapLook = look
     }
 
     func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey) {

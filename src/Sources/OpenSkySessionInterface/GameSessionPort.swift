@@ -61,6 +61,8 @@ public protocol GameSessionPort: AnyObject {
     var uiScene: UIScene { get set }
     /// A menu's turn and wider view over the player's camera, such as the Tween menu's.
     var menuViewOffset: MenuViewOffset { get set }
+    /// The local map's grey edge look and fog; nil draws the scene as it is.
+    var localMapLook: LocalMapLook? { get set }
     func updateWeather(deltaTime: Float)
     var viewFOVYRadians: Float { get }
     var walkController: WalkController { get }
