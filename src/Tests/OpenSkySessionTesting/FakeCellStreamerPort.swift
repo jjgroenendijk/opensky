@@ -43,7 +43,6 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var placedRecords: PlacedRecordLookup?
     public var navmeshRoutes: NavmeshRouteMap?
     public var playerRegions: [FormID] = []
-    public var playerCellNamesValue: (cell: LString?, world: LString?)?
     public var poseMovingCollisionCallCount = 0
     public var residentCellLocations: Set<CellSceneLocation> = []
     public var sequenceDoorLeaves: [UInt32: [float4x4]] = [:]
@@ -121,15 +120,6 @@ nonisolated extension FakeCellStreamerPort {
 
     public func leaveInterior(camera: SceneCamera) {
         leaveInteriorCalls.append(camera)
-    }
-
-    public var playerCellNames: (cell: LString?, world: LString?) {
-        get {
-            guard let playerCellNamesValue
-            else { preconditionFailure("FakeCellStreamerPort.playerCellNames is unset") }
-            return playerCellNamesValue
-        }
-        set { playerCellNamesValue = newValue }
     }
 
     public func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?) {

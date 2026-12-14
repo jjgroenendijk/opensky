@@ -1,9 +1,8 @@
-// PIDN, MRKS, FOGS, PMRK, SUMM, and THMB: the player's identity, the map markers, the
+// PIDN, MRKS, FOGM, PMRK, SUMM, and THMB: the player's identity, the map markers, the
 // local map fog, the custom marker, and the save list row come back as they were.
 
 import Foundation
 import OpenSkyActorsInterface
-import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
@@ -29,17 +28,8 @@ struct MenuStateSaveTests {
 
     @Test func identityMarkersAndFogSurviveAnEncodeAndDecode() throws {
         var fog = LocalMapFogState()
-        if case let .exterior(cell) = OpenSkySaveFixture.riverwood {
-            fog.reveal(
-                LocalMapFogUnit(cell: .exterior(cell)),
-                around: SIMD2(Float(cell.x), Float(cell.y)) * 4096 + 900
-            )
-            fog.fullySeen.insert(CellCoordinate(x: cell.x + 1, y: cell.y))
-        }
-        fog.reveal(
-            LocalMapFogUnit(cell: .interior(FormID(0x138C)), block: SIMD2(-2, 3)),
-            around: SIMD2(-6000, 14000)
-        )
+        fog.explore(OpenSkySaveFixture.riverwood, column: 3, row: 4)
+        fog.explore(.interior(FormID(0x138C)), column: 0, row: 0)
         let markerState = MapMarkerState(isVisible: true, isDiscovered: false, canTravelTo: true)
         let custom = PlayerSetMapMarker(worldspace: "Tamriel", position: SIMD3(1024, -2048.5, 0))
         let outside = LastExteriorPlace(worldspace: "WhiterunWorld", position: SIMD3(20, -30, 5))
@@ -60,7 +50,7 @@ struct MenuStateSaveTests {
             bystanderCell: OpenSkySaveFixture.riverwood
         )
         let data = OpenSkySaveFixture.encode(original)
-        for tag in ["PIDN", "PCPX", "MRKS", "FOGS", "PMRK", "PEXT"] {
+        for tag in ["PIDN", "PCPX", "MRKS", "FOGM", "PMRK", "PEXT"] {
             #expect(data.range(of: Data(tag.utf8)) != nil, "\(tag) written")
         }
         let file = try OpenSkySaveDecoder.decode(data)

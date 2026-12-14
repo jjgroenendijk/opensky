@@ -44,14 +44,6 @@ public final class GameSession: RenderFrameDriver {
     /// The HUD, menus, and dev overlays the UI pass draws. Default empty -> zero draws.
     public var uiScene = UIScene.empty
     public var menuViewOffset = MenuViewOffset.none
-    /// The local map's grey edge look and fog, while the local map shows.
-    public var localMapLook: LocalMapLook?
-    /// The open world map shows a small world, so distant water is off.
-    public var mapHidesDistantWater = false
-    /// Whether `SetVehicle` linked the player to a vehicle, which lets input through a fade.
-    public var playerHasVehicleLink: () -> Bool = { false }
-    /// A pausing menu that still animates the player on the real frame time: the race menu.
-    public var menuAnimatesPlayer: () -> Bool = { false }
     /// Counts each time the player is put somewhere new: a door, a teleport, jail, or
     /// fast travel. A conversation ends when it changes.
     public internal(set) var playerPlacements = 0
@@ -360,8 +352,6 @@ extension GameSession {
             input.fovYRadians = owner.viewFOVYRadians
             input.horizontalFOVRadians = rigs.cinematicCameraState.pose?.horizontalFieldOfView
             input.orthographicWidth = rigs.cinematicCameraState.pose?.orthographicWidth
-            input.localMapLook = input.orthographicWidth == nil ? nil : owner.localMapLook
-            input.hidesDistantWater = owner.mapHidesDistantWater
             input.timeOfDay = owner.timeOfDay
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather

@@ -7,7 +7,6 @@ import Foundation
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMenusInterface
-public import OpenSkyRenderCore
 public import OpenSkyScriptingInterface
 public import OpenSkyWorldInterface
 import simd
@@ -36,11 +35,6 @@ public protocol MapMenuWorld: AnyObject {
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
     var localMapFog: LocalMapFogState { get set }
-    /// The local map's turn, in radians clockwise: the interior's `NorthMarker` heading,
-    /// or the worldspace's north outdoors. Zero keeps north up.
-    var localMapNorth: Float { get }
-    /// The local map's look and fog for the renderer; nil when the local map is closed.
-    func setLocalMapLook(_ look: LocalMapLook?)
     func showNotification(_ text: String)
     func showWorldNotice(_ notice: WorldNotice)
     /// Plays the discovery music for a marker of `TNAM` type `markerType`.
@@ -94,8 +88,6 @@ public final class MapMenuCoordinator {
     var questMarkerFrame = 0
     public private(set) var discoveredCount = 0
     private var lastDiscoveryPosition: SIMD3<Float>?
-    /// The cell and snapped square of the last fog check.
-    private var lastFogCheck: (cell: CellSceneLocation, square: SIMD2<Int32>)?
     /// The player's place on the last frame outside, kept once they are inside.
     private var lastOutside: LastExteriorPlace?
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
@@ -123,9 +115,10 @@ public final class MapMenuCoordinator {
     public func tick() {
         recordExteriorPlace()
         refreshQuestMarkersIfDue()
-        guard mode == nil, let world, let player = world.playerPosition else { return }
-        exploreFog(at: player)
-        guard world.exteriorWorldspace != nil else { return }
+        guard
+            mode == nil, let world, world.exteriorWorldspace != nil,
+            let player = world.playerPosition
+        else { return }
         if let last = lastDiscoveryPosition, simd_distance(last, player) < Self.discoveryStep {
             return
         }
@@ -149,6 +142,7 @@ public final class MapMenuCoordinator {
         world.showCompassLocations(
             MapMarkerRules.compassLocations(sites, player: player, settings: settings)
         )
+        exploreFog(at: player)
     }
 
     /// The last place outside is kept only when the player moves into an interior, by a
@@ -163,24 +157,11 @@ public final class MapMenuCoordinator {
         }
     }
 
-    /// Runs only when the player's snapped square or cell changes.
     private func exploreFog(at player: SIMD3<Float>) {
         guard let world, let cell = world.playerCell else { return }
-        let point = SIMD2(player.x, player.y)
-        let square = LocalMapFogRule.snapped(point)
-        if let last = lastFogCheck, last.cell == cell, last.square == square { return }
-        lastFogCheck = (cell, square)
-        var interior: FormID?
-        if case let .interior(formID) = cell { interior = formID }
+        let square = LocalMapFog.square(of: player, cell: cell)
         var fog = world.localMapFog
-        var changed = false
-        let units = LocalMapFogRule.units(
-            around: point, interior: interior, turnedNorth: world.localMapNorth != 0
-        )
-        for unit in units where fog.reveal(unit, around: point) {
-            changed = true
-        }
-        if changed {
+        if fog.explore(cell, column: square.column, row: square.row) {
             world.localMapFog = fog
         }
     }
@@ -212,7 +193,6 @@ public final class MapMenuCoordinator {
     /// Forgets every explored square, so the local map shows fog again.
     func resetFog() {
         world?.localMapFog = LocalMapFogState()
-        lastFogCheck = nil
         lastOutcome = .fogReset
     }
 
@@ -249,18 +229,12 @@ public final class MapMenuCoordinator {
             mode = .local
             localCamera = world.localMapBounds.map { bounds in
                 LocalMapCamera(
-                    bounds: bounds, interior: indoors,
-                    player: world.playerPosition ?? .zero, north: world.localMapNorth
+                    bounds: bounds,
+                    interior: indoors,
+                    player: world.playerPosition ?? .zero
                 )
             }
         }
-        world.setLocalMapLook(localCamera.map { camera in
-            var interior: FormID?
-            if indoors, case let .interior(formID) = world.playerCell { interior = formID }
-            return LocalMapLook(
-                fog: LocalMapFogMesh.grid(world.localMapFog, camera: camera, interior: interior)
-            )
-        })
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
         refreshSelection()
@@ -275,7 +249,6 @@ public final class MapMenuCoordinator {
         localCamera = nil
         selected = nil
         menuMode.dismiss(Self.identifier)
-        world?.setLocalMapLook(nil)
         world?.clearMapView()
     }
 
@@ -352,25 +325,13 @@ public final class MapMenuCoordinator {
 // MARK: - View
 
 extension MapMenuCoordinator {
-    /// Zoom input: wheel steps, or a gamepad's zoom value for this frame. Positive zooms
-    /// in. The local map moves its zoom by the mouse or gamepad zoom speed per step; the
-    /// world map's step is a rate, so it takes the frame time.
-    public func zoom(
-        steps: Float, gamepad: Bool, frameTime: Float = MapMenuCoordinator.wheelFrameTime
-    ) {
-        guard mode != nil, steps != 0 else { return }
-        let local = gamepad ? LocalMapCamera.gamepadZoomSpeed : LocalMapCamera.mouseZoomSpeed
-        localCamera?.zoom(by: steps * local)
-        let rate = WorldMapCamera.zoomRate(gamepad: gamepad)
-        camera?.zoom(by: steps * rate * min(frameTime, Self.longestFrame))
+    /// Units of height on the world map; a share of the zoom range on the local map.
+    func zoom(by amount: Float) {
+        camera?.zoom(by: amount)
+        localCamera?.zoom(by: amount)
         refreshSelection()
         applyView()
     }
-
-    /// A wheel event carries no frame time, so it takes a 60 fps frame. The game caps the
-    /// map's frame time at 0.033 s.
-    public static let wheelFrameTime: Float = 1 / 60
-    static let longestFrame: Float = 0.033
 
     private func pan(_ direction: MenuInputEvent.Direction) {
         let step: SIMD2<Float> = switch direction {
@@ -418,9 +379,9 @@ extension MapMenuCoordinator {
                 orthographicWidth: nil
             )
         } else if let local = localCamera {
-            // A hair behind straight down, so the view's up is the turned north.
+            // A hair south of straight down, so the view's up is north.
             world.setMapView(
-                eye: local.eye - SIMD3(local.up, 0), lookAt: SIMD3(
+                eye: local.eye - SIMD3(0, 1, 0), lookAt: SIMD3(
                     local.centre.x,
                     local.centre.y,
                     local.top
@@ -428,7 +389,7 @@ extension MapMenuCoordinator {
                 orthographicWidth: local.width
             )
         } else if let player = world.playerPosition {
-            let height = Float(Self.localGrid) * LocalMapFogState.unitSize
+            let height = Float(Self.localGrid) * LocalMapView.cellSize
             world.setMapView(
                 eye: player + SIMD3(0, -1, height), lookAt: player, orthographicWidth: nil
             )

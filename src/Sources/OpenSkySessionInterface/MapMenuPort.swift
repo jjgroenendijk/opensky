@@ -21,20 +21,11 @@ public protocol MapMenuPort: AnyObject {
     func tick()
     func toggleMode()
     func travelToSelected()
-    /// Zoom input: wheel steps or a gamepad's per-frame zoom, positive in.
-    func zoom(steps: Float, gamepad: Bool, frameTime: Float)
 }
 
 /// The default arguments a protocol requirement cannot carry.
 extension MapMenuPort {
     @discardableResult public func open() -> Bool {
         open(nil, focus: nil)
-    }
-}
-
-extension MapMenuPort {
-    /// A wheel step, which carries no frame time.
-    public func zoom(steps: Float, gamepad: Bool) {
-        zoom(steps: steps, gamepad: gamepad, frameTime: 1 / 60)
     }
 }

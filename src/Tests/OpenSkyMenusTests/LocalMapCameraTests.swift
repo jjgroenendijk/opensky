@@ -55,20 +55,4 @@ struct LocalMapCameraTests {
         )
         #expect(wide.centre == SIMD2(500, 500))
     }
-
-    /// Turned 90 degrees, the view's up is east: a pan up moves the centre east, and a
-    /// tall bounds box is measured across the turned view.
-    @Test
-    func aTurnedNorthPansAlongTheTurnedView() {
-        var camera = LocalMapCamera(
-            bounds: (min: SIMD3(0, 0, 0), max: SIMD3(8000, 20000, 100)),
-            interior: false, player: SIMD3(4000, 10000, 0), north: .pi / 2
-        )
-        #expect(abs(camera.turnedBoundsSize.x - 20000) < 0.01)
-        #expect(abs(camera.up.x - 1) < 1e-5)
-        camera.pan(by: SIMD2(0, 1000))
-        #expect(abs(camera.centre.x - 4625) < 0.01, "east is clamped by the narrow side")
-        camera.pan(by: SIMD2(1000, 0))
-        #expect(abs(camera.centre.y - 9000) < 0.01, "right is south")
-    }
 }

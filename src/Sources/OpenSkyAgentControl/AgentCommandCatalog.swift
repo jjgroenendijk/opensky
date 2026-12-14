@@ -178,10 +178,6 @@ nonisolated public enum AgentCommandCatalog {
             positionals: [requiredText("text", "The text.")]
         ),
         command(
-            "input.scroll", "Turn the mouse wheel over the open map.",
-            positionals: [required("steps", "Steps, -20 to 20; positive zooms in.")]
-        ),
-        command(
             "input.key", "Press and release one keyboard key, as in the game window.",
             positionals: [required(
                 "key",

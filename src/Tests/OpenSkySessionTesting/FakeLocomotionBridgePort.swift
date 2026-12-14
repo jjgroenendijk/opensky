@@ -14,7 +14,6 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var isRunAllowed = false
     public var isCarryingHeavyItem = false
     public var isSprintAllowed = false
-    public var lookTargetOverride: SIMD3<Float>?
     public var drainMountEventsCallCount = 0
     public var drainMountEventsResult: [String] = []
     public var poseValue: SkinnedPoseBuffer?
@@ -24,9 +23,6 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var restartGraphsCallCount = 0
     public var status: LocomotionStatus = FakeLocomotionStatusPort()
     public var writeCalls: [(value: BehaviorVariableValue, name: String)] = []
-    public var realVariableCalls: [String] = []
-    public var realVariableResult: Float?
-    public var advanceInPausedMenuCalls: [Float] = []
 
     public init() {}
 }
@@ -63,14 +59,5 @@ nonisolated extension FakeLocomotionBridgePort {
 
     public func write(_ value: BehaviorVariableValue, to name: String) {
         writeCalls.append((value: value, name: name))
-    }
-
-    public func realVariable(named name: String) -> Float? {
-        realVariableCalls.append(name)
-        return realVariableResult
-    }
-
-    public func advanceInPausedMenu(deltaTime: Float) {
-        advanceInPausedMenuCalls.append(deltaTime)
     }
 }

@@ -241,8 +241,6 @@ public final class AgentCommandRouter {
             return try .done(.success(world.typeText(args.string("text"))))
         case "key":
             return try .done(.success(world.pressKey(args.string("key"))))
-        case "scroll":
-            return try .done(.success(world.scrollMenu(steps: wheelSteps(args))))
         case "point", "click":
             return try .done(.success(world.pointMenu(
                 x: viewFraction("x", args), y: viewFraction("y", args), click: name == "click"
@@ -250,6 +248,15 @@ public final class AgentCommandRouter {
         default:
             throw AgentFailure(.unknownCommand, "unknown input command: \(name)")
         }
+    }
+
+    private func viewFraction(
+        _ name: String,
+        _ args: AgentArguments
+    ) throws(AgentFailure) -> Float {
+        let value = try args.float(name)
+        guard (0 ... 1).contains(value) else { throw args.invalid(name, "0 to 1") }
+        return value
     }
 
     /// Holds an action for a number of frames or seconds, then releases it.
@@ -301,22 +308,5 @@ public final class AgentCommandRouter {
                 return .done(.failure(error))
             }
         })
-    }
-}
-
-extension AgentCommandRouter {
-    private func viewFraction(
-        _ name: String,
-        _ args: AgentArguments
-    ) throws(AgentFailure) -> Float {
-        let value = try args.float(name)
-        guard (0 ... 1).contains(value) else { throw args.invalid(name, "0 to 1") }
-        return value
-    }
-
-    private func wheelSteps(_ args: AgentArguments) throws(AgentFailure) -> Float {
-        let steps = try args.float("steps")
-        guard (-20 ... 20).contains(steps) else { throw args.invalid("steps", "-20 to 20") }
-        return steps
     }
 }

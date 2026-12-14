@@ -36,8 +36,6 @@ nonisolated public struct ActorStateGraphInputs: Equatable, Sendable {
     public var cameraPosition = SIMD3<Float>()
     /// A point along the view, world space.
     public var lookTarget = SIMD3<Float>()
-    /// A look target that replaces the view's, such as the race menu's head look.
-    public var lookTargetOverride: SIMD3<Float>?
     /// Radians, positive looks up.
     public var cameraPitch: Float = 0
     /// The player sits on a mount, and whether the mount sprints. Nil on foot.
@@ -132,10 +130,7 @@ nonisolated public enum ActorStateGraphCore: Sendable {
         }
         var writes: [(name: String, value: BehaviorVariableValue)] = [
             (ActorStateGraphNames.headTracking, .bool(inputs.headTracking)),
-            (
-                ActorStateGraphNames.targetLocation,
-                .quad(SIMD4(inputs.lookTargetOverride ?? inputs.lookTarget, 0))
-            ),
+            (ActorStateGraphNames.targetLocation, .quad(SIMD4(inputs.lookTarget, 0))),
             (ActorStateGraphNames.cameraFromX, .real(inputs.cameraPosition.x)),
             (ActorStateGraphNames.cameraFromY, .real(inputs.cameraPosition.y)),
             (ActorStateGraphNames.cameraFromZ, .real(inputs.cameraPosition.z)),

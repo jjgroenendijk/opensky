@@ -1,6 +1,6 @@
 // REGN record. Each data area opens with an RDAT header. OpenSky decodes the
-// weather area (RDAT 3, RDWT), the map area (RDAT 4, RDMP), and the sound area
-// (RDAT 7, RDSA). Layout from UESP and xEdit: docs/formats/weather.md.
+// weather area (RDAT 3, RDWT) and the sound area (RDAT 7, RDSA) and skips the
+// rest. Layout from UESP and xEdit: docs/formats/weather.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -79,10 +79,6 @@ nonisolated public struct Region: Sendable {
     public let areas: [Area]
     /// RDMP — the name the map shows for a map-type region.
     public let mapName: LString?
-    /// Map area RDAT priority; nil when no map area present.
-    public let mapPriority: Int?
-    /// Map area RDAT override flag.
-    public let mapOverride: Bool
     /// ICON — land-type region icon path.
     public let iconPath: String?
     /// RDOT payloads, raw. Every vanilla RDOT is empty, so no decode can be checked.
@@ -134,8 +130,6 @@ nonisolated public struct Region: Sendable {
         soundList = fields.soundList
         soundPriority = fields.soundPriority
         soundOverride = fields.soundOverride
-        mapPriority = fields.mapPriority
-        mapOverride = fields.mapOverride
         musicType = fields.musicType
     }
 
@@ -152,8 +146,6 @@ nonisolated public struct Region: Sendable {
         var soundList: [SoundEntry] = []
         var soundPriority: Int?
         var soundOverride = false
-        var mapPriority: Int?
-        var mapOverride = false
         var musicType: FormID?
         /// Last RDAT area type seen; area fields (RDWT, RDSA, ...) bind to it.
         var currentArea: AreaType?
@@ -218,10 +210,6 @@ nonisolated public struct Region: Sendable {
             if currentArea == .sound {
                 soundPriority = priority
                 soundOverride = flags & 0x01 != 0
-            }
-            if currentArea == .map {
-                mapPriority = priority
-                mapOverride = flags & 0x01 != 0
             }
         }
     }

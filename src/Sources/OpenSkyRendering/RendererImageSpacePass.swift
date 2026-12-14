@@ -42,7 +42,6 @@ public final class ImageSpacePassResources {
     let bloom: QuarterBlurPass
     let depthOfField: QuarterBlurPass
     let screenBlur: QuarterBlurPass
-    let localMap: LocalMapLookPass
 
     static let uniformStride = (MemoryLayout<ImageSpaceUniforms>.size + 0xFF) & -0x100
     static let postUniformStride = (MemoryLayout<PostEffectUniforms>.size + 0xFF) & -0x100
@@ -73,9 +72,6 @@ public final class ImageSpacePassResources {
         bloom = try QuarterBlurPass(.bloom, library: library, compiler: compiler)
         depthOfField = try QuarterBlurPass(.depthOfField, library: library, compiler: compiler)
         screenBlur = try QuarterBlurPass(.screenBlur, library: library, compiler: compiler)
-        localMap = try LocalMapLookPass(
-            device: device, library: library, compiler: compiler, pixelFormat: pixelFormat
-        )
         guard
             let buffer = device.makeBuffer(
                 length: Self.uniformStride * GPUFactory.maxFramesInFlight,
@@ -460,7 +456,7 @@ extension Renderer {
 
     /// The same targets, loading the graded color and the stored depth. An upscaled frame
     /// keeps depth and stencil, because the temporal scaler and the hold read them after.
-    static func compositeDescriptor(
+    private static func compositeDescriptor(
         after descriptor: MTL4RenderPassDescriptor, keepsDepth: Bool
     ) -> MTL4RenderPassDescriptor {
         let next = MTL4RenderPassDescriptor()

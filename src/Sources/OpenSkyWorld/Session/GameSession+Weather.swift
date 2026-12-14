@@ -143,12 +143,6 @@ extension GameSession.WeatherSteps {
         }
     }
 
-    /// While a fade overlay is open, the player's input is dropped, not queued, unless the
-    /// player has a vehicle link (docs/engine/vehicle-camera.md#looking-around-while-seated).
-    public var fadeHoldsPlayerInput: Bool {
-        session.imageSpace.screenFade.isOpen && !session.playerHasVehicleLink()
-    }
-
     /// A load or a new game drops the fade and the particles a script left running.
     public func clearScriptScreenEffects() {
         session.imageSpace.screenFade = ScreenFade()
@@ -161,10 +155,7 @@ extension GameSession.WeatherSteps {
     public func updateImageSpace(deltaTime: Float) {
         updateRoomLighting(deltaTime: deltaTime)
         session.imageSpace.modifiers.advance(deltaTime)
-        // The fader runs on the real frame time, so it goes on while a menu pauses the world.
-        session.imageSpace.screenFade.advance(
-            session.worldSimPaused ? session.lastTransitionDelta : deltaTime
-        )
+        session.imageSpace.screenFade.advance(deltaTime)
         guard let links = session.sky.imageSpaceLinks else {
             session.imageSpace.baseline = .none
             session.renderer.volumetricLight = .fallback

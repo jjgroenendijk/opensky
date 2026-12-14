@@ -2,7 +2,6 @@
 // when the player presses a locked one. See docs/engine/papyrus-script-state.md#player-controls.
 
 import OpenSkyActorAdapters
-import OpenSkyActorPresentation
 import OpenSkyCombat
 import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
@@ -13,7 +12,6 @@ import OpenSkyObjectAnimation
 import OpenSkyPlayer
 import OpenSkyQuests
 import OpenSkyQuestsInterface
-import OpenSkyRenderCore
 import OpenSkyScripting
 import OpenSkyScriptingInterface
 import OpenSkySessionAdapters
@@ -25,8 +23,6 @@ extension GameSessionScope {
     var playerControlLocks: PlayerControlLocks {
         var locks = scripts.bridge?.playerControlLocks ?? .none
         locks.isBeastForm = playerBeastForm.isBeast
-        locks.isFaderOpen = gameSession?.imageSpace.screenFade.isOpen ?? false
-        locks.hasVehicleLink = vehicles.core.boardedRiders.contains(.player)
         let death = ragdoll.playerDeath
         if death.isDead {
             locks.disabled = Set(PlayerControlGroup.allCases)
@@ -69,5 +65,7 @@ extension GameSessionScope {
 }
 
 extension GameSessionScope {
-    var playerBeastForm: PlayerBeastForm { beastForms.form }
+    var playerBeastForm: PlayerBeastForm {
+        beastForms.form
+    }
 }

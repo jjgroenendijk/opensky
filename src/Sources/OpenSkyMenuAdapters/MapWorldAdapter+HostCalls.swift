@@ -2,12 +2,10 @@
 // streamed cell, and the saved map state.
 
 import OpenSkyCamera
-import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenus
 import OpenSkyMenusInterface
-import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
@@ -40,37 +38,8 @@ extension MapWorldAdapter.HostCalls {
         return interior.bounds
     }
 
-    /// The map camera is a world map view when it has perspective.
     func setCinematicCamera(_ pose: CinematicCameraPose?) {
         game.gameSession?.setCinematicCamera(pose)
-        let worldMap = pose != nil && pose?.orthographicWidth == nil
-        let small = game.menuRecords?.menuRecords?.worldspaces[
-            game.streamer.worldspaceEditorID
-        ]?.flags.contains(.smallWorld) == true
-        game.gameSession?.mapHidesDistantWater = worldMap && small && !game.streamer.isInterior
-    }
-
-    func setLocalMapLook(_ look: LocalMapLook?) {
-        game.gameSession?.localMapLook = look
-    }
-
-    /// The `NorthMarker` reference's heading, as it is. Outdoors only a world with fixed
-    /// dimensions (`WRLD DATA 0x40`) reads one; elsewhere north stays up.
-    var localMapNorth: Float {
-        let scenes: [any CellScenePort]
-        if let interior = game.streamer.interiorScene {
-            scenes = [interior]
-        } else {
-            let world = game.menuRecords?.menuRecords?.worldspaces[
-                game.streamer.worldspaceEditorID
-            ]
-            guard world?.flags.contains(.fixedDimensions) == true else { return 0 }
-            scenes = game.streamer.composition.cells.keys.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
-                .compactMap { game.streamer.composition.cells[$0] }
-        }
-        let marker = scenes.lazy.flatMap { $0.references.sortedEntries() }
-            .compactMap(\.placedReference).first { $0.base == MenuRecordData.northMarker }
-        return marker?.placement.rotation.z ?? 0
     }
 
     func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey) {
@@ -129,16 +98,22 @@ extension MapWorldAdapter.HostCalls {
         game.audio.musicDirector?.playDiscoveryMusic(markerType: markerType)
     }
 
-    /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`
-    /// around the child's pivot.
+    /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`.
     static func onMap(
-        _ place: LastExteriorPlace, map: String, records: MenuRecordData?
+        _ place: LastExteriorPlace, map: String, worldspaces: [String: Worldspace]
     ) -> SIMD3<Float> {
         guard
             place.worldspace != map,
-            let offset = records?.worldspaces[place.worldspace]?.details.mapOffset
+            let offset = worldspaces[place.worldspace]?.details.mapOffset
         else { return place.position }
-        let pivot = records?.mapPivot(of: place.worldspace) ?? .zero
-        return offset.onParentMap(place.position, pivot: pivot)
+        return parentPosition(of: place.position, offset: offset)
+    }
+
+    /// Position ÷ scale + offset; a scale that is not above 0 counts as 1.
+    static func parentPosition(
+        of position: SIMD3<Float>, offset: WorldspaceMapOffset
+    ) -> SIMD3<Float> {
+        let scale = offset.scale.isFinite && offset.scale > 0 ? offset.scale : 1
+        return position / scale + offset.offset
     }
 }

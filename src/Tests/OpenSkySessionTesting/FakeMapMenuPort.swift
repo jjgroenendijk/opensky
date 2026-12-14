@@ -29,25 +29,8 @@ nonisolated public final class FakeMapMenuPort: MapMenuPort {
     public var tickCallCount = 0
     public var toggleModeCallCount = 0
     public var travelToSelectedCallCount = 0
-    public var zoomCalls: [ZoomCall] = []
 
     public init() {}
-}
-
-extension FakeMapMenuPort {
-    nonisolated public struct ZoomCall: CustomStringConvertible {
-        public let steps: Float
-        public let gamepad: Bool
-        public let frameTime: Float
-
-        public var description: String {
-            [
-                "steps: " + String(describing: steps),
-                "gamepad: " + String(describing: gamepad),
-                "frameTime: " + String(describing: frameTime)
-            ].joined(separator: ", ")
-        }
-    }
 }
 
 nonisolated extension FakeMapMenuPort {
@@ -118,9 +101,5 @@ nonisolated extension FakeMapMenuPort {
 
     public func travelToSelected() {
         travelToSelectedCallCount += 1
-    }
-
-    public func zoom(steps: Float, gamepad: Bool, frameTime: Float) {
-        zoomCalls.append(ZoomCall(steps: steps, gamepad: gamepad, frameTime: frameTime))
     }
 }

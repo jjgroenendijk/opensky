@@ -1,8 +1,8 @@
 ---
 type: Subsystem
 title: World map, local map, and fast travel
-description: Map marker discovery, the world map camera, quest targets, and how fast travel
-  decides and moves.
+description: Map marker discovery, the world map camera, quest targets, the local map fog,
+  and how fast travel decides and moves.
 tags: [engine, ui, menu, map]
 ---
 
@@ -94,9 +94,7 @@ Inside an interior no land is loaded, so OpenSky's world map there shows the mar
 empty view.
 
 While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
-(`WRLD DATA 0x01`), as for an interior. This is the flag's only reader. OpenSky turns it off for
-the streamed worldspace while the world map camera is in use, and `game state menu` shows it as
-`map.hidesDistantWater`.
+(`WRLD DATA 0x01`), as for an interior. This is the flag's only reader.
 
 ### Zoom
 
@@ -127,11 +125,6 @@ camera height is linear in `t`:
   `1 - |offset| / 30`, in degrees. The yaw has a soft limit of 40 degrees each way, half of
   `fMapWorldYawRange`.
 
-OpenSky keeps `t` and the linear height, starting at 0.25. Its camera does not follow the ground,
-and its pitch has hard limits of 20 and 90 degrees rather than the soft limit. A wheel event has
-no frame time, so it moves `t` as at 60 frames a second; the gamepad uses its own frame time.
-A trigger counts as fully pulled.
-
 The install's control map binds the map's Zoom In to the right trigger and the wheel up, and
 Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
 zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from
@@ -152,7 +145,7 @@ background when the player enters an exterior worldspace, unless it already hold
 releases it when the worldspace changes. It is drawn only while the map is open, at the world
 origin (0, 0, 0), at full opacity. It moves only by the animations inside the model. Their time
 is a timer in seconds that runs while the map is open. The clouds do not fade with the camera
-height and do not change with the weather. OpenSky does not draw the map clouds yet.
+height and do not change with the weather.
 
 The world map's `[MapMenu]` settings, with their defaults:
 
@@ -195,8 +188,8 @@ and the other `GetStage MQ105 >= 10`, so only one shows at a time.
 The player can place one marker of their own on the world map. The game calls it
 `sPlayerSetMarkerName`, "Custom Destination". It is kept in the `playerSetMapMarker` component
 on the player, with the editor ID of the map worldspace, and saved in the `PMRK` chunk
-([save chunks](../formats/opensky-save-player-chunks.md)). A marker placed in another worldspace,
-such as Solstheim, stays hidden on the Tamriel map.
+([save chunks](../formats/opensky-save-world-chunks.md#pmrk-custom-map-marker)). A marker placed
+in another worldspace, such as Solstheim, stays hidden on the Tamriel map.
 
 The install's `controlmap.txt` binds `PlacePlayerMarker` in its `Map Menu` context to P (scan
 code `0x19`). Outside a menu P is Quick Magic, so OpenSky reads the map's key only while a
@@ -228,7 +221,90 @@ distance, like a quest target.
 
 ## Local map
 
-The local map, its fog, and OpenSky's local map have their own page: [local map](local-map.md).
+The local map looks straight down without perspective: an orthographic camera, where an
+object keeps its size at every height. It shows the bounds, the box around every collision
+object of the loaded area. Outdoors that is the loaded grid, `uGridsToLoad` 5, about 5 by 5
+cells. Indoors it is the interior's box, grown by 2000 units on each horizontal side. The
+view turns by the z rotation, as it is, of the `NorthMarker` reference (`STAT` 0x000003) in the
+player's cell, read once when the local view shows. Outdoors a world reads a marker only when it
+has fixed dimensions (`WRLD DATA 0x40`). In every other world, Tamriel included, north is up.
+Without a marker the turn is 0.
+
+The view's width `W` follows the zoom `t`, from 0 to 1:
+
+`W = fMapLocalMinFrustumWidth + (1 - t) * max(Wb - fMapLocalMinFrustumWidth, 0)`
+
+`Wb` is the bounds' width across the turned view. The view's height is always `W * 0.5625`,
+whatever the screen's shape. Each time the local map shows, the view centres on the player,
+or on the reference the map was opened for, and the zoom resets to `t = 0.5`. A wheel event adds
+`fMapLocalMouseZoomSpeed` to `t`, however many notches it carries. A held trigger adds
+`fMapLocalGamepadZoomSpeed` times its value each frame, so its speed depends on the frame rate. On
+each axis, the centre stays within `max(half the bounds - half the view, 0)` of the bounds' centre.
+Pan input is scaled by `W / fMapLocalMinFrustumWidth` and turned with the map.
+
+Example: outdoors the bounds are about 20480 units wide. The map opens 4000 + 0.5 * 16480 =
+12240 units wide. Zoomed fully in it is 4000 wide.
+
+The camera sits `fMapLocalHeight` above the bounds' top, plus 100. Indoors the height is
+added twice: top + 80100. The near plane is 100 and the far plane reaches the bounds'
+bottom. So no floor is cut away: an interior shows every floor, one over another. Only land,
+statics, and the room groups are drawn; actors, markers, and moved objects are not. Ceilings
+likely do not hide the view because their meshes are one-sided.
+
+| Setting | Default | Meaning |
+| --- | --- | --- |
+| `fMapLocalMinFrustumWidth` | 4000 | Width at full zoom |
+| `fMapLocalHeight` | 40000 | Camera height above the bounds' top |
+| `fMapLocalMouseZoomSpeed`, `fMapLocalGamepadZoomSpeed` | 0.1, 0.03 | Zoom per wheel event, and per frame of a full trigger |
+| `fMapLocalMousePanSpeed`, `fMapLocalGamepadPanSpeed` | 20, 100 | Pan speed |
+| `fMapLocalCursorPanSpeed` | 2000 | Pan speed at the screen edge |
+| `fMapLocalMarkerSelectionDist` | 0.03 | Marker selection distance, a share of the view |
+
+The game draws the local map live, each frame it shows, in three passes into an offscreen
+image: the scene, the fog, and a local map image pass. That pass makes the look:
+
+- Brightness `lum = 0.3R + 0.59G + 0.11B`; the colour is `1.04 * lum` on all channels, so
+  grey.
+- Edges from a 3 by 3 Sobel filter, a filter that finds sharp changes in brightness. The
+  channel weights are R 0.5, G 0.25, B 1 on the corner samples and R 1, G 0.5, B 2 on the
+  side samples. The squared gradient is multiplied by 4; the edge value is 1.75 times its
+  sum over the channels.
+- Alpha is `(lum + edge) * (1 - scene alpha) * vignette`, with the vignette
+  `(1 - |2u - 1|^5) * (1 - |2v - 1|^5)` over the image's `u` and `v` from 0 to 1.
+
+So the image is grey lines and shading over the movie. The movie reports the map's rectangle
+through `SetLocalMapExtents`.
+
+### Fog
+
+Fog squares are 256 units. Each unit holds 16 by 16 squares, one bit each. Outdoors the unit
+is a cell. Indoors it is a 4096-unit block offset by 2048: block `i` covers x from
+`4096i + 2048` to `4096i + 6144`, and the same for y. Interior blocks are made when needed;
+their indices run from -128 to 127.
+
+A square is revealed when the player comes within `fSeenDataUpdateRadius` (1024) of the
+square's minimum x, y corner. The check runs only when the player's position, snapped to the
+256-unit grid, changes. It checks the player's cell or block and the neighbours whose edge
+lies within 1024 units, at most 4. Indoors with a turned north, it checks all 3 by 3 blocks
+around the player. Once an exterior cell has `iNumBitsForFullySeen` (248) squares revealed,
+the game drops its squares and marks the cell fully seen. Interior blocks never get this
+mark.
+
+The fog is drawn as a mesh over the map: 16 by 16 vertices per loaded exterior cell, and 32
+by 32 vertices over an interior's whole bounds. Each vertex is white, with alpha
+`1 - 0.25 * n`, where `n` counts the revealed squares among the 4 that touch it. So the fog's
+edge is smooth and does not follow the squares. The console command `ToggleFogOfWar` turns
+the fog off and on.
+
+### OpenSky's local map
+
+OpenSky's local map uses the camera above, without the north turn, over the box around the
+loaded cells' drawn objects rather than their collision. Its eye sits 1000 units
+above the bounds' top: without perspective the height changes nothing in the image, and a
+low eye keeps the scene inside the renderer's depth range. The view draws no shadows and no
+distance fog. It draws the full scene in colour, without the grey edge pass and with every
+object group. Its fog is an 8 by 8 grid per cell, one bit per square, kept in the
+`localMapFog` component on the player.
 
 ## Fast travel
 

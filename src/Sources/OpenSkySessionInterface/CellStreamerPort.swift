@@ -42,8 +42,6 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var placedRecords: PlacedRecordLookup? { get }
     var navmeshRoutes: NavmeshRouteMap? { get }
     var playerRegions: [FormID] { get }
-    /// The `FULL` names of the player's cell and its worldspace.
-    var playerCellNames: (cell: LString?, world: LString?) { get }
     func poseMovingCollision(bones: (UInt32) -> [simd_float4x4]?)
     var residentCellLocations: Set<CellSceneLocation> { get }
     var sequenceDoorLeaves: [UInt32: [float4x4]] { get set }
