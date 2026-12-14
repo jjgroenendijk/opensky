@@ -251,9 +251,10 @@ More head-tracking settings and their vanilla values:
 | `fPathLookAtPointTime` | 2 seconds |
 | `bDisableHeadTracking` | 0: actors use their look targets |
 
-The look-down limits of a rider are `fMountedMaxLookingDown` (40 degrees) and
-`fFlyingMountedMaxLookingDown` (70); a horse pitches up at most `fHorseMaxUpwardPitch` (25) and a
-dragon `fDragonMaxUpwardPitch` (45).
+The look-down limits of a rider are `fMountedMaxLookingDown` (the program's default is 40 degrees;
+`Update.esm` sets 30, the value in play, and it applies only while the weapon is out,
+[riding](riding.md#steering)) and `fFlyingMountedMaxLookingDown` (70); a horse pitches up at most
+`fHorseMaxUpwardPitch` (25) and a dragon `fDragonMaxUpwardPitch` (45).
 
 ### Glances
 

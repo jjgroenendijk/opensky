@@ -39,15 +39,17 @@ slots. OpenSky tallies a `NAM0` outside 0 to 2 and drops its `NAM1`. On the mast
 have a race morph, 657 an expression morph, and 412 a chargen morph. The race-morph files are
 shared "Races" files, such as `MaleHeadBrowsRaces.tri` on brows, eyes, hair, and heads.
 
-The morphs are used only when the head is built at run time: for the player, or an NPC whose
-pre-built face file is not used. With an INI switch for race morphs on, a part with a race-morph
-file is morphed first, before anything else. It takes the target named after the actor's race
-editor ID, or after the race's morph race when it names one, at weight 1.0; with no such target
-the plain mesh stays. The chargen morph is a later step under a second INI switch, after the parts
+The morphs are used only when the head is built at run time, which needs the race's FaceGen head
+flag (`0x2`): for the player, who has no pre-built face file, or an NPC whose face file fails to
+load or that is on a list of run-time faces, or for every NPC when the "use pre-built FaceGen heads"
+INI switch is off (it is on by default). They apply to every head built at run time, not only the
+player's. With the INI switch for race morphs on (the default), a part with a race-morph file is
+morphed first, before anything else. It takes the target named after the actor's race editor ID, or
+after the race's morph race when it names one, at weight 1.0; with no such target the plain mesh
+stays. The chargen morph is a later step under a second INI switch, on by default, after the parts
 are built, with the NPC's own face values. The expression file goes with the mesh when the part
-loads.
-Extra parts can link back to each other, so a walk over `HNAM` must stop
-at a part it has already seen.
+loads. Extra parts can link back to each other, so a walk over `HNAM` must stop at a part it has
+already seen.
 
 How the game reads `DATA` and `FULL`:
 

@@ -45,7 +45,7 @@ Almost every class comes from one of these bases, so their members sit at fixed 
 | `hkbBindable` | 48 | 0x10 `m_variableBindingSet` pointer; 0x18 `m_cachedBindables` and 0x28 `m_areBindablesCached` (ignored) |
 | `hkbNode` | 72 | adds 0x30 `m_userData` (uint64), 0x38 `m_name` (`hkStringPtr`), 0x40 ignored members |
 | `hkbGenerator` | 72 | adds nothing |
-| `hkbModifier` | 80 | adds 0x48 `m_enable` (`hkBool`) and an ignored pad |
+| `hkbModifier` | 80 | adds 0x48 `m_enable` (`hkBool`) and an ignored pad; a bit-addressed bool binding on `m_enable` writes nothing in the game ([bindings](../engine/behavior-runtime.md#bindings)) |
 
 So a generator's own members start at 0x48, and a modifier's at 0x50. This is the most
 useful rule on these pages.
@@ -142,7 +142,7 @@ wrap one `hkArray` at 0x10: of `hkbStateMachineTransitionInfo` (72 bytes each) a
 | 0x64 | `m_playbackSpeed` | `hkReal` | |
 | 0x68 | `m_enforcedDuration` | `hkReal` | |
 | 0x6C | `m_userControlledTimeFraction` | `hkReal` | |
-| 0x70 | `m_animationBindingIndex` | `i16` | index into the character animation list |
+| 0x70 | `m_animationBindingIndex` | `i16` | index into the character animation list; the game fills it at setup by matching the clip's file name ([clips](../engine/behavior-clips.md#clips)), not from the file |
 | 0x72 | `m_mode` | `i8` enum | 0 single, 1 loop, 2 user controlled, 3 ping pong |
 | 0x73 | `m_flags` | `i8` bit set | 1 continue motion, 2 sync half cycle, 4 mirror |
 

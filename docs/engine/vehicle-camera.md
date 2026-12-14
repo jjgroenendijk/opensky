@@ -136,8 +136,11 @@ link. So in the opening the player can look around during the fade in.
 
 ## Third person
 
-The engine does not stop Toggle POV on a vehicle, but both rides stop it: `MQ101` `Fragment_4`
+The engine does not stop Toggle POV on a cart, but both rides stop it: `MQ101` `Fragment_4`
 disables camera switching, and `CarriageSystemScript` disables it and forces first person twice.
+On a horse or a dragon the camera states swallow the key's release, so the view does not switch
+there, and a flying mount blocks the switch outright
+([player camera](player-camera.md#camera-modes)).
 
 If third person is reached anyway, it is the normal third-person camera:
 
@@ -230,14 +233,17 @@ only while the player has no vehicle link:
 | Weight rise after `ExitCartEnd` | 1.5 a second |
 
 Other camera defaults in the game program: the hold delay before Toggle POV goes to third person
-is 0.25 s, and the first-person and world fields of view are both 80.
+is 0.25 s (`f1st3rdSwitchDelay`), the hold time before the third-person hold mode starts is 0 s
+(`fTogglePOVDelay`), and the first-person and world fields of view are both 80.
 
 ## The horse
 
 A horse rider has no vehicle link, so the root sync, the cart view mode, and the rule that turns
 the spring and the collision off do not apply. The mounted pitch limits are 25 degrees up and
-`fMountedMaxLookingDown` down (30 in `Update.esm`), the second only in some mount states and
-90 degrees in the others ([riding](riding.md#the-camera-on-a-horse)).
+`fMountedMaxLookingDown` down (30 in `Update.esm`), the second only while the rider's weapon is
+drawn or being put away, and 90 degrees otherwise. A dragon rider is held to 45 up and 70 down in
+every state. The limits are the same in first and third person
+([riding](riding.md#steering)).
 
 ## Where OpenSky differs
 
