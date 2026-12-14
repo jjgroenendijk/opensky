@@ -93,6 +93,9 @@ nonisolated public final class LocomotionBridge {
     public let magicEventConsumer: LocomotionGraphEventQueue.Consumer
     /// The mount coordinator's cursor: the paired clips' end events.
     public let mountEventConsumer: LocomotionGraphEventQueue.Consumer
+    /// The seated look's events from either graph, such as `ZeroOutCameraPitch`, until the
+    /// camera reads them.
+    var cameraEvents: [String] = []
 
     private var previousYaw: Float?
     var wasMoving = false
@@ -416,6 +419,7 @@ nonisolated extension LocomotionBridge {
             .contains { $0.name == LocomotionGraphNames.jumpLandEnd }
         status.noteGraphUpdate(events: result.firedEvents)
         graphEvents.enqueue(result.firedEvents, unbound: result.unboundEvents)
+        noteCameraEvents(result.firedEvents.compactMap(\.name))
         if !result.bones.isEmpty {
             pose.publish(result.bones)
         }

@@ -68,7 +68,7 @@ protocol SessionPortSet:
     ObjectAnimationWorldHost, ObjectTrapContactHost, PerkActivationWorldHost, PlayerWorldHost,
     ProgressionWorldHost,
     RagdollWorldHost, RuntimeStateWorldHost, SaveGameWorldHost, ScriptWorldHost,
-    SkyrimSaveExportHost, SkyrimSaveImportHost, StoryWorldHost, VehicleWorldHost, SystemMenuWorld,
+    SkyrimSaveExportHost, SkyrimSaveImportHost, StoryWorldHost, VehicleWorldHost, VehicleSeatedLookHost, SystemMenuWorld,
     AgentRenderHost, AgentActorsHost, AgentMotionHost, AgentDestructionHost, AgentBehaviourHost,
     AgentObjectsHost,
     AgentSocialHost,

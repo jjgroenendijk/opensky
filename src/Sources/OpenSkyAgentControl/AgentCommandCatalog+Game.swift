@@ -306,6 +306,13 @@ nonisolated extension AgentCommandCatalog {
             positionals: [requiredText("ref", refHelp), required("on", "Either on or off.")]
         ),
         command(
+            "debug.seatlook", "Turn a seated player's view and set the cart view flag.",
+            positionals: [
+                required("yaw", "Degrees the view turns from the seat; positive turns right."),
+                optional("cart", "Either on or off; left out, the cart view flag stays.")
+            ]
+        ),
+        command(
             "debug.paired", "Play an idle with a target, as PlayIdleWithTarget does.",
             positionals: [
                 requiredText("ref", refHelp),

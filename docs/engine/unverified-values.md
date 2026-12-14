@@ -98,6 +98,9 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Package line time | 3 s for a line with no voice length | [package schedules](package-schedules.md) |
 | Aim and light points on a body | A spell aims at the capsule's middle; detection reads light at half the eye height | [detection](detection.md) |
 | First-person spring fade speed | The 500 units a second is measured across the ground, so the vertical snap of a step up keeps its trail | [player camera](player-camera.md) |
+| Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
+| Wheel hull corners | Each wheel hull has 36 corners, with a corner under the hinge when the cart is linked | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
+| Seated look rate | A seated player's yaw offset turns at the free look's rate | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
 
 ## Animation graphs
 

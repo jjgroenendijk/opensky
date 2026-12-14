@@ -154,7 +154,11 @@ extension VehicleWorldAdapter: VehicleWorld {
     }
 
     public func vehicleWheels(of key: ReferenceKey) -> [SIMD2<Float>]? {
-        wheelContacts.vehicleWheels(of: key)
+        wheelContacts.vehicleWheels(of: key)?.contacts
+    }
+
+    public func vehicleWheelBumps(of key: ReferenceKey) -> [VehicleWheelBump] {
+        wheelContacts.vehicleWheels(of: key)?.bumps ?? []
     }
 
     public func vehicleRiderTravel(of key: ReferenceKey) -> VehicleRiderTravel? {
@@ -297,6 +301,15 @@ final class VehicleSeatView {
     /// looks left. Standing up resets it, as the game sets it to 0 off a seat.
     func setSittingRotation(degrees: Float) {
         sittingRotation = degrees
+        // A cart seat's look is an offset from the eye node, which the call writes.
+        if
+            case .fixed? = game.vehicles.core.links[.player]?.seat,
+            let gameSession = game.gameSession
+        {
+            gameSession.motion.seatedYawOffset = -FurnitureCoordinator
+                .sittingOffset(degrees: degrees)
+            return
+        }
         turnSeatView()
     }
 
@@ -352,21 +365,21 @@ final class VehicleFollowerCrossings {
 final class VehicleWheelContacts {
     let game: any VehicleWorldHost
     /// Wheel contacts by model path, read off the main actor.
-    var wheels: AssetLoader<String, [SIMD2<Float>]>?
+    var wheels: AssetLoader<String, VehicleWheelSet>?
 
     init(game: any VehicleWorldHost) {
         self.game = game
     }
 
-    func vehicleWheels(of key: ReferenceKey) -> [SIMD2<Float>]? {
+    func vehicleWheels(of key: ReferenceKey) -> VehicleWheelSet? {
         guard
             let wheels,
             let path = game.streamer.placedRecords?.baseModelPath(for: key)
-        else { return [] }
+        else { return VehicleWheelSet(contacts: []) }
         switch wheels.state(of: path) {
         case .loading: return nil
         case let .ready(contacts): return contacts
-        case .failed: return []
+        case .failed: return VehicleWheelSet(contacts: [])
         }
     }
 }

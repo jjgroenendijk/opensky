@@ -35,11 +35,19 @@ nonisolated extension AgentCommandSpec {
     var json: AgentJSON {
         [
             "name": .string(name), "summary": .string(summary),
+            // A false `optional` or `text` is left out; a reader takes a missing one as false,
+            // which keeps the reply well under the line limit.
             "positionals": .array(positionals.map { positional in
-                [
-                    "key": .string(positional.key), "optional": .bool(positional.optional),
-                    "help": .string(positional.help), "text": .bool(positional.isText)
+                var fields: [String: AgentJSON] = [
+                    "key": .string(positional.key), "help": .string(positional.help)
                 ]
+                if positional.optional {
+                    fields["optional"] = true
+                }
+                if positional.isText {
+                    fields["text"] = true
+                }
+                return .object(fields)
             }),
             "options": .array(options.map(\.json))
         ]

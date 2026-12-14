@@ -39,6 +39,30 @@ struct AgentMotionAdapter {
 }
 
 extension AgentMotionAdapter {
+    /// The game's seat offset turns the view left, so a turn to the right is negative.
+    func setSeatedLook(yawDegrees: Float, cartView: Bool?) throws(AgentFailure) -> AgentJSON {
+        guard let gameSession = game.gameSession else { throw hub.notReady() }
+        guard gameSession.playerSeat != nil else {
+            throw AgentFailure(.invalidArgument, "the player is not seated")
+        }
+        gameSession.motion.seatedYawOffset = -yawDegrees * .pi / 180
+        if let cartView {
+            gameSession.motion.isCartView = cartView
+        }
+        return Self.seatedLookState(of: gameSession.motion)
+    }
+
+    /// The seated look the first-person view shows: yaw positive to the right, in degrees.
+    static func seatedLookState(of motion: any SessionMotionPort) -> AgentJSON {
+        [
+            "yawDegrees": .init(-motion.seatedYawOffset * 180 / .pi),
+            "lookPitchDegrees": .init(motion.seatedLookPitch * 180 / .pi),
+            "yawLimitDegrees": motion.seatedYawLimit.map { .init($0 * 180 / .pi) } ?? .null,
+            "cartView": .bool(motion.isCartView),
+            "pitchBlending": .bool(motion.isSeatedPitchBlending)
+        ]
+    }
+
     func orderFlight(_ reference: String, order: AgentFlightOrder) throws(AgentFailure)
         -> AgentJSON
     {

@@ -1,0 +1,106 @@
+// The seated look in a cart: the yaw clamp and return, the pitch blend of the exit, and the
+// axis order of the cart view mode. No game assets.
+
+@testable import OpenSkyPlayer
+import simd
+import Testing
+
+struct SeatedLookTests {
+    private static let degree = Float.pi / 180
+    private static let dt: Float = 1 / 60
+
+    @Test
+    func theYawOffsetHoldsWhereLeftAndStopsAtTheLimit() {
+        var look = SeatedLook()
+        let limit = SeatedLook.yawLimit(sittingAngleLimit: 2.618)
+        look.advance(
+            look: [1, 0], lookingEnabled: true, yawLimit: limit, lookDownLimit: 40 * Self.degree,
+            dt: Self.dt
+        )
+        #expect(look.yawOffset == 1)
+        for _ in 0 ..< 10 {
+            look.advance(
+                look: [1, 0], lookingEnabled: true, yawLimit: limit,
+                lookDownLimit: 40 * Self.degree, dt: Self.dt
+            )
+        }
+        #expect(abs(look.yawOffset - 2.618) < 1e-5)
+        #expect(SeatedLook.yawLimit(sittingAngleLimit: 0) == .pi / 2)
+    }
+
+    @Test
+    func withLookingOffTheOffsetRunsBackAt2RadiansASecond() {
+        var look = SeatedLook()
+        look.yawOffset = 2.618
+        var seconds: Float = 0
+        while look.yawOffset > 0 {
+            look.advance(
+                look: [1, 1], lookingEnabled: false, yawLimit: 2.618,
+                lookDownLimit: 40 * Self.degree, dt: Self.dt
+            )
+            seconds += Self.dt
+        }
+        // 2.618 / 2 = 1.31 s, and input does nothing meanwhile.
+        #expect(abs(seconds - 1.31) < 0.02)
+        #expect(look.lookPitch == 0)
+    }
+
+    @Test
+    func theLookPitchStopsAt40DegreesDown() {
+        var look = SeatedLook()
+        look.advance(
+            look: [0, -2], lookingEnabled: true, yawLimit: 1, lookDownLimit: 40 * Self.degree,
+            dt: Self.dt
+        )
+        #expect(abs(look.lookPitch + 40 * Self.degree) < 1e-5)
+    }
+
+    @Test
+    func zeroOutCameraPitchBlendsBySmoothstepAndIgnoresInput() {
+        let start = -30 * Self.degree
+        #expect(abs(SeatedLook.blendedPitch(start: start, elapsed: 0.375) + 15 * Self.degree) < 1e-4)
+        #expect(abs(SeatedLook.blendedPitch(start: start, elapsed: 0.6) + 3.12 * Self.degree) < 1e-3)
+        #expect(SeatedLook.blendedPitch(start: start, elapsed: 0.75) == 0)
+        var look = SeatedLook()
+        look.lookPitch = start
+        look.zeroPitch()
+        for _ in 0 ..< 60 where look.pitchBlend != nil {
+            look.advance(
+                look: [0, -1], lookingEnabled: true, yawLimit: 1, lookDownLimit: 40 * Self.degree,
+                dt: Self.dt
+            )
+        }
+        #expect(look.lookPitch == 0)
+        #expect(look.pitchBlend == nil)
+    }
+
+    @Test
+    func theCartViewPutsTheLookPitchInsideTheTiltedFrame() {
+        // A cart rolled 10 degrees; the player looks 30 degrees up.
+        let roll = 10 * Self.degree
+        let eye = SeatedLook.rotation(heading: 0, pitch: 0, roll: roll, cartView: false)
+        var look = SeatedLook()
+        look.lookPitch = 30 * Self.degree
+        let normal = look.view(eye: eye)
+        look.isCartView = true
+        let cart = look.view(eye: eye)
+        let forward = SIMD3<Float>(0, 1, 0)
+        // The normal view pitches about the level side axis: forward stays in the Y-Z plane.
+        #expect(abs((normal * forward).x) < 1e-5)
+        // The cart view pitches about the rolled side axis, so forward leans sideways.
+        #expect(abs((cart * forward).x - sinf(roll) * sinf(30 * Self.degree)) < 1e-4)
+        // Both keep the roll and the pitch amount.
+        #expect(abs((normal * forward).z - sinf(30 * Self.degree)) < 1e-4)
+    }
+
+    @Test
+    func theAnglesRoundTrip() {
+        for cartView in [false, true] {
+            let matrix = SeatedLook.rotation(heading: 0.4, pitch: -0.2, roll: 0.1, cartView: cartView)
+            let angles = SeatedLook.angles(of: matrix, cartView: cartView)
+            #expect(abs(angles.heading - 0.4) < 1e-5)
+            #expect(abs(angles.pitch + 0.2) < 1e-5)
+            #expect(abs(angles.roll - 0.1) < 1e-5)
+        }
+    }
+}

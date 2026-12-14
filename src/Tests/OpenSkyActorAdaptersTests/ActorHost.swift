@@ -23,7 +23,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     MountDragonRidingHost, MountWorldHost,
     ObjectAnimationWorldHost, ObjectTrapContactHost, PlayerFaceHost, PlayerFirstPersonHost,
     PlayerGrabHost,
-    PlayerWorldHost, VehicleWorldHost
+    PlayerWorldHost, VehicleWorldHost, VehicleSeatedLookHost
 {
     let fakeActorGraphWorld = FakeActorGraphWorldPort()
     let fakeRagdoll = FakeRagdollPort()
@@ -69,6 +69,7 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
     let fakePerks = FakePerkPort()
     let fakePlayer = FakePlayerPort()
     let fakeRuntimeStateWorld = FakeRuntimeStateWorldPort()
+    let fakeRuntimeState = FakeRuntimeStatePort()
     let fakeScripts = FakeScriptPort()
     let fakeSequenceDoors = FakeSequenceDoorPort()
     let fakeStreamer = FakeCellStreamerPort()
@@ -238,6 +239,10 @@ final class ActorHost: ActorCameraBodiesHost, ActorGraphGraphEventsHost, ActorGr
 
     var runtimeStateWorld: any RuntimeStateWorldPort {
         fakeRuntimeStateWorld
+    }
+
+    var runtimeState: any RuntimeStatePort {
+        fakeRuntimeState
     }
 
     var scripts: any ScriptPort {

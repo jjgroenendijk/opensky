@@ -192,6 +192,9 @@ extension IdleCoordinator {
 
     func record(_ report: IdleReport) -> IdleReport {
         reports[report.actor] = report
+        if report.failure == nil, let chosen = report.chosen {
+            idleStarted(chosen)
+        }
         return report
     }
 }

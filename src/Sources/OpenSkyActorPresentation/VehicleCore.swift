@@ -141,9 +141,13 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     }
 
     /// The towed follower rests on these wheels from now on.
-    mutating func setWheels(_ wheels: [SIMD2<Float>], for follower: ReferenceKey) {
+    mutating func setWheels(
+        _ wheels: [SIMD2<Float>], bumps: [VehicleWheelBump] = [], for follower: ReferenceKey
+    ) {
         guard case var .towed(tow)? = links[follower]?.seat else { return }
         tow.wheels = wheels
+        tow.bumps = bumps.count == wheels.count ? bumps : []
+        tow.up = nil
         tow.rest = nil
         tow.quietSeconds = 0
         links[follower]?.seat = .towed(tow)
@@ -231,13 +235,17 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         let turn = MatrixMath.rotationZ(radians: -(body - tow.linkHeading))
         if let wheels = tow.wheels {
             let level = turn * VehicleWheels.levelled(tow.orientation)
+            let rolled = tow.rolled
             if
                 let rest = VehicleWheels.rest(
-                    on: wheels, at: (spot, level), top: top, ground: ground
+                    on: wheels, at: (spot, level), top: top,
+                    lifts: tow.bumps.map { $0.lift(rolled: rolled) }, ground: ground
                 )
             {
                 tow.position = SIMD3(spot.x, spot.y, rest.height)
-                return MatrixMath.translation(tow.position) * rest.tilt * level
+                tow.up = lagged(tow.up, toward: rest.up, dt: dt)
+                let tilt = float4x4(simd_quatf(from: SIMD3(0, 0, 1), to: tow.up ?? rest.up))
+                return MatrixMath.translation(tow.position) * tilt * level
             }
         }
         let below = ground(SIMD3(spot.x, spot.y, top))
@@ -255,11 +263,6 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
             SIMD4(orientation.columns.2, 0), SIMD4(0, 0, 0, 1)
         )
         return MatrixMath.translation(tow.position) * tilted * rotation
-    }
-
-    static func slope(from low: Float?, to high: Float?, _ length: Float) -> Float {
-        guard let low, let high, length > 0 else { return 0 }
-        return atan2(high - low, length)
     }
 
     /// True when `follower` is somewhere above `carrier` in its chain.
@@ -290,5 +293,27 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
             position: SIMD3(matrix.columns.3.x, matrix.columns.3.y, matrix.columns.3.z),
             rotation: MatrixMath.eulerAngles(of: simd_quatf(rotation))
         )
+    }
+}
+
+/// The carriage tilt the wheels give.
+nonisolated extension VehicleCore {
+    /// The carriage turns about 92 times less readily than its mass suggests, so its pitch
+    /// and roll trail the wheels by about 0.1 to 0.3 s (docs/engine/cart-tow-rig.md).
+    static let tiltLagSeconds: Float = 0.2
+
+    static func lagged(
+        _ up: SIMD3<Float>?,
+        toward target: SIMD3<Float>,
+        dt: Float
+    ) -> SIMD3<Float> {
+        guard let up, dt > 0 else { return target }
+        let share = 1 - exp(-dt / tiltLagSeconds)
+        return simd_normalize(up + (target - up) * share)
+    }
+
+    static func slope(from low: Float?, to high: Float?, _ length: Float) -> Float {
+        guard let low, let high, length > 0 else { return 0 }
+        return atan2(high - low, length)
     }
 }

@@ -5,6 +5,7 @@ import Metal
 public import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
+import simd
 
 extension GameSession.RigSteps {
     /// Attaches the assembled arms, sizing the draw rings for their groups and
@@ -33,6 +34,7 @@ extension GameSession.RigSteps {
     /// body on its spring. A seat clip that leaves the bone at rest keeps the eye on the
     /// clip's head (docs/engine/first-person.md#anchoring-the-rig).
     public func placeFirstPersonEye() {
+        session.freeFlyCamera.roll = 0
         guard session.movementMode == .walk else {
             session.motion.eyeSpring.reset()
             return
@@ -43,6 +45,9 @@ extension GameSession.RigSteps {
             let moved = rig?.isCameraBoneAnimated == true
             let eye = FirstPersonCamera.eyePosition(root: seat, cameraBone: bone)
             _ = session.motion.eyeSpring.follow(eye, dt: session.lastCameraDelta, linked: true)
+            if session.motion.seatedLookRules?() != nil {
+                faceSeatedView(seat: seat, cameraBone: bone)
+            }
             guard session.motion.seatedHead == nil || moved else { return }
             session.freeFlyCamera.position = eye
             return
@@ -54,6 +59,19 @@ extension GameSession.RigSteps {
             FirstPersonCamera.eyePosition(root: root, cameraBone: bone),
             dt: session.lastCameraDelta, linked: false
         )
+    }
+
+    /// Turns the view to the eye node's rotation, the seat's with the camera bone's, with
+    /// the seated look's offset and pitch on top.
+    private func faceSeatedView(seat: float4x4, cameraBone: float4x4?) {
+        let node = seat * (cameraBone ?? matrix_identity_float4x4)
+        let rotation = simd_float3x3(
+            simd_normalize(SIMD3(node.columns.0.x, node.columns.0.y, node.columns.0.z)),
+            simd_normalize(SIMD3(node.columns.1.x, node.columns.1.y, node.columns.1.z)),
+            simd_normalize(SIMD3(node.columns.2.x, node.columns.2.y, node.columns.2.z))
+        )
+        let view = session.motion.seatedLook.view(eye: rotation)
+        session.freeFlyCamera.face(forward: view.columns.1, up: view.columns.2)
     }
 
     /// Hangs the arms off this frame's eye.

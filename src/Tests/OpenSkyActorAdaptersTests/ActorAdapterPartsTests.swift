@@ -40,6 +40,14 @@ struct ActorAdapterPartsTests {
         #expect(session.playerSeat != nil)
     }
 
+    /// Off a cart seat there are no seat look rules and no wheel bumps to read.
+    @Test func withoutACartSeatTheSeatLookHasNoRules() {
+        let look = VehicleSeatedLook(game: host, lookDownLimit: 0.7)
+        #expect(look.rules() == nil)
+        let vehicles = VehicleWorldAdapter(game: host, stage: nil)
+        #expect(vehicles.vehicleWheelBumps(of: Self.actor).isEmpty)
+    }
+
     @Test func theDecapitateEventCutsTheActorsHead() {
         let vehicles = VehicleWorldAdapter(game: host, stage: nil)
         vehicles.handleBodyEvent("SoundPlay", from: Self.actor)

@@ -241,13 +241,20 @@ the spring and the collision off do not apply. The mounted pitch limits are 25 d
 
 ## Where OpenSky differs
 
-- The eye goes on the seat idle's `NPC Head [Head]` bone, not on `Camera1st`.
-- The cart has no physics body, so the view has none of its bounce
-  ([vehicles](vehicles.md#towing)). The seat gives the eye a position only: the cart's pitch and
-  roll do not tilt the view.
-- The view faces the seat once, then turns freely. There is no seated yaw offset with the
-  `SittingAngleLimit` clamp, no return at 2 rad/s, no cart view mode, and no
-  `ZeroOutCameraPitch` blend. So the exit does not turn or level the view. The seated pitch
-  limits match: OpenSky holds the look down at `fSittingMaxLookingDown`, 40 by default.
+- The eye is `Camera1st` on the seat, so the view takes the cart's whole rotation and the seat
+  C clips' motion. While the seat idle's own `Camera1st` holds its bind pose, as on an NPC
+  skeleton with no first-person clips, the eye stays on the head bone.
+- The cart has no physics body. Its pose rests on the ground under its four wheels. Each wheel
+  adds the drop between its hull's 36 corners and the heave of its hull centre off the hinge,
+  read from the model's collision. The cart's up axis trails the ground plane with a lag of
+  0.2 s. These stand in for the physics body's bounce; the sizes on
+  [the tow rig page](cart-tow-rig.md#how-the-cart-moves-up-and-down) are estimates, so the bob
+  is not yet compared with the reference game. The pose is taken every frame, so it does not
+  judder at frame rates other than 60.
+- Seated look input turns the yaw offset at the free view's look rate. The game adds 0.1 times
+  its raw look input, and the scale of that input is not known.
+- `openskycli game debug seatlook <yaw> [on|off]` sets the yaw offset and the cart view flag;
+  `state player` shows them under `seatedLook`
+  ([game commands](../tools/game-commands.md)).
 - The spring is off while the player is seated or mounted, and its weight rises back at 1.5 a
   second after the seat ends.

@@ -2,6 +2,7 @@
 // See docs/engine/vehicles.md.
 
 public import OpenSkyFormatsMesh
+public import OpenSkyWorldInterface
 public import simd
 
 nonisolated public enum VehicleWheels {
@@ -9,6 +10,63 @@ nonisolated public enum VehicleWheels {
     /// its centre.
     public static func contacts(in file: NIFFile) throws -> [SIMD2<Float>] {
         try nodes(in: file).map { SIMD2($0.transform.columns.3.x, $0.transform.columns.3.y) }
+    }
+
+    /// The contacts, and how each wheel lifts its axle as it rolls: a wheel without a
+    /// collision hull rolls round.
+    public static func wheelSet(in file: NIFFile) throws -> VehicleWheelSet {
+        let wheels = try nodes(in: file)
+        let hulls = hulls(in: file)
+        let bumps = wheels.map { wheel in
+            let origin = wheel.transform.columns.3
+            let centre = SIMD3(origin.x, origin.y, origin.z)
+            return hulls[wheel.name.lowercased()].flatMap { bump(hull: $0, centre: centre) }
+                ?? VehicleWheelBump(radius: 0, offCentre: .zero)
+        }
+        return VehicleWheelSet(
+            contacts: wheels.map { SIMD2($0.transform.columns.3.x, $0.transform.columns.3.y) },
+            bumps: bumps.contains { $0.radius > 0 } ? bumps : []
+        )
+    }
+
+    static func bump(hull: [SIMD3<Float>], centre: SIMD3<Float>) -> VehicleWheelBump? {
+        guard let radius = rollingRadius(hull: hull, centre: centre) else { return nil }
+        let mean = hull.reduce(SIMD3<Float>.zero, +) / Float(hull.count)
+        return VehicleWheelBump(
+            radius: radius, offCentre: SIMD2(mean.y - centre.y, mean.z - centre.z)
+        )
+    }
+
+    /// The radius a wheel rolls on: the mean distance of its collision hull from the hinge,
+    /// the model's X axis through `centre`. The decoded hull already holds the convex shell,
+    /// and the mean cancels a hull centre a little off the hinge.
+    static func rollingRadius(hull: [SIMD3<Float>], centre: SIMD3<Float>) -> Float? {
+        guard !hull.isEmpty else { return nil }
+        let total = hull.reduce(Float(0)) { sum, point in
+            sum + simd_length(SIMD2(point.y - centre.y, point.z - centre.z))
+        }
+        let radius = total / Float(hull.count)
+        return radius > 1 ? radius : nil
+    }
+
+    /// The model-frame points of each convex hull, keyed by the lowercased name of the node
+    /// its body hangs on.
+    static func hulls(in file: NIFFile) -> [String: [SIMD3<Float>]] {
+        var hulls: [String: [SIMD3<Float>]] = [:]
+        for body in file.collisionModel().bodies {
+            guard
+                let name = body.targetName?.lowercased(),
+                name.hasPrefix("wheel") else { continue }
+            for shape in body.shapes {
+                guard case let .convexVertices(vertices, _) = shape.geometry else { continue }
+                let toModel = body.transform * shape.transform
+                hulls[name, default: []] += vertices.map {
+                    let point = toModel * SIMD4($0, 1)
+                    return SIMD3(point.x, point.y, point.z)
+                }
+            }
+        }
+        return hulls
     }
 
     /// Each node named `Wheel...`, such as the prisoner carriage's `WheelBackLeft`,
@@ -30,6 +88,8 @@ nonisolated public enum VehicleWheels {
     struct Rest: Equatable {
         /// The height of the cart's origin.
         let height: Float
+        /// The ground plane's normal.
+        let up: SIMD3<Float>
         /// Turns the level cart's up axis onto the ground plane's normal.
         let tilt: float4x4
     }
@@ -41,15 +101,17 @@ nonisolated public enum VehicleWheels {
         on wheels: [SIMD2<Float>],
         at place: (origin: SIMD2<Float>, orientation: float4x4),
         top: Float,
+        lifts: [Float] = [],
         ground: (SIMD3<Float>) -> Float?
     ) -> Rest? {
         let (origin, orientation) = place
         var points: [SIMD3<Float>] = []
-        for wheel in wheels {
+        for (index, wheel) in wheels.enumerated() {
             let offset = orientation * SIMD4(wheel.x, wheel.y, 0, 0)
             let spot = origin + SIMD2(offset.x, offset.y)
+            let lift = index < lifts.count ? lifts[index] : 0
             if let height = ground(SIMD3(spot.x, spot.y, top)) {
-                points.append(SIMD3(offset.x, offset.y, height))
+                points.append(SIMD3(offset.x, offset.y, height + lift))
             }
         }
         guard points.count >= 3, let plane = Plane(fitting: points) else { return nil }
@@ -57,6 +119,7 @@ nonisolated public enum VehicleWheels {
         let normal = simd_normalize(SIMD3(-plane.slope.x, -plane.slope.y, 1))
         return Rest(
             height: plane.origin + lift,
+            up: normal,
             tilt: float4x4(simd_quatf(from: SIMD3(0, 0, 1), to: normal))
         )
     }
@@ -99,5 +162,16 @@ nonisolated public enum VehicleWheels {
         func height(at point: SIMD3<Float>) -> Float {
             origin + slope.x * point.x + slope.y * point.y
         }
+    }
+}
+
+/// A cart model's wheel contacts, with the bump of each wheel in the same order.
+nonisolated public struct VehicleWheelSet: Equatable, Sendable {
+    public let contacts: [SIMD2<Float>]
+    public let bumps: [VehicleWheelBump]
+
+    public init(contacts: [SIMD2<Float>], bumps: [VehicleWheelBump] = []) {
+        self.contacts = contacts
+        self.bumps = bumps
     }
 }

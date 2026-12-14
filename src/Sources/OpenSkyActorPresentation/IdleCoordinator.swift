@@ -101,6 +101,8 @@ extension IdleSessionData {
 public final class IdleCoordinator {
     /// Each actor's animation playback; the composition root answers it from the streamer.
     public var actorPlayback: (ReferenceKey) -> ActorAnimationPlayback? = { _ in nil }
+    /// Each idle that starts on any actor, by its editor ID.
+    public var idleStarted: (String) -> Void = { _ in }
     struct Session {
         var marker: IdleMarkerPlacement?
         var arrived = false
