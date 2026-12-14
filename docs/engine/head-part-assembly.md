@@ -51,6 +51,8 @@ An assembled head, on an NPC or on the player, gets the same face data the race 
   shows the target of the race's morph race (`RACE` `NAM8`), else its own, at weight 1.
 - The chargen TRI takes the `NAM9` sliders and the `NAMA` parts, as on the
   [race menu](race-menu.md#the-drawn-head) page.
+- In the game the race morph and the chargen morph each have their own INI switch, both on by
+  default, and a third switch, off by default, turns off all morphs. No shipped INI changes them.
 - The race and chargen weights never change. The expression TRI's targets move with blinks,
   expressions, and lip sync ([face morphs](face-morphs.md)).
 - The face part paints the `TINI` tint layers into a face tint, at each layer's `TINC` colour

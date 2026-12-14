@@ -51,7 +51,7 @@ flowchart TD
 | Attack angle | 0 | Degrees added to the attacker's heading before the hit cone test |
 | Strike angle | `fCombatHitConeAngle` (35) | Half-angle of the hit cone, in degrees |
 | Stagger | 0 | A factor of the stagger the hit gives |
-| Attack type | none | A keyword a condition function compares with the attack under way |
+| Attack type | none | A keyword; `IsAttackType` is 1 when the subject, an actor, has a current attack whose type is that keyword, and 0 for any other subject, no attack, or another keyword. It checks only the current attack. It is the eighth field of `ATKD`, at byte 0x1C; the game reads no `ATKT` subrecord |
 | Knockdown | 0 | Above 0, the hit pushes the target away with this force |
 | Recovery time | 0 | Seconds before the AI picks this attack again |
 | Stamina multiplier | 1 | The stamina cost of the attack |

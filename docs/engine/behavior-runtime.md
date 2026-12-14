@@ -98,8 +98,21 @@ A name, of an event or a variable, matches without case. The game shows this: th
 ## Bindings
 
 A `hkbVariableBindingSet` maps a member path on a node to a variable index. Writing a graph variable
-changes a node field. Bindings are applied just before the node runs and are never cached across
-nodes. The binding at `m_indexOfBindingToEnable` becomes the node's enable flag.
+changes a node field. The binding at `m_indexOfBindingToEnable` becomes the node's enable flag.
+
+Bindings are copied only into nodes in the active-node list; a node that is not active gets
+nothing. The copies happen once per graph update before the nodes update, when a node activates,
+before each node's generate step (with output bindings copied back after it, in reverse), and
+before and after a modifier's activate, update, and deactivate. A binding is skipped when:
+
+- its member path did not resolve;
+- its variable index, mapped through the graph's and the character's variable maps, is -1;
+- its direction does not match: input bindings are only copied in, output bindings only out, and
+  pointer variables are input only;
+- it is a bool with a bit index other than -1 and the member is not an 8-, 16-, or 32-bit integer.
+  So an enable flag such as `m_enable` (an `hkBool`) bound with a bit index gets nothing.
+
+When an enable binding changes a bool enable member, the graph rebuilds its active-node list.
 
 Member paths in the vanilla files have no `m_` prefix: `blendParameter`, `startStateId`,
 `selectedGeneratorIndex`, `isActive`, `weight`, `fBlendParameter`, `currentStateId`,

@@ -205,7 +205,7 @@ the fields in order and tracks the current section and sex:
 
 | Opener | Section | Fields in it |
 | --- | --- | --- |
-| start | skeleton | `ANAM` + `MODT` per sex, `ATKD`/`ATKE` attacks |
+| start | skeleton | `ANAM` + `MODT` per sex, `ATKD`/`ATKE` attacks; the `ATKD` field at 0x1C is the attack type keyword, and the game reads no `ATKT` ([attack data](../engine/attack-data.md)) |
 | `NAM1` | body | `INDX` + `MODL`/`MODT` per body part, per sex; the game keeps one model per sex |
 | `NAM3` | behavior | `MODL`/`MODT` behavior graph per sex, then `NAME` biped names, `MTYP`/`SPED` movement types, `VTCK`, `DNAM`, `HCLF`, `TINL`, `PNAM`, `UNAM`, `ATKR`, `NAM4`, `NAM5`, `NAM7`, `ONAM`, `LNAM`, `NAME`, `QNAM`, `UNES`, `WKMV`, `RNMV`, `SWMV`, `FLMV`, `SNMV`, `SPMV` |
 | `NAM0` | head | `HEAD` parts, `MPAI`/`MPAV` morph groups, `RPRM`/`RPRF` presets, `AHCM`/`AHCF` hair colors, `FTSM`/`FTSF` face textures, `DFTM`/`DFTF`, `TINI` tint masks with `TINT`, `TINP`, `TIND`, `TINC`/`TINV`/`TIRS` presets |

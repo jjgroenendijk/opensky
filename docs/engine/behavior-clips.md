@@ -30,21 +30,40 @@ that window.
 - Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
   not care who loads the bytes.
 
-A graph finds a clip by its file name, in the `animations` folder beside the graph's `behaviors`
-folder. The first-person set reuses the third-person names, such as `mt_idle.hkx`, under
-`_1stperson\animations\`. So a first-person graph that searched the third-person folder would play
-third-person clips: the hands hang at the hips, and the `Camera1st` track gets the third-person
-camera, 56.5 units behind the head.
+A graph finds a clip only through the character file's animation-name list. When the graph is
+set up, each clip generator's animation name is cut to its file name, the text after the last
+backslash, and put in lower case. It is matched against the list, keyed the same way. The folder
+in the clip's own path is ignored, and when two list entries have the same file name, the last one
+wins. The file loaded is the list entry's path, relative to the project folder, the folder that
+holds the `behaviors` folder. The engine resolves `.` and `..` in it.
 
-A clip name outside that folder is a path relative to the project folder, the folder that holds the
-`behaviors` folder. The engine resolves `.` and `..` in it. Two examples from the install:
+There is no fallback. A clip whose file name is not in the list never gets an animation, and no
+other folder is searched. The first-person set reuses the third-person names, such as
+`mt_idle.hkx`, under `_1stperson\animations\`. So a first-person graph that searched the
+third-person folder would play third-person clips: the hands hang at the hips, and the `Camera1st`
+track gets the third-person camera, 56.5 units behind the head.
+
+The list also names files outside the graph's own folder. The third-person list has 104 entries
+that start with `..\`, and the first-person list has 165 entries under
+`..\Animations\horse_rider\`, which are third-person files. The third-person list names no
+`_1stperson` file. So `AOOven*` clips, which exist only in the third-person `byoh` folder, play
+nothing in a first-person graph that names them. Two examples from the install:
 
 - `..\SharedKillMoves\Human&SabreCat\Paired_1HMKillMove_SabreCatShortA.hkx` from
   `meshes\actors\character` is `meshes\actors\sharedkillmoves\...`, the paired kill moves.
 - `..\Animations\horse_rider\Saddle_offset.hkx` from `meshes\actors\character\_1stperson` is
   `meshes\actors\character\animations\horse_rider\...`.
 
-The character file does not list these clips, so the folder index alone never finds them.
+Clips load lazily. Nothing loads with the project. A clip loads when its generator becomes active,
+with a use count per list entry, and the clip activates again once the load is done; a pending
+load is checked on every update. A file that is in no archive and not loose marks the clip
+unavailable, and it is not tried again. On deactivation, a pending load is cancelled and a loaded
+clip is released.
+
+A clip with no animation is 0.01333 s long. A play-once clip reaches its end on its first update,
+so its end-relative triggers fire at once; a looping one stays at time 0. Its authored triggers
+stay, but it has no annotations. It writes no bone transforms, yet it still takes its full pose
+weight.
 
 ## Clip triggers and annotations
 

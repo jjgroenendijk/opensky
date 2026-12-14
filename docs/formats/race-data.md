@@ -51,9 +51,13 @@ actor's scale.
   boots count 2 heavy and 1 light, so Light Armor gets the use one time in 5 and Heavy Armor two
   times in 5. An NPC gains no armour skill use when hit. A blocked hit gives Block skill use
   instead, `blocked * fWeaponBlockSkillUseMult + fWeaponBlockSkillUseBase` (1 and 0). Head and
-  hair: the race
-  menu rebuilds the head from them after a race change. The player's race head, hair, body, and
-  shield slots are also kept with the player.
+  hair: when the race menu opens, the game takes off every worn armour that covers the player
+  race's head or hair slot, and every weapon, and puts them all back on when the menu closes.
+  No head rebuild reads them. A menu keeps its own copy of the player race's head, hair, body,
+  and shield slots; nothing is saved. A severed head is built only when the worn items do not
+  cover the race's head slot, else it is hidden, and its hair parts are hidden when the hair slot
+  is covered ([ragdoll](../engine/ragdoll.md)). Most creature races have -1 and -1;
+  `DefaultRace` has 0 and 1, and `RedguardRaceChild` has hair 0.
 - The male and female weights, and the two bytes after the skill pairs, have no known reader.
 
 More `DATA` flags:
@@ -73,7 +77,7 @@ More `DATA` flags:
 | `0x100000` | The actor never opens doors | |
 | `0x200000` | The player may talk to the actor, unless overridden | |
 | `0x800000` | The player may pickpocket the actor ([pickpocket](../engine/pickpocket.md)) | |
-| `0x1000000` | A non-player actor gets the proxy character controller | Dragons |
+| `0x1000000` | A non-player actor gets the proxy character controller | `DragonRace`, `DragonBlackRace`, `DLC2DragonBlackRace`, `DLC1UndeadDragonRace`, `AlduinRace`, `UndeadDragonRace` |
 | `0x4000000` | A race change rebuilds the head parts and adds the race's default head parts | |
 | `0x8000000` | A race change rebuilds the head parts from the race | `WerewolfBeastRace` |
 | `0x20000000` | A new membrane shader never matches an earlier one on the actor | |
@@ -148,10 +152,16 @@ directly as an angle in radians and clamped to plus or minus 0.820 (47 degrees).
 actor is placed, the target applies at once. While it moves, the tilt moves 30% of the way to
 the target at each update. Each ground sample restarts a 5-second timer; when it runs out,
 the tilt is worked out again. Example: a normal with `x = -0.2` gives a roll of 0.2 radians
-(11.5 degrees). Flags 2: `0x1` turns on velocity-obstacle avoidance, but only when
-the INI setting `bUseVelocityObstacles:Pathfinding` is on. `0x2` changes how the actor reacts to
-a hit from the player, and `0x8` and `0x10` are fallbacks of an actor ability check, which the
-mount checks use; their exact effects are not known.
+(11.5 degrees). Flags 2:
+
+| Bit | Effect | Vanilla races |
+| --- | --- | --- |
+| `0x1` | Velocity-obstacle avoidance, but only when the INI setting `bUseVelocityObstacles:Pathfinding` is on | |
+| `0x2` | An actor with Aggression 0 and Confidence 0 that would start combat flees from the target instead, unless it has a combat override package or already flees. When the player hits such an actor while it flees and it is not a teammate, it joins the player's combat group | `ElkRace`, `GoatRace`, `CowRace`, `HareRace`, `GoatDomesticsRace`, `ChickenRace`, `DeerRace`, `WhiteStagRace`, `FoxRace`, `DLC1DeerGlowRace`, `DLC2ExpSpiderPackmuleRace`, and two Creation Club pet races |
+| `0x8` | A ridden mount in full AI processing skips its own AI movement and package update, so the rider drives it. A mount with the `ActorTypeHorse` keyword, or one whose rider gets on or off, does the same | None |
+| `0x10` | A ridden mount without the `ActorTypeHorse` keyword may start combat only with this flag. It never targets its own rider, and not while the rider is the player on a fast-travel flight. A horse never starts combat while ridden | `DragonRace`, `DragonBlackRace`, `DLC2DragonBlackRace` |
+
+The `ActorTypeHorse` or mount keyword also marks an actor as a mount when it loads.
 
 ## What OpenSky does with them
 

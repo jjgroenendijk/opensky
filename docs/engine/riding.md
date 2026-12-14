@@ -125,8 +125,19 @@ graph only follows: it reads the mount's speed, turn, and sprint.
 - Walk and run speeds come from the movement type `Horse_Default_MT`; sprint uses the run speed of
   `Horse_Sprint_MT`.
 - Jump raises `forwardJumpStart` while moving and `standingRearUp` while standing.
-- In some mount states the rider may look down at most `fMountedMaxLookingDown` degrees: 30 in
-  `Update.esm`; in the others 90. The rider may look up at most 25 degrees.
+- The look limits depend on the mount and the rider's weapon, and are the same in first and
+  third person:
+  - On a horse, look input pitches the horse, and the rider's view follows it. The view may look
+    up at most `fHorseMaxUpwardPitch` (25) degrees. It may look down at most
+    `fMountedMaxLookingDown` degrees only while the rider's weapon is drawn or being put away.
+    `Update.esm` sets that to 30; the program's default is 40. With the weapon sheathed, or while
+    it is being drawn, the view may look 90 degrees down.
+  - On a dragon (a race with the Flies flag), look input goes to the rider. The view may look up
+    at most `fDragonMaxUpwardPitch` (45) and down at most `fFlyingMountedMaxLookingDown` (70)
+    degrees, in every flight state and with any weapon state.
+  - A seated player may look down at most `fSittingMaxLookingDown` (40) degrees and up 90.
+  - Getting on and off does not change the limits. No data file sets the dragon, horse-up, or
+    sitting values.
 - The rider keeps melee weapons, bows, and crossbows. Sneak, block, shouts, and attacks with
   anything else (fists, staves, spells) are dropped. Source: UESP "Skyrim:Combat", Horse-Mounted
   Combat. A dragon rider keeps shouts and readied spells instead, and no weapon. Drawing a
@@ -148,7 +159,8 @@ most likely with a ranged weapon drawn, a horse rider's camera uses (0, -150, 90
 - While the horse stands, the player may look all around. The camera never swings back behind
   the horse on its own.
 - The mouse adds to the camera's yaw and pitch directly; a thumbstick adds the look input times 3
-  times the frame time. The camera pitch is held between 25 degrees one way and 90 the other.
+  times the frame time. The camera pitch is held between 25 degrees up and the rider's look-down limit
+  ([steering](#steering)): 90 with the weapon sheathed, 30 with it drawn.
   Looking down below level pulls the camera back, by up to 100 units at 90 degrees down.
 
 Example: the player sits still, looks 120 degrees to the left, and presses forward. The horse
