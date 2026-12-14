@@ -91,9 +91,16 @@ the fog off and on.
 OpenSky's local map uses the camera above, without the north turn, over the box around the
 loaded cells' drawn objects rather than their collision. Its eye sits 1000 units above the
 bounds' top: without perspective the height changes nothing in the image, and a low eye keeps
-the scene inside the renderer's depth range. The view draws no shadows and no distance fog. It
-draws the full scene in colour, without the grey edge pass and with every object group. Its fog
-is an 8 by 8 grid per cell, one bit per square, kept in the `localMapFog` component on the
-player and saved in the `FOGM` chunk.
+the scene inside the renderer's depth range. The view draws no shadows and no distance fog.
+
+- The map takes no zoom input: the mouse wheel and the triggers do nothing.
+- Only land and statics draw; actors, effects, grass, and the sky do not. A moved object that
+  is a static still draws.
+- After the scene, the image pass above draws the grey shading, the edge lines, and the
+  vignette. OpenSky draws the image over black, because no movie layer lies under the scene,
+  so the result is the grey value times the alpha. The pass can draw a fog grid, but the map
+  gives it none yet.
+- The fog is an 8 by 8 grid per cell, one bit per square, kept in the `localMapFog` component
+  on the player and saved in the `FOGM` chunk. The map does not draw it.
 
 `openskycli game state menu` shows the local view's `centre`, `width`, and `zoom`.

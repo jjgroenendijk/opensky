@@ -44,6 +44,8 @@ public final class GameSession: RenderFrameDriver {
     /// The HUD, menus, and dev overlays the UI pass draws. Default empty -> zero draws.
     public var uiScene = UIScene.empty
     public var menuViewOffset = MenuViewOffset.none
+    /// The local map's grey edge look and fog, while the local map shows.
+    public var localMapLook: LocalMapLook?
     /// Counts each time the player is put somewhere new: a door, a teleport, jail, or
     /// fast travel. A conversation ends when it changes.
     public internal(set) var playerPlacements = 0
@@ -352,6 +354,7 @@ extension GameSession {
             input.fovYRadians = owner.viewFOVYRadians
             input.horizontalFOVRadians = rigs.cinematicCameraState.pose?.horizontalFieldOfView
             input.orthographicWidth = rigs.cinematicCameraState.pose?.orthographicWidth
+            input.localMapLook = input.orthographicWidth == nil ? nil : owner.localMapLook
             input.timeOfDay = owner.timeOfDay
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather

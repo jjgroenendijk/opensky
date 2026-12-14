@@ -217,3 +217,43 @@ fragment float4 upscaleCompositeFragment(
 {
     return float4(upscaled.read(uint2(in.position.xy)).rgb, 1.0);
 }
+
+// The local map's image pass (docs/engine/local-map.md): grey brightness, a
+// weighted 3 by 3 Sobel edge, the fog, and a corner vignette give the alpha. The image
+// lies over black, as OpenSky draws no movie under it.
+fragment float4 localMapLookFragment(
+    SkyVertexOut in [[stage_in]],
+    constant LocalMapLookUniforms &look [[buffer(BufferIndexImageSpaceUniforms)]],
+    texture2d<float> scene [[texture(TextureIndexSceneColor)]],
+    texture2d<float> fog [[texture(TextureIndexLocalMapFog)]])
+{
+    constexpr sampler nearestClamp(filter::nearest, address::clamp_to_edge);
+    constexpr sampler linearClamp(filter::linear, address::clamp_to_edge);
+    float2 texel = 1.0 / float2(scene.get_width(), scene.get_height());
+    float2 uv = in.position.xy * texel;
+    float3 taps[9];
+    for (int row = 0; row < 3; ++row) {
+        for (int column = 0; column < 3; ++column) {
+            float2 offset = float2(column - 1, row - 1) * texel;
+            taps[row * 3 + column] = saturate(toGamma(scene.sample(nearestClamp, uv + offset).rgb));
+        }
+    }
+    const float3 corner = float3(0.5, 0.25, 1.0);
+    const float3 side = float3(1.0, 0.5, 2.0);
+    float3 across = corner * (taps[2] - taps[0] + taps[8] - taps[6]) + side * (taps[5] - taps[3]);
+    float3 down = corner * (taps[6] - taps[0] + taps[8] - taps[2]) + side * (taps[7] - taps[1]);
+    float3 squared = 4.0 * (across * across + down * down);
+    float edge = 1.75 * (squared.r + squared.g + squared.b);
+    float lum = dot(taps[4], float3(0.3, 0.59, 0.11));
+    float fogAlpha = 0.0;
+    if (look.fogSize.z > 0.0) {
+        float2 world =
+            look.worldAtOrigin.xy + uv.x * look.worldAtOrigin.zw + uv.y * look.worldAcrossV.xy;
+        float2 corner = (world - look.fogGrid.xy) * look.fogGrid.zw;
+        fogAlpha = fog.sample(linearClamp, (corner + 0.5) / look.fogSize.xy).r;
+    }
+    float2 edgeDistance = pow(abs(2.0 * uv - 1.0), float2(5.0));
+    float vignette = (1.0 - edgeDistance.x) * (1.0 - edgeDistance.y);
+    float alpha = saturate((lum + edge) * (1.0 - fogAlpha) * vignette);
+    return float4(toLinear(float3(saturate(1.04 * lum) * alpha)), 1.0);
+}

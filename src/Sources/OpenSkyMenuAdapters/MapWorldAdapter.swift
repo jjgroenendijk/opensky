@@ -18,6 +18,7 @@ public import OpenSkyMenusInterface
 import OpenSkyPhysics
 import OpenSkyPlayer
 import OpenSkyQuestsInterface
+public import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyRuntimeState
 public import OpenSkyScriptingInterface
@@ -156,6 +157,10 @@ extension MapWorldAdapter: MapMenuWorld {
     public func clearMapView() {
         mapViewPose = nil
         calls.setCinematicCamera(nil)
+    }
+
+    public func setLocalMapLook(_ look: LocalMapLook?) {
+        calls.setLocalMapLook(look)
     }
 
     public var localMapFog: LocalMapFogState {
