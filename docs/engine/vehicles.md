@@ -94,11 +94,13 @@ the cart by its own ground queries and turns the wheels by distance, as below.
 A towed cart whose mesh has wheel nodes turns its wheels as it rolls. The cell build gives such a
 cart its own copy of the mesh, with each wheel's shapes bound to its node, the way an animated
 object is drawn ([object animation](object-animation.md)). Each wheel turns about the
-model's X axis by the distance it rolled forward, divided by its radius. The radius is the height
-of the wheel node's centre: about 59 for the back wheels of the prisoner carriage and about 48 for
-the front ones. [WARNING] The game's wheels roll on their collision hulls, whose radius is about
-55.4 at the back and 47.0 at the front ([the cart's bodies](cart-tow-rig.md#the-carts-bodies)).
-So OpenSky's back wheels turn about 6% slower than the game's.
+model's X axis by the distance it rolled forward, divided by its radius. As in the game, the
+radius is that of the wheel's collision hull: the mean distance of the hull's points from the
+hinge axis, with the 3.5-unit convex shell
+([the cart's bodies](cart-tow-rig.md#the-carts-bodies)). For the prisoner carriage this is about
+55.4 at the back and 47.0 at the front, so a back wheel turns once per about 348 units rolled
+and a front wheel once per about 295. A wheel without collision uses the height of its node's
+centre.
 
 Each axle counts how far it rolled and how far it turned. A wheel rolls its axle's distance, plus
 its side offset times the turn, so the outer wheel of a curve rolls further than the inner one.

@@ -131,6 +131,22 @@ struct VehicleWheelsTests {
         #expect(simd_length(top - SIMD3(0, 1, 0)) < 0.001)
     }
 
+    @Test func aWheelRollsOnItsHullPlusTheShell() throws {
+        // A 36-sided rim of corners 51.96 out, grown by a 3.5 shell, with its centre 0.36
+        // off the hinge: the prisoner carriage's back wheel.
+        let corner: Float = 51.96 + 3.5
+        let hull = (0 ..< 36).flatMap { step -> [SIMD3<Float>] in
+            let angle = Float(step) * .pi / 18
+            let point = SIMD2(cos(angle), sin(angle)) * corner + SIMD2(0.36, 0)
+            return [SIMD3(-5, point.x, 50 + point.y), SIMD3(5, point.x, 50 + point.y)]
+        }
+        let radius = try #require(VehicleWheelRig.rollingRadius(hull: hull, centre: [0, 0, 50]))
+        #expect(abs(radius - 55.46) < 0.01)
+        // One turn rolls about 348 units.
+        #expect(abs(2 * .pi * radius - 348.5) < 0.2)
+        #expect(VehicleWheelRig.rollingRadius(hull: [], centre: .zero) == nil)
+    }
+
     @Test func aCartPosesThroughItsOwnBuffer() throws {
         let file = try NIFFile(data: NIFFixture.file(
             blocks: [
