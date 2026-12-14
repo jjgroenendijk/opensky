@@ -96,6 +96,33 @@ struct GameInputDispatcherTests {
         #expect(input.makeInput(dt: 0.1).jump)
     }
 
+    /// An open fade drops the player's controls, the menu keys, and the hotkeys. A vehicle
+    /// link lets the controls through, but not the menu keys. Quick saves always pass.
+    @Test func aFadeDropsInputExceptTheControlsOfAVehicleRider() {
+        var opened: [String] = []
+        var locks = PlayerControlLocks()
+        locks.isFaderOpen = true
+        func dispatcher(_ locks: PlayerControlLocks) -> GameInputDispatcher {
+            GameInputDispatcher(
+                input: input, menuMode: menuMode,
+                openJournal: { opened.append("journal") },
+                openInventory: { opened.append("inventory") },
+                onCommand: { opened.append($0.rawValue) }, locks: locks
+            )
+        }
+        for action: GameInputAction in [.forward, .jump, .inventory, .journal, .hotkey1, .map] {
+            dispatcher(locks).apply(action, .press)
+        }
+        dispatcher(locks).apply(.quicksave, .press)
+        #expect(opened == ["quicksave"])
+        #expect(input.makeInput(dt: 0.1).moveForward == 0)
+        locks.hasVehicleLink = true
+        dispatcher(locks).apply(.forward, .press)
+        dispatcher(locks).apply(.tweenMenu, .press)
+        #expect(input.makeInput(dt: 0.1).moveForward == 1)
+        #expect(opened == ["quicksave"])
+    }
+
     /// `DisablePlayerControls` locks its groups; a lock only shows the menu text. With
     /// `SetInChargen`'s message flag, Activate alone shows the bound-hands text.
     @Test func scriptLocksRefuseTheirGroups() {

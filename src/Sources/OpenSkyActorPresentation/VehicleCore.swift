@@ -23,6 +23,9 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     public private(set) var links: [ReferenceKey: VehicleLink] = [:]
     /// Riders `SetVehicle` seated, which draw at root scale 1. The player keeps its scale.
     public private(set) var unscaledRiders: Set<ReferenceKey> = []
+    /// Riders `SetVehicle` linked. Only this link lets the player's input through a fade;
+    /// a horse saddle or a towed cart does not count (docs/engine/vehicle-camera.md).
+    public private(set) var boardedRiders: Set<ReferenceKey> = []
 
     public init() {}
 
@@ -55,6 +58,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     @discardableResult
     public mutating func board(_ rider: ReferenceKey, on vehicle: ReferenceKey) -> Bool {
         guard link(rider, to: vehicle, seat: .fixed(matrix_identity_float4x4)) else { return false }
+        boardedRiders.insert(rider)
         if rider != .player {
             unscaledRiders.insert(rider)
         }
@@ -132,6 +136,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
         guard follower != carrier, !carries(follower, carrier) else { return false }
         links[follower] = VehicleLink(carrier: carrier, seat: seat)
         unscaledRiders.remove(follower)
+        boardedRiders.remove(follower)
         return true
     }
 
@@ -147,6 +152,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     public mutating func detach(_ follower: ReferenceKey) {
         links[follower] = nil
         unscaledRiders.remove(follower)
+        boardedRiders.remove(follower)
     }
 
     /// Every follower's live pose this frame. A towed follower moves along.

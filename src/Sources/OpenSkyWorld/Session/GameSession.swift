@@ -48,6 +48,8 @@ public final class GameSession: RenderFrameDriver {
     public var localMapLook: LocalMapLook?
     /// The open world map shows a small world, so distant water is off.
     public var mapHidesDistantWater = false
+    /// Whether `SetVehicle` linked the player to a vehicle, which lets input through a fade.
+    public var playerHasVehicleLink: () -> Bool = { false }
     /// A pausing menu that still animates the player on the real frame time: the race menu.
     public var menuAnimatesPlayer: () -> Bool = { false }
     /// Counts each time the player is put somewhere new: a door, a teleport, jail, or

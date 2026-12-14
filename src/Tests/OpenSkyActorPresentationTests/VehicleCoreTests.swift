@@ -41,6 +41,22 @@ struct VehicleCoreTests {
         #expect(abs(abs(cart.rotation.z) - .pi / 2) < 0.01)
     }
 
+    /// Only the `SetVehicle` link counts as the player's vehicle link; a saddle does not.
+    @Test func onlyBoardingMakesAVehicleLink() {
+        var core = VehicleCore()
+        core.board(.player, on: Self.cart)
+        #expect(core.boardedRiders == [.player])
+        core.detach(.player)
+        #expect(core.boardedRiders.isEmpty)
+        core.board(.player, on: Self.cart)
+        core.attach(
+            .player, to: Self.horse,
+            followerPose: ReferenceTransformOverride(position: .zero),
+            carrierPose: ReferenceTransformOverride(position: .zero)
+        )
+        #expect(core.boardedRiders.isEmpty)
+    }
+
     @Test func aRiderOnACartFollowsTheHorse() throws {
         var core = VehicleCore()
         let origin = ReferenceTransformOverride(position: .zero)
