@@ -26,6 +26,8 @@ public protocol GameSessionPort: AnyObject {
     func applyGraphicsSettings(_ store: PlayerSettingsStore)
     var cellReset: CellResetCoordinator? { get }
     func clearScriptScreenEffects()
+    /// A fade overlay is open and the player has no vehicle link, so input is dropped.
+    var fadeHoldsPlayerInput: Bool { get }
     var currentTimescale: Float { get }
     /// The player view a dialogue camera override stands in for, if one is held.
     var dialogueRestorePose: FreeFlyCamera? { get }

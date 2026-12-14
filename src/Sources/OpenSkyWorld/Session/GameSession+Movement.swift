@@ -100,6 +100,9 @@ extension GameSession.MovementSteps {
                 deltaTime: min(session.lastTransitionDelta, WalkController.maximumFrameTime)
             )
         }
+        if session.weatherSteps.fadeHoldsPlayerInput {
+            input.releaseAll()
+        }
         var frameInput = input.makeInput(dt: dt)
         if session.motion.isPlayerParalysed, session.movementMode.isPlayerControlled {
             frameInput = frameInput.holdingStill

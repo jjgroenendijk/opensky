@@ -376,6 +376,10 @@ extension GameSessionScopeBuild {
 extension GameSessionScopeBuild {
     func linkSessionQueries(gameSession: GameSession) {
         gameSession.loadedGridRadius = scope.streamer.grid.radius
+        // `SetVehicle` linked the player; a horse or a seat does not count.
+        gameSession.playerHasVehicleLink = { [unowned scope] in
+            scope.vehicles.core.boardedRiders.contains(.player)
+        }
         gameSession.menuAnimatesPlayer = { [unowned scope] in scope.raceMenu.isOpen }
     }
 
