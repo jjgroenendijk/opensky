@@ -205,6 +205,16 @@ struct SwimDrive {
         self.query = query
     }
 
+    init(
+        bridge: LocomotionBridge,
+        ground: @escaping WalkController.GroundSampler,
+        query: @escaping WalkController.CollisionQuery = { _ in [] }
+    ) {
+        self.bridge = bridge
+        self.ground = ground
+        self.query = query
+    }
+
     /// A lake bed 150 units under the surface, rising east of x = 0 at `degrees`.
     static func shore(degrees: Float) -> WalkController.GroundSampler {
         let rise = tanf(MatrixMath.radians(fromDegrees: degrees))

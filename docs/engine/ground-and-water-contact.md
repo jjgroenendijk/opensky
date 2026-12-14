@@ -195,9 +195,8 @@ carried out.
 
 OpenSky moves every swimmer by these rules, with the camera pitch as the player's look pitch.
 Only motion at the configured speed is turned; root motion from a clip is not. A jump counts as
-at the surface up to a submersion of 0.71, because a resting swimmer sinks just past 0.7. The
-water-walker and horse rules below are not followed yet
-([issue](https://github.com/jjgroenendijk/opensky/issues/2752)).
+at the surface up to a submersion of 0.71, because a resting swimmer sinks just past 0.7. A
+swimming actor with the horse keyword never asks for a downward speed, so it keeps its depth.
 
 #### Water walkers
 
@@ -208,6 +207,11 @@ the feet, less a small offset of the collision shape. While that point is more t
 under the surface, gravity pushes it up. It counts as at the surface for a jump when the point
 is within 350 units under the surface. The player is also held no lower than 10 units under the
 surface.
+
+OpenSky gives a water walker, the player or an NPC, a floor 10 units under the water surface: the
+higher of that floor and the ground below is the ground it stands on, and it never swims. So it
+walks across a lake as on land, and a jump from the water is an ordinary jump. A fall into the
+water lands on the floor at once instead of being pushed up over several steps.
 
 ### Getting out onto a shore
 

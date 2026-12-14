@@ -14,6 +14,7 @@ nonisolated public final class FakeLocomotionBridgePort: LocomotionBridgePort {
     public var isRunAllowed = false
     public var isCarryingHeavyItem = false
     public var isSprintAllowed = false
+    public var walksOnWater = false
     public var lookTargetOverride: SIMD3<Float>?
     public var drainMountEventsCallCount = 0
     public var drainMountEventsResult: [String] = []

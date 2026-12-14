@@ -40,6 +40,9 @@ nonisolated public final class LocomotionBridge {
     public var intent: LocomotionIntent = .still
     /// The player's speed adjustments: `SpeedMult` and worn weight.
     public var movement = ActorMovementSpeeds()
+    public var walksOnWater: Bool {
+        movement.walksOnWater
+    }
 
     /// This frame's melee intent, kept out of `intent` because the fixed step never reads
     /// it; the melee runtime does at frame rate. One input path still feeds both.
@@ -189,6 +192,9 @@ nonisolated public final class LocomotionBridge {
             plan.turnSwimInput(yaw: state.yaw, pitch: actorState.cameraPitch, dt: state.dt)
         }
         plan.applyCurrent(water, state: state, configuration: configuration, race: waterPushRace)
+        plan.swimVerticalVelocity = SwimRule.wantedVertical(
+            plan.swimVerticalVelocity, body: movement.swimBody
+        )
 
         previousYaw = state.yaw
         // The graph leaves its movement states for the fall and stands when the landing

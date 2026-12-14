@@ -24,6 +24,7 @@ extension AgentPlayerStatusReadout {
             "feet": .init(feet),
             "grounded": .bool(walk.isGrounded),
             "swimming": .bool(walk.isSwimming),
+            "walksOnWater": .bool(gameSession.locomotion.walksOnWater),
             "verticalVelocity": .init(walk.verticalVelocity),
             "groundNormal": walk.groundNormal.map { .init($0) } ?? .null,
             "stepSupport": walk.activeStepSupport.map { .init($0.height) } ?? .null,

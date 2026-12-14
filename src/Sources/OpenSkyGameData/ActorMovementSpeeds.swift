@@ -18,6 +18,10 @@ nonisolated public struct ActorMovementSpeeds: Equatable, Sendable {
     /// The race's tilt flags `0x8` (front and back) and `0x10` (left and right).
     public var tiltsFrontBack = false
     public var tiltsLeftRight = false
+    /// `WaterWalking` is not 0: the actor stands on water and never swims.
+    public var walksOnWater = false
+    /// The horse keyword: a swimmer never moves down, so it never dives.
+    public var holdsSwimDepth = false
 
     public init(
         speeds: MovementType.Speeds? = nil,
