@@ -50,22 +50,14 @@ nonisolated public struct WorldMapCamera: Equatable, Sendable {
     public let limits: WorldMapLimits
     /// The ground point the camera looks at.
     public private(set) var focus: SIMD2<Float>
-    /// 0 at the `MNAM` minimum height, 1 at the maximum.
-    public private(set) var zoomLevel = Self.openingZoomLevel
+    public private(set) var height: Float
     public private(set) var pitch: Float
-
-    /// Each opening starts here (docs/engine/world-map.md#zoom).
-    public static let openingZoomLevel: Float = 0.25
 
     public init(limits: WorldMapLimits, focus: SIMD2<Float>) {
         self.limits = limits
         self.focus = simd_clamp(focus, limits.minimum, limits.maximum)
+        height = limits.maxHeight
         pitch = min(max(limits.initialPitch, Self.minPitch), Self.maxPitch)
-    }
-
-    /// Linear in the zoom level, between the `MNAM` heights.
-    public var height: Float {
-        limits.minHeight + zoomLevel * (limits.maxHeight - limits.minHeight)
     }
 
     /// Moves the focus by a ground distance, scaled by height so a pan feels the same zoomed.
@@ -77,15 +69,9 @@ nonisolated public struct WorldMapCamera: Equatable, Sendable {
         )
     }
 
-    /// Zoom level per second of one full input: `fMapWorldZoomSpeed` 2, and for the wheel
-    /// also the mouse zoom multiplier 2. The input is scaled by the frame time.
-    public static func zoomRate(gamepad: Bool) -> Float {
-        gamepad ? 2 : 4
-    }
-
-    /// Positive zooms in, in zoom level.
+    /// Positive zooms in.
     public mutating func zoom(by amount: Float) {
-        zoomLevel = min(max(zoomLevel - amount, 0), 1)
+        height = min(max(height - amount, limits.minHeight), limits.maxHeight)
     }
 
     public mutating func tilt(by degrees: Float) {

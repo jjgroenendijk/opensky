@@ -38,18 +38,20 @@ struct MapPlayerMarkerTests {
         #expect(map.onMap(place, map: "Tamriel") == SIMD3(1, 2, 3))
     }
 
-    /// `(p - pivot) × scale + pivot + offset`: Blackreach's 2.5, Sovngarde's mirror, and a
-    /// scale of 0 or 1 that adds only the offset.
-    @Test func aChildPlaceMovesOntoItsParentsMapAroundThePivot() {
-        let position = SIMD3<Float>(100, 200, 50)
-        let pivot = SIMD2<Float>(-100, 0)
-        let grown = WorldspaceMapOffset(scale: 2.5, offset: SIMD3(10, 20, 30))
-        #expect(grown.onParentMap(position, pivot: pivot) == SIMD3(410, 520, 155))
-        let mirrored = WorldspaceMapOffset(scale: -1, offset: .zero)
-        #expect(mirrored.onParentMap(position, pivot: pivot) == SIMD3(-300, -200, -50))
-        for scale: Float in [0, 1] {
-            let shifted = WorldspaceMapOffset(scale: scale, offset: SIMD3(10, 20, 30))
-            #expect(shifted.onParentMap(position, pivot: pivot) == SIMD3(110, 220, 80))
-        }
+    /// Position ÷ scale + offset; a scale of 0 counts as 1.
+    @Test func aChildPlaceMovesOntoItsParentsMap() {
+        let position = SIMD3<Float>(100, 200, 0)
+        let halved = WorldspaceMapOffset(scale: 2, offset: SIMD3(10, 20, 30))
+        let broken = WorldspaceMapOffset(scale: 0, offset: SIMD3(10, 20, 30))
+        #expect(MapWorldAdapter.HostCalls.parentPosition(of: position, offset: halved) == SIMD3(
+            60,
+            120,
+            30
+        ))
+        #expect(MapWorldAdapter.HostCalls.parentPosition(of: position, offset: broken) == SIMD3(
+            110,
+            220,
+            30
+        ))
     }
 }

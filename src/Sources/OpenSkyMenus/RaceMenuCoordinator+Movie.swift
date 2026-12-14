@@ -49,7 +49,6 @@ extension RaceMenuCoordinator {
 
     /// The cursor drives the movie's lists and sliders, as in the game.
     public func route(_ event: MenuPointerEvent) {
-        lookPointer(event)
         guard movieLoaded, let renderer = world?.renderer else {
             if event.phase == .pressed {
                 route(.button(.accept))
@@ -105,8 +104,8 @@ extension RaceMenuCoordinator {
             }
             republish = refreshOptions(&model, before: before) || republish
         }
-        if let previous = self.model?.identity, model.identity != previous {
-            show(model.identity, after: previous)
+        if model.identity != self.model?.identity {
+            world?.applyPlayerIdentity(model.identity)
         }
         self.model = model
         attempt {

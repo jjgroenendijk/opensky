@@ -79,11 +79,6 @@ nonisolated public enum GameInputAction: String, CaseIterable, Sendable {
         }
     }
 
-    /// A key that opens a menu, or a hotkey: dropped during a fade, also on a vehicle.
-    var opensMenu: Bool {
-        [.journal, .pause].contains(self) || [.menu, .journal].contains(controlGroup)
-    }
-
     /// Map, magic, wait, saves, pause, skills, and the hotkeys: the app carries these out.
     var isAppCommand: Bool {
         [.map, .magic, .wait, .quicksave, .quickload, .pause, .skills, .tweenMenu, .favorites]
@@ -220,16 +215,7 @@ public struct GameInputDispatcher {
         }
     }
 
-    /// Whether an open fade drops this press. The console and the quick saves stay.
-    private func fadeDrops(_ action: GameInputAction) -> Bool {
-        guard locks.isFaderOpen else { return false }
-        return action.opensMenu || (!locks.hasVehicleLink && action.controlGroup != nil)
-    }
-
     private func applyToWorld(_ action: GameInputAction, pressed: Bool) {
-        if pressed, fadeDrops(action) {
-            return
-        }
         // The press of a locked control is dropped. Activate's release tries its message
         // too, and still lets go, so a hold that began before the lock does not stick.
         if pressed || action == .activate, let refusal = refusal(of: action) {

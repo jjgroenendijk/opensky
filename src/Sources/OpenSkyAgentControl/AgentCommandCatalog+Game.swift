@@ -4,14 +4,14 @@ import Foundation
 
 nonisolated extension AgentCommandCatalog {
     private static let refHelp =
-        "The player, the crosshair target, or a loaded hex FormID."
+        "The player, the crosshair target, or a loaded reference's hex FormID."
 
     static let state: [AgentCommandSpec] = [
         command("state.player", "The player: position, cell, worldspace, weather, level, spells."),
         command("state.target", "The reference under the crosshair."),
         command(
             "state.actors",
-            "Loaded actors near the player, with leveled rolls and graphs.",
+            "Loaded actors near the player, their leveled rolls and behaviour graphs.",
             options: [
                 value("radius", "units", "Search radius in game units. Default: 4096."),
                 value("detailed", "count", "Nearest actors that get a full row. Default: 8.")
@@ -127,15 +127,15 @@ nonisolated extension AgentCommandCatalog {
                 value("ref", "ref", "The reference it runs on. Default: player."),
                 value(
                     "param", "value",
-                    "The first parameter: a hex FormID, player, or a number."
+                    "The first parameter: a hex FormID, player for the player, or a number."
                 ),
                 value(
                     "param2", "value",
-                    "The second parameter: a hex FormID, player, or a number."
+                    "The second parameter: a hex FormID, player for the player, or a number."
                 ),
                 value(
                     "target", "ref",
-                    "The reference a function without a reference parameter reads."
+                    "The other reference, which a function with no reference parameter reads."
                 )
             ]
         ),
@@ -216,13 +216,13 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
-            "debug.item", "Add an item to the player; a negative count removes it.",
+            "debug.item", "Add an item to the player, or remove it with a negative count.",
             positionals: [required("id", "The item editor ID.")],
             options: [
                 value("count", "n", "Default: 1."),
                 value("ref", "ref", "The container. Default: player."),
                 flag("equip", "Then equip it on the player."),
-                flag("left", "Then equip it in the left hand: a one-handed weapon.")
+                flag("left", "Then equip it in the player's left hand: a one-handed weapon.")
             ]
         ),
         command(
@@ -236,7 +236,7 @@ nonisolated extension AgentCommandCatalog {
             positionals: [requiredText("ref", refHelp)]
         ),
         command(
-            "debug.decapitate", "Cut a dead actor's head off, as a severing blow does.",
+            "debug.decapitate", "Cut a dead actor's head off, as a severing killing blow does.",
             positionals: [requiredText("ref", refHelp)]
         ),
         command(
@@ -258,7 +258,7 @@ nonisolated extension AgentCommandCatalog {
             positionals: [optionalText("ref", "The actor. Default: player.")]
         ),
         command(
-            "debug.favor", "Put a follower in command mode, as its topic does.",
+            "debug.favor", "Put a follower in command mode, as its do-something topic does.",
             positionals: [requiredText("ref", refHelp)],
             options: [
                 value("target", "ref", "Then command it to use this reference, or go to x,y,z."),
@@ -295,7 +295,7 @@ nonisolated extension AgentCommandCatalog {
             options: [value("out", "file", "A new .sqlite file.")]
         ),
         command(
-            "debug.setting", "Override the saved player settings until the next call.",
+            "debug.setting", "Apply player settings over the saved ones until the next call.",
             positionals: [optionalText(
                 "values",
                 "Comma-separated id=value pairs; none or an empty list restores them."
@@ -348,7 +348,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "debug.link",
-            "Join two ragdolls' bones, as AddHavokBallAndSocketConstraint does.",
+            "Hold two ragdolls' bones together, as AddHavokBallAndSocketConstraint does.",
             positionals: [
                 requiredText("ref", refHelp), requiredText(
                     "node",
@@ -430,7 +430,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command(
             "debug.fasttravel",
-            "Fast travel to a map marker, without the map's refusals.",
+            "Fast travel to a map marker, as the map does, without its refusals.",
             positionals: [requiredText("marker", "The map marker's name, such as Riverwood.")]
         ),
         command(

@@ -1,6 +1,6 @@
-// PIDN, MRKS, FOGS, PMRK, and PEXT chunks: the player's identity, map marker state, the
+// PIDN, MRKS, FOGM, PMRK, and PEXT chunks: the player's identity, map marker state, the
 // local map fog, the custom marker, and the last place outside. Layout:
-// docs/formats/opensky-save-player-chunks.md.
+// docs/formats/opensky-save-world-chunks.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -15,8 +15,8 @@ nonisolated extension OpenSkySaveFormat.ChunkTag {
     static let playerIdentity = "PIDN"
     /// Map markers whose visible, discovered, or travel flags changed.
     static let mapMarkers = "MRKS"
-    /// The local map's seen squares per unit, and the fully seen cells.
-    static let localMapFog = "FOGS"
+    /// The local map's explored squares per cell.
+    static let localMapFog = "FOGM"
     /// The marker the player placed on the world map.
     static let playerSetMarker = "PMRK"
     /// Where the player stood just before they last moved inside.
@@ -27,11 +27,9 @@ nonisolated extension OpenSkySaveFormat {
     /// Key, cell tag, race, sex, and an empty name: the smallest PIDN entry.
     static let minimumIdentityEntrySize = 12
     static let minimumMarkerEntrySize = 9
-    /// Key, cell, and two empty counts.
-    static let minimumFogEntrySize = 13
-    /// An exterior cell's tag and coordinate, the block, and four mask words.
-    static let minimumFogRowSize = 43
-    static let fogFullySeenRowSize = 8
+    static let minimumFogEntrySize = 9
+    /// Cell tag plus an interior FormID and the mask, the smallest fog row.
+    static let minimumFogRowSize = 9
     /// Key, an empty worldspace name, and three floats.
     static let minimumPlayerMarkerEntrySize = 21
 }
@@ -63,22 +61,13 @@ nonisolated enum OpenSkySaveIdentityAndMapWriter {
         let fogTag = OpenSkySaveFormat.ChunkTag.localMapFog
         OpenSkySaveStoryWriter
             .writeStory((LocalMapFogState.self, fogTag), entries, &writer) { state, payload in
-                let rows = state.squares
-                    .sorted { $0.key.saveOrder.lexicographicallyPrecedes($1.key.saveOrder) }
-                payload.writeUInt32(UInt32(clamping: rows.count))
-                for (unit, words) in rows {
-                    payload.writeCell(unit.cell)
-                    payload.writeUInt8(UInt8(bitPattern: unit.block.x))
-                    payload.writeUInt8(UInt8(bitPattern: unit.block.y))
-                    for word in 0 ..< 4 {
-                        payload.writeUInt64(words[word])
-                    }
+                let rows = state.explored.sorted {
+                    $0.key.saveOrder.lexicographicallyPrecedes($1.key.saveOrder)
                 }
-                let seen = state.fullySeen.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
-                payload.writeUInt32(UInt32(clamping: seen.count))
-                for cell in seen {
-                    payload.writeUInt32(UInt32(bitPattern: cell.x))
-                    payload.writeUInt32(UInt32(bitPattern: cell.y))
+                payload.writeUInt32(UInt32(clamping: rows.count))
+                for (cell, mask) in rows {
+                    payload.writeCell(cell)
+                    payload.writeUInt64(mask)
                 }
             }
         let playerMarkerTag = OpenSkySaveFormat.ChunkTag.playerSetMarker
@@ -126,12 +115,6 @@ nonisolated enum OpenSkySaveIdentityAndMapWriter {
         }
         writer.writeFloat32(face.weight)
         writer.writeFloat32(face.height)
-    }
-}
-
-nonisolated extension LocalMapFogUnit {
-    var saveOrder: [Int64] {
-        cell.saveOrder + [Int64(block.x), Int64(block.y)]
     }
 }
 
@@ -268,37 +251,19 @@ nonisolated extension OpenSkySaveStoryDecoder.FaceAndFog {
         return try OpenSkySaveStoryDecoder.decode(
             payload, tag: tag, minimumSize: OpenSkySaveFormat.minimumFogEntrySize
         ) { reader in
-            let count = try reader.uint32("FOGS unit count")
+            let count = try reader.uint32("FOGM cell count")
             try SaveCountCheck.validate(
                 count: count, minimumElementSize: OpenSkySaveFormat.minimumFogRowSize,
                 remaining: reader.bytesRemaining, chunk: tag
             )
-            var fog = LocalMapFogState()
+            var explored: [CellSceneLocation: UInt64] = [:]
             for _ in 0 ..< count {
                 guard let cell = try OpenSkySaveEntryDecoder.decodeCell(&reader) else {
-                    throw OpenSkySaveError.invalidValue(context: "FOGS row without a cell")
+                    throw OpenSkySaveError.invalidValue(context: "FOGM row without a cell")
                 }
-                let block = try SIMD2(
-                    Int8(bitPattern: reader.uint8("FOGS block x")),
-                    Int8(bitPattern: reader.uint8("FOGS block y"))
-                )
-                var words = SIMD4<UInt64>.zero
-                for word in 0 ..< 4 {
-                    words[word] = try reader.uint64("FOGS mask")
-                }
-                fog.squares[LocalMapFogUnit(cell: cell, block: block)] = words
+                explored[cell] = try reader.uint64("FOGM mask")
             }
-            let seen = try reader.uint32("FOGS fully seen count")
-            try SaveCountCheck.validate(
-                count: seen, minimumElementSize: OpenSkySaveFormat.fogFullySeenRowSize,
-                remaining: reader.bytesRemaining, chunk: tag
-            )
-            for _ in 0 ..< seen {
-                let x = try Int32(bitPattern: reader.uint32("FOGS cell x"))
-                let y = try Int32(bitPattern: reader.uint32("FOGS cell y"))
-                fog.fullySeen.insert(CellCoordinate(x: x, y: y))
-            }
-            return fog
+            return LocalMapFogState(explored: explored)
         }
     }
 }

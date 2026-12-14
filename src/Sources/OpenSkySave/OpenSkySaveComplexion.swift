@@ -1,6 +1,6 @@
 // PCPX chunk: the player's complexion, a face texture set the race menu picks.
 // A sibling of PIDN, whose entries have no length, so appending a field there would
-// break older readers. Layout: docs/formats/opensky-save-player-chunks.md.
+// break older readers. Layout: docs/formats/opensky-save-world-chunks.md.
 
 import Foundation
 import OpenSkyActorsInterface

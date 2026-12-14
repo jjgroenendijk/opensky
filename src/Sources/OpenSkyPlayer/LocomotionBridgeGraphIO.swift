@@ -23,23 +23,6 @@ nonisolated extension LocomotionBridge {
         }
     }
 
-    /// A pausing menu that still animates the player, the race menu, steps the graphs on
-    /// the real frame time with the look target. Nothing moves the capsule.
-    public func advanceInPausedMenu(deltaTime: Float) {
-        guard deltaTime > 0 else { return }
-        write(.bool(actorState.headTracking), to: ActorStateGraphNames.headTracking)
-        write(
-            .quad(SIMD4(actorState.lookTargetOverride ?? actorState.lookTarget, 0)),
-            to: ActorStateGraphNames.targetLocation
-        )
-        _ = advanceGraph(deltaTime: deltaTime)
-    }
-
-    public func realVariable(named name: String) -> Float? {
-        guard case let .real(value) = graph?.variable(named: name) else { return nil }
-        return value
-    }
-
     /// Raises one event on every attached graph, on the same terms. The dev
     /// control in `LocomotionBridgeDevControls.swift` raises through this path
     /// too, so an event fired by agent control is indistinguishable from one

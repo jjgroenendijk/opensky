@@ -242,18 +242,4 @@ typedef struct
     unsigned int flags;
 } MembraneUniforms;
 
-/// The local map's image pass (docs/engine/local-map.md): the world point under
-/// a screen uv is `origin + uv.x * acrossU + uv.y * acrossV`.
-typedef struct
-{
-    /// xy the world point at uv (0, 0); zw its change across u.
-    vector_float4 worldAtOrigin;
-    /// xy the change of the world point across v.
-    vector_float4 worldAcrossV;
-    /// xy the fog grid's first vertex in world units; zw one over the vertex spacing.
-    vector_float4 fogGrid;
-    /// xy the fog grid's columns and rows; z 1 when the grid draws.
-    vector_float4 fogSize;
-} LocalMapLookUniforms;
-
 #endif /* ScreenShaderTypes_h */

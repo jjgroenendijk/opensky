@@ -213,12 +213,7 @@ and Skyrim SE does not use it.
 4. The built-in text "Wilderness".
 
 This name is the location the load menu shows for a save, the name of a map entry with no name
-of its own, and the name a general location lookup gives for a reference.
-
-OpenSky uses the name for a save's location and for a map marker without a name. A save asks
-the player's cell, and a marker asks the regions that hold its position. The last answer is the
-`sDefaultCellName` setting, "Wilderness". A general location lookup for a reference is not
-built. Seven vanilla regions
+of its own, and the name a general location lookup gives for a reference. Seven vanilla regions
 have an `RDMP`: Markarth, Riften, Solitude, Whiterun, Windhelm, and "Skyrim" twice. `ICON` is kept
 in the region's land data and never read; three regions have `Trees\CanopyShadow.dds`.
 

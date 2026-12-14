@@ -117,15 +117,6 @@ struct AgentCommandRouterTests {
         #expect(failureCode(run("input.point", ["x": 1.5, "y": 0])) == .invalidArgument)
     }
 
-    @Test func scrollTurnsTheWheelWithinItsRange() throws {
-        let request = try AgentCommandLine.request(["input", "scroll", "3"])
-        #expect(request.command == "input.scroll")
-        let scrolled = try #require(result(run(request.command, request.args)))
-        #expect(try scrolled.get()["steps"] == 3)
-        #expect(world.inputLog == ["scroll 3.0"])
-        #expect(failureCode(run("input.scroll", ["steps": 30])) == .invalidArgument)
-    }
-
     @Test func holdWhileRunningCountsDrawnFrames() throws {
         let start = world.agentTimeline.frame
         _ = try #require(finish(run("input.hold", ["action": "back", "frames": 3])))

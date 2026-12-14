@@ -28,12 +28,6 @@ public protocol RaceMenuWorld: AnyObject {
     func racePresets(race: FormID, isFemale: Bool) -> [RacePreset]
     var menuInputConsumer: (any MenuInputConsumer)? { get }
     var renderer: (any RendererPort)? { get }
-    /// A real variable of the player's behaviour graph; nil when the graph has none.
-    func playerGraphReal(named name: String) -> Float?
-    func setPlayerGraphReal(_ value: Float, named name: String)
-    func raisePlayerGraphEvent(_ name: String)
-    /// Turns the player's head look target by the look; nil gives the view's target back.
-    func setPlayerHeadLook(_ look: RaceMenuHeadLook?)
 }
 
 /// One preset face a race offers in the race menu.
@@ -65,10 +59,6 @@ public final class RaceMenuCoordinator {
     let movies: (any MenuMovieLoading)?
     let hud: (any MenuLayerOwner)?
     private var typedName = ""
-    /// The head look while the menu is open.
-    public internal(set) var headLook: RaceMenuHeadLook?
-    /// `LookAtOnGain` from before the menu, put back on close.
-    var storedLookGain: Float?
     /// The preset applied last, so the next press moves on from it.
     private var presetIndex: Int?
     private let menuMode: MenuModeController
@@ -116,8 +106,6 @@ public final class RaceMenuCoordinator {
         if !limited, let reset = model?.identity {
             world.applyPlayerIdentity(reset)
         }
-        headLook = RaceMenuHeadLook()
-        posePlayer()
         isEditingName = false
         // The limited menu opens on the body framing.
         isZoomedIn = !limited
@@ -133,11 +121,6 @@ public final class RaceMenuCoordinator {
         // The movie's Done button only answers a click, so the engine reads its key.
         if movieLoaded, event == .button(.xButton) {
             close()
-            return
-        }
-        if case let .pointer(deltaX, deltaY) = event, headLook?.isDragging == true {
-            headLook?.drag(deltaX: deltaX, deltaY: deltaY)
-            world?.setPlayerHeadLook(headLook)
             return
         }
         if movieLoaded, let renderer = world?.renderer {
@@ -159,7 +142,7 @@ public final class RaceMenuCoordinator {
         self.model = model
         // A slider shows on the head at once, not only when the menu closes.
         if model.identity != before, action != .done {
-            show(model.identity, after: before)
+            world?.applyPlayerIdentity(model.identity)
         }
         switch action {
         case .done: close()
@@ -200,7 +183,6 @@ public final class RaceMenuCoordinator {
     public func close() {
         guard let model else { return }
         self.model = nil
-        releasePlayer()
         stopMovie()
         isEditingName = false
         menuMode.dismiss(Self.identifier)
@@ -246,7 +228,6 @@ public final class RaceMenuCoordinator {
             } ?? [],
             selectedIndex: model?.selectedIndex ?? 0,
             lastResult: lastResult,
-            headLook: headLook?.value,
             face: ((model?.identity ?? world?.playerIdentity).map { Self.faceLines($0.face) } ?? [])
                 + (model?.bodyToneLine.map { [$0] } ?? []),
             movie: TitleMenuMovieSnapshot(

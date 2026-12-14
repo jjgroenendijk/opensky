@@ -252,9 +252,6 @@ extension GameViewController {
             )
             return true
         }
-        gameView.onMenuScroll = { [weak self] steps in
-            self?.session?.mapMenu.zoom(steps: steps, gamepad: false)
-        }
         gameView.onTypedText = { [weak self] text in
             guard let session = self?.session else { return false }
             return session.raceMenu.type(text) || session.menuScreens.textEntry.type(text)

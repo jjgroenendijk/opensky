@@ -63,11 +63,6 @@ final class FakeAgentWorld: AgentControlWorld {
         return ["clicked": .bool(click)]
     }
 
-    func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
-        inputLog.append("scroll \(steps)")
-        return ["steps": .init(steps)]
-    }
-
     func typeText(_ text: String) throws(AgentFailure) -> AgentJSON {
         inputLog.append("text \(text)")
         return ["typed": .string(text)]

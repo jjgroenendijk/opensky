@@ -142,7 +142,6 @@ struct WorldRecordDetailTests {
     @Test func regionReadsAreasMapNameIconAndObjects() throws {
         var fields = ESMFixture.field("RPLI", Fixture.uint32(5))
         fields += ESMFixture.field("RPLD", Fixture.floats(1, 2, 3, 4))
-        fields += ESMFixture.field("RDAT", Data([4, 0, 0, 0, 1, 60, 0, 0]))
         fields += Fixture.string("RDMP", "Whiterun Hold")
         fields += Fixture.string("ICON", "region.dds")
         fields += ESMFixture.field("RDOT", Data([8]))
@@ -151,8 +150,6 @@ struct WorldRecordDetailTests {
         #expect(region.areas.map(\.edgeFalloff) == [5])
         #expect(region.areas.first?.points == [SIMD2(1, 2), SIMD2(3, 4)])
         #expect(region.mapName == .inline("Whiterun Hold"))
-        #expect(region.mapPriority == 60)
-        #expect(region.mapOverride)
         #expect(region.iconPath == "region.dds")
         #expect(region.objectData == [Data([8])])
     }

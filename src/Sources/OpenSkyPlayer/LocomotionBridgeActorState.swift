@@ -8,11 +8,6 @@ import OpenSkyPhysics
 import OpenSkyWorldInterface
 
 nonisolated extension LocomotionBridge {
-    public var lookTargetOverride: SIMD3<Float>? {
-        get { actorState.lookTargetOverride }
-        set { actorState.lookTargetOverride = newValue }
-    }
-
     func writeActorState(gait: LocomotionGait) {
         guard isPlayerGraph else { return }
         actorState.swimming = gait == .swim

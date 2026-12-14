@@ -18,8 +18,7 @@ this page is the specification. A `.ess` file is a separate export
 
 All integers are little-endian. Floats are IEEE 754 bit patterns, little-endian. A string is
 a `UInt16` byte length followed by that many UTF-8 bytes. The chunk payloads are on
-[save chunks: world and scripts](opensky-save-world-chunks.md),
-[save chunks: player and map](opensky-save-player-chunks.md), and
+[save chunks: world and scripts](opensky-save-world-chunks.md) and
 [save chunks: actors](opensky-save-actor-chunks.md).
 
 ## Design goals
@@ -147,7 +146,7 @@ chunk cannot read into the next.
 | `PIDN` | the player's race, sex, name, and face | world |
 | `PCPX` | the player's complexion | world |
 | `MRKS` | changed map markers | world |
-| `FOGS` | local map fog | world |
+| `FOGM` | local map fog | world |
 | `PMRK` | the player's custom map marker | world |
 
 `HRVS` is a uint32 entry count, then one key and one cell per harvested reference. An entry

@@ -366,13 +366,4 @@ These parts differ:
 
 - The menu closes at once, and the camera glides back after it, while the world runs again.
 - A model reload does not snap: the glide follows the framing as it moves.
-- Opening raises `OffsetBoundStandingPlayerInstant`, stores `LookAtOnGain` and sets it to 0.06,
-  and closing puts the stored value back. A race or sex change does it again, as in the game.
-- The head look replaces the view's look target in the graph's `TargetLocation`, 50 units from
-  the eye along the model facing turned by the look. The stick is the right stick; a push
-  shorter than 0.1 counts as centred and keeps the look. Mouse motion is in view points.
-- While the menu is open the player's graphs step on the real frame time, as in the game. The
-  face's expressions and morphs do not update while the world is paused.
-
-`openskycli game state menu` shows `raceMenu.headLook`, the two look values from -1 to 1, while
-the menu is open.
+- The standing pose event, `LookAtOnGain`, the head look input, and the two lights are not built.

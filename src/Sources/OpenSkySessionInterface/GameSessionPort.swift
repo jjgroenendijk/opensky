@@ -26,8 +26,6 @@ public protocol GameSessionPort: AnyObject {
     func applyGraphicsSettings(_ store: PlayerSettingsStore)
     var cellReset: CellResetCoordinator? { get }
     func clearScriptScreenEffects()
-    /// A fade overlay is open and the player has no vehicle link, so input is dropped.
-    var fadeHoldsPlayerInput: Bool { get }
     var currentTimescale: Float { get }
     /// The player view a dialogue camera override stands in for, if one is held.
     var dialogueRestorePose: FreeFlyCamera? { get }
@@ -63,9 +61,6 @@ public protocol GameSessionPort: AnyObject {
     var uiScene: UIScene { get set }
     /// A menu's turn and wider view over the player's camera, such as the Tween menu's.
     var menuViewOffset: MenuViewOffset { get set }
-    /// The local map's grey edge look and fog; nil draws the scene as it is.
-    var localMapLook: LocalMapLook? { get set }
-    var mapHidesDistantWater: Bool { get set }
     func updateWeather(deltaTime: Float)
     var viewFOVYRadians: Float { get }
     var walkController: WalkController { get }

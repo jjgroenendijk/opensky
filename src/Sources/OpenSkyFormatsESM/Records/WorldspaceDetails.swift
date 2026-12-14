@@ -29,20 +29,6 @@ nonisolated public struct WorldspaceMapData: Equatable, Sendable {
 nonisolated public struct WorldspaceMapOffset: Equatable, Sendable {
     public let scale: Float
     public let offset: SIMD3<Float>
-
-    public init(scale: Float, offset: SIMD3<Float>) {
-        self.scale = scale
-        self.offset = offset
-    }
-
-    /// `(p - pivot) × scale + pivot + offset`, with the pivot's Z at 0. A scale of 0 or 1
-    /// adds only the offset; a negative scale mirrors
-    /// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
-    public func onParentMap(_ point: SIMD3<Float>, pivot: SIMD2<Float>) -> SIMD3<Float> {
-        guard scale.isFinite, scale != 0, scale != 1 else { return point + offset }
-        let centre = SIMD3(pivot, 0)
-        return (point - centre) * scale + centre + offset
-    }
 }
 
 /// One RNAM cell: the large references that load with it.
@@ -84,7 +70,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     /// MHDT, the coarse highest point of each quarter cell.
     public var maxHeights: WorldMaxHeights?
     /// WCTR.
-    public internal(set) var fixedCenter: SIMD2<Int16>?
+    var fixedCenter: SIMD2<Int16>?
     /// LTMP, an LGTM.
     var interiorLighting: FormID?
     /// XLCN, an LCTN.
