@@ -223,8 +223,9 @@ public final class PlayerMountDrive {
 public protocol PlayerMountDriving: AnyObject {
     /// A mount is under the player, in any phase.
     var isMountActive: Bool { get }
-    /// The pitch, in radians, the rider's view may take on its mount.
-    var lookPitchRange: ClosedRange<Float> { get }
+    /// The pitch, in radians, the rider's view may take on its mount; `weaponOut` while the
+    /// weapon is drawn or being put away.
+    func lookPitchRange(weaponOut: Bool) -> ClosedRange<Float>
     /// How far, in radians, a seated player may look down.
     var sittingMaximumLookDown: Float { get }
     /// What the player rides, or nil on foot.

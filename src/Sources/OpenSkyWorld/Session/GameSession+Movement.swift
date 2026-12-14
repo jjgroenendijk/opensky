@@ -113,6 +113,7 @@ extension GameSession.MovementSteps {
         if frameInput.cycleCameraMode {
             setMovementMode(session.movementMode.next)
         }
+        session.motion.riderLookPitchRange = nil
         switch session.movementMode {
         case .fly:
             session.freeFlyCamera.update(frameInput)
@@ -232,7 +233,11 @@ extension GameSession.MovementSteps {
     /// graph follows. The vehicle pass places the rider on the saddle.
     private func advanceMounted(_ frameInput: CameraInput) {
         session.freeFlyCamera.applyLook(lookRight: frameInput.lookRight, lookUp: frameInput.lookUp)
-        if let range = session.motion.playerMount?.lookPitchRange {
+        let range = session.motion.playerMount?.lookPitchRange(
+            weaponOut: session.locomotion.actorState.weaponDrawn
+        )
+        session.motion.riderLookPitchRange = range
+        if let range {
             session.freeFlyCamera.pitch = min(
                 max(session.freeFlyCamera.pitch, range.lowerBound),
                 range.upperBound

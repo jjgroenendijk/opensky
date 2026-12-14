@@ -12,10 +12,14 @@ struct MountLookLimitTests {
 
     @Test func eachMountHasItsOwnLookLimits() {
         let settings = MountSettings.vanilla
-        let horse = settings.lookPitchRange(on: .horse)
-        let dragon = settings.lookPitchRange(on: .dragon)
-        #expect(degrees(horse.lowerBound) == -40 && degrees(horse.upperBound) == 25)
-        #expect(degrees(dragon.lowerBound) == -70 && degrees(dragon.upperBound) == 45)
+        let drawn = settings.lookPitchRange(on: .horse, weaponOut: true)
+        let sheathed = settings.lookPitchRange(on: .horse, weaponOut: false)
+        #expect(degrees(drawn.lowerBound) == -40 && degrees(drawn.upperBound) == 25)
+        #expect(degrees(sheathed.lowerBound) == -90 && degrees(sheathed.upperBound) == 25)
+        for weaponOut in [false, true] {
+            let dragon = settings.lookPitchRange(on: .dragon, weaponOut: weaponOut)
+            #expect(degrees(dragon.lowerBound) == -70 && degrees(dragon.upperBound) == 45)
+        }
         #expect(degrees(settings.sittingMaximumLookDown) == 40)
     }
 

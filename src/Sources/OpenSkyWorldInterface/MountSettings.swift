@@ -43,10 +43,12 @@ nonisolated public struct MountSettings: Equatable, Sendable {
         turnDegreesPerSecond * .pi / 180
     }
 
-    /// The pitch a rider's view may take on `kind`, in radians; negative looks down.
-    public func lookPitchRange(on kind: MountKind) -> ClosedRange<Float> {
+    /// The pitch a rider's view may take on `kind`, in radians; negative looks down. A horse
+    /// rider is held down only while the weapon is drawn or being put away; a dragon rider
+    /// always (docs/engine/riding.md#steering).
+    public func lookPitchRange(on kind: MountKind, weaponOut: Bool) -> ClosedRange<Float> {
         let (down, up) = switch kind {
-        case .horse: (maximumLookDownDegrees, horseMaximumUpwardPitchDegrees)
+        case .horse: (weaponOut ? maximumLookDownDegrees : 90, horseMaximumUpwardPitchDegrees)
         case .dragon: (flyingMaximumLookDownDegrees, dragonMaximumUpwardPitchDegrees)
         }
         return -down * .pi / 180 ... up * .pi / 180

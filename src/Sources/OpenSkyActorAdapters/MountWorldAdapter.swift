@@ -197,8 +197,8 @@ extension MountWorldAdapter: PlayerMountDriving {
         mounts.isActive
     }
 
-    public var lookPitchRange: ClosedRange<Float> {
-        mounts.settings.lookPitchRange(on: mounts.drive?.kind ?? .horse)
+    public func lookPitchRange(weaponOut: Bool) -> ClosedRange<Float> {
+        mounts.settings.lookPitchRange(on: mounts.drive?.kind ?? .horse, weaponOut: weaponOut)
     }
 
     public var sittingMaximumLookDown: Float {
