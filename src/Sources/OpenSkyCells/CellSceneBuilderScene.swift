@@ -108,6 +108,8 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.encounterZone = encounterZone(of: found, in: geometry)
         scene.maxHeights = found.cell.extras.maxHeights
         scene.worldMaxHeights = geometry.world?.worldspace?.details.maxHeights
+        scene.cellName = found.cell.name
+        scene.worldspaceName = geometry.world?.worldspace?.name
     }
 
     /// A cell without its own `XEZN` takes the worldspace's encounter zone.

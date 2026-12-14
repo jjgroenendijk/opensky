@@ -27,6 +27,12 @@ nonisolated public struct WorldDataStores {
     public var navmeshRoutes: NavmeshRouteMap?
     /// Weather runtime for this worldspace; nil when the plugin has no WTHR.
     public var weatherSystem: WeatherSystem?
+
+    /// The weather and region records, for a place's region name.
+    public var weatherStore: WeatherStore? {
+        weatherSystem?.store
+    }
+
     /// Sound record index (SOUN/SNDR); nil when the plugin has no sound data.
     public var soundStore: SoundRecordStore?
     /// Footstep index (FSTS/FSTP/IPDS/IPCT); nil when the session was built
