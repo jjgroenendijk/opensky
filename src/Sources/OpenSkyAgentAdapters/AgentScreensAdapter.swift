@@ -2,6 +2,7 @@ import Foundation
 import OpenSkyActorsInterface
 public import OpenSkyAgentControl
 import OpenSkyEffects
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyFormatsSWF
 import OpenSkyGameData
@@ -43,6 +44,15 @@ public struct AgentScreensAdapter {
 }
 
 extension AgentScreensAdapter {
+    /// Only the map reads the wheel.
+    public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
+        guard game.mapMenu.mode != nil else {
+            throw AgentFailure(.notFound, "no open menu reads the mouse wheel now")
+        }
+        game.mapMenu.zoom(steps: steps, gamepad: false)
+        return ["steps": .init(steps)]
+    }
+
     /// The Tween menu: the highlighted entry, whether Skills reads "LEVEL UP", and
     /// whether its close animation runs.
     var tweenState: AgentJSON {
@@ -155,7 +165,8 @@ extension AgentScreensAdapter {
             "localView": game.mapMenu.localCamera.map { view in
                 [
                     "centre": .array([.init(view.centre.x), .init(view.centre.y)]),
-                    "width": .init(view.width), "zoom": .init(view.zoom)
+                    "width": .init(view.width), "zoom": .init(view.zoom),
+                    "northDegrees": .init(MatrixMath.degrees(fromRadians: view.north))
                 ]
             } ?? .null
         ]

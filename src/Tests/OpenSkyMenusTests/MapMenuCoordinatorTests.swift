@@ -22,6 +22,7 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
         minHeight: 50000, maxHeight: 80000, initialPitch: 50
     )
     var localMapFog = LocalMapFogState()
+    var localMapNorth: Float = 0
     var localMapLook: LocalMapLook?
     var fastTravelContext = FastTravelContext()
     var questTargets: [QuestTargetMarker] = []
@@ -243,7 +244,7 @@ struct MapMenuCoordinatorTests {
         #expect(menuMode.topMenu == MapMenuCoordinator.identifier)
         #expect((world.view?.eye.z ?? 0) >= 50000)
         #expect(menu.snapshot.selected == "Riverwood")
-        menu.zoom(by: 100_000)
+        menu.zoom(steps: 100, gamepad: false)
         #expect(menu.snapshot.cameraHeight == 50000, "zoom clamps at the minimum height")
         menu.route(.button(.accept))
         #expect(world.travelled == ["Riverwood"])
@@ -383,7 +384,7 @@ struct MapMenuCoordinatorTests {
 
 @MainActor
 extension MapMenuCoordinatorTests {
-    @Test func theLocalMapHandsTheFogToTheRenderer() {
+    @Test func theLocalMapZoomsByTheGameSpeedsAndHandsTheFogToTheRenderer() {
         let world = FakeMapWorld(sites: [])
         world.exteriorWorldspace = nil
         world.playerCell = .interior(FormID(0x138C))
@@ -391,6 +392,11 @@ extension MapMenuCoordinatorTests {
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open()
         #expect(world.localMapLook?.fog?.columns == LocalMapFogMesh.interiorVertices)
+        let start = menu.localCamera?.zoom ?? 0
+        menu.zoom(steps: 1, gamepad: false)
+        #expect(abs((menu.localCamera?.zoom ?? 0) - start - 0.1) < 1e-5)
+        menu.zoom(steps: -1, gamepad: true)
+        #expect(abs((menu.localCamera?.zoom ?? 0) - start - 0.07) < 1e-5)
         menu.close()
         #expect(world.localMapLook == nil)
     }

@@ -348,6 +348,9 @@ extension GameSessionScopeBuild {
         monitor.onCapturedButton = { [weak scope] code in
             scope?.systemMenu.captureGamepad(code: code) ?? false
         }
+        monitor.onMenuZoom = { [weak scope] steps, frameTime in
+            scope?.mapMenu.zoom(steps: steps, gamepad: true, frameTime: frameTime)
+        }
     }
 }
 

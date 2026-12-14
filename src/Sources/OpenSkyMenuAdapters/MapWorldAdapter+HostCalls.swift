@@ -2,6 +2,7 @@
 // streamed cell, and the saved map state.
 
 import OpenSkyCamera
+import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyMenus
@@ -45,6 +46,25 @@ extension MapWorldAdapter.HostCalls {
 
     func setLocalMapLook(_ look: LocalMapLook?) {
         game.gameSession?.localMapLook = look
+    }
+
+    /// The `NorthMarker` reference's heading, as it is. Outdoors only a world with fixed
+    /// dimensions (`WRLD DATA 0x40`) reads one; elsewhere north stays up.
+    var localMapNorth: Float {
+        let scenes: [any CellScenePort]
+        if let interior = game.streamer.interiorScene {
+            scenes = [interior]
+        } else {
+            let world = game.menuRecords?.menuRecords?.worldspaces[
+                game.streamer.worldspaceEditorID
+            ]
+            guard world?.flags.contains(.fixedDimensions) == true else { return 0 }
+            scenes = game.streamer.composition.cells.keys.sorted { ($0.x, $0.y) < ($1.x, $1.y) }
+                .compactMap { game.streamer.composition.cells[$0] }
+        }
+        let marker = scenes.lazy.flatMap { $0.references.sortedEntries() }
+            .compactMap(\.placedReference).first { $0.base == MenuRecordData.northMarker }
+        return marker?.placement.rotation.z ?? 0
     }
 
     func storeMarkerState(_ state: MapMarkerState, for key: ReferenceKey) {
