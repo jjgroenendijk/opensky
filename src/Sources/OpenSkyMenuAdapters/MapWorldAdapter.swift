@@ -159,6 +159,10 @@ extension MapWorldAdapter: MapMenuWorld {
         calls.setCinematicCamera(nil)
     }
 
+    public var localMapNorth: Float {
+        calls.localMapNorth
+    }
+
     public func setLocalMapLook(_ look: LocalMapLook?) {
         calls.setLocalMapLook(look)
     }

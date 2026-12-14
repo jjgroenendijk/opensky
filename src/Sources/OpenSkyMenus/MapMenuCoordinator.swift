@@ -36,6 +36,9 @@ public protocol MapMenuWorld: AnyObject {
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)? { get }
     func clearMapView()
     var localMapFog: LocalMapFogState { get set }
+    /// The local map's turn, in radians clockwise: the interior's `NorthMarker` heading,
+    /// or the worldspace's north outdoors. Zero keeps north up.
+    var localMapNorth: Float { get }
     /// The local map's look and fog for the renderer; nil when the local map is closed.
     func setLocalMapLook(_ look: LocalMapLook?)
     func showNotification(_ text: String)
@@ -172,7 +175,7 @@ public final class MapMenuCoordinator {
         var fog = world.localMapFog
         var changed = false
         let units = LocalMapFogRule.units(
-            around: point, interior: interior, turnedNorth: false
+            around: point, interior: interior, turnedNorth: world.localMapNorth != 0
         )
         for unit in units where fog.reveal(unit, around: point) {
             changed = true
@@ -246,9 +249,8 @@ public final class MapMenuCoordinator {
             mode = .local
             localCamera = world.localMapBounds.map { bounds in
                 LocalMapCamera(
-                    bounds: bounds,
-                    interior: indoors,
-                    player: world.playerPosition ?? .zero
+                    bounds: bounds, interior: indoors,
+                    player: world.playerPosition ?? .zero, north: world.localMapNorth
                 )
             }
         }
@@ -350,13 +352,25 @@ public final class MapMenuCoordinator {
 // MARK: - View
 
 extension MapMenuCoordinator {
-    /// Units of height on the world map; a share of the zoom range on the local map.
-    func zoom(by amount: Float) {
-        camera?.zoom(by: amount)
-        localCamera?.zoom(by: amount)
+    /// Zoom input: wheel steps, or a gamepad's zoom value for this frame. Positive zooms
+    /// in. The local map moves its zoom by the mouse or gamepad zoom speed per step; the
+    /// world map's step is a rate, so it takes the frame time.
+    public func zoom(
+        steps: Float, gamepad: Bool, frameTime: Float = MapMenuCoordinator.wheelFrameTime
+    ) {
+        guard mode != nil, steps != 0 else { return }
+        let local = gamepad ? LocalMapCamera.gamepadZoomSpeed : LocalMapCamera.mouseZoomSpeed
+        localCamera?.zoom(by: steps * local)
+        let rate = WorldMapCamera.zoomRate(gamepad: gamepad)
+        camera?.zoom(by: steps * rate * min(frameTime, Self.longestFrame))
         refreshSelection()
         applyView()
     }
+
+    /// A wheel event carries no frame time, so it takes a 60 fps frame. The game caps the
+    /// map's frame time at 0.033 s.
+    public static let wheelFrameTime: Float = 1 / 60
+    static let longestFrame: Float = 0.033
 
     private func pan(_ direction: MenuInputEvent.Direction) {
         let step: SIMD2<Float> = switch direction {
@@ -404,9 +418,9 @@ extension MapMenuCoordinator {
                 orthographicWidth: nil
             )
         } else if let local = localCamera {
-            // A hair south of straight down, so the view's up is north.
+            // A hair behind straight down, so the view's up is the turned north.
             world.setMapView(
-                eye: local.eye - SIMD3(0, 1, 0), lookAt: SIMD3(
+                eye: local.eye - SIMD3(local.up, 0), lookAt: SIMD3(
                     local.centre.x,
                     local.centre.y,
                     local.top

@@ -113,9 +113,7 @@ public final class AgentWorldAdapter {
         AgentFrameReadoutAdapter(hub: hub, game: hub.hosts)
     }
 
-    var frameProfile: AgentFrameProfileAdapter {
-        AgentFrameProfileAdapter(hub: hub)
-    }
+    var frameProfile: AgentFrameProfileAdapter { AgentFrameProfileAdapter(hub: hub) }
 
     public var actorReadout: AgentActorReadoutAdapter {
         AgentActorReadoutAdapter(hub: hub, game: hub.hosts)
@@ -173,6 +171,10 @@ extension AgentWorldAdapter: AgentControlWorld {
 
     public func typeText(_ text: String) throws(AgentFailure) -> AgentJSON {
         try input.typeText(text)
+    }
+
+    public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
+        try screens.scrollMenu(steps: steps)
     }
 
     public func pressKey(_ key: String) throws(AgentFailure) -> AgentJSON {

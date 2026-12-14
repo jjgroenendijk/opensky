@@ -88,12 +88,17 @@ the fog off and on.
 
 ## OpenSky's local map
 
-OpenSky's local map uses the camera above, without the north turn, over the box around the
-loaded cells' drawn objects rather than their collision. Its eye sits 1000 units above the
-bounds' top: without perspective the height changes nothing in the image, and a low eye keeps
-the scene inside the renderer's depth range. The view draws no shadows and no distance fog.
+OpenSky's local map uses the camera above over the box around the loaded cells' drawn objects,
+rather than their collision. Its eye sits 1000 units above the bounds' top: without
+perspective the height changes nothing in the image, and a low eye keeps the scene inside the
+renderer's depth range. The view draws no shadows and no distance fog.
 
-- The map takes no zoom input: the mouse wheel and the triggers do nothing.
+- The view turns by the `NorthMarker` reference's heading, indoors and in a world with fixed
+  dimensions, reading the loaded cells each time the local view shows. Pan input moves along the
+  turned view.
+- A wheel event zooms by 0.1 of the zoom range, and a held trigger by 0.03 a frame: the right
+  trigger in, the left out. A trigger counts as fully pulled. A trackpad's 10 points count as
+  one wheel event.
 - Only land and statics draw; actors, effects, grass, and the sky do not. A moved object that
   is a static still draws.
 - After the scene, the image pass above draws the grey shading, the edge lines, the fog, and
@@ -104,4 +109,5 @@ the scene inside the renderer's depth range. The view draws no shadows and no di
   The fog grid is the game's vertex mesh, drawn as a texture that the image pass samples with
   linear filtering. Indoors, each vertex counts the 4 squares nearest to it.
 
-`openskycli game state menu` shows the local view's `centre`, `width`, and `zoom`.
+`openskycli game input scroll <steps>` zooms the open map, and `game state menu` shows the
+local view's `centre`, `width`, `zoom`, and `northDegrees`.

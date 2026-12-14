@@ -125,6 +125,11 @@ camera height is linear in `t`:
   `1 - |offset| / 30`, in degrees. The yaw has a soft limit of 40 degrees each way, half of
   `fMapWorldYawRange`.
 
+OpenSky keeps `t` and the linear height, starting at 0.25. Its camera does not follow the ground,
+and its pitch has hard limits of 20 and 90 degrees rather than the soft limit. A wheel event has
+no frame time, so it moves `t` as at 60 frames a second; the gamepad uses its own frame time.
+A trigger counts as fully pulled.
+
 The install's control map binds the map's Zoom In to the right trigger and the wheel up, and
 Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
 zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from

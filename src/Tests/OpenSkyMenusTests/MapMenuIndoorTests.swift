@@ -37,7 +37,7 @@ struct MapMenuIndoorTests {
         #expect(world.viewWidth == 5000)
         #expect(world.view?.lookAt == SIMD3(0, 0, 400))
         #expect(world.view?.eye == SIMD3(0, -1, 1400))
-        menu.zoom(by: 1)
+        menu.zoom(steps: 10, gamepad: false)
         #expect(world.viewWidth == 4000)
         menu.route(.move(.right))
         #expect(menu.localCamera?.centre == SIMD2(400, 0))
