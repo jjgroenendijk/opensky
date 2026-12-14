@@ -64,6 +64,15 @@ extension AIWorldAdapter {
         streamer.actors.npcUsesProxyController = { [weak game] actor in
             game?.effectsWorld.race(of: actor)?.flags.contains(.usesProxyController) ?? false
         }
+        // An actor without a race steers by velocity obstacles too.
+        streamer.actors.npcUsesVelocityObstacles = { [weak game] actor in
+            guard let race = game?.effectsWorld.race(of: actor) else { return true }
+            return race.details.properties?.behaviourFlags
+                .contains(.velocityObstacleAvoidance) ?? false
+        }
+        streamer.actors.npcDetectsPlayer = { [weak game] actor in
+            game?.perception.runtime?.state(observer: actor, target: .player).state == .detected
+        }
         streamer.actors.onPlayerPushed = { [weak gameSession] velocity in
             gameSession?.walkController.takeCharacterPush(velocity)
         }

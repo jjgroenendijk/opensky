@@ -46,6 +46,13 @@ public struct NPCMovementWorld {
     /// True for an actor whose race has `DATA` flag `0x1000000`: it moves on the proxy
     /// controller, whose contacts reach less far.
     public var usesProxyController: (ReferenceKey) -> Bool = { _ in false }
+    /// True for an actor that steers by velocity obstacles: its race has flags 2 `0x1`, or
+    /// it has no race, and the game's switch for them is on.
+    public var usesVelocityObstacles: (ReferenceKey) -> Bool = { _ in false }
+    /// True while the actor detects the player, who is an obstacle to it only then.
+    public var detectsPlayer: (ReferenceKey) -> Bool = { _ in true }
+    /// The open navmesh edges near a point, within a flat radius.
+    public var openEdges: (SIMD3<Float>, Float) -> [VelocityObstacleEdge] = { _, _ in [] }
 
     public init(
         sampleGround: @escaping WalkController.GroundSampler,

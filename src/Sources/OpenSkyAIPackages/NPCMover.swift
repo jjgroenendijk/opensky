@@ -43,6 +43,10 @@ public struct NPCMover {
     var secondsWithoutProgress: Float = 0
     /// Seconds the walker has pushed against another actor's body without moving.
     var secondsBlockedByActors: Float = 0
+    /// The race has flags 2 `0x1` and the game's velocity-obstacle switch is on.
+    var usesVelocityObstacles = false
+    /// This step's heading from the velocity-obstacle steering, nil to follow the path.
+    var steeredHeading: SIMD2<Float>?
     /// The standing actors the current path was planned round.
     var avoidedActors: Set<ReferenceKey> = []
     var bestWaypointDistance: Float = .greatestFiniteMagnitude
@@ -137,7 +141,14 @@ public struct NPCMover {
         let water = movementSpeeds.walksOnWater ? nil : swimSurface(sample)
         isSwimming = water != nil
         followCurve()
-        let step = stepPlan(frameTime: frameTime)
+        usesVelocityObstacles = world.usesVelocityObstacles(actor)
+        let planned = stepPlan(frameTime: frameTime)
+        let step = NPCMoverStepPlan(
+            speed: steerByVelocityObstacles(
+                speed: planned.speed, frameTime: frameTime, world: world
+            ),
+            gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
+        )
         yaw = step.yaw
         turnAwayFromCharacters(frameTime: frameTime)
         gait = step.gait
@@ -461,6 +472,9 @@ extension NPCMover {
             _ remaining: SIMD2<Float>, from feet: SIMD2<Float>, blockers: [NPCNeighbour]?
         ) -> SIMD2<Float>? {
             guard simd_length(remaining) > 0 else { return .zero }
+            if let steered = owner.steeredHeading {
+                return steered
+            }
             guard let blockers else { return simd_normalize(remaining) }
             let held = NPCAvoidance.blocksTow(
                 direction: remaining, from: feet, radius: owner.capsule.radius,

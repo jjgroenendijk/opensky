@@ -31,6 +31,12 @@ public struct CellStreamerNPCMovementState {
     var isPushable: ((ReferenceKey) -> Bool)?
     /// True for an actor on the proxy controller (race `DATA` flag `0x1000000`).
     var usesProxyController: ((ReferenceKey) -> Bool)?
+    /// True for an actor that steers by velocity obstacles (race flags 2 `0x1`).
+    var usesVelocityObstacles: ((ReferenceKey) -> Bool)?
+    /// True while the actor detects the player.
+    var detectsPlayer: ((ReferenceKey) -> Bool)?
+    /// The game's `bUseVelocityObstacles` switch.
+    var velocityObstaclesEnabled = true
     /// A walker pushed the player, units per second on the ground plane.
     var onPlayerPushed: ((SIMD2<Float>) -> Void)?
     /// The half size of an actor's skeleton bound (`BBX`), once it has loaded.
@@ -179,6 +185,22 @@ extension CellStreamer.ActorSteps {
     public var npcUsesProxyController: ((ReferenceKey) -> Bool)? {
         get { streamer.npcMovementState.usesProxyController }
         nonmutating set { streamer.npcMovementState.usesProxyController = newValue }
+    }
+
+    public var npcUsesVelocityObstacles: ((ReferenceKey) -> Bool)? {
+        get { streamer.npcMovementState.usesVelocityObstacles }
+        nonmutating set { streamer.npcMovementState.usesVelocityObstacles = newValue }
+    }
+
+    /// The game's `bUseVelocityObstacles` switch, which the race flag needs.
+    public var npcVelocityObstaclesEnabled: Bool {
+        get { streamer.npcMovementState.velocityObstaclesEnabled }
+        nonmutating set { streamer.npcMovementState.velocityObstaclesEnabled = newValue }
+    }
+
+    public var npcDetectsPlayer: ((ReferenceKey) -> Bool)? {
+        get { streamer.npcMovementState.detectsPlayer }
+        nonmutating set { streamer.npcMovementState.detectsPlayer = newValue }
     }
 
     public var onPlayerPushed: ((SIMD2<Float>) -> Void)? {

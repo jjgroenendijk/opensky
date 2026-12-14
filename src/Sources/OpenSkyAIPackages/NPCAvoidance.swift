@@ -17,6 +17,12 @@ nonisolated public struct NPCNeighbour: Equatable, Sendable {
     public let radius: Float
     /// How fast it moved in its last step, units a second.
     public var speed: Float = 0
+    /// Its movement on the ground plane, units a second.
+    public var velocity = SIMD2<Float>.zero
+    /// AI moves it: a walker of the movement runtime.
+    public var isAIMoving = false
+    /// Dead or dying.
+    public var isDown = false
     /// The long body of a walker such as a horse, which collides with its end spheres and
     /// body capsule in place of an upright capsule of `radius`.
     public var longBody: NPCNeighbourLongBody?

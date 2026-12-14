@@ -72,8 +72,7 @@ extension AgentWorldAdapter {
         case let .decapitate(reference): try actors.decapitate(reference)
         case let .flight(reference, order): try motion.orderFlight(reference, order: order)
         case let .drunk(reference, drunk): try actors.setDrunk(reference, drunk: drunk)
-        case let .paired(reference, target, idle):
-            try behaviour.playPaired(reference, target: target, idle: idle)
+        case .paired, .avoidance: try behaviour.debug(command)
         case let .perk(editorID, owned): try actors.setPlayerPerk(editorID, owned: owned)
         case let .beastForm(name): try actors.forceBeastForm(name)
         case let .eyes(reference, textureSet): try actors.setEyes(reference, textureSet: textureSet)
@@ -127,8 +126,8 @@ extension AgentWorldAdapter {
                 return try owner.done(owner.items.changeActor(command))
             case .setQuestStage, .world:
                 return try owner.done(owner.scriptedChange(command))
-            case .kill, .resurrect, .decapitate, .flight, .drunk, .seatedLook, .camera, .knock,
-                 .knockdown, .perk, .beastForm, .eyes, .link, .paired, .translate:
+            case .kill, .resurrect, .decapitate, .flight, .drunk, .seatedLook, .camera, .avoidance,
+                 .knock, .knockdown, .perk, .beastForm, .eyes, .link, .paired, .translate:
                 return try owner.done(owner.actorDebug(command))
             case .overlay, .channel, .shadows, .fade, .cartMode, .playBink, .skipBink, .titles,
                  .loadScreen, .sound, .settings:

@@ -78,6 +78,10 @@ extension NPCMover {
             ? path.waypoints[waypointIndex] : nil
         readout.target = path.target
         readout.lastStep = lastStep
+        readout.steering = NPCSteeringReadout(
+            usesVelocityObstacles: usesVelocityObstacles, heading: steeredHeading,
+            blockedSeconds: secondsBlockedByActors
+        )
         return readout
     }
 

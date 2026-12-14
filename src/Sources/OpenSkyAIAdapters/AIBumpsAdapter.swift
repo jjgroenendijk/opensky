@@ -101,6 +101,7 @@ extension AIBumpsAdapter {
                 radius: PlayerCapsule.standard.radius
             )
             player.span = feet.z ... feet.z + PlayerCapsule.standard.height
+            player.velocity = game.gameSession?.locomotion.status.horizontalVelocity ?? .zero
             actors.append(player)
         }
         return actors

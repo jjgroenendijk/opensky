@@ -305,13 +305,9 @@ Example: in the Helgen opening the second cart's horse reaches the first cart, w
 the gate. Its patrol has static pathing, so it makes no avoid zone and plans no path: it stands
 behind the cart and pushes until the way is free.
 
-OpenSky builds the avoid zones round standing actors, the 1 s limit for a walker held by bodies, and
-the zone just ahead of a stuck walker. It differs in three ways. Only an actor slower than 5 units a
-second gets a zone, and a new path is planned only when a new one comes into view. An actor that
-walks but has no mover, such as a fighter, counts as standing. The stuck check is OpenSky's own: two
-seconds without progress, one new search, then the walk gives up. A walker held by bodies gets the
-same one new search. A Patrol then walks to the same point again on the next update. Other
-procedures fail as [package schedules](package-schedules.md#in-a-session) describes.
+OpenSky builds the avoid zones and the zone just ahead of a stuck walker. A new path is planned
+only when a new actor comes into view. The stuck check is OpenSky's own: two seconds without
+progress, one new search, then the walk gives up.
 
 ## A walk whose path fails
 

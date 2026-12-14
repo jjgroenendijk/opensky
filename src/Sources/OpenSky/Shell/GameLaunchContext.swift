@@ -217,6 +217,11 @@ extension GameLaunchContext.ViewBuilder {
                 candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
             ))
         } ?? FrameTimeSmoothing()
+        controller.pathfindingSettings = owner.gameDataRoot.map { root in
+            PathfindingSettings(ini: INISettings.load(
+                candidates: TerrainLODSettings.iniCandidates(installURL: root.installURL)
+            ))
+        } ?? PathfindingSettings()
         controller.settingsCatalog = owner.gameDataRoot.map { root in
             PlayerSettingsCatalog.vanilla.applyingINIDefaults(INISettings.load(
                 candidates: PlayerSettingsCatalog.iniCandidates(installURL: root.installURL)

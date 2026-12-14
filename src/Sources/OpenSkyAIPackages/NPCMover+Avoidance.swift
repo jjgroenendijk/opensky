@@ -1,5 +1,5 @@
-// A walker plans round the standing actors ahead of it, and fails its path when other
-// actors' bodies hold it for too long. See docs/engine/navigation.md#blocked-walks.
+// A walker plans round the actors ahead of it, and fails its path when the velocity-obstacle
+// steering holds it for too long. See docs/engine/navigation.md#blocked-walks.
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics
@@ -8,9 +8,6 @@ import OpenSkyWorldInterface
 import simd
 
 extension NPCMover {
-    /// Space between two bodies that still counts as touching, world units.
-    static let contactMargin: Float = 8
-
     mutating func avoidActors(
         frameTime: Float, world: NPCMovementWorld, emissions: inout NPCMoverEmissions
     ) {
@@ -18,11 +15,10 @@ extension NPCMover {
         let flat = SIMD2(feet.x, feet.y)
         let remaining = path.waypoints.dropFirst(waypointIndex).map { SIMD2($0.x, $0.y) }
         let speed = lastStep.map(\.speed) ?? 0
-        let blocked = isBlockedByActors(at: flat)
         let ahead = NPCActorAvoidance.ahead(
             on: remaining,
             from: NPCNeighbour(key: actor, position: flat, radius: capsule.radius, speed: speed),
-            neighbours: neighbours
+            neighbours: neighbours, includesMovers: !usesVelocityObstacles
         )
         let zones = NPCActorAvoidance.zones(round: ahead, feetHeight: feet.z)
         if !Set(ahead.map(\.key)).isSubset(of: avoidedActors) {
@@ -32,7 +28,12 @@ extension NPCMover {
             }
             return
         }
-        secondsBlockedByActors = blocked ? secondsBlockedByActors + max(frameTime, 0) : 0
+        // Only the velocity-obstacle steering counts blocked time; without it a walker is
+        // never failed for being held by others.
+        guard usesVelocityObstacles else {
+            secondsBlockedByActors = 0
+            return
+        }
         let left = zip([flat] + remaining, remaining).reduce(Float(0)) {
             $0 + simd_distance($1.0, $1.1)
         }
@@ -70,18 +71,5 @@ extension NPCMover {
         secondsBlockedByActors = 0
         advancePastReachedWaypoints(emissions: &emissions)
         return true
-    }
-
-    /// The last step moved less than a tenth of what it asked, and a body touches the
-    /// walker in the direction it asked to go.
-    func isBlockedByActors(at feet: SIMD2<Float>) -> Bool {
-        guard let step = lastStep, simd_length(step.wanted) > 0 else { return false }
-        let moved = simd_length(SIMD2(step.moved.x, step.moved.y))
-        guard moved < simd_length(step.wanted) * 0.1 else { return false }
-        return neighbours.contains { neighbour in
-            let offset = neighbour.position - feet
-            return simd_length(offset) < capsule.radius + neighbour.radius + Self.contactMargin
-                && simd_dot(offset, step.wanted) > 0
-        }
     }
 }

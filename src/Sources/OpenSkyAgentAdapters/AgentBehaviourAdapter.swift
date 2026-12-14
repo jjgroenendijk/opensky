@@ -43,6 +43,22 @@ extension AgentBehaviourAdapter {
         try packageReadout.packagesState(reference: reference)
     }
 
+    /// `debug avoidance`: the game's `bUseVelocityObstacles` switch.
+    func setVelocityObstacles(_ on: Bool) -> AgentJSON {
+        game.streamer.actors.npcVelocityObstaclesEnabled = on
+        return ["velocityObstacles": .bool(game.streamer.actors.npcVelocityObstaclesEnabled)]
+    }
+
+    /// `debug paired` and `debug avoidance`.
+    func debug(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON {
+        switch command {
+        case let .paired(reference, target, idle):
+            try playPaired(reference, target: target, idle: idle)
+        case let .avoidance(on): setVelocityObstacles(on)
+        default: throw AgentFailure(.invalidArgument, "not a behaviour debug command")
+        }
+    }
+
     func playPaired(
         _ reference: String, target: String, idle editorID: String
     ) throws(AgentFailure) -> AgentJSON {
@@ -210,6 +226,7 @@ struct AgentPackageReadout {
             "moverTarget": mover?.target.map { .string("\($0)") } ?? .null,
             "moverCommands": (mover?.commands?.text).map(AgentJSON.string) ?? .null,
             "moverStep": (mover?.lastStep?.text).map(AgentJSON.string) ?? .null,
+            "moverSteering": (mover?.steering?.text).map(AgentJSON.string) ?? .null,
             "movement": movementReadout(key),
             "vehicle": vehicleReadout(key),
             "vehicleLinks": .array(

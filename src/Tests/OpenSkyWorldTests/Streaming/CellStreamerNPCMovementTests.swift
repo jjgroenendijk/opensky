@@ -129,6 +129,34 @@ struct CellStreamerNPCMovementTests {
         #expect(streamer.navigationObstacleCuts(near: .zero, radius: 1000).isEmpty)
     }
 
+    /// A walker of a race with flags 2 `0x1` steers by velocity obstacles only while the
+    /// game's switch is on.
+    @Test
+    func theSwitchAndTheRaceTurnOnVelocityObstacles() throws {
+        let streamer = try Self.streamerWithWalker()
+        #expect(streamer.actors.npcVelocityObstaclesEnabled)
+        streamer.actors.npcUsesVelocityObstacles = { _ in true }
+        streamer.actors.npcDetectsPlayer = { _ in false }
+        #expect(streamer.actors.npcUsesVelocityObstacles?(Self.actor) == true)
+        #expect(streamer.actors.npcDetectsPlayer?(Self.actor) == false)
+        let edges = streamer.navigation.openEdges(near: .zero, within: 10000)
+        #expect(edges.allSatisfy { $0.start != $0.end })
+        #expect(streamer.actors.moveActor(Self.actor, to: SIMD3(150, 30, 0)) == .started)
+        for _ in 0 ..< 10 {
+            streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)
+        }
+        let steering = { streamer.actors.npcMovementReadouts().compactMap(\.steering) }
+        #expect(
+            steering().contains { $0.usesVelocityObstacles },
+            "\(streamer.actors.npcMovementReadouts())"
+        )
+        streamer.actors.npcVelocityObstaclesEnabled = false
+        for _ in 0 ..< 10 {
+            streamer.actors.advanceNPCMovement(frameTime: 1.0 / 60)
+        }
+        #expect(!steering().contains { $0.usesVelocityObstacles })
+    }
+
     /// `beforeAttach` runs on the streamer before its one cell attaches.
     /// An open door flags the navmesh, and a walk asks the door check about it.
     @Test

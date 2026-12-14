@@ -76,6 +76,11 @@ extension NPCMovementRuntime {
                     key: key, position: SIMD2(feet.x, feet.y), radius: mover.capsule.radius,
                     speed: moved > 0.01 ? mover.lastStep?.speed ?? 0 : 0
                 )
+                if moved > 0.01, let step = mover.lastStep {
+                    neighbour.velocity = simd_normalize(SIMD2(step.moved.x, step.moved.y))
+                        * step.speed
+                }
+                neighbour.isAIMoving = true
                 neighbour.longBody = mover.longBody.map {
                     NPCNeighbourLongBody(shape: $0, feet: feet, yaw: mover.yaw)
                 }
