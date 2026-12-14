@@ -1,5 +1,5 @@
 // The local map's straight-down view without perspective: which part of the loaded
-// bounds it shows, at which zoom. See docs/engine/world-map.md#local-map.
+// bounds it shows, at which zoom. See docs/engine/local-map.md.
 
 import Foundation
 import simd

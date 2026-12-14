@@ -277,7 +277,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | First-person shadow rule | OpenSky's rule | [first person](first-person.md) |
 | Main menu smoke and start | Placement checked by eye | [main menu](main-menu.md) |
 | `RFCT` rotate-to-face flag | Not used | [visual effects](../rendering/visual-effects.md) |
-| Local map eye height | 1000 units above the bounds' top, not the game's `fMapLocalHeight`; the view has no shadows or distance fog | [world map](world-map.md#openskys-local-map) |
+| Local map eye height | 1000 units above the bounds' top, not the game's `fMapLocalHeight`; the view has no shadows or distance fog | [local map](local-map.md#openskys-local-map) |
 | HDR display lift | A pixel above white before the tone curve is lifted by `1 + (headroom - 1) * over / (1 + over)`; the game has no HDR display output | [image space](../rendering/image-space.md#hdr-display) |
 
 ## Scripts and saves
