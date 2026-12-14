@@ -156,12 +156,14 @@ the tilt is worked out again. Example: a normal with `x = -0.2` gives a roll of 
 
 | Bit | Effect | Vanilla races |
 | --- | --- | --- |
-| `0x1` | Velocity-obstacle avoidance, but only when the INI setting `bUseVelocityObstacles:Pathfinding` is on | |
+| `0x1` | Velocity-obstacle steering ([velocity obstacles](../engine/velocity-obstacles.md)), while the INI setting `bUseVelocityObstacles:Pathfinding` is on, which is its default. An actor without a race steers so too | `DefaultRace`; Nord, Imperial, Redguard, Orc, High Elf, Wood Elf, Khajiit, and Argonian, with their vampire and child races (not Breton or Dark Elf); draugr, skeletons, trolls, giants, atronachs, spriggans, hagravens, dwarven machines, frostbite spiders, mudcrabs, werewolf, werebear, and many DLC races. Not horses, dogs, wolves, or dragons |
 | `0x2` | An actor with Aggression 0 and Confidence 0 that would start combat flees from the target instead, unless it has a combat override package or already flees. When the player hits such an actor while it flees and it is not a teammate, it joins the player's combat group | `ElkRace`, `GoatRace`, `CowRace`, `HareRace`, `GoatDomesticsRace`, `ChickenRace`, `DeerRace`, `WhiteStagRace`, `FoxRace`, `DLC1DeerGlowRace`, `DLC2ExpSpiderPackmuleRace`, and two Creation Club pet races |
-| `0x8` | A ridden mount in full AI processing skips its own AI movement and package update, so the rider drives it. A mount with the `ActorTypeHorse` keyword, or one whose rider gets on or off, does the same | None |
-| `0x10` | A ridden mount without the `ActorTypeHorse` keyword may start combat only with this flag. It never targets its own rider, and not while the rider is the player on a fast-travel flight. A horse never starts combat while ridden | `DragonRace`, `DragonBlackRace`, `DLC2DragonBlackRace` |
+| `0x8` | A ridden mount at the high or middle-high process level skips its own AI update (package, movement, and combat) and runs a built-in package the rider drives. A mount with the `ActorTypeHorse` keyword, or one whose rider gets on or off, does the same. Any other ridden mount, such as a dragon, runs its whole AI. The bit is read from the mount's race, whoever the rider is | None |
+| `0x10` | A ridden mount without the `ActorTypeHorse` keyword may start combat only with this flag; one with no race never does. The rule looks only at the mount and its rider, not at the target. It refuses while the rider is the player on a flight to a fast-travel marker, and while the player gets off. A horse never starts combat while ridden | `DragonRace`, `DragonBlackRace`, `DLC2DragonBlackRace` |
 
-The `ActorTypeHorse` or mount keyword also marks an actor as a mount when it loads.
+The `ActorTypeHorse` keyword, or the default object "Keyword - Mount" (`DOBJ` `MNT2`,
+`DLC2DragonMountKeyword`), marks an actor as a mount when it loads. `ActorTypeMount` does not.
+The `0x8` and `0x10` rules need that mark and a rider.
 
 ## What OpenSky does with them
 
