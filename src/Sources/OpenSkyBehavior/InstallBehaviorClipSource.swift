@@ -21,12 +21,12 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     }
 
     private let loading: Loading
-    /// Lowercased file name -> archive path, for every clip under the character
-    /// animation folders.
+    /// Lowercased file name -> archive path, for every clip the character lists. A later
+    /// entry with the same file name wins, as in the game.
     private let pathsByName: [String: String]
-    /// The folder a relative clip name outside the indexed paths starts from, such as
-    /// `..\sharedkillmoves\...` from `meshes\actors\character`.
-    private let projectFolder: String?
+    /// Lowercased names a graph asked for that the list does not hold. The game plays
+    /// nothing for them either (docs/engine/behavior-clips.md).
+    public private(set) var unlistedNames: Set<String> = []
     private let limit: Int
     private var cache: [String: (any BehaviorClip)?] = [:]
     private var inFlight: Set<String> = []
@@ -34,40 +34,33 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     public private(set) var missCount = 0
 
     /// Reads each clip inside the request, on the caller's thread.
-    public convenience init(
-        fileSystem: any GameFileSource,
-        paths: [String],
-        projectFolder: String? = nil,
-        limit: Int = 512
-    ) {
-        self.init(
-            loading: .immediate(fileSystem), paths: paths, projectFolder: projectFolder,
-            limit: limit
-        )
+    public convenience init(fileSystem: any GameFileSource, paths: [String], limit: Int = 512) {
+        self.init(loading: .immediate(fileSystem), paths: paths, limit: limit)
     }
 
     /// Reads clips on `worker`; a requested clip arrives at a later `drain()`.
     public convenience init(
         paths: [String],
-        projectFolder: String? = nil,
         limit: Int = 512,
         worker: any AssetLoadWorking<String, SplineBehaviorClip>
     ) {
-        self.init(
-            loading: .worker(worker), paths: paths, projectFolder: projectFolder, limit: limit
-        )
+        self.init(loading: .worker(worker), paths: paths, limit: limit)
     }
 
     /// The clips of a decoded project, on `worker`.
     public convenience init(
         project: BehaviorProjectAsset, worker: any AssetLoadWorking<String, SplineBehaviorClip>
     ) {
-        self.init(paths: project.clipPaths, projectFolder: project.projectFolder, worker: worker)
+        self.init(paths: project.clipPaths, worker: worker)
     }
 
-    /// The clips of one actor folder's file set, read on the caller's thread.
+    /// The clips the character file of one actor folder's file set lists, read on the
+    /// caller's thread.
     public convenience init(fileSystem: any GameFileSource, files: BehaviorFileSet) {
-        self.init(fileSystem: fileSystem, paths: files.animations, projectFolder: files.folder)
+        self.init(
+            fileSystem: fileSystem,
+            paths: BehaviorGapSweep.listedClipPaths(of: files, in: fileSystem)
+        )
     }
 
     /// Indexes every archived character animation, which is the path list the
@@ -80,16 +73,12 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         )
     }
 
-    private init(loading: Loading, paths: [String], projectFolder: String?, limit: Int) {
+    private init(loading: Loading, paths: [String], limit: Int) {
         self.loading = loading
-        self.projectFolder = projectFolder
         self.limit = limit
         var byName: [String: String] = [:]
         for path in paths {
-            let key = Self.key(path)
-            if byName[key] == nil {
-                byName[key] = path
-            }
+            byName[Self.key(path)] = path
         }
         pathsByName = byName
     }
@@ -134,7 +123,12 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
             return cached
         }
         guard !inFlight.contains(key) else { return nil }
-        guard cache.count + inFlight.count < limit, let path = path(named: name, key: key) else {
+        guard let path = pathsByName[key] else {
+            unlistedNames.insert(key)
+            missCount += 1
+            return nil
+        }
+        guard cache.count + inFlight.count < limit else {
             missCount += 1
             return nil
         }
@@ -160,7 +154,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
             case let .worker(worker) = loading,
             cache[key] == nil, !inFlight.contains(key),
             cache.count + inFlight.count < limit,
-            let path = path(named: name, key: key)
+            let path = pathsByName[key]
         else { return }
         inFlight.insert(key)
         worker.submit(path, priority: .prefetch)
@@ -179,16 +173,6 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
         return finished.count
     }
 
-    /// The indexed clip with this file name, else a relative name resolved from the
-    /// project folder. The engine finds a shared clip, such as a paired kill move, this way.
-    private func path(named name: String, key: String) -> String? {
-        if let path = pathsByName[key] {
-            return path
-        }
-        guard let projectFolder, name.contains("\\") || name.contains("/") else { return nil }
-        return BehaviorProjectAsset.join(projectFolder, name)
-    }
-
     private func store(_ clip: (any BehaviorClip)?, for key: String) {
         cache[key] = clip
         if clip != nil {
@@ -199,7 +183,7 @@ nonisolated public final class InstallBehaviorClipSource: BehaviorClipSource {
     }
 
     /// The lowercased file name, the spelling both a generator and a path reduce to.
-    private static func key(_ name: String) -> String {
+    public static func key(_ name: String) -> String {
         (name.split(separator: "\\").last.map(String.init) ?? name).lowercased()
     }
 

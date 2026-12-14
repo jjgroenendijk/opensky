@@ -26,8 +26,8 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
     public let ragdollSkeleton: HKASkeleton?
     /// The rig's archive path, such as `...\character assets\skeleton.hkx`.
     public let rigPath: String
-    /// Archive paths of the clips the character file lists. With `folderClips`, then the
-    /// other clips of the project's `animations` folder, which a referenced file can name.
+    /// Archive paths of the clips the character file lists, the only clips its graphs can
+    /// play (docs/engine/behavior-clips.md).
     public let clipPaths: [String]
     /// The character file's property values, which type 1 bindings read.
     public var characterProperties = BehaviorCharacterProperties.empty
@@ -41,8 +41,7 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
     /// Each later path is relative to the project's folder.
     public static func load(
         fileSystem: any GameFileSource,
-        projectPath: String,
-        folderClips: Bool = false
+        projectPath: String
     ) throws -> BehaviorProjectAsset {
         let folder = Self.folder(of: projectPath)
         let project = try objects(projectPath, fileSystem) { graph in
@@ -68,11 +67,7 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
         guard let rig = skeletons.first else {
             throw BehaviorProjectAssetError.noSkeleton(rigPath)
         }
-        let listed = character.animationNames.compactMap(\.self).map { join(folder, $0) }
-        let listedSet = Set(listed)
-        let extra = folderClips ? clipPaths(
-            fileSystem.archiveEntries().map(\.path), in: join(folder, "animations") + "\\"
-        ).filter { !listedSet.contains($0) } : []
+        let listed = listedClipPaths(of: character, folder: folder)
         return BehaviorProjectAsset(
             projectPath: projectPath,
             behaviorPath: behaviorPath,
@@ -81,7 +76,7 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
             skeleton: rig,
             ragdollSkeleton: skeletons.dropFirst().first,
             rigPath: rigPath,
-            clipPaths: listed + extra,
+            clipPaths: listed,
             characterProperties: BehaviorCharacterProperties(
                 character: character, in: characterGraph
             )
@@ -109,7 +104,13 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
         return String(path[..<cut])
     }
 
-    /// The clips under `folder`.
+    /// The archive paths of the clips `character` lists, each relative to `folder`.
+    public static func listedClipPaths(of character: HKBCharacterData, folder: String)
+        -> [String]
+    {
+        character.animationNames.compactMap(\.self).map { join(folder, $0) }
+    }
+
     static func clipPaths(_ paths: [String], in folder: String) -> [String] {
         paths.filter { $0.hasPrefix(folder) && $0.hasSuffix(".hkx") }
     }

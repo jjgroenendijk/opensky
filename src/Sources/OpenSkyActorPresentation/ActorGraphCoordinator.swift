@@ -81,7 +81,7 @@ nonisolated struct LoadedActorGraphProject: Sendable {
     static func load(_ files: any GameFileSource) -> @Sendable (String) throws -> Self {
         { path in
             let asset = try BehaviorProjectAsset.load(
-                fileSystem: files, projectPath: path, folderClips: true
+                fileSystem: files, projectPath: path
             )
             let references = InstallBehaviorReferenceSource.index(
                 files, rootPath: asset.behaviorPath

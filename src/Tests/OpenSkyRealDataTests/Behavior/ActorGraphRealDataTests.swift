@@ -152,13 +152,13 @@ struct ActorGraphRealDataTests {
         let model = try #require(race.details.behaviorGraphs.male, "\(editorID) names no graph")
         let path = ActorGraphCore.projectPath(modelPath: model.path)
         let asset = try BehaviorProjectAsset.load(
-            fileSystem: files, projectPath: path, folderClips: true
+            fileSystem: files, projectPath: path
         )
         let instance = BehaviorGraphInstance(
             graph: asset.behavior, in: asset.objectGraph,
             skeleton: BehaviorSkeleton(asset.skeleton),
             clips: InstallBehaviorClipSource(
-                fileSystem: files, paths: asset.clipPaths, projectFolder: asset.projectFolder
+                fileSystem: files, paths: asset.clipPaths
             )
         )
         instance.references = InstallBehaviorReferenceSource(

@@ -1,4 +1,4 @@
-// The player graph finds a clip by a name relative to its project folder, such as a paired
+// The player graph finds a clip its character lists outside its own folder, such as a paired
 // kill move in the shared kill move folder, whether it reads clips inline or on a worker.
 
 import Foundation
@@ -21,8 +21,7 @@ struct PlayerBehaviorGraphClipTests {
             behavior: BehaviorProjectFixture.behavior,
             rig: BehaviorProjectFixture.rig,
             ragdoll: nil,
-            clipPaths: [],
-            projectFolder: BehaviorProjectFixture.folder
+            clipPaths: [path]
         )
     }
 

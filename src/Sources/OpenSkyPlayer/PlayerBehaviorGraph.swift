@@ -72,10 +72,10 @@ nonisolated public struct PlayerBehaviorGraph {
     ) -> PlayerBehaviorGraph {
         let clips = clipWorker.map {
             InstallBehaviorClipSource(
-                paths: files.clipPaths, projectFolder: files.projectFolder, worker: $0
+                paths: files.clipPaths, worker: $0
             )
         } ?? InstallBehaviorClipSource(
-            fileSystem: fileSystem, paths: files.clipPaths, projectFolder: files.projectFolder
+            fileSystem: fileSystem, paths: files.clipPaths
         )
         let references = InstallBehaviorReferenceSource(
             fileSystem: fileSystem, rootPath: files.behaviorPath
@@ -108,8 +108,6 @@ nonisolated public struct PlayerBehaviorGraphFiles: Sendable {
     let rig: HKASkeleton
     let ragdoll: HKASkeleton?
     let clipPaths: [String]
-    /// Where the character file sits, two folders up; relative clip names start here.
-    let projectFolder: String
     var characterProperties = BehaviorCharacterProperties.empty
     var speedSamples: SpeedSampleProject?
 
@@ -135,37 +133,37 @@ nonisolated public struct PlayerBehaviorGraphFiles: Sendable {
         }
         let characterGraph = attempt { try read(characterPath, from: fileSystem) }
             .flatMap { element in attempt { try HKXObjectGraph(file: element) } }
+        let character = characterGraph.flatMap(BehaviorProjectAsset.character(in:))
+        // The character's list, relative to the project two folders up, is every clip the
+        // graph can play.
+        let projectFolder = BehaviorProjectAsset.folder(
+            of: BehaviorProjectAsset.folder(of: characterPath)
+        )
         return PlayerBehaviorGraphFiles(
             behaviorPath: behaviorPath,
             objectGraph: objectGraph,
             behavior: behavior,
             rig: rig,
             ragdoll: skeletons.dropFirst().first,
-            clipPaths: InstallBehaviorClipSource.animationPaths(
-                in: fileSystem,
-                folder: InstallBehaviorClipSource.animationFolder(forBehaviorPath: behaviorPath)
-            ),
-            projectFolder: BehaviorProjectAsset.folder(
-                of: BehaviorProjectAsset.folder(of: characterPath)
-            ),
+            clipPaths: character.map {
+                BehaviorProjectAsset.listedClipPaths(of: $0, folder: projectFolder)
+            } ?? [],
             characterProperties: characterGraph.flatMap { graph in
-                BehaviorProjectAsset.character(in: graph).map {
-                    BehaviorCharacterProperties(character: $0, in: graph)
-                }
+                character.map { BehaviorCharacterProperties(character: $0, in: graph) }
             } ?? .empty,
             speedSamples: SpeedSampleProject.load(forProject: characterPath, from: fileSystem)
         )
     }
 
-    /// A race's own project, such as the werewolf's `WerewolfBeastProject.hkx`: the graph and
-    /// rig its character names, with every clip of its `animations` folder.
+    /// A race's own project, such as the werewolf's `WerewolfBeastProject.hkx`: the graph,
+    /// rig, and clips its character names.
     public static func decode(
         fileSystem: any GameFileSource, projectPath: String
     ) throws(PlayerBehaviorGraphError) -> PlayerBehaviorGraphFiles {
         let asset: BehaviorProjectAsset
         do {
             asset = try BehaviorProjectAsset.load(
-                fileSystem: fileSystem, projectPath: projectPath, folderClips: true
+                fileSystem: fileSystem, projectPath: projectPath
             )
         } catch let error as BehaviorProjectAssetError {
             throw projectError(error)
@@ -176,7 +174,6 @@ nonisolated public struct PlayerBehaviorGraphFiles: Sendable {
             behaviorPath: asset.behaviorPath, objectGraph: asset.objectGraph,
             behavior: asset.behavior, rig: asset.skeleton, ragdoll: asset.ragdollSkeleton,
             clipPaths: asset.clipPaths,
-            projectFolder: asset.projectFolder,
             characterProperties: asset.characterProperties,
             speedSamples: SpeedSampleProject.load(forProject: projectPath, from: fileSystem)
         )

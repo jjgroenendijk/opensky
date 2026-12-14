@@ -116,7 +116,10 @@ reached" is not "broken". A
 folder with no skeleton is skipped and named in the notes. The "features ignored" section
 lists the `BehaviorTally` feature gaps, bindings not applied, and clips not found. A clip
 whose file name no archive holds is a note, not a row: the game cannot play it either. Some
-vanilla kill moves and scene walks name such clips. A condition that does not parse, or names
+vanilla kill moves and scene walks name such clips. A clip whose file name the folder's character
+file does not list is a note too, because the game finds clips only through that list
+([behaviour clips](../engine/behavior-clips.md)). So is a bit-addressed binding on `m_enable`,
+which the game skips. A condition that does not parse, or names
 a variable the graph lacks, is a note too, because the game blocks the transition the same way
 ([behaviour state machines](../engine/behavior-state-machines.md)).
 

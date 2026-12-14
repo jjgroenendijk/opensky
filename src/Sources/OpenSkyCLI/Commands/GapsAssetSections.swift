@@ -347,7 +347,9 @@ extension GapsGatherer {
             let bindings = tally.rankedUnappliedBindings.map { entry in
                 (name: "binding not applied: \(entry.name)", count: entry.count)
             }
-            let (clips, absent) = splitClips(tally.rankedUnresolvedClips)
+            let (clips, absent) = splitClips(
+                tally.rankedUnresolvedClips, unlisted: sweep.unlistedClips
+            )
             let matching = tally.rankedFeatureGaps.filter {
                 BehaviorTally.Gap(rawValue: $0.name)?.matchesGame == true
             }
@@ -382,17 +384,31 @@ extension GapsGatherer {
         }
 
         /// Clips some archive holds a file of that name for, as rows, apart from clips
-        /// no archive holds. The game cannot play those either, so they are a note,
-        /// not a gap. Loose files are not listed, so a mod's loose clip stays a row.
+        /// no archive holds, or that the graph's character file does not list. The game cannot
+        /// play those either, so they are notes, not gaps. Loose files are not listed, so a
+        /// mod's loose clip stays a row.
         private func splitClips(
-            _ clips: [(name: String, count: Int)]
+            _ clips: [(name: String, count: Int)], unlisted: Set<String>
         ) -> (rows: [(name: String, count: Int)], absent: [String]) {
             let files = Set(gatherer.fileSystem.archiveEntries().map { Self.fileName($0.path) })
-            let found = clips.filter { files.contains(Self.fileName($0.name)) }
-            let absent = clips.count - found.count
+            let listed = clips.filter { !unlisted.contains(Self.fileName($0.name)) }
+            let found = listed.filter { files.contains(Self.fileName($0.name)) }
             let rows = found.map { (name: "clip not found: \($0.name)", count: $0.count) }
-            guard absent > 0 else { return (rows, []) }
-            return (rows, ["\(absent) clip names point at files no archive holds"])
+            var notes: [String] = []
+            if clips.count > listed.count {
+                let unlisted = clips.count - listed.count
+                notes.append(
+                    "\(unlisted) clip names are not in their character's list, "
+                        + "so the game plays nothing for them"
+                )
+            }
+            if listed.count > found.count {
+                notes
+                    .append(
+                        "\(listed.count - found.count) clip names point at files no archive holds"
+                    )
+            }
+            return (rows, notes)
         }
 
         private static func fileName(_ path: String) -> String {

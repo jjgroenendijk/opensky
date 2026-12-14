@@ -1,6 +1,6 @@
-// A clip generator can name a clip outside its own animations folder through a relative
-// path, such as a paired kill move in the shared kill move folder. The clip source
-// resolves that name from the project folder.
+// The character file lists a clip outside its own animations folder through a relative
+// path, such as a paired kill move in the shared kill move folder. A graph finds a clip by
+// its file name in that list, and plays nothing for a name the list lacks.
 
 import Foundation
 @testable import OpenSkyBehavior
@@ -36,18 +36,17 @@ struct BehaviorRelativeClipTests {
         #expect(BehaviorProjectAsset.join("", "..\\x.hkx") == "..\\x.hkx")
     }
 
-    @Test func aRelativeClipOutsideTheIndexLoadsFromTheProjectFolder() throws {
+    @Test func aListedRelativeClipLoadsByItsFileName() throws {
         let clip = try BehaviorFixture.splineClip()
         let expected = Self.killMove
         let source = InstallBehaviorClipSource(
-            paths: ["meshes\\actors\\character\\animations\\walk.hkx"],
-            projectFolder: "meshes\\actors\\character",
+            paths: ["meshes\\actors\\character\\animations\\walk.hkx", Self.killMove],
             worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { path in
                 guard path == expected else { throw RelativeClipTestError.wrongPath(path) }
                 return clip
             }
         )
-        let name = "..\\SharedKillMoves\\Human&SabreCat\\Paired_1HMKillMove_SabreCatShortA.hkx"
+        let name = "Paired_1HMKillMove_SabreCatShortA.hkx"
         #expect(source.clip(named: name, bindingIndex: -1) == nil)
         #expect(source.isLoading(named: name, bindingIndex: -1))
         source.drain()
@@ -55,58 +54,59 @@ struct BehaviorRelativeClipTests {
         #expect(source.missCount == 0)
     }
 
-    @Test func aProjectSourceStartsAtTheProjectFolder() throws {
+    @Test func theLastListEntryWithAFileNameWins() throws {
         let clip = try BehaviorFixture.splineClip()
-        let expected = Self.killMove
-        let asset = try BehaviorProjectFixture.asset()
-        #expect(asset.projectFolder == BehaviorProjectFixture.folder)
+        let later = "meshes\\actors\\character\\animations\\mt\\walk.hkx"
         let source = InstallBehaviorClipSource(
-            project: asset,
+            paths: ["meshes\\actors\\character\\animations\\walk.hkx", later],
             worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { path in
-                guard path == expected else { throw RelativeClipTestError.wrongPath(path) }
+                guard path == later else { throw RelativeClipTestError.wrongPath(path) }
                 return clip
             }
         )
-        let name = "..\\SharedKillMoves\\Human&SabreCat\\Paired_1HMKillMove_SabreCatShortA.hkx"
-        source.prefetch(named: name)
+        source.prefetch(named: "Walk.hkx")
         #expect(source.drain() == 1)
-        #expect(source.clip(named: name, bindingIndex: -1)?.duration == clip.duration)
+        #expect(source.clip(named: "walk.hkx", bindingIndex: -1) != nil)
     }
 
-    @Test func aBareNameOutsideTheIndexStaysAMiss() throws {
+    @Test func aNameTheListLacksIsAMissWithNoFallback() throws {
         let clip = try BehaviorFixture.splineClip()
         let source = InstallBehaviorClipSource(
-            paths: [],
-            projectFolder: "meshes\\actors\\character",
+            paths: ["meshes\\actors\\character\\animations\\walk.hkx"],
             worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { _ in clip }
         )
-        #expect(source.clip(named: "walk.hkx", bindingIndex: -1) == nil)
-        #expect(!source.isLoading(named: "walk.hkx", bindingIndex: -1))
-        #expect(source.missCount == 1)
-    }
-
-    @Test func withoutAProjectFolderARelativeNameIsAMiss() throws {
-        let clip = try BehaviorFixture.splineClip()
-        let source = InstallBehaviorClipSource(
-            paths: [],
-            worker: ImmediateAssetLoadWorker<String, SplineBehaviorClip> { _ in clip }
-        )
-        source.prefetch(named: "..\\SharedKillMoves\\x.hkx")
+        let name = "..\\SharedKillMoves\\x.hkx"
+        source.prefetch(named: name)
         #expect(source.drain() == 0)
-        #expect(source.clip(named: "..\\SharedKillMoves\\x.hkx", bindingIndex: -1) == nil)
+        #expect(source.clip(named: name, bindingIndex: -1) == nil)
+        #expect(!source.isLoading(named: name, bindingIndex: -1))
+        #expect(source.missCount == 1)
+        #expect(source.unlistedNames == ["x.hkx"])
     }
 
-    @Test func aFileSetSourceLooksUpARelativeNameFromItsFolder() throws {
+    /// Each listed name joins the character's folder; an empty entry lists nothing.
+    @Test func theCharacterListGivesTheArchivePaths() {
+        let character = HKBCharacterData(
+            name: "DefaultMale", rigName: nil, ragdollName: nil, behaviorFilename: nil,
+            animationNames: ["Animations/Walk.hkx", nil, "..\\SharedKillMoves\\Kill.HKX"],
+            characterPropertyNames: [], unresolved: []
+        )
+        #expect(BehaviorProjectAsset.listedClipPaths(
+            of: character, folder: "meshes\\actors\\character"
+        ) == [
+            "meshes\\actors\\character\\animations\\walk.hkx",
+            "meshes\\actors\\sharedkillmoves\\kill.hkx"
+        ])
+    }
+
+    @Test func aFileSetWithoutACharacterListsNoClips() throws {
         let set = try #require(BehaviorGapSweep.fileSets(in: [
             "meshes\\actors\\character\\behaviors\\0_master.hkx",
             "meshes\\actors\\character\\animations\\walk.hkx"
         ]).first)
         let source = InstallBehaviorClipSource(fileSystem: InMemoryFileSource(), files: set)
-        // Neither file holds bytes, so each lookup misses, but the relative one is tried.
-        #expect(source.clip(named: "..\\SharedKillMoves\\x.hkx", bindingIndex: -1) == nil)
         #expect(source.clip(named: "walk.hkx", bindingIndex: -1) == nil)
-        #expect(source.clip(named: "run.hkx", bindingIndex: -1) == nil)
-        #expect(source.missCount == 3)
+        #expect(source.unlistedNames == ["walk.hkx"])
     }
 
     @Test func aFileSetKnowsItsActorFolder() {

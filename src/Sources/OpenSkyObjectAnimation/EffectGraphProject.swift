@@ -25,7 +25,7 @@ nonisolated struct LoadedEffectGraphProject: Sendable {
                 return nil
             }
             let asset = try BehaviorProjectAsset.load(
-                fileSystem: files, projectPath: projectPath, folderClips: true
+                fileSystem: files, projectPath: projectPath
             )
             let references = InstallBehaviorReferenceSource.index(
                 files, rootPath: asset.behaviorPath

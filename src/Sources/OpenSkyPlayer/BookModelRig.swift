@@ -62,7 +62,7 @@ nonisolated public struct LoadedBookModel: Sendable {
             throw BookModelError.noBehaviourProject(meshPath)
         }
         let asset = try BehaviorProjectAsset.load(
-            fileSystem: files, projectPath: projectPath, folderClips: true
+            fileSystem: files, projectPath: projectPath
         )
         let plain = try file.model()
         let names = Set(plain.meshes.compactMap { $0.name?.lowercased() })

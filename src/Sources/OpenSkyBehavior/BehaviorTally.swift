@@ -102,6 +102,8 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         case expressionUnparsed
         /// A non-additive `hkbTwistModifier` with a model-space axis was run as additive.
         case twistModelAxisAsAdditive
+        /// A bit-addressed binding on the bool `m_enable` was skipped.
+        case bitBindingOnBool
         /// Recursion stopped at the depth cap, which means the graph is deeper
         /// than the cap or contains a generator cycle.
         case depthCapReached
@@ -110,6 +112,7 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         /// shortcut. See docs/engine/behavior-state-machines.md.
         public var matchesGame: Bool {
             self == .transitionConditionUnparsed || self == .transitionConditionUnresolved
+                || self == .bitBindingOnBool
         }
     }
 

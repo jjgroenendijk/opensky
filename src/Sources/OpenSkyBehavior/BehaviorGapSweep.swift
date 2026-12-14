@@ -22,6 +22,8 @@ nonisolated public struct BehaviorGapSweep {
     public private(set) var graphCount = 0
     public private(set) var eventsFired = 0
     public private(set) var failures: [String] = []
+    /// Lowercased clip names a graph asked for that its character does not list.
+    public private(set) var unlistedClips: Set<String> = []
     /// File sets whose skeleton is missing or does not load.
     public private(set) var foldersWithoutSkeleton: [String] = []
 
@@ -94,6 +96,7 @@ nonisolated public struct BehaviorGapSweep {
                     sweep.failures.append("\(path): \(error)")
                 }
             }
+            sweep.unlistedClips.formUnion(clips.unlistedNames)
         }
         return sweep
     }
@@ -166,6 +169,19 @@ nonisolated public struct BehaviorGapSweep {
                 }
             }
         }
+    }
+
+    /// The archive paths of the clips the set's character file lists; none without one.
+    public static func listedClipPaths(
+        of files: BehaviorFileSet, in fileSystem: any GameFileSource
+    ) -> [String] {
+        guard
+            let path = files.character,
+            let data = attempt({ try fileSystem.contents(forPath: path) }),
+            let graph = attempt({ try HKXObjectGraph(file: HKXFile(data: data)) }),
+            let character = BehaviorProjectAsset.character(in: graph)
+        else { return [] }
+        return BehaviorProjectAsset.listedClipPaths(of: character, folder: files.folder)
     }
 
     private static func loadProperties(
