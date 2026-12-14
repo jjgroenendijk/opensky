@@ -14,6 +14,8 @@ public import simd
 public protocol SessionMotionPort: AnyObject {
     var actorWater: [ReferenceKey: ActorWaterBreath] { get }
     var collisionQuery: CapsuleWorldCollider.CandidateQuery? { get }
+    /// Where the drawn first-person eye is, less where the body puts it.
+    var eyeSpringOffset: SIMD3<Float> { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }
     var playerWalkPath: [SIMD3<Float>] { get set }

@@ -58,6 +58,12 @@ public final class SessionMotion {
         return SIMD3(head.x, head.y, head.z)
     }
 
+    /// The first-person eye's trail behind the body on foot.
+    public var eyeSpring = FirstPersonEyeSpring()
+    public var eyeSpringOffset: SIMD3<Float> {
+        eyeSpring.offset
+    }
+
     /// The player's mount; while one is under the player it moves instead of the
     /// player (docs/engine/riding.md).
     public weak var playerMount: (any PlayerMountDriving)?

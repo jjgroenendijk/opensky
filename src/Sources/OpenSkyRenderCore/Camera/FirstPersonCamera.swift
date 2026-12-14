@@ -1,7 +1,7 @@
 // The first-person eye, its field of view, and how the arms stay out of walls. No
 // readable data holds a FOV (no GMST, no `Skyrim_Default.ini` key), so it is our
-// setting. The eye is the rig's `Camera1st [Cam1]` bone, read every frame (about
-// z = 121 at rest, not the capsule's 112), so animations that move it move the view.
+// setting. The eye is the rig's `Camera1st [Cam1]` bone, read every frame (z = 120.5 at
+// rest, not the capsule's 112), so animations that move it move the view.
 // See docs/engine/first-person.md.
 
 import OpenSkyFormatsCore
@@ -31,7 +31,7 @@ nonisolated public struct FirstPersonCamera: Equatable, Sendable {
     /// Where the camera bone sits in rig space when the graph has produced no
     /// pose yet — the reference-pose value, so the first frame after attach is
     /// framed like every frame after it rather than at the rig's feet.
-    public static let fallbackCameraBoneHeight: Float = 121
+    public static let fallbackCameraBoneHeight: Float = 120.5
 
     /// The depth-range share the arms are drawn into, last, at `[0, depthSlice]`. Arms
     /// still occlude each other, and beat any world fragment beyond
@@ -69,6 +69,16 @@ nonisolated public struct FirstPersonCamera: Equatable, Sendable {
         MatrixMath.translation(eyePosition)
             * MatrixMath.rotationZ(radians: yaw - .pi / 2)
             * MatrixMath.rotationX(radians: pitch)
+    }
+
+    /// The eye the game reads: the rig's root at the body's root, and the eye at the camera
+    /// bone's place in it. Example: the bind pose on a root at the feet gives the feet plus
+    /// 120.5 units up.
+    public static func eyePosition(root: float4x4, cameraBone: float4x4?) -> SIMD3<Float> {
+        let local = cameraBone.map { SIMD3($0.columns.3.x, $0.columns.3.y, $0.columns.3.z) }
+            ?? SIMD3(0, 0, fallbackCameraBoneHeight)
+        let world = root * SIMD4(local, 1)
+        return SIMD3(world.x, world.y, world.z)
     }
 
     /// Where to place the rig so its camera bone lands on `eyeMatrix`, using the inverse

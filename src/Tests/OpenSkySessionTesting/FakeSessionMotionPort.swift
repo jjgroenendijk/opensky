@@ -11,6 +11,7 @@ public import simd
 nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
     public var collisionQuery: CapsuleWorldCollider.CandidateQuery?
+    public var eyeSpringOffset: SIMD3<Float> = .zero
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
     public var playerWalkPath: [SIMD3<Float>] = []

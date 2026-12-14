@@ -59,7 +59,7 @@ view:
 
 | Quantity | Value | Source |
 | --- | --- | --- |
-| Pivot height | 112 units | The capsule's eye height, where first person looks from |
+| Pivot height | 112 units | The capsule's eye height. The first-person eye is 8.5 units higher, on `Camera1st` |
 | Fill fraction | 0.6 | Chosen, not measured: the one taste decision, made once |
 | Orbit distance | about 167 units | `(height / 2 / fill) / tan(fov / 2)` for a 128-unit capsule at a 65 degree vertical field of view |
 | Shoulder offset | 24 units | A little wider than the 18-unit capsule radius, the shoulder line |
@@ -76,7 +76,8 @@ to 4), the limit down is 40 degrees. A mounted player has other limits
 ([riding](riding.md#steering)). On foot the first-person eye trails the body on a damped spring, so
 a step does not jerk the view; [camera on a vehicle](vehicle-camera.md#the-first-person-spring)
 gives its numbers. OpenSky holds a seated player's look down at `fSittingMaxLookingDown`, 40 by
-default. [WARNING] It has no spring.
+default. OpenSky's spring keeps the leftover offset by those shares, resets on a jump of more than
+300 units, and has no trail above 500 units a second across the ground. It does not use the velocity damping.
 
 ## Collision zoom
 

@@ -4,6 +4,7 @@ public import OpenSkyPhysics
 public protocol WalkPort {
     var capsule: PlayerCapsule { get }
     var feetPosition: SIMD3<Float> { get }
+    var drawnFeetPosition: SIMD3<Float> { get }
     var isGrounded: Bool { get }
     var isSwimming: Bool { get }
     var verticalVelocity: Float { get }

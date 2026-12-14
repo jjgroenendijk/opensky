@@ -249,4 +249,5 @@ the spring and the collision off do not apply. The mounted pitch limits are 25 d
   `SittingAngleLimit` clamp, no return at 2 rad/s, no cart view mode, and no
   `ZeroOutCameraPitch` blend. So the exit does not turn or level the view. The seated pitch
   limits match: OpenSky holds the look down at `fSittingMaxLookingDown`, 40 by default.
-- The eye has no spring on foot, so there is nothing to turn off on a vehicle.
+- The spring is off while the player is seated or mounted, and its weight rises back at 1.5 a
+  second after the seat ends.
