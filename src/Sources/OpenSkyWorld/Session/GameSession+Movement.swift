@@ -55,6 +55,7 @@ extension GameSession.MovementSteps {
                 yaw: session.freeFlyCamera.yaw,
                 pitch: session.freeFlyCamera.pitch,
                 mountOffset: session.motion.playerMount?.cameraOffset,
+                distance: session.motion.pointOfView.distance,
                 collisionQuery: session.motion.collisionQuery ?? { _ in [] }
             )
             : eye
@@ -110,9 +111,7 @@ extension GameSession.MovementSteps {
         }
         steerPlayerWalk(&frameInput)
         session.dialogueCameraSteps.steerDialogueTurn(&frameInput)
-        if frameInput.cycleCameraMode {
-            setMovementMode(session.movementMode.next)
-        }
+        advancePointOfView(&frameInput)
         session.motion.riderLookPitchRange = nil
         switch session.movementMode {
         case .fly:
@@ -222,11 +221,55 @@ extension GameSession.MovementSteps {
         }
         session.motion.seatedLook.advance(
             look: SIMD2(-frameInput.lookRight, frameInput.lookUp) * FreeFlyCamera.lookSensitivity,
-            lookingEnabled: rules.lookingEnabled,
-            yawLimit: SeatedLook.yawLimit(sittingAngleLimit: rules.sittingAngleLimit),
-            lookDownLimit: rules.lookDownLimit,
+            rules: rules,
             dt: session.lastCameraDelta
         )
+    }
+
+    /// The Toggle POV key and the wheel switch first and third person and zoom the third
+    /// person camera. The developer's fly camera leaves for first person on the key. A
+    /// mount swallows both, as the game's horse and dragon camera states do.
+    private func advancePointOfView(_ frameInput: inout CameraInput) {
+        guard session.movementMode.isPlayerControlled else {
+            if frameInput.pointOfViewPressed {
+                setMovementMode(.walk)
+            }
+            return
+        }
+        let view: PointOfViewToggle.View = session.movementMode == .thirdPerson
+            ? .thirdPerson : .firstPerson
+        let mounted = session.motion.playerMount?.isMountActive == true
+        var toggle = session.motion.pointOfView
+        var changes: [PointOfViewToggle.Change] = []
+        if !mounted {
+            if frameInput.pointOfViewPressed {
+                toggle.press(in: view)
+            }
+            changes.append(toggle.wheel(steps: frameInput.zoomSteps, in: view))
+        }
+        let standingStill = frameInput.moveForward == 0 && frameInput.moveRight == 0
+        let step = toggle.advance(
+            in: view, look: SIMD2(frameInput.lookRight, frameInput.lookUp),
+            standingStill: standingStill, dt: frameInput.dt
+        )
+        changes.append(step.change)
+        // The hold mode zooms with look up and down instead of pitching the view, and turns
+        // the camera around the player at its own rate.
+        if view == .thirdPerson, toggle.isHeld, standingStill, !mounted {
+            frameInput.lookUp = 0
+            frameInput.lookRight = step.orbit / FreeFlyCamera.lookSensitivity
+        }
+        if !mounted, frameInput.pointOfViewReleased {
+            changes.append(toggle.release(in: view))
+        }
+        session.motion.pointOfView = toggle
+        for change in changes {
+            switch change {
+            case .toThirdPerson: setMovementMode(.thirdPerson)
+            case .toFirstPerson: setMovementMode(.walk)
+            case .none: break
+            }
+        }
     }
 
     /// One input frame on a mount: the view turns, the mount moves, and the rider's
@@ -321,6 +364,7 @@ extension GameSession.MovementSteps {
             feetPosition: session.walkController.drawnFeetPosition,
             yaw: session.freeFlyCamera.yaw,
             pitch: session.freeFlyCamera.pitch,
+            distance: session.motion.pointOfView.distance,
             collisionQuery: session.motion.collisionQuery ?? { _ in [] }
         )
     }

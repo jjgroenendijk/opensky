@@ -29,7 +29,11 @@ public final class CameraInputState {
     private var pendingLookUp: Float = 0
     private var activationRequested = false
     public private(set) var isActivationHeld = false
-    private var cameraModeCycleRequested = false
+    private var pointOfViewPressRequested = false
+    private var pointOfViewReleaseRequested = false
+    private var pendingZoomSteps: Float = 0
+    /// The Toggle POV key is down.
+    public private(set) var isPointOfViewHeld = false
     private var autoMove = false
     /// A gamepad's left stick, x right and y forward, added to the move keys.
     private var analogMove: SIMD2<Float> = .zero
@@ -161,10 +165,22 @@ public final class CameraInputState {
         return activationRequested
     }
 
-    /// Latches one camera-mode step until the renderer drains the next input
-    /// frame. One press advances fly -> walk -> third person -> fly.
-    public func requestCameraModeCycle() {
-        cameraModeCycleRequested = true
+    /// Latches the Toggle POV key's press until the next input frame drains it. The session
+    /// tells a tap from a hold (docs/engine/player-camera.md#toggle-pov-and-the-mouse-wheel).
+    public func pressPointOfView() {
+        pointOfViewPressRequested = true
+        isPointOfViewHeld = true
+    }
+
+    public func releasePointOfView() {
+        guard isPointOfViewHeld else { return }
+        pointOfViewReleaseRequested = true
+        isPointOfViewHeld = false
+    }
+
+    /// Mouse wheel steps outside a menu; positive zooms in.
+    public func addZoom(steps: Float) {
+        pendingZoomSteps += steps
     }
 
     /// Clears all held state on capture or focus loss, so keys do not stick. Sneak
@@ -187,7 +203,10 @@ public final class CameraInputState {
         pendingLookUp = 0
         activationRequested = false
         isActivationHeld = false
-        cameraModeCycleRequested = false
+        pointOfViewPressRequested = false
+        pointOfViewReleaseRequested = isPointOfViewHeld
+        isPointOfViewHeld = false
+        pendingZoomSteps = 0
     }
 
     /// Snapshots the frame's input and drains accumulated pointer deltas.
@@ -218,7 +237,7 @@ public final class CameraInputState {
             sprint: sprinting,
             sneak: sneaking,
             jump: jumpRequested,
-            cycleCameraMode: cameraModeCycleRequested,
+            pointOfViewPressed: pointOfViewPressRequested,
             attack: attackRequested,
             attackHeld: attackHeld,
             block: blocking,
@@ -228,10 +247,14 @@ public final class CameraInputState {
         )
         input.alwaysRun = alwaysRun
         input.jumpHeld = jumpHeld
+        input.pointOfViewReleased = pointOfViewReleaseRequested
+        input.zoomSteps = pendingZoomSteps
+        pointOfViewReleaseRequested = false
+        pendingZoomSteps = 0
         pendingLookRight = 0
         pendingLookUp = 0
         jumpRequested = false
-        cameraModeCycleRequested = false
+        pointOfViewPressRequested = false
         attackRequested = false
         weaponToggleRequested = false
         return input

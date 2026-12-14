@@ -75,9 +75,11 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
     /// The offset is built from the same `FreeFlyCamera` basis the view matrix
     /// uses, so the resolved eye and the resolved forward vector cannot drift
     /// apart.
-    public static func idealOffset(yaw: Float, pitch: Float) -> SIMD3<Float> {
+    public static func idealOffset(
+        yaw: Float, pitch: Float, distance: Float = orbitDistance
+    ) -> SIMD3<Float> {
         let camera = FreeFlyCamera(position: .zero, yaw: yaw, pitch: pitch)
-        return camera.right * shoulderOffset - camera.forward * orbitDistance
+        return camera.right * shoulderOffset - camera.forward * distance
     }
 
     /// The farthest looking down pulls a rider's camera back, at 90 degrees down.
@@ -110,11 +112,12 @@ nonisolated public struct ThirdPersonCamera: Equatable, Sendable {
         yaw: Float,
         pitch: Float,
         mountOffset: SIMD3<Float>? = nil,
+        distance: Float = orbitDistance,
         collisionQuery: WalkController.CollisionQuery
     ) -> SIMD3<Float> {
         let pivot = Self.pivot(feetPosition: feetPosition)
         let offset = mountOffset.map { Self.mountedOffset(yaw: yaw, pitch: pitch, mount: $0) }
-            ?? Self.idealOffset(yaw: yaw, pitch: pitch)
+            ?? Self.idealOffset(yaw: yaw, pitch: pitch, distance: distance)
         let result = Self.collisionProbe.resolve(
             pivot: pivot,
             offset: offset,

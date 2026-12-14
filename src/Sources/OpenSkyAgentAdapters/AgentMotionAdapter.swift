@@ -39,25 +39,56 @@ struct AgentMotionAdapter {
 }
 
 extension AgentMotionAdapter {
+    func setCameraMode(_ name: String) throws(AgentFailure) -> AgentJSON {
+        guard let gameSession = game.gameSession else { throw hub.notReady() }
+        let mode: CameraMovementMode = switch name.lowercased() {
+        case "fly": .fly
+        case "first": .walk
+        case "third": .thirdPerson
+        default: throw AgentFailure(.invalidArgument, "mode must be fly, first, or third")
+        }
+        gameSession.setMovementMode(mode)
+        return ["movementMode": .string(String(describing: gameSession.movementMode))]
+    }
+
     /// The game's seat offset turns the view left, so a turn to the right is negative.
     func setSeatedLook(yawDegrees: Float, cartView: Bool?) throws(AgentFailure) -> AgentJSON {
         guard let gameSession = game.gameSession else { throw hub.notReady() }
         guard gameSession.playerSeat != nil else {
             throw AgentFailure(.invalidArgument, "the player is not seated")
         }
-        gameSession.motion.seatedYawOffset = -yawDegrees * .pi / 180
+        gameSession.motion.seatedYawOffset = -MatrixMath.radians(fromDegrees: yawDegrees)
         if let cartView {
             gameSession.motion.isCartView = cartView
         }
         return Self.seatedLookState(of: gameSession.motion)
     }
 
+    /// The view controls `state player` shows: the Toggle POV key, the zoom, and the look limits.
+    static func viewState(of motion: any SessionMotionPort) -> [String: AgentJSON] {
+        [
+            "pointOfView": [
+                "keyHeld": .bool(motion.isPointOfViewHeld),
+                "zoom": .init(motion.thirdPersonZoom),
+                "targetZoom": .init(motion.thirdPersonTargetZoom)
+            ],
+            "seatedLook": seatedLookState(of: motion),
+            "riderLookLimits": motion.riderLookPitchRange.map { range in
+                [
+                    "downDegrees": .init(-MatrixMath.degrees(fromRadians: range.lowerBound)),
+                    "upDegrees": .init(MatrixMath.degrees(fromRadians: range.upperBound))
+                ]
+            } ?? .null
+        ]
+    }
+
     /// The seated look the first-person view shows: yaw positive to the right, in degrees.
     static func seatedLookState(of motion: any SessionMotionPort) -> AgentJSON {
         [
-            "yawDegrees": .init(-motion.seatedYawOffset * 180 / .pi),
-            "lookPitchDegrees": .init(motion.seatedLookPitch * 180 / .pi),
-            "yawLimitDegrees": motion.seatedYawLimit.map { .init($0 * 180 / .pi) } ?? .null,
+            "yawDegrees": .init(-MatrixMath.degrees(fromRadians: motion.seatedYawOffset)),
+            "lookPitchDegrees": .init(MatrixMath.degrees(fromRadians: motion.seatedLookPitch)),
+            "yawLimitDegrees": motion.seatedYawLimit
+                .map { .init(MatrixMath.degrees(fromRadians: $0)) } ?? .null,
             "cartView": .bool(motion.isCartView),
             "pitchBlending": .bool(motion.isSeatedPitchBlending)
         ]
@@ -208,7 +239,9 @@ extension AgentMotionAdapter {
         switch command {
         case let .knock(reference, damage): try knock(reference, damage: damage)
         case let .knockdown(reference, magnitude): try knockDown(reference, magnitude: magnitude)
-        default: throw AgentFailure(.invalidArgument, "not a knock command")
+        case let .seatedLook(yaw, cartView): try setSeatedLook(yawDegrees: yaw, cartView: cartView)
+        case let .camera(mode): try setCameraMode(mode)
+        default: throw AgentFailure(.invalidArgument, "not a motion command")
         }
     }
 

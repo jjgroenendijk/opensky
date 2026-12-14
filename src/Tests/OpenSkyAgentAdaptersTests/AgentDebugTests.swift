@@ -157,4 +157,20 @@ struct AgentDebugTests {
         // Without a weather the command goes on to the teleport, which needs a loaded world.
         #expect(failure(of: view(weather: nil)) != .invalidArgument)
     }
+
+    /// `debug camera` names a mode; `debug seatlook` needs a seat and turns right for a
+    /// positive yaw.
+    @Test func theCameraAndSeatCommandsSetTheMotion() {
+        let session = FakeGameSessionPort()
+        session.movementMode = .walk
+        host.gameSession = session
+        #expect(failure(of: .camera(mode: "sideways")) == .invalidArgument)
+        #expect(failure(of: .camera(mode: "Third")) == nil)
+        #expect(session.setMovementModeCalls == [.thirdPerson])
+        #expect(failure(of: .seatedLook(yawDegrees: 30, cartView: nil)) == .invalidArgument)
+        session.motion.playerSeat = matrix_identity_float4x4
+        #expect(failure(of: .seatedLook(yawDegrees: 30, cartView: true)) == nil)
+        #expect(abs(session.motion.seatedYawOffset + .pi / 6) < 1e-5)
+        #expect(session.motion.isCartView)
+    }
 }

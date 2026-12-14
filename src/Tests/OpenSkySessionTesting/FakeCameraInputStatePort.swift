@@ -6,6 +6,7 @@ public import OpenSkySessionInterface
 /// Stores each property and records each call to `CameraInputStatePort`.
 nonisolated public final class FakeCameraInputStatePort: CameraInputStatePort {
     public var addLookCalls: [(right: Float, up: Float)] = []
+    public var addZoomCalls: [Float] = []
     public var setAnalogMoveCalls: [SIMD2<Float>] = []
     public var invertLook = false
     public var lookScale: Float = 0
@@ -25,7 +26,8 @@ nonisolated public final class FakeCameraInputStatePort: CameraInputStatePort {
     public var requestWeaponToggleCallCount = 0
     public var requestActivationCallCount = 0
     public var releaseActivationCallCount = 0
-    public var requestCameraModeCycleCallCount = 0
+    public var pressPointOfViewCallCount = 0
+    public var releasePointOfViewCallCount = 0
 
     public init() {}
 }
@@ -33,6 +35,10 @@ nonisolated public final class FakeCameraInputStatePort: CameraInputStatePort {
 nonisolated extension FakeCameraInputStatePort {
     public func addLook(right: Float, up: Float) {
         addLookCalls.append((right: right, up: up))
+    }
+
+    public func addZoom(steps: Float) {
+        addZoomCalls.append(steps)
     }
 
     public func setAnalogMove(_ move: SIMD2<Float>) {
@@ -103,7 +109,11 @@ nonisolated extension FakeCameraInputStatePort {
         releaseActivationCallCount += 1
     }
 
-    public func requestCameraModeCycle() {
-        requestCameraModeCycleCallCount += 1
+    public func pressPointOfView() {
+        pressPointOfViewCallCount += 1
+    }
+
+    public func releasePointOfView() {
+        releasePointOfViewCallCount += 1
     }
 }

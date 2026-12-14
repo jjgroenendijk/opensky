@@ -55,5 +55,6 @@ public protocol CameraInputReceiving: AnyObject {
     func requestWeaponToggle()
     func requestActivation()
     func releaseActivation()
-    func requestCameraModeCycle()
+    func pressPointOfView()
+    func releasePointOfView()
 }

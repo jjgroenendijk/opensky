@@ -92,9 +92,9 @@ struct CameraInputStateTests {
     @Test
     func cameraModeCycleDrainsWithInputFrame() {
         let state = CameraInputState()
-        state.requestCameraModeCycle()
-        #expect(state.makeInput(dt: 0.016).cycleCameraMode)
-        #expect(!state.makeInput(dt: 0.016).cycleCameraMode)
+        state.pressPointOfView()
+        #expect(state.makeInput(dt: 0.016).pointOfViewPressed)
+        #expect(!state.makeInput(dt: 0.016).pointOfViewPressed)
     }
 
     @Test
@@ -170,5 +170,29 @@ struct CameraInputStateTests {
         #expect(state.makeInput(dt: 1).moveRight == 0.75)
         state.setAnalogMove(SIMD2(0, 0.5))
         #expect(state.makeInput(dt: 1).moveForward == 0.5, "a forward push ends Auto-Move")
+    }
+
+    /// Toggle POV sends a press and, once, a release; the wheel steps add up until the
+    /// next frame drains them. A held body keeps both, because they move the camera.
+    @Test
+    func togglePOVAndTheWheelReachOneFrame() {
+        let state = CameraInputState()
+        state.releasePointOfView()
+        #expect(!state.makeInput(dt: 1).pointOfViewReleased, "no release without a press")
+        state.pressPointOfView()
+        state.addZoom(steps: 1)
+        state.addZoom(steps: 2)
+        state.releasePointOfView()
+        state.releasePointOfView()
+        let input = state.makeInput(dt: 1)
+        #expect(input.pointOfViewPressed)
+        #expect(input.pointOfViewReleased)
+        #expect(input.zoomSteps == 3)
+        let still = input.holdingStill
+        #expect(still.pointOfViewReleased)
+        #expect(still.zoomSteps == 3)
+        let next = state.makeInput(dt: 1)
+        #expect(!next.pointOfViewReleased)
+        #expect(next.zoomSteps == 0)
     }
 }

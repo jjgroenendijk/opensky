@@ -40,10 +40,9 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
 
     /// One frame of look input, in radians the free view would turn. With looking off the
     /// offset runs back to 0; a pitch blend ignores pitch input.
-    public mutating func advance(
-        look: SIMD2<Float>, lookingEnabled: Bool, yawLimit: Float, lookDownLimit: Float,
-        dt: Float
-    ) {
+    public mutating func advance(look: SIMD2<Float>, rules: SeatedLookRules, dt: Float) {
+        let lookingEnabled = rules.lookingEnabled
+        let yawLimit = Self.yawLimit(sittingAngleLimit: rules.sittingAngleLimit)
         if lookingEnabled {
             yawOffset += look.x
         } else {
@@ -58,7 +57,7 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
         } else if lookingEnabled {
             lookPitch += look.y
         }
-        lookPitch = min(max(lookPitch, -lookDownLimit), Self.maximumLookUp)
+        lookPitch = min(max(lookPitch, -rules.lookDownLimit), Self.maximumLookUp)
     }
 
     public static let zeroPitchEvent = "ZeroOutCameraPitch"
@@ -120,24 +119,34 @@ nonisolated public struct SeatedLook: Equatable, Sendable {
         )
     }
 
-    static func angles(
-        of matrix: simd_float3x3, cartView: Bool
-    ) -> (heading: Float, pitch: Float, roll: Float) {
+    /// A rotation split into its heading, pitch, and roll, in radians.
+    struct Angles: Equatable {
+        let heading: Float
+        let pitch: Float
+        let roll: Float
+    }
+
+    static func angles(of matrix: simd_float3x3, cartView: Bool) -> Angles {
         let forward = matrix * SIMD3<Float>(0, 1, 0)
         let right = matrix * SIMD3<Float>(1, 0, 0)
         if cartView {
             let heading = atan2f(right.y, right.x)
             let roll = -asinf(min(max(right.z, -1), 1))
             let local = (rotationZ(heading) * rotationY(roll)).transpose * forward
-            return (heading, atan2f(local.z, local.y), roll)
+            return Angles(heading: heading, pitch: atan2f(local.z, local.y), roll: roll)
         }
         let heading = atan2f(-forward.x, forward.y)
         let pitch = asinf(min(max(forward.z, -1), 1))
         let local = (rotationZ(heading) * rotationX(pitch)).transpose * right
-        return (heading, pitch, atan2f(-local.z, local.x))
+        return Angles(heading: heading, pitch: pitch, roll: atan2f(-local.z, local.x))
     }
 
-    static func rotation(heading: Float, pitch: Float, roll: Float, cartView: Bool) -> simd_float3x3 {
+    static func rotation(
+        heading: Float,
+        pitch: Float,
+        roll: Float,
+        cartView: Bool
+    ) -> simd_float3x3 {
         cartView
             ? rotationZ(heading) * rotationY(roll) * rotationX(pitch)
             : rotationZ(heading) * rotationX(pitch) * rotationY(roll)

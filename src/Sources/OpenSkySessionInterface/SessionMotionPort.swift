@@ -26,6 +26,10 @@ public protocol SessionMotionPort: AnyObject {
     var seatedYawLimit: Float? { get }
     /// The pitch a rider's view was held to this frame, in radians; nil off a mount.
     var riderLookPitchRange: ClosedRange<Float>? { get }
+    /// The third-person zoom the camera shows and the one it glides to, -0.2 to 1.
+    var thirdPersonZoom: Float { get }
+    var thirdPersonTargetZoom: Float { get }
+    var isPointOfViewHeld: Bool { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }
     var playerWalkPath: [SIMD3<Float>] { get set }
