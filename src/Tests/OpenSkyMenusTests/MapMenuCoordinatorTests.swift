@@ -164,7 +164,8 @@ struct MapMenuCoordinatorTests {
         #expect(world.stats == ["Locations Discovered"])
         #expect(world.sites[0].state.canTravelTo)
         #expect(!world.sites[1].state.isVisible)
-        #expect(world.localMapFog.exploredCount(.exterior(CellCoordinate(x: 0, y: 0))) > 0)
+        let home = LocalMapFogUnit(cell: .exterior(CellCoordinate(x: 0, y: 0)))
+        #expect(world.localMapFog.seenCount(home) > 0)
         #expect(!world.compassLocations.isEmpty)
         menu.tick()
         #expect(world.notices.count == 1, "no repeat before the player moves")
@@ -218,7 +219,7 @@ struct MapMenuCoordinatorTests {
         #expect(world.sites.allSatisfy { $0.state.isVisible && $0.state.canTravelTo })
         #expect(menu.snapshot.lastResult == "Markers revealed: 1")
         menu.resetFog()
-        #expect(world.localMapFog.explored.isEmpty)
+        #expect(world.localMapFog.squares.isEmpty)
     }
 
     @Test @MainActor
@@ -378,32 +379,34 @@ struct MapMenuCoordinatorTests {
             timeScale: 1
         ) == 0)
     }
-
-    @Test
-    func localMapProjectsAndSplitsFog() {
-        let view = LocalMapView.exterior(player: SIMD3(100, 100, 0), grid: 1)
-        #expect(view.project(SIMD3(2048, 2048, 0)) == SIMD2(0.5, 0.5))
-        #expect(view.project(SIMD3(9000, 0, 0)) == nil)
-        let square = LocalMapFog.square(
-            of: SIMD3(4095, 0, 0),
-            cell: .exterior(CellCoordinate(x: 0, y: 0))
-        )
-        #expect(square.column == 7)
-        #expect(square.row == 0)
-    }
 }
 
 @MainActor
 extension MapMenuCoordinatorTests {
-    @Test func theLocalMapHandsItsLookToTheRenderer() {
+    @Test func theLocalMapHandsTheFogToTheRenderer() {
         let world = FakeMapWorld(sites: [])
         world.exteriorWorldspace = nil
         world.playerCell = .interior(FormID(0x138C))
         world.localMapBounds = (SIMD3(-10000, -10000, 0), SIMD3(10000, 10000, 500))
         let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open()
-        #expect(world.localMapLook == LocalMapLook(fog: nil))
+        #expect(world.localMapLook?.fog?.columns == LocalMapFogMesh.interiorVertices)
         menu.close()
         #expect(world.localMapLook == nil)
+    }
+
+    @Test func fogIsRevealedIndoorsOnlyWhenTheSnappedSquareChanges() {
+        let world = FakeMapWorld(sites: [])
+        world.exteriorWorldspace = nil
+        world.playerCell = .interior(FormID(0x138C))
+        world.playerPosition = SIMD3(3000, 3000, 0)
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.tick()
+        let block = LocalMapFogUnit(cell: .interior(FormID(0x138C)), block: .zero)
+        #expect(world.localMapFog.seenCount(block) > 0)
+        world.localMapFog = LocalMapFogState()
+        world.playerPosition = SIMD3(3010, 3010, 0)
+        menu.tick()
+        #expect(world.localMapFog.squares.isEmpty, "same square: no check")
     }
 }

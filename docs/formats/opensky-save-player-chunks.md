@@ -1,7 +1,7 @@
 ---
 type: File Format
 title: OpenSky save chunks — player and map
-description: Payload layouts of the PIDN, PCPX, MRKS, FOGM, PMRK, and PEXT chunks in an .osav
+description: Payload layouts of the PIDN, PCPX, MRKS, FOGS, PMRK, and PEXT chunks in an .osav
   save, the player's identity, face, and map state.
 tags: [format, save, world-state, map, race-menu]
 ---
@@ -34,12 +34,20 @@ texture. It merges onto the `PIDN` face of the same key. Minimum size: 11 bytes 
 One entry per stored [marker](../engine/world-map.md): the key, the cell, and one flag byte. Bit 0
 is visible, bit 1 discovered, bit 2 can travel to; any other bit is rejected. Minimum: 9 bytes.
 
-## FOGM: local map fog
+## FOGS: local map fog
 
-One entry for the player: the key, the cell, a uint32 row count, then per explored cell the cell
-and a uint64 mask, one bit per square of an 8 by 8 grid. Rows are in save order: exteriors before
-interiors, then by coordinate or FormID. Minimum size: 9 bytes per entry and per row. The game's
-[fog](../engine/local-map.md#fog) has 16 by 16 squares per cell and keys interiors by block.
+One entry for the player: the key, the cell, then two lists.
+
+1. A uint32 unit count, then per unit the cell, the block's x and y as int8, and four uint64
+   mask words. Bit `16 × row + column` is the square at that row and column, counted from the
+   unit's south-west corner; word `n` holds bits `64n` to `64n + 63`. The block is 0, 0 for an
+   exterior cell and runs from -128 to 127 indoors. Units are in save order: exteriors before
+   interiors, then by coordinate or FormID, then by block.
+2. A uint32 count of fully seen exterior cells, then each cell's x and y as int32.
+
+Minimum size: 13 bytes per entry, 43 per unit, and 8 per fully seen cell. The layout follows the
+game's [fog](../engine/local-map.md#fog). An older save holds `FOGM`, an 8 by 8 grid per cell;
+it is skipped as an unknown chunk, so its fog starts over.
 
 ## PMRK and PEXT: custom map marker and last place outside
 
@@ -49,4 +57,4 @@ the [custom marker](../engine/world-map.md#custom-marker) in the map worldspace.
 worldspace and position the player had just before they last moved inside
 ([the player marker](../engine/world-map.md#the-player-marker)).
 
-`PIDN`, `PCPX`, `MRKS`, `FOGM`, `PMRK`, and `PEXT` merge into the `RDLT` deltas by key.
+`PIDN`, `PCPX`, `MRKS`, `FOGS`, `PMRK`, and `PEXT` merge into the `RDLT` deltas by key.

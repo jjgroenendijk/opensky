@@ -91,6 +91,8 @@ public final class MapMenuCoordinator {
     var questMarkerFrame = 0
     public private(set) var discoveredCount = 0
     private var lastDiscoveryPosition: SIMD3<Float>?
+    /// The cell and snapped square of the last fog check.
+    private var lastFogCheck: (cell: CellSceneLocation, square: SIMD2<Int32>)?
     /// The player's place on the last frame outside, kept once they are inside.
     private var lastOutside: LastExteriorPlace?
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
@@ -118,10 +120,9 @@ public final class MapMenuCoordinator {
     public func tick() {
         recordExteriorPlace()
         refreshQuestMarkersIfDue()
-        guard
-            mode == nil, let world, world.exteriorWorldspace != nil,
-            let player = world.playerPosition
-        else { return }
+        guard mode == nil, let world, let player = world.playerPosition else { return }
+        exploreFog(at: player)
+        guard world.exteriorWorldspace != nil else { return }
         if let last = lastDiscoveryPosition, simd_distance(last, player) < Self.discoveryStep {
             return
         }
@@ -145,7 +146,6 @@ public final class MapMenuCoordinator {
         world.showCompassLocations(
             MapMarkerRules.compassLocations(sites, player: player, settings: settings)
         )
-        exploreFog(at: player)
     }
 
     /// The last place outside is kept only when the player moves into an interior, by a
@@ -160,11 +160,24 @@ public final class MapMenuCoordinator {
         }
     }
 
+    /// Runs only when the player's snapped square or cell changes.
     private func exploreFog(at player: SIMD3<Float>) {
         guard let world, let cell = world.playerCell else { return }
-        let square = LocalMapFog.square(of: player, cell: cell)
+        let point = SIMD2(player.x, player.y)
+        let square = LocalMapFogRule.snapped(point)
+        if let last = lastFogCheck, last.cell == cell, last.square == square { return }
+        lastFogCheck = (cell, square)
+        var interior: FormID?
+        if case let .interior(formID) = cell { interior = formID }
         var fog = world.localMapFog
-        if fog.explore(cell, column: square.column, row: square.row) {
+        var changed = false
+        let units = LocalMapFogRule.units(
+            around: point, interior: interior, turnedNorth: false
+        )
+        for unit in units where fog.reveal(unit, around: point) {
+            changed = true
+        }
+        if changed {
             world.localMapFog = fog
         }
     }
@@ -196,6 +209,7 @@ public final class MapMenuCoordinator {
     /// Forgets every explored square, so the local map shows fog again.
     func resetFog() {
         world?.localMapFog = LocalMapFogState()
+        lastFogCheck = nil
         lastOutcome = .fogReset
     }
 
@@ -238,7 +252,13 @@ public final class MapMenuCoordinator {
                 )
             }
         }
-        world.setLocalMapLook(localCamera.map { _ in LocalMapLook(fog: nil) })
+        world.setLocalMapLook(localCamera.map { camera in
+            var interior: FormID?
+            if indoors, case let .interior(formID) = world.playerCell { interior = formID }
+            return LocalMapLook(
+                fog: LocalMapFogMesh.grid(world.localMapFog, camera: camera, interior: interior)
+            )
+        })
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
         refreshSelection()
@@ -394,7 +414,7 @@ extension MapMenuCoordinator {
                 orthographicWidth: local.width
             )
         } else if let player = world.playerPosition {
-            let height = Float(Self.localGrid) * LocalMapView.cellSize
+            let height = Float(Self.localGrid) * LocalMapFogState.unitSize
             world.setMapView(
                 eye: player + SIMD3(0, -1, height), lookAt: player, orthographicWidth: nil
             )

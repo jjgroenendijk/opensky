@@ -147,7 +147,7 @@ chunk cannot read into the next.
 | `PIDN` | the player's race, sex, name, and face | world |
 | `PCPX` | the player's complexion | world |
 | `MRKS` | changed map markers | world |
-| `FOGM` | local map fog | world |
+| `FOGS` | local map fog | world |
 | `PMRK` | the player's custom map marker | world |
 
 `HRVS` is a uint32 entry count, then one key and one cell per harvested reference. An entry
