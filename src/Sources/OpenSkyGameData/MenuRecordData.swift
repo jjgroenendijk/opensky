@@ -5,6 +5,7 @@
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
+import simd
 
 nonisolated public struct MenuMapSettings: Equatable, Sendable {
     public var revealDistance: Float
@@ -89,6 +90,8 @@ nonisolated public struct MenuRecordData: Sendable {
         let markers: MapMarkerIndex
         let worldspaces: [String: Worldspace]
         let worldspaceIDs: [String: ResolvedFormID]
+        /// `NAM0` and `NAM9` joined over every plugin, by editor ID.
+        let joinedBounds: [String: (low: SIMD2<Float>, high: SIMD2<Float>)]
     }
 
     /// The System page's lists and the loading screen image space, decoded on first use.
@@ -126,6 +129,17 @@ nonisolated public struct MenuRecordData: Sendable {
     /// Every WRLD record by editor ID.
     public var worldspaces: [String: Worldspace] {
         map.value.worldspaces
+    }
+
+    /// The pivot of a worldspace's `ONAM` map transform: the middle of its bounds joined
+    /// over every plugin, or the `WCTR` cell's centre with fixed dimensions; nil without
+    /// either.
+    public func mapPivot(of editorID: String) -> SIMD2<Float>? {
+        guard let world = worldspaces[editorID] else { return nil }
+        if world.flags.contains(.fixedDimensions), let centre = world.details.fixedCenter {
+            return SIMD2(Float(centre.x), Float(centre.y)) * 4096 + 2048
+        }
+        return map.value.joinedBounds[editorID].map { ($0.low + $0.high) / 2 }
     }
 
     /// Each WRLD's plugin-relative identity, the key map markers are grouped by.
@@ -235,8 +249,17 @@ nonisolated public struct MenuRecordData: Sendable {
 
     private static func map(_ loadOrder: LoadOrderPlugins) -> Map {
         var skipped = SkippedRecords()
+        var joined: [String: (low: SIMD2<Float>, high: SIMD2<Float>)] = [:]
         let worldspaces = loadOrder.decodeRecords(of: "WRLD", skipped: &skipped) {
-            try Worldspace(record: $0, localized: $1)
+            let world = try Worldspace(record: $0, localized: $1)
+            if
+                let name = world.editorID, let low = world.details.boundsMin,
+                let high = world.details.boundsMax
+            {
+                let old = joined[name] ?? (low, high)
+                joined[name] = (simd_min(old.low, low), simd_max(old.high, high))
+            }
+            return world
         }
         var byName: [String: Worldspace] = [:]
         var ids: [String: ResolvedFormID] = [:]
@@ -248,7 +271,8 @@ nonisolated public struct MenuRecordData: Sendable {
         return Map(
             markers: MapMarkerIndex(plugins: loadOrder.files),
             worldspaces: byName,
-            worldspaceIDs: ids
+            worldspaceIDs: ids,
+            joinedBounds: joined
         )
     }
 }
@@ -296,7 +320,10 @@ nonisolated extension MenuRecordData {
             else { break }
             world = parent
         }
-        return world.flags.contains(.fixedDimensions) ? worldspaces[fallback] : world
+        guard !world.flags.contains(.fixedDimensions), world.details.map != nil else {
+            return worldspaces[fallback]
+        }
+        return world
     }
 
     /// Parents inside parents stop here, so a loop in bad data cannot hang.

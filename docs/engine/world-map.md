@@ -94,7 +94,9 @@ Inside an interior no land is loaded, so OpenSky's world map there shows the mar
 empty view.
 
 While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
-(`WRLD DATA 0x01`), as for an interior. This is the flag's only reader.
+(`WRLD DATA 0x01`), as for an interior. This is the flag's only reader. OpenSky turns it off for
+the streamed worldspace while the world map camera is in use, and `game state menu` shows it as
+`map.hidesDistantWater`.
 
 ### Zoom
 
@@ -150,7 +152,7 @@ background when the player enters an exterior worldspace, unless it already hold
 releases it when the worldspace changes. It is drawn only while the map is open, at the world
 origin (0, 0, 0), at full opacity. It moves only by the animations inside the model. Their time
 is a timer in seconds that runs while the map is open. The clouds do not fade with the camera
-height and do not change with the weather.
+height and do not change with the weather. OpenSky does not draw the map clouds yet.
 
 The world map's `[MapMenu]` settings, with their defaults:
 

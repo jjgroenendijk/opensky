@@ -24,6 +24,8 @@ public struct RenderFrameInput {
     public var orthographicWidth: Float?
     /// The local map's grey edge pass and fog, drawn over the scene without perspective.
     public var localMapLook: LocalMapLook?
+    /// The world map of a small world (`WRLD DATA 0x01`) draws no distant water.
+    public var hidesDistantWater = false
     /// Fractional hour of day in [0, 24).
     public var timeOfDay = RenderFrameInput.defaultTimeOfDay
     /// Wind for precipitation, grass and particles. Calm when no weather is active.

@@ -31,6 +31,6 @@ extension MapWorldAdapter {
 
     /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`.
     func onMap(_ place: LastExteriorPlace, map: String) -> SIMD3<Float> {
-        HostCalls.onMap(place, map: map, worldspaces: records?.worldspaces ?? [:])
+        HostCalls.onMap(place, map: map, records: records)
     }
 }

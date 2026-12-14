@@ -50,4 +50,33 @@ struct MenuRecordDataWorldMapTests {
         #expect(records.worldMapWorldspace(for: "Nowhere", fallback: "Tamriel")?
             .editorID == "Tamriel")
     }
+
+    /// A fixed world pivots on its `WCTR` cell's centre; any other on its bounds' centre.
+    @Test func aWorldPivotsOnItsCentreCellOrItsBounds() throws {
+        var fixed = ESMFixture.field("EDID", ESMFixture.zstring("Arena"))
+        fixed += ESMFixture.field("DATA", Data([Worldspace.Flags.fixedDimensions.rawValue]))
+        var centre = Data()
+        centre.appendUInt16(1)
+        centre.appendUInt16(2)
+        fixed += ESMFixture.field("WCTR", centre)
+        var open = ESMFixture.field("EDID", ESMFixture.zstring("Isle"))
+        open += ESMFixture.field("DATA", Data([0]))
+        var low = Data(), high = Data()
+        low.appendFloat32(-1000)
+        low.appendFloat32(-2000)
+        high.appendFloat32(3000)
+        high.appendFloat32(4000)
+        open += ESMFixture.field("NAM0", low) + ESMFixture.field("NAM9", high)
+        let file = try ESMFixture.plugin(records: [
+            ESMFixture.record("WRLD", formID: 0x700, data: fixed),
+            ESMFixture.record("WRLD", formID: 0x701, data: open)
+        ])
+        let records = MenuRecordData(
+            loadOrder: LoadOrderPlugins([("Base.esm", file)]),
+            settings: GameSettingStore(plugins: [])
+        )
+        #expect(records.mapPivot(of: "Arena") == SIMD2(6144, 10240))
+        #expect(records.mapPivot(of: "Isle") == SIMD2(1000, 1000))
+        #expect(records.mapPivot(of: "Nowhere") == nil)
+    }
 }

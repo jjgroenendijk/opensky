@@ -75,6 +75,11 @@ final class LocalMapLookPass {
 extension Renderer {
     /// Ends the scene encoder, copies its colour, and opens a new encoder with the local
     /// map's look drawn over the target. Nil when an encoder cannot be made.
+    /// The scene's water; a perspective map of a small world leaves out the distant water.
+    var drawnWater: [WaterDrawItem] {
+        frameInput.hidesDistantWater ? scene.water.filter { !$0.isDistant } : scene.water
+    }
+
     /// The look reads the scene's depth, so the scene pass stores it.
     var drawsLocalMapLook: Bool { frameInput.localMapLook != nil }
 
