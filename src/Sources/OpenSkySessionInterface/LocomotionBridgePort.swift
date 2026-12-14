@@ -12,6 +12,8 @@ public protocol LocomotionBridgePort: AnyObject {
     /// A held item heavier than the grab limit; it stops running like over-encumbrance.
     var isCarryingHeavyItem: Bool { get set }
     var isSprintAllowed: Bool { get set }
+    /// The player's `WaterWalking` is not 0: it stands on water and never swims.
+    var walksOnWater: Bool { get }
     /// A look target that replaces the view's, such as the race menu's head look.
     var lookTargetOverride: SIMD3<Float>? { get set }
     @discardableResult func drainMountEvents() -> [String]

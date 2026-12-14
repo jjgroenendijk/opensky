@@ -97,15 +97,19 @@ enum PlayerSpeedScale {
     ) -> @MainActor () -> ActorMovementSpeeds {
         let speeds = MovementSpeedSettings.resolve(store: settings)
         let speedMult = ActorValueIdentity.index(named: "SpeedMult")
+        let waterWalking = ActorValueIdentity.index(named: "Water Walking")
         return { [weak game] in
             guard let game else { return ActorMovementSpeeds() }
-            let mult = speedMult
-                .flatMap { game.actorValues.runtime?.value(at: $0, on: .player) } ?? 100
-            return speeds.movement(
+            let runtime = game.actorValues.runtime
+            let mult = speedMult.flatMap { runtime?.value(at: $0, on: .player) } ?? 100
+            var result = speeds.movement(
                 wornWeight: game.inventory.armourWeights.playerWornArmourWeight,
                 weaponDrawn: game.combat.isWeaponDrawn,
                 speedMult: mult
             )
+            result.walksOnWater = waterWalking
+                .flatMap { runtime?.value(at: $0, on: .player) }.map { $0 != 0 } ?? false
+            return result
         }
     }
 }

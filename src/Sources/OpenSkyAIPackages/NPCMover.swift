@@ -133,9 +133,9 @@ public struct NPCMover {
 
         let feet = controller.feetPosition
         let sample = world.sampleWater(feet)
-        let water = swimSurface(sample)
-        isSwimming = water != nil
         movementSpeeds = world.movementSpeeds(actor)
+        let water = movementSpeeds.walksOnWater ? nil : swimSurface(sample)
+        isSwimming = water != nil
         followCurve()
         let step = stepPlan(frameTime: frameTime)
         yaw = step.yaw
@@ -362,6 +362,16 @@ extension NPCMover {
             return min((height - feet) / dt, speed)
         }
 
+        /// A water walker stands on the water's surface where it lies above the ground.
+        static func ground(
+            of body: SwimBody, at feetHeight: Float, in world: NPCMovementWorld
+        ) -> WalkController.GroundSampler {
+            guard body == .waterWalker else { return world.sampleGround }
+            return WalkController.waterWalkerGround(world.sampleGround) { position in
+                world.sampleWater(SIMD3(position, feetHeight))?.surface
+            }
+        }
+
         func walk(
             controller: inout WalkController,
             pace: (step: NPCMoverStepPlan, frameTime: Float),
@@ -381,7 +391,8 @@ extension NPCMover {
                 blockers, feetHeight: controller.feetPosition.z, query: ownQuery
             )
             let (longBody, yaw) = (owner.longBody, owner.yaw)
-            let groundSampler = world.sampleGround
+            let body = owner.movementSpeeds.swimBody
+            let groundSampler = Self.ground(of: body, at: controller.feetPosition.z, in: world)
             let before = controller.feetPosition
             var asked = NPCMoveStepReadout(speed: step.speed, yaw: yaw)
             controller.update(
@@ -412,8 +423,12 @@ extension NPCMover {
                     plan.horizontalDisplacement += push.added
                 }
                 plan.swimSurfaceHeight = water.swimSurface
-                plan.swimVerticalVelocity = Self.swimRise(
-                    toward: waypoint.z, from: state.feetPosition.z, speed: step.speed, dt: state.dt
+                plan.swimVerticalVelocity = SwimRule.wantedVertical(
+                    Self.swimRise(
+                        toward: waypoint.z, from: state.feetPosition.z, speed: step.speed,
+                        dt: state.dt
+                    ),
+                    body: body
                 )
                 plan.motionSource = wanted > 0 ? .configuredSpeed : .idle
                 plan.applyCurrent(

@@ -58,6 +58,25 @@ nonisolated public enum SwimRule {
         submersion < swimSubmersion + surfaceJumpTolerance
     }
 
+    /// A water walker's feet rest this far under the surface: deeper, gravity pushes them up.
+    public static let waterWalkerDepth: Float = 10
+    /// A water walker counts as at the surface for a jump while its feet are this far under.
+    public static let waterWalkerJumpDepth: Float = 350
+
+    /// The height a water walker stands on: the ground, or the rest depth under the surface
+    /// when that is higher. Example: a lake surface at 0 over a bed at -300 gives -10.
+    public static func waterWalkerFloor(surface: Float?, ground: Float?) -> Float? {
+        guard let surface, surface.isFinite else { return ground }
+        let floor = surface - waterWalkerDepth
+        return ground.map { max($0, floor) } ?? floor
+    }
+
+    /// The vertical speed a swimmer asks for, after its body's rule: a horse never moves
+    /// down, so it cannot dive below the swim submersion.
+    public static func wantedVertical(_ wanted: Float, body: SwimBody) -> Float {
+        body == .holdsDepth ? max(wanted, 0) : wanted
+    }
+
     /// The forward speed turned about the sideways axis by the look pitch, positive up:
     /// what stays forward, as a share, and the vertical speed. Example: 80.1 units per
     /// second at 30 degrees down gives a share of 0.866 and -40.05.
@@ -68,6 +87,15 @@ nonisolated public enum SwimRule {
         guard abs(pitch) > levelPitch else { return (1, 0) }
         return (cosf(pitch), forwardSpeed * sinf(pitch))
     }
+}
+
+/// How an actor's body meets water, beyond the swim rule.
+nonisolated public enum SwimBody: Equatable, Sendable {
+    case normal
+    /// `WaterWalking` is not 0: the actor stands on the surface and never swims.
+    case waterWalker
+    /// The horse keyword: a swimmer's downward speed is set to 0.
+    case holdsDepth
 }
 
 /// What the swim rule reads for one step.

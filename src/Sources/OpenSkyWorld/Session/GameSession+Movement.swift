@@ -266,10 +266,16 @@ extension GameSession.MovementSteps {
         let feetBefore = session.walkController.feetPosition
         let worldQuery = session.motion.collisionQuery ?? { _ in [] }
         let bodies = session.motion.characterBodies
+        var ground: WalkController.GroundSampler = session.motion.terrainSampler ?? { _ in nil }
+        if session.locomotion.movement.walksOnWater, let water = session.locomotion.sampleWater {
+            ground = WalkController.waterWalkerGround(ground) { position in
+                water(SIMD3(position, feetBefore.z))?.surface
+            }
+        }
         session.walkController.update(
             camera: &session.freeFlyCamera,
             input: frameInput,
-            sampleGround: session.motion.terrainSampler ?? { _ in nil },
+            sampleGround: ground,
             collisionQuery: bodies.map { bodies in
                 { bounds in worldQuery(bounds) + bodies(bounds, feetBefore.z) }
             } ?? worldQuery,

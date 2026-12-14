@@ -2,6 +2,7 @@
 // (docs/engine/water-physics.md#actors-in-a-current), and the swim rule
 // (docs/engine/ground-and-water-contact.md#water).
 
+import OpenSkyGameData
 public import OpenSkyPhysics
 public import OpenSkyWorldInterface
 import simd
@@ -51,7 +52,9 @@ nonisolated extension LocomotionBridge {
     func swimSurface(
         _ water: WaterReading?, at state: LocomotionStepState, wasSwimming: Bool
     ) -> Float? {
-        guard let surface = water?.surface, surface.isFinite else { return nil }
+        guard
+            !movement.walksOnWater, let surface = water?.surface, surface.isFinite
+        else { return nil }
         let contact = SwimContact(
             submersion: SwimRule.submersion(
                 surface: surface, feetHeight: state.feetPosition.z, bodyHeight: state.bodyHeight

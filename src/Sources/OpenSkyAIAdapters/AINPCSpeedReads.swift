@@ -23,6 +23,15 @@ struct AINPCSpeedReads {
             hosts.actorValues.runtime?.value(at: ActorValueIndex.speedMult, on: holder)
         }
         result.multiplier = speedMult.map(ActorMovementSpeeds.multiplier(speedMult:)) ?? 1
+        if let holder {
+            let waterWalking = ActorValueIdentity.index(named: "Water Walking").flatMap {
+                hosts.actorValues.runtime?.value(at: $0, on: holder)
+            }
+            result.walksOnWater = (waterWalking ?? 0) != 0
+            result.holdsSwimDepth = hosts.magicWorld.actorHasKeyword(
+                ActorTypeKeyword.horse, on: holder
+            )
+        }
         let fighting = (hosts.combat.loop?.activity(of: actor) ?? .notFighting) != .notFighting
         let worn = hosts.streamer.inventoryHolder(of: actor)
             .map { hosts.inventory.armourWeights.wornArmourWeight(of: $0) } ?? 0
