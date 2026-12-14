@@ -81,6 +81,12 @@ extension AgentPlayerReadoutAdapter {
             "movementMode": .string(String(describing: gameSession.movementMode)),
             "seated": .bool(gameSession.playerSeat != nil),
             "seatedLook": AgentMotionAdapter.seatedLookState(of: gameSession.motion),
+            "riderLookLimits": gameSession.motion.riderLookPitchRange.map { range in
+                [
+                    "downDegrees": .init(-range.lowerBound * 180 / .pi),
+                    "upDegrees": .init(range.upperBound * 180 / .pi)
+                ]
+            } ?? .null,
             "cell": actorReadout.cellState(at: camera.position),
             "worldspace": .string(game.streamer.worldspaceEditorID),
             "bodyFailure": .init(game.player.failureReason),

@@ -90,6 +90,9 @@ public final class SessionMotion {
         eyeSpring.offset
     }
 
+    /// The pitch a rider's view was held to this frame, in radians; nil off a mount.
+    public var riderLookPitchRange: ClosedRange<Float>?
+
     /// The player's mount; while one is under the player it moves instead of the
     /// player (docs/engine/riding.md).
     public weak var playerMount: (any PlayerMountDriving)?
