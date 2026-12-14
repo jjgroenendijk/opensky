@@ -18,7 +18,8 @@ this page is the specification. A `.ess` file is a separate export
 
 All integers are little-endian. Floats are IEEE 754 bit patterns, little-endian. A string is
 a `UInt16` byte length followed by that many UTF-8 bytes. The chunk payloads are on
-[save chunks: world and scripts](opensky-save-world-chunks.md) and
+[save chunks: world and scripts](opensky-save-world-chunks.md),
+[save chunks: player and map](opensky-save-player-chunks.md), and
 [save chunks: actors](opensky-save-actor-chunks.md).
 
 ## Design goals
