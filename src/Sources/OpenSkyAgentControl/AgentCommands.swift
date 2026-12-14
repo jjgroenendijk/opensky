@@ -264,6 +264,9 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     /// Turns a seated player's view by `yawDegrees` to the right, and sets the cart view
     /// flag when `cartView` is given.
     case seatedLook(yawDegrees: Float, cartView: Bool?)
+    /// Switches the camera mode: `fly`, `first`, or `third`. The fly camera is a developer
+    /// view the Toggle POV key does not reach.
+    case camera(mode: String)
     /// Plays an `IDLE` with a target, as `PlayIdleWithTarget` does: a paired idle plays
     /// on both actors.
     case paired(reference: String, target: String, idle: String)

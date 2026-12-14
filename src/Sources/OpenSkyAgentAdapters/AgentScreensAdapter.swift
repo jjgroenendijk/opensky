@@ -46,6 +46,10 @@ public struct AgentScreensAdapter {
 
 extension AgentScreensAdapter {
     /// Only the map reads the wheel.
+    var scrollsMap: Bool {
+        game.mapMenu.mode != nil
+    }
+
     public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
         guard game.mapMenu.mode != nil else {
             throw AgentFailure(.notFound, "no open menu reads the mouse wheel now")

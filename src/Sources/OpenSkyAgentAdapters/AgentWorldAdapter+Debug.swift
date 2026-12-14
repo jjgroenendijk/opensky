@@ -72,14 +72,13 @@ extension AgentWorldAdapter {
         case let .decapitate(reference): try actors.decapitate(reference)
         case let .flight(reference, order): try motion.orderFlight(reference, order: order)
         case let .drunk(reference, drunk): try actors.setDrunk(reference, drunk: drunk)
-        case let .seatedLook(yaw, cartView): try motion.setSeatedLook(yawDegrees: yaw, cartView: cartView)
         case let .paired(reference, target, idle):
             try behaviour.playPaired(reference, target: target, idle: idle)
         case let .perk(editorID, owned): try actors.setPlayerPerk(editorID, owned: owned)
         case let .beastForm(name): try actors.forceBeastForm(name)
         case let .eyes(reference, textureSet): try actors.setEyes(reference, textureSet: textureSet)
         case let .link(link, linked): try actors.setRagdollLink(link, linked: linked)
-        case .knock, .knockdown, .translate: try motionDebug(command)
+        case .knock, .knockdown, .translate, .seatedLook, .camera: try motionDebug(command)
         default: throw AgentFailure(.invalidArgument, "not an actor debug command")
         }
     }
@@ -128,8 +127,8 @@ extension AgentWorldAdapter {
                 return try owner.done(owner.items.changeActor(command))
             case .setQuestStage, .world:
                 return try owner.done(owner.scriptedChange(command))
-            case .kill, .resurrect, .decapitate, .flight, .drunk, .seatedLook, .knock, .knockdown, .perk,
-                 .beastForm, .eyes, .link, .paired, .translate:
+            case .kill, .resurrect, .decapitate, .flight, .drunk, .seatedLook, .camera, .knock,
+                 .knockdown, .perk, .beastForm, .eyes, .link, .paired, .translate:
                 return try owner.done(owner.actorDebug(command))
             case .overlay, .channel, .shadows, .fade, .cartMode, .playBink, .skipBink, .titles,
                  .loadScreen, .sound, .settings:

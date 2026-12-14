@@ -174,7 +174,7 @@ extension AgentWorldAdapter: AgentControlWorld {
     }
 
     public func scrollMenu(steps: Float) throws(AgentFailure) -> AgentJSON {
-        try screens.scrollMenu(steps: steps)
+        try screens.scrollsMap ? screens.scrollMenu(steps: steps) : input.zoomCamera(steps: steps)
     }
 
     public func pressKey(_ key: String) throws(AgentFailure) -> AgentJSON {

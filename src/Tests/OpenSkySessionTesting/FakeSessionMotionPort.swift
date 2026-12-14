@@ -18,6 +18,9 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var isSeatedPitchBlending = false
     public var seatedYawLimit: Float?
     public var riderLookPitchRange: ClosedRange<Float>?
+    public var thirdPersonZoom: Float = 0
+    public var thirdPersonTargetZoom: Float = 0
+    public var isPointOfViewHeld = false
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
     public var playerWalkPath: [SIMD3<Float>] = []

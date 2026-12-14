@@ -9,10 +9,11 @@ tags: [engine, world, terrain, collision, movement, streaming, locomotion]
 
 # Walk mode
 
-Fly mode is the default developer camera. `F` (Toggle POV) cycles to walk mode (first person) and
-third person. In walk mode a player capsule owns the position and gravity. Mouse look and WASD with
-Shift work as in fly mode. `X` and `V` move up and down only in fly mode. The camera modes and the
-player body are on the [player camera and body](player-camera.md) page.
+Fly mode is the default developer camera. `F` (Toggle POV) goes to walk mode (first person), and
+then switches first and third person as in the game ([camera modes](player-camera.md#camera-modes)).
+In walk mode a player capsule owns the position and gravity. Mouse look and WASD with Shift work as
+in fly mode. `X` and `V` move up and down only in fly mode. The camera modes and the player body are
+on the [player camera and body](player-camera.md) page.
 
 ## Terrain collision
 

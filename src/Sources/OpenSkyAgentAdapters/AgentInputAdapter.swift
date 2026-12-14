@@ -86,7 +86,8 @@ extension AgentInputAdapter {
         }
         // A press of activate or a menu direction is a tap; only `input hold` keeps
         // it down.
-        let taps = action == .activate ? !game.menuMode.isMenuMode : action.isMenuMove
+        let taps = action == .activate ? !game.menuMode.isMenuMode
+            : action.isMenuMove || action == .cameraMode
         if phase == .press, taps {
             _ = dispatcher.apply(action, .release)
         }
@@ -105,6 +106,12 @@ extension AgentInputAdapter {
             right: yawDegrees * pointsPerDegree,
             up: pitchDegrees * pointsPerDegree
         )
+    }
+
+    /// The mouse wheel outside a menu zooms the third-person camera.
+    public func zoomCamera(steps: Float) -> AgentJSON {
+        game.cameraInput.addZoom(steps: steps)
+        return ["steps": .init(steps), "camera": .bool(true)]
     }
 
     public func selectMenuRow(label: String) throws(AgentFailure) -> AgentJSON {

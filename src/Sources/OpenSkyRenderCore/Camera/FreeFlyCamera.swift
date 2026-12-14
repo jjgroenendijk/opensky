@@ -33,8 +33,11 @@ nonisolated public struct CameraInput: Sendable {
     public var jump = false
     /// The jump button as a level: a flying mount's lock can hold only while it is down.
     public var jumpHeld = false
-    /// One-shot request to advance one step around fly -> walk -> third person.
-    public var cycleCameraMode = false
+    /// The Toggle POV key went down, and went up, since the last frame; one-shot edges.
+    public var pointOfViewPressed = false
+    public var pointOfViewReleased = false
+    /// Mouse wheel steps since the last frame; positive zooms in.
+    public var zoomSteps: Float = 0
     /// One-shot attack request, latched like jump. Walk mode only; fly mode ignores it.
     public var attack = false
     /// The attack button as a level, not an edge: melee reads `attack` (a press), archery
@@ -61,7 +64,7 @@ nonisolated public struct CameraInput: Sendable {
         sprint: Bool = false,
         sneak: Bool = false,
         jump: Bool = false,
-        cycleCameraMode: Bool = false,
+        pointOfViewPressed: Bool = false,
         attack: Bool = false,
         attackHeld: Bool = false,
         block: Bool = false,
@@ -78,7 +81,7 @@ nonisolated public struct CameraInput: Sendable {
         self.sprint = sprint
         self.sneak = sneak
         self.jump = jump
-        self.cycleCameraMode = cycleCameraMode
+        self.pointOfViewPressed = pointOfViewPressed
         self.attack = attack
         self.attackHeld = attackHeld
         self.block = block
@@ -99,9 +102,16 @@ nonisolated public struct CameraInput: Sendable {
             lookRight: lookRight,
             lookUp: lookUp,
             sneak: sneak,
-            cycleCameraMode: cycleCameraMode,
+            pointOfViewPressed: pointOfViewPressed,
             dt: dt
-        )
+        ).releasingPointOfView(pointOfViewReleased, zoomSteps: zoomSteps)
+    }
+
+    func releasingPointOfView(_ released: Bool, zoomSteps: Float) -> CameraInput {
+        var input = self
+        input.pointOfViewReleased = released
+        input.zoomSteps = zoomSteps
+        return input
     }
 }
 

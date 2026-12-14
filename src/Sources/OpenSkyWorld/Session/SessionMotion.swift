@@ -84,6 +84,23 @@ public final class SessionMotion {
         seatedLookRules?().map { SeatedLook.yawLimit(sittingAngleLimit: $0.sittingAngleLimit) }
     }
 
+    /// The Toggle POV key's tap and hold, and the third-person zoom. It starts at the
+    /// framing distance, so a new game frames the player as before.
+    public var pointOfView = PointOfViewToggle(
+        startZoom: PointOfViewToggle.zoom(distance: ThirdPersonCamera.orbitDistance)
+    )
+    public var thirdPersonZoom: Float {
+        pointOfView.zoom
+    }
+
+    public var isPointOfViewHeld: Bool {
+        pointOfView.isHeld
+    }
+
+    public var thirdPersonTargetZoom: Float {
+        pointOfView.targetZoom
+    }
+
     /// The first-person eye's trail behind the body on foot.
     public var eyeSpring = FirstPersonEyeSpring()
     public var eyeSpringOffset: SIMD3<Float> {

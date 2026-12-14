@@ -306,6 +306,10 @@ nonisolated extension AgentCommandCatalog {
             positionals: [requiredText("ref", refHelp), required("on", "Either on or off.")]
         ),
         command(
+            "debug.camera", "Switch the camera to the fly, first-person, or third-person view.",
+            positionals: [required("mode", "One of fly, first, or third.")]
+        ),
+        command(
             "debug.seatlook", "Turn a seated player's view and set the cart view flag.",
             positionals: [
                 required("yaw", "Degrees the view turns from the seat; positive turns right."),

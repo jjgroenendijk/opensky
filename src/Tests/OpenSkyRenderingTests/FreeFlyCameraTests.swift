@@ -164,4 +164,18 @@ struct FreeFlyCameraTests {
         #expect(abs(eye.y) < 1e-5)
         #expect(abs(eye.z) < 1e-5)
     }
+
+    /// Facing a view takes its yaw and pitch from the forward axis and its roll from up.
+    @Test
+    func facingAViewTakesItsAngles() {
+        var camera = FreeFlyCamera(position: .zero, yaw: 0, pitch: 0)
+        let forward = simd_normalize(SIMD3<Float>(0, 1, 0.5))
+        camera.face(forward: forward, up: SIMD3(0, 0, 1))
+        #expect(abs(camera.yaw - .pi / 2) < 1e-4)
+        #expect(abs(camera.pitch - asinf(forward.z)) < 1e-4)
+        #expect(abs(camera.roll) < 1e-4)
+        let tilted = SIMD3<Float>(sinf(0.2), 0, cosf(0.2))
+        camera.face(forward: SIMD3(0, 1, 0), up: tilted)
+        #expect(abs(camera.roll - 0.2) < 1e-3)
+    }
 }

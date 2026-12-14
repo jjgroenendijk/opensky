@@ -42,7 +42,7 @@ nonisolated public enum GameInputAction: String, CaseIterable, Sendable {
 
     /// Activate also sends its release, so holding it on a follower opens command mode.
     public var sendsRelease: Bool {
-        isHeld || isMenuMove || self == .activate
+        isHeld || isMenuMove || self == .activate || self == .cameraMode
     }
 
     /// A menu direction repeats while down, so its press always gets a release.
@@ -257,7 +257,7 @@ public struct GameInputDispatcher {
             input?.setJumpHeld(true)
         case .activate: input?.requestActivation()
         case .readyWeapon: input?.requestWeaponToggle()
-        case .cameraMode: input?.requestCameraModeCycle()
+        case .cameraMode: input?.pressPointOfView()
         case .autoMove: input?.toggleAutoMove()
         case .toggleAlwaysRun: input?.toggleAlwaysRun()
         case .journal: openJournal?()
@@ -278,6 +278,7 @@ public struct GameInputDispatcher {
         switch action {
         case .activate: input?.releaseActivation()
         case .jump: input?.setJumpHeld(false)
+        case .cameraMode: input?.releasePointOfView()
         default: break
         }
     }
