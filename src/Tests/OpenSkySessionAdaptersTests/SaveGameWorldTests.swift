@@ -1,6 +1,7 @@
 // The save world names slots, maps file errors to save failures, and guards Skyrim imports.
 
 import Foundation
+import OpenSkyFormatsESM
 import OpenSkyGameData
 @testable import OpenSkySessionAdapters
 import OpenSkySessionTesting
@@ -10,10 +11,16 @@ import Testing
 struct SaveGameWorldTests {
     private let host = SessionHost()
 
-    /// A nameless location gives way to its nearest named parent.
-    @Test func thePlaceIsTheNearestNamedLocation() {
-        #expect(SaveSnapshot.placeName([nil, "", "Whiterun Hold"]) == "Whiterun Hold")
-        #expect(SaveSnapshot.placeName([nil]) == nil)
+    /// With no region map name, the save takes the cell's name; with no cell, "Unknown".
+    @Test func theSaveLocationIsTheCellsName() {
+        let snapshot = SaveSnapshot(game: host)
+        #expect(snapshot.locationName() == "Unknown")
+        host.fakeStreamer.currentCellLocation = .interior(FormID(0x1234))
+        host.fakeStreamer.playerCellNames = (cell: .inline("Bleak Falls Barrow"), world: nil)
+        host.fakeMapWorld.textValueKindResult = "Bleak Falls Barrow"
+        #expect(snapshot.locationName() == "Bleak Falls Barrow")
+        host.fakeStreamer.playerCellNames = (cell: nil, world: nil)
+        #expect(snapshot.locationName() == "Wilderness")
     }
 
     @Test func aNewSlotSkipsTakenNames() {
