@@ -109,6 +109,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
                 mesh: mesh, modelMatrix: transform, look: look, bounds: bounds
             )
             item.environmentMap = cubeMap
+            item.isDistant = true
             return item
         }
     }

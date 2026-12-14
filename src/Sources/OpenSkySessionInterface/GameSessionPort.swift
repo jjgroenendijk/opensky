@@ -63,6 +63,7 @@ public protocol GameSessionPort: AnyObject {
     var menuViewOffset: MenuViewOffset { get set }
     /// The local map's grey edge look and fog; nil draws the scene as it is.
     var localMapLook: LocalMapLook? { get set }
+    var mapHidesDistantWater: Bool { get set }
     func updateWeather(deltaTime: Float)
     var viewFOVYRadians: Float { get }
     var walkController: WalkController { get }

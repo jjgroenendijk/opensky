@@ -556,7 +556,7 @@ extension Renderer {
         guard copySceneDepth(descriptor: descriptor, frameOffset: frameOffset, state: &state)
         else { return false }
         encodeProjectedDecals(state: &state)
-        encodeWater(items: scene.water, state: &state)
+        encodeWater(items: drawnWater, state: &state)
         encodeBlendedGroups(state: &state)
         encodeWeaponBlood(state: &state)
         guard

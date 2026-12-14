@@ -60,6 +60,7 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var uiSceneValue: UIScene?
     public var menuViewOffsetValue: MenuViewOffset?
     public var localMapLook: LocalMapLook?
+    public var mapHidesDistantWater = false
     public var updateWeatherCalls: [Float] = []
     public var viewFOVYRadians: Float = 0
     public var walkController: WalkController = FakeWalkPort()

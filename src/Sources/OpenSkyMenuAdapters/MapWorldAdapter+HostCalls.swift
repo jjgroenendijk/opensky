@@ -40,8 +40,14 @@ extension MapWorldAdapter.HostCalls {
         return interior.bounds
     }
 
+    /// The map camera is a world map view when it has perspective.
     func setCinematicCamera(_ pose: CinematicCameraPose?) {
         game.gameSession?.setCinematicCamera(pose)
+        let worldMap = pose != nil && pose?.orthographicWidth == nil
+        let small = game.menuRecords?.menuRecords?.worldspaces[
+            game.streamer.worldspaceEditorID
+        ]?.flags.contains(.smallWorld) == true
+        game.gameSession?.mapHidesDistantWater = worldMap && small && !game.streamer.isInterior
     }
 
     func setLocalMapLook(_ look: LocalMapLook?) {
@@ -123,22 +129,16 @@ extension MapWorldAdapter.HostCalls {
         game.audio.musicDirector?.playDiscoveryMusic(markerType: markerType)
     }
 
-    /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`.
+    /// A place in a child worldspace, moved onto its parent's map by the child's `ONAM`
+    /// around the child's pivot.
     static func onMap(
-        _ place: LastExteriorPlace, map: String, worldspaces: [String: Worldspace]
+        _ place: LastExteriorPlace, map: String, records: MenuRecordData?
     ) -> SIMD3<Float> {
         guard
             place.worldspace != map,
-            let offset = worldspaces[place.worldspace]?.details.mapOffset
+            let offset = records?.worldspaces[place.worldspace]?.details.mapOffset
         else { return place.position }
-        return parentPosition(of: place.position, offset: offset)
-    }
-
-    /// Position ÷ scale + offset; a scale that is not above 0 counts as 1.
-    static func parentPosition(
-        of position: SIMD3<Float>, offset: WorldspaceMapOffset
-    ) -> SIMD3<Float> {
-        let scale = offset.scale.isFinite && offset.scale > 0 ? offset.scale : 1
-        return position / scale + offset.offset
+        let pivot = records?.mapPivot(of: place.worldspace) ?? .zero
+        return offset.onParentMap(place.position, pivot: pivot)
     }
 }
