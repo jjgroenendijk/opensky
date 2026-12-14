@@ -96,11 +96,12 @@ the scene inside the renderer's depth range. The view draws no shadows and no di
 - The map takes no zoom input: the mouse wheel and the triggers do nothing.
 - Only land and statics draw; actors, effects, grass, and the sky do not. A moved object that
   is a static still draws.
-- After the scene, the image pass above draws the grey shading, the edge lines, and the
-  vignette. OpenSky draws the image over black, because no movie layer lies under the scene,
-  so the result is the grey value times the alpha. The pass can draw a fog grid, but the map
-  gives it none yet.
-- The fog is an 8 by 8 grid per cell, one bit per square, kept in the `localMapFog` component
-  on the player and saved in the `FOGM` chunk. The map does not draw it.
+- After the scene, the image pass above draws the grey shading, the edge lines, the fog, and
+  the vignette. OpenSky draws the image over black, because no movie layer lies under the
+  scene, so the result is the grey value times the alpha.
+- The fog keeps the game's squares, units, reveal radius, and fully seen mark, in the
+  `localMapFog` component on the player, saved in the `FOGS` chunk. The check runs indoors too.
+  The fog grid is the game's vertex mesh, drawn as a texture that the image pass samples with
+  linear filtering. Indoors, each vertex counts the 4 squares nearest to it.
 
 `openskycli game state menu` shows the local view's `centre`, `width`, and `zoom`.
