@@ -28,6 +28,22 @@ public protocol MountWorld: AnyObject {
     /// Where a living, loaded actor stands; nil once it is dead or gone, and for the
     /// player and the mount.
     func livingActorFeet(_ key: ReferenceKey) -> SIMD3<Float>?
+    /// The ridden mount may start combat: race flags 2 `0x10`, and the player is not
+    /// getting off.
+    func riddenMountMayStartCombat() -> Bool
+    /// The living actors in lock range that fight the player or the mount, nearest first.
+    func enemyCandidates() -> [ReferenceKey]
+}
+
+extension MountWorld {
+    /// No combat start and no enemies, as in a test world.
+    public func riddenMountMayStartCombat() -> Bool {
+        false
+    }
+
+    public func enemyCandidates() -> [ReferenceKey] {
+        []
+    }
 }
 
 @MainActor

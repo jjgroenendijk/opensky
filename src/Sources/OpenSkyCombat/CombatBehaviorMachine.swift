@@ -156,7 +156,7 @@ nonisolated public struct CombatBehaviorMachine: Equatable, Sendable {
         let isAfraid = inputs.influence.flees
             || (inputs.temperament != nil && inputs.shouldFlee(settings: settings))
         guard
-            isAfraid || !inputs.shouldFlee(settings: settings),
+            inputs.mayStartCombat, isAfraid || !inputs.shouldFlee(settings: settings),
             inputs.isForced || inputs.awareness.isDetected else { return unchanged() }
         fightCount += 1
         flight.reset()

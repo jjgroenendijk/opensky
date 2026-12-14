@@ -84,6 +84,9 @@ struct ActorMountPlayerTests {
         #expect(mounts.switchCandidates().isEmpty)
         #expect(mounts.allowsFlyingMountLandingRequests())
         #expect(mounts.cameraOffset == nil)
+        #expect(mounts.riddenMountGate(of: Self.actor) == nil, "nothing rides it")
+        #expect(!mounts.riddenMountMayStartCombat())
+        #expect(mounts.enemyCandidates().isEmpty)
     }
 
     @Test func onlyALivingActorHasFeet() {

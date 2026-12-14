@@ -316,6 +316,11 @@ extension MountCandidateReads.CandidateCheck {
         }
         candidate.hasHorseKeyword = hasKeyword(ActorTypeKeyword.horse)
         candidate.isDragon = hasKeyword(ActorTypeKeyword.dragon)
+        candidate.riderDrives = RiddenMountRules.riderDrives(
+            hasHorseKeyword: candidate.hasHorseKeyword,
+            raceFlags: MountDismountReads(game: game, candidateHost: candidateHost).race(of: key)?
+                .details.properties?.behaviourFlags ?? []
+        )
         candidate.isKnockedDown = candidateHost.ragdoll.knockdowns.isKnockedDown(key)
         if let rider = game.gameSession?.freeFlyCamera.position {
             candidate.distance = simd_distance(rider, actor.feet)

@@ -15,6 +15,8 @@ final class CombatShared {
     var melee: MeleeCombatRuntime?
     var archery: ArcheryRuntime?
     var loop: CombatLoopRuntime?
+    /// The start-combat gate's facts for a ridden mount; nil for any other actor.
+    var riddenMountGate: RiddenMountGateRead = { _ in nil }
     let difficultySettings: DifficultySettings
     let weaponDamage: WeaponDamageSettings
     let stamina: StaminaSettings

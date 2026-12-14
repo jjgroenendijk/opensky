@@ -15,4 +15,8 @@ extension CombatLoopWorldPart {
             aggression: aggression, confidence: confidence
         )
     }
+
+    func combatMayStart(_ key: ReferenceKey) -> Bool {
+        shared.riddenMountGate(key)?.mayStartCombat ?? true
+    }
 }

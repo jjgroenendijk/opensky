@@ -48,6 +48,12 @@ public final class CombatCoordinator {
         shared.loop
     }
 
+    /// The ridden-mount gate every start of combat passes (race flags 2 `0x10`).
+    public var riddenMountGate: RiddenMountGateRead {
+        get { shared.riddenMountGate }
+        set { shared.riddenMountGate = newValue }
+    }
+
     /// Every explosion: projectile, spell, and forced detonations share it.
     public var explosions: ExplosionRuntime {
         shared.explosions

@@ -68,6 +68,12 @@ struct MountCoordinatorTests {
         return world
     }
 
+    @Test func aWorldWithoutTheGateNeitherFightsNorNamesEnemies() {
+        let world = world()
+        #expect(!world.riddenMountMayStartCombat())
+        #expect(world.enemyCandidates().isEmpty)
+    }
+
     @Test func mountingPlaysThePairedClipThenSeatsTheRider() {
         let world = world()
         let mounts = MountCoordinator(world: world)

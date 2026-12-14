@@ -1,3 +1,4 @@
+import OpenSkyActorsInterface
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -39,6 +40,17 @@ extension MountDragonRidingAdapter {
             .filter { !$0.isDead && $0.key != .player && $0.key != mount }
             .map { (key: $0.key, feet: $0.feet) }
         return MountTargeting.lockOrder(of: actors, around: centre)
+    }
+
+    /// The lock candidates that fight the player or the ridden mount.
+    public func enemyCandidates() -> [ReferenceKey] {
+        let mount = game.mounts.drive?.mount
+        return lockCandidates().filter { key in
+            game.combat.loop.map { loop in
+                loop.hostility(of: key) == .hostile
+                    || (mount != nil && loop.combatTarget(of: key) == mount)
+            } ?? false
+        }
     }
 
     /// The living actors in view and range, left to right as the rider sees them.

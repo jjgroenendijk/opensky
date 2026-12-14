@@ -17,12 +17,24 @@ extension MountCoordinator {
         let foundCandidate = dragonOrders.takeLockButton(
             (input.jump, input.jumpHeld), isToggle: lockIsToggle
         ) { world?.lockCandidates() ?? [] }
-        if let last = dragonOrders.lastSneak, last != input.sneak {
+        let mayFight = world?.riddenMountMayStartCombat() ?? false
+        if
+            let last = dragonOrders.lastSneak, last != input.sneak,
+            dragonOrders.isAttacking || mayFight
+        {
             _ = dragonOrders.toggleAttack()
         }
         dragonOrders.lastSneak = input.sneak
         if let locked = dragonOrders.lockedTarget, world?.livingActorFeet(locked) == nil {
-            dragonOrders.passLock { world?.livingActorFeet($0) != nil }
+            // A fight goes on to the next enemy, as the combat group's own target choice.
+            if dragonOrders.isAttacking, mayFight, let enemy = world?.enemyCandidates().first {
+                dragonOrders.startFight(with: enemy)
+            } else {
+                dragonOrders.passLock { world?.livingActorFeet($0) != nil }
+            }
+        }
+        if mayFight, dragonOrders.lockedTarget == nil, let enemy = world?.enemyCandidates().first {
+            dragonOrders.startFight(with: enemy)
         }
         let target = dragonOrders.lockedTarget.flatMap { world?.livingActorFeet($0) }
         let home = dragonOrders.home ?? drive.transform.feet
