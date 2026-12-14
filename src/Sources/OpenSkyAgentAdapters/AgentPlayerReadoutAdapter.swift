@@ -80,6 +80,7 @@ extension AgentPlayerReadoutAdapter {
             "pitch": .init(MatrixMath.degrees(fromRadians: camera.pitch)),
             "movementMode": .string(String(describing: gameSession.movementMode)),
             "seated": .bool(gameSession.playerSeat != nil),
+            "seatedLook": AgentMotionAdapter.seatedLookState(of: gameSession.motion),
             "cell": actorReadout.cellState(at: camera.position),
             "worldspace": .string(game.streamer.worldspaceEditorID),
             "bodyFailure": .init(game.player.failureReason),

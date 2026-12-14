@@ -25,6 +25,8 @@ public protocol VehicleWorld: AnyObject {
     /// `VehicleWheels.contacts` of the reference's model: nil while it loads, empty
     /// when it has no wheels or no model.
     func vehicleWheels(of key: ReferenceKey) -> [SIMD2<Float>]?
+    /// How each wheel of `vehicleWheels` lifts its axle as it rolls; empty for round wheels.
+    func vehicleWheelBumps(of key: ReferenceKey) -> [VehicleWheelBump]
     /// How far the idle the rider plays has carried its root since the idle started, from
     /// the motion table; nil when the idle has no root motion.
     func vehicleRiderTravel(of key: ReferenceKey) -> VehicleRiderTravel?
@@ -199,7 +201,7 @@ public final class VehicleCoordinator {
                 case let .towed(tow) = link.seat, tow.wheels == nil,
                 let wheels = world.vehicleWheels(of: key)
             else { continue }
-            core.setWheels(wheels, for: key)
+            core.setWheels(wheels, bumps: world.vehicleWheelBumps(of: key), for: key)
         }
     }
 

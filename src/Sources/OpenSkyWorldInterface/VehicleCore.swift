@@ -43,6 +43,10 @@ nonisolated public struct VehicleTow: Equatable, Sendable {
     public var heading: Float
     /// Where the wheels touch the ground, in the model frame; nil until the model loads.
     public var wheels: [SIMD2<Float>]?
+    /// How each wheel of `wheels` lifts its axle as it rolls; empty for round wheels.
+    public var bumps: [VehicleWheelBump] = []
+    /// The cart's up axis, which lags the ground under its wheels; nil until it rests.
+    public var up: SIMD3<Float>?
     /// How far the follower has rolled forward since the link, for its wheels' spin.
     public var rolled: Float = 0
     /// The heading of the body, from the rear axle to the front one. Nil follows `heading`.
@@ -107,5 +111,36 @@ nonisolated public struct VehicleTowMotion: Equatable, Sendable {
         self.speed = speed
         self.swing = swing
         self.hitch = hitch
+    }
+}
+
+/// How a wheel lifts its axle as it rolls. Its collision hull is a polygon, so the axle
+/// drops a little between corners, and the hull's centre sits a little off the hinge, so
+/// the axle rises and falls once a turn. See docs/engine/cart-tow-rig.md.
+nonisolated public struct VehicleWheelBump: Equatable, Sendable {
+    public let radius: Float
+    /// The model-frame y and z of the hull's centre, from the hinge.
+    public let offCentre: SIMD2<Float>
+    public let facets: Int
+
+    public init(radius: Float, offCentre: SIMD2<Float>, facets: Int = 36) {
+        self.radius = radius
+        self.offCentre = offCentre
+        self.facets = facets
+    }
+
+    /// The hinge's height above its height on a round wheel centred on the hinge, after
+    /// the wheel rolled `rolled` units forward along +Y.
+    public func lift(rolled: Float) -> Float {
+        guard radius > 0, facets > 2 else { return 0 }
+        // Rolling forward along +Y turns the wheel the negative way about +X.
+        let turn = -rolled / radius
+        let centreHeight = offCentre.x * sin(turn) + offCentre.y * cos(turn)
+        let facet = 2 * Float.pi / Float(facets)
+        var corner = turn.truncatingRemainder(dividingBy: facet)
+        if corner < 0 {
+            corner += facet
+        }
+        return radius * (cos(corner - facet / 2) - 1) - centreHeight
     }
 }

@@ -206,6 +206,10 @@ extension GameSessionScopeFactories {
         let idleWorld = scope.idleWorld
         let coordinator = IdleCoordinator(world: idleWorld, data: idleWorld.sessionData())
         coordinator.actorPlayback = { [unowned scope] in scope.actorPlayback(for: $0) }
+        coordinator.idleStarted = { [unowned scope] editorID in
+            guard let motion = scope.gameSession?.motion else { return }
+            motion.isCartView = SeatedLook.cartView(after: editorID, was: motion.isCartView)
+        }
         return coordinator
     }
 

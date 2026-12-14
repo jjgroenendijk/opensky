@@ -16,6 +16,14 @@ public protocol SessionMotionPort: AnyObject {
     var collisionQuery: CapsuleWorldCollider.CandidateQuery? { get }
     /// Where the drawn first-person eye is, less where the body puts it.
     var eyeSpringOffset: SIMD3<Float> { get }
+    /// A cart passenger's look: the yaw offset from the eye node, positive left, and the
+    /// look pitch, in radians; the cart view flag; and whether `ZeroOutCameraPitch` blends.
+    var seatedYawOffset: Float { get set }
+    var seatedLookPitch: Float { get }
+    var isCartView: Bool { get set }
+    var isSeatedPitchBlending: Bool { get }
+    /// The yaw offset's limit either way while the player sits on a cart; nil otherwise.
+    var seatedYawLimit: Float? { get }
     var magnetism: MeleeMagnetismTracker { get set }
     var playerSeat: float4x4? { get set }
     var playerWalkPath: [SIMD3<Float>] { get set }

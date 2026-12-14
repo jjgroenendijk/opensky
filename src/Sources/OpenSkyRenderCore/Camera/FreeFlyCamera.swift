@@ -113,6 +113,9 @@ nonisolated public struct FreeFlyCamera: Sendable {
     public var position: SIMD3<Float>
     public var yaw: Float
     public var pitch: Float
+    /// Radians the view turns about its line of sight, positive tipping the top to the
+    /// right; only a seat on a tilted vehicle sets it (docs/engine/vehicle-camera.md).
+    public var roll: Float = 0
 
     /// Pitch limit (~89 deg): keeps forward off the world-up axis so the view
     /// basis stays well-conditioned.
@@ -164,7 +167,24 @@ nonisolated public struct FreeFlyCamera: Sendable {
 
     /// Right-handed view matrix looking down the forward vector, world up +Z.
     public func viewMatrix() -> float4x4 {
-        MatrixMath.lookAt(eye: position, target: position + forward, up: Self.worldUp)
+        MatrixMath.lookAt(eye: position, target: position + forward, up: up)
+    }
+
+    /// The view's up: world up tipped by `roll` about the line of sight.
+    public var up: SIMD3<Float> {
+        guard roll != 0 else { return Self.worldUp }
+        let sight = forward
+        let level = simd_normalize(simd_cross(right, sight))
+        return level * cosf(roll) + right * sinf(roll)
+    }
+
+    /// Takes yaw, pitch, and roll from a view whose `forward` and `up` are given.
+    public mutating func face(forward sight: SIMD3<Float>, up wanted: SIMD3<Float>) {
+        yaw = atan2f(sight.y, sight.x)
+        pitch = Self.clampPitch(asinf(min(max(sight.z, -1), 1)))
+        roll = 0
+        let level = up
+        roll = atan2f(simd_dot(wanted, right), simd_dot(wanted, level))
     }
 
     /// Rotates the view by a pointer delta. Pointer right turns the view right

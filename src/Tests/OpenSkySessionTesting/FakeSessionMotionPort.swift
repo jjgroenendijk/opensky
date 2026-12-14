@@ -12,6 +12,11 @@ nonisolated public final class FakeSessionMotionPort: SessionMotionPort {
     public var actorWater: [ReferenceKey: ActorWaterBreath] = [:]
     public var collisionQuery: CapsuleWorldCollider.CandidateQuery?
     public var eyeSpringOffset: SIMD3<Float> = .zero
+    public var seatedYawOffset: Float = 0
+    public var seatedLookPitch: Float = 0
+    public var isCartView = false
+    public var isSeatedPitchBlending = false
+    public var seatedYawLimit: Float?
     public var magnetismValue: MeleeMagnetismTracker?
     public var playerSeat: float4x4?
     public var playerWalkPath: [SIMD3<Float>] = []

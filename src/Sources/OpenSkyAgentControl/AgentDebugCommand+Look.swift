@@ -8,6 +8,11 @@ nonisolated extension AgentDebugCommand {
         switch name {
         case "drunk":
             try .drunk(reference: args.string("ref"), drunk: args.bool("on", default: true))
+        case "seatlook":
+            try .seatedLook(
+                yawDegrees: args.float("yaw"),
+                cartView: args.has("cart") ? args.bool("cart", default: false) : nil
+            )
         case "eyes": try .eyes(reference: args.string("ref"), textureSet: args.string("set"))
         case "paired":
             try .paired(

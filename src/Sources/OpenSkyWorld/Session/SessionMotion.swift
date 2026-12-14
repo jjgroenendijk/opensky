@@ -58,6 +58,32 @@ public final class SessionMotion {
         return SIMD3(head.x, head.y, head.z)
     }
 
+    /// The look of a player seated in a cart (docs/engine/vehicle-camera.md).
+    public var seatedLook = SeatedLook()
+    /// The cart seat's rules this frame; nil off a vehicle link, where the free look applies.
+    public var seatedLookRules: (@MainActor () -> SeatedLookRules?)?
+    public var seatedYawOffset: Float {
+        get { seatedLook.yawOffset }
+        set { seatedLook.yawOffset = newValue }
+    }
+
+    public var seatedLookPitch: Float {
+        seatedLook.lookPitch
+    }
+
+    public var isCartView: Bool {
+        get { seatedLook.isCartView }
+        set { seatedLook.isCartView = newValue }
+    }
+
+    public var isSeatedPitchBlending: Bool {
+        seatedLook.pitchBlend != nil
+    }
+
+    public var seatedYawLimit: Float? {
+        seatedLookRules?().map { SeatedLook.yawLimit(sittingAngleLimit: $0.sittingAngleLimit) }
+    }
+
     /// The first-person eye's trail behind the body on foot.
     public var eyeSpring = FirstPersonEyeSpring()
     public var eyeSpringOffset: SIMD3<Float> {

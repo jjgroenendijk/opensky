@@ -92,6 +92,9 @@ struct VehicleWheelsTests {
             strings: ["FrontBar", "WheelBackLeft", "WheelFrontRight"]
         ))
         #expect(try VehicleWheels.contacts(in: file) == [[-70, -215], [80, 1]])
+        let set = try VehicleWheels.wheelSet(in: file)
+        #expect(set.contacts == [[-70, -215], [80, 1]])
+        #expect(set.bumps.isEmpty, "wheels without a hull roll round")
     }
 
     @Test func theCartCountsHowFarItRolled() {
@@ -140,11 +143,47 @@ struct VehicleWheelsTests {
             let point = SIMD2(cos(angle), sin(angle)) * corner + SIMD2(0.36, 0)
             return [SIMD3(-5, point.x, 50 + point.y), SIMD3(5, point.x, 50 + point.y)]
         }
-        let radius = try #require(VehicleWheelRig.rollingRadius(hull: hull, centre: [0, 0, 50]))
+        let radius = try #require(VehicleWheels.rollingRadius(hull: hull, centre: [0, 0, 50]))
         #expect(abs(radius - 55.46) < 0.01)
         // One turn rolls about 348 units.
         #expect(abs(2 * .pi * radius - 348.5) < 0.2)
-        #expect(VehicleWheelRig.rollingRadius(hull: [], centre: .zero) == nil)
+        #expect(VehicleWheels.rollingRadius(hull: [], centre: .zero) == nil)
+    }
+
+    @Test func aPolygonWheelDropsItsAxleBetweenCorners() {
+        let wheel = VehicleWheelBump(radius: 55.46, offCentre: .zero)
+        // A corner under the hinge: the axle is R(1 - cos 5°) lower than on a round wheel.
+        #expect(abs(wheel.lift(rolled: 0) + 0.211) < 0.002)
+        // Half a facet on, a corner points straight down.
+        let halfFacet = 55.46 * Float.pi / 36
+        #expect(abs(wheel.lift(rolled: halfFacet)) < 0.001)
+        #expect(abs(wheel.lift(rolled: 2 * halfFacet) - wheel.lift(rolled: 0)) < 0.001)
+    }
+
+    @Test func anOffCentreHullLiftsTheAxleOnceATurn() {
+        let wheel = VehicleWheelBump(radius: 50, offCentre: [0, 0.4], facets: 3600)
+        #expect(abs(wheel.lift(rolled: 0) + 0.4) < 0.001, "the centre above the hinge drops it")
+        #expect(abs(wheel.lift(rolled: .pi * 50) - 0.4) < 0.001, "half a turn on, it rises")
+        #expect(abs(wheel.lift(rolled: 2 * .pi * 50) + 0.4) < 0.001)
+    }
+
+    @Test func aHullGivesItsWheelARadiusAndAnOffset() throws {
+        let hull = (0 ..< 36).flatMap { step -> [SIMD3<Float>] in
+            let angle = Float(step) * .pi / 18
+            let point = SIMD2(cos(angle), sin(angle)) * 55 + SIMD2(0.36, 0)
+            return [SIMD3(-5, point.x, 50 + point.y), SIMD3(5, point.x, 50 + point.y)]
+        }
+        let bump = try #require(VehicleWheels.bump(hull: hull, centre: [0, 0, 50]))
+        #expect(simd_length(bump.offCentre - SIMD2(0.36, 0)) < 0.001)
+        #expect(bump.facets == 36)
+    }
+
+    @Test func theCartsTiltTrailsTheGround() {
+        let tilted = simd_normalize(SIMD3<Float>(0, 0.2, 1))
+        #expect(VehicleCore.lagged(nil, toward: tilted, dt: 1 / 60) == tilted)
+        let after = VehicleCore.lagged([0, 0, 1], toward: tilted, dt: VehicleCore.tiltLagSeconds)
+        let share = after.y / tilted.y
+        #expect(share > 0.6 && share < 0.66, "one lag time covers about 63 percent")
     }
 
     @Test func aCartPosesThroughItsOwnBuffer() throws {

@@ -261,6 +261,9 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     /// Starts or stops an actor's drunk state, as the idles `IdleDrunkStart` and
     /// `IdleDrunkStop` do.
     case drunk(reference: String, drunk: Bool)
+    /// Turns a seated player's view by `yawDegrees` to the right, and sets the cart view
+    /// flag when `cartView` is given.
+    case seatedLook(yawDegrees: Float, cartView: Bool?)
     /// Plays an `IDLE` with a target, as `PlayIdleWithTarget` does: a paired idle plays
     /// on both actors.
     case paired(reference: String, target: String, idle: String)

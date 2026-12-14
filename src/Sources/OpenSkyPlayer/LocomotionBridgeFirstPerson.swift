@@ -51,8 +51,21 @@ nonisolated extension LocomotionBridge {
         guard let firstPersonGraph else { return }
         let result = firstPersonGraph.update(deltaTime: deltaTime)
         updateStatus { $0.noteFirstPersonGraphUpdate(events: result.firedEvents) }
+        noteCameraEvents(result.firedEvents.compactMap(\.name))
         if !result.bones.isEmpty {
             firstPersonPose.publish(result.bones)
         }
+    }
+}
+
+nonisolated extension LocomotionBridge {
+    func noteCameraEvents(_ names: [String]) {
+        cameraEvents += names.filter(SeatedLook.isCameraEvent)
+    }
+
+    /// The seated look's events since the last call, each graph's once.
+    public func drainCameraEvents() -> [String] {
+        defer { cameraEvents = [] }
+        return cameraEvents
     }
 }

@@ -14,7 +14,7 @@ import OpenSkyPlayer
 import OpenSkyRenderCore
 import OpenSkyRendering
 import OpenSkyScriptingInterface
-import OpenSkySessionInterface
+public import OpenSkySessionInterface
 import OpenSkyTerrain
 public import OpenSkyWorld
 import OpenSkyWorldInterface
@@ -23,9 +23,14 @@ import simd
 
 extension VehicleWorldAdapter {
     /// Without a stage, as in a test, it registers nothing.
-    public convenience init(game: any VehicleWorldHost, stage: SessionStage?) {
+    public convenience init(
+        game: some VehicleWorldHost & VehicleSeatedLookHost, stage: SessionStage?
+    ) {
         self.init(game: game)
         guard let stage else { return }
+        let lookDown = MountSettings.resolve(store: stage.data.gameSettings).sittingMaximumLookDown
+        let look = VehicleSeatedLook(game: game, lookDownLimit: lookDown)
+        stage.gameSession.motion.seatedLookRules = { look.rules() }
         registerVehicles(stage: stage)
     }
 
@@ -56,14 +61,43 @@ extension VehicleWorldAdapter {
 
 extension VehicleWorldAdapter.WheelTick {
     /// The loader of wheel contacts, or nil without the game files.
-    func wheelLoader() -> AssetLoader<String, [SIMD2<Float>]>? {
+    func wheelLoader() -> AssetLoader<String, VehicleWheelSet>? {
         guard let files = owner.game.actorRecords?.scriptFileSystem else {
             return nil
         }
-        let wheels = AssetLoader<String, [SIMD2<Float>]> { path in
-            try VehicleWheels.contacts(in: NIFFile(data: files.contents(forPath: path)))
+        let wheels = AssetLoader<String, VehicleWheelSet> { path in
+            try VehicleWheels.wheelSet(in: NIFFile(data: files.contents(forPath: path)))
         }
         owner.wheelContacts.wheels = wheels
         return wheels
+    }
+}
+
+/// What `VehicleSeatedLook` reads from the session. `GameViewController` conforms.
+@MainActor
+public protocol VehicleSeatedLookHost: AnyObject, SendableMetatype {
+    var runtimeState: any RuntimeStatePort { get }
+    var scripts: any ScriptPort { get }
+    var vehicles: any VehiclePort { get }
+}
+
+/// A cart passenger's look rules; nil unless the player sits on a cart's fixed seat
+/// (docs/engine/vehicle-camera.md#looking-around-while-seated).
+struct VehicleSeatedLook {
+    /// The global that limits a cart passenger's look to either side, in radians.
+    static let sittingAngleLimitGlobal = "SittingAngleLimit"
+
+    let game: any VehicleSeatedLookHost
+    let lookDownLimit: Float
+
+    func rules() -> SeatedLookRules? {
+        guard case .fixed? = game.vehicles.core.links[.player]?.seat else { return nil }
+        let locks = game.scripts.bridge?.playerControlLocks ?? .none
+        return SeatedLookRules(
+            lookingEnabled: !locks.disabled.contains(.looking),
+            sittingAngleLimit: game.runtimeState.globalResolution()
+                .floatValue(editorID: Self.sittingAngleLimitGlobal) ?? 0,
+            lookDownLimit: lookDownLimit
+        )
     }
 }

@@ -42,6 +42,10 @@ private final class FakeVehicleWorld: VehicleWorld {
         nil
     }
 
+    func vehicleWheelBumps(of _: ReferenceKey) -> [VehicleWheelBump] {
+        []
+    }
+
     var travel: VehicleRiderTravel?
 
     func vehicleRiderTravel(of _: ReferenceKey) -> VehicleRiderTravel? {

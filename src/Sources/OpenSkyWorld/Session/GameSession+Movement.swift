@@ -122,13 +122,7 @@ extension GameSession.MovementSteps {
         case .walk where session.motion.playerSeat != nil,
              .thirdPerson where session.motion.playerSeat != nil:
             // The vehicle or the furniture places a seated player; only the view turns.
-            session.freeFlyCamera.applyLook(
-                lookRight: frameInput.lookRight,
-                lookUp: frameInput.lookUp
-            )
-            if let limit = session.motion.playerMount?.sittingMaximumLookDown {
-                session.freeFlyCamera.pitch = max(session.freeFlyCamera.pitch, -limit)
-            }
+            advanceSeatedLook(frameInput)
             session.locomotion.advanceSeated(
                 deltaTime: session.lastCameraDelta, feet: session.walkController.feetPosition
             )
@@ -208,6 +202,30 @@ extension GameSession.MovementSteps {
         frameInput.moveForward = 1
         frameInput.moveRight = 0
         frameInput.lookRight = 0
+    }
+
+    /// A cart seat turns the seated look's offset and pitch, which `placeFirstPersonEye`
+    /// puts on the eye node; any other seat turns the free view.
+    private func advanceSeatedLook(_ frameInput: CameraInput) {
+        for name in session.locomotion.drainCameraEvents() {
+            session.motion.seatedLook.hear(name)
+        }
+        guard session.movementMode == .walk, let rules = session.motion.seatedLookRules?() else {
+            session.freeFlyCamera.applyLook(
+                lookRight: frameInput.lookRight, lookUp: frameInput.lookUp
+            )
+            if let limit = session.motion.playerMount?.sittingMaximumLookDown {
+                session.freeFlyCamera.pitch = max(session.freeFlyCamera.pitch, -limit)
+            }
+            return
+        }
+        session.motion.seatedLook.advance(
+            look: SIMD2(-frameInput.lookRight, frameInput.lookUp) * FreeFlyCamera.lookSensitivity,
+            lookingEnabled: rules.lookingEnabled,
+            yawLimit: SeatedLook.yawLimit(sittingAngleLimit: rules.sittingAngleLimit),
+            lookDownLimit: rules.lookDownLimit,
+            dt: session.lastCameraDelta
+        )
     }
 
     /// One input frame on a mount: the view turns, the mount moves, and the rider's
