@@ -35,6 +35,7 @@ extension GameSession.MovementSteps {
                 + SIMD3<Float>(0, 0, session.walkController.capsule.eyeHeight)
         }
         session.walkController.reset(cameraPosition: session.freeFlyCamera.position)
+        session.motion.eyeSpring.reset()
         // A reseed is a teleport: the bridge's edge state describes a place the
         // player is no longer in, so it must not raise a landing or a swim exit
         // on the next step.
@@ -138,6 +139,7 @@ extension GameSession.MovementSteps {
             advancePlayer(frameInput)
         }
         session.rigSteps.updatePlayerBodyPose()
+        session.rigSteps.placeFirstPersonEye()
         session.rigSteps.updatePlayerFirstPersonPose()
         session.dialogueCameraSteps.applyDialogueCamera()
     }

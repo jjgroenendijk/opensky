@@ -28,6 +28,34 @@ extension GameSession.RigSteps {
         session.renderer.retireAllocations(retiring)
     }
 
+    /// Puts the first-person eye where the game reads it: the arms rig's `Camera1st` on the
+    /// body's root, so a clip that moves the bone moves the view. On foot the eye trails the
+    /// body on its spring. A seat clip that leaves the bone at rest keeps the eye on the
+    /// clip's head (docs/engine/first-person.md#anchoring-the-rig).
+    public func placeFirstPersonEye() {
+        guard session.movementMode == .walk else {
+            session.motion.eyeSpring.reset()
+            return
+        }
+        let rig = session.rigs.playerFirstPersonRig
+        let bone = rig?.cameraBoneMatrix
+        if let seat = session.motion.playerSeat {
+            let moved = rig?.isCameraBoneAnimated == true
+            let eye = FirstPersonCamera.eyePosition(root: seat, cameraBone: bone)
+            _ = session.motion.eyeSpring.follow(eye, dt: session.lastCameraDelta, linked: true)
+            guard session.motion.seatedHead == nil || moved else { return }
+            session.freeFlyCamera.position = eye
+            return
+        }
+        let root = PlayerBody.transform(
+            feetPosition: session.walkController.drawnFeetPosition, yaw: session.freeFlyCamera.yaw
+        )
+        session.freeFlyCamera.position = session.motion.eyeSpring.follow(
+            FirstPersonCamera.eyePosition(root: root, cameraBone: bone),
+            dt: session.lastCameraDelta, linked: false
+        )
+    }
+
     /// Hangs the arms off this frame's eye.
     ///
     /// In third person and in fly mode the eye is not where the player is

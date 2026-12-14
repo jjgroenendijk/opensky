@@ -50,6 +50,25 @@ nonisolated public final class PlayerFirstPersonRig {
         return world[cameraBoneIndex]
     }
 
+    /// Whether the published pose moves the camera bone away from its reference pose, as a
+    /// clip that animates the view does.
+    public var isCameraBoneAnimated: Bool {
+        guard
+            let cameraBoneIndex, let current = cameraBoneMatrix,
+            let rest = attempt({
+                try SkeletonPoseMath.worldMatrices(
+                    skeleton: animation.skeleton, localPoses: animation.skeleton.referencePose
+                )
+            }),
+            cameraBoneIndex < rest.count
+        else { return false }
+        let moved = current.columns.3 - rest[cameraBoneIndex].columns.3
+        return simd_length(SIMD3(moved.x, moved.y, moved.z)) > Self.restTolerance
+    }
+
+    /// How far, in units, the camera bone may sit from its reference and still be at rest.
+    static let restTolerance: Float = 0.5
+
     /// Hangs the arms off the eye. Draw groups are rebuilt only on a real move.
     public func place(eyePosition: SIMD3<Float>, yaw: Float, pitch: Float) {
         let wanted = FirstPersonCamera.rigTransform(

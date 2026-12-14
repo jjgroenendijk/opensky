@@ -51,7 +51,7 @@ leftover step time. Its settings are fixed when the renderer is set up, from the
 | --- | --- |
 | Capsule radius | 24 units |
 | Capsule height | 128 units |
-| Eye above feet | 112 units |
+| Capsule eye above feet | 112 units: the third-person pivot. The first-person eye is the `Camera1st` bone, 120.5 units up at rest ([first person](first-person.md#anchoring-the-rig)) |
 | Walk speed | `fMoveCharWalkBase`, fallback 100 units/s |
 | Run speed | `fMoveCharRunBase`, fallback 370 units/s |
 | Sprint speed | `NPC_Sprinting_MT` `SPED` forward run, 500 units/s |

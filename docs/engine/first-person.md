@@ -49,12 +49,18 @@ The game works the other way round. It places the rig's root at the actor, or at
 while the player rides one, and reads the eye from `Camera1st`. So a clip that moves `Camera1st` or
 `NPC Root`, such as a cart seat clip, moves the view ([camera on a vehicle](vehicle-camera.md)).
 The game makes up no view bob, but on foot it trails the eye behind the body on a damped spring
-([the first-person spring](vehicle-camera.md#the-first-person-spring)), which OpenSky lacks.
+([the first-person spring](vehicle-camera.md#the-first-person-spring)).
 
-OpenSky anchors the rig through the bone instead: `eyeMatrix * cameraBone.inverse`. So the bone
-lands exactly on the eye whatever its pose. A set that does animate the bone moves the view with no
-new code. A rig with no camera bone, or a singular one, falls back to a fixed drop of 121 units
-from the eye.
+OpenSky does the same. Each frame the eye is the published first-person pose's `Camera1st`, on the
+body's root: the feet turned to the view's yaw on foot, or the seat's root on a vehicle, in
+furniture, or on a mount. On foot the eye then trails on the spring. The arms rig is hung from
+that eye through the bone, `eyeMatrix * cameraBone.inverse`, so the bone lands exactly on the eye
+and the look pitch tips the arms. A rig with no camera bone, or a singular one, uses the
+reference height of 120.5 units.
+
+One difference: in a seat whose clip leaves `Camera1st` at rest, OpenSky keeps the eye on the
+third-person seat clip's `NPC Head [Head]` bone, as before. A seat set without first-person
+clips would otherwise put the eye at standing height over the seat's root.
 
 ## Which rig draws
 

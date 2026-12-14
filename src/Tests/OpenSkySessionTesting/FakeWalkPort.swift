@@ -7,6 +7,7 @@ public import OpenSkySessionInterface
 nonisolated public final class FakeWalkPort: WalkPort {
     public var capsuleValue: PlayerCapsule?
     public var feetPosition: SIMD3<Float> = .zero
+    public var drawnFeetPosition: SIMD3<Float> = .zero
     public var isGrounded = false
     public var isSwimming = false
     public var verticalVelocity: Float = 0
