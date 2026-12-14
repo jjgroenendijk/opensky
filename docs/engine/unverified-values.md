@@ -188,6 +188,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Longest wait for the start area under a load or new-game cover | 90 s | [loading screens](loading-screens.md) |
 | Notification timing | Limit of 3 at once | [messages](messages.md) |
 | Movie colour matrix | BT.601; the only vanilla movie is grey, so it cannot tell BT.601 from BT.709 | [movies](movies.md#drawing) |
+| Race menu head look stick | The right stick; a push under 0.1 counts as centred and keeps the look; mouse motion in view points | [race menu](race-menu.md#in-opensky) |
 | Custom marker aim and questions | 5% of the map camera height; the question order | [world map](world-map.md#custom-marker) |
 | Speaker matrix on two speakers | Centre and surrounds add at -3 dB, LFE dropped, the mono row only | [sound output](../formats/sound-output-reverb.md#output-model-mapping) |
 | Special music triggers | Level up with the notice, cleared with the notice, death when the player dies | [music](music.md#special-music) |
