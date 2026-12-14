@@ -1,5 +1,6 @@
 // The map adapter hands the local map look to the session, reads north from the
-// NorthMarker, and names a nameless marker by its regions.
+// NorthMarker, and names a nameless marker by its regions. The race adapter poses the
+// player through the session's locomotion.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -60,5 +61,24 @@ struct MapLocalMapReadsTests {
         host.menuRecords = records
         let sites = MapWorldAdapter(game: host).mapMarkerSites()
         #expect(sites.map(\.name) == [RegionPlaceName.wilderness])
+    }
+
+    @Test func theRaceMenuPosesThePlayerThroughTheLocomotion() {
+        let session = FakeGameSessionPort()
+        let locomotion = FakeLocomotionBridgePort()
+        locomotion.realVariableResult = 0.3
+        session.locomotion = locomotion
+        host.gameSession = session
+        let race = MenuWorldAdapter(game: host, now: { Date(timeIntervalSinceReferenceDate: 0) })
+            .skillsRace
+        #expect(race.playerGraphReal(named: "LookAtOnGain") == 0.3)
+        race.setPlayerGraphReal(0.06, named: "LookAtOnGain")
+        race.raisePlayerGraphEvent("OffsetBoundStandingPlayerInstant")
+        race.setPlayerHeadLook(RaceMenuHeadLook())
+        #expect(locomotion.writeCalls.map(\.name) == ["LookAtOnGain"])
+        #expect(locomotion.raiseCalls == ["OffsetBoundStandingPlayerInstant"])
+        #expect(locomotion.lookTargetOverride != nil)
+        race.setPlayerHeadLook(nil)
+        #expect(locomotion.lookTargetOverride == nil)
     }
 }

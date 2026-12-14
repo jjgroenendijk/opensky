@@ -48,6 +48,8 @@ public final class GameSession: RenderFrameDriver {
     public var localMapLook: LocalMapLook?
     /// The open world map shows a small world, so distant water is off.
     public var mapHidesDistantWater = false
+    /// A pausing menu that still animates the player on the real frame time: the race menu.
+    public var menuAnimatesPlayer: () -> Bool = { false }
     /// Counts each time the player is put somewhere new: a door, a teleport, jail, or
     /// fast travel. A conversation ends when it changes.
     public internal(set) var playerPlacements = 0

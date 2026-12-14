@@ -36,6 +36,8 @@ final class GamepadMonitor {
     /// The map's `Zoom In` and `Zoom Out` on the triggers: one step a frame, positive in,
     /// with the frame time.
     var onMenuZoom: ((Float, Float) -> Void)?
+    /// The right stick while a menu is open, for the race menu's head look.
+    var onMenuLookAxis: ((SIMD2<Float>) -> Void)?
     /// The last gameplay user event a gamepad pressed, such as `Jump`, for `state menu`.
     private(set) var lastUserEvent: String?
 
@@ -76,6 +78,7 @@ final class GamepadMonitor {
         if zoom != 0 {
             onMenuZoom?(Float(zoom), dt)
         }
+        onMenuLookAxis?(snapshot.rightStick)
         let fresh = snapshot.pressed.subtracting(menuHeld)
         menuHeld = snapshot.pressed
         if fresh.contains(where: { onCapturedButton?($0.controlMapCode) == true }) {
