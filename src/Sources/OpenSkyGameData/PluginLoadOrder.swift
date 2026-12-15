@@ -6,6 +6,7 @@
 
 public import Foundation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 
 nonisolated public enum PluginLoadOrder: Sendable {
     /// Why a plugin is in the order. Drives the Settings window.s second
@@ -14,12 +15,15 @@ nonisolated public enum PluginLoadOrder: Sendable {
         case implicitMaster
         case creationClub
         case pluginsText
+        /// Not listed active, but an active plugin names it as a master.
+        case requiredMaster
 
         public var label: String {
             switch self {
             case .implicitMaster: "Master"
             case .creationClub: "Creation Club"
             case .pluginsText: "plugins.txt"
+            case .requiredMaster: "Needed master"
             }
         }
     }
@@ -53,6 +57,18 @@ nonisolated public enum PluginLoadOrder: Sendable {
         public let location: PluginsTextLocation
         /// Named active but absent from `Data/`, in the order named.
         public let missing: [MissingPlugin]
+        /// Masters that stop the load, as the game stops before reading any record.
+        public var masterFailures: [PluginMasterFailure] = []
+
+        public init(
+            entries: [Entry], location: PluginsTextLocation, missing: [MissingPlugin],
+            masterFailures: [PluginMasterFailure] = []
+        ) {
+            self.entries = entries
+            self.location = location
+            self.missing = missing
+            self.masterFailures = masterFailures
+        }
 
         /// True when no plugins.txt was read and the order is the pinned
         /// masters alone.
@@ -112,8 +128,86 @@ nonisolated public enum PluginLoadOrder: Sendable {
                 isLight: isLightPlugin(url, name: actual)
             ))
         }
-        return Resolution(entries: entries, location: location, missing: missing)
+        return withMasters(
+            Resolution(entries: entries, location: location, missing: missing),
+            root: root, onDisk: onDisk
+        )
     }
+
+    /// Applies each plugin's own `MAST` list (`PluginMasterOrder`).
+    private static func withMasters(
+        _ listed: Resolution, root: GameDataRoot, onDisk: [String: String]
+    ) -> Resolution {
+        let names = onDisk.values.sorted()
+        let urls = names.map { root.dataURL.appending(path: $0, directoryHint: .notDirectory) }
+        let candidates = zip(names, urls).map { name, url in
+            (name: name, facts: headerFacts(url, name: name))
+        }
+        let positions = Dictionary(
+            names.enumerated().map { ($0.element.lowercased(), $0.offset) }
+        ) { first, _ in first }
+        let active = listed.entries.compactMap { positions[$0.name.lowercased()] }
+        let result = PluginMasterOrder.arrange(
+            active: active, candidates: candidates, index: { positions[$0.lowercased()] }
+        )
+        let byPosition = Dictionary(
+            zip(active, listed.entries).map { ($0, $1) }
+        ) { first, _ in first }
+        let entries = result.order.map { position in
+            byPosition[position] ?? Entry(
+                name: names[position], url: urls[position], origin: .requiredMaster,
+                isLight: isLightPlugin(urls[position], name: names[position])
+            )
+        }
+        return Resolution(
+            entries: entries, location: listed.location, missing: listed.missing,
+            masterFailures: result.failures
+        )
+    }
+
+    /// The `TES4` facts the order needs, read from the start of the file only. A file
+    /// with no readable header counts as version 0 with no masters.
+    static func headerFacts(_ url: URL, name: String) -> PluginMasterOrder.HeaderFacts {
+        let byName = ["esm", "esl"].contains(URL(filePath: name).pathExtension.lowercased())
+        guard let header = readHeader(url) else {
+            return PluginMasterOrder.HeaderFacts(isMaster: byName, version: 0, masters: [])
+        }
+        return PluginMasterOrder.HeaderFacts(
+            isMaster: byName || header.flags.rawValue & masterFlag != 0,
+            version: header.stats.version, masters: header.masters
+        )
+    }
+
+    private static func readHeader(_ url: URL) -> PluginHeader? {
+        guard let handle = attempt({ try FileHandle(forReadingFrom: url) }) else { return nil }
+        defer { try? handle.close() }
+        let headerSize = ESMRecord.Header.size
+        guard
+            let start = attempt({ try handle.read(upToCount: headerSize) }),
+            start.count == headerSize, start.prefix(4).elementsEqual("TES4".utf8)
+        else { return nil }
+        let size = start.dropFirst(4).prefix(4).enumerated().reduce(0) { value, byte in
+            value | Int(byte.element) << (8 * byte.offset)
+        }
+        guard
+            size <= maximumHeaderSize,
+            let body = attempt({ try handle.read(upToCount: size) }), body.count == size
+        else { return nil }
+        let data = start + body
+        return attempt {
+            var reader = BinaryReader(data)
+            let record = try ESMRecord(
+                header: ESMRecord.Header(reader: &reader), dataRange: headerSize ..< data.count,
+                file: data
+            )
+            return try PluginHeader(tes4: record)
+        }
+    }
+
+    /// The TES4 master flag (ESM).
+    static let masterFlag: UInt32 = 0x1
+    /// A `TES4` record larger than this is not read: real ones hold a few kilobytes.
+    private static let maximumHeaderSize = 1 << 20
 
     /// Lowercased name -> on-disk spelling for every plugin in `Data/`.
     private static func pluginsOnDisk(
