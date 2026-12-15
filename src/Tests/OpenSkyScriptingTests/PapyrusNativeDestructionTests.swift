@@ -129,6 +129,17 @@ struct PapyrusNativeDestructionTests {
         #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.isEmpty)
     }
 
+    /// Stage indices start at 0, so an actor that reached stage 0 does not pass it again.
+    @Test func anActorPassesStageZeroOnce() throws {
+        var data = try Self.data()
+        data.stages[0].index = 0
+        data.stages[1].index = 1
+        var progress = DestructionProgress()
+        #expect(progress.reach(health: 40, baseHealth: 100, data: data).passed.map(\.index) == [0])
+        #expect(progress.reach(health: 30, baseHealth: 100, data: data).passed.isEmpty)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.map(\.index) == [1])
+    }
+
     @Test func aCapStageHoldsAnActorsHealth() throws {
         var capped = try Self.data()
         capped.stages[0].flags = DestructionProgress.capDamage
