@@ -82,8 +82,7 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
         health: Float, baseHealth: Float, data: Destructible
     ) -> (passed: [Destructible.Stage], floor: Float?) {
         guard baseHealth > 0, health.isFinite, !isDestroyed else { return ([], nil) }
-        let start = stage == 0
-            ? 0 : (data.stages.firstIndex { Int($0.index) == stage }).map { $0 + 1 } ?? 0
+        let start = reachedActorStageCount(baseHealth: baseHealth, data: data)
         func floor(_ stage: Destructible.Stage) -> Float {
             baseHealth * Float(stage.healthPercent) / 100
         }
@@ -107,6 +106,17 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
         damage = baseHealth - max(health, held ?? 0)
         isDestroyed = held == nil && health <= 0
         return (passed, held)
+    }
+
+    /// How many stages, in record order, the actor has passed. Stage indices start at 0, so
+    /// a stored stage of 0 is the first stage only when the stored Health reached it.
+    private func reachedActorStageCount(baseHealth: Float, data: Destructible) -> Int {
+        guard let index = data.stages.firstIndex(where: { Int($0.index) == stage }) else {
+            return 0
+        }
+        guard stage == 0 else { return index + 1 }
+        let percent = (max(0, baseHealth - damage) / baseHealth * 100).rounded(.up)
+        return damage > 0 && percent <= Float(data.stages[index].healthPercent) ? index + 1 : 0
     }
 
     /// Health kept above a stage that external damage may not reach.
