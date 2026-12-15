@@ -5,6 +5,7 @@ import Foundation
 @testable import OpenSkyActorPresentation
 @testable import OpenSkyFormatsCore
 import OpenSkyFormatsMesh
+import OpenSkyGameData
 import Testing
 
 struct VehicleWheelRigRealDataTests {
