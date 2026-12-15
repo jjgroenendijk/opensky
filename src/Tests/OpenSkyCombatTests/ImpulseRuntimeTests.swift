@@ -22,6 +22,8 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
     var downs: [(ReferenceKey, SIMD3<Float>)] = []
     var damage: [ReferenceKey: Float] = [:]
     var splashes: [SplashEvent] = []
+    var splashBodies: [ReferenceKey: ActorSplashBody] = [:]
+    var actorSplashes: [ActorSplash] = []
     var ripples: [SIMD3<Float>] = []
     var cones: [ConeObject] = []
     var formsWithKeyword: Set<ReferenceKey> = []
@@ -44,6 +46,14 @@ final class FakeImpulseWorld: ImpulseWorld, ExplosionWorld {
 
     func impulseActors() -> [MeleeTarget] {
         actors
+    }
+
+    func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody? {
+        splashBodies[actor]
+    }
+
+    func showActorSplash(_ splash: ActorSplash) {
+        actorSplashes.append(splash)
     }
 
     func waterHeight(at _: SIMD2<Float>) -> Float? {

@@ -15,6 +15,8 @@ nonisolated public final class FakeNPCMovementRuntimePort: NPCMovementRuntimePor
     public var pathAheadResult: (speed: Float, points: [SIMD3<Float>])?
     public var swimmingActorsCallCount = 0
     public var swimmingActorsResult: Set<ReferenceKey> = []
+    public var airborneActorsCallCount = 0
+    public var airborneActorsResult: Set<ReferenceKey> = []
     public var movementBandCalls: [ReferenceKey] = []
     public var movementBandResult: UpdateBand?
 
@@ -40,6 +42,11 @@ nonisolated extension FakeNPCMovementRuntimePort {
     public func swimmingActors() -> Set<ReferenceKey> {
         swimmingActorsCallCount += 1
         return swimmingActorsResult
+    }
+
+    public func airborneActors() -> Set<ReferenceKey> {
+        airborneActorsCallCount += 1
+        return airborneActorsResult
     }
 
     public func movementBand(of actor: ReferenceKey) -> UpdateBand? {

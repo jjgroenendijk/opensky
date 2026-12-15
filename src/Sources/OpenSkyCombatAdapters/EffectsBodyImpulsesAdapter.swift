@@ -179,6 +179,14 @@ extension EffectsBodyImpulsesAdapter {
         splashesAndActors.showSplash(splash)
     }
 
+    public func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody? {
+        splashesAndActors.actorSplashBody(of: actor)
+    }
+
+    public func showActorSplash(_ splash: ActorSplash) {
+        splashesAndActors.showActorSplash(splash)
+    }
+
     public func showWaterRipple(at position: SIMD3<Float>, strength: Float) {
         game.renderer?.addWaterRipple(at: position, strength: strength)
     }
@@ -211,6 +219,58 @@ struct EffectsSplashesAndActors {
         game.audio.soundDirector?.playAnimationSound(
             editorID: sound, source: splash.source ?? .player, at: splash.position
         )
+    }
+
+    /// OpenSky takes the capsule's centre height as the bound radius, as the camera fade does.
+    func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody? {
+        if actor == .player {
+            guard let session = game.gameSession else { return nil }
+            let capsule = PlayerCapsule.standard
+            return ActorSplashBody(
+                height: capsule.height, boundRadius: capsule.centreHeight,
+                isAirborne: !session.walkController.isGrounded,
+                walksOnWater: session.locomotion.walksOnWater
+            )
+        }
+        guard let observed = game.actorWorld.combatActor(key: actor) else { return nil }
+        return ActorSplashBody(
+            height: observed.capsule.height * observed.scale,
+            boundRadius: observed.capsule.centreHeight * observed.scale,
+            isAirborne: game.streamer.actors.npcMovement.airborneActors().contains(actor),
+            walksOnWater: game.streamer.actors.npcMovementSpeeds?(actor).walksOnWater ?? false
+        )
+    }
+
+    /// The humanoid sound and a particle at the surface, unless the water there is damaging,
+    /// then the size sound, a ripple, and a particle at the feet, unless the player's water is.
+    func showActorSplash(_ splash: ActorSplash) {
+        let director = game.audio.soundDirector
+        director?.playSplashSound(
+            editorID: ActorSplash.humanoidSound, at: splash.feet, volume: splash.humanoidVolume
+        )
+        if !isDangerousWater(at: splash.surface) {
+            effects.showModel(
+                splash.model, at: .point(splash.surface), cause: .impact,
+                duration: Self.splashSeconds
+            )
+        }
+        if let sound = splash.weight.sound {
+            director?.playAnimationSound(editorID: sound, source: splash.source, at: splash.feet)
+        }
+        let player = game.gameSession?.walkController.feetPosition
+        if !(player.map(isDangerousWater(at:)) ?? false) {
+            effects.showModel(
+                splash.model, at: .point(splash.feet), cause: .impact, duration: Self.splashSeconds
+            )
+        }
+        game.renderer?.addWaterRipple(at: splash.feet, strength: ActorSplash.rippleStrength)
+    }
+
+    /// An actor splash's particles last 1 s.
+    static let splashSeconds: Float = 1
+
+    private func isDangerousWater(at point: SIMD3<Float>) -> Bool {
+        game.streamer.collision.water(at: point)?.isDangerous ?? false
     }
 
     /// The living: a corpse lies in its ragdoll.

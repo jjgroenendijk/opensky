@@ -8,6 +8,8 @@ nonisolated public enum ImpulseEvent: Equatable, Sendable {
     case knock(ReferenceKey, speed: Float, knockdown: Bool, cause: ImpulseCause)
     case push(ReferenceKey, impulse: Float, cause: ImpulseCause)
     case splash(SplashEvent)
+    /// A living actor fell into water.
+    case actorSplash(ActorSplash)
     /// A fast body hit an actor or a destructible object.
     case physicsDamage(body: ReferenceKey, struck: ReferenceKey, damage: Float)
     case collision(BodyCollision)

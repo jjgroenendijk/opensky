@@ -30,6 +30,40 @@ nonisolated public struct SplashEvent: Equatable, Sendable {
     }
 }
 
+/// A living actor's fall into water: the humanoid sound and a particle at the surface, then the
+/// size sound and a second particle at its feet.
+nonisolated public struct ActorSplash: Equatable, Sendable {
+    public let source: ReferenceKey
+    /// The actor's x and y at the water height, where the first particle shows.
+    public let surface: SIMD3<Float>
+    /// Where the size sound, the second particle, and the ripple go.
+    public let feet: SIMD3<Float>
+    public let model: String
+    /// The volume of `CWaterHumanoid`, 0 to 1.
+    public let humanoidVolume: Float
+    public let weight: SplashWeight
+    /// The scale of the particle at the feet; the one at the surface has scale 1.
+    public let scale: Float
+
+    /// The `SNDR` every actor splash plays first.
+    public static let humanoidSound = "CWaterHumanoid"
+    /// The size of the ripple at the feet.
+    public static let rippleStrength: Float = 0.01
+
+    public init(
+        source: ReferenceKey, surface: SIMD3<Float>, feet: SIMD3<Float>, model: String,
+        humanoidVolume: Float, weight: SplashWeight, scale: Float
+    ) {
+        self.source = source
+        self.surface = surface
+        self.feet = feet
+        self.model = model
+        self.humanoidVolume = humanoidVolume
+        self.weight = weight
+        self.scale = scale
+    }
+}
+
 /// How loud a splash is.
 nonisolated public enum SplashWeight: String, Equatable, Sendable {
     /// Too light for any splash sound; the model still shows.

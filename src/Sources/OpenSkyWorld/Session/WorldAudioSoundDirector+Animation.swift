@@ -44,6 +44,29 @@ extension WorldAudioSoundDirector {
         return true
     }
 
+    /// Plays the named one-shot at `position` at `volume`, 0 to 1, such as an actor's fall
+    /// into water. False when no sound has the name.
+    @discardableResult
+    public func playSplashSound(
+        editorID: String,
+        at position: SIMD3<Float>,
+        volume: Float
+    ) -> Bool {
+        guard let descriptor = descriptor(editorID: editorID) else {
+            lastSFXError = "no sound named \(editorID)"
+            return false
+        }
+        guard sfxEnabled, engine.isRunning else { return true }
+        let level = min(max(volume.isFinite ? volume : 0, 0), 1)
+        playback.playResolved(
+            id: descriptor.formID, at: position, kind: "splash sound"
+        ) { [weak self] sourceID in
+            self?.engine.fadeSource(id: sourceID, to: level, overSeconds: 0)
+            return true
+        }
+        return true
+    }
+
     /// Plays the descriptor `formID` for `source`; a loop runs until `stopSound`.
     @discardableResult
     public func playSound(formID: FormID, source: ReferenceKey, at position: SIMD3<Float>) -> Bool {

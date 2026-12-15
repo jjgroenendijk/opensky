@@ -41,3 +41,20 @@ extension NPCMovementRuntimeTests {
         #expect(abs(facing.rotation.z) < 0.01)
     }
 }
+
+extension NPCMovementRuntimeTests {
+    /// Only a walker whose controller has left the ground counts as airborne.
+    @Test
+    func aWalkerOnTheFloorIsNotAirborne() {
+        var runtime = NPCMovementRuntime()
+        #expect(runtime.airborneActors().isEmpty)
+        _ = runtime.start(Self.start(
+            actor: actor,
+            path: Self.path(waypoints: [SIMD3(2000, 0, 0)], target: SIMD3(2000, 0, 0))
+        ))
+        for _ in 0 ..< 30 {
+            runtime.advance(by: 1 / 60, world: Self.world())
+        }
+        #expect(!runtime.airborneActors().contains(actor))
+    }
+}

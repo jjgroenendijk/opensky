@@ -35,3 +35,8 @@ nonisolated public struct NPCMovementPersistence: Equatable, Sendable {
     public let cell: CellSceneLocation?
     public let reason: NPCMovementSettleReason
 }
+
+public struct NPCMoverAdvanceOutcome {
+    public let emissions: NPCMoverEmissions
+    public let isFinished: Bool
+}

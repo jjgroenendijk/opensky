@@ -36,6 +36,16 @@ struct WorldAudioSoundDirectorAnimationTests {
         #expect(director.animationLoopCount == 0)
     }
 
+    /// An actor's fall into water plays its one-shot at the fall's volume.
+    @Test func aSplashSoundPlaysByNameAndAnUnknownNameIsRefused() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = director(engine: engine, loops: false)
+        #expect(director.playSplashSound(editorID: "TestClap", at: .zero, volume: 0.5))
+        #expect(engine.sources.count == 1)
+        #expect(!director.playSplashSound(editorID: "NoSuchSound", at: .zero, volume: 1))
+        #expect(engine.sources.count == 1)
+    }
+
     @Test func aLoopStopsWhenItsSourceStopsIt() throws {
         let engine = try Fixture.makeRunningEngine()
         let director = director(engine: engine, loops: true)

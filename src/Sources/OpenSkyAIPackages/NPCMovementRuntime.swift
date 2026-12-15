@@ -592,8 +592,3 @@ extension NPCMovementRuntime {
         return true
     }
 }
-
-public struct NPCMoverAdvanceOutcome {
-    public let emissions: NPCMoverEmissions
-    public let isFinished: Bool
-}
