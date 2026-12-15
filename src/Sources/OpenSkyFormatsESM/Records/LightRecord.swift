@@ -16,6 +16,8 @@ nonisolated public struct LightRecord: Sendable {
         let color: SIMD3<Float>
         let flags: Flags
         let falloff: Float
+        let fieldOfView: Float
+        let nearClip: Float
         let flicker: FlickerEffect
         let itemValue: ItemValue
     }
@@ -42,9 +44,9 @@ nonisolated public struct LightRecord: Sendable {
         public static let pulse = Flags(rawValue: 0x0080)
         public static let pulseSlow = Flags(rawValue: 0x0100)
         static let spotLight = Flags(rawValue: 0x0200)
-        static let shadowSpotlight = Flags(rawValue: 0x0400)
-        static let shadowHemisphere = Flags(rawValue: 0x0800)
-        static let shadowOmnidirectional = Flags(rawValue: 0x1000)
+        public static let shadowSpotlight = Flags(rawValue: 0x0400)
+        public static let shadowHemisphere = Flags(rawValue: 0x0800)
+        public static let shadowOmnidirectional = Flags(rawValue: 0x1000)
         /// Lights only objects in the rooms its portals reach.
         public static let portalStrict = Flags(rawValue: 0x2000)
         static let inverseSquare = Flags(rawValue: 0x4000)
@@ -57,6 +59,10 @@ nonisolated public struct LightRecord: Sendable {
     public let color: SIMD3<Float>
     public let flags: Flags
     public let falloffExponent: Float
+    /// DATA, degrees: a shadow spotlight's full cone, read as 90 when 0.
+    public let fieldOfView: Float
+    /// DATA: a shadow spotlight's near plane, used as stored.
+    public let nearClip: Float
     public let flicker: FlickerEffect
     public let fade: Float
     /// DATA value and weight, which only a light that can be carried uses.
@@ -70,7 +76,6 @@ nonisolated public struct LightRecord: Sendable {
     public var isSupportedPointLight: Bool {
         !flags.contains(.negative)
             && !flags.contains(.spotLight)
-            && !flags.contains(.shadowSpotlight)
             && !flags.contains(.offByDefault)
     }
 
@@ -125,6 +130,8 @@ nonisolated public struct LightRecord: Sendable {
         color = decoded.color
         flags = decoded.flags
         falloffExponent = decoded.falloff
+        fieldOfView = decoded.fieldOfView
+        nearClip = decoded.nearClip
         flicker = decoded.flicker
         self.fade = fade
         itemValue = decoded.itemValue
@@ -136,7 +143,8 @@ nonisolated public struct LightRecord: Sendable {
         let color = try readColor(&reader)
         let flags = try Flags(rawValue: reader.readUInt32())
         let falloff = try reader.readFloat32()
-        reader.skip(8) // FOV, near clip
+        let fieldOfView = try reader.readFloat32()
+        let nearClip = try reader.readFloat32()
         let flicker = try FlickerEffect(
             period: reader.readFloat32(),
             intensityAmplitude: reader.readFloat32(),
@@ -147,7 +155,7 @@ nonisolated public struct LightRecord: Sendable {
         )
         return DecodedData(
             time: time, radius: radius, color: color, flags: flags, falloff: falloff,
-            flicker: flicker, itemValue: itemValue
+            fieldOfView: fieldOfView, nearClip: nearClip, flicker: flicker, itemValue: itemValue
         )
     }
 

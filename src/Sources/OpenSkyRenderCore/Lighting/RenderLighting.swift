@@ -63,8 +63,10 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     public let animation: RenderLightAnimation?
     /// A shadow-casting light lights no effect shape.
     public let castsShadows: Bool
-    /// Scales how far a receiver moves off its surface before the shadow test.
+    /// The `XLIG` bias, in world units, taken off the receiver's distance in the shadow test.
     public let shadowDepthBias: Float
+    /// The kind of shadow view, for a light that casts shadows.
+    public var shadowShape = PointShadowShape.omni
     /// `LIGH` flag `0x2000`: lights only objects in its room and the rooms its portals
     /// join (docs/formats/lighting.md).
     public var portalStrict = false

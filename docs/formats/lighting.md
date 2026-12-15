@@ -141,8 +141,9 @@ OpenSky adds `XRDS` to the radius, skips a light with a dimmer below 0.05, and f
 by the camera distance as above; a reference with header flag `0x10000` does not fade. A
 portal-strict light lights a draw only when the draw's room is the light's room or shares a
 portal with it; a draw that spans rooms takes it. A reference with flag `0x20000` adds no light
-to terrain. OpenSky draws omni lights, including shadow omni lights. It does not draw a light with any
-of these: flag `0x004` (negative), `0x200` (spot), `0x400` (shadow spot), `0x020` (off by
+to terrain. OpenSky draws omni lights and the three shadow light types; a shadow spotlight
+lights only its cone ([point light shadows](../rendering/shadows.md#point-light-shadows)). It does
+not draw a light with any of these: flag `0x004` (negative), `0x200` (spot), `0x020` (off by
 default), or a radius that is not a positive finite number. The shadow types are `0x400`
 spot, `0x800` hemisphere, and `0x1000` omni
 ([UESP LIGH](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/LIGH)). A light with one

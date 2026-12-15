@@ -59,9 +59,9 @@ static inline float3 baseAmbient(constant FrameUniforms &frame)
     return (frame.shadingTerms & uint(ShadingTermBaseAmbient)) != 0 ? frame.ambientColor : 0.0;
 }
 
-// The point lights' cube shadows (docs/rendering/shadows.md#point-light-shadows). Face
-// order and axes match PointShadowMath.swift: +X, -X, +Y, -Y with Z up, then +Z, -Z
-// with Y up; right = cross(forward, up).
+// The shadow lights' views (docs/rendering/shadows.md#point-light-shadows). Cube face order
+// and axes match PointShadowMath.swift: +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up;
+// right = cross(forward, up). A spot's view and cone match PointShadowShape.swift.
 struct PointShadows
 {
     float4 low;
@@ -75,17 +75,76 @@ static inline float pointShadowAt(PointShadows shadows, uint index)
     return index < 4 ? shadows.low[index] : shadows.high[min(index, 7u) - 4];
 }
 
+// Depth runs 0 at the near plane to 1 at the far one; the bias is taken off the distance.
+static inline float pointShadowCompare(
+    float2 ndc,
+    float distanceAlong,
+    uint slice,
+    PointLightUniform light,
+    depth2d_array<float> map,
+    sampler compare)
+{
+    float near = light.shadow.y;
+    float far = light.shadow.z;
+    float distance = max(distanceAlong - light.shadowCone.z, near);
+    if (distance >= far) {
+        return 1.0;
+    }
+    float2 uv = ndc * float2(0.5, -0.5) + 0.5;
+    float depth = far / (far - near) * (1.0 - near / distance);
+    return map.sample_compare(compare, uv, slice, depth);
+}
+
+// A spot lights only its cone, 1 - r^e with r the tangent off the axis over the tangent of
+// the half angle; behind it nothing is lit.
+static inline float
+spotShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> map, sampler compare)
+{
+    float3 forward = light.shadowAxis.xyz;
+    float along = dot(offset, forward);
+    if (along <= 0.0) {
+        return 0.0;
+    }
+    float3 worldUp = abs(forward.z) < 0.99 ? float3(0.0, 0.0, 1.0) : float3(0.0, 1.0, 0.0);
+    float3 right = normalize(cross(forward, worldUp));
+    float3 up = cross(right, forward);
+    float2 across = float2(dot(offset, right), dot(offset, up)) / along;
+    float ratio = length(across) / max(light.shadowCone.x, 1e-6);
+    if (ratio > 1.0) {
+        return 0.0;
+    }
+    float edge = 1.0 - pow(ratio, light.shadowCone.y);
+    if (light.shadow.x < 0.0 || along <= light.shadow.y) {
+        return edge;
+    }
+    float2 ndc = across / max(light.shadowCone.x, 1e-6);
+    return edge * pointShadowCompare(ndc, along, uint(light.shadow.x), light, map, compare);
+}
+
+// With `testsDepth` false, as for a draw that receives no shadows, only the spot's cone and
+// the hemisphere's half apply.
 static inline float pointShadowFactor(
     float3 worldPosition,
     float3 normal,
     PointLightUniform light,
     depth2d_array<float> map,
-    sampler compare)
+    sampler compare,
+    bool testsDepth)
 {
+    if (!testsDepth) {
+        light.shadow.x = -1.0;
+    }
+    float3 offset = worldPosition + normal * light.shadow.w - light.positionRadius.xyz;
+    uint shape = uint(light.shadowAxis.w);
+    if (shape == 2u) {
+        return spotShadowFactor(offset, light, map, compare);
+    }
+    if (shape == 1u && dot(offset, light.shadowAxis.xyz) < 0.0) {
+        return 1.0;
+    }
     if (light.shadow.x < 0.0) {
         return 1.0;
     }
-    float3 offset = worldPosition + normal * light.shadow.w - light.positionRadius.xyz;
     float3 axis = abs(offset);
     uint face;
     float3 forward;
@@ -101,17 +160,13 @@ static inline float pointShadowFactor(
         forward = float3(0.0, 0.0, sign(offset.z));
         up = float3(0.0, 1.0, 0.0);
     }
-    float near = light.shadow.y;
-    float far = light.shadow.z;
     float distanceAlong = dot(offset, forward);
-    if (distanceAlong <= near || distanceAlong >= far) {
+    if (distanceAlong <= light.shadow.y) {
         return 1.0;
     }
     float3 right = cross(forward, up);
     float2 ndc = float2(dot(offset, right), dot(offset, up)) / distanceAlong;
-    float2 uv = ndc * float2(0.5, -0.5) + 0.5;
-    float depth = far / (far - near) * (1.0 - near / distanceAlong);
-    return map.sample_compare(compare, uv, uint(light.shadow.x) + face, depth);
+    return pointShadowCompare(ndc, distanceAlong, uint(light.shadow.x) + face, light, map, compare);
 }
 
 static inline PointShadows pointShadowsAt(
@@ -120,11 +175,13 @@ static inline PointShadows pointShadowsAt(
     const device PointLightUniform *lights,
     uint count,
     depth2d_array<float> map,
-    sampler compare)
+    sampler compare,
+    bool testsDepth = true)
 {
     PointShadows shadows = pointShadowsLit;
     for (uint index = 0; index < min(count, 8u); ++index) {
-        float lit = pointShadowFactor(worldPosition, normal, lights[index], map, compare);
+        float lit =
+            pointShadowFactor(worldPosition, normal, lights[index], map, compare, testsDepth);
         if (index < 4) {
             shadows.low[index] = lit;
         } else {

@@ -160,6 +160,10 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
                 castsShadows: light.castsShadows,
                 shadowDepthBias: Self.shadowDepthBias(placed?.shadowDepthBias)
             )
+            point.shadowShape = Self.shadowShape(
+                of: light, fieldOfViewOffset: placed?.fieldOfViewOffset,
+                rotation: reference.placement.rotation
+            )
             point.portalStrict = light.flags.contains(.portalStrict)
             point.lightsLandscape = !reference.lightSkipsLandscape
             point.neverFades = reference.isFullLOD
@@ -168,6 +172,29 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             }
             return point
         }
+    }
+
+    /// The shadow view a light casts with, facing the reference's local +X axis.
+    nonisolated static func shadowShape(
+        of light: LightRecord, fieldOfViewOffset: Float?, rotation: SIMD3<Float>
+    ) -> PointShadowShape {
+        let kind: PointShadowKind? = if light.flags.contains(.shadowSpotlight) {
+            .spot
+        } else if light.flags.contains(.shadowHemisphere) {
+            .hemisphere
+        } else if light.flags.contains(.shadowOmnidirectional) {
+            .omni
+        } else {
+            nil
+        }
+        guard let kind else { return .omni }
+        let offset = fieldOfViewOffset.flatMap { $0.isFinite ? $0 : nil } ?? 0
+        return PointShadowShape(
+            kind: kind, fieldOfView: light.fieldOfView.isFinite ? light.fieldOfView : 0,
+            fieldOfViewOffset: offset, nearClip: light.nearClip,
+            falloffExponent: light.falloffExponent.isFinite ? light.falloffExponent : 1,
+            forward: PointShadowShape.forward(rotation: rotation)
+        )
     }
 
     /// The game skips a light whose dimmer is below this.

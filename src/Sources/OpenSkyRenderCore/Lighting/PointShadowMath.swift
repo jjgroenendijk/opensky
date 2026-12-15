@@ -1,5 +1,5 @@
-// Cube shadows of the shadow-casting point lights: which lights get one, and the six
-// face views. The scene shader repeats the face rule. See docs/rendering/shadows.md.
+// Shadows of the shadow-casting lights: which lights get views, and the six cube face views. The
+// scene shader repeats the face rule. See docs/rendering/shadows.md.
 
 import Foundation
 public import simd
@@ -55,9 +55,19 @@ nonisolated public enum PointShadowMath {
         return projection * view
     }
 
+    /// A perspective view needs a near plane above 0, so a stored near clip of 0 or less uses
+    /// this; OpenSky's value.
+    public static let smallestSpotNear: Float = 0.01
+
+    /// The near plane a spot view uses for the record's `nearClip`.
+    public static func spotNear(_ nearClip: Float) -> Float {
+        nearClip.isFinite ? max(nearClip, smallestSpotNear) : smallestSpotNear
+    }
+
     /// The far plane a light of `radius` draws to; the shader reads the same value.
-    public static func farPlane(radius: Float) -> Float {
-        radius.isFinite ? max(radius, nearPlane * 2) : nearPlane * 2
+    public static func farPlane(radius: Float, near: Float = nearPlane) -> Float {
+        let least = near + PointShadowShape.smallestFar
+        return radius.isFinite ? max(radius, least, nearPlane * 2) : max(least, nearPlane * 2)
     }
 
     /// Up to `limit` light indices, nearest to the viewer first. A light whose sphere
