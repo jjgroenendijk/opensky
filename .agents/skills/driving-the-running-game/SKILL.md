@@ -53,10 +53,13 @@ needs time, input, or game state.
    because the user works beside it. To start a new game from the title menu, select `NEW`,
    press Enter, wait until `state menu` shows `titleState` exactly `MainConfirm`, and press
    Enter again. An Enter during `MainConfirmStartAnim` is dropped.
-4. Pause before you act: `game time pause`. A paused game only moves when you step it, so
-   every result is the same on every run. Running time depends on the machine.
-5. Act in frames, not in shell sleeps: `game input hold forward --frames 60` steps 60
-   frames of 1/60 s while forward is held. `game time step 10` steps without input.
+4. Let the game run. Do not pause it with `game time pause`, and never while a new game or
+   a cell loads, because a paused game also stops loading: the world never finishes and
+   every wait times out. `game time step` pauses first and stays paused, so send
+   `game time resume` after it. Each reply's `paused` field shows the state; resume at once
+   when it is true and you did not mean it.
+5. Act in frames or seconds, not in shell sleeps: `game input hold forward --seconds 1`
+   holds forward for one second of game time.
 6. Wait for game events instead of guessing a delay:
    `game events --until cell.loaded --timeout 30`.
 7. Check with state reads: `game state player`, `state target`, `state menu`,
