@@ -35,6 +35,23 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
         let leafFlexibility: Float
         public let leafAmplitude: Float
         public let leafFrequency: Float
+
+        /// Front, back, and side bone amplitude. The game replaces the stored ones with these,
+        /// from the branch flexibility (docs/rendering/trees.md#the-games-tree-motion).
+        public var boneAmplitude: SIMD3<Float> {
+            let back = Self.clamped(0.04 * branchFlexibility, upTo: 0.4)
+            return SIMD3(0.75 * back, back, 0.85 * back)
+        }
+
+        /// Front, back, and side bone frequency, derived the same way.
+        public var boneFrequency: SIMD3<Float> {
+            let frontAndBack = Self.clamped(0.5 * branchFlexibility, upTo: 5)
+            return SIMD3(frontAndBack, frontAndBack, 0.8 * frontAndBack)
+        }
+
+        private static func clamped(_ value: Float, upTo top: Float) -> Float {
+            value.isFinite ? min(max(value, 0), top) : 0
+        }
     }
 
     public var bounds: ObjectBounds?

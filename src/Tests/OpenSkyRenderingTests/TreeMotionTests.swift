@@ -6,6 +6,7 @@ import Foundation
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsTesting
 import OpenSkyRendering
+import simd
 import Testing
 
 struct TreeMotionTests {
@@ -39,10 +40,18 @@ struct TreeMotionTests {
         #expect(TreeMotion.boneUniforms(pine, skinned: true).amplitude == .zero)
     }
 
-    /// TREE `CNAM` holds 12 floats; the front amplitude here is not finite, so it reads 0.
-    @Test func aTreeRecordGivesItsLeafAndBoneValues() throws {
+    /// TREE `CNAM` holds 12 floats. The game replaces the stored bone values (the not-finite
+    /// one, the 9s) with ones from the branch flexibility: 3.25 gives back 0.13 and frequency
+    /// 1.625, as on `TreePineForestSnowL03`. Ten clamps to 0.4 and 5.
+    @Test(arguments: [
+        (Float(3.25), SIMD3<Float>(0.0975, 0.13, 0.1105), SIMD3<Float>(1.625, 1.625, 1.3)),
+        (10, SIMD3(0.3, 0.4, 0.34), SIMD3(5, 5, 4))
+    ])
+    func aTreeRecordDerivesItsBoneValues(
+        branch: Float, amplitude: SIMD3<Float>, frequency: SIMD3<Float>
+    ) throws {
         var cnam = Data()
-        let values: [Float] = [1, 1, 1, .nan, 0.18, 0.153, 2, 2, 1.6, 1, 4.5, 1.75]
+        let values: [Float] = [1, branch, 9, .nan, 9, 9, 9, 9, 9, 1, 4.5, 1.75]
         for value in values {
             cnam.appendFloat32(value)
         }
@@ -51,7 +60,7 @@ struct TreeMotionTests {
         let motion = try TreeMotion(#require(base.details.treeData))
         #expect(motion.leafAmplitude == 4.5)
         #expect(motion.leafFrequency == 1.75)
-        #expect(motion.boneAmplitude == SIMD3(0, 0.18, 0.153))
-        #expect(motion.boneFrequency == SIMD3(2, 2, 1.6))
+        #expect(simd_distance(motion.boneAmplitude, amplitude) < 1.0e-5)
+        #expect(simd_distance(motion.boneFrequency, frequency) < 1.0e-5)
     }
 }
