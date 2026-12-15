@@ -21,10 +21,10 @@ install with a field census.
 
 | Field | Type | Meaning |
 | --- | --- | --- |
-| `NAM1` | 4 bytes | Byte 0 flags (0x01 attenuates with distance, 0x02 allows rumble), byte 3 reverb send percent |
+| `NAM1` | 4 bytes | Byte 0 flags (0x01 attenuates with distance, 0x02 allows rumble), byte 3 reverb send percent. Bytes 1 and 2 have no reader |
 | `MNAM` | uint32 | Type: 0 uses HRTF, 1 defined speaker output. Missing means 0 |
 | `ONAM` | 24 bytes | Speaker levels: 3 input channels (mono, stereo left, stereo right) by 8 speakers (L, R, C, LFE, RL, RR, BL, BR) |
-| `ANAM` | 20 bytes | Attenuation: 4 unused bytes, min and max distance (floats), 5 curve points (0 to 100), 1 unused byte |
+| `ANAM` | 20 bytes | Attenuation: 4 unused bytes, min and max distance (floats), 5 curve points (0 to 100), 3 skipped bytes |
 | `FNAM` | 4 bytes | Old flags. Read into the same word as `NAM1`, then byte 3, the reverb send, is set to 50 |
 | `SNAM` | 8 bytes per input channel | Old speaker levels, below |
 | `CNAM` | bytes | The game skips it at load |
@@ -96,6 +96,20 @@ uses "Dialogue Output Model (2D)", `SOMDialogue2D`, which has no `ANAM`.
 | No model | Mono plays in 3D, wider files play flat |
 | Flag 0x01 | The `ANAM` curve sets the gain: five points spread evenly from the minimum to the maximum distance, linear between them, full gain inside the minimum |
 | Reverb send percent | The source's reverb blend, 0 to 1 |
+| Flag 0x02 | The sound's rumble sends reach the controller |
+
+The game has two rumble outputs: one for the small (high-frequency) motor and one for the big
+(low-frequency) motor. Each only measures loudness, and that loudness drives its motor. A
+sound's send to each comes from its descriptor, `SNDR` `LNAM` byte 3: the low 4 bits give the
+small-motor percent and the high 4 bits the big-motor percent, so 0 to 15 % each. A send is
+added only when its 4 bits are not zero. Without `NAM1` flag 0x02, both sends get level 0 and the
+sound makes no vibration; all other output is the same. Only `SOMMono01400Player3rd` (flags 3)
+and `SOMMono01400Player1st` (flags 2) set it.
+
+The motor speed is the measured level raised to a power, then mapped between a minimum and a
+maximum. The defaults are power 0.4 for the small motor and 0.5 for the big one, minimum 0,
+maximum 1, and dead zones 0. During a player power attack both powers drop by 0.15, to no less
+than 0.01. Each of these is an INI audio setting.
 
 OpenSky plays on two speakers. A mono file folds the mono row, and a stereo file the average
 of the two stereo rows. A file of more than two channels, or a speaker output model with no

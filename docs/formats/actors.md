@@ -144,8 +144,10 @@ UESP gives `LVLO` as 12 bytes: uint32 level, FormID, uint32 count. xEdit's
 form where the count is 1. Both read the same bytes for normal values. OpenSky accepts both.
 A `COED` owner subrecord may follow an `LVLO`. OpenSky also reads `OBND`, the `LLCT` entry
 count (advisory; the decoded entries count), `MODL`, and `LVLG`, a `GLOB` that overrides the
-chance none. The game never reads `LVLN` `MODL` while it runs: a placed leveled actor becomes an
-`NPC_` before its model loads, so the NPC's model is drawn.
+chance none. The game never reads `LVLN` `MODL` or `MODT` while it runs. A leveled actor is
+resolved to one of its entries before any reference is made, whether a cell, an alias, a
+script, the console, or an NPC template places it. So a leveled actor is never a reference's
+base, and the entry's model is drawn.
 
 ## RACE
 

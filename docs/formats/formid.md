@@ -42,8 +42,12 @@ reliable. For example, `Skyrim.esm` says 920,181, while a walk finds 869,687 rec
 The flags of the `TES4` record are plugin flags: `0x1` master (ESM), `0x80` localized
 (text is in [string tables](strings.md)), `0x200` light (ESL). The game keeps only `0x1`, `0x10`,
 `0x80`, and `0x200`. A file named `.esm` gets `0x1`, whatever its header says. A file named
-`.esl` gets `0x1` and `0x200`. When the game matches a plugin's `MAST` list to the loaded
-files, it matches only files with `0x1`.
+`.esl` gets `0x1` and `0x200`. A `HEDR` next object ID below `0x800` is raised to `0x800`.
+
+A `MAST` name matches a file name in `Data`, without case. Any plugin file in `Data` can
+match, with or without `0x1`, active or not. A name that matches nothing leaves its master
+slot empty. [The load order](plugins-txt.md#plugin-masters) says what the game then does
+with each master.
 
 ## FormID layout
 

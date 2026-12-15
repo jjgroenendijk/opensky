@@ -390,3 +390,8 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Sun visibility above its target | When the sun's visibility is above a new, lower target, it falls toward it at the same 4 per second it rises | [celestial sky](celestial-sky.md#sizes) |
 | NPC door point | A walker uses a load door from the arrival marker in front of it, which the far door's `XTEL` names, not from the door reference, which often stands in a wall | [NPC door travel](npc-door-travel.md#in-opensky) |
 | Velocity-obstacle details | An obstacle's radius is its capsule radius, at least 16; equal movers give way by object ID; the edge horizon is 1 s; the goal circle is 12 units; an open edge counts within 128 units of height | [navigation](navigation.md#blocked-walks) |
+| `EFSH` flags word missing | A `DATA` too short to hold the flags word reads it as 0 before the legacy rule | [effect shaders](../formats/effect-shaders.md#data) |
+| Script unequip of a locked item | `UnequipItem` from a script takes off an item equipped with prevent removal, and clears the lock | [armour](../formats/armor.md#equip-rule) |
+| Newly active master's place | A master that joins only because another plugin needs it, and is not a master file, goes at the end of the list | [load order](../formats/plugins-txt.md#plugin-masters) |
+| Backward navmesh search | The search back from the goal uses the same links in reverse, and a door becomes its far door | [navmesh](../formats/navmesh.md#how-the-game-uses-an-entry) |
+| Held weapon membrane | A weapon enchantment shader covers every held weapon model of the actor, not only the enchanted one | [effect shaders](../formats/effect-shaders.md#weapon-enchantment-target) |

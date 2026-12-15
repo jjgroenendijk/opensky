@@ -66,7 +66,9 @@ an `R` list removes them, and both build up over every plugin that overrides the
 ### Persistent references
 
 `LCPR`, minus `RCPR`, plus every `ACPR`, lists the persistent references of a location with the
-cell each sits in. The game uses the list in two places:
+cell each sits in. `ACPR` and `RCPR` come from the winning record and are read at load. `LCPR`
+is read again when it is needed, and only from the plugin that defines the location; a later
+plugin's `LCPR` is not used. The game uses the list in two places:
 
 - The first time any cell of a location loads, every listed reference of that location is
   queued to load into memory. The loaded cells are counted per location and up the parent

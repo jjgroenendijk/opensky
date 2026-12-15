@@ -166,7 +166,7 @@ Sources: UESP `/COLL` and xEdit `wbRecord(COLL, ...)`, lines 7614-7637.
 | `BNAM` | uint32 | collision layer index |
 | `FNAM` | RGBA bytes | debug color for the editor; kept, never read |
 | `GNAM` | uint32 | flags: `0x01` trigger volume, `0x02` sensor, `0x04` navmesh obstacle; see below |
-| `MNAM` | zstring | layer name; the game never looks a layer up by name |
+| `MNAM` | zstring | layer name; copied into the collision filter like `FNAM` and never read |
 | `INTV` | uint32 | number of interactable layers |
 | `CNAM` | FormID array | the COLL layers this one collides with |
 
@@ -175,8 +175,24 @@ layers. All have 4-byte `DESC`, `BNAM`, `FNAM`, `GNAM`, and `INTV`. All but one 
 with 1 to 41 links. PROJ `DATA` offset 0x58 can link to a COLL
 ([projectiles](projectiles.md)).
 
-The game finds a layer only by its `BNAM` number, never by `MNAM`. Of the `GNAM` flags it reads
-only `0x04`:
+The game finds a layer only by its `BNAM` number, never by `MNAM`. At start-up it builds its
+collision filter from every `COLL`, and two 64-bit layer masks from `GNAM` `0x01` and `0x02`.
+
+`0x01` (trigger):
+
+- A trigger phantom becomes a working trigger volume, with enter, leave, and `OnTrigger`
+  events, only when its collision layer has this flag. A phantom on another layer sends no
+  trigger events ([trigger volumes](../engine/trigger-volumes.md)).
+- A character controller set to touch only triggers, as while mounted or seated, collides only
+  with layers that have this flag, when the two bodies are in different collision groups.
+
+`0x02` (sensor) is read only in the character controller's contact handling, for a contact with
+a body that is not a rigid body. For a sensor layer it skips two special cases: the trap layer
+(14), where the contact is ignored when a controller flag is set, and the character controller
+layer (30), where the contact normal is flattened and the contact can be dropped. No vanilla
+sensor layer is 14 or 30, so with vanilla data the flag changes nothing.
+
+`0x04` (navmesh obstacle):
 
 - The obstacle manager takes in a reference whose base has header flag `0x02000000`, and a closed
   door that is not a load door while door cutting is on. When its 3D is set up, the game walks its
@@ -189,12 +205,10 @@ only `0x04`:
 - The layers with `0x04` are 2 `L_ANIMSTATIC`, 4 `L_CLUTTER`, 10 `L_PROPS`, 20
   `L_DEBRIS_LARGE`, 28 `L_TRANSPARENT_SMALL_ANIM`, and 49 `L_NAVCUT`.
 
-No rule reads `0x01` or `0x02`, so which layers act as triggers or sensors does not come from
-these bits. `0x03` is on `L_TRIGGER`, `L_ACTORZONE`, `L_PROJECTILEZONE`, `L_GASTRAP`,
-`L_DEADACTORZONE`, `L_TRIGGER_FALLINGTRAP`, and `L_TRAP_TRIGGER`; `0x02` alone on
-`L_CLOUDTRAP`, `L_SPELLEXPLOSION`, and `L_CRITTER`; `0x01` alone on `L_SPELLTRIGGER` and
-`L_LIVING_AND_DEAD_ACTORS`. A layer reached through a link, such as `CNAM` or the `PROJ`
-link, was not checked for these bits.
+The vanilla values: `0x03` on 12, 22, 23, 24, 47, 48, and 54 (`L_TRIGGER`, `L_ACTORZONE`,
+`L_PROJECTILEZONE`, `L_GASTRAP`, `L_DEADACTORZONE`, `L_TRIGGER_FALLINGTRAP`, `L_TRAP_TRIGGER`);
+`0x02` alone on 16, 45, and 50 (`L_CLOUDTRAP`, `L_SPELLEXPLOSION`, `L_CRITTER`); `0x01` alone on
+51 `L_SPELLTRIGGER` and 52 `L_LIVING_AND_DEAD_ACTORS`.
 
 ## MOVT
 
@@ -275,7 +289,13 @@ An `ADDN` whose `DATA` index is -1 or already used by another node moves to anot
 When a model is queued, the game also loads every `TX00` to `TX07` path of each `TXST` in its
 `MODS`. A slot with an empty path is skipped, and `TX05` loads as a cube map.
 
-`PROJ`, `DEBR`, and `DMDT` lists are read but never used: those models are queued by path only.
+Grass uses the same early load when a cell's land is queued: for each `LTEX` in the land's
+base and extra texture layers, the textures of every `GRAS` in that texture's `GNAM` list load
+([grass](grass.md)).
+
+The `ARTO`, `PROJ` (with the muzzle flash list `NAM2`), `DEBR`, and `DMDT` lists are read but
+never used. Those models are queued by path only, and an art object is never the base of a
+placed reference.
 The `CLMT` loader skips its night-sky `MODT`.
 
 The early load opens the archive copy directly. So while it is held, a loose file of the same

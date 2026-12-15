@@ -96,7 +96,9 @@ them, `PArrayOnHand`, turns the art's particle emitters into a particle array on
 The five masters (`Skyrim.esm`, `Update.esm`, `Dawnguard.esm`, `HearthFires.esm`,
 `Dragonborn.esm`) carry 318 ARTO records, and all of them decode. By art type: 80 magic
 casting, 225 magic hit effect, 13 enchantment effect. No record has an unknown type. 314
-records carry `MODT`, which OpenSky does not read; no other field is left unread.
+records carry `MODT`, which OpenSky does not read; no other field is left unread. The game does
+not use it either: it preloads hashed textures only for the base of a placed reference, and an
+art object is never one.
 
 The MGEF and DUAL records of the same files hold 1,046 non-null ARTO links. Every one
 resolves in the art-object store. Examples: `AbsorbBlueHandFX01` is casting art,

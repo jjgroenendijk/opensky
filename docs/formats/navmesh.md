@@ -91,7 +91,7 @@ Triangle flags (names from xEdit `wbNavmeshTriangleFlags`):
 | `0x20` | Overlapping | An edge link is never paired with such a triangle, and a door never flags it as an obstacle. Vanilla never sets it |
 | `0x40` | Preferred | A step into it costs 0.01 times ([search](../engine/navigation.md#search)) |
 | `0x200` | Water | A swim cost, or closed, by what the actor can do |
-| `0x400` | Door | No reader is known |
+| `0x400` | Door | Path finding never reads it. Only a navmesh cleanup pass, off by default, reads it to remove door links |
 | `0x800` | Found | No reader is known. Nearly every vanilla triangle has it |
 | `0x1000` | Obstacle | Never in a file. The game sets it on the triangles under an opening door or an obstacle reference ([the cut](#the-cut)) |
 
@@ -237,12 +237,15 @@ The grid pair is Y first, like exterior cell group labels.
 | `EDID` | zstring | Editor ID |
 | `NVER` | uint32 | Version, `0x0C` |
 | `NVMI` | struct | One entry per navmesh. Repeats |
-| `NVPP` | struct | Precomputed preferred paths. OpenSky counts them and does not use them |
+| `NVPP` | struct | Precomputed paths between road-marker navmeshes |
 | `NVSI` | FormID list | Deleted navmeshes. No count; the FormIDs fill the field |
 
 `NVPP` is a uint32 path count, then per path a uint32 count and that many `NAVM` FormIDs.
 Then a uint32 road marker count, then per marker a navmesh FormID and a uint32 index. The
-game loads the pairs into a lookup table. An `NVER` below 5 marks an old layout. A later
+game loads the pairs into a lookup table. With `n` markers there are `n x n` paths: path
+`i x n + j` runs from the navmesh of marker `i` to the navmesh of marker `j`, both included.
+`Skyrim.esm` has 10 markers and 100 paths, and every path starts and ends that way. A path from
+a marker to itself holds only its own navmesh. An `NVER` below 5 marks an old layout. A later
 `NVMI` for a navmesh replaces an earlier one.
 
 ## NVMI entry
@@ -250,7 +253,7 @@ game loads the pairs into a lookup table. An `NVER` below 5 marks an old layout.
 | Offset | Type | Meaning |
 | --- | --- | --- |
 | 0x00 | FormID | The `NAVM` |
-| 0x04 | uint32 | Flags. The game keeps the low 8 bits. Bit 5: island data follows |
+| 0x04 | uint32 | Flags. The game keeps the low 8 bits. Bit 5: island data follows. Bit 6 (`0x40`): road marker |
 | 0x08 | 3 x float32 | Rough center, game units |
 | 0x14 | float32 | Preferred path percentage |
 | then | uint32 + FormID list | Neighbours reached only through triangles that are not preferred |
@@ -265,8 +268,12 @@ uint16 vertex indices), and a counted list of vertices (3 x float32). It is a ro
 mesh.
 
 The preferred path percentage is the share of the navmesh's triangles that are preferred, from
-0 to 1. The game uses flag bit 3 and bit 6 for its own state while it runs; xEdit names bit 6
-"not edited".
+0 to 1. The game uses flag bit 3 for its own state while it runs.
+
+Bit 6 (`0x40`) marks a navmesh that holds a placed reference of the default object "Road
+Marker" (`DOBJ` `DRMN`, a `STAT`). xEdit calls it "not edited", which is wrong. The game sets
+it again, and rebuilds the `NVPP` table, only for a `NAVI` that changed while the game runs.
+In play the value from the file is used as it is.
 
 ### How the game uses an entry
 
@@ -291,11 +298,25 @@ navmeshes first, and the triangle search then enters only the navmeshes on that 
 - The estimate to the goal is the distance times 0.1 when the start and the goal pass a
   same-area test, probably the same worldspace or cell. Otherwise it is 1.
 - The search stops at the goal's navmesh, or at any navmesh whose `NVMI` flag byte has bit
-  `0x40`. These are probably the road-marker navmeshes. When the search stops before the
+  `0x40`, the road-marker navmeshes. When the search stops before the
   goal's navmesh, a second search runs back from the goal. The game uses the backward route
   alone when it reaches the start, joins the two halves when they end on the same navmesh, and
   otherwise joins them through a `NVPP` path: each half's navmesh maps to a road marker, the
   path between the two markers is looked up, and navmeshes that overlap are trimmed.
+
+```mermaid
+flowchart TD
+    F[Search from the start] -->|reaches the goal| Done[Use that route]
+    F -->|stops at a road marker A| B[Search back from the goal]
+    B -->|reaches the start| Back[Use the backward route alone]
+    B -->|stops at road marker A| Join[Join the two halves]
+    B -->|stops at road marker B| P[Join through the NVPP path from A to B]
+```
+
+OpenSky searches back from the goal over the same links, so it assumes each link also works the
+other way. On the way back a door becomes the far door of its pair. When either half finds
+nothing, or no `NVPP` path joins the two markers, OpenSky runs one plain search from the start
+to the goal.
 
 A `NAVM` without an entry gets one built from its geometry: the centre is the average of its
 vertices, the percentage is counted from its triangles, the two lists come from its edge
@@ -311,7 +332,6 @@ list costs 1,500.
 | --- | --- |
 | The two type keys | Every vanilla record holds the same value, so the fields after them always follow |
 | `NVMI` island data | Read only to reach the parent cell after it |
-| `NAVI NVPP` | Joins two halves of a navmesh search in the game. Counted only |
 | The `NVMI` lists, doors, and percentage | OpenSky paths only through loaded navmeshes |
 
 ## Safety
