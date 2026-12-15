@@ -191,6 +191,11 @@ mount sprints.
 The mount is taken from its AI packages and its graph runner while ridden, and given back on
 the dismount. A mount that dies or unloads drops the rider at once.
 
+In the game the rider's own character body stays in the world while it rides or sits, but it
+touches only trigger volumes. The mount keeps its own long body. So a ridden horse and its rider
+each enter a trigger volume by their own body, and each sends its own `OnTriggerEnter`
+([the game's test](trigger-volumes.md#the-games-test)).
+
 ## Conditions and scripts
 
 `IsRidingMount`, `IsBeingRidden`, and `IsPlayersLastRiddenMount` answer for the player too.
@@ -200,7 +205,9 @@ the dismount. A mount that dies or unloads drops the rider at once.
 
 ## Where OpenSky differs
 
-- [INFO] The ridden mount's capsule (radius 40, height 160) is OpenSky's value.
+- [INFO] The ridden mount's capsule (radius 40, height 160) is OpenSky's value. The game uses the
+  horse's long body: a capsule of radius 31.8 that runs 71.5 units to each side at height 137, and
+  end capsules of radius 52.7. Trigger volumes test that body.
 - [INFO] The camera eye sits the player's standing eye height above the saddle. The game uses the
   first-person skeleton's `Camera1st [Cam1]` node ([first person](first-person.md#anchoring-the-rig)).
 - The rider's camera always uses the race's mount camera offset; the (0, -150, 90) offset with a

@@ -8,7 +8,7 @@ tags: [engine, world, collision, triggers, papyrus, streaming]
 
 # Trigger volumes
 
-A trigger volume is an invisible shape. When the player walks in or out, a script gets
+A trigger volume is an invisible shape. When an actor walks in or out, a script gets
 `OnTriggerEnter` or `OnTriggerLeave`. Each cell has a trigger set beside its
 [static collision](collision-world.md). The Papyrus side is on the
 [Papyrus activation](papyrus-activation.md#ontriggerenter-ontriggerleave-and-ontrigger) page.
@@ -18,7 +18,7 @@ A trigger volume is an invisible shape. When the player walks in or out, a scrip
 | Source | What it is | Placement |
 | --- | --- | --- |
 | A NIF body on SkyrimLayer 12 | A `bhkRigidBody` in the reference's mesh whose Havok filter names the trigger layer | Reference, then body, then shape, like a solid shape |
-| An `XPRM` primitive | A `REFR` field: an invisible volume with no mesh ([world records](../formats/world-records.md)) | The reference matrix: `DATA` position and rotation, and `XSCL` |
+| An `XPRM` primitive | A `REFR` field: an invisible volume with no mesh ([world records](../formats/world-records.md)) | The reference matrix: `DATA` position and rotation. The game ignores `XSCL` here |
 
 A body is a trigger only if it names layer 12 (`SKYL_TRIGGER`). That is not the same as "not
 solid". Layer 15 (`SKYL_NONCOLLIDABLE`), the `No Collision` flag, and a non-simple response type
@@ -62,9 +62,9 @@ The layer decides what the box or sphere is:
 
 Which layers collide is the `CNAM` list of each `COLL`. In `Skyrim.esm`, 1,374 boxes carry
 `XTRI`. The largest groups are 439 on layer 49, 217 on layer 2, 159 on layer 22, 127 on
-layer 31, and 114 on layer 0. Without `XTRI` the game picks layer 22 or 3; OpenSky keeps
-these as triggers, the use of layer 22. Layer 23 (`L_PROJECTILEZONE`) has its own rule in the
-game, which OpenSky does not build.
+layer 31, and 114 on layer 0. Without `XTRI` the game puts the volume on layer 22
+(`L_ACTORZONE`); OpenSky keeps these as triggers. Layer 23 (`L_PROJECTILEZONE`) has its own
+rule in the game, which OpenSky does not build.
 
 A sphere's radius is `halfExtents.x`. Neither UESP's `REFR` page nor xEdit's
 `wbStruct(XPRM, ...)` says which axis holds it. The data answers: all 137 sphere primitives in
@@ -72,8 +72,11 @@ A sphere's radius is `halfExtents.x`. Neither UESP's `REFR` page nor xEdit's
 
 The half-extents are before scale, in the reference's own frame. The placement matrix carries
 both pose and size. It is built by the same call as for meshes, so the engine has one `REFR`
-rotation convention ([coordinates](../decisions/coordinates.md)). So `XSCL` scales an `XPRM` box the
-same way it scales a mesh. A sphere's radius is multiplied by the longest column of the matrix.
+rotation convention ([coordinates](../decisions/coordinates.md)). In OpenSky `XSCL` scales an `XPRM`
+box the same way it scales a mesh, and a sphere's radius is multiplied by the longest column of
+the matrix. The game does not: it sets the reference's scale to 1.0 when it builds the volume, so
+the half extents are used as they are, and the reference then reports scale 1
+([the game's test](#the-games-test)).
 
 ## The capsule test
 
@@ -138,10 +141,55 @@ swept test was not worth the extra code for an event a script can also poll.
 Leaving walk mode freezes the occupied set. Switching to fly inside a volume is not a leave the
 player made. The leave fires on the first walk-mode frame that finds the capsule outside.
 
-A walking NPC tests its own capsule at each step. An actor that something else steers, such as a
-flying dragon or a horse the player rides, tests the standard capsule at each pose it is moved
+In OpenSky a walking NPC tests its own capsule at each step, and only while it walks. When its
+walk ends, it gets a leave for every volume it stood in. An actor that something else steers, such
+as a flying dragon or a horse the player rides, tests the standard capsule at each pose it is moved
 to, with no samples between poses. The opening's Alduin sets a quest stage this way when he
 flies through a trigger on his way to Helgen.
+
+## The game's test
+
+The game tests each actor by its own character body, not by a capsule rule. A volume on layer 22
+touches only character bodies among the actor layers, so an actor's ragdoll counts only when the
+actor is dead or ragdolled. For a horse the body is its long body: a capsule of radius 31.8 that
+runs 71.5 units to each side of the middle at height 137, and an end capsule of radius 52.7 at
+each end ([character shapes](character-shapes.md#long-bodies)).
+
+| Volume | Test |
+| --- | --- |
+| A box with any rotation, or a sphere | The exact shape test of the body against the oriented box or the sphere, with a margin of about 0.1 Havok units (about 7 units) |
+| A box with no rotation at all | Only an overlap of the two axis-aligned bounding boxes |
+
+Who gets the events:
+
+- Every actor, not only the player. Other layers that collide with the volume can enter too.
+- A mount and its rider both. While an actor rides or sits, its own body stays in the world, but
+  it touches only trigger volumes. So a ridden horse sends `OnTriggerEnter` with the horse as
+  `akActionRef`, and its rider sends a second one with the rider. Which of them drives the walk
+  does not matter.
+- An actor that is already inside when the volume is first checked gets an enter. So does an
+  actor that stops inside. Each volume keeps a list of its occupants, and any body that overlaps
+  the volume and is not on the list enters, whatever its speed. An occupant that is no longer
+  found leaves.
+
+When it runs:
+
+- Once per world physics update, after all the physics steps of the frame. It does not run while
+  the game is paused or time is stopped.
+- Each volume sends at most one queued enter or leave event per frame. A cell unload is the
+  exception: it sends all of them at once.
+- `OnTrigger` repeats for each occupant at most every 500 ms.
+- A disabled or deleted volume, or one with no 3D, is not checked.
+
+For example, the opening's stage 20 box `00084058` is an oriented box on layer 22. General
+Tullius's horse rides into it and stops at `000F7B4C`, about 70 units from the box's middle
+across its 96-unit half width. The horse's body overlaps the box, so the horse enters, and so
+does Tullius ([opening cart ride](opening-cart-ride.md#the-gate-triggers)).
+
+OpenSky differs in the tested body, the rider's enter, standing and stopped actors, `XSCL`, boxes
+with no rotation, and the one event per volume per frame
+([#2814](https://github.com/jjgroenendijk/opensky/issues/2814)). In OpenSky the stage 20 box never
+fires for Tullius's horse, so the opening ride stalls at the gate ([#2815](https://github.com/jjgroenendijk/opensky/issues/2815)).
 
 ## Cell unload
 

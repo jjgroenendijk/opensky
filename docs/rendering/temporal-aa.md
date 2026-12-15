@@ -121,8 +121,20 @@ the luma 0.6 and gets a colour two thirds of the way from the 0.4 neighbour to t
 
 A reset clears the history to zero. It happens at the first use after start, and when the loading
 screen opens and when it closes. Nothing else resets it: not a camera cut, not a switch between
-first and third person, not a menu, and not a large camera move. The only guard against motion is
-per pixel, in the steps above. Objects drawn inside a menu keep their own history.
+first and third person, not a menu, a fade from black or the fader overlay, and not a large
+camera move. The only guard against motion is per pixel, in the steps above. Objects drawn inside
+a menu keep their own history.
+
+In the opening the reset comes when the loading screen closes, about 0.25 s before the titles. The
+14 s of black and the 15 s fade in then build on the same history. Because the colour always comes
+from this frame's 3×3 pixels and only the luma is kept, a fade leaves no colour trail. The one
+place the game itself can trail is a thin, high-contrast detail, such as a branch against the sky,
+seen from a cart at a steady speed: its count can build up the 0.99 weight with no clamp.
+
+Motion vectors are written per pixel into a two-channel half-float target. A rigid object uses last
+frame's object transform and last frame's eye position, so a moving object gets its own motion.
+The tree leaf shader also gets last frame's clock. Some geometry types use the camera's motion
+only.
 
 ## Order in the frame
 
@@ -144,10 +156,11 @@ scaler, which then also upscales. The inputs it takes, and their signs, are on t
 
 The two paths differ in these ways:
 
-- **History.** MetalFX keeps a full colour history. The game keeps only a luma, so 20% of its
-  jittered centre pixel reaches the screen each frame. A still image therefore holds steadier in
-  OpenSky than in the game. OpenSky keeps MetalFX for that reason, and because the scaler is part
-  of the system.
+- **History.** MetalFX keeps a full colour history, which can trail where the game cannot
+  ([#2819](https://github.com/jjgroenendijk/opensky/issues/2819)). The game keeps only a luma,
+  so 20% of its jittered centre pixel reaches the screen each frame. A still image therefore holds
+  steadier in OpenSky than in the game. OpenSky keeps MetalFX for that reason, and because the
+  scaler is part of the system.
 - **Jitter.** The same Halton table, bases 2 and 3, eight entries. OpenSky's first frame uses
   entry 1, the game's entry 2.
 - **Motion.** OpenSky writes a motion vector for the camera, for each moving object, for skinned
