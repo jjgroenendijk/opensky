@@ -140,6 +140,7 @@ chunk cannot read into the next.
 | `RMOT` | motion types scripts set | world |
 | `RDMG` | models and damage stages destruction set | world |
 | `RDLK` | doors random doors linked to | world |
+| `EQLK` | worn items scripts locked on with prevent removal | world |
 | `LVRL` | player level each leveled roll froze | world |
 | `QDNM` | display names quest aliases gave references | world |
 | `SUMM` | save list row: name, level, race, location, play time | below |
@@ -180,6 +181,10 @@ destruction stage changed writes no entry. See
 `RDLK` is a uint32 entry count, then per linked door: the key, the cell, and the key of the
 door it leads to. Both doors of a link write an entry. A door with no link writes none. See
 [random doors](../engine/random-doors.md).
+
+`EQLK` is a uint32 entry count, then per actor: the key, the cell, a uint32 item count, and
+one uint32 FormID per item that `EquipItem` locked on with `abPreventRemoval`. An actor with
+no lock writes no entry ([armour, equip rule](armor.md#equip-rule)).
 
 `LVRL` is a uint32 entry count, then per reference: the key, the cell, and the player level
 as a uint32. A level below 1 is dropped, so that reference rolls at the live level. See

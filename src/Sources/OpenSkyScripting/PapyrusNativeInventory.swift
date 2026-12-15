@@ -132,10 +132,12 @@ extension PapyrusNativeFunctions.InventoryNatives {
         }
     }
 
-    /// `EquipItem` and `UnequipItem`; `abSilent` is argument 2 of both.
+    /// `EquipItem` and `UnequipItem`; `abSilent` is argument 2 of both, and argument 1
+    /// of `EquipItem` is `abPreventRemoval`.
     private static func installEquipNatives(into registry: inout PapyrusNativeRegistry) {
         withItem("Actor", "EquipItem", into: &registry) { call, world, bridge, actor, item in
-            guard bridge.equipItem(item, on: actor) else {
+            let preventRemoval = boolean(call, at: 1, default: false)
+            guard bridge.equipItem(item, on: actor, preventRemoval: preventRemoval) else {
                 return failure(call, "EquipItem could not equip the item")
             }
             world.inventoryEvents.noteScriptedEquip(on: actor)

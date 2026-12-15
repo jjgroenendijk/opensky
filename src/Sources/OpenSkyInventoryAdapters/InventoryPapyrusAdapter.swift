@@ -72,10 +72,9 @@ extension InventoryPapyrusAdapter {
         game.inventory.scriptItems.scriptItemCount(item, in: holder)
     }
 
-    public func equipItem(_ item: FormID, on actor: ReferenceKey) -> Bool {
+    public func equipItem(_ item: FormID, on actor: ReferenceKey, preventRemoval: Bool) -> Bool {
         InventoryCommandRunner(game: game).run(game.inventory.scriptItems.scriptEquipItem(
-            item,
-            on: actor
+            item, on: actor, preventRemoval: preventRemoval
         ))
     }
 

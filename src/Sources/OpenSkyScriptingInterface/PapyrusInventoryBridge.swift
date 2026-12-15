@@ -16,8 +16,9 @@ public protocol PapyrusInventoryBridge: AnyObject {
     /// Drops up to `count` in front of the holder. Nil when nothing was dropped.
     func dropItem(_ item: FormID, count: Int32, from holder: ReferenceKey) -> ReferenceKey?
     func itemCount(_ item: FormID, in holder: ReferenceKey) -> Int32?
-    /// Gives the actor one first when it holds none.
-    func equipItem(_ item: FormID, on actor: ReferenceKey) -> Bool
+    /// Gives the actor one first when it holds none. With `preventRemoval` the item stays
+    /// on until a script unequips it.
+    func equipItem(_ item: FormID, on actor: ReferenceKey, preventRemoval: Bool) -> Bool
     func unequipItem(_ item: FormID, on actor: ReferenceKey) -> Bool
     func setOutfit(_ outfit: FormID, on actor: ReferenceKey) -> Bool
     /// Stores the sleep outfit; the game never wears one.

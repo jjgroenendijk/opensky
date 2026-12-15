@@ -123,6 +123,8 @@ nonisolated extension OpenSkySaveFormat {
     /// Smallest `RDLK` entry: the smallest key and cell (8) and a plugin key with an
     /// empty name (1 + 2 + 4).
     static let minimumDoorLinkEntrySize = 15
+    /// Smallest `EQLK` entry: the smallest key and cell (8) and an item count (4).
+    static let minimumRemovalLockEntrySize = 12
     /// Smallest `LVRL` entry: the smallest key and cell (8) and the level (4).
     static let minimumLeveledRollEntrySize = 12
     /// Smallest `QDNM` entry: the smallest key and cell (8), the message, the quest, and the

@@ -114,7 +114,9 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     /// `Actor.EquipItem`. An actor that does not hold the item is given one first.
-    public func scriptEquipItem(_ item: FormID, on key: ReferenceKey) -> InventoryResult<Bool> {
+    public func scriptEquipItem(
+        _ item: FormID, on key: ReferenceKey, preventRemoval: Bool
+    ) -> InventoryResult<Bool> {
         guard
             let equipment = coordinator.equipment,
             let holder = scriptHolder(key) else { return InventoryResult(false) }
@@ -123,7 +125,9 @@ extension InventoryCoordinator.ScriptItems {
                 return InventoryResult(false)
             }
         }
-        guard attempt({ try equipment.equip(item, on: holder) }) != nil
+        guard
+            attempt({ try equipment.equip(item, on: holder, preventRemoval: preventRemoval) })
+            != nil
         else { return InventoryResult(false) }
         scriptNote("Script equipped \(coordinator.name(of: item)) on \(holderName(holder)).")
         return InventoryResult(true, commands: [.equipmentChanged(holder)])
@@ -205,7 +209,7 @@ extension InventoryCoordinator.ScriptItems {
         guard
             let equipment = coordinator.equipment,
             let holder = scriptHolder(key) else { return InventoryResult(false) }
-        let changed = equipment.unequip(item, on: holder)
+        let changed = equipment.unequip(item, on: holder, forced: true)
         return InventoryResult(true, commands: changed ? [.equipmentChanged(holder)] : [])
     }
 
