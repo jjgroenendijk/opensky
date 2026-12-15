@@ -81,6 +81,12 @@ At most eight actors are engaged, the same as the most simultaneous movers. Ever
 the mover for a path, so a ninth would be a fighter whose approach never starts. A silent cut would
 read as "nobody else was fighting".
 
+Actors that are not fighting walk with the same movers, for example a sandbox package. When all
+eight slots are taken, a fighter's move stops the walker that is not fighting and stands farthest
+from the fighter, and takes its slot. That walker's package asks again later. A fighter never takes
+another fighter's slot. `openskycli game state packages <ref>` shows a fighter's last move
+result as `lastMove`.
+
 ## Allies
 
 A summoned or reanimated actor serves its caster ([magic archetypes](magic-archetypes.md)).

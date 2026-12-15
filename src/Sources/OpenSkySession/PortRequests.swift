@@ -10,7 +10,7 @@ extension CellStreamer.ActorSteps {
         moveActor(
             request.actor, to: request.point, staticVia: request.staticVia, gait: request.gait,
             runSlowdown: request.runSlowdown, walkRunBlend: request.walkRunBlend,
-            targetInterior: request.targetInterior
+            targetInterior: request.targetInterior, isCombat: request.isCombat
         )
     }
 }

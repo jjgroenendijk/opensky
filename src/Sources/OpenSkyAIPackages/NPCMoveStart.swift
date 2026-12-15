@@ -37,6 +37,9 @@ public struct NPCMoveStart {
     public var longBody: LongBodyShape?
     /// The actor's height times its race's height, which its speeds grow with.
     public var heightScale: Float = 1
+    /// A fighter's move: when every mover slot is taken, it takes the slot of a walker
+    /// that is not fighting, because the engaged cap matches the mover cap.
+    public var isCombat = false
 
     public init(
         actor: ReferenceKey,

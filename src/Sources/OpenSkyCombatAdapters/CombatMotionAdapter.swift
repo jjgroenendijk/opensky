@@ -77,7 +77,9 @@ extension CombatMotionAdapter {
 
     @discardableResult
     public func moveActor(_ key: ReferenceKey, to point: SIMD3<Float>) -> Bool {
-        game.streamer.actors.moveActor(key, to: point) == .started
+        var request = ActorMoveRequest(key, to: point)
+        request.isCombat = true
+        return recorded(game.streamer.actors.moveActor(request), for: key)
     }
 
     @discardableResult
@@ -86,12 +88,20 @@ extension CombatMotionAdapter {
         to point: SIMD3<Float>,
         pace: CombatPace?
     ) -> Bool {
-        guard let pace else { return game.streamer.actors.moveActor(key, to: point) == .started }
+        guard let pace else { return moveActor(key, to: point) }
         // A whole level needs no blend: the gait alone gives the walk or the run speed.
         let blend = pace == .walk || pace == .run ? nil : pace.walkRunBlend
-        return game.streamer.actors.moveActor(
-            key, to: point, gait: pace.runs ? .run : .walk, walkRunBlend: blend
-        ) == .started
+        var request = ActorMoveRequest(key, to: point)
+        request.gait = pace.runs ? .run : .walk
+        request.walkRunBlend = blend
+        request.isCombat = true
+        return recorded(game.streamer.actors.moveActor(request), for: key)
+    }
+
+    /// `state packages` shows a combat move's result as `lastMove`, as it does a package's.
+    private func recorded(_ result: NPCMoveCommandResult, for key: ReferenceKey) -> Bool {
+        game.packages.recordMove(result, for: key)
+        return result == .started
     }
 
     /// A fighter turns until it is within the combat aim tolerance of the point.

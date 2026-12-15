@@ -153,13 +153,29 @@ public struct NPCMovementRuntime {
         facings.count
     }
 
+    /// The walker that is not fighting and stands farthest from `point`, which gives up
+    /// its slot to a fighter; nil when every mover fights.
+    func walkerYielding(to point: SIMD3<Float>) -> ReferenceKey? {
+        movers.filter { !$0.value.isCombat }
+            .max { lhs, rhs in
+                let left = simd_distance(lhs.value.controller.feetPosition, point)
+                let right = simd_distance(rhs.value.controller.feetPosition, point)
+                return left == right ? lhs.key > rhs.key : left < right
+            }?.key
+    }
+
     /// True when `actor` walks already or a mover slot is free.
     public func hasRoom(for actor: ReferenceKey) -> Bool {
         movers[actor] != nil || movers.count < Self.maximumSimultaneousMovers
     }
 
     public mutating func start(_ start: NPCMoveStart) -> Bool {
-        guard ridden[start.actor] == nil, hasRoom(for: start.actor) else { return false }
+        guard ridden[start.actor] == nil else { return false }
+        if !hasRoom(for: start.actor) {
+            guard start.isCombat, let walker = walkerYielding(to: start.placement.position)
+            else { return false }
+            stop(walker)
+        }
         commandCounts[start.actor, default: NPCMoveCommandCounts()].starts += 1
         var mover = NPCMover(start: start, drawnPlacement: drawnPlacement(of: start.actor))
         mover.turnRate = turnRate

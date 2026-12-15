@@ -73,6 +73,8 @@ public struct ActorMoveRequest {
     public var walkRunBlend: Float?
     /// The interior cell of `point`, when it may be another cell than the actor's.
     public var targetInterior: FormID?
+    /// A fighter's move, which may take the slot of a walker that is not fighting.
+    public var isCombat = false
 
     public init(_ actor: ReferenceKey, to point: SIMD3<Float>) {
         self.actor = actor
