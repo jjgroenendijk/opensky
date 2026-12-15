@@ -18,8 +18,9 @@ nonisolated public struct NavmeshInfo: Sendable {
 
         /// The navmesh is an island: reachable only through its edge links.
         public static let isIsland = Flags(rawValue: 1 << 5)
-        /// Untouched since generation.
-        static let notEdited = Flags(rawValue: 1 << 6)
+        /// The navmesh holds a road marker: a navmesh search stops here and joins the
+        /// `NVPP` paths (docs/formats/navmesh.md#how-the-game-uses-an-entry).
+        public static let roadMarker = Flags(rawValue: 1 << 6)
     }
 
     public let navmesh: FormID
@@ -104,9 +105,8 @@ nonisolated public struct NavmeshInfoMap: Sendable {
     public let infos: [NavmeshInfo]
     /// NVSI — navmeshes this plugin deletes from its masters.
     public let deletedNavmeshes: [FormID]
-    /// NVPP tallies; the paths themselves are skipped.
-    public let precomputedPathCount: Int
-    public let roadMarkerCount: Int
+    /// NVPP: the precomputed paths between road markers, and each road marker's navmesh.
+    public let preferredPathing: NavmeshPreferredPathing
     /// NVMI entries that failed to decode. A malformed entry is skipped rather
     /// than failing the whole map: one bad index entry must not cost the engine
     /// every other navmesh in the plugin.
@@ -121,7 +121,7 @@ nonisolated public struct NavmeshInfoMap: Sendable {
         var version: UInt32 = 0
         var infos: [NavmeshInfo] = []
         var deleted: [FormID] = []
-        var pathing = (paths: 0, markers: 0)
+        var pathing = NavmeshPreferredPathing(paths: [], roadMarkers: [:])
         var malformed = 0
         var skipped = FieldTally()
         for field in try record.fields() {
@@ -138,7 +138,7 @@ nonisolated public struct NavmeshInfoMap: Sendable {
                     malformed += 1
                 }
             case "NVPP":
-                pathing = try Self.tallyPreferredPathing(&reader)
+                pathing = try NavmeshPreferredPathing(&reader)
             case "NVSI":
                 deleted = try Self.readDeleted(&reader)
             default:
@@ -150,23 +150,16 @@ nonisolated public struct NavmeshInfoMap: Sendable {
         self.version = version
         self.infos = infos
         deletedNavmeshes = deleted
-        precomputedPathCount = pathing.paths
-        roadMarkerCount = pathing.markers
+        preferredPathing = pathing
         malformedInfoCount = malformed
     }
 
-    /// NVPP, consumed for its two counts.
-    private static func tallyPreferredPathing(
-        _ reader: inout BinaryReader
-    ) throws -> (paths: Int, markers: Int) {
-        let paths = try NavmeshDecoding.readCount(&reader, elementSize: 4, of: "preferred path")
-        for _ in 0 ..< paths {
-            let ids = try NavmeshDecoding.readCount(&reader, elementSize: 4, of: "path navmesh")
-            _ = try reader.read(count: ids * 4)
-        }
-        let markers = try NavmeshDecoding.readCount(&reader, elementSize: 8, of: "road marker")
-        _ = try reader.read(count: markers * 8)
-        return (paths, markers)
+    public var precomputedPathCount: Int {
+        preferredPathing.paths.count
+    }
+
+    public var roadMarkerCount: Int {
+        preferredPathing.roadMarkers.count
     }
 
     /// NVSI is a bare FormID array with no leading count: it fills the field.
@@ -177,5 +170,40 @@ nonisolated public struct NavmeshInfoMap: Sendable {
             try ids.append(FormID(reader.readUInt32()))
         }
         return ids
+    }
+}
+
+/// `NAVI` `NVPP`: the navmeshes of each precomputed path, and the road marker number of
+/// each road-marker navmesh (docs/formats/navmesh.md#navi).
+nonisolated public struct NavmeshPreferredPathing: Equatable, Sendable {
+    public let paths: [[FormID]]
+    public let roadMarkers: [FormID: UInt32]
+
+    public init(paths: [[FormID]], roadMarkers: [FormID: UInt32]) {
+        self.paths = paths
+        self.roadMarkers = roadMarkers
+    }
+
+    init(_ reader: inout BinaryReader) throws {
+        let count = try NavmeshDecoding.readCount(&reader, elementSize: 4, of: "preferred path")
+        var paths: [[FormID]] = []
+        paths.reserveCapacity(count)
+        for _ in 0 ..< count {
+            let ids = try NavmeshDecoding.readCount(&reader, elementSize: 4, of: "path navmesh")
+            var path: [FormID] = []
+            path.reserveCapacity(ids)
+            for _ in 0 ..< ids {
+                try path.append(FormID(reader.readUInt32()))
+            }
+            paths.append(path)
+        }
+        let markers = try NavmeshDecoding.readCount(&reader, elementSize: 8, of: "road marker")
+        var roadMarkers: [FormID: UInt32] = [:]
+        for _ in 0 ..< markers {
+            let navmesh = try FormID(reader.readUInt32())
+            roadMarkers[navmesh] = try reader.readUInt32()
+        }
+        self.paths = paths
+        self.roadMarkers = roadMarkers
     }
 }

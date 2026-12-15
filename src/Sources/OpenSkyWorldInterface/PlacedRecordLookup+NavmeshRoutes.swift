@@ -14,6 +14,7 @@ nonisolated extension PlacedRecordLookup {
 nonisolated extension PlacedRecordLookup.LoadOrderMaps {
     func navmeshRoutes() -> NavmeshRouteMap {
         var infos: [FormID: NavmeshInfo] = [:]
+        var pathing = NavmeshPreferredPathing(paths: [], roadMarkers: [:])
         for plugin in index.plugins {
             guard let group = plugin.file.topGroup(of: "NAVI") else { continue }
             var skipped = SkippedRecords()
@@ -23,6 +24,9 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
                 guard
                     let map = attempt({ try plugin.decode { try NavmeshInfoMap(record: record) } })
                 else { continue }
+                if !map.preferredPathing.paths.isEmpty {
+                    pathing = map.preferredPathing
+                }
                 for info in map.infos {
                     infos[info.navmesh] = info
                 }
@@ -44,6 +48,8 @@ nonisolated extension PlacedRecordLookup.LoadOrderMaps {
                 arrival: link.placement.position
             )
         }
-        return NavmeshRouteMap(nodes: infos.values.map(NavmeshRouteNode.init(info:)), doors: doors)
+        return NavmeshRouteMap(
+            nodes: infos.values.map(NavmeshRouteNode.init(info:)), doors: doors, pathing: pathing
+        )
     }
 }

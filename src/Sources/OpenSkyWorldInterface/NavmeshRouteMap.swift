@@ -17,6 +17,8 @@ nonisolated public struct NavmeshRouteNode: Equatable, Sendable {
     public var preferredEdgeLinks: [FormID] = []
     /// Teleport doors reachable from this navmesh.
     public var doors: [FormID] = []
+    /// `NVMI` flag 0x40: a navmesh search stops here and joins the precomputed paths.
+    public var isRoadMarker = false
 
     public init(navmesh: FormID, location: NavmeshLocation) {
         self.navmesh = navmesh
@@ -30,6 +32,7 @@ nonisolated public struct NavmeshRouteNode: Equatable, Sendable {
         edgeLinks = info.edgeLinks
         preferredEdgeLinks = info.preferredEdgeLinks
         doors = info.doors
+        isRoadMarker = info.flags.contains(.roadMarker)
     }
 }
 
@@ -58,12 +61,19 @@ nonisolated public struct NavmeshRouteMap: Sendable {
     public let doors: [FormID: NavmeshRouteDoor]
     /// The navmesh whose door list holds each door.
     public let doorNavmeshes: [FormID: FormID]
+    /// The `NVPP` paths between road-marker navmeshes.
+    public let pathing: NavmeshPreferredPathing
     private let squares: [GridSquare: [FormID]]
     private let interiors: [FormID: [FormID]]
 
-    public init(nodes: [NavmeshRouteNode], doors: [FormID: NavmeshRouteDoor]) {
+    public init(
+        nodes: [NavmeshRouteNode],
+        doors: [FormID: NavmeshRouteDoor],
+        pathing: NavmeshPreferredPathing = NavmeshPreferredPathing(paths: [], roadMarkers: [:])
+    ) {
         self.nodes = Dictionary(nodes.map { ($0.navmesh, $0) }) { _, last in last }
         self.doors = doors
+        self.pathing = pathing
         var holders: [FormID: FormID] = [:]
         var squares: [GridSquare: [FormID]] = [:]
         var interiors: [FormID: [FormID]] = [:]

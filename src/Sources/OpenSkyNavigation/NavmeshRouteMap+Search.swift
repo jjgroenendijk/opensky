@@ -63,8 +63,32 @@ nonisolated extension NavmeshRouteMap {
         doorCost: (FormID) -> Float?
     ) -> [NavigationRouteStep]? {
         guard nodes[start.navmesh] != nil, nodes[goal.navmesh] != nil else { return nil }
+        if !pathing.paths.isEmpty, let joined = roadMarkerRoute(from: start, to: goal, doorCost) {
+            return joined
+        }
         var search = RouteSearch(map: self, start: start, goal: goal)
         return search.run(doorCost: doorCost)
+    }
+
+    /// The game's search: each end searches until it reaches the other end or a road-marker
+    /// navmesh, and two halves that stop at markers join through the `NVPP` path between them.
+    /// Nil when either half finds nothing, so the plain search runs instead.
+    private func roadMarkerRoute(
+        from start: NavigationRouteEnd, to goal: NavigationRouteEnd,
+        _ doorCost: (FormID) -> Float?
+    ) -> [NavigationRouteStep]? {
+        var forward = RouteSearch(map: self, start: start, goal: goal, stopsAtRoadMarkers: true)
+        guard let ahead = forward.run(doorCost: doorCost) else { return nil }
+        if ahead.last?.navmesh == goal.navmesh {
+            return ahead
+        }
+        var backward = RouteSearch(map: self, start: goal, goal: start, stopsAtRoadMarkers: true)
+        guard let behind = backward.run(doorCost: doorCost) else { return nil }
+        let returning = reversed(behind)
+        if returning.first?.navmesh == start.navmesh {
+            return returning
+        }
+        return joined(ahead, returning)
     }
 
     /// Where a route stands inside a navmesh: the real point at either end, else its centre.
@@ -119,10 +143,15 @@ nonisolated private struct RouteSearch {
     var cameFrom: [FormID: RouteLink] = [:]
     var closed: Set<FormID> = []
     var open = Heap<RouteEntry>()
+    let stopsAtRoadMarkers: Bool
 
-    init(map: NavmeshRouteMap, start: NavigationRouteEnd, goal: NavigationRouteEnd) {
+    init(
+        map: NavmeshRouteMap, start: NavigationRouteEnd, goal: NavigationRouteEnd,
+        stopsAtRoadMarkers: Bool = false
+    ) {
         self.map = map
         ends = (start, goal)
+        self.stopsAtRoadMarkers = stopsAtRoadMarkers
     }
 
     mutating func run(doorCost: (FormID) -> Float?) -> [NavigationRouteStep]? {
@@ -130,8 +159,8 @@ nonisolated private struct RouteSearch {
         open.insert(RouteEntry(estimate: 0, navmesh: ends.start.navmesh))
         while let entry = open.popMin(), closed.count < NavmeshRouteMap.expansionLimit {
             guard closed.insert(entry.navmesh).inserted else { continue }
-            if entry.navmesh == ends.goal.navmesh {
-                return steps()
+            if entry.navmesh == ends.goal.navmesh || isStop(entry.navmesh) {
+                return steps(to: entry.navmesh)
             }
             expand(entry.navmesh, doorCost: doorCost)
         }
@@ -187,9 +216,14 @@ nonisolated private struct RouteSearch {
         return simd_distance(point, ends.goal.point) * NavmeshRouteMap.estimateFactor
     }
 
-    private func steps() -> [NavigationRouteStep] {
+    private func isStop(_ navmesh: FormID) -> Bool {
+        stopsAtRoadMarkers && navmesh != ends.start.navmesh
+            && map.nodes[navmesh]?.isRoadMarker == true
+    }
+
+    private func steps(to last: FormID) -> [NavigationRouteStep] {
         var result: [NavigationRouteStep] = []
-        var current = ends.goal.navmesh
+        var current = last
         while current != ends.start.navmesh, let link = cameFrom[current] {
             result.append(NavigationRouteStep(navmesh: current, door: link.door))
             current = link.parent
