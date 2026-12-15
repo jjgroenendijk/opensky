@@ -94,7 +94,10 @@ struct WorldRecordDetailTests {
         let climate = try Climate(record: Fixture.record("CLMT", hashes))
         #expect(climate.nightSkyTextureHashes == Data([9]))
         #expect(climate.skipped.isEmpty)
-        let grass = try Grass(record: Fixture.record("GRAS", Fixture.boundsField() + hashes))
+        let model = ESMFixture.field("MODL", ESMFixture.zstring("grass.nif"))
+        let grass = try Grass(
+            record: Fixture.record("GRAS", Fixture.boundsField() + model + hashes)
+        )
         #expect(Fixture.isFixtureBounds(grass.bounds))
         #expect(grass.modelTextureHashes == Data([9]))
         #expect(grass.skipped.isEmpty)

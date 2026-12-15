@@ -71,6 +71,7 @@ nonisolated extension CellSceneBuilder {
                         models.append(model)
                     }
                 }
+                models += grassModels(of: source.cell)
             }
             return CellWarmupPlan(
                 models: models,
@@ -78,6 +79,21 @@ nonisolated extension CellSceneBuilder {
                 addOns: addOnModelsBuildingIfNeeded(),
                 archivePath: files.archivePath(for:)
             )
+        }
+
+        /// The models of every grass the cell's land textures list, whose `MODT` textures the
+        /// game loads when the land is queued (docs/formats/grass.md).
+        func grassModels(of cell: FoundCell) -> [ModelData] {
+            guard let land = owner.terrainBuilder.landRecord(in: cell) else { return [] }
+            let textures = owner.terrainBuilder.grass.landTextureIndexBuildingIfNeeded()
+            let grasses = owner.terrainBuilder.grass.grassIndexBuildingIfNeeded()
+            let used = land.baseTextures.map(\.texture.rawValue) + land.layers
+                .map(\.texture.rawValue)
+            var seen = Set<UInt32>()
+            return used.flatMap { textures[$0]?.grasses ?? [] }.compactMap { grass -> ModelData? in
+                guard seen.insert(grass.rawValue).inserted else { return nil }
+                return grasses[grass.rawValue]?.model
+            }
         }
 
         /// `ADDN` models by `DATA` index, without the always-loaded nodes the game loads

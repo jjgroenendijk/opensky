@@ -61,14 +61,22 @@ nonisolated public struct Grass: Equatable, Sendable {
 
     public let formID: FormID
     public let editorID: String?
+    /// MODL with its MODT texture hashes.
+    public let model: ModelData?
     /// MODL — NIF path relative to Data/.
-    public let modelPath: String?
+    public var modelPath: String? {
+        model?.path
+    }
+
     /// DATA is required by xEdit; nil remains decodable so callers can
     /// reason-tag malformed mod records instead of losing record identity.
     public let placement: PlacementData?
     public let bounds: ObjectBounds?
     /// MODT of the grass model, raw.
-    public let modelTextureHashes: Data?
+    public var modelTextureHashes: Data? {
+        model?.textureHashFields.first
+    }
+
     public let skipped: FieldTally
 
     public init(record: ESMRecord) throws {
@@ -80,15 +88,13 @@ nonisolated public struct Grass: Equatable, Sendable {
         formID = recordID
 
         var editorID: String?
-        var modelPath: String?
         var placement: PlacementData?
+        model = rest.model()
         try rest.readEach { field in
             var reader = BinaryReader(field.data)
             switch field.type {
             case "EDID":
                 editorID = try reader.readZString()
-            case "MODL":
-                modelPath = try reader.readZString()
             case "DATA":
                 placement = try Self.decodePlacement(field.data)
             default:
@@ -97,10 +103,8 @@ nonisolated public struct Grass: Equatable, Sendable {
             return true
         }
         bounds = rest.bounds()
-        modelTextureHashes = rest.bytes("MODT")
         skipped = rest.finish()
         self.editorID = editorID
-        self.modelPath = modelPath
         self.placement = placement
     }
 
