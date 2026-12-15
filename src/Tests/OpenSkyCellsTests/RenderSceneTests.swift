@@ -307,3 +307,33 @@ struct RenderSceneTests {
         #expect(merged.residencyAllocations.count == 2)
     }
 }
+
+extension RenderSceneTests {
+    /// A weapon membrane covers the held sword of an actor, not the shield it shares a mesh with.
+    @Test(.enabled(if: Self.hasDevice)) func aWeaponMembraneKeepsOnlyHeldWeapons() throws {
+        let device = try #require(Self.device)
+        let model = Model(
+            meshes: [Self.mesh(slot: 0, transform: matrix_identity_float4x4)],
+            materials: [Self.material()],
+            skippedShapeCount: 0
+        )
+        let shared = try Self.texture(device: device)
+        let render = try RenderModel(device: device, model: model) { _, _ in shared }
+        var sword = RenderPlacement(
+            model: render, transform: matrix_identity_float4x4, layer: .actors, owner: 7
+        )
+        sword.isHeldWeapon = true
+        let shield = RenderPlacement(
+            model: render, transform: MatrixMath.translation(SIMD3(1, 0, 0)), layer: .actors,
+            owner: 7
+        )
+        let scene = RenderScene(instances: [sword, shield])
+
+        let owned = DrawGroup.actorGroupsByOwner(in: scene)[7] ?? []
+        let held = DrawGroup.heldWeapons(in: owned)
+        #expect(owned.flatMap(\.instances).count == 2)
+        #expect(held.flatMap(\.instances).map(\.isHeldWeapon) == [true])
+        #expect(held.first?.instances.first?.moved(by: matrix_identity_float4x4)
+            .isHeldWeapon == true)
+    }
+}

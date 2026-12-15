@@ -154,8 +154,8 @@ extension MagicHeldMagicAdapter {
         }
     }
 
-    /// A readied enchanted weapon's look. An enchant shader shows only with its own
-    /// flag bit 24 set; the `RFCT` that replaces both is shown whole.
+    /// A readied enchanted weapon's look. Its enchant shader's flag bit 24 picks the weapon's
+    /// blood shape over the whole weapon; the `RFCT` that replaces both is shown whole.
     func showWeaponEnchant(_ visual: WeaponEnchantVisual, on actor: ReferenceKey, shown: Bool) {
         let effects = game.effectsWorld.effects
         let records = effects.records

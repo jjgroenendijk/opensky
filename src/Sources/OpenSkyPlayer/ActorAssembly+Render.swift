@@ -24,7 +24,7 @@ nonisolated extension ActorAssembly where Asset == ActorRenderAsset {
         let posed = isCulled ? poseBounds?.transformed(by: transform) : nil
         // Keyed by mesh, so a head's morphs and a cape's cloth reach only their own mesh.
         return models.map {
-            RenderPlacement(
+            var placement = RenderPlacement(
                 model: $0.asset.model,
                 transform: transform,
                 bounds: Self.isAttachment($0.role) ? nil : posed,
@@ -33,6 +33,10 @@ nonisolated extension ActorAssembly where Asset == ActorRenderAsset {
                 layer: .actors,
                 owner: owner
             )
+            if case let .attachment(attachment) = $0.role {
+                placement.isHeldWeapon = attachment.isWeapon
+            }
+            return placement
         }
     }
 
