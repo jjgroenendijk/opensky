@@ -6,6 +6,7 @@
 import Foundation
 import Metal
 @testable import OpenSkyCells
+import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyFormatsTesting
@@ -208,6 +209,28 @@ struct CellSceneTerrainTests {
         ))
         #expect(disabled.grassPlacements.isEmpty)
         #expect(disabled.summary.grassTypeCount == 0)
+    }
+
+    /// The warm-up of a cell asks for the grass its land textures list, as the game loads
+    /// grass textures when it queues the land.
+    @Test(.enabled(if: Self.hasDevice)) func warmupListsTheGrassOfTheLandTextures() throws {
+        let device = try #require(Self.device)
+        let vfs = VirtualFileSystem(dataURL: dataURL, archiveURLs: [])
+        let textures = try TextureLibrary(fileSystem: vfs, device: device)
+        let builder = try CellSceneBuilder(
+            file: ESMFile(data: pluginWithLand(
+                land: landFields(baseQuadrants: [0, 1, 2, 3], ltexFormID: 0x300),
+                ltex: ltexRecord(formID: 0x300, textureSet: 0, grasses: [0x500]),
+                grass: grassRecord(formID: 0x500)
+            )),
+            meshes: MeshLibrary(fileSystem: vfs, device: device, textures: textures),
+            textures: textures,
+            fileSystem: vfs
+        )
+        let plan = builder.warmupPlan(
+            for: [CellCoordinate(x: 6, y: -2)], worldspaceEditorID: "Tamriel"
+        )
+        #expect(plan.meshes == ["meshes\\grass.nif"])
     }
 }
 
