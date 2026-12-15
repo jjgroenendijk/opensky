@@ -19,6 +19,16 @@ struct WeaponStrikeRulesTests {
         #expect(WeaponStrikeRules.playerSkillMultiplier(skill: 100, settings: settings) == 1.5)
     }
 
+    /// A weapon resist stops the target's value of it as a percent, capped at 100.
+    @Test func weaponResistStopsTheTargetsValueAsAPercent() {
+        #expect(WeaponStrikeRules.weaponResistFraction(targetValue: 25) == 0.25)
+        #expect(WeaponStrikeRules.weaponResistFraction(targetValue: 150) == 1)
+        #expect(WeaponStrikeRules.weaponResistFraction(targetValue: -20) == 0)
+        var strike = WeaponStrike(armorFraction: 0.5)
+        strike.weaponResistFraction = 0.5
+        #expect(strike.damage(base: 40) == 10)
+    }
+
     @Test func sneakAttacksMultiplyByWeaponFamily() {
         #expect(WeaponStrikeRules.sneakMultiplier(handType: .dagger, settings: settings) == 3)
         #expect(WeaponStrikeRules.sneakMultiplier(handType: .greatsword, settings: settings) == 2)
