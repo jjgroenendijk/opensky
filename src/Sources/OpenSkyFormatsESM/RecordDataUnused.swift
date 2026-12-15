@@ -19,6 +19,8 @@ nonisolated public enum RecordDataUnusedReason: String, CaseIterable, Sendable {
     case droppedAtLoad
     /// The game keeps it, but the only rule that reads it never runs.
     case noEffect
+    /// The game reads it while it runs, but OpenSky builds the same facts itself at load.
+    case rebuiltAtLoad
 }
 
 nonisolated public enum RecordDataUnused: Sendable {
@@ -40,52 +42,6 @@ nonisolated public enum RecordDataUnused: Sendable {
     public static func reason(forCase name: String, of type: String) -> RecordDataUnusedReason? {
         cases["\(type).\(name)"]
     }
-
-    static let bits: [String: [UInt64: RecordDataUnusedReason]] = [
-        "ActorBase.Flags": [
-            0x4000: .droppedAtLoad, 0x20000: .droppedAtLoad, 0x200000: .droppedAtLoad,
-            0x4000000: .droppedAtLoad, 0x1000_0000: .droppedAtLoad
-        ],
-        "ActorBase.TemplateFlags": [0x40: .droppedAtLoad],
-        "Ammunition.Flags": [0x1: .droppedAtLoad],
-        "Cell.Flags": [0x40: .editorOnly],
-        "EncounterZone.Flags": [0x4: .noEffect],
-        "Land.DataFlags": [0x8: .droppedAtLoad, 0x10: .droppedAtLoad, 0x400: .droppedAtLoad],
-        "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
-        "Package.GeneralFlags": [
-            0x1: .noEffect, 0x8: .noEffect, 0x10: .noEffect, 0x20: .noEffect, 0x100: .noEffect,
-            0x1000: .noEffect, 0x8000000: .noEffect, 0x2000_0000: .noEffect
-        ],
-        "PlacedReference.TeleportDestinationFlags": [0x1: .droppedAtLoad],
-        "Projectile.Flags": [0x80: .droppedAtLoad, 0x200: .droppedAtLoad],
-        "Quest.AliasFlags": [0x800: .droppedAtLoad],
-        "Quest.Flags": [
-            0x4: .droppedAtLoad, 0x10: .droppedAtLoad, 0x200: .droppedAtLoad, 0x400: .droppedAtLoad,
-            0x1000: .droppedAtLoad
-        ],
-        "Race.Flags": [0x20: .noEffect],
-        "RaceAttack.Flags": [0x8000_0000: .droppedAtLoad],
-        "Scene.Flags": [0x4: .noEffect],
-        "StoryManagerNode.Flags": [0x2: .noEffect],
-        "SpellFlags": [
-            0x10000: .droppedAtLoad, 0x40000: .droppedAtLoad, 0x400000: .droppedAtLoad
-        ],
-        "TopicInfo.Flags": [0x1000: .droppedAtLoad, 0x4000: .noEffect],
-        "VoiceType.Flags": [0x1: .droppedAtLoad, 0x2: .droppedAtLoad],
-        "Weapon.Flags": [0x1: .droppedAtLoad, 0x10: .droppedAtLoad, 0x40: .droppedAtLoad],
-        "Weapon.MoreFlags": [0x80: .noEffect, 0x100: .droppedAtLoad, 0x800: .droppedAtLoad],
-        "Worldspace.ParentFlags": [0x20: .droppedAtLoad]
-    ]
-
-    static let cases: [String: RecordDataUnusedReason] = [
-        "Projectile.SoundLevel.loud": .droppedAtLoad,
-        "Projectile.SoundLevel.normal": .droppedAtLoad,
-        "Projectile.SoundLevel.silent": .droppedAtLoad,
-        "Projectile.SoundLevel.veryLoud": .droppedAtLoad,
-        "TopicInfo.FavorLevel.small": .noEffect,
-        "TopicInfo.FavorLevel.medium": .noEffect,
-        "TopicInfo.FavorLevel.large": .noEffect
-    ]
 
     static let fields: [String: RecordDataUnusedReason] = names.reduce(into: [:]) {
         for name in $1.value {
@@ -125,7 +81,8 @@ nonisolated public enum RecordDataUnused: Sendable {
             "WorldspaceDetails.offsets",
             "PlacedReferenceDetails.Patrol.hasScriptMarker",
             "ScriptData.objectFormat",
-            "ScriptData.version"
+            "ScriptData.version",
+            "SoundDescriptor.descriptorType"
         ],
         .editorOnly: [
             "CollisionLayer.debugColor",
@@ -162,7 +119,28 @@ nonisolated public enum RecordDataUnused: Sendable {
             "AddonNode.bounds",
             "Armor.race",
             "Book.inventoryArt",
+            "ArtObject.modelTextureHashes",
             "Climate.nightSkyTextureHashes",
+            "CollisionLayer.name",
+            "ColorForm.isNonPlayable",
+            "Debris.Model.textureHashes",
+            "LandTexture.havokFriction",
+            "LandTexture.havokRestitution",
+            "LeveledList.model",
+            "MaterialType.havokDisplayColor",
+            "ModelBaseDetails.movableStaticFlags",
+            "ModelBaseDetails.TreeData.backAmplitude",
+            "ModelBaseDetails.TreeData.backFrequency",
+            "ModelBaseDetails.TreeData.frontAmplitude",
+            "ModelBaseDetails.TreeData.frontFrequency",
+            "ModelBaseDetails.TreeData.sideAmplitude",
+            "ModelBaseDetails.TreeData.sideFrequency",
+            "ProjectileDetails.modelTextureHashes",
+            "ProjectileDetails.muzzleFlashTextureHashes",
+            "Region.iconPath",
+            "Region.objectData",
+            "SoundOutputModel.leftovers",
+            "StaticObject.distantLODModels",
             "Explosion.bounds",
             "Hazard.bounds",
             "IdleMarker.bounds",
@@ -249,10 +227,74 @@ nonisolated public enum RecordDataUnused: Sendable {
             "BodyPartNodeData.severableDecalCount",
             "BodyPartNodeData.trackingMaxAngle",
             "MagicEffect.menuDisplayObject",
+            "ModelBaseDetails.TreeData.leafFlexibility",
+            "ModelBaseDetails.TreeData.trunkAmplitude",
+            "ModelBaseDetails.TreeData.trunkFlexibility",
+            "PlacedReferenceDetails.navmeshDoor",
             "MagicEffectData.spellmakingArea",
             "MagicItemHeader.menuDisplayObject",
             "PlacedReferenceDetails.LightData.endDistanceCap",
             "TopicInfo.favorLevel"
+        ],
+        .rebuiltAtLoad: [
+            "Location.addedPersistentReferences",
+            "Location.persistentReferences",
+            "Location.removedPersistentReferences"
         ]
+    ]
+}
+
+nonisolated extension RecordDataUnused {
+    static let bits: [String: [UInt64: RecordDataUnusedReason]] = [
+        "ActorBase.Flags": [
+            0x4000: .droppedAtLoad, 0x20000: .droppedAtLoad, 0x200000: .droppedAtLoad,
+            0x4000000: .droppedAtLoad, 0x1000_0000: .droppedAtLoad
+        ],
+        "ActorBase.TemplateFlags": [0x40: .droppedAtLoad],
+        "Ammunition.Flags": [0x1: .droppedAtLoad],
+        "Cell.Flags": [0x8: .droppedAtLoad, 0x40: .editorOnly],
+        "CollisionLayer.Flags": [0x2: .noEffect],
+        "EncounterZone.Flags": [0x4: .noEffect],
+        "Land.DataFlags": [0x8: .droppedAtLoad, 0x10: .droppedAtLoad, 0x400: .droppedAtLoad],
+        "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
+        "MusicType.Flags": [0x2: .noEffect],
+        "NavmeshGeometry.TriangleFlags": [0x400: .noEffect, 0x800: .droppedAtLoad],
+        "Package.GeneralFlags": [
+            0x1: .noEffect, 0x8: .noEffect, 0x10: .noEffect, 0x20: .noEffect, 0x100: .noEffect,
+            0x1000: .noEffect, 0x8000000: .noEffect, 0x2000_0000: .noEffect
+        ],
+        "PlacedReference.TeleportDestinationFlags": [0x1: .droppedAtLoad],
+        "Projectile.Flags": [0x80: .droppedAtLoad, 0x200: .droppedAtLoad],
+        "Quest.AliasFlags": [0x800: .droppedAtLoad],
+        "Quest.Flags": [
+            0x4: .droppedAtLoad, 0x10: .droppedAtLoad, 0x200: .droppedAtLoad, 0x400: .droppedAtLoad,
+            0x1000: .droppedAtLoad
+        ],
+        "Race.Flags": [0x20: .noEffect],
+        "RaceAttack.Flags": [0x8000_0000: .droppedAtLoad],
+        "Scene.Flags": [0x4: .noEffect],
+        "StoryManagerNode.Flags": [0x2: .noEffect],
+        "SpellFlags": [
+            0x10000: .droppedAtLoad, 0x40000: .droppedAtLoad, 0x400000: .droppedAtLoad
+        ],
+        "TextureSet.Flags": [0x2: .droppedAtLoad, 0x4: .droppedAtLoad],
+        "TopicInfo.Flags": [0x1000: .droppedAtLoad, 0x4000: .noEffect],
+        "VoiceType.Flags": [0x1: .droppedAtLoad, 0x2: .droppedAtLoad],
+        "Weapon.Flags": [0x1: .droppedAtLoad, 0x10: .droppedAtLoad, 0x40: .droppedAtLoad],
+        "Weapon.MoreFlags": [0x80: .noEffect, 0x100: .droppedAtLoad, 0x800: .droppedAtLoad],
+        "Worldspace.ParentFlags": [0x20: .droppedAtLoad]
+    ]
+
+    static let cases: [String: RecordDataUnusedReason] = [
+        "ArtType.enchantmentEffect": .droppedAtLoad,
+        "ArtType.magicCasting": .droppedAtLoad,
+        "ArtType.magicHitEffect": .droppedAtLoad,
+        "Projectile.SoundLevel.loud": .droppedAtLoad,
+        "Projectile.SoundLevel.normal": .droppedAtLoad,
+        "Projectile.SoundLevel.silent": .droppedAtLoad,
+        "Projectile.SoundLevel.veryLoud": .droppedAtLoad,
+        "TopicInfo.FavorLevel.small": .noEffect,
+        "TopicInfo.FavorLevel.medium": .noEffect,
+        "TopicInfo.FavorLevel.large": .noEffect
     ]
 }

@@ -383,6 +383,14 @@ struct EquipmentOccupancyTests {
         #expect(left.conflicts(with: both))
     }
 
+    /// Every bit of the slot mask counts, the modding slots 44 to 47 and 60 too.
+    @Test(arguments: [BodySlots.faceMouth, .neck, .chestOuter, .back, .miscFX])
+    func everySlotBitConflicts(slot: BodySlots) {
+        let cape = EquipmentOccupancy(slots: [slot, .body])
+        #expect(EquipmentOccupancy(slots: slot).conflicts(with: cape))
+        #expect(!EquipmentOccupancy(slots: slot).conflicts(with: EquipmentOccupancy(slots: .hands)))
+    }
+
     @Test func nothingOccupiesNothingAndConflictsWithNothing() {
         #expect(EquipmentOccupancy.none.isEmpty)
         #expect(!EquipmentOccupancy.none.conflicts(with: EquipmentOccupancy(slots: .body)))

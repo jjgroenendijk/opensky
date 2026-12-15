@@ -64,7 +64,7 @@ nonisolated public enum InventoryCore {
         if occupancy.hands.contains(.leftHand) {
             parts.append("left hand")
         }
-        // A slot with no name, such as 44, still conflicts, so it shows.
+        // A slot with no name, such as 48, still conflicts, so it shows.
         let named = namedSlots.reduce(into: BodySlots()) { $0.formUnion($1.slots) }
         let rest = occupancy.slots.subtracting(named)
         if !rest.isEmpty {
