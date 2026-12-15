@@ -65,6 +65,8 @@ public struct NPCMover {
     var walkRunBlend: Float?
     let longBody: LongBodyShape?
     let heightScale: Float
+    /// Started by a fighter, so no other fighter takes its slot.
+    let isCombat: Bool
     /// This step's movement type speeds and their adjustments.
     var movementSpeeds = ActorMovementSpeeds()
     /// The other actors near this one for the step in progress.
@@ -102,6 +104,7 @@ public struct NPCMover {
         walkRunBlend = start.walkRunBlend
         longBody = start.longBody
         heightScale = start.heightScale
+        isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
         controller = WalkController(
             cameraPosition: start.placement.position + SIMD3(0, 0, start.capsule.eyeHeight),

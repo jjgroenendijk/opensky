@@ -15,11 +15,12 @@ import simd
 extension CellNPCMovers {
     /// A move with `staticVia` walks a smoothed curve through those points to `point`,
     /// with full collision and no navmesh path. `walkRunBlend` sets a speed from walk to run.
+    /// A fighter's move (`isCombat`) may take the slot of a walker that is not fighting.
     @discardableResult
     public func moveActor(
         _ actor: ReferenceKey, to point: SIMD3<Float>, staticVia: [SIMD3<Float>]? = nil,
         gait: LocomotionGait? = nil, runSlowdown: FollowSettings? = nil,
-        walkRunBlend: Float? = nil, targetInterior: FormID? = nil
+        walkRunBlend: Float? = nil, targetInterior: FormID? = nil, isCombat: Bool = false
     ) -> NPCMoveCommandResult {
         guard
             let entry = streamer.residents.referenceEntry(key: actor),
@@ -69,6 +70,7 @@ extension CellNPCMovers {
         start.walkRunBlend = walkRunBlend
         start.longBody = body.longBody
         start.heightScale = body.heightScale
+        start.isCombat = isCombat
         let started = streamer.actors.npcMovement.start(start)
         return started ? .started : .moverCapReached
     }
