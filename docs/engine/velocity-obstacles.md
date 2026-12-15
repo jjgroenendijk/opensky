@@ -11,6 +11,12 @@ tags: [engine, navigation, pathfinding, actors, ai, avoidance]
 A walker steers by velocity obstacles while `bUseVelocityObstacles:Pathfinding` is on (the
 default) and its race has flags 2 `0x1`, or it has no race ([race data](../formats/race-data.md)).
 Most playable races and many creatures have the bit. Horses, dogs, wolves, and dragons do not.
+
+A walker on a static path never steers this way, whatever its race
+([static-pathing patrols](static-pathing-patrols.md)). The steering takes its obstacles only from
+the walk's actor avoidance and from the navmesh edges around it, and a static-path walk has
+neither. Its path request also ignores all actors. So a cart horse on its patrol, or anyone on a
+static patrol, keeps to its curve, and only a body in the way stops it.
 The other checks on a blocked walk are in [blocked walks](navigation.md#blocked-walks).
 
 ## The steering

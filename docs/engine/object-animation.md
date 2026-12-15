@@ -111,6 +111,13 @@ graph reached it. A loop wraps and a clamp holds its last key. A sequence the gr
 to starts again at its first key. Each text key the sequence passes goes to the graph as an
 event ([effect graphs](effect-graphs.md#sequence-text-keys)).
 
+In the game a generator plays its sequence at the sequence's own `NiControllerSequence`
+frequency, on the graph's clock, with no other time scale. A clamp sequence plays once. A mesh
+that names `GenericBehaviors\IdlePlayIdle.hkx` holds the one-frame `AnimIdle` pose until the
+event `PlayAnim01`, plays `AnimPlay`, and goes back to idle at the text key `end`. The bird flock
+on the opening road works this way
+([opening cart ride](opening-cart-ride.md#the-birds-on-the-road)).
+
 ## Moving collision
 
 A graph object's collision moves with its bones. The cell build takes the object's solid bodies
@@ -128,7 +135,10 @@ Activators, doors, furniture, containers, and moving statics are checked for a g
 
 - `BGSGamebryoSequenceGenerator` plays its sequence whole. Its blend mode and percent are read
   but not used.
-- A node that only a mesh sequence moves draws in motion, but its collision stays at rest.
+- In a graph mesh, a node that only a mesh sequence moves draws in motion, but its collision stays
+  at rest. The game moves such bodies every frame.
+- The Helgen east gate opens on screen, but its leaf collision stays closed across the road
+  ([#2820](https://github.com/jjgroenendijk/opensky/issues/2820)).
 
 ## Sequence doors
 
@@ -158,6 +168,29 @@ or its activation is blocked. `SetOpen` writes it, and `SetOpen(true)` also unlo
 - Each text key the sequence passes goes to the animation event coordinator, which plays
   `Sound:` keys ([animation events](animation-events.md)).
 - A rebuilt cell brings a new pose buffer. The door keeps its motion and poses the new buffer.
+
+In the game, `SetOpen(true)` activates the door only when it is closed or closing, which starts
+the open. It then records the name `Open` on the reference, so a 3D that loads later shows the
+open pose. `SetOpen(false)` works the same way with `Close`. To start a sequence, the door stops
+the other one and starts the new one at full weight from its first key.
+
+The Helgen gate's sequences, both clamp at frequency 1, with quadratic keys at each end:
+
+| Sequence | Length | Leaves | Sound key |
+| --- | --- | --- | --- |
+| `Open` | 4.0 s | `DoorLeft` turns about its vertical axis from 0 to -2.002 radians (-114.7 degrees), `DoorRight` from 0 to 2.192 radians (125.6 degrees) | `DRSWoodGateHelgenOpen` at 0 s |
+| `Close` | 2.967 s | Both leaves turn back to 0 | `DRSWoodGateHelgenClose` at 0 s |
+
+The hinges sit at local x -219.5 and 218.7, at height 256. Both leaves swing to the mesh's -Y side.
+For the east gate `000AA79F`, turned 90 degrees, that is world -X, into the town, and the hinges are
+at about y -79132 and -79570.
+
+The mesh has a fixed frame body on the static layer at its root, and one keyframed body per leaf
+on the animated-static layer, flagged to follow its node. On each world update, each leaf body is
+driven to its node's new place, so the collision turns with the leaf from the first frame of
+`Open` to its end, at most one physics step behind. The frame body never moves. The
+animated-static layer collides with character bodies and with the props layer of a cart, so an
+open gate's leaves are solid to actors and carts, and a moving leaf pushes them aside.
 
 `GetOpenState` answers 1 open, 2 opening, 3 closed, or 4 closing
 ([GetOpenState](https://ck.uesp.net/wiki/GetOpenState_-_ObjectReference)). A door told to move

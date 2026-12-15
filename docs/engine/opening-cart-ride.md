@@ -93,6 +93,12 @@ The gate triggers are thin trigger boxes across the road. Each runs the script
 `defaultSetStageTRIGSpecificActor`. When an actor enters whose base is exactly the box's trigger
 actor, and the prerequisite stage is done, the script sets the stage once and disables the box.
 
+The script checks the prerequisite stage only at the moment of the enter, and never again. If
+the stage is not done yet, the box stays waiting, and only a new enter can fire it: the actor must
+leave and come back. Each box is an oriented box on layer 22, tested against each actor's own body
+([the game's test](trigger-volumes.md#the-games-test)). A ridden horse and its rider both enter.
+The rider's enter does nothing, because the rider's base is not the trigger actor.
+
 | Trigger | Where | Length across the road | Sets stage | Needs stage |
 | --- | --- | --- | --- | --- |
 | `00084058` | x 21457 | 1,350 | 20 | 15 |
@@ -145,7 +151,9 @@ General Tullius rides ahead of the carts. His hold package `MQ101TulliusHoldPosi
 equal to 0 and `MQ101` below stage 20) keeps him within 50 units of `00046796`, at the start of the
 ride. His patrol `MQ101TulliusPatrol1` (stage 15 up to 20) then rides the carts' road and ends at
 `000F7B4C` (21519, -79370), inside the stage 20 box, so his own horse sets stage 20 and stands
-there, on the carts' line. It uses the template `PatrolStaticPathing` at fast walk, with flags
+there, on the carts' line. The marker is at z 8688, and the box runs from z 8667 to 9015, so the
+horse stands inside the box about 70 units from its middle, within its 96-unit half width. It uses
+the template `PatrolStaticPathing` at fast walk, with flags
 `0x200C`: Must Complete, Maintain Speed At Goal, and Preferred Speed. It starts at `000B9DF7` with
 radius 50. Its inputs are Repeatable false, Start At Nearest false, Ride Horse true, and Static
 Pathing true. The game reads the inputs by their place, 0 to 5, and the last one picks static
@@ -215,3 +223,39 @@ The script's waits add up to 36 s, and the game takes 1.0 to 1.7 s more. OpenSky
 closes the titles 36 s after they open, about 350 units further along the road. A frozen world
 does not show this timing: `tfc 1` stops the cart and the script timers, and a message box
 pauses both.
+
+## The birds on the road
+
+The only birds near the road are one flock, `dunCGBirdFleeTriggerREF` (`00109126`), at (18906,
+-88352, 11100). Its base is the activator `FXBirdFlockFleePineACT` with the mesh
+`Effects\FXBirdFlockFleePine.nif`. Its enable parent `000AD3AE` is set to opposite and starts
+disabled, so the flock is there from the start.
+
+The reference's base script `FXBirdFleeSCRIPT` is marked removed, so only `dunCGFXBirdFleeSCRIPT`
+runs, with `myActor` set to cart horse 2 (`MQ101Cart2HorseREF`, `000BB971`):
+
+```mermaid
+stateDiagram-v2
+    [*] --> Perched: cell attaches, loop sound AMBBirdTreeLP
+    Perched --> Flying: cart horse 2 enters the mesh's trigger box
+    Flying --> Perched: text key end at 6.667 s
+    note right of Flying
+        PlayAnimation PlayAnim01, sound AMBBirdTreeFlyAway,
+        loop sound stops 0.5 s later, never fires again
+    end note
+```
+
+The mesh's own trigger box is on layer 12, with half extents of about 1759 by 1703 by 2781 units,
+and its middle 2293 units above the reference. The mesh names the graph
+`GenericBehaviors\IdlePlayIdle.hkx`:
+
+| Graph state | Sequence | Time | Cycle | Frequency |
+| --- | --- | --- | --- | --- |
+| Idle | `AnimIdle` | 0 to 0.033 s | clamp | 1.0 |
+| After `PlayAnim01` | `AnimPlay` | 0 to 6.667 s | clamp | 1.0 |
+
+So the birds hold still until cart horse 2 arrives, then fly once. The game plays `AnimPlay` in
+the graph's seconds, at the sequence's frequency, with no other time scale and no script speed.
+The 12 baked birds each fly 13,700 to 15,700 units in the 6.67 s, which is 2,060 to 2,350 units a
+second on average and up to about 4,000 to 5,000 in single frames. They end about 7,800 units
+away along the mesh's +Y axis. The flight is fast in the game too, but it plays only once.

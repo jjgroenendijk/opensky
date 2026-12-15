@@ -74,6 +74,14 @@ g(u)   = w^2 (3 - 2 w),   w = |2 frac(u + 0.5) - 1|
   so the offset always points outwards.
 - `p` is x + y + z of the vertex in model space, `f` the `TREE` leaf frequency, and `T` the
   tree node's own clock in seconds, which starts at a random value.
+- The factors 1.8 and 4.5 are `0.6 M` and `1.5 M`, with `M` the tree wind magnitude, 3. The
+  shader gets `6 T` and multiplies it by `0.1 M f` and `0.25 M f`. A console change of `M` so
+  changes the flutter rate, not only the size. For the road pine `TreePineForestSnowL03`, leaf
+  frequency 2, the two waves run at 3.6 Hz and 9 Hz, the second at a tenth of the weight.
+- The offset is added in model space, so the reference's scale scales it too.
+- The motion vectors run the same formula with the clock of the previous draw. After each draw
+  the game copies the current clock into the previous one, so a second draw in the same frame,
+  such as a shadow pass, has no leaf motion.
 - `A = clamp((1 - (d - 3600) / 1000) x a, 0, a)`, with `d` the camera distance. So leaves
   move fully up to 3600 units and stop at 4600 (INI leaf dampen distances). A negative `a`
   passes through unfaded.
@@ -97,6 +105,22 @@ G(u) = cos(pi u) cos(3 pi u) cos(5 pi u) cos(7 pi u) - 0.1 sin(25 pi u)
 `G` is mostly small (mean size 0.17) and peaks at 1 when `u` is a whole number: a gust about
 every 14.8 s at frequency 2.25.
 
+Each tree's clock `T` is in seconds and moves by the world frame time, the same time the physics
+step gets, so it stops while the game is paused. It moves only on frames when the tree gets its
+turn. The budget for all trees is `35 ms - (frame time - the trees' own cost last frame)`, kept
+within 0 to 1.5 ms. So on a frame longer than about 35 ms (under about 28 frames a second) no tree
+moves, and a tree can also miss a frame when the budget runs out before its turn. A tree that is
+skipped loses that time and never catches up, so trees can lag behind but never run fast. Leaves
+use the same clock.
+
+Example: the road pine `TreePineForestSnowL03` has branch flexibility 3.25, so its front and back
+frequency is 1.625 and its side frequency 1.3. Its front, back, and side amplitudes are 0.0975,
+0.13, and 0.11. Its front and back turn repeats every 41 s and peaks once every 20.5 s, with parts
+of 20.5 s down to 2.6 s and a small ripple of 1.64 s. Its side turn has parts of 25.6 s down to
+3.2 s and a ripple of 2.05 s. The largest swing is about 0.13 radians (7.4 degrees), and the usual
+motion is about 1 degree. `TreePineForestSnowL01` and `L02` are a little lower, and `L04` is the
+same as `L03`.
+
 - Rotation 1 turns by `G(u x front or back frequency) x amplitude` about an axis across the
   wind. The amplitude lies between front and back by the angle between the bone and the wind;
   a bone that points along the wind uses the back frequency.
@@ -118,6 +142,8 @@ bone's pivot in the bind pose. Two parts are OpenSky's own choice:
 - A bone's direction is the flat direction from the tree's origin to its pivot. A bone on
   the trunk's axis counts as pointing along the wind.
 - Each bone turns alone. A branch does not also follow the turn of the bone it hangs from.
+- The tree clock moves on every frame by the real frame time, with no budget and no stall on long
+  frames ([#2821](https://github.com/jjgroenendijk/opensky/issues/2821)).
 
 [WARNING] The shadow pass and the motion vectors for upscaling draw the bones still.
 

@@ -85,6 +85,9 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
 - The cart still collides with other carts, other actors' character bodies, and other horses'
   helper spheres. It does not collide with ragdoll bodies, because the props layer does not meet
   the biped layer.
+- The cart also collides with static and animated-static bodies, such as walls and the leaves of a
+  gate. A gate's leaves are keyframed, so as they open they push the cart aside, and nothing pushes
+  them back ([sequence doors](object-animation.md#sequence-doors)).
 - The hitch: a joint from `FrontBar` to the helper. Its point on `FrontBar` is the tip of the
   shafts, about 210 units ahead of and 49 units above the turntable. The tip slides along a line
   through the helper: the `HorseSpine2` bone's Y axis, tilted 10 degrees about the bone's X axis,
