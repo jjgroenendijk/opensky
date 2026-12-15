@@ -9,6 +9,8 @@ nonisolated public enum EquipmentError: Error, Equatable {
     /// No loaded plugin describes the item as occupying any slot or hand, so
     /// there is nothing for equipping it to mean.
     case notEquippable(item: FormID)
+    /// The equip would take off `item`, which a script equipped with prevent removal.
+    case cannotRemove(item: FormID)
 }
 
 /// What one equip changed: the item now worn and everything it displaced.

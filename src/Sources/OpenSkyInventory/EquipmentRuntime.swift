@@ -2,13 +2,15 @@
 // Equipping unequips every conflict (`EquipmentOccupancy.conflicts(with:)`), so
 // no two items claim a slot or hand. Writes go through
 // `InventoryRuntime.setEquipped`. Equipping an item not held, or one with no
-// slots, is a typed failure. See docs/engine/inventory-state.md.
+// slots, is a typed failure, and so is one that would take off an item a script
+// locked on. See docs/engine/inventory-state.md.
 
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface
+import OpenSkyWorldState
 
 /// Equips and unequips items on top of an `InventoryRuntime`.
 public struct EquipmentRuntime: EquipmentAccess, Sendable {
@@ -38,10 +40,41 @@ public struct EquipmentRuntime: EquipmentAccess, Sendable {
     /// Equips `item` on `holder`, unequipping its conflicts. The whole new set is
     /// computed first, so a refusal writes nothing and success is one journal entry.
     /// - Returns: what changed, including the displaced items.
-    /// - Throws: `EquipmentError.notHeld`, `EquipmentError.notEquippable`.
+    /// - Throws: `EquipmentError.notHeld`, `EquipmentError.notEquippable`,
+    ///   `EquipmentError.cannotRemove`.
     @discardableResult
     public func equip(_ item: FormID, on holder: InventoryHolder) throws -> EquipmentChange {
         try equip(item, on: holder, hand: .rightHand)
+    }
+
+    /// Equips `item` and, with `preventRemoval`, locks it on, as `EquipItem` does with
+    /// `abPreventRemoval`.
+    @discardableResult
+    public func equip(
+        _ item: FormID, on holder: InventoryHolder, preventRemoval: Bool
+    ) throws -> EquipmentChange {
+        let change = try equip(item, on: holder)
+        if preventRemoval {
+            setLocks(removalLocks(on: holder) + [item], on: holder)
+        }
+        return change
+    }
+
+    /// The worn items a script locked on.
+    public func removalLocks(on holder: InventoryHolder) -> [FormID] {
+        let state = inventory.inventory(of: holder)
+        return (inventory.store.component(ReferenceRemovalLocks.self, for: holder.key)?.items ?? [])
+            .filter(state.isEquipped)
+    }
+
+    private func setLocks(_ items: [FormID], on holder: InventoryHolder) {
+        if items.isEmpty {
+            inventory.store.reset(.removalLocks, for: holder.key)
+        } else {
+            inventory.store.set(
+                ReferenceRemovalLocks(items: items), for: holder.key, in: holder.cell
+            )
+        }
     }
 
     /// Equips `item` into `hand`. Only a one-handed weapon goes to the left hand; any
@@ -61,6 +94,9 @@ public struct EquipmentRuntime: EquipmentAccess, Sendable {
         let toLeft = hand == .leftHand && incoming.hands == .rightHand
             && catalog.item(item)?.isWeapon == true
         let result = HandEquip.equip(item, toLeft: toLeft, in: state, occupancy: catalog.occupancy)
+        if let locked = result.displaced.first(where: removalLocks(on: holder).contains) {
+            throw EquipmentError.cannotRemove(item: locked)
+        }
         let changed = inventory.setEquipped(
             result.equipped, leftHand: result.leftHand, on: holder
         )
@@ -94,11 +130,22 @@ public struct EquipmentRuntime: EquipmentAccess, Sendable {
     }
 
     /// Unequips `item` on `holder`; unequipping what is not worn is not an error. A bound
-    /// weapon that is put away also leaves the inventory, one of it.
+    /// weapon that is put away also leaves the inventory, one of it. An item a script
+    /// locked on stays, unless `forced`, as a script's `UnequipItem` is; that clears it.
     ///
     /// - Returns: true when the stored state changed.
     @discardableResult
     public func unequip(_ item: FormID, on holder: InventoryHolder) -> Bool {
+        unequip(item, on: holder, forced: false)
+    }
+
+    /// A forced unequip, as a script's, also takes off a locked item and clears its lock.
+    public func unequip(_ item: FormID, on holder: InventoryHolder, forced: Bool) -> Bool {
+        let locks = removalLocks(on: holder)
+        if locks.contains(item) {
+            guard forced else { return false }
+            setLocks(locks.filter { $0 != item }, on: holder)
+        }
         let changed = inventory.unequip(item, on: holder)
         if changed, isBound(item) {
             _ = attempt { try inventory.remove(item, count: 1, from: holder) }

@@ -226,8 +226,8 @@ extension InventoryWorldAdapter {
         papyrus.itemCount(item, in: holder)
     }
 
-    public func equipItem(_ item: FormID, on actor: ReferenceKey) -> Bool {
-        papyrus.equipItem(item, on: actor)
+    public func equipItem(_ item: FormID, on actor: ReferenceKey, preventRemoval: Bool) -> Bool {
+        papyrus.equipItem(item, on: actor, preventRemoval: preventRemoval)
     }
 
     public func unequipItem(_ item: FormID, on actor: ReferenceKey) -> Bool {

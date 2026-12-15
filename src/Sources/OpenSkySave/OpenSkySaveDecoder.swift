@@ -307,6 +307,7 @@ nonisolated extension OpenSkySaveDecoder.Body {
         entries = OpenSkySaveDeltaMerge.merge(body.side.motionTypes, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.damageModels, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.doorLinks, into: entries)
+        entries = OpenSkySaveDeltaMerge.merge(body.side.removalLocks, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.leveledRolls, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.questDisplayNames, into: entries)
         entries = OpenSkySaveDeltaMerge.merge(body.side.pausedScenes, into: entries)

@@ -16,7 +16,7 @@ nonisolated public final class FakeInventoryScriptItemsPort: InventoryScriptItem
     public var scriptBaselineInventoryResult: ReferenceInventoryState?
     public var scriptDropObjectCalls: [ScriptDropObjectCall] = []
     public var scriptDropObjectResult: InventoryResult<ReferenceKey?>?
-    public var scriptEquipItemCalls: [(item: FormID, key: ReferenceKey)] = []
+    public var scriptEquipItemCalls: [ScriptEquipItemCall] = []
     public var scriptEquipItemResult: InventoryResult<Bool>?
     public var scriptEquippedShieldCalls: [ReferenceKey] = []
     public var scriptEquippedShieldResult: FormID??
@@ -75,6 +75,20 @@ extension FakeInventoryScriptItemsPort {
                 "item: " + String(describing: item),
                 "count: " + String(describing: count),
                 "key: " + String(describing: key)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct ScriptEquipItemCall: CustomStringConvertible {
+        public let item: FormID
+        public let key: ReferenceKey
+        public let preventRemoval: Bool
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "key: " + String(describing: key),
+                "preventRemoval: " + String(describing: preventRemoval)
             ].joined(separator: ", ")
         }
     }
@@ -138,8 +152,14 @@ nonisolated extension FakeInventoryScriptItemsPort {
         return scriptDropObjectResult
     }
 
-    public func scriptEquipItem(_ item: FormID, on key: ReferenceKey) -> InventoryResult<Bool> {
-        scriptEquipItemCalls.append((item: item, key: key))
+    public func scriptEquipItem(
+        _ item: FormID, on key: ReferenceKey, preventRemoval: Bool
+    ) -> InventoryResult<Bool> {
+        scriptEquipItemCalls.append(ScriptEquipItemCall(
+            item: item,
+            key: key,
+            preventRemoval: preventRemoval
+        ))
         guard let scriptEquipItemResult else {
             preconditionFailure("FakeInventoryScriptItemsPort.scriptEquipItem has no result")
         }

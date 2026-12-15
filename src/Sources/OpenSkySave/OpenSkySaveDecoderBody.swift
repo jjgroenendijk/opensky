@@ -118,6 +118,8 @@ nonisolated struct OpenSkySaveSideChunks: Sendable {
     var motionTypes: [SaveMotionTypeEntry] = []
     var damageModels: [SaveDamageModelEntry] = []
     var doorLinks: [SaveDoorLinkEntry] = []
+    /// Absent `EQLK`: no script locked an item on.
+    var removalLocks: [SaveRemovalLockEntry] = []
     /// Absent `LVRL`: every reference rolls at the live player level.
     var leveledRolls: [SaveLeveledRollEntry] = []
     var questDisplayNames: [SaveQuestDisplayNameEntry] = []

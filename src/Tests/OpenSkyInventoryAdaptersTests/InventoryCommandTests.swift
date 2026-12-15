@@ -61,7 +61,7 @@ struct InventoryCommandTests {
         #expect(adapter.unequipSlot(32, on: Self.actor))
         #expect(adapter.dropItem(Self.item, count: 1, from: .player) == Self.actor)
         #expect(adapter.removeAllItems(from: Self.actor, to: .player, removeQuestItems: false))
-        #expect(adapter.equipItem(Self.item, on: Self.actor))
+        #expect(adapter.equipItem(Self.item, on: Self.actor, preventRemoval: false))
         #expect(adapter.unequipItem(Self.item, on: Self.actor))
         #expect(adapter.setOutfit(Self.item, on: Self.actor))
         #expect(adapter.unequipAll(on: Self.actor))

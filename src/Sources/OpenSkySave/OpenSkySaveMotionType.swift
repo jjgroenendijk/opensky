@@ -73,6 +73,8 @@ nonisolated extension OpenSkySaveDecoder {
             body.side.damageModels = try OpenSkySaveDamageModelDecoder.decodeDamageModels(payload)
         case OpenSkySaveFormat.ChunkTag.doorLinks:
             body.side.doorLinks = try OpenSkySaveDoorLinkDecoder.decodeDoorLinks(payload)
+        case OpenSkySaveFormat.ChunkTag.removalLocks:
+            body.side.removalLocks = try OpenSkySaveRemovalLockDecoder.decodeRemovalLocks(payload)
         case OpenSkySaveFormat.ChunkTag.leveledRolls:
             body.side.leveledRolls = try OpenSkySaveLeveledRollDecoder.decodeLeveledRolls(payload)
         case OpenSkySaveFormat.ChunkTag.questDisplayNames:

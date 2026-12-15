@@ -217,7 +217,9 @@ public protocol InventoryScriptItemsPort {
         count: Int32,
         from key: ReferenceKey
     ) -> InventoryResult<ReferenceKey?>
-    func scriptEquipItem(_ item: FormID, on key: ReferenceKey) -> InventoryResult<Bool>
+    func scriptEquipItem(
+        _ item: FormID, on key: ReferenceKey, preventRemoval: Bool
+    ) -> InventoryResult<Bool>
     func scriptEquippedShield(on key: ReferenceKey) -> FormID??
     func scriptEquippedWeapon(on key: ReferenceKey, leftHand: Bool) -> FormID??
     func scriptGoldValue(of item: FormID) -> Int32?

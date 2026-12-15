@@ -32,7 +32,7 @@ nonisolated public final class FakeInventoryWorldPort: InventoryWorldPort {
     public var dropItemResult: ReferenceKey?
     public var itemCountCalls: [(item: FormID, holder: ReferenceKey)] = []
     public var itemCountResult: Int32?
-    public var equipItemCalls: [(item: FormID, actor: ReferenceKey)] = []
+    public var equipItemCalls: [EquipItemCall] = []
     public var equipItemResult = false
     public var unequipItemCalls: [(item: FormID, actor: ReferenceKey)] = []
     public var unequipItemResult = false
@@ -115,6 +115,20 @@ extension FakeInventoryWorldPort {
                 "item: " + String(describing: item),
                 "count: " + String(describing: count),
                 "holder: " + String(describing: holder)
+            ].joined(separator: ", ")
+        }
+    }
+
+    nonisolated public struct EquipItemCall: CustomStringConvertible {
+        public let item: FormID
+        public let actor: ReferenceKey
+        public let preventRemoval: Bool
+
+        public var description: String {
+            [
+                "item: " + String(describing: item),
+                "actor: " + String(describing: actor),
+                "preventRemoval: " + String(describing: preventRemoval)
             ].joined(separator: ", ")
         }
     }
@@ -206,8 +220,12 @@ nonisolated extension FakeInventoryWorldPort {
         return itemCountResult
     }
 
-    public func equipItem(_ item: FormID, on actor: ReferenceKey) -> Bool {
-        equipItemCalls.append((item: item, actor: actor))
+    public func equipItem(_ item: FormID, on actor: ReferenceKey, preventRemoval: Bool) -> Bool {
+        equipItemCalls.append(EquipItemCall(
+            item: item,
+            actor: actor,
+            preventRemoval: preventRemoval
+        ))
         return equipItemResult
     }
 

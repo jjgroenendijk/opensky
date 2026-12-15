@@ -163,6 +163,8 @@ nonisolated public enum OpenSkySaveFormat: Sendable {
         static let damageModels = "RDMG"
         /// The doors random doors linked to.
         static let doorLinks = "RDLK"
+        /// The worn items scripts locked on with prevent removal.
+        static let removalLocks = "EQLK"
         /// The player level each placed actor and container froze for its leveled lists.
         static let leveledRolls = "LVRL"
         static let questDisplayNames = "QDNM"

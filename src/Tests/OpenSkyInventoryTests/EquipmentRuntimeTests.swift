@@ -345,6 +345,27 @@ struct EquipmentRuntimeTests {
     }
 }
 
+extension EquipmentRuntimeTests {
+    /// An item equipped with prevent removal stays on: an equip over it fails, a plain
+    /// unequip does nothing, and a forced one, as a script's, takes it off.
+    @Test func preventRemovalKeepsTheItemOn() throws {
+        let store = WorldStateStore()
+        let equipment = try makeRuntime(store)
+        try equipment.inventory.add(Fixture.sword, count: 1, to: player)
+        try equipment.inventory.add(Fixture.greatsword, count: 1, to: player)
+        try equipment.equip(Fixture.sword, on: player, preventRemoval: true)
+
+        #expect(throws: EquipmentError.cannotRemove(item: Fixture.sword)) {
+            try equipment.equip(Fixture.greatsword, on: player)
+        }
+        #expect(!equipment.unequip(Fixture.sword, on: player))
+        #expect(equipment.isEquipped(Fixture.sword, on: player))
+        #expect(equipment.unequip(Fixture.sword, on: player, forced: true))
+        #expect(equipment.removalLocks(on: player).isEmpty)
+        #expect(try equipment.equip(Fixture.greatsword, on: player).changed)
+    }
+}
+
 struct EquipmentOccupancyTests {
     @Test func conflictNeedsAnOverlapInEitherHalf() {
         let torso = EquipmentOccupancy(slots: .body)

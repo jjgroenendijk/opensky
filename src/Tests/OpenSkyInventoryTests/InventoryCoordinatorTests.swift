@@ -155,7 +155,11 @@ struct InventoryCoordinatorTests {
     @Test func wornArmourWeighsWhatTheArmourWeightPerksSay() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
-        #expect(coordinator.scriptItems.scriptEquipItem(Fixture.cuirass, on: .player).value)
+        #expect(coordinator.scriptItems.scriptEquipItem(
+            Fixture.cuirass,
+            on: .player,
+            preventRemoval: false
+        ).value)
         try #require(coordinator.runtime?.inventory).add(Fixture.helmet, count: 1, to: .player)
         #expect(coordinator.armourWeights.playerCarriedWeight == 35)
         harness.world.perkFactors[.modArmorWeight] = 0.5
@@ -234,7 +238,11 @@ extension InventoryCoordinatorTests {
     @Test func aScriptEquipGivesTheItemFirst() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
-        #expect(coordinator.scriptItems.scriptEquipItem(Fixture.cuirass, on: .player)
+        #expect(coordinator.scriptItems.scriptEquipItem(
+            Fixture.cuirass,
+            on: .player,
+            preventRemoval: false
+        )
             == InventoryResult(true, commands: [.equipmentChanged(.player)]))
         #expect(coordinator.scriptItems.scriptItemCount(Fixture.cuirass, in: .player) == 1)
         #expect(coordinator.equipment?.equipped(on: .player) == [Fixture.cuirass])
@@ -245,7 +253,11 @@ extension InventoryCoordinatorTests {
         let coordinator = harness.coordinator
         let chest = try #require(harness.references.referenceEntry(formID: Items.chestReference))
         #expect(coordinator.scriptItems.scriptAddItem(Fixture.sword, count: 2, to: .player))
-        #expect(coordinator.scriptItems.scriptEquipItem(Fixture.cuirass, on: .player).value)
+        #expect(coordinator.scriptItems.scriptEquipItem(
+            Fixture.cuirass,
+            on: .player,
+            preventRemoval: false
+        ).value)
         let before = coordinator.scriptItems.scriptItemCount(Fixture.sword, in: chest.key) ?? 0
         #expect(coordinator.scriptItems.scriptRemoveAllItems(from: .player, to: chest.key).value)
         #expect(coordinator.runtime?.inventory.inventory(of: .player).stacks.isEmpty == true)
@@ -464,7 +476,11 @@ extension InventoryCoordinatorTests {
     @Test func anEquippedItemNeedsThePerk() throws {
         let harness = try Self.harness()
         let coordinator = harness.coordinator
-        #expect(coordinator.scriptItems.scriptEquipItem(Fixture.cuirass, on: .player).value)
+        #expect(coordinator.scriptItems.scriptEquipItem(
+            Fixture.cuirass,
+            on: .player,
+            preventRemoval: false
+        ).value)
         let pocket = try #require(coordinator.runtime?.player)
         #expect(coordinator.pickpocketing.pickpocket(
             Fixture.cuirass,

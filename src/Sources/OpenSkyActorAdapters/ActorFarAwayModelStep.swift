@@ -41,7 +41,7 @@ final class ActorFarAwayModelStep {
         let worn = items.scriptIsEquipped(model.armor, on: key) ?? false
         switch model.change(cameraDistance: cameraDistance, carried: carried, worn: worn) {
         case .show:
-            _ = items.scriptEquipItem(model.armor, on: key)
+            _ = items.scriptEquipItem(model.armor, on: key, preventRemoval: false)
         case .hide:
             _ = items.scriptRemoveItem(model.armor, count: carried, from: key, to: nil)
         case nil:
