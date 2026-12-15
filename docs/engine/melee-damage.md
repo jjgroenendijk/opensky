@@ -145,6 +145,16 @@ The armour skill is Light Armor or Heavy Armor, by the piece's `BOD2` type. A cl
 uses `fClothingArmorScale` as its factor and does not count as a piece. `armour` is capped at
 `fMaxArmorRating` percent (80). Arrows go through the same skill, sneak, and armour factors.
 
+### Weapon resist
+
+A weapon whose `WEAP` `DNAM` names a resist actor value (39 to 45, [item
+records](../formats/item-records.md#weap)) cuts its physical damage a second time, after armour
+and before the block. With r = min(the target's current value of that actor value, 100) / 100,
+the damage is multiplied by 1 - r when r is above 0. Zero or negative resistance changes
+nothing, no game setting takes part, and the player is treated like any target. Example: a
+sword with resist Resist Fire (41) against 50 fire resistance does half damage. No vanilla
+`WEAP` sets a resist.
+
 ## Power attacks and bashes
 
 A press of the attack button waits. Released before 0.3 seconds, it is a plain swing

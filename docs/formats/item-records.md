@@ -169,13 +169,14 @@ Record at line 10499, `DATA` 10530, `DNAM` 10535, `CRDT` 10604.
 `0x04` float32 speed, `0x08` float32 reach, `0x0C` uint16 flags (`0x08` cannot drop, `0x20`
 embedded, `0x80` not playable), `0x34`, `0x38`, and `0x3C` float32 rumble left motor strength,
 right motor strength, and seconds (the Creation Kit's Rumble tab), `0x4C` int32 skill as an
-actor value (-1 for none), `0x60` float32 stagger. The rest is padding or old Fallout fields.
+actor value (-1 for none), `0x58` int32 resist as an actor value (-1 for none), `0x60` float32
+stagger. The rest is padding or old Fallout fields. Form versions below 17 use an older layout.
 
-At load the game also keeps a resist actor value from `DNAM` only when it is 39 to 45; any other
-value becomes none. A skill outside actor values 6 to 23 becomes none. The float just after the
-sight field of view is read and thrown away. Some values go into an optional ranged block, made
-only when one of them differs from its default: the sight field of view, an unnamed float (0.8 on
-a sword, 5.0 on a bow), the three rumble values, one more unnamed float, and the projectile count.
+At load the game keeps a resist of actor value 39 to 45 and a skill of 6 to 23; any other value
+becomes none ([how a resist cuts a hit](../engine/melee-damage.md#weapon-resist)). The float just
+after the sight field of view is dropped. An optional ranged block, made only when one of its
+values differs from its default, holds the sight field of view, an unnamed float (0.8 on a
+sword, 5.0 on a bow), the three rumble values, another unnamed float, and the projectile count.
 `DNAM` also holds the VATS chance, the attack animation, the minimum and maximum range (500 and
 2000 on a bow), the on-hit behaviour, and an animation multiplier.
 

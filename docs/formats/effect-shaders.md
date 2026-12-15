@@ -69,15 +69,37 @@ A palette flag with no palette texture uses a default grey texture. The vanilla 
 0x200 once, 0x400 19, 0x8000 32, 0x10000 84, and 0x20000 83. A size that is not a multiple of 4
 is tallied.
 
-These flags are the word near the end of `DATA`, member 96 of 100. The first legacy flags byte is
-turned into that word only for a record of form version below 26; vanilla `EnchFireFXShader`
-holds 0x4E in both places. Vanilla `EnchArmorFireFXS` holds 0x3000E: both palettes on the
-membrane and both on its particles.
+These flags are the word near the end of `DATA`, member 96 of 100. Vanilla `EnchArmorFireFXS`
+holds 0x3000E: both palettes on the membrane and both on its particles.
 
-With the blood geometry flag, the game first makes the weapon's blood geometry visible and sets
-its blood fade to 0. It then searches the weapon model depth first for the first shape marked as
-weapon blood geometry or as a decal, and puts the shader on that shape only, or on the weapon node
-when there is none. No `Skyrim.esm` `EFSH` sets the flag.
+For a record of form version below 26, the game changes the word W it read:
+
+1. Bits 0 to 7 of W become the legacy flags byte, the first `DATA` byte.
+2. Bit 0x8000 is set when W's original bit 0x1 was set, and cleared when not.
+3. Bit 0x10000 follows W's original bit 0x2 the same way.
+4. Bit 0x20000 follows W's original bit 0x4 the same way.
+5. All other bits of W stay.
+
+At form version 26 or above, W is used as it is. Example: version 25, legacy byte 0x4E, and W
+0x01038005 give 0x0102804E. Bits 0x1 and 0x4 of W set 0x8000 and 0x20000, and bit 0x2 is clear,
+so 0x10000 is cleared. Vanilla `EnchFireFXShader` holds 0x4E in both places. OpenSky treats a
+`DATA` too short to hold W as W = 0.
+
+### Weapon enchantment target
+
+A weapon enchantment's shader starts when the weapon is drawn, only when the weapon is
+enchanted and has enough charge for one use.
+
+- Without the blood geometry flag, the shader goes on the weapon node's first child: the
+  weapon's own model, not a shield or a quiver the actor also wears.
+- With the flag, every shape whose shader is a decal and not No_Fade is made visible, and decal
+  shapes get a blood fade of 0. When the weapon node has children, the game then searches depth
+  first, starting with the node itself, for the first shape whose shader has Decal or
+  Weapon_Blood. The shader goes on that shape only. With no such shape, or a node with no
+  children, it goes on the weapon node.
+
+No `Skyrim.esm` `EFSH` sets the flag. OpenSky marks each held weapon model and keeps each
+shape's place in its model, which is the depth-first order.
 
 ## How the game draws a membrane
 

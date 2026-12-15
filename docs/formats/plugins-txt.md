@@ -84,6 +84,30 @@ This usually means a mod was removed without updating the list. Missing entries 
 sources are not shown. A missing master means the DLC is not owned. `Skyrim.ccc` lists everything
 Creation Club sells, not what is installed; on a stock install most of its entries are absent.
 
+## Plugin masters
+
+Before any record loads, the game checks each active plugin's `MAST` list, and the masters of
+those masters in turn:
+
+- A master that is in `Data` but not active becomes active, and its own masters are checked.
+- A master missing from `Data`, or one whose `HEDR` version is above 1.71, stops the load
+  before any record is read. The game then goes on with no forms and crashes at start.
+  OpenSky stops with an error that names the plugin and the master.
+- An active plugin whose own version is above 1.71 is dropped from the load. That is not
+  an error.
+- `Update.esm` is always active.
+
+Then the game orders the files: those with the master flag `0x1` first, then the rest, each
+group in list order. A master file's own masters move ahead of it. A `.esm` or `.esl` name
+counts as `0x1`, whatever the header says ([FormIDs](formid.md#tes4-record)).
+
+Example: `plugins.txt` stars `Mod.esp` and `Flagged.esp`. `Mod.esp` names `Base.esp` as a
+master, and `Flagged.esp` has `0x1` set. The order becomes `Skyrim.esm`, `Flagged.esp`,
+`Mod.esp`, `Base.esp`. `Base.esp` joins only because `Mod.esp` needs it.
+
+OpenSky puts a newly active master that is not a master file at the end of the list. Where the
+game puts it is not known.
+
 ## Archive order
 
 Archives follow plugin order, so a mod's archive wins over the archives of every plugin

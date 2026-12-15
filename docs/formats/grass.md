@@ -22,6 +22,7 @@ Creation Kit wiki page [Grass](https://ck.uesp.net/wiki/Grass).
 | --- | --- | --- |
 | `EDID` | varies | Editor ID |
 | `MODL` | varies | NIF path relative to `Data/` |
+| `MODT` | varies | [Model texture hashes](records.md#model-texture-hashes) |
 | `DATA` | 32 | Placement settings, below |
 
 `DATA`:
@@ -50,6 +51,11 @@ Flags: `0x01` vertex lighting, `0x02` uniform scaling, `0x04` fit to slope.
 
 A `DATA` of any other size is an error. A record with no `DATA` or no `MODL` is kept, so a
 cell can count it and skip it.
+
+The game has no case for `MODS` on a `GRAS`, so alternate textures are not read. When a cell's
+land is queued, the game loads the `MODT` textures of every grass its land textures list, before
+any grass is placed. OpenSky's cell warm-up asks the disk for these textures and the grass model
+with the other files of the cell.
 
 ## LTEX GNAM
 

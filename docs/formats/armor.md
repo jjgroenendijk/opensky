@@ -128,3 +128,20 @@ to `SBP_61_FX01` in `nif.xml`). `BOD2` (8 bytes) adds a uint32 armor type. `BODT
 bytes) adds uint32 general flags, then armor type. An 8-byte `BODT` has only one of the two
 words, so the armor type is unknown. ARMA at form version 40 writes 12-byte `BODT`. ARMO
 and RACE at form version 44 write 8-byte `BOD2`.
+
+Slot names follow the Creation Kit wiki page "Biped Object". Bits 14 to 17 are face or mouth
+(44), neck (45), chest outer (46), and back (47), and bit 30 is misc FX (60).
+
+## Equip rule
+
+Equipping an item checks all 32 bits of its slot mask in the same way. No slot has a rule of its
+own. For each set bit, every worn item that also has that bit is taken off, except the actor's
+skin and race. If one of those worn items cannot be removed, the whole equip fails and nothing
+changes.
+
+An item cannot be removed when a script equipped it with the `EquipItem` "prevent removal"
+argument set. A player unequip of that item fails too. A script `UnequipItem` still takes it off
+and clears the lock. OpenSky keeps the locks in the save.
+
+Example: a script equips a cursed ring with prevent removal. The player then tries to put on a
+second ring in the same slot. The equip fails, and the cursed ring stays on.
