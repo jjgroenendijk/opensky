@@ -18,6 +18,8 @@ nonisolated public final class FakeWorldAudioSoundDirectorPort: WorldAudioSoundD
     public var isAcousticSpaceResult = false
     public var isScriptSoundPlayingCalls: [Int32] = []
     public var isScriptSoundPlayingResult = false
+    public var playSplashSoundCalls: [PlaySplashSoundCall] = []
+    public var playSplashSoundResult = false
     public var playAnimationSoundCalls: [PlayAnimationSoundCall] = []
     public var playAnimationSoundResult = false
     public var playScriptSoundCalls: [PlayScriptSoundCall] = []
@@ -39,6 +41,20 @@ nonisolated public final class FakeWorldAudioSoundDirectorPort: WorldAudioSoundD
 }
 
 extension FakeWorldAudioSoundDirectorPort {
+    nonisolated public struct PlaySplashSoundCall: CustomStringConvertible {
+        public let editorID: String
+        public let position: SIMD3<Float>
+        public let volume: Float
+
+        public var description: String {
+            [
+                "editorID: " + String(describing: editorID),
+                "position: " + String(describing: position),
+                "volume: " + String(describing: volume)
+            ].joined(separator: ", ")
+        }
+    }
+
     nonisolated public struct PlayAnimationSoundCall: CustomStringConvertible {
         public let editorID: String
         public let source: ReferenceKey
@@ -130,6 +146,18 @@ nonisolated extension FakeWorldAudioSoundDirectorPort {
     public func isScriptSoundPlaying(_ id: Int32) -> Bool {
         isScriptSoundPlayingCalls.append(id)
         return isScriptSoundPlayingResult
+    }
+
+    @discardableResult
+    public func playSplashSound(
+        editorID: String, at position: SIMD3<Float>, volume: Float
+    ) -> Bool {
+        playSplashSoundCalls.append(PlaySplashSoundCall(
+            editorID: editorID,
+            position: position,
+            volume: volume
+        ))
+        return playSplashSoundResult
     }
 
     @discardableResult

@@ -45,6 +45,9 @@ public protocol ImpulseWorld: ImpulseBodyWorld {
     @discardableResult
     func applyPhysicsDamage(_ amount: Float, to actor: ReferenceKey) -> Bool
     func showSplash(_ splash: SplashEvent)
+    /// What the fall-in splash needs of a living actor's body; nil leaves it out.
+    func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody?
+    func showActorSplash(_ splash: ActorSplash)
     /// Starts a ring on the water at `position`; `strength` runs 0 to 1.
     func showWaterRipple(at position: SIMD3<Float>, strength: Float)
     /// The actors and bodies that stand in water this frame, at the surface.
@@ -77,6 +80,7 @@ public final class ImpulseRuntime {
     public private(set) var events: [ImpulseEvent] = []
     public private(set) var splashCount = 0
     private var splashes = SplashTracker()
+    private var actorSplashes = ActorSplashTracker()
     /// Body and actor pairs in contact, so one strike hurts once.
     private var touching: Set<[ReferenceKey]> = []
     /// Actors that fast water knocked down and that have not left it yet.
@@ -124,24 +128,37 @@ public final class ImpulseRuntime {
     private func splash(
         actors: [MeleeTarget], bodies: [ImpulseBody], deltaTime: Float, world: any ImpulseWorld
     ) {
-        let samples = actors.map { actor in
+        let wading = actors.map { actor in
             WaterSample(
                 key: actor.key, position: actor.feet, mass: nil,
                 waterHeight: world.waterHeight(at: SIMD2(actor.feet.x, actor.feet.y))
             )
-        } + bodies.map { body in
+        }
+        let falling = zip(actors, wading).compactMap { actor, sample in
+            world.actorSplashBody(of: actor.key).map {
+                ActorWaterSample(
+                    key: actor.key, feet: actor.feet, waterHeight: sample.waterHeight, body: $0
+                )
+            }
+        }
+        for splash in actorSplashes.update(falling, deltaTime: deltaTime, settings: water) {
+            splashCount += 1
+            world.showActorSplash(splash)
+            record(.actorSplash(splash))
+        }
+        let loose = bodies.map { body in
             WaterSample(
                 key: body.key, position: body.position, mass: body.mass,
                 waterHeight: world.waterHeight(at: SIMD2(body.position.x, body.position.y)),
                 verticalSpeed: body.velocity.z
             )
         }
-        for event in splashes.update(samples, deltaTime: deltaTime, settings: water)
+        for event in splashes.update(loose, deltaTime: deltaTime, settings: water)
             where !world.isDangerousWater(at: event.position)
         {
             play(event)
         }
-        world.waterContacts(samples.filter(\.isWading))
+        world.waterContacts((wading + loose).filter(\.isWading))
     }
 
     /// Damage runs on contacts only, so a body that touches nothing costs nothing. An actor's

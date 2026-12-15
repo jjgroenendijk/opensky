@@ -10,6 +10,8 @@ public protocol NPCMovementRuntimePort {
     func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])?
     /// The actors whose mover swims now.
     func swimmingActors() -> Set<ReferenceKey>
+    /// The actors whose mover stands on no ground now, such as in a fall.
+    func airborneActors() -> Set<ReferenceKey>
     /// The band `actor` walks in, or nil when it is not walking.
     func movementBand(of actor: ReferenceKey) -> UpdateBand?
 }

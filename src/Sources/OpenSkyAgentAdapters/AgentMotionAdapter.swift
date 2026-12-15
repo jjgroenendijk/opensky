@@ -353,6 +353,14 @@ struct AgentImpulseReadout {
                         .map { .init($0) }
                 )
             ]
+        case let .actorSplash(splash):
+            [
+                "kind": "actorSplash", "ref": reference(splash.source),
+                "humanoidVolume": .init(splash.humanoidVolume),
+                "weight": .string(splash.weight.rawValue),
+                "sound": splash.weight.sound.map(AgentJSON.string) ?? .null,
+                "scale": .init(splash.scale), "position": AgentJSON(splash.feet)
+            ]
         case let .physicsDamage(body, actor, damage):
             [
                 "kind": "physicsDamage", "body": reference(body), "ref": reference(actor),

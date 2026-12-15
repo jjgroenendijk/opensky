@@ -152,3 +152,29 @@ extension EffectsBodyImpulsesTests {
         #expect(reads.base(of: .player) == nil)
     }
 }
+
+extension EffectsBodyImpulsesTests {
+    @Test func anActorsSplashBodyComesFromItsCapsuleAndMovement() throws {
+        #expect(adapter.actorSplashBody(of: .player) == nil, "no session, no player body")
+        #expect(adapter.actorSplashBody(of: Self.actor) == nil)
+        let observed = CombatActorObservation(key: Self.actor, feet: .zero, scale: 2)
+        host.fakeActorWorld.combatActorResult = observed
+        host.fakeStreamer.actors.npcMovement.airborneActorsResult = [Self.actor]
+        let body = try #require(adapter.actorSplashBody(of: Self.actor))
+        #expect(body.height == observed.capsule.height * 2)
+        #expect(body.boundRadius == observed.capsule.centreHeight * 2)
+        #expect(body.isAirborne)
+        #expect(!body.walksOnWater)
+    }
+
+    /// Safe water shows the splash at the surface and at the feet.
+    @Test func anActorSplashShowsAParticleAtTheSurfaceAndTheFeet() {
+        for weight in [SplashWeight.silent, .heavy] {
+            adapter.showActorSplash(ActorSplash(
+                source: Self.actor, surface: SIMD3(0, 0, 10), feet: .zero, model: "splash.nif",
+                humanoidVolume: 0.5, weight: weight, scale: 1
+            ))
+        }
+        #expect(host.fakeEffects.showModelCalls.count == 4)
+    }
+}

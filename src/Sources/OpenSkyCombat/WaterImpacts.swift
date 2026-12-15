@@ -13,7 +13,7 @@ import simd
 nonisolated public struct WaterSample: Equatable, Sendable {
     public let key: ReferenceKey
     public let position: SIMD3<Float>
-    /// Kilograms, or nil for an actor, which always splashes heavy.
+    /// Kilograms, or nil for a living actor, which only stirs the water here.
     public let mass: Float?
     /// The surface height here, or nil where there is no water.
     public let waterHeight: Float?

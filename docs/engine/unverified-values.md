@@ -28,6 +28,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 
 | Value or rule | OpenSky's choice | Page |
 | --- | --- | --- |
+| Actor splash size | The capsule's centre height × the actor's scale stands in for the radius of the actor's 3D world bound; the player uses the standard capsule in both views | [walk mode](walk-mode.md#other-water-reactions) |
 | Alpha-0 hit areas | An alpha-0 clip with its own mouse handler catches the pointer; nothing inside an alpha-0 subtree does | [AS2 input](as2-input.md) |
 | Menus that blur the world | The Tween, inventory, and magic menus hold the `IMID` modifier; other menus do not | [Tween menu](tween-menu.md#blur) |
 | Shout card recharge | The recovery time of the last unlocked word, or the first word with none unlocked, times Shout Recovery Mult | [magic](magic.md#magic-menu) |

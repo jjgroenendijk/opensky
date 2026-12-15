@@ -117,6 +117,14 @@ extension EffectsWorldAdapter {
         bodyImpulses.showWaterRipple(at: position, strength: strength)
     }
 
+    public func actorSplashBody(of actor: ReferenceKey) -> ActorSplashBody? {
+        bodyImpulses.actorSplashBody(of: actor)
+    }
+
+    public func showActorSplash(_ splash: ActorSplash) {
+        bodyImpulses.showActorSplash(splash)
+    }
+
     public func setMotionType(
         _ motionType: ReferenceMotionType,
         of reference: ReferenceKey
