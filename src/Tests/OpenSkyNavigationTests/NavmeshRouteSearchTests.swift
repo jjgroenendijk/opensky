@@ -44,6 +44,58 @@ struct NavmeshRouteSearchTests {
         #expect(map.route(from: Self.end(0xA, map), to: Self.end(0xE, map)) == nil)
     }
 
+    /// Each end stops at its road marker, and the `NVPP` path from marker 0 to marker 1
+    /// joins them through 0xD, though the preferred way through 0xE costs less.
+    @Test func roadMarkerHalvesJoinThroughTheirPrecomputedPath() {
+        func linked(_ ids: UInt32...) -> [FormID] {
+            ids.map { FormID($0) }
+        }
+        let nodes = [
+            Self.node(0xA, at: SIMD3(0, 0, 0)) { $0.edgeLinks = linked(0xB) },
+            Self.node(0xB, at: SIMD3(1000, 0, 0)) {
+                $0.isRoadMarker = true
+                $0.edgeLinks = linked(0xA, 0xD)
+                $0.preferredEdgeLinks = linked(0xE)
+            },
+            Self.node(0xD, at: SIMD3(2000, 1000, 0)) { $0.edgeLinks = linked(0xB, 0xC) },
+            Self.node(0xE, at: SIMD3(2000, 0, 0)) { $0.preferredEdgeLinks = linked(0xB, 0xC) },
+            Self.node(0xC, at: SIMD3(3000, 0, 0)) {
+                $0.isRoadMarker = true
+                $0.edgeLinks = linked(0xD, 0xF)
+                $0.preferredEdgeLinks = linked(0xE)
+            },
+            Self.node(0xF, at: SIMD3(4000, 0, 0)) { $0.edgeLinks = linked(0xC) }
+        ]
+        let pathing = NavmeshPreferredPathing(
+            paths: [linked(0xB), linked(0xB, 0xD, 0xC), linked(0xC, 0xD, 0xB), linked(0xC)],
+            roadMarkers: [FormID(0xB): 0, FormID(0xC): 1]
+        )
+        let plain = NavmeshRouteMap(nodes: nodes, doors: [:])
+        let map = NavmeshRouteMap(nodes: nodes, doors: [:], pathing: pathing)
+
+        #expect(plain.route(from: Self.end(0xA, plain), to: Self.end(0xF, plain))?
+            .map(\.navmesh.rawValue) == [0xA, 0xB, 0xE, 0xC, 0xF])
+        #expect(map.route(from: Self.end(0xA, map), to: Self.end(0xF, map))?
+            .map(\.navmesh.rawValue) == [0xA, 0xB, 0xD, 0xC, 0xF])
+        #expect(map.route(from: Self.end(0xA, map), to: Self.end(0xB, map))?
+            .map(\.navmesh.rawValue) == [0xA, 0xB])
+    }
+
+    /// A route found from the goal runs back through the far door of each pair.
+    @Test func aReversedRouteUsesTheFarDoor() {
+        let map = NavmeshRouteMap(nodes: [], doors: [
+            FormID(0x10): NavmeshRouteDoor(position: .zero, destination: FormID(0x11))
+        ])
+        let found = [
+            NavigationRouteStep(navmesh: FormID(0xB)),
+            NavigationRouteStep(navmesh: FormID(0xA), door: FormID(0x10))
+        ]
+        #expect(map.reversed(found) == [
+            NavigationRouteStep(navmesh: FormID(0xA)),
+            NavigationRouteStep(navmesh: FormID(0xB), door: FormID(0x11))
+        ])
+    }
+
     @Test func aDoorLeadsToTheNavmeshThatHoldsItsPartner() {
         var inside = Self.node(0xB, at: SIMD3(0, 0, 0)) { $0.doors = [FormID(0x11)] }
         inside.location = .interior(cell: FormID(0x99))

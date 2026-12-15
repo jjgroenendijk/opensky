@@ -35,7 +35,7 @@ struct NavmeshIndexTests {
         #expect(map.malformedInfoCount == 0)
         let first = map.infos[0]
         #expect(first.navmesh == FormID(0x100))
-        #expect(first.flags == .notEdited)
+        #expect(first.flags == .roadMarker)
         #expect(first.approximateLocation == SIMD3(10, 20, 30))
         #expect(first.preferredPercent == 0.25)
         #expect(first.edgeLinks == [FormID(0x200), FormID(0x300)])

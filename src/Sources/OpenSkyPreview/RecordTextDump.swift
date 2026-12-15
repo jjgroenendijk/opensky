@@ -296,6 +296,6 @@ nonisolated extension RecordTextDump {
             + "\(map.malformedInfoCount) malformed), "
             + "\(map.deletedNavmeshes.count) deleted, "
             + "\(map.precomputedPathCount) preferred paths and "
-            + "\(map.roadMarkerCount) road markers (skipped)"
+            + "\(map.roadMarkerCount) road markers"
     }
 }
