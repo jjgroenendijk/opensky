@@ -35,12 +35,16 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
 
     /// Adds `amount` of damage and returns the stages it passed, in record order. Forced
     /// damage, such as a script's, passes the Ignore External Damage flag; other damage
-    /// does nothing in such a stage and stops before the next one.
+    /// does nothing in such a stage and stops before the next one. A base that declares
+    /// no stage makes the reference not destructible, so no damage is stored.
     mutating func apply(
         damage amount: Float, to data: Destructible, forced: Bool = true
     ) -> [Destructible.Stage] {
         let health = Float(data.health)
-        guard amount > 0, amount.isFinite, health > 0, !isDestroyed, damage < health else {
+        guard
+            data.makesReferenceDestructible, amount > 0, amount.isFinite, health > 0, !isDestroyed,
+            damage < health
+        else {
             return []
         }
         let start = Self.reachedCount(damage: damage, data: data)

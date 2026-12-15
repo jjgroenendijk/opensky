@@ -2,6 +2,7 @@
 // meshes after the alpha-tested pass. See docs/rendering/visual-effects.md.
 
 public import Metal
+import OpenSkyFormatsCore
 public import OpenSkyRenderCore
 import OpenSkyRenderResources
 import OpenSkyShaderTypes
@@ -115,6 +116,8 @@ extension Renderer {
                 effects.uniformBuffer.gpuAddress + UInt64(offset),
                 index: BufferIndex.membraneUniforms.rawValue
             )
+            // The game shows the blood shape at a blood fade of 0 to carry the membrane.
+            state.weaponBloodAlpha = membrane.bloodGeometry ? 0 : nil
             encode(
                 groups: groups,
                 pipelines: GroupPipelines(
@@ -123,15 +126,20 @@ extension Renderer {
                 ),
                 state: &state
             )
+            state.weaponBloodAlpha = nil
             effects.lastMembraneDraws += 1
         }
         state.encoder.setDepthBias(0, slopeScale: 0, clamp: 0)
         state.encoder.setDepthStencilState(depthState)
     }
 
-    /// The groups one membrane covers: its target's, or only their skin with flag 0x20.
+    /// The groups one membrane covers: its target's, only their skin with flag 0x20, or a
+    /// weapon's first blood or decal shape with the blood geometry flag.
     func membraneGroups(for membrane: MembraneDraw) -> [DrawGroup] {
         let groups = membraneGroups(for: membrane.target)
+        if membrane.bloodGeometry, membrane.target.isWeapon {
+            return DrawGroup.bloodGeometry(of: groups)
+        }
         guard membrane.skinOnly else { return groups }
         let skin = UInt32(ShadingTerm.faceDetail.rawValue | ShadingTerm.faceTint.rawValue)
             | UInt32(ShadingTerm.skinTint.rawValue)
@@ -158,6 +166,11 @@ extension Renderer {
 }
 
 nonisolated extension DrawGroup {
+    /// The first blood or decal shape of a weapon's groups, or all of them when it has none.
+    static func bloodGeometry(of groups: [DrawGroup]) -> [DrawGroup] {
+        groups.first { $0.isWeaponBlood || $0.material.drawState.decal }.map { [$0] } ?? groups
+    }
+
     /// The scene's actor-layer groups split by instance owner, opaque before alpha-tested.
     static func actorGroupsByOwner(in scene: RenderScene) -> [UInt32: [DrawGroup]] {
         var byOwner: [UInt32: [DrawGroup]] = [:]

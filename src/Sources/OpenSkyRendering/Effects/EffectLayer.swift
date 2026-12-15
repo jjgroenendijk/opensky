@@ -19,6 +19,13 @@ nonisolated public enum MembraneTarget: Hashable, Sendable {
     case actor(UInt32)
     case playerWeapon
     case actorWeapon(UInt32)
+
+    var isWeapon: Bool {
+        switch self {
+        case .playerWeapon, .actorWeapon: true
+        case .player, .actor: false
+        }
+    }
 }
 
 /// One membrane overlay for one frame. Colors are linear.
@@ -45,6 +52,8 @@ nonisolated public struct MembraneDraw: Equatable, Sendable {
     public var paletteRow: Float = 0
     /// Only geometry with a FaceGen detail map or a skin tint, that is skin and face.
     public var skinOnly = false
+    /// On a weapon, only its first blood or decal shape, else the whole weapon.
+    public var bloodGeometry = false
 
     /// The shader's view of the flags (`MembraneFlag`).
     var shaderFlags: UInt32 {

@@ -97,6 +97,8 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
     public var holes = MembraneHoles()
     /// Flag 0x20: only skin and face geometry gets the membrane.
     public var skinOnly = false
+    /// Flag 0x01000000: on a weapon, only its first blood or decal shape gets the membrane.
+    public var bloodGeometry = false
 
     /// Nil when the shader sets the no-membrane flag (0x01) or names no fill color.
     public init?(shader: EffectShader) {
@@ -117,6 +119,7 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
         paletteColor = flags & 0x02 != 0
         paletteAlpha = flags & 0x04 != 0
         skinOnly = flags & 0x20 != 0
+        bloodGeometry = flags & EffectShader.bloodGeometryFlag != 0
         fillScroll = SIMD2(
             Self.signed(shader, .fillAnimationSpeedU) ?? 0,
             Self.signed(shader, .fillAnimationSpeedV) ?? 0
@@ -196,6 +199,7 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
         draw.uvOffset = offset - offset.rounded(.down)
         draw.alphaReference = holes.reference(at: time) / 255
         draw.skinOnly = skinOnly
+        draw.bloodGeometry = bloodGeometry
         return draw
     }
 

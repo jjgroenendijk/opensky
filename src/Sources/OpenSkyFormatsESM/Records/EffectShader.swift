@@ -119,7 +119,12 @@ nonisolated public struct EffectShader: Equatable, Sendable {
     public let members: [(member: EffectShaderMember, value: EffectShaderValue)]
     /// The DATA size, for the size histogram.
     public let dataSize: Int?
+    /// The record header's form version; below 26 the legacy flags byte changes the flags.
+    public let formVersion: UInt16
     public let skipped: FieldTally
+
+    /// The first form version whose records keep their flags in the flags word.
+    static let flagsWordFormVersion: UInt16 = 26
 
     public init(record: ESMRecord) throws {
         var fields = try RecordFields(record: record, type: "EFSH")
@@ -131,6 +136,7 @@ nonisolated public struct EffectShader: Equatable, Sendable {
         membranePaletteTexture = fields.zstring("NAM8")
         particlePaletteTexture = fields.zstring("NAM9")
         dataSize = fields.fields.first { $0.type == "DATA" }?.data.count
+        formVersion = fields.formVersion
         let members = fields.read("DATA") { try Self.members(&$0) }
         self.members = members ?? []
         if let dataSize, dataSize % 4 != 0 {
@@ -141,6 +147,7 @@ nonisolated public struct EffectShader: Equatable, Sendable {
 
     public static func == (lhs: Self, rhs: Self) -> Bool {
         lhs.formID == rhs.formID && lhs.dataSize == rhs.dataSize
+            && lhs.formVersion == rhs.formVersion
             && lhs.members
             .elementsEqual(rhs.members) { $0.member == $1.member && $0.value == $1.value }
     }
@@ -152,9 +159,26 @@ nonisolated public struct EffectShader: Equatable, Sendable {
     /// The uint32 flags: 0x01 no membrane, 0x08 no particles, 0x20 skin only,
     /// 0x8000 animated particles, 0x01000000 blood geometry. Nil when DATA is too short.
     public var flags: UInt32? {
-        guard case let .uint(value) = value(.flags) else { return nil }
-        return value
+        let word: UInt32? = if case let .uint(word) = value(.flags) { word } else { nil }
+        guard formVersion < Self.flagsWordFormVersion, case let .uint(legacy) = value(.legacyFlags)
+        else { return word }
+        // A record that stops before the word starts from an empty word.
+        return Self.legacyFlags(word: word ?? 0, legacyByte: legacy)
     }
+
+    /// Below form version 26 the legacy byte replaces the low byte, and the word's own
+    /// 0x1, 0x2, and 0x4 move to the particle bits 0x8000, 0x10000, and 0x20000.
+    static func legacyFlags(word: UInt32, legacyByte: UInt32) -> UInt32 {
+        let moved: [(from: UInt32, to: UInt32)] = [(0x1, 0x8000), (0x2, 0x10000), (0x4, 0x20000)]
+        var flags = (word & ~0xFF) | (legacyByte & 0xFF)
+        for bit in moved {
+            flags = word & bit.from != 0 ? flags | bit.to : flags & ~bit.to
+        }
+        return flags
+    }
+
+    /// Flag 0x01000000: on a weapon the shader covers its first blood or decal shape only.
+    public static let bloodGeometryFlag: UInt32 = 0x0100_0000
 
     private static func members(
         _ reader: inout BinaryReader

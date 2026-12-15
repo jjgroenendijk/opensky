@@ -42,7 +42,8 @@ extension PapyrusNativeFunctions.DestructionNatives {
 }
 
 extension PapyrusWorldStateBridge.ReferenceEvents {
-    /// The `DEST` data of the reference's base, read in its plugin's space.
+    /// The `DEST` data of the reference's base, read in its plugin's space. Nil when it
+    /// declares no stage, because the game makes such a reference not destructible.
     func destructibleData(of key: ReferenceKey) -> Destructible? {
         destructibleBase(of: key)?.data
     }
@@ -60,13 +61,14 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
         }
         guard
             let resolved = keywordStore.resolvedID(base, fromPlugin: space),
-            let data = keywordStore.destructible(of: resolved)
+            let data = keywordStore.destructible(of: resolved),
+            data.makesReferenceDestructible
         else { return nil }
         return (resolved, data)
     }
 
     /// Damages `key` through its stages. A disabled or deleted reference takes none.
-    /// The stages passed are queued for the session. False when it has no `DEST` data.
+    /// The stages passed are queued for the session. False when it is not destructible.
     @discardableResult
     func damageDestructible(_ key: ReferenceKey, amount: Float, forced: Bool) -> Bool {
         guard let (base, data) = destructibleBase(of: key) else { return false }
@@ -80,11 +82,9 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
     }
 
     /// Moves an actor with `DEST` stages to the stages its Health reached, after a hit.
-    /// Returns the Health a cap damage stage holds it at. An actor needs one `DSTD` stage.
+    /// Returns the Health a cap damage stage holds it at.
     func reachActorStages(_ key: ReferenceKey, health: Float, baseHealth: Float) -> Float? {
-        guard let (base, data) = destructibleBase(of: key), !data.stages.isEmpty else {
-            return nil
-        }
+        guard let (base, data) = destructibleBase(of: key) else { return nil }
         var progress = destruction(of: key)
         let (passed, floor) = progress.reach(health: health, baseHealth: baseHealth, data: data)
         storeDestruction(progress, of: key)

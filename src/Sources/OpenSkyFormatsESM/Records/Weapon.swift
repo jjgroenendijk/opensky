@@ -80,8 +80,12 @@ nonisolated public struct Weapon: Sendable {
     /// DNAM reach multiplier.
     public internal(set) var reach: Float
     public internal(set) var flags: Flags
-    /// DNAM governing skill as an actor-value index; nil when -1 (no skill).
+    /// DNAM governing skill as an actor-value index; nil outside the skills (6 to 23),
+    /// as the game sets it at load.
     public internal(set) var skill: Int32?
+    /// DNAM resist actor value; nil outside the resists (39 to 45), as the game sets it
+    /// at load.
+    public internal(set) var resist: Int32?
     /// DNAM stagger magnitude.
     public internal(set) var stagger: Float
     /// DNAM 0x24 On Hit: 0 rolls as usual, 1 dismember only, 2 explode only, 3 neither.
@@ -125,6 +129,11 @@ nonisolated public struct Weapon: Sendable {
 
     public let skipped: FieldTally
 
+    /// The actor values the game keeps as a weapon's skill; any other becomes none.
+    static let skillActorValues: ClosedRange<Int32> = 6 ... 23
+    /// The actor values the game keeps as a weapon's resist; any other becomes none.
+    static let resistActorValues: ClosedRange<Int32> = 39 ... 45
+
     public init(record: ESMRecord, localized: Bool) throws {
         var rest = try RecordFields(record: record, type: "WEAP", localized: localized)
         formID = rest.formID
@@ -146,6 +155,7 @@ nonisolated public struct Weapon: Sendable {
         reach = payload.reach
         flags = payload.flags
         skill = payload.skill
+        resist = payload.resist
         stagger = payload.stagger
         onHit = payload.onHit
         moreFlags = payload.moreFlags
@@ -171,6 +181,7 @@ nonisolated public struct Weapon: Sendable {
         var reach: Float = 0
         var flags = Flags()
         var skill: Int32?
+        var resist: Int32?
         var stagger: Float = 0
         var onHit: UInt32 = 0
         var moreFlags = MoreFlags()
@@ -229,7 +240,7 @@ nonisolated public struct Weapon: Sendable {
         }
 
         /// DNAM: 100 bytes; the engine reads offsets 0x00 to 0x0C, 0x24, 0x28, 0x34 to 0x3C,
-        /// 0x4C and 0x60 and skips the rest.
+        /// 0x4C, 0x58, and 0x60 and skips the rest.
         private mutating func decodeWeaponData(_ field: ESMField) throws {
             guard field.data.count >= 0x64 else {
                 throw ESMError.malformed(
@@ -252,7 +263,10 @@ nonisolated public struct Weapon: Sendable {
             )
             reader.seek(to: 0x4C)
             let rawSkill = try Int32(bitPattern: reader.readUInt32())
-            skill = rawSkill < 0 ? nil : rawSkill
+            skill = Weapon.skillActorValues.contains(rawSkill) ? rawSkill : nil
+            reader.seek(to: 0x58)
+            let rawResist = try Int32(bitPattern: reader.readUInt32())
+            resist = Weapon.resistActorValues.contains(rawResist) ? rawResist : nil
             reader.seek(to: 0x60)
             stagger = try reader.readFloat32()
         }
@@ -369,6 +383,7 @@ nonisolated extension Weapon {
         weapon.reach = template.reach
         weapon.flags = template.flags
         weapon.skill = template.skill
+        weapon.resist = template.resist
         weapon.stagger = template.stagger
         weapon.onHit = template.onHit
         weapon.moreFlags = template.moreFlags

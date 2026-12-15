@@ -132,6 +132,30 @@ struct WeaponRecordTests {
         #expect(weapon.animationType == nil)
     }
 
+    /// The game keeps a skill of 6 to 23 and a resist of 39 to 45; any other becomes none.
+    @Test(arguments: zip(
+        [(6, 39), (23, 45), (5, 38), (24, 46), (-1, -1)] as [(Int32, Int32)],
+        [(6, 39), (23, 45), (nil, nil), (nil, nil), (nil, nil)] as [(Int32?, Int32?)]
+    ))
+    func skillAndResistOutsideTheirRangeBecomeNone(
+        raw: (Int32, Int32), kept: (Int32?, Int32?)
+    ) throws {
+        var dnam = InventoryFixture.weaponDNAM(
+            animation: 1, speed: 1, reach: 1, flags: 0, skill: raw.0
+        )
+        withUnsafeBytes(of: UInt32(bitPattern: raw.1).littleEndian) {
+            unsafe dnam.replaceSubrange(0x58 ..< 0x5C, with: $0)
+        }
+        let weapon = try Weapon(
+            record: InventoryFixture.record(ESMFixture.record(
+                "WEAP", data: ESMFixture.field("DNAM", dnam)
+            )),
+            localized: false
+        )
+        #expect(weapon.skill == kept.0)
+        #expect(weapon.resist == kept.1)
+    }
+
     @Test func weaponReadsItsRumbleTab() throws {
         var dnam = InventoryFixture.weaponDNAM(animation: 1, speed: 1, reach: 1, flags: 0, skill: 6)
         for (offset, value) in [(0x34, Float(0.5)), (0x38, 0.25), (0x3C, 0.3)] {
