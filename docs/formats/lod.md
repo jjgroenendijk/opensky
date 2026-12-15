@@ -51,6 +51,26 @@ Use floor division. Swift's `/` rounds toward zero, which gives the wrong block 
 west or south of the origin. Vanilla `tamriel.lod`: origin (-96, -96), size 256, levels 4,
 8, 16, 32.
 
+The cell visibility data (`TVDT`) numbers the nodes of a tree that starts at one block of the
+full size and splits down to the lowest level. Levels above the highest LOD level are part of the
+numbering. Every child slot gets a number, in pre-order: south-west, north-west, south-east,
+north-east ([visibility data](../engine/distant-lod.md#visibility-data)).
+
+| World | Origin | Size | Levels |
+| --- | --- | --- | --- |
+| Tamriel | (-96, -96) | 256 | 4 to 32 |
+| DLC2SolstheimWorld | (-64, -64) | 256 | 4 to 32 |
+| DLC01SoulCairn | (-52, -51) | 256 | 4 to 32 |
+| Sovngarde | (-24, -32) | 128 | 4 to 32 |
+| DLC2ApocryphaWorld | (-50, -50) | 128 | 4 to 32 |
+| SkuldafnWorld | (0, -21) | 64 | 4 to 32 |
+| DLC1HunterHQWorld | (-33, -9) | 64 | 4 to 32 |
+| DeepwoodRedoubtWorld | (-39, -1) | 64 | 4 to 32 |
+| Blackreach | (-23, -9) | 32 | 4 to 32 |
+| DLC01FalmerValley | (-16, -13) | 32 | 4 to 32 |
+| MarkarthWorld | (-48, -3) | 32 | 4 to 32 |
+| JaphetsFollyWorld | (-9, -6) | 16 | 4 to 16 |
+
 ## Terrain BTR
 
 ```text

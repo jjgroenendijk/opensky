@@ -105,9 +105,12 @@ gets no way past a lock without a key.
 ```mermaid
 stateDiagram-v2
   [*] --> Idle
-  Idle --> Active: a listed actor gets a path out through a door of the cell
-  Active --> Idle: the last listed actor leaves; doors it owns lock again
+  Idle --> Active: a listed actor in the interior gets a path that leaves the cell
+  Active --> Idle: the last listed actor's parent cell changes away; doors it owns lock again
 ```
+
+A further check walks the cell's references before either change. It most likely means "no other
+listed actor is active". The time of day and the door's lock state play no part.
 
 - When a reference with a lock loads in the cell, its lock is set to locked. The lock level
   does not change.
@@ -115,12 +118,26 @@ stateDiagram-v2
   game locks every door of the cell that has a lock and that the actor owns again. The owner is
   the actor's base, or a faction with a rank. The level stays the same, and the door's linked
   door is locked too.
-- While the list is active, a listed actor in the cell may start combat with a living target
-  who is not the cell's owner.
+- While the list is active, a listed actor in the cell reacts to a target in its normal actor
+  reaction pass, and gets a Pursue package that chases the target to the target's place in the
+  cell. All of these must hold: the actor is not in combat, has no target, and is in the interior
+  whose list is active; the target is not dead, dying, unconscious, or knocked down, and is not the
+  cell's owner; and the actor would attack the target with hostility forced on. So it spares an
+  ally or a friend by faction or relationship, unless the target is frenzied.
+- When the path-out event fires while the player serves a jail sentence, the actor also scans what
+  it has detected. It picks a valid target in the same cell that is not the owner and that it
+  detects or saw recently. The jailed player always qualifies.
+
+The cell's owner is its `XOWN` `NPC_`, or a faction with its rank. With no cell owner, the
+location's or the world's owner counts. A target matches when its base is the owner `NPC_` or when
+it is in the faction at the needed rank. The player also matches when the owner `NPC_`'s
+relationship rank with the player is 1 or more, or, for a faction owner, when the player faction
+test gives 1 or more.
 
 Example: a shopkeeper on the lock list walks out of the shop in the morning. The shop's front
 door, which the shopkeeper owns, locks behind them. When the shop next loads, every locked
-door and container in it is locked again.
+door and container in it is locked again. A thief who stays in the shop at night, while the
+shopkeeper is still active there, is chased by the shopkeeper.
 
 ## Papyrus
 

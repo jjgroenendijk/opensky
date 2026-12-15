@@ -53,6 +53,16 @@ flowchart TD
 directional ambient, and the sun direction. "Cell" image space is the cell's `XCIM`, else
 `DefaultImageSpace` (`0x167`). The weather's image space is not used.
 
+In the sky dome and full sky modes, all 17 time-of-day colours of the weather, blended by the
+hour, colour the sky: sky upper, lower, and horizon, the sun, the stars, the cloud layers, and the
+moons. In the sky dome mode only the sunlight, ambient, fog colours and distances, and directional
+ambient come from the cell or the template; effect lighting follows that sunlight. Moons, stars,
+and clouds follow the game time as they do outdoors. Fog never applies to the sky itself, because
+the sky writes no depth.
+
+In the full sky mode indoors, the interior uses the weather's image space and fog, and rain or snow
+falls inside. Precipitation, wind, and the weather visual effect run only in the full sky mode.
+
 With no sky the weather stands still. A weather change that starts there is instant. The sun
 direction is a fixed pitch of -45 degrees when there is neither a cell nor a template to give it.
 
@@ -73,7 +83,11 @@ itself and never from its parent. 18 worldspaces have `LTMP`, for example the La
 The same two rules apply to fog from `XCLL` and from a lighting template:
 
 - A far distance of 0 or less, or above 163,840 units, becomes 163,840.
-- A near distance that is not valid becomes far × 0.17.
+- A near distance of 0 or less, or above the far distance, becomes far × 0.17. A near equal to
+  the far distance stays, and NaN passes through unchanged.
+
+The no sky mode uses a near of 163,840 and a far of 163,841. Example: an `XCLL` with near 0 and far
+5000 gives near 850 and far 5000.
 
 ## The weather of an interior with a sky
 

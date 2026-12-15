@@ -299,11 +299,21 @@ An exterior `CELL` can hold `TVDT`, a bit set that says which distant LOD blocks
 from it ([world records](../formats/world-records.md#cell-extras)). The game uses it to hide
 distant terrain, object, tree, and water blocks. It never hides a loaded cell or a reference.
 
-Each bit stands for one node of the world's distant LOD tree. The root is node 0. The nodes are
-numbered depth first, and the four children of a node are taken south-west, north-west,
-south-east, north-east. Bit `i` is bit `i mod 32` of 32-bit word `i / 32`. A set bit means
+Each bit stands for one node of the world's distant LOD tree. The tree starts from the world's
+[lodsettings](../formats/lod.md#lodsettings) file, not from the `WRLD` bounds: the root, node 0,
+is the stride x stride block of cells whose south-west corner is the file's corner. A node splits
+into four while it is larger than the lowest LOD level, so the leaves are 4-cell blocks. Every
+child slot gets a node and a number, also with no LOD file or outside the world. Nodes larger than
+the highest LOD level are numbered too, but nothing draws at those levels. The nodes are numbered
+in pre-order, a parent before its children, and the four children of a node with half size `h`
+at `(x, y)` are taken south-west `(x, y)`, north-west `(x, y + h)`, south-east `(x + h, y)`,
+north-east `(x + h, y + h)`. Bit `i` is bit `i mod 32` of 32-bit word `i / 32`. A set bit means
 visible. A bit past the end of the data means not visible. A cell without `TVDT` sees every
 node.
+
+Example: Tamriel's file has its corner at (-96, -96) and a stride of 256 cells, so the tree has
+`1 + 4 + 16 + 64 + 256 + 1024 + 4096 = 5461` nodes, from 256-cell blocks down to 4-cell blocks.
+Node 1 is the 128-cell block at (-96, -96), and node 2 the 64-cell block there.
 
 ```mermaid
 flowchart TD
@@ -317,10 +327,18 @@ flowchart TD
   own -- no --> hide[Hide the node's loaded mesh]
 ```
 
-A neighbour that is missing or not ready counts as visible. The test is off while the world map
-is open, when the player is outdoors and the camera is higher than the cell's highest point
-(from the [world height data](../formats/world-records.md#how-the-game-uses-the-worldspace-extras))
-plus a margin from the game's settings, and when there is no height data at that point.
+The test runs in every worldspace with a lodsettings file. The neighbours are cells
+(px +- 1, py +- 1) in the player's cell's worldspace. A neighbour that is missing from the world's
+cell map, not ready, or without `TVDT` counts as visible.
+
+The test is off, and every block draws, while the world map draws. It is also off when the
+player is outdoors with a parent cell, the camera is not in free-fly mode, and one of these holds:
+the camera's x and y lie outside the player's cell; there is no height data; or the camera's z is
+above the cell's highest point plus a margin. The highest point comes from the cell's 32 x 32 grid
+of 128-unit squares (the [world height data](../formats/world-records.md#how-the-game-uses-the-worldspace-extras)).
+The margin is the terrain setting "camera above max height", 2048 by default. Indoors the whole
+distant terrain update does not run, so there is no player's cell to test.
 
 Nodes 1581, 1582, and 1586 are always visible when the player's cell has x at most -9 and y at
-least 23.
+least 23. There is no worldspace check, so this holds in every worldspace. In Tamriel these are
+the 16-cell block at (-48, 32), its 8-cell child at (-48, 32), and the 4-cell block at (-44, 36).
