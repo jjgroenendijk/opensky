@@ -60,9 +60,13 @@ nonisolated public struct ActiveLoadOrder: Sendable {
         try ActiveLoadOrder(root: root, baseFile: openBaseFile(root: root))
     }
 
-    /// The first half of `open`, for a loader that reports the two halves apart.
+    /// The first half of `open`, for a loader that reports the two halves apart. Throws
+    /// the first master that stops the load, as the game reads no record then.
     public static func openBaseFile(root: GameDataRoot) throws -> ESMFile {
-        try ESMFile(url: root.dataURL.appending(path: baseFileName))
+        if let failure = PluginLoadOrder.resolve(root: root).masterFailures.first {
+            throw failure
+        }
+        return try ESMFile(url: root.dataURL.appending(path: baseFileName))
     }
 
     /// Opens the other active plugins beside an already-open `Skyrim.esm`.

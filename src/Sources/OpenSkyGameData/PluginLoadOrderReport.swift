@@ -48,15 +48,7 @@ nonisolated public struct PluginLoadOrderReport: Equatable, Sendable {
                 note: note
             ))
         }
-        for absentPlugin in resolution.missing {
-            built.append(Row(
-                index: "—",
-                name: absentPlugin.name,
-                origin: absentPlugin.origin.label,
-                note: "Listed active but not in Data/"
-            ))
-        }
-        rows = built
+        rows = built + Self.unloadedRows(of: resolution)
 
         let count = resolution.entries.count
         let plural = count == 1 ? "plugin" : "plugins"
@@ -84,6 +76,23 @@ nonisolated public struct PluginLoadOrderReport: Equatable, Sendable {
                 + ": " + searched.joined(separator: ", ")
         }
         problem = resolution.location.problemDescription
+    }
+
+    /// Plugins listed active but absent, then masters that stop the load.
+    private static func unloadedRows(of resolution: PluginLoadOrder.Resolution) -> [Row] {
+        resolution.missing.map { absentPlugin in
+            Row(
+                index: "—",
+                name: absentPlugin.name,
+                origin: absentPlugin.origin.label,
+                note: "Listed active but not in Data/"
+            )
+        } + resolution.masterFailures.map { failure in
+            Row(
+                index: "—", name: failure.master, origin: "Master of \(failure.plugin)",
+                note: "Stops the load: \(failure)"
+            )
+        }
     }
 
     private static let lightTopByte = 0xFE
