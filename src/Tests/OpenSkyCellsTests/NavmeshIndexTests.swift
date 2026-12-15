@@ -71,6 +71,23 @@ struct NavmeshIndexTests {
         #expect(map.deletedNavmeshes == [FormID(0x900), FormID(0x901)])
     }
 
+    @Test func decodesPreferredPathsAndRoadMarkers() throws {
+        var pathing = Data()
+        for value: UInt32 in [2, 2, 0x100, 0x200, 1, 0x200, 2, 0x100, 0, 0x200, 1] {
+            pathing.appendUInt32(value)
+        }
+        let record = try NavmeshFixture.record(NavmeshFixture.naviRecord(
+            infos: NavmeshFixture.info(navmesh: 0x100) + ESMFixture.field("NVPP", pathing)
+        ))
+        let map = try NavmeshInfoMap(record: record)
+
+        #expect(map.preferredPathing.paths == [[FormID(0x100), FormID(0x200)], [FormID(0x200)]])
+        #expect(map.preferredPathing.roadMarkers == [FormID(0x100): 0, FormID(0x200): 1])
+        #expect(map.precomputedPathCount == 2)
+        #expect(map.roadMarkerCount == 2)
+        #expect(map.skipped.isEmpty)
+    }
+
     /// One unusable NVMI must not cost the plugin its other navmeshes.
     @Test func countsMalformedInfoEntriesAndKeepsTheRest() throws {
         let truncated = ESMFixture.field("NVMI", Data([1, 2, 3, 4]))
