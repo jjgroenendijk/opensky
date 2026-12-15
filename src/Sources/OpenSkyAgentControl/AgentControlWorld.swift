@@ -13,18 +13,24 @@ nonisolated public struct AgentTimeline: Equatable, Sendable {
     public var pendingSteps: Int
     /// Simulated seconds per wall second while running.
     public var scale: Double
+    /// False while queued steps run without drawing.
+    public var drawing: Bool
 
-    public init(frame: Int, paused: Bool, pendingSteps: Int = 0, scale: Double = 1) {
+    public init(
+        frame: Int, paused: Bool, pendingSteps: Int = 0, scale: Double = 1, drawing: Bool = true
+    ) {
         self.frame = frame
         self.paused = paused
         self.pendingSteps = pendingSteps
         self.scale = scale
+        self.drawing = drawing
     }
 
     public var json: AgentJSON {
         [
             "frame": .init(frame), "paused": .bool(paused),
-            "pendingSteps": .init(pendingSteps), "scale": .number(scale)
+            "pendingSteps": .init(pendingSteps), "scale": .number(scale),
+            "drawing": .bool(drawing)
         ]
     }
 }
@@ -55,8 +61,9 @@ public protocol AgentControlWorld: AnyObject {
 
     func pauseSimulation()
     func resumeSimulation()
-    /// Queues `count` frames of `seconds` each. They draw one per display frame.
-    func requestSteps(_ count: Int, seconds: Double)
+    /// Queues `count` frames of `seconds` each. Drawn, they run one per display frame;
+    /// undrawn, many per display frame.
+    func requestSteps(_ count: Int, seconds: Double, drawn: Bool)
     func setTimeScale(_ scale: Double) throws(AgentFailure)
 
     /// Feeds a logical action into the same input path the keyboard uses.

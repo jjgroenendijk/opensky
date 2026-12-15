@@ -138,6 +138,11 @@ enum GameCommand {
                 return 86400
             }
         }
+        if request.command == "time.step" {
+            // A drawn frame can take 1/30 s on a slow scene; an undrawn one less.
+            let frames = request.args["n"]?.doubleValue ?? 1
+            return max(GameCommandOptions.defaultTimeout, frames / 30 + 30)
+        }
         if request.command == "debug.teleport" {
             return 180
         }

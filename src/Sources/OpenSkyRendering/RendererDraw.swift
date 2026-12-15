@@ -34,6 +34,10 @@ extension Renderer: MTKViewDelegate {
 
     public func draw(in view: MTKView) {
         guard let metalLayer = view.layer as? CAMetalLayer else { return }
+        if wallClock.skipsDrawing {
+            advanceUndrawnFrames()
+            return
+        }
         updateDisplayHeadroom(view: view, layer: metalLayer)
 
         let cpuStart = frameStats.beginFrame()
@@ -90,6 +94,19 @@ extension Renderer: MTKViewDelegate {
         }
         frameStats.endFrame(cpuStartNS: cpuStart)
         profiler.endFrame(gpuMS: frameStats.lastGPUMS)
+    }
+
+    /// Undrawn frames hold the main actor this long per display frame, so agent requests and
+    /// finished loads still run between batches.
+    static let undrawnBatchSeconds = 0.05
+
+    /// Runs whole live frames, simulation and renderer steps alike, but encodes nothing and asks
+    /// for no drawable.
+    private func advanceUndrawnFrames() {
+        let start = CACurrentMediaTime()
+        repeat {
+            advanceLiveFrame()
+        } while wallClock.skipsDrawing && CACurrentMediaTime() - start < Self.undrawnBatchSeconds
     }
 
     /// The shadow and scene passes of a live frame: whether the shadow pass encoded, and

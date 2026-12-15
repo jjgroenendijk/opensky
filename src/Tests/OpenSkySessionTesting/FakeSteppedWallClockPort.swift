@@ -10,12 +10,29 @@ nonisolated public final class FakeSteppedWallClockPort: SteppedWallClockPort {
     public var isFrozen = false
     public var nowValue: CFTimeInterval?
     public var pendingSteps = 0
-    public var requestStepsCalls: [(count: Int, seconds: CFTimeInterval)] = []
+    public var requestStepsCalls: [RequestStepsCall] = []
+    public var drawsSteps = false
     public var resumeCallCount = 0
     public var scale: Double = 0
     public var setScaleCalls: [Double] = []
 
     public init() {}
+}
+
+extension FakeSteppedWallClockPort {
+    nonisolated public struct RequestStepsCall: CustomStringConvertible {
+        public let count: Int
+        public let seconds: CFTimeInterval
+        public let drawn: Bool
+
+        public var description: String {
+            [
+                "count: " + String(describing: count),
+                "seconds: " + String(describing: seconds),
+                "drawn: " + String(describing: drawn)
+            ].joined(separator: ", ")
+        }
+    }
 }
 
 nonisolated extension FakeSteppedWallClockPort {
@@ -31,8 +48,8 @@ nonisolated extension FakeSteppedWallClockPort {
         set { nowValue = newValue }
     }
 
-    public func requestSteps(_ count: Int, seconds: CFTimeInterval) {
-        requestStepsCalls.append((count: count, seconds: seconds))
+    public func requestSteps(_ count: Int, seconds: CFTimeInterval, drawn: Bool) {
+        requestStepsCalls.append(RequestStepsCall(count: count, seconds: seconds, drawn: drawn))
     }
 
     public func resume() {

@@ -98,7 +98,8 @@ public struct AgentHub {
             frame: clock.frame,
             paused: clock.isFrozen,
             pendingSteps: clock.pendingSteps,
-            scale: clock.scale
+            scale: clock.scale,
+            drawing: clock.pendingSteps == 0 || clock.drawsSteps
         )
     }
 }

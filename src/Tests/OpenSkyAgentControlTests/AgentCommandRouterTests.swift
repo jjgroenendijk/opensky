@@ -84,6 +84,15 @@ struct AgentCommandRouterTests {
         #expect(router.eventLog.events.map(\.kind) == [AgentEventKind.paused])
     }
 
+    @Test func noDrawQueuesUndrawnStepsFromTheCommandLine() throws {
+        let request = try AgentCommandLine.request(["time", "step", "600", "--no-draw"])
+        #expect(request.args["draw"] == false)
+        let step = try #require(finish(run(request.command, request.args)))
+        #expect(try step.finish?.get()["pendingSteps"]?.intValue == 0)
+        #expect(world.undrawnStepRequests == [600])
+        #expect(world.agentTimeline.paused)
+    }
+
     @Test func holdWhilePausedStepsThenReleases() throws {
         world.agentTimeline.paused = true
         let step = try #require(finish(run("input.hold", ["action": "forward", "frames": 60])))

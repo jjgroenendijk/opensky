@@ -69,7 +69,7 @@ struct AgentQueryTests {
         #expect(world.agentStatus.quitting)
         world.pauseSimulation()
         world.resumeSimulation()
-        world.requestSteps(3, seconds: 0.1)
+        world.requestSteps(3, seconds: 0.1, drawn: true)
         try world.setTimeScale(2)
         #expect(throws: AgentFailure.self) { try world.setTimeScale(0) }
         #expect(throws: AgentFailure.self) {

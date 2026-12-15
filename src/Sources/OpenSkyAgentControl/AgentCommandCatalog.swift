@@ -132,9 +132,12 @@ nonisolated public enum AgentCommandCatalog {
         command("time.resume", "Resume the simulation."),
         command(
             "time.step",
-            "Pause, then draw this many frames.",
+            "Pause, then run this many frames.",
             positionals: [optional("n", "Frames, 1 to 100000. Default: 1.")],
-            options: [value("seconds", "s", "Seconds per frame, up to 0.1. Default: 1/60.")]
+            options: [
+                value("seconds", "s", "Seconds per frame, up to 0.1. Default: 1/60."),
+                negatedFlag("draw", "Run the frames without drawing, as fast as they run.")
+            ]
         ),
         command(
             "time.scale",

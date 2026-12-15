@@ -52,6 +52,34 @@ struct SteppedWallClockTests {
         #expect(clock.now == 102)
     }
 
+    @Test func aPlainClockAlwaysDraws() {
+        #expect(!source.skipsDrawing)
+    }
+
+    @Test func undrawnStepsSkipDrawingUntilTheLastOneRuns() {
+        let clock = SteppedWallClock(source: source)
+        clock.freeze()
+        #expect(!clock.skipsDrawing)
+        clock.requestSteps(2, seconds: 0.5, drawn: false)
+        #expect(clock.skipsDrawing && !clock.drawsSteps)
+        clock.beginFrame()
+        #expect(clock.skipsDrawing)
+        clock.beginFrame()
+        #expect(!clock.skipsDrawing && clock.drawsSteps)
+        #expect(clock.now == 101)
+    }
+
+    @Test func resumingEndsUndrawnSteps() {
+        let clock = SteppedWallClock(source: source)
+        clock.freeze()
+        clock.requestSteps(5, seconds: 0.5, drawn: false)
+        clock.resume()
+        #expect(!clock.skipsDrawing)
+        clock.freeze()
+        clock.requestSteps(1, seconds: 0.5)
+        #expect(!clock.skipsDrawing)
+    }
+
     @Test func aRunningClockIgnoresSteps() {
         let clock = SteppedWallClock(source: source)
         clock.requestSteps(3, seconds: 1)

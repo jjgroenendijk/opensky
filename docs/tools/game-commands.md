@@ -63,7 +63,7 @@ To look at one record, reference, mesh, or cell without the game window, use
 | --- | --- |
 | `time pause` | Stops the clock. The game moves only when stepped |
 | `time resume` | Starts the clock again |
-| `time step [n] [--seconds <s>]` | Pauses first, then draws `n` frames, 1 to 100000 (default 1). A frame is 1/60 s unless `--seconds` sets it, up to 0.1 |
+| `time step [n] [--seconds <s>] [--no-draw]` | Pauses first, then runs `n` frames, 1 to 100000 (default 1). A frame is 1/60 s unless `--seconds` sets it, up to 0.1. `--no-draw` runs them without drawing, as fast as the simulation allows ([no-draw steps](agent-control.md#no-draw-steps)) |
 | `time scale <x>` | Runs the clock at `x` times its speed, 0 to 16, while running |
 
 ## Input
