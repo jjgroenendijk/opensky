@@ -53,6 +53,8 @@ public final class WorldAudioSoundDirector {
     public internal(set) var placedSounds: [ReferenceKey: FormID] = [:]
     var placedSoundTokens: [ReferenceKey: Int] = [:]
     var placedSoundSourceIDs: [ReferenceKey: Int] = [:]
+    /// The flight sounds of the projectiles in the air, by projectile id.
+    public internal(set) var projectileSounds: [Int: ProjectileSoundPlay] = [:]
     /// The drowning clip that plays or loads, and its source once it plays.
     var drowningToken: Int?
     var drowningSourceID: Int?

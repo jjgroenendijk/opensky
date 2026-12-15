@@ -22,6 +22,10 @@ struct AudioWorldSoundRecordsTests {
         return AudioWorldAdapter(game: host, stage: nil)
     }
 
+    @Test func beforeArcheryStartsNoProjectileHasASound() throws {
+        #expect(try adapter(records: []).projectileSoundSources().isEmpty)
+    }
+
     private static func light(_ formID: UInt32, sound: UInt32?) -> Data {
         var fields = ESMFixture.field("EDID", ESMFixture.zstring("Light\(formID)"))
             + ESMFixture.field("DATA", Data(count: 48))
