@@ -14,6 +14,8 @@ nonisolated public struct WeaponStrike: Equatable, Sendable {
     public var sneakMultiplier: Float
     /// The fraction of damage the target's armour stops, after the cap.
     public var armorFraction: Float
+    /// The share the target's value of the weapon's `DNAM` resist stops, after armour.
+    var weaponResistFraction: Float = 0
     /// `1 + fPowerAttackDefaultBonus` for a power attack.
     var powerMultiplier: Float = 1
     /// `Mod Attack Damage` of the attacker times `Mod Incoming Damage` of the target.
@@ -53,8 +55,8 @@ nonisolated public struct WeaponStrike: Equatable, Sendable {
     /// Every term as one factor on the damage.
     public var factor: Float {
         let terms = [
-            skillMultiplier, sneakMultiplier, 1 - armorFraction, powerMultiplier, perkMultiplier,
-            attackDamageMultiplier, attackDataMultiplier
+            skillMultiplier, sneakMultiplier, 1 - armorFraction, 1 - weaponResistFraction,
+            powerMultiplier, perkMultiplier, attackDamageMultiplier, attackDataMultiplier
         ]
         return terms.reduce(1) { $0 * ($1.isFinite ? max(0, $1) : 1) }
     }
@@ -173,6 +175,13 @@ nonisolated enum WeaponStrikeRules: Sendable {
         let cap = max(0, settings.maxArmorRating) / 100
         guard raw.isFinite else { return 0 }
         return min(max(raw, 0), cap)
+    }
+
+    /// The target's value of a weapon's resist, capped at 100, as a share. Zero or less
+    /// stops nothing (docs/formats/item-records.md#weap).
+    static func weaponResistFraction(targetValue: Float) -> Float {
+        guard targetValue.isFinite, targetValue > 0 else { return 0 }
+        return min(targetValue, 100) / 100
     }
 
     private static func clampedSkill(_ skill: Float) -> Float {

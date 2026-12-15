@@ -40,6 +40,14 @@ extension CombatShared {
                 against: blow
             )
             if
+                let resist = blow.weapon.flatMap({ shared.items?.weapon($0) })?.resist,
+                let value = shared.world.actorValues(of: target)?(resist)
+            {
+                strike.weaponResistFraction = WeaponStrikeRules.weaponResistFraction(
+                    targetValue: value
+                )
+            }
+            if
                 let mult = shared.world
                     .actorValues(of: blow.attacker)?(ActorValueIndex.attackDamageMult)
             {
