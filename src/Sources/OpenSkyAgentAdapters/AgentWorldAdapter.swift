@@ -208,8 +208,8 @@ extension AgentWorldAdapter: AgentControlWorld {
         game.simulationClock.resume()
     }
 
-    public func requestSteps(_ count: Int, seconds: Double) {
-        game.simulationClock.requestSteps(count, seconds: seconds)
+    public func requestSteps(_ count: Int, seconds: Double, drawn: Bool) {
+        game.simulationClock.requestSteps(count, seconds: seconds, drawn: drawn)
     }
 
     public func setTimeScale(_ scale: Double) throws(AgentFailure) {

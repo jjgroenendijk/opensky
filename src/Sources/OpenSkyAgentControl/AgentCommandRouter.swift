@@ -177,7 +177,8 @@ public final class AgentCommandRouter {
             let requested = try args.optionalFloat("seconds")
             let seconds = Double(requested ?? Float(Self.defaultStepSeconds))
             guard seconds > 0, seconds <= 0.1 else { throw args.invalid("seconds", "in (0, 0.1]") }
-            return .waiting(step(count, seconds: seconds, world: world, then: nil))
+            let drawn = try args.bool("draw", default: true)
+            return .waiting(step(count, seconds: seconds, drawn: drawn, world: world, then: nil))
         case "scale":
             try world.setTimeScale(Double(args.float("x")))
             return .done(.success(world.agentTimeline.json))
@@ -190,6 +191,7 @@ public final class AgentCommandRouter {
     private func step(
         _ count: Int,
         seconds: Double,
+        drawn: Bool = true,
         world: any AgentControlWorld,
         then finish: (@MainActor () throws(AgentFailure) -> AgentJSON)?
     ) -> AgentWait {
@@ -197,7 +199,7 @@ public final class AgentCommandRouter {
             world.pauseSimulation()
             emit(AgentEventKind.paused)
         }
-        world.requestSteps(count, seconds: seconds)
+        world.requestSteps(count, seconds: seconds, drawn: drawn)
         return AgentWait { [weak world] _ in
             guard let world else {
                 return .done(.failure(AgentFailure(.notReady, "the game closed")))

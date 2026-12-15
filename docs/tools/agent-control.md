@@ -118,6 +118,30 @@ The reply's `source` says which one it is.
 A step only advances when a frame draws. A minimized or hidden window draws nothing, and a
 step then ends in `timeout`.
 
+## No-draw steps
+
+`time step <n> --no-draw` runs the queued frames with the full simulation and encodes nothing.
+Each display frame runs as many of them as fit in 50 ms, then gives the main actor back, so
+other requests, such as `state` reads and `events --until` on a second connection, and finished
+cell loads still run between batches. A frame runs exactly what a drawn frame runs before its
+encode: the camera, cell streaming, the game clock, the world simulation, weather, animation,
+particles, and audio. Only the GPU passes and the drawable are skipped. The window shows the last
+drawn frame until the steps end, and then drawing starts again by itself.
+
+So the same commands give the same frame deltas with or without drawing. The timeline in each
+reply shows `"drawing": false` while undrawn steps are queued. `time resume` from a second
+connection ends them early, and the step then finishes. The display link still calls the
+renderer, so a hidden window also stops undrawn steps.
+
+To play the opening ride fast and see where it ends, step a long run without drawing, then read
+the quest and take a screenshot:
+
+```sh
+openskycli game time step 36000 --no-draw
+openskycli game state quest MQ101
+openskycli game screenshot
+```
+
 ## The same input path as the keyboard
 
 `input` commands name logical actions, such as `forward` or `activate`. The keyboard and the

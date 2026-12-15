@@ -233,6 +233,6 @@ extension AgentControlCoordinator {
     public func stepAgentSimulation(frames: Int) {
         guard let world = router.world, frames > 0 else { return }
         world.pauseSimulation()
-        world.requestSteps(frames, seconds: AgentCommandRouter.defaultStepSeconds)
+        world.requestSteps(frames, seconds: AgentCommandRouter.defaultStepSeconds, drawn: true)
     }
 }

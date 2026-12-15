@@ -8,10 +8,15 @@ public protocol WallClock: AnyObject {
     var now: CFTimeInterval { get }
     /// Called once at the start of each live frame, before any clock reads.
     func beginFrame()
+    /// True while the frame should run the simulation and encode nothing.
+    var skipsDrawing: Bool { get }
 }
 
 extension WallClock {
     public func beginFrame() {}
+    public var skipsDrawing: Bool {
+        false
+    }
 }
 
 /// The live clock: `CACurrentMediaTime()`, the same host time Core Animation uses.

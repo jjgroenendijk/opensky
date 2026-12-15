@@ -59,7 +59,10 @@ needs time, input, or game state.
    `game time resume` after it. Each reply's `paused` field shows the state; resume at once
    when it is true and you did not mean it.
 5. Act in frames or seconds, not in shell sleeps: `game input hold forward --seconds 1`
-   holds forward for one second of game time.
+   holds forward for one second of game time. To let a long stretch play out, such as the
+   opening ride, run `game time step 18000 --no-draw`: it runs five minutes of game time
+   without drawing, faster than real time, then draws again
+   (`docs/tools/agent-control.md#no-draw-steps`). Resume after it.
 6. Wait for game events instead of guessing a delay:
    `game events --until cell.loaded --timeout 30`.
 7. Check with state reads: `game state player`, `state target`, `state menu`,

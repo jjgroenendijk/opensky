@@ -17,8 +17,10 @@ public final class SteppedWallClock: WallClock {
     public private(set) var scale: Double = 1
     /// Steps asked for and not yet drawn.
     public private(set) var pendingSteps = 0
-    /// Live frames drawn since this clock was made.
+    /// Live frames run since this clock was made, drawn or not.
     public private(set) var frame = 0
+    /// The queued steps run without drawing.
+    private var stepsAreUndrawn = false
 
     public init(source: any WallClock = MediaWallClock()) {
         self.source = source
@@ -42,6 +44,7 @@ public final class SteppedWallClock: WallClock {
         anchor = source.now
         isFrozen = false
         pendingSteps = 0
+        stepsAreUndrawn = false
     }
 
     public func setScale(_ scale: Double) {
@@ -49,11 +52,21 @@ public final class SteppedWallClock: WallClock {
         self.scale = scale
     }
 
-    /// Queues frames of `seconds` each. A running clock ignores it.
-    public func requestSteps(_ count: Int, seconds: CFTimeInterval) {
+    /// Queues frames of `seconds` each. A running clock ignores it. Undrawn frames run without
+    /// drawing, as fast as the simulation allows; the latest request decides for all queued ones.
+    public func requestSteps(_ count: Int, seconds: CFTimeInterval, drawn: Bool = true) {
         guard isFrozen else { return }
         stepSeconds = seconds
         pendingSteps += max(count, 0)
+        stepsAreUndrawn = !drawn
+    }
+
+    public var skipsDrawing: Bool {
+        isFrozen && pendingSteps > 0 && stepsAreUndrawn
+    }
+
+    public var drawsSteps: Bool {
+        !stepsAreUndrawn
     }
 
     public func beginFrame() {
@@ -61,6 +74,9 @@ public final class SteppedWallClock: WallClock {
         guard isFrozen, pendingSteps > 0 else { return }
         base += stepSeconds
         pendingSteps -= 1
+        if pendingSteps == 0 {
+            stepsAreUndrawn = false
+        }
     }
 
     private func rebase() {

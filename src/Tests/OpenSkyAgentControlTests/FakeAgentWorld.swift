@@ -12,6 +12,7 @@ final class FakeAgentWorld: AgentControlWorld {
     var oneShotActions: Set = ["jump", "activate"]
     var inputLog: [String] = []
     var stepRequests: [Int] = []
+    var undrawnStepRequests: [Int] = []
     var pendingEvents: [(String, [String: AgentJSON])] = []
     var quitCount = 0
 
@@ -23,8 +24,13 @@ final class FakeAgentWorld: AgentControlWorld {
         agentTimeline.paused = false
     }
 
-    func requestSteps(_ count: Int, seconds _: Double) {
-        stepRequests.append(count)
+    func requestSteps(_ count: Int, seconds _: Double, drawn: Bool) {
+        if drawn {
+            stepRequests.append(count)
+        } else {
+            undrawnStepRequests.append(count)
+            agentTimeline.drawing = false
+        }
         agentTimeline.pendingSteps += count
     }
 

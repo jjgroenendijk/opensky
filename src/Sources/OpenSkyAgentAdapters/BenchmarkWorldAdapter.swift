@@ -279,7 +279,7 @@ extension BenchmarkWorldAdapter: BenchmarkTourWorld {
     }
 
     public func stepFixedFrame(seconds: Double) {
-        game.simulationClock.requestSteps(1, seconds: seconds)
+        game.simulationClock.requestSteps(1, seconds: seconds, drawn: true)
     }
 
     public func frameSample() -> BenchmarkFrameSample {
