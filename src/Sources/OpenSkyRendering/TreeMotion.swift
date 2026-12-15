@@ -25,12 +25,8 @@ nonisolated public struct TreeMotion: Equatable, Sendable {
         func finite(_ value: Float) -> Float { value.isFinite ? value : 0 }
         leafAmplitude = finite(data.leafAmplitude)
         leafFrequency = finite(data.leafFrequency)
-        boneAmplitude = SIMD3(
-            finite(data.frontAmplitude), finite(data.backAmplitude), finite(data.sideAmplitude)
-        )
-        boneFrequency = SIMD3(
-            finite(data.frontFrequency), finite(data.backFrequency), finite(data.sideFrequency)
-        )
+        boneAmplitude = data.boneAmplitude
+        boneFrequency = data.boneFrequency
     }
 
     /// `DrawUniforms.treeBoneAmplitude` and `treeBoneFrequency` for a skinned draw: w 1
