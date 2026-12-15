@@ -15,10 +15,6 @@ nonisolated public struct ReferenceRemovalLocks: WorldStateComponent, Hashable, 
     public init(items: [FormID]) {
         self.items = Set(items.map(\.rawValue)).sorted().map(FormID.init(stored:))
     }
-
-    public func contains(_ item: FormID) -> Bool {
-        items.contains(item)
-    }
 }
 
 nonisolated extension WorldStateComponentKind {
