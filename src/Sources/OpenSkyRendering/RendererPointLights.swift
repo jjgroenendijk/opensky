@@ -66,9 +66,9 @@ extension Renderer {
                         * light.regionTint(regionEmittance),
                     light.falloffExponent
                 ),
-                shadow: pointShadows.uniform(
-                    sceneIndex: entry.index, radius: light.radius, depthBias: light.shadowDepthBias
-                )
+                shadow: pointShadows.uniform(sceneIndex: entry.index, light: light),
+                shadowAxis: PointShadowFrame.axis(of: light),
+                shadowCone: PointShadowFrame.cone(of: light)
             )
             unsafe pointLightBuffer.contents().advanced(by: (first + index) * stride)
                 .copyMemory(from: &uniform, byteCount: MemoryLayout<PointLightUniform>.size)

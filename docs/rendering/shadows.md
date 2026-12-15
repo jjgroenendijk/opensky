@@ -183,17 +183,23 @@ light; at 2900 units it keeps `1 - 0.967^16`, about 42 %.
 Each frame the 4 shadow lights nearest the camera each get depth views of 512 by 512 in one depth
 array; the count of 4 and the size are OpenSky's. The distance of a light is measured to its
 sphere, so a light whose radius holds the camera counts as 0; a light more than 4,096 units outside
-its sphere is skipped. The views draw only while shadows are on. OpenSky draws cube faces where
-the game draws paraboloids.
+its sphere is skipped. The views draw only while shadows are on. OpenSky picks the kind of view by
+the angle as the game does, but draws cube faces where the game draws paraboloids.
 
-- Faces run +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up, in the light's own axes. A face
-  looks along its axis. Its right vector is `cross(forward, up)`. The near plane is 8 units from
-  the light, and the far plane is the light's radius.
+- A spot draws one perspective view along its axis, with the game's half angle, the record's
+  near clip, and the radius as the far plane. A near clip of 0 or less uses 0.01, because a
+  perspective view needs a near plane above 0; that value is OpenSky's.
+- A hemisphere and an omni light draw six cube faces, +X, -X, +Y, -Y with Z up, then +Z, -Z
+  with Y up, in world axes. A face looks along its axis. Its right vector is
+  `cross(forward, up)`. The near plane is 8 units from the light, and the far plane is the
+  light's radius.
 - Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
-  terrain. They go through the auxiliary rings, culled by each face's frustum.
-- The scene shader takes the face whose axis is the largest part of the offset from the
-  light, and compares one bilinear depth sample. The receiver first moves 2 units along its
-  normal against acne. The factor scales only that light's term, on meshes and terrain.
+  terrain. They go through the auxiliary rings, culled by each view's frustum.
+- The scene shader picks the view, moves the receiver 2 units along its normal against acne,
+  takes the `XLIG` depth bias off its distance in world units, and compares one bilinear depth
+  sample. A spot's cone and a hemisphere's half apply also on a draw that receives no shadows,
+  and also for a shadow light that got no views this frame. The factor scales only that light's
+  term, on meshes and terrain.
 
 The launcher's graphics page holds the "Shadows from lights" switch, and
 `openskycli game debug shadows` reads how many lights drew in `shadowLights`.

@@ -510,9 +510,14 @@ typedef struct
     vector_float4 positionRadius;
     /// rgb radiance, w radial falloff exponent.
     vector_float4 colorFalloff;
-    /// x first slice of its cube at TextureIndexPointShadowMap, or -1 for none; y near
+    /// x first slice of its views at TextureIndexPointShadowMap, or -1 for none; y near
     /// plane; z far plane; w receiver offset along the normal, in world units.
     vector_float4 shadow;
+    /// xyz the shadow view's axis, the light's local +X; w 0 omni, 1 hemisphere, 2 spot.
+    vector_float4 shadowAxis;
+    /// x tangent of a spot's half angle, y its edge exponent, z the depth bias in world
+    /// units, w unused.
+    vector_float4 shadowCone;
 } PointLightUniform;
 
 /// Per-INSTANCE transforms for the static-mesh path, in a tightly packed

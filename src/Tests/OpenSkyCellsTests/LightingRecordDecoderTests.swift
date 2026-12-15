@@ -78,7 +78,8 @@ struct LightingRecordDecoderTests {
         appendColor(128, 64, 32, to: &data)
         data.appendUInt32(LightRecord.Flags([.inverseSquare, .pulse]).rawValue)
         data.appendFloat32(2)
-        data.append(Data(count: 8)) // FOV, near clip
+        data.appendFloat32(60) // FOV
+        data.appendFloat32(5) // near clip
         for value: Float in [0.75, 0.3, 4] {
             data.appendFloat32(value)
         }
@@ -105,6 +106,8 @@ struct LightingRecordDecoderTests {
         #expect(animation.kind == .pulse)
         #expect(animation.period == 0.75)
         #expect(light.falloffExponent == 2)
+        #expect(light.fieldOfView == 60)
+        #expect(light.nearClip == 5)
         #expect(light.fade == 0.5)
         #expect(light.itemValue == ItemValue(value: 4, weight: 1.5))
         #expect(light.isSupportedPointLight)
@@ -133,6 +136,35 @@ struct LightingRecordDecoderTests {
         #expect(Lighting.shadowDepthBias(2.5) == 2.5)
     }
 
+    /// A shadow spotlight faces the reference's +X and takes its `XLIG` FOV offset; an offset
+    /// that reaches 180 degrees turns it into a hemisphere.
+    @Test func aShadowSpotlightTakesItsConeFromTheRecordAndTheReference() throws {
+        var data = Data()
+        data.appendUInt32(0)
+        data.appendUInt32(300)
+        appendColor(255, 255, 255, to: &data)
+        data.appendUInt32(LightRecord.Flags.shadowSpotlight.rawValue)
+        data.appendFloat32(0)
+        data.appendFloat32(100) // FOV
+        data.appendFloat32(4) // near clip
+        data.append(Data(count: 20))
+        let light = try LightRecord(record: ESMFixture.parseRecord(ESMFixture.record(
+            "LIGH", formID: 0x20, data: ESMFixture.field("DATA", data)
+        )))
+        typealias Lighting = CellSceneBuilder.CellInteriorLighting
+        let shape = Lighting.shadowShape(of: light, fieldOfViewOffset: 20, rotation: .zero)
+        guard case let .spot(spot) = shape else {
+            Issue.record("expected a spot, got \(shape)")
+            return
+        }
+        #expect(abs(spot.halfAngle - 60 * .pi / 180) < 1e-5)
+        #expect(spot.nearClip == 4)
+        #expect(spot.edgeExponent == 1)
+        #expect(spot.forward == SIMD3(1, 0, 0))
+        let wide = Lighting.shadowShape(of: light, fieldOfViewOffset: 80, rotation: .zero)
+        #expect(wide == .hemisphere(forward: SIMD3(1, 0, 0)))
+    }
+
     @Test func lightRejectsWrongDATASizeAndUnsupportedShapes() throws {
         let bad = ESMFixture.field("DATA", Data(count: 47))
         #expect(throws: (any Error).self) {
@@ -143,6 +175,7 @@ struct LightingRecordDecoderTests {
         }
 
         for flags: LightRecord.Flags in [.negative, .spotLight, .shadowSpotlight] {
+            let castsInItsCone = flags == .shadowSpotlight
             var data = Data(count: 48)
             data.replaceSubrange(12 ..< 16, with: uint32Bytes(flags.rawValue))
             let light = try LightRecord(
@@ -150,7 +183,7 @@ struct LightingRecordDecoderTests {
                     "LIGH", data: ESMFixture.field("DATA", data)
                 ))
             )
-            #expect(!light.isSupportedPointLight)
+            #expect(light.isSupportedPointLight == castsInItsCone)
         }
     }
 

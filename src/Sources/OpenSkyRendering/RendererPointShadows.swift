@@ -1,6 +1,6 @@
-// Cube shadows of the shadow-casting point lights. The lights nearest the camera each
-// draw six 90-degree depth views into their own array; the scene shader picks the face
-// and compares (docs/rendering/shadows.md#point-light-shadows).
+// Shadows of the shadow-casting lights. The lights nearest the camera each draw six 90-degree
+// cube faces, or one view along a spotlight's axis, into their own slices; the scene shader
+// picks the view and compares (docs/rendering/shadows.md#point-light-shadows).
 
 import Metal
 import OpenSkyRenderCore
@@ -32,13 +32,36 @@ final class PointShadowResources {
 struct PointShadowFrame {
     var firstSlices: [Int: Int] = [:]
 
-    /// The `PointLightUniform.shadow` of scene light `index`; x is -1 without a cube.
-    func uniform(sceneIndex index: Int?, radius: Float, depthBias: Float = 1) -> SIMD4<Float> {
+    /// The `PointLightUniform.shadow` of scene light `index`; x is -1 without views.
+    func uniform(sceneIndex index: Int?, light: RenderPointLight) -> SIMD4<Float> {
         guard let index, let slice = firstSlices[index] else { return SIMD4(-1, 0, 0, 0) }
+        let near = if case let .spot(spot) = light.shadowShape {
+            PointShadowMath.spotNear(spot.nearClip)
+        } else {
+            PointShadowMath.nearPlane
+        }
         return SIMD4(
-            Float(slice), PointShadowMath.nearPlane, PointShadowMath.farPlane(radius: radius),
-            PointShadowMath.receiverOffset * depthBias
+            Float(slice), near, PointShadowMath.farPlane(radius: light.radius, near: near),
+            PointShadowMath.receiverOffset
         )
+    }
+
+    /// The `PointLightUniform.shadowAxis`: the axis and the shape code.
+    static func axis(of light: RenderPointLight) -> SIMD4<Float> {
+        guard light.castsShadows else { return SIMD4(1, 0, 0, 0) }
+        return switch light.shadowShape {
+        case .omni: SIMD4(1, 0, 0, 0)
+        case let .hemisphere(forward): SIMD4(forward, 1)
+        case let .spot(spot): SIMD4(spot.forward, 2)
+        }
+    }
+
+    /// The `PointLightUniform.shadowCone`: the spot's cone and the depth bias.
+    static func cone(of light: RenderPointLight) -> SIMD4<Float> {
+        guard light.castsShadows, case let .spot(spot) = light.shadowShape else {
+            return SIMD4(0, 1, light.shadowDepthBias, 0)
+        }
+        return SIMD4(tan(spot.halfAngle), spot.edgeExponent, light.shadowDepthBias, 0)
     }
 }
 
@@ -70,6 +93,15 @@ extension Renderer {
                 .position
             let first = number * ShadowConstant.pointFaceCount.rawValue
             pointShadows.firstSlices[index] = first
+            if case let .spot(spot) = light.shadowShape {
+                views.append(AuxiliaryShadowView(
+                    slice: first,
+                    viewProjection: spot.viewProjection(light: position, radius: light.radius),
+                    excluding: [], drawsTerrain: effects.loadingCover == nil, target: .pointLights,
+                    reach: ShadowReach(centre: position, radius: light.radius)
+                ))
+                continue
+            }
             for face in 0 ..< PointShadowMath.faceCount {
                 views.append(AuxiliaryShadowView(
                     slice: first + face,

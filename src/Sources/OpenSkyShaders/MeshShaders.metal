@@ -516,11 +516,9 @@ fragment float4 staticMeshFragment(
     } else if (hasTerm(terms, ShadingTermTintColor)) {
         albedo *= linearVertexColour(draw.tintColor.rgb, frame);
     }
-    PointShadows pointShadows = draw.receivesShadows != 0
-                                    ? pointShadowsAt(
-                                          in.worldPosition, normalize(in.normal), pointLights,
-                                          draw.pointLightCount, pointShadowMap, shadowSampler)
-                                    : pointShadowsLit;
+    PointShadows pointShadows = pointShadowsAt(
+        in.worldPosition, normalize(in.normal), pointLights, draw.pointLightCount, pointShadowMap,
+        shadowSampler, draw.receivesShadows != 0);
     LitInput input = {albedo, toEye, tangentFrame[1], uv, shadow, terms, pointShadows, snowMask};
     float3 lit = litSurface(in, input, normal, frame, draw, pointLights, maps, trilinear);
     lit += reflectionLit ? 0.0 : reflected;
