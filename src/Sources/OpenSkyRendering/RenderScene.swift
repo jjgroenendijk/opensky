@@ -46,6 +46,8 @@ nonisolated public struct RenderPlacement: Sendable {
     public var fadeOut: Float = 0
     /// A water activator's rain ripple mesh: it shows only as strong as the rain.
     public var isRainRipple = false
+    /// A weapon an actor holds or wears sheathed: a weapon membrane covers only these.
+    public var isHeldWeapon = false
 
     public init(
         model: RenderModel,
@@ -103,6 +105,10 @@ nonisolated public struct DrawInstance: Sendable {
     var fadeOut: Float = 0
     /// See `RenderPlacement.isRainRipple`.
     var isRainRipple = false
+    /// See `RenderPlacement.isHeldWeapon`.
+    var isHeldWeapon = false
+    /// The mesh's place in its model, which is the model's depth-first shape order.
+    var shapeOrder = 0
 
     /// The `InstanceTransform.instanceColor` of a static, with this frame's region colours.
     func instanceColor(regions: [UInt32: SIMD3<Float>]) -> SIMD4<Float> {
@@ -360,6 +366,7 @@ nonisolated public struct RenderScene: Sendable {
         instance.treeMotion = placement.treeMotion
         instance.fadeOut = placement.fadeOut
         instance.isRainRipple = placement.isRainRipple
+        instance.isHeldWeapon = placement.isHeldWeapon
         return instance
     }
 
@@ -382,7 +389,7 @@ nonisolated public struct RenderScene: Sendable {
         var water = water
         for placement in instances {
             let model = placement.model
-            for mesh in model.meshes {
+            for (shapeOrder, mesh) in model.meshes.enumerated() {
                 // Slot validated against the producing Model by RenderModel
                 // construction order; guard anyway — external data upstream.
                 guard mesh.materialSlot < model.materials.count else { continue }
@@ -403,6 +410,7 @@ nonisolated public struct RenderScene: Sendable {
                     of: placement, mesh: mesh, state: material.drawState, seeThrough: seeThrough
                 )
                 instance.room = Self.room(of: placement, in: rooms)
+                instance.shapeOrder = shapeOrder
                 // Blended groups ride the alpha-tested list, so culling and
                 // streaming need no third list; the scene pass draws them last.
                 if material.alphaTestThreshold == nil, !seeThrough {

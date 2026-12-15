@@ -208,7 +208,8 @@ nonisolated struct ActorOutfitResolver: Sendable {
                     modelPath: modelPath,
                     bone: offHand
                         ? ActorAttachmentBone.drawnOffHand : ActorAttachmentBone.drawnWeapon,
-                    sheathBone: ActorAttachmentBone.sheathNode(for: entry.animationType)
+                    sheathBone: ActorAttachmentBone.sheathNode(for: entry.animationType),
+                    isWeapon: true
                 ))
             }
         }

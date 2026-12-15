@@ -24,6 +24,8 @@ nonisolated extension DrawInstance {
             owner: owner
         )
         moved.fadeOut = fadeOut
+        moved.isHeldWeapon = isHeldWeapon
+        moved.shapeOrder = shapeOrder
         return moved
     }
 }

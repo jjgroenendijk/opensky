@@ -156,19 +156,38 @@ extension Renderer {
             return actorGroupsByOwner[owner] ?? []
         case .playerWeapon:
             let body = isPlayerBodyVisible ? frameInput.rigs.body?.render : nil
-            return [frameInput.rigs.arms?.render, body].compactMap(\.self)
-                .flatMap { $0.opaque + $0.alphaTested }
-                .filter { !$0.mesh.isSkinned }
+            return DrawGroup.heldWeapons(
+                in: [frameInput.rigs.arms?.render, body].compactMap(\.self)
+                    .flatMap { $0.opaque + $0.alphaTested }
+            )
         case let .actorWeapon(owner):
-            return (actorGroupsByOwner[owner] ?? []).filter { !$0.mesh.isSkinned }
+            return DrawGroup.heldWeapons(in: actorGroupsByOwner[owner] ?? [])
         }
     }
 }
 
 nonisolated extension DrawGroup {
-    /// The first blood or decal shape of a weapon's groups, or all of them when it has none.
+    /// The groups cut down to their held-weapon instances, so a shield or a quiver stays bare.
+    static func heldWeapons(in groups: [DrawGroup]) -> [DrawGroup] {
+        groups.compactMap { group in
+            let weapons = group.instances.filter(\.isHeldWeapon)
+            guard !weapons.isEmpty else { return nil }
+            return DrawGroup(
+                mesh: group.mesh, material: group.material, faceMorph: group.faceMorph,
+                instances: weapons
+            )
+        }
+    }
+
+    /// The first blood or decal shape of a weapon's groups depth first, or all of them when
+    /// it has none (docs/formats/effect-shaders.md).
     static func bloodGeometry(of groups: [DrawGroup]) -> [DrawGroup] {
-        groups.first { $0.isWeaponBlood || $0.material.drawState.decal }.map { [$0] } ?? groups
+        let marked = groups.filter { $0.isWeaponBlood || $0.material.drawState.decal }
+        let first = marked.min {
+            ($0.instances.map(\.shapeOrder).min() ?? 0) <
+                ($1.instances.map(\.shapeOrder).min() ?? 0)
+        }
+        return first.map { [$0] } ?? groups
     }
 
     /// The scene's actor-layer groups split by instance owner, opaque before alpha-tested.

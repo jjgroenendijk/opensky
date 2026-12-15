@@ -169,13 +169,17 @@ nonisolated public struct ResolvedAttachment: Equatable, Sendable {
     public let sheathBone: String?
     /// The model node whose shapes are drawn; nil draws the whole model.
     public let subtree: String?
+    /// A WEAP in a hand or its sheath, the only model a weapon's enchantment shader covers.
+    public let isWeapon: Bool
 
     public init(
-        modelPath: String, bone: String, sheathBone: String? = nil, subtree: String? = nil
+        modelPath: String, bone: String, sheathBone: String? = nil, subtree: String? = nil,
+        isWeapon: Bool = false
     ) {
         self.modelPath = modelPath
         self.bone = bone
         self.sheathBone = sheathBone
         self.subtree = subtree
+        self.isWeapon = isWeapon
     }
 }

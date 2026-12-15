@@ -183,7 +183,7 @@ struct ActorEquipmentResolutionTests {
         )
 
         #expect(visual.attachments == [ResolvedAttachment(
-            modelPath: "sword.nif", bone: "Weapon"
+            modelPath: "sword.nif", bone: "Weapon", isWeapon: true
         )])
         // A weapon is not a body part and contributes no biped slots.
         #expect(visual.equippedSlots.isEmpty)
@@ -251,7 +251,7 @@ struct ActorEquipmentAssemblyTests {
         #expect(provider.log.attachments.map(\.path) == ["sword.nif"])
         #expect(provider.log.attachments.map(\.bone) == ["Weapon"])
         #expect(assembly.models.last?.role == .attachment(ResolvedAttachment(
-            modelPath: "sword.nif", bone: "Weapon"
+            modelPath: "sword.nif", bone: "Weapon", isWeapon: true
         )))
     }
 
@@ -291,7 +291,7 @@ struct ActorEquipmentAssemblyTests {
             $0.reason == .missingAsset
                 && $0.subject == .model(
                     role: .attachment(ResolvedAttachment(
-                        modelPath: "sword.nif", bone: "Weapon"
+                        modelPath: "sword.nif", bone: "Weapon", isWeapon: true
                     )),
                     path: "sword.nif"
                 )
