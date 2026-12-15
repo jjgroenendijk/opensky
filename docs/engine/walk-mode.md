@@ -253,10 +253,28 @@ breathing, and death let it finish. It is cut off only when the player's object 
   random `LWBS` leave-water-breath line whose conditions pass, a gasp, with the player as target.
   The timer goes back to 0 whenever the actor is above the line. The 4 s is fixed in the program.
   There is no chance roll and no cooldown. The line is dropped while the actor's voice plays.
-- An actor that first gets more than 0.5 of its height wet while moving down faster than 1 unit a
-  second plays `CWaterHumanoid` and a splash by its size (`CWaterSmall`, `CWaterMedium`, or
-  `CWaterLarge`), with particles unless the [water type](../formats/water.md#water-type) is
-  damaging.
+- An actor splashes when it falls into water. Each frame all of these must hold: it is not water
+  walking; it is newly wet, with a submerged share of 0.01 or more after drying below 0.01 since
+  its last splash; the share is still below 0.7; it has been in the air for more than 0.5 s; it
+  moves down faster than 1 Havok unit a second, about 70 game units a second; and it has 3D.
+  The player splashes too.
+  - It plays `CWaterHumanoid` at the actor. The volume is `x^3`, with `x = 0.02 x` the fall speed
+    in Havok units a second, at most 1, so full volume needs about 3500 game units a second.
+  - When the cell's [water type](../formats/water.md#water-type) is not damaging, it shows
+    `sSplashParticles` at the actor's x and y and the water height, at scale 1, with a random
+    yaw, for 1 s.
+  - The size is the radius of the world bound of the actor's current 3D; the player in first
+    person uses the first-person model. A size above `fSplashSoundHeavy` (35) plays
+    `CWaterLarge` at particle scale 1, above `fSplashSoundMedium` (20) `CWaterMedium` at 0.75,
+    and above 5 `CWaterSmall` at 0.4. The 5 is fixed in the program. At 5 or less no sound plays,
+    but the particle still shows, at scale 1.
+  - That size sound and a second particle, with a random yaw, go at the actor's feet: its x, y,
+    and foot height, not the water height. The second particle shows only when the player's
+    cell water is not damaging. A water ripple of size 0.01 starts at the same point.
+  - Example: an NPC whose bound radius is 60 jumps off a dock and enters the water falling at
+    350 units a second, 5 Havok units a second. It plays `CWaterHumanoid` at volume
+    `0.1^3 = 0.001` and `CWaterLarge`, with two particles at scale 1. Wading in slowly
+    plays nothing, because the actor is not in the air.
 - In damaging water, an actor loses the water type's damage value x the frame seconds of health
   each frame. Any wetness of 1 % of its height or more counts, and water walking stops it. The
   player and NPCs alike lose it, scaled by the difficulty: the damage taken by the player, or the

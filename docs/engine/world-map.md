@@ -88,10 +88,42 @@ The camera starts above the player and looks down at the worldspace's `MNAM` ini
 pitch. It pans inside the map bounds from the `MNAM` north-west and south-east cells, and
 zooms between the `MNAM` camera heights. Missing values fall back to 50000, 80000, and 50
 degrees, the Tamriel values. The game draws the world map from locked LOD levels:
-`uLockedTerrainLOD` 32 and `uLockedObjectMapLOD` 16. So the map likely needs no loaded land,
-also from inside an interior. OpenSky's view is the live world drawn from the map camera.
-Inside an interior no land is loaded, so OpenSky's world map there shows the markers over an
-empty view.
+`uLockedTerrainLOD` 32 and `uLockedObjectMapLOD` 16. So the map needs no loaded land, also from
+inside an interior: every worldspace's LOD tree is built when the game data loads.
+
+The drawing switch runs when the camera's opening flight crosses the transition height, not when
+the menu opens, and runs back on the way down.
+
+```mermaid
+stateDiagram-v2
+  [*] --> World
+  World --> Map: camera rises past the transition height
+  Map --> World: camera falls back, or the menu closes
+```
+
+On the way up:
+
+- The map world's LOD goes into a locked mode. Over its whole tree it loads, if needed, and
+  shows land blocks at the locked terrain level and object blocks at the locked object level.
+  The LOD of the worlds below the map world is hidden, and so is tree LOD.
+- In every attached exterior cell and the current interior, the actors, land, statics, dynamic
+  objects, portals, and rooms are hidden. Normal water is hidden; the map world's distant water
+  draws, except in a small world.
+- The whole sky state is saved. The sky goes to the full sky mode, also indoors, and the weather
+  is forced at once to the World Map Weather default object, `WorldMapWeather` (`0x0A6858`), when
+  it is set. The sun disc and the sun glare are hidden. The time of day does not change, so the
+  sky is lit for the current hour. The weather's image space and light replace the cell's.
+- Shadows use the outdoor shadow distance, and the depth blur takes the map's values.
+- Each frame the map world counts as the current world. The land LOD follows the camera only when
+  the player is outdoors in that same world.
+
+On the way down, the sky state comes back (mode, weather, and transition), the image space
+override is cleared, held cloud textures are released, the loaded cells' nodes show again, and
+tree LOD returns. The locked-level blocks are hidden but stay loaded, and the normal blocks show
+again.
+
+OpenSky's view is the live world drawn from the map camera. Inside an interior no land is loaded,
+so OpenSky's world map there shows the markers over an empty view.
 
 While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
 (`WRLD DATA 0x01`), as for an interior. This is the flag's only reader. OpenSky turns it off for

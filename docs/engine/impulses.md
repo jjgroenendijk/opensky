@@ -162,7 +162,7 @@ or a slide does not rattle.
 ## Water
 
 Water comes from the water boxes of the resident cells: cell water, placed water such as rivers,
-and current planes ([water physics](water-physics.md)). Nothing splashes in dangerous
+and current planes ([water physics](water-physics.md)). No loose body splashes in dangerous
 water.
 
 - A loose body that crosses the surface, up or down, shows `sSplashParticles` there. A key
@@ -173,8 +173,13 @@ water.
   `fSplashSoundHeavy` (35) plays `CWaterLarge` at scale `fSplashScale1` (1), over
   `...Medium` (20) `CWaterMedium` at `fSplashScale2` (0.75), and over `...Light` (5)
   `CWaterSmall` at `fSplashScale3` (0.4). A lighter body splashes in silence.
-- Two splashes anywhere keep `fSplashSoundTimer` (0.25) seconds apart.
-- An actor splashes heavy when it goes in, and makes no splash when it comes out.
+- Two splashes of loose bodies or dead bodies keep `fSplashSoundTimer` (0.25) seconds apart. The
+  timer and `fSplashSoundOutMult` do not apply to living actors.
+- A living actor splashes by its own rule
+  ([walk mode, other water reactions](walk-mode.md#other-water-reactions)): its size is the radius
+  of its 3D's world bound, against the same thresholds, with no mass and no race. Its first
+  particle shows at the water height; its size splash plays and shows at its feet. It makes no
+  splash when it comes out.
 - An explosion splashes when the surface is higher than its centre plus
   `fExplosionWaterRadiusRatio` (0.1) of its radius. The splash shows
   `sExplosionSplashParticles` at radius over `fExplosionSplashRadius` (250) of its size.

@@ -60,8 +60,16 @@ sound level of its costliest effect.
 
 The sound in flight starts when the projectile's model loads, at launch, and is attached to the
 model, so it follows the projectile. For a projectile the player did not fire, each frame the
-sound moves to the point of this frame's flight path closest to the listener, while the listener
-is in the sound's range, and plays again; this gives a fly-by. The game does not force a loop;
+game takes the line through this frame's flight step and the point on it closest to the
+listener. The line is not clamped to the step, so the point can lie ahead of the projectile or
+behind it. The sound is in range when the `SNDR`'s output model (`SOPM`) attenuates with distance
+and that point is closer than the `ANAM` maximum distance (4000 by default); an output model that
+does not attenuate is always in range, and a sound with no output model never is. The `SNDR`
+conditions, run on the player, must pass too. In range, the sound moves to that point and plays
+again, and a sound that is no longer valid is made again, so a fly-by can start a sound that never
+started; this gives a fly-by. Each projectile has one sound, with no count limit. Example: an
+arrow flies from 10 units to 90 units along x past a listener at (50, 30, 0); its sound plays at
+(50, 0, 0), 30 units away. The game does not force a loop;
 the `SNDR` decides. An arrow that is already stuck when its model loads starts no sound, and an
 arrow stops and releases its sound when it hits. Any other projectile releases the sound when it
 ends (explodes, expires, or fades), so the sound stops following it, and stops for good when the

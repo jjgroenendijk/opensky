@@ -43,6 +43,21 @@ The game works out an inner and an outer advance radius for each fighter.
 For example, a skeever's style has Offensive Mult 1 and Defensive Mult 0, so x = −1. Its inner
 radius is its reach, and its outer radius is 128 units plus its reach.
 
+## The path to the target
+
+The advance and the chase run on the navmesh. Each first searches for a navmesh spot near the
+target, within the inner radius plus the fighter's reach of it. The search radius is the larger of
+two values, one from twice the fighter's bound radius and one from its height, each times a fixed
+factor. The fighter then follows a combat path to that spot. The path ends within the inner radius
+plus the reach; inside the inner radius the speed blends down to half of the base speed at
+distance 0, so the fighter does not stop dead.
+
+- A failed search or path is tried again after 1 s. The 1 s is fixed in the program.
+- When another attacker already searched on the same side of the target, within an angle sector,
+  the fighter reuses that result or moves on to its next step. A chase that starts within the
+  combat item's short range takes the same shortcut.
+- Head and aim tracking turn on within 768 units, also fixed in the program.
+
 ## Speed
 
 The game uses four speed levels. Walk is 1, fast walk 1.33, jog 1.66, and run 2. On this scale

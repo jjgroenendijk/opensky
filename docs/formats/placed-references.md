@@ -214,11 +214,13 @@ decode reads itself. On an `ACHR` they go into the same details.
 `XLIG` changes the light the reference places:
 
 - FOV offset: a spotlight's shadow field of view is `(base FOV + offset) * pi / 180`
-  radians. A hemisphere shadow light uses pi, and an omnidirectional one 2 pi.
+  radians. A hemisphere shadow light uses pi, and an omnidirectional one 2 pi. The sum picks the
+  kind of shadow view, so a spotlight that reaches pi casts as a hemisphere and one that reaches
+  2 pi as an omni light ([point light shadows](../rendering/shadows.md#point-light-shadows)).
 - Fade offset: the light's dimmer is the base fade plus the offset, and the flicker
   amplitude scales with it. A runtime flag can skip it.
 - End distance cap: no effect.
-- Shadow depth bias: passed into the shadow light. The default is 1.0.
+- Shadow depth bias: subtracted in the shadow light's depth compare. The default is 1.0.
 - The fifth uint32 is dropped at load.
 
 `XALP` sets the alpha-test threshold to the cutoff byte on each shape of the model whose

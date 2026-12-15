@@ -141,8 +141,14 @@ frequency × age)), clamped to 0 to 1. Both curves are also multiplied by the ac
 
 Holes (`NAM7`): the alpha-test reference, 0 to 255, is a straight blend from the holes start
 value to the end value between the start and end times, clamped; with equal times it is the
-start value. With a holes texture, the actor's own surface draws again with the holes texture,
-alpha-tested at reference / 255, so the actor dissolves. The membrane uses the same reference.
+start value. With a holes texture, the game adds a depth-only pass of the target's own meshes and
+moves their normal lit passes to a later group. The depth pass samples the holes texture at the
+mesh UV, with the mesh material's own UV offset and scale; the fill scroll and fill scale are not
+used. It keeps a pixel only where the texture's green channel is at least reference / 255, so the
+surface dissolves where green is below the reference. Skinned meshes follow the same rule. The
+membrane uses the same reference for its own alpha test. Example: with a holes start of 0, an end
+of 255, and times 0 to 2 s, at 1 s the reference is 127.5, so every pixel whose green is below 0.5
+is gone.
 
 Blending: the source and destination blend members 1 to 11 are Zero, One, SrcColor,
 InvSrcColor, SrcAlpha, InvSrcAlpha, DestAlpha, InvDestAlpha, DestColor, InvDestColor, and
@@ -159,9 +165,16 @@ particles are not drawn yet.
 
 With flag 0x8 clear, the actor emits particles (`ICO2`):
 
+- An effect on one target gets `ceil(max(full particle birth ratio, persistent count) / 78)`
+  emitters, each a block of 78 particles that emits over the whole geometry or skeleton of the
+  target. There is no emitter per bone or per mesh.
 - The particle alpha curve, the same shape as the fill curve, gives a share of the target count.
   The live target per emitter is that share × 78 × a global density, at most 78 per emitter,
-  spread over the emitters in order.
+  spread over the emitters in order: the live target count is cut into chunks of 78.
+- The global density is 1. Each frame the game counts the live particles of every effect shader
+  and of one other particle system. When the count is above the particle budget setting, 750 by
+  default, the density is `(750 / count)^2`. Example: 1000 live particles give a density of
+  0.5625.
 - New particles per frame = |frame time| / lifetime × target; the fraction carries to the next
   frame.
 - Birth position = a picked point + its normal × (offset + (random − 0.5) × offset variance). On
@@ -187,7 +200,11 @@ With flag 0x8 clear, the actor emits particles (`ICO2`):
   wind point × explosion wind speed) + 0.5 × t² × (normal × acceleration + acceleration 1 to 3).
   The wind point is in the emitter's space, 0 in vanilla.
 - Size over s: from 0 up to scale key 1 at key time 1, then to key 2 at key time 2, then down to
-  0 at s = 1. The key times are shares of the life.
+  0 at s = 1. The key times are shares of the life. The size value is the half-size of the
+  square. It is added in clip space before the perspective divide, scaled by `(1 / K,
+  aspect / K)` with `K = tan(camera FOV / 2) × 1.3032254` (`1 / tan(37.5°)`). So the square
+  shrinks with distance like an object, and its size does not depend on the field of view: a
+  half-size of about 0.767 × the scale value in game units, a full width of about 1.53 × scale.
 - The square faces the camera and turns in screen space by start angle + spin × age.
 - Colour over s: key 1 rises from alpha 0 by time 1, blends to key 2 and key 3, then fades to
   alpha 0 from time 3 to s = 1. Alpha is then multiplied by the particle alpha curve.

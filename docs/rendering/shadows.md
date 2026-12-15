@@ -130,30 +130,73 @@ cascades draw.
 ## Point light shadows
 
 A `LIGH` record with the shadow hemisphere, shadow omnidirectional, or shadow spotlight
-type ([CK wiki "Light"](https://ck.uesp.net/wiki/Light)) casts shadows. Each frame the 4
-shadow lights nearest the camera each get a cube: six 90-degree depth views of 512 by 512
-in one depth array. The distance of a light is measured to its sphere, so a light whose
-radius holds the camera counts as 0; a light more than 4,096 units outside its sphere is
-skipped. The cubes draw only while shadows are on.
+type ([CK wiki "Light"](https://ck.uesp.net/wiki/Light)) casts shadows.
 
-- Faces run +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up. A face looks along its axis.
-  Its right vector is `cross(forward, up)`. The near plane is 8 units from the light, and
-  the far plane is the light's radius. The 8 units are OpenSky's: the game passes the base
-  `LIGH` near-clip value into the shadow light, beside the depth bias.
+### What the game draws
+
+The light's angle picks the kind of view, not its type flag. A spotlight's angle is
+`(FOV + XLIG FOV offset) * pi / 180`, the full cone; a `LIGH` FOV of 0 reads as 90. A
+hemisphere's angle is pi and an omni light's 2 pi.
+
+```mermaid
+flowchart LR
+  A[angle] --> B{below pi?}
+  B -- yes --> S[one perspective view]
+  B -- no --> C{below 2 pi?}
+  C -- yes --> H[one paraboloid: a hemisphere]
+  C -- no --> O[two paraboloids: omni]
+```
+
+So a spotlight whose FOV plus offset reaches 180 degrees casts as a hemisphere.
+
+- Every view faces the light node's local +X axis. For a light the engine places, that is the
+  reference's +X after its rotation; a light node inside a model adds its own rotation. An omni
+  light's second view faces -X, with its up axis flipped.
+- A spot view is square and symmetric. Its half-angle is FOV / 2, clamped to 1 to 160 degrees.
+  Its near plane is the base `LIGH` near-clip value as stored, with no minimum and no fallback;
+  `XLIG` does not change it. Its far plane is the light's current radius (base or `XRDS`), at
+  least 0.1, read again each frame.
+- A paraboloid view has no near plane. It stores distance / radius, clamped to 0 to 1. Fragments
+  behind the half being drawn are thrown away.
+- All views of one light share one layer of the shadow-map array, of the shadow-map resolution
+  setting (default 2048). A hemisphere uses the whole layer; an omni light uses two halves, each
+  the full width and half the height.
+- The `XLIG` shadow depth bias (default 1.0) is subtracted in the depth compare.
+
+How a receiver is lit by a shadow light, before the fade below:
+
+| Light | Lit share |
+| --- | --- |
+| Spot | `1 - r^e`, or 0 when `r > 1` or in shadow. `r` is the tangent of the angle off the axis / the tangent of the half FOV, so the edge is a circle. `e` is the `LIGH` falloff exponent; 0 reads as 1, a linear edge. A receiver behind the spot fails the depth test: 0 |
+| Hemisphere | 1 behind the hemisphere: fully lit, no shadow. In front, the shadow test |
+| Omni | The shadow test of the half it falls in |
+
+The lit share is multiplied by `1 - (d / D)^16`, where `d` is the receiver's distance from the
+camera and `D` the shadow distance setting: 8000 outdoors and 3000 indoors by default. Each frame
+a light casts only when it touches the camera frustum and `(distance^2 - radius^2) x LOD factor`
+is below `D^2`. A reference with the Never Fades flag gets neither the fade nor the distance cut.
+Example: indoors, a receiver 1500 units from the camera keeps `1 - 0.5^16`, almost all of its
+light; at 2900 units it keeps `1 - 0.967^16`, about 42 %.
+
+### What OpenSky draws
+
+Each frame the 4 shadow lights nearest the camera each get depth views of 512 by 512 in one depth
+array; the count of 4 and the size are OpenSky's. The distance of a light is measured to its
+sphere, so a light whose radius holds the camera counts as 0; a light more than 4,096 units outside
+its sphere is skipped. The views draw only while shadows are on. OpenSky draws cube faces where
+the game draws paraboloids.
+
+- Faces run +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up, in the light's own axes. A face
+  looks along its axis. Its right vector is `cross(forward, up)`. The near plane is 8 units from
+  the light, and the far plane is the light's radius.
 - Casters are the same as for the sun: opaque and alpha-test groups, skinned ones, and
   terrain. They go through the auxiliary rings, culled by each face's frustum.
 - The scene shader takes the face whose axis is the largest part of the offset from the
   light, and compares one bilinear depth sample. The receiver first moves 2 units along its
   normal against acne. The factor scales only that light's term, on meshes and terrain.
 
-All three shadow types draw as a full cube: a spotlight's cone and a hemisphere's half are not cut.
-The game cuts them: a spotlight's view uses its field of view plus the reference's `XLIG` FOV
-offset, `(FOV + offset) * pi / 180`, a hemisphere uses pi, and an omni light 2 pi. The game also
-passes the `XLIG` shadow depth bias (default 1.0) into the light; OpenSky multiplies the 2-unit
-receiver offset by it ([placed
-references](../formats/placed-references.md#how-the-game-uses-the-reference-extras)). The launcher's
-graphics page holds the "Shadows from lights" switch, and `openskycli game debug shadows` reads how
-many lights drew a cube in `shadowLights`.
+The launcher's graphics page holds the "Shadows from lights" switch, and
+`openskycli game debug shadows` reads how many lights drew in `shadowLights`.
 
 ## Choosing the quality
 
