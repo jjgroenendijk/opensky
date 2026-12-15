@@ -84,6 +84,20 @@ struct VisualRecordTests {
         #expect((shader.flags != nil) == (size >= 400))
     }
 
+    /// Below form version 26 the legacy byte is the low byte, and the word's 0x1, 0x2,
+    /// and 0x4 become 0x8000, 0x10000, and 0x20000.
+    @Test(arguments: [(UInt16(25), UInt32(0x0102_804E)), (26, 0x0103_8005)])
+    func legacyFlagsChangeTheFlagsBelowFormVersion26(version: UInt16, flags: UInt32) throws {
+        let shader = try EffectShader(record: Fixture.record("EFSH", version: version, fields: [
+            (
+                "DATA",
+                Fixture.u8(0x4E, 0, 0, 0) + Data(count: 4 * 95) + Fixture.u32(0x0103_8005)
+                    + Data(count: 16)
+            )
+        ]))
+        #expect(shader.flags == flags)
+    }
+
     @Test(arguments: [40, 44, 48, 52])
     func decodesExplosionDataSizes(size: Int) throws {
         let data = Fixture.u32(0x10, 0, 0, 0, 0, 0) + Fixture.f32(50, 25, 300, 100)

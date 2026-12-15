@@ -24,6 +24,15 @@ struct MembraneLookRecordTests {
         #expect(look.fillScroll == SIMD2(-0.5, 0))
         #expect(look.fillScale == SIMD2(1, 2))
         #expect(look.paletteColor && look.paletteAlpha && look.skinOnly)
+        #expect(!look.bloodGeometry)
+    }
+
+    @Test func theBloodGeometryFlagLimitsAWeaponMembrane() throws {
+        let look = try #require(MembraneLook(shader: Self.shader([
+            .fillColorKey1: .color(255, 0, 0), .flags: .word(EffectShader.bloodGeometryFlag)
+        ])))
+        #expect(look.bloodGeometry)
+        #expect(MembraneTarget.actorWeapon(1).isWeapon && !MembraneTarget.actor(1).isWeapon)
     }
 
     @Test func aKeyTimeNeverGoesBack() throws {

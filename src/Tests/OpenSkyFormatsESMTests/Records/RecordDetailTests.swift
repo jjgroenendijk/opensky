@@ -157,6 +157,24 @@ struct RecordDetailTests {
         #expect(actor.skipped.counts[.mismatch("COCT differs from the CNTO count")] == 1)
     }
 
+    /// The game drops a `DEST` that is not 8 bytes, and a stage at or past the count.
+    @Test func destructionKeepsOnlyAWholeHeaderAndDeclaredStages() throws {
+        func stage(_ index: UInt8) -> (String, Data) {
+            ("DSTD", Fixture.u8(50, index, 0, 0) + Data(count: 16))
+        }
+        let kept = try ActorBase(record: Fixture.record("NPC_", fields: [
+            ("ACBS", Data(count: 24)), ("DEST", Fixture.i32(100) + Fixture.u8(1, 0, 0, 0)),
+            stage(0), stage(1)
+        ]), localized: false)
+        #expect(kept.details.destructible?.stages.map(\.index) == [0])
+        #expect(kept.details.destructible?.makesReferenceDestructible == true)
+        let long = try ActorBase(record: Fixture.record("NPC_", fields: [
+            ("ACBS", Data(count: 24)), ("DEST", Fixture.i32(100) + Fixture.u8(1, 0, 0, 0, 0)),
+            stage(0)
+        ]), localized: false)
+        #expect(long.details.destructible == nil)
+    }
+
     @Test func decodesWorldspaceMapAndLargeReferences() throws {
         let world = try Worldspace(record: Fixture.record("WRLD", fields: [
             (

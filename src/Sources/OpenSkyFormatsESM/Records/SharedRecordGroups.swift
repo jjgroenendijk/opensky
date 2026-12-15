@@ -29,14 +29,21 @@ nonisolated public struct Destructible: Equatable, Sendable {
     let isVATSTargetable: Bool
     let unknown: UInt16
     public var stages: [Stage] = []
+
+    /// The game makes a reference destructible only when its base declares a stage.
+    public var makesReferenceDestructible: Bool {
+        declaredStageCount != 0
+    }
 }
 
 nonisolated extension RecordFields {
-    /// The DEST group, or nil when the record has none.
+    /// The DEST group, or nil when the record has none. The game drops a `DEST` that is
+    /// not 8 bytes, and a stage whose index is at or past the declared count.
     public mutating func destructible() -> Destructible? {
         let start = fields.indices.first { fields[$0].type == "DEST" && !isUsed(at: $0) }
         guard let start, var group = read(at: start, { try Self.destructibleHeader(&$0) })
         else { return nil }
+        let isWhole = fields[start].data.count == Self.destructibleHeaderSize
         scan: for index in (start + 1) ..< fields.count where !isUsed(at: index) {
             switch fields[index].type {
             case "DSTD":
@@ -54,8 +61,11 @@ nonisolated extension RecordFields {
         if Int(group.declaredStageCount) != group.stages.count {
             note(.mismatch("DEST stage count differs from the DSTD count"))
         }
-        return group
+        group.stages.removeAll { $0.index >= group.declaredStageCount }
+        return isWhole ? group : nil
     }
+
+    private static let destructibleHeaderSize = 8
 
     /// Every ATKD with the ATKE that follows it.
     mutating func attacks() -> [RaceAttack] {

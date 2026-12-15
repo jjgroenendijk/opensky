@@ -1,5 +1,6 @@
 // The destruction rule and natives over a synthetic lever whose base (0x100) carries
-// `DEST` data: 100 health, stage 1 at 50 percent, stage 2 at 0 percent that destroys.
+// `DEST` data: 100 health, 3 stages declared, stage 1 at 50 percent, stage 2 at 0 percent
+// that destroys. The count is 3, because the game drops a stage whose index is past it.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -25,7 +26,7 @@ struct PapyrusNativeDestructionTests {
     private static let destructibleFields: Data = {
         var header = Data()
         header.appendUInt32(100)
-        header.append(contentsOf: [2, 0, 0, 0])
+        header.append(contentsOf: [3, 0, 0, 0])
         return ESMFixture.field("DEST", header)
             + stage(percent: 50, index: 1, flags: 0)
             + stage(percent: 0, index: 2, flags: DestructionProgress.destroy)
@@ -57,6 +58,30 @@ struct PapyrusNativeDestructionTests {
         #expect(progress.stage == 1 && !progress.isDestroyed)
         _ = progress.apply(damage: 50, to: data)
         #expect(progress.stage == 2 && progress.isDestroyed)
+    }
+
+    @Test func noStageStoresNoDamage() {
+        let bare = Destructible(
+            health: 100, declaredStageCount: 0, isVATSTargetable: false, unknown: 0
+        )
+        var progress = DestructionProgress()
+        #expect(progress.apply(damage: 60, to: bare).isEmpty)
+        #expect(progress == DestructionProgress())
+    }
+
+    @Test func aBaseWithoutStagesIsNotDestructible() throws {
+        let fixture = try Self.fixture()
+        let file = try ESMFile(data: ESMFixture.tes4() + ESMFixture.topGroup(
+            "ACTI", contents: ESMFixture.record(
+                "ACTI", formID: 0x100, data: ESMFixture.field("DEST", Data(count: 8))
+            )
+        ))
+        fixture.session.bridge.stores.keywordStore = KeywordStore(index: RecordIndex(
+            plugins: [(PapyrusWorldFixture.pluginName, file)], recordTypes: ["ACTI"]
+        ))
+        #expect(fixture.session.bridge.destructionHealthLeft(of: fixture.key) == nil)
+        #expect(fixture.call("DamageObject", arguments: [.float(60)]) == .returned(.none))
+        #expect(fixture.session.bridge.scriptedState(of: fixture.key).isEmpty)
     }
 
     @Test func aCapStageHoldsHealthAtItsPercent() throws {
