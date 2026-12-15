@@ -6,7 +6,8 @@ import Foundation
 import OpenSkyFormatsCore
 
 /// Biped object slots an item covers. Bit N == biped slot (30 + N); the named
-/// bits follow nif.xml BSDismemberBodyPartType (SBP_30_HEAD ... SBP_61_FX01).
+/// bits follow nif.xml BSDismemberBodyPartType (SBP_30_HEAD ... SBP_61_FX01), and
+/// slots 44 to 47 and 60 the Creation Kit wiki "Biped Object" modding names.
 /// Unnamed slots stay reachable through `rawValue`.
 nonisolated public struct BodySlots: OptionSet, Equatable, Sendable {
     public let rawValue: UInt32
@@ -29,8 +30,13 @@ nonisolated public struct BodySlots: OptionSet, Equatable, Sendable {
     public static let longHair = BodySlots(rawValue: 1 << 11) // slot 41
     public static let circlet = BodySlots(rawValue: 1 << 12) // slot 42
     public static let ears = BodySlots(rawValue: 1 << 13) // slot 43
+    public static let faceMouth = BodySlots(rawValue: 1 << 14) // slot 44
+    public static let neck = BodySlots(rawValue: 1 << 15) // slot 45
+    public static let chestOuter = BodySlots(rawValue: 1 << 16) // slot 46
+    public static let back = BodySlots(rawValue: 1 << 17) // slot 47
     public static let decapitatedHead = BodySlots(rawValue: 1 << 20) // slot 50
     public static let decapitate = BodySlots(rawValue: 1 << 21) // slot 51
+    public static let miscFX = BodySlots(rawValue: 1 << 30) // slot 60
     public static let fx01 = BodySlots(rawValue: 1 << 31) // slot 61
 
     /// True when the two sets share at least one slot — the core test for
@@ -47,8 +53,10 @@ nonisolated public struct BodySlots: OptionSet, Equatable, Sendable {
         ("forearms", .forearms), ("amulet", .amulet), ("ring", .ring),
         ("feet", .feet), ("calves", .calves), ("shield", .shield),
         ("tail", .tail), ("long hair", .longHair), ("circlet", .circlet),
-        ("ears", .ears), ("decapitated head", .decapitatedHead),
-        ("decapitate", .decapitate), ("fx01", .fx01)
+        ("ears", .ears), ("face or mouth", .faceMouth), ("neck", .neck),
+        ("chest outer", .chestOuter), ("back", .back),
+        ("decapitated head", .decapitatedHead), ("decapitate", .decapitate),
+        ("misc fx", .miscFX), ("fx01", .fx01)
     ]
 }
 

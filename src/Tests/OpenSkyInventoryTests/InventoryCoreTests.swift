@@ -47,9 +47,10 @@ struct InventoryCoreTests {
         #expect(InventoryCore.describe(.none) == "no slots")
         #expect(InventoryCore.describe(EquipmentOccupancy(hands: .rightHand)) == "right hand")
         #expect(InventoryCore.describe(EquipmentOccupancy(slots: .body)) == "body")
-        // Slot 44 has no name but must still show.
-        let modSlot = BodySlots(rawValue: 1 << 14)
-        #expect(InventoryCore.describe(EquipmentOccupancy(slots: modSlot)) == "raw 0x4000")
+        #expect(InventoryCore.describe(EquipmentOccupancy(slots: .faceMouth)) == "face or mouth")
+        // Slot 48 has no name but must still show.
+        let modSlot = BodySlots(rawValue: 1 << 18)
+        #expect(InventoryCore.describe(EquipmentOccupancy(slots: modSlot)) == "raw 0x40000")
     }
 
     @Test func aGrantNeedsAPositiveCountAndAKnownItem() {
