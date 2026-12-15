@@ -35,6 +35,35 @@ struct WorldAudioFrameSoundsTests {
         #expect(director.placedSounds.isEmpty)
     }
 
+    /// A projectile's flight sound starts once, follows it, and ends with it: an arrow's
+    /// stops, another projectile's loop plays out (docs/formats/projectiles.md).
+    @Test func aFlightSoundFollowsItsProjectileAndEndsWithIt() throws {
+        let engine = try Fixture.makeRunningEngine()
+        let director = Fixture.makeDirector(
+            engine: engine,
+            soundStore: Fixture.makeSoundStore(
+                soundID: 0xAAA, descriptorID: 0xBBB, tracks: ["fx/whoosh.xwm"], loops: true
+            )
+        )
+        func flying(_ id: Int, at x: Float, arrow: Bool) -> ProjectileSoundSource {
+            ProjectileSoundSource(
+                id: id, sound: FormID(0xBBB), position: SIMD3(x, 0, 0), firedByPlayer: false,
+                isArrow: arrow
+            )
+        }
+        director.updateProjectileSounds([flying(1, at: 0, arrow: true)], listener: .zero)
+        director.updateProjectileSounds([flying(1, at: 40, arrow: true)], listener: .zero)
+        #expect(engine.sources.count == 1)
+        #expect(director.projectileSounds[1]?.previous == SIMD3(40, 0, 0))
+        director.updateProjectileSounds([], listener: .zero)
+        #expect(director.projectileSounds.isEmpty)
+        #expect(engine.sources.isEmpty)
+
+        director.updateProjectileSounds([flying(2, at: 0, arrow: false)], listener: .zero)
+        director.updateProjectileSounds([], listener: .zero)
+        #expect(engine.sources.first?.released == true)
+    }
+
     /// A sound reaches as far as its output model's maximum distance; one with no model
     /// has no reach, so the water sound samples nothing for it.
     @Test func aSoundWithoutAnOutputModelHasNoReach() throws {

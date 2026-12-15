@@ -124,6 +124,8 @@ nonisolated public struct ProjectileVisuals: Equatable, Sendable {
     /// MODL, drawn along the flight.
     public var model: String?
     public var light: FormID?
+    /// The `DATA` sound, which plays along the flight.
+    public var flightSound: FormID?
     /// NAM1, shown at the launch point; nil without the muzzle flash flag.
     public var muzzleFlashModel: String?
     public var muzzleFlashLight: FormID?
@@ -140,6 +142,7 @@ nonisolated public struct ProjectileVisuals: Equatable, Sendable {
     public init(record: Projectile) {
         model = Self.path(record.modelPath)
         light = record.light
+        flightSound = record.sound
         fadeDuration = record.fadeDuration.isFinite ? max(record.fadeDuration, 0) : 0
         relaunchInterval = record.relaunchInterval.isFinite ? max(record.relaunchInterval, 0) : 0
         guard record.flags.contains(.muzzleFlash) else { return }

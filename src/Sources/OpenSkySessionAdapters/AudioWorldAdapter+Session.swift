@@ -54,6 +54,9 @@ extension AudioWorldAdapter {
             return LightSoundSources(owner: self)
                 .sources { streamer?.referenceEntry(formID: $0) }
         }
+        stage.gameSession.audio.projectileSoundSources = { [weak self] in
+            self?.projectileSoundSources() ?? []
+        }
         let water = StreamerSounds.waterReads(
             isExterior: { [weak streamer] in streamer.map { !$0.isInterior } },
             collision: { [weak streamer] in streamer?.collision }
@@ -64,6 +67,26 @@ extension AudioWorldAdapter {
         streamer.events.onMusicContextChanged = { sounds.music($0) }
         streamer.events.musicFeed.locationMusicType = {
             sounds.locationMusicType(of: $0.locationKey)
+        }
+    }
+
+    /// The live projectiles whose `PROJ` has a sound in flight (docs/formats/projectiles.md).
+    func projectileSoundSources() -> [ProjectileSoundSource] {
+        let records = game.effects.records
+        let plugin = game.combat.explosions.itemPlugin
+        return game.combat.liveProjectiles.compactMap { projectile in
+            guard
+                let key = records.resolve(
+                    projectile.profile.visuals.flightSound,
+                    fromPlugin: plugin
+                ),
+                let sound = records.loadOrderFormID(key)
+            else { return nil }
+            return ProjectileSoundSource(
+                id: projectile.id, sound: sound, position: projectile.position,
+                firedByPlayer: projectile.shooter == .player,
+                isArrow: projectile.profile.kind == .arrow
+            )
         }
     }
 

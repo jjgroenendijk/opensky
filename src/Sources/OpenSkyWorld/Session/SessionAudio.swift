@@ -21,6 +21,8 @@ public final class SessionAudio {
     public var actorSoundSources: (() -> [ActorSoundSource])?
     /// The placed references whose sounds play, such as lights; the app supplies them.
     public var placedSoundSources: (() -> [PlacedSoundSource])?
+    /// The projectiles in the air whose flight sounds play; the app supplies them.
+    public var projectileSoundSources: (() -> [ProjectileSoundSource])?
     /// What the water sound reads around the listener; the app supplies it.
     public var waterSoundInputs: ((SIMD3<Float>) -> WaterSoundFrame?)?
     /// The menu, loading, and dialogue state the sound mix follows; the app supplies it.
