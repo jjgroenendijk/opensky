@@ -164,6 +164,13 @@ extension AINPCMovementSteps {
                 guard let hosts, let cells else { return }
                 NPCDoorTravel(hosts: hosts).cross(actor, door: door, cells: cells)
             }
+            hosts.streamer.registerCellAttached(.lockList) { [weak hosts] attachment in
+                guard let hosts, attachment.isFirstIntegration else { return }
+                CellLockLists(
+                    worldState: hosts.worldState, streamer: hosts.streamer,
+                    bridge: hosts.scripts.bridge
+                ).lockOnLoad(attachment.scene)
+            }
             streamer.onNPCLocomotionDrive = { [weak hosts] update in
                 hosts?.actorGraphWorld.drive(update)
                 hosts?.npcAnimation.drive(update)

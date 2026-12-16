@@ -2,7 +2,9 @@
 // that is not loaded, it leaves the loaded world and the off-screen schedule takes it over
 // (docs/engine/npc-door-travel.md#at-the-door).
 
+import OpenSkyActorsInterface
 import OpenSkyAIPackages
+import OpenSkyCells
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -75,6 +77,7 @@ struct NPCDoorTravel {
             let bridge = hosts.scripts.bridge
         else { return }
         let drawing = cells.cellLocation(of: actor)
+        noteLeaving(actor, through: reference, lookup: lookup)
         let scale = bridge.placement(of: actor)?.state.transform.scale ?? 1
         let placed = ReferenceTransformOverride(placement: arrival.placement, scale: scale)
         streamer.stopActor(actor)
@@ -83,5 +86,29 @@ struct NPCDoorTravel {
         if let drawing, drawing != arrival.location {
             cells.requestRebuild(of: drawing)
         }
+    }
+
+    /// A walker that leaves the loaded interior may lock its doors behind it.
+    private func noteLeaving(
+        _ actor: ReferenceKey, through door: PlacedReference, lookup: PlacedRecordLookup
+    ) {
+        let streamer = hosts.streamer
+        guard
+            let cell = lookup.interiorCell(holding: door.formID),
+            let scene = streamer.interiorScene, scene.location == .interior(cell),
+            let base = streamer.residents.residentActorEntry(key: actor)?.placedActor?.base
+        else { return }
+        let world = hosts.worldState
+        let staying = scene.references.sortedActorEntries.filter { entry in
+            entry.key != actor && world.resolvedState(for: entry).enableState.isEnabled
+                && world.component(ActorDeathState.self, for: entry.key)?.isDead != true
+        }.compactMap { $0.placedActor?.base }
+        CellLockLists(
+            worldState: hosts.worldState, streamer: streamer, bridge: hosts.scripts.bridge
+        ).actorLeft(
+            (actor, base), cell: cell,
+            doors: scene.doors.compactMap { scene.references.entry(for: $0.reference)?.key },
+            staying: staying
+        )
     }
 }

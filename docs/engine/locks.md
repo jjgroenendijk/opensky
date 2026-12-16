@@ -139,6 +139,13 @@ door, which the shopkeeper owns, locks behind them. When the shop next loads, ev
 door and container in it is locked again. A thief who stays in the shop at night, while the
 shopkeeper is still active there, is chased by the shopkeeper.
 
+OpenSky locks the locks when the interior first joins the loaded world, not when it is built
+again. It relocks when a listed actor walks through a load door out of the loaded interior, and
+when the off-screen schedule moves a listed actor out of an interior. Off screen, the cell's doors
+are the far sides of the loaded doors that lead into it, so a move while neither side is loaded
+relocks nothing; the next load still locks the interior's own locks. A listed actor does not yet
+react to a target while the list is active.
+
 ## Papyrus
 
 `ObjectReference` natives read and write the same state as the gate:

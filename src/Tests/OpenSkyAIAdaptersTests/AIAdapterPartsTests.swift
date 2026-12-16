@@ -80,6 +80,19 @@ struct AIAdapterPartsTests {
         #expect(host.fakeWorldState.setCalls.isEmpty)
     }
 
+    /// An actor of no plugin home leaves no lock list behind; it is still placed and moved.
+    @Test func placingAnOffscreenActorWritesItsPlaceAndMovesIt() {
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        let place = OffscreenPlace(
+            location: .exterior(CellCoordinate(x: 40, y: -24)), worldspace: "RiftenWorld",
+            point: SIMD3(1, 2, 3)
+        )
+        adapter.worlds.placeOffscreenActor(Self.actor, at: place)
+        #expect(host.fakeWorldState.setCalls.map(\.key) == [Self.actor])
+        #expect(bridge.relocateKeyToWorldspaceCalls.map(\.location) == [place.location])
+    }
+
     @Test func aHouseExitReadsOnlyTheLoadedDoorsThatLeadSomewhere() {
         let scene = FakeCellScenePort()
         scene.referencesValue = .empty

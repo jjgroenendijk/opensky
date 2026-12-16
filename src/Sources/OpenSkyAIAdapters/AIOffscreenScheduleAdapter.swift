@@ -125,12 +125,39 @@ public struct AIOffscreenScheduleAdapter {
     /// Writes the place into the cell that will draw the actor, so no other cell rebuilds.
     public func placeOffscreenActor(_ actor: ReferenceKey, at place: OffscreenPlace) {
         guard let bridge = game.scripts.bridge else { return }
+        noteLeaving(actor, for: place)
         let scale = bridge.placement(of: actor)?.state.transform.scale ?? 1
         game.worldState.set(
             ReferenceTransformOverride(position: place.point, scale: scale),
             for: actor, in: place.location
         )
         bridge.relocate(actor, to: place.location, worldspace: place.worldspace)
+    }
+
+    /// An actor that leaves an interior may lock its doors behind it. Its doors are the far
+    /// sides of the loaded doors that lead into it.
+    private func noteLeaving(_ actor: ReferenceKey, for place: OffscreenPlace) {
+        guard
+            let plugin = home(of: actor),
+            let leaving = OffscreenRoster.actor(
+                actor, plugin: plugin, delta: game.worldState.delta(for: actor)
+            ),
+            case let .interior(cell) = leaving.place.location, place.location != .interior(cell),
+            let lookup = game.streamer.placedRecords,
+            !lookup.lockListActors(ofCell: cell).isEmpty
+        else { return }
+        let bridge = game.scripts.bridge
+        let doors = residentTeleportDoors().compactMap { entry -> ReferenceKey? in
+            guard
+                let far = entry.placedReference?.teleportDestination?.door,
+                lookup.interiorCell(holding: far) == cell
+            else { return nil }
+            return bridge?.referenceKey(forFormID: far)
+        }
+        let staying = offscreenActors()
+            .filter { $0.key != actor && $0.place.location == .interior(cell) }.map(\.base)
+        CellLockLists(worldState: game.worldState, streamer: game.streamer, bridge: bridge)
+            .actorLeft((actor, leaving.base), cell: cell, doors: doors, staying: staying)
     }
 
     private func roster() -> [ReferenceKey] {

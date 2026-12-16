@@ -54,6 +54,7 @@ struct AINPCMovementStepsTests {
 
     init() {
         host.fakeStreamer.residents.residentReferenceIndexResult = .empty
+        host.fakeStreamer.events.onCellAttachedValue = FrameSchedule()
         AINPCMovementSteps(hosts: host).register(on: hooks)
     }
 
@@ -108,6 +109,7 @@ struct AINPCMovementStepsTests {
         #expect(hooks.onNPCCellHandoff != nil)
         #expect(hooks.onNPCDoorCrossing != nil)
         #expect(hooks.onNPCLocomotionDrive != nil)
+        #expect(host.fakeStreamer.events.onCellAttached.registeredPhases == [.lockList])
         #expect(hooks.onNPCLanding != nil)
         #expect(hooks.npcStandingActors != nil)
         #expect(hooks.npcIsImmobile?(Self.actor) == false)
@@ -146,5 +148,34 @@ struct AINPCMovementStepsTests {
         hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
         #expect(host.fakeStreamer.referenceEntryFormIDCalls == [FormID(0x210), FormID(0x210)])
         #expect(hooks.rebuilt.isEmpty)
+    }
+
+    /// With a script bridge, a walker through a door into an unloaded cell is placed there.
+    @Test func aDoorIntoAnUnloadedCellMovesTheWalkerThere() throws {
+        let fixtures = try CellSceneFixture()
+        let door = fixtures.refrRecord(
+            formID: 0x210, base: 0x100,
+            teleport: TeleportFixture(door: 0x211, position: SIMD3(1, 2, 3), rotation: .zero)
+        )
+        let file = try ESMFile(
+            data: ESMFixture.tes4(masters: [])
+                + ESMFixture.topGroup("CELL", contents: fixtures.interiorCellGroup(
+                    formID: 0x1234, refs: door
+                ) + fixtures.interiorCellGroup(
+                    formID: 0x1235, refs: fixtures.refrRecord(formID: 0x211, base: 0x100)
+                ))
+        )
+        host.fakeStreamer.placedRecords = PlacedRecordLookup(
+            index: LoadOrderRecordIndex(plugins: [("Test.esm", file)])
+        )
+        host.fakeStreamer.referenceEntryFormIDResult = try RuntimeReferenceEntry(
+            key: .plugin(name: "test.esm", objectID: 0x210), formID: FormID(0x210),
+            isPersistent: false,
+            record: .reference(PlacedReference(record: ESMFixture.parseRecord(door)))
+        )
+        let bridge = FakePapyrusWorldStateBridgePort()
+        host.fakeScripts.bridge = bridge
+        hooks.onNPCDoorCrossing?(Self.actor, FormID(0x210))
+        #expect(bridge.relocateKeyToWorldspaceCalls.map(\.location) == [.interior(FormID(0x1235))])
     }
 }
