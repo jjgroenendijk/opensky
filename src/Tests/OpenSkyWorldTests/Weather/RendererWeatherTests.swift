@@ -124,6 +124,25 @@ struct RendererWeatherTests {
         #expect(differences > 100, "distinct weathers rendered the same sky (\(differences))")
     }
 
+    /// The world map forces its weather at once, then puts the old weather back.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func theWorldMapSkyForcesItsWeatherAndPutsTheOldOneBack() throws {
+        let device = try #require(ShadowSceneFixture.device)
+        let gameSession = try ShadowSceneFixture.makeSession(device: device)
+        gameSession.weather = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        gameSession.weather?.forceWeather(FormID(0x100), transition: .instant)
+        gameSession.showsWorldMapSky = true
+        gameSession.showsWorldMapSky = true
+        #expect(gameSession.showsWorldMapSky)
+        #expect(gameSession.weather?.currentWeatherID == FormID(0x200))
+        gameSession.renderer.frameInput.showsWorldMapSky = true
+        _ = try gameSession.renderer.renderOffscreen(width: Self.width, height: Self.height)
+        gameSession.showsWorldMapSky = false
+        #expect(!gameSession.showsWorldMapSky)
+        #expect(gameSession.weather?.currentWeatherID == FormID(0x100))
+    }
+
     // MARK: - Fixtures
 
     private static func store() throws -> WeatherStore {
@@ -145,7 +164,15 @@ struct RendererWeatherTests {
             "WRLD",
             contents: worldspace(formID: 0x500, climate: 0x300)
         )
-        return ESMFixture.tes4() + weathers + climates + worlds
+        var worldMap = Data("WMWE".utf8)
+        worldMap.appendUInt32(0x200)
+        let defaults = ESMFixture.topGroup(
+            "DOBJ",
+            contents: ESMFixture.record(
+                "DOBJ", formID: 0x31, data: ESMFixture.field("DNAM", worldMap)
+            )
+        )
+        return ESMFixture.tes4() + weathers + climates + worlds + defaults
     }
 
     /// WTHR with sky-upper/sky-lower/horizon set to one bright color at every

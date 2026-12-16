@@ -185,6 +185,13 @@ nonisolated public struct DefaultObjectStore: Sendable {
         entry(tag: name)?.object
     }
 
+    /// The object of tag `name` in the load-order FormID space that runtime stores use.
+    public func loadOrderObject(tag name: String) -> FormID? {
+        object(tag: name).flatMap {
+            index.resolver(ofPlugin: FormIDResolver.loadOrderSpaceName)?.localFormID(of: $0)
+        }
+    }
+
     private mutating func merge(_ definition: IndexedRecord) {
         guard
             let decoded = skippedRecords.decode(

@@ -88,12 +88,22 @@ extension Renderer {
     /// The cover's light while a cover with its own light shows, else the camera room's,
     /// else the loaded cell's.
     var activeLighting: RenderLighting? {
-        effects.loadingCover?.lighting ?? scene.lighting.flatMap { frameInput.roomLighting ?? $0 }
+        effects.loadingCover?.lighting ?? sceneLighting.flatMap { frameInput.roomLighting ?? $0 }
+    }
+
+    /// The loaded cell's light; none on the world map, which the weather lights.
+    var sceneLighting: RenderLighting? {
+        frameInput.showsWorldMapSky ? nil : scene.lighting
+    }
+
+    /// Whether the weather's sky draws: a scene with a sky, or the world map.
+    var drawsWeatherSky: Bool {
+        scene.sky != nil || frameInput.showsWorldMapSky
     }
 
     /// The light a script's fog override was taken from: the cell's, not the room's.
     var baseLighting: RenderLighting? {
-        effects.loadingCover?.lighting ?? scene.lighting
+        effects.loadingCover?.lighting ?? sceneLighting
     }
 
     /// The cover's lights while a cover shows, else the loaded scene's.

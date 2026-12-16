@@ -57,6 +57,9 @@ nonisolated public final class WeatherStore {
     /// WRLD editor ID -> FormID, to resolve the pinned worldspace by name.
     public let worldspaceByEditorID: [String: UInt32]
     public let skippedRecords: SkippedRecords
+    /// The `WMWE` default object, the weather the world map forces; nil when unset.
+    public let worldMapWeather: FormID?
+    public static let worldMapWeatherTag = "WMWE"
 
     /// The outlines of the border regions of the worldspace with this load-order FormID.
     public func borderOutlines(worldspace: UInt32) -> [[SIMD2<Float>]] {
@@ -99,6 +102,8 @@ nonisolated public final class WeatherStore {
         worldspaceClimate = climateByWorld
         worldspaceByEditorID = worldByEditorID
         skippedRecords = skipped
+        worldMapWeather = DefaultObjectStore(plugins: loadOrder.files)
+            .loadOrderObject(tag: Self.worldMapWeatherTag)
     }
 
     public func weather(_ id: FormID) -> Weather? {

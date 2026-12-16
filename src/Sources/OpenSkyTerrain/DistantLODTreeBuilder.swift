@@ -125,7 +125,7 @@ nonisolated extension DistantLODBuilder {
                 castsShadows: false,
                 receivesPointLights: false,
                 receivesShadows: false,
-                layer: .distantLOD
+                layer: .treeLOD
             )
         }
     }

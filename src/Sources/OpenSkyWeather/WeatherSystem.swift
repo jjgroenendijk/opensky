@@ -38,14 +38,14 @@ nonisolated public final class WeatherSystem {
     /// Forced weather override; nil = automatic selection.
     public internal(set) var forced: FormID?
     /// Reroll epoch — part of the deterministic pick seed.
-    private var epoch: UInt64 = 0
+    var epoch: UInt64 = 0
     /// Settled source weather of the active blend (== `toWeather` when idle).
-    private var fromWeather: FormID?
+    var fromWeather: FormID?
     /// Target weather the blend is moving toward.
     var toWeather: FormID?
     /// 0 -> fully `fromWeather`, 1 -> fully `toWeather`.
     var transitionProgress: Float = 1
-    private var transitionGameHours: Float = 0
+    var transitionGameHours: Float = 0
     var gameHoursSinceRoll: Float = 0
     /// Game hours since the last transition started; a script override ends after the
     /// climate's hold time.

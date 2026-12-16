@@ -125,6 +125,12 @@ again.
 OpenSky's view is the live world drawn from the map camera. Inside an interior no land is loaded,
 so OpenSky's world map there shows the markers over an empty view.
 
+While the world map camera is in use, OpenSky saves the weather state, forces `WorldMapWeather`
+at once, and uses the full sky mode, also indoors. The sky then takes the weather's light, fog,
+and image space in place of the cell's. The sun disc, the sun glare, and tree LOD are hidden.
+When the map camera ends, the saved weather state comes back, with its running transition.
+`game state menu` shows the override as `map.showsWorldMapSky`.
+
 While the map is drawn, distant (LOD) water is off for a worldspace with the small world flag
 (`WRLD DATA 0x01`), as for an interior. This is the flag's only reader. OpenSky turns it off for
 the streamed worldspace while the world map camera is in use, and `game state menu` shows it as

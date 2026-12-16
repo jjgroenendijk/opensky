@@ -66,6 +66,8 @@ public protocol GameSessionPort: AnyObject {
     /// The local map's grey edge look and fog; nil draws the scene as it is.
     var localMapLook: LocalMapLook? { get set }
     var mapHidesDistantWater: Bool { get set }
+    /// The world map's weather, full sky, and hidden sun and tree LOD.
+    var showsWorldMapSky: Bool { get set }
     func updateWeather(deltaTime: Float)
     var viewFOVYRadians: Float { get }
     var walkController: WalkController { get }

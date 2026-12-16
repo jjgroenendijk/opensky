@@ -26,6 +26,8 @@ public struct RenderFrameInput {
     public var localMapLook: LocalMapLook?
     /// The world map of a small world (`WRLD DATA 0x01`) draws no distant water.
     public var hidesDistantWater = false
+    /// The world map camera is in use: the weather lights every scene, and tree LOD hides.
+    public var showsWorldMapSky = false
     /// Fractional hour of day in [0, 24).
     public var timeOfDay = RenderFrameInput.defaultTimeOfDay
     /// Wind for precipitation, grass and particles. Calm when no weather is active.

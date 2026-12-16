@@ -34,6 +34,8 @@ public final class SessionSky {
     public var weatherEnabled = true
     /// The sky mode of the player's cell; the weather stands still with no sky.
     public var skyMode = CellSkyMode.full
+    /// Set while the world map camera is in use.
+    var worldMap: WorldMapSky?
     /// Wall-clock delta source for the weather runtime, paused in menu mode.
     public var weatherClock = FrameSimClock()
     /// Where the baseline image space comes from; nil leaves the frame ungraded.
@@ -42,4 +44,9 @@ public final class SessionSky {
     public internal(set) var roomLighting = RoomLightingBlend()
 
     public init() {}
+}
+
+/// What the world map saved when its camera started.
+struct WorldMapSky {
+    let savedWeather: WeatherSystem.SavedState?
 }

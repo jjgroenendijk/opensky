@@ -23,7 +23,7 @@ extension Renderer {
             draws: precipitation.draws,
             wind: frameInput.wind,
             deltaTime: deltaTime,
-            exterior: scene.sky != nil && scene.lighting == nil,
+            exterior: drawsWeatherSky && sceneLighting == nil,
             enabled: precipitationEnabled,
             roofAbove: precipitationCameraRoofCheck ? frameInput.roofAbove : nil
         ))

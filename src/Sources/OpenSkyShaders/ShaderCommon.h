@@ -485,6 +485,8 @@ static inline float3 debugLayerColor(uint layer)
         return float3(0.65, 0.85, 0.30);
     case RenderLayerBitParticles:
         return float3(0.95, 0.85, 0.35);
+    case RenderLayerBitTreeLOD:
+        return float3(0.20, 0.55, 0.25);
     default:
         return float3(1.0, 0.0, 1.0);
     }

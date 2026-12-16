@@ -534,7 +534,7 @@ extension Renderer {
         state: inout ScenePassState
     ) -> Bool {
         let encoder = state.encoder
-        if scene.sky != nil, effectiveRenderLayers.contains(.sky) {
+        if drawsWeatherSky, effectiveRenderLayers.contains(.sky) {
             encoder.setRenderPipelineState(skyPipeline)
             encoder.setCullMode(.none)
             encoder.drawPrimitives(primitiveType: .triangle, vertexStart: 0, vertexCount: 3)

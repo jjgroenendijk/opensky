@@ -84,6 +84,23 @@ struct DefaultObjectsTests {
         #expect(MiscStatSources(loadOrder: LoadOrderPlugins([])) == MiscStatSources())
     }
 
+    /// `WMWE` names the weather the world map forces, in the load-order space.
+    @Test func theWorldMapWeatherIsALoadOrderFormID() throws {
+        let base = try plugin(records: [])
+        let patch = try plugin(
+            masters: ["Base.esm"],
+            records: [ESMFixture.record(
+                "DOBJ", formID: 0x31,
+                data: ESMFixture.field("DNAM", entries([("WMWE", 0x0100_0020)]))
+            )]
+        )
+        let loadOrder = LoadOrderPlugins([("Base.esm", base), ("Patch.esp", patch)])
+        let store = DefaultObjectStore(plugins: loadOrder.files)
+        #expect(store.loadOrderObject(tag: "WMWE") == FormID(0x0100_0020))
+        #expect(WeatherStore(loadOrder: loadOrder).worldMapWeather == FormID(0x0100_0020))
+        #expect(WeatherStore(loadOrder: LoadOrderPlugins([])).worldMapWeather == nil)
+    }
+
     private func entries(_ values: [(String?, UInt32)]) -> Data {
         var data = Data()
         for value in values {

@@ -36,7 +36,7 @@ extension Renderer {
             ? Self.resolvedFog(weatherLight: weatherLight, interior: interiorFog)
             : Self.resolvedFog(weatherLight: nil, interior: nil)
         sceneBackground = Self.background(
-            fog: fog, drawsSky: scene.sky != nil, covered: effects.loadingCover != nil
+            fog: fog, drawsSky: drawsWeatherSky, covered: effects.loadingCover != nil
         )
         return fog
     }
