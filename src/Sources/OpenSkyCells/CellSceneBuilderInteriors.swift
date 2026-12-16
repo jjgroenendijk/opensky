@@ -8,6 +8,7 @@ import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
+import OpenSkyRendering
 import OpenSkyTerrain
 import OpenSkyWorldInterface
 public import OpenSkyWorldState
@@ -36,16 +37,15 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         let instances = owner.records.instances.resolveInstances(
             refs: effective, cellOwner: found.cell.owner, counts: &counts
         )
+        let entries = owner.referenceBuilder.states.entriesByFormID(resolved.entries)
         let actors = owner.actorBuilder.buildInteriorActors(
             cell: found, location: location, localized: localized,
             deltas: resolved.deltas, collision: collision.staticCollision,
-            parents: ActorEnableParents(
-                references: owner.referenceBuilder
-                    .states.entriesByFormID(resolved.entries)
-            )
+            parents: ActorEnableParents(references: entries)
         )
         let lighting = owner.interiorLighting
             .buildInteriorLighting(cell: found.cell, references: effective)
+        let skyMode = CellSkyMode.interior(found.cell.flags)
         var scene = owner.assembler.makeScene(
             cell: (found, (x: 0, y: 0)),
             instances: instances,
@@ -53,12 +53,12 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
                 location: location,
                 doors: owner.assembler.interactions.resolveDoors(refs: effective),
                 interactions: owner.assembler.interactions.resolveInteractions(refs: effective),
-                terrain: nil,
-                grass: nil,
+                terrain: nil, grass: nil,
                 water: owner.waterBuilder.buildInteriorWater(found: found, instances: instances),
-                sky: nil,
-                lighting: lighting?.lighting,
+                sky: skyMode == .none ? nil : SkyParameters(),
+                lighting: skyMode == .full ? nil : lighting?.lighting,
                 pointLights: lighting?.pointLights ?? [],
+                skyMode: skyMode,
                 staticCollision: collision.staticCollision,
                 triggerVolumes: collision.triggerVolumes,
                 dynamicBodies: collision.dynamicBodies,

@@ -129,3 +129,17 @@ nonisolated public struct RegionEmittance: Sendable, Equatable {
         self.transition = transition
     }
 }
+
+nonisolated extension FogParameters {
+    /// The farthest fog a cell or a lighting template gives.
+    public static let farthestCellFog: Float = 163_840
+
+    /// The game's two rules for the fog of `XCLL` and a lighting template: a far of 0 or less, or
+    /// past the farthest, is the farthest; a near of 0 or less, or past the far, is far × 0.17.
+    /// NaN passes through (docs/engine/sky-modes.md#fog-distances).
+    public static func cellDistances(near: Float, far: Float) -> (near: Float, far: Float) {
+        let far = far <= 0 || far > farthestCellFog ? farthestCellFog : far
+        let near = near <= 0 || near > far ? far * 0.17 : near
+        return (near, far)
+    }
+}

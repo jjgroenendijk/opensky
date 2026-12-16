@@ -75,10 +75,12 @@ extension GameSession.WeatherSteps {
             return
         }
         weather.cloudSpeedMax = session.sky.skySettings.weatherCloudSpeedMax
-        weather.update(
-            hour: session.timeOfDay,
-            elapsedGameHours: session.clockSteps.consumeElapsedGameHours()
-        )
+        let elapsed = session.clockSteps.consumeElapsedGameHours()
+        let noSky = session.sky.skyMode == .none
+        if noSky {
+            weather.settleTransition()
+        }
+        weather.update(hour: session.timeOfDay, elapsedGameHours: noSky ? 0 : elapsed)
         session.renderer.regionEmittance = RegionEmittance(
             colours: weather.regionEmittance(
                 for: session.renderer.emittanceRegions, hour: session.timeOfDay

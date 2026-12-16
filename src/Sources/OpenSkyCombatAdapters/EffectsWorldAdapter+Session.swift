@@ -53,9 +53,12 @@ extension EffectsFrameStep {
             state.cameraPosition = position
             let now = now()
             let renderer = gameSession.renderer
-            gameSession.sky.imageSpaceLinks?.interior = streamer?.interiorScene.map {
-                InteriorImageSpace(
-                    imageSpace: $0.imageSpace, plugin: FormIDResolver.loadOrderSpaceName
+            // Only the full sky takes the weather's image space (docs/engine/sky-modes.md).
+            let sky = streamer?.skyScene
+            gameSession.sky.skyMode = sky?.skyMode ?? .full
+            gameSession.sky.imageSpaceLinks?.interior = sky.flatMap { scene in
+                scene.skyMode == .full ? nil : InteriorImageSpace(
+                    imageSpace: scene.imageSpace, plugin: FormIDResolver.loadOrderSpaceName
                 )
             }
             let paused = gameSession.worldSimPaused

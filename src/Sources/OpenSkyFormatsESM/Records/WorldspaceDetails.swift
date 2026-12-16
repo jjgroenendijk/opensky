@@ -86,7 +86,7 @@ nonisolated public struct WorldspaceDetails: Equatable, Sendable {
     /// WCTR.
     public internal(set) var fixedCenter: SIMD2<Int16>?
     /// LTMP, an LGTM.
-    var interiorLighting: FormID?
+    public internal(set) var interiorLighting: FormID?
     /// XLCN, an LCTN.
     public var location: FormID?
     /// NAM3, a WATR, and NAM4.

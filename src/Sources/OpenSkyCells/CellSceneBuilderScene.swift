@@ -26,6 +26,7 @@ nonisolated public struct CellGeometryBuild {
     public let sky: SkyParameters?
     public let lighting: RenderLighting?
     public let pointLights: [RenderPointLight]
+    public var skyMode: CellSkyMode
     public let staticCollision: StaticCollisionSet
     public var triggerVolumes: TriggerVolumeSet = .empty
     public var dynamicBodies: [DynamicBodyPlacement] = []
@@ -58,6 +59,9 @@ nonisolated public struct EnvironmentBuild {
     public let grass: GrassBuild?
     public let water: WaterBuild?
     public let sky: SkyParameters?
+    public var skyMode = CellSkyMode.full
+    /// The worldspace's `LTMP` light, for a worldspace with interior lighting.
+    public var lighting: RenderLighting?
 }
 
 nonisolated extension CellSceneBuilder.CellSceneAssembler {
@@ -68,7 +72,17 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
     ) -> EnvironmentBuild {
         let terrain = owner.terrainBuilder.buildTerrain(found: found, worldspace: worldspace)
         let water = owner.waterBuilder.buildWater(found: found, worldspace: worldspace)
-        return EnvironmentBuild(
+        let template = worldspace?.details.interiorLighting
+        let mode = CellSkyMode.exterior(in: CellSkyMode.WorldSky(
+            hasLightingTemplate: template != nil,
+            hidesSky: worldspace?.flags.contains(.noSky) == true
+        ))
+        let drawsSky = template == nil
+            ? worldspace
+            .map { $0.drawsSky(in: owner.waterBuilder.worldspaceIndexBuildingIfNeeded()) }
+            == true
+            : mode != .none
+        var environment = EnvironmentBuild(
             terrain: terrain,
             grass: owner.terrainBuilder.grass.buildGrass(
                 found: found,
@@ -77,10 +91,18 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
                 waterHeight: water?.height
             ),
             water: water,
-            sky: worldspace.map {
-                $0.drawsSky(in: owner.waterBuilder.worldspaceIndexBuildingIfNeeded())
-            } == true ? SkyParameters() : nil
+            sky: drawsSky ? SkyParameters() : nil
         )
+        environment.skyMode = mode
+        environment.lighting = template.flatMap {
+            CellSceneBuilder.CellInteriorLighting.renderLighting(
+                cell: nil,
+                template: owner.interiorLighting
+                    .lightingTemplateIndexBuildingIfNeeded()[$0.rawValue]?
+                    .values
+            )
+        }
+        return environment
     }
 
     /// Every build path starts here, so `drainTouchedAssets` reports one cell's
@@ -108,6 +130,10 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.encounterZone = encounterZone(of: found, in: geometry)
         scene.maxHeights = found.cell.extras.maxHeights
         scene.lodVisibility = found.cell.extras.occlusionData
+        scene.skyMode = geometry.skyMode
+        scene.imageSpace = found.cell.extras.imageSpace
+        scene.skyRegion = found.cell.isInterior && geometry.skyMode != .none
+            ? found.cell.extras.skyRegion : nil
         scene.worldMaxHeights = geometry.world?.worldspace?.details.maxHeights
         scene.cellName = found.cell.name
         scene.worldspaceName = geometry.world?.worldspace?.name
@@ -143,7 +169,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
                 + vehicles.map(\.playback) + doors.map(\.playback) + nodes.map(\.playback),
             terrain: geometry.terrain?.items ?? [],
             water: water.items,
-            sky: cell.found.cell.isInterior ? nil : geometry.sky,
+            sky: geometry.sky,
             lighting: geometry.lighting,
             pointLights: geometry.pointLights,
             grass: geometry.grass?.renderPlacements ?? [],

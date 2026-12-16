@@ -6,9 +6,9 @@ import OpenSkyShaderTypes
 import simd
 
 extension Renderer {
-    /// The layers this frame draws: exterior weather only, and only under a sky.
+    /// The layers this frame draws: only under a sky, the sky dome mode included.
     var frameCloudLayers: [ResolvedCloudLayer] {
-        guard cloudsEnabled, scene.sky != nil, scene.lighting == nil else { return [] }
+        guard cloudsEnabled, scene.sky != nil else { return [] }
         return frameInput.weather?.clouds ?? []
     }
 

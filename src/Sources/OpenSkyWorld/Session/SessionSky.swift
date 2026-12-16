@@ -2,6 +2,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyAudio
+public import OpenSkyCells
 import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyRenderCore
@@ -31,6 +32,8 @@ public final class SessionSky {
     public var scriptParticles = ScriptParticleGeometry()
     /// Data-driven sky/fog/light/wind + precipitation-input A/B.
     public var weatherEnabled = true
+    /// The sky mode of the player's cell; the weather stands still with no sky.
+    public var skyMode = CellSkyMode.full
     /// Wall-clock delta source for the weather runtime, paused in menu mode.
     public var weatherClock = FrameSimClock()
     /// Where the baseline image space comes from; nil leaves the frame ungraded.

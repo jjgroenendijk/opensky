@@ -28,8 +28,8 @@ nonisolated public struct Cell: Sendable {
         static let noLODWater = Flags(rawValue: 0x0008)
         /// Trespass is no crime here: an inn or a shop.
         public static let publicArea = Flags(rawValue: 0x0020)
-        static let showSky = Flags(rawValue: 0x0080)
-        static let useSkyLighting = Flags(rawValue: 0x0100)
+        public static let showSky = Flags(rawValue: 0x0080)
+        public static let useSkyLighting = Flags(rawValue: 0x0100)
     }
 
     /// XCLC field: exterior grid slot. One cell spans 4096 game units.

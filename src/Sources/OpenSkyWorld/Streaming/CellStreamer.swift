@@ -134,6 +134,11 @@ public final class CellStreamer {
     /// Built cells the ring on screen still draws LOD over. Each waits off screen
     /// for a ring that leaves its place out, then both swap in together.
     public var stagedCells: [CellCoordinate: CellScene] = [:]
+    /// The cell whose sky mode holds: the interior, else the center cell.
+    public var skyScene: CellScene? {
+        interiorScene ?? composition.cells[grid.center]
+    }
+
     public var interiorScene: CellScene? {
         didSet {
             actorPoseRevision &+= 1
