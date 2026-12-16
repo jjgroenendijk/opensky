@@ -205,6 +205,8 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
                 ),
                 animated: animated == nil ? nil : behavior,
                 emittance: owner.interiorLighting.emittanceSource(of: ref)
+                    ?? (owner.interiorLighting.isSkyStatic(ref.base)
+                        ? .region(RegionEmittance.skyStaticsKey) : nil)
             )
         } catch MeshLibraryError.editorMarkerOnly {
             counts.markers += 1

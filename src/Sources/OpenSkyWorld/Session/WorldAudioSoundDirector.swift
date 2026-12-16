@@ -32,6 +32,9 @@ public final class WorldAudioSoundDirector {
     var ambienceLoopSources: [FormID: Int] = [:]
     /// Source ids of the region one-shots that may still play.
     var ambienceOneShotSources: [Int] = []
+    /// The weather loops by sound, with the volume last set, and the thunder that sounds.
+    var weatherLoops: [FormID: (source: Int?, volume: Float)] = [:]
+    var weatherThunder: [FormID: Int] = [:]
     /// What decides whether a region sound may play.
     var regionGates = RegionGates()
     /// The request each interaction loop is for. A loop that arrives after its door

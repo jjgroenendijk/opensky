@@ -72,13 +72,16 @@ nonisolated public struct Weather: Sendable {
         let sunDamage: Float // 0-1
         public let precipitationBeginFadeIn: Float // 0-1
         public let precipitationEndFadeOut: Float // 0-1
-        let thunderBeginFadeIn: Float // 0-1
-        let thunderEndFadeOut: Float // 0-1
-        let thunderFrequency: UInt8 // raw: 255 low .. 15 high
+        public let thunderBeginFadeIn: Float // 0-1
+        public let thunderEndFadeOut: Float // 0-1
+        public let thunderFrequency: UInt8 // raw: 255 low .. 15 high
         public let flags: UInt8 // raw classification/effect bitfield
-        let lightningColor: SIMD3<Float> // 0-1 RGB
+        public let lightningColor: SIMD3<Float> // 0-1 RGB
         public let windDirection: Float // degrees, 0-360
         public let windDirectionRange: Float // degrees, 0-180
+        /// Bytes 15 and 16 / 255: the transition progress at which `NNAM` starts and stops.
+        public var visualEffectBegin: Float = 0
+        public var visualEffectEnd: Float = 0
 
         /// Classification from the low-nibble flag bits (UESP: at most one set).
         public var precipitation: Precipitation {
@@ -203,8 +206,7 @@ nonisolated public struct Weather: Sendable {
         )
     }
 
-    // DATA: 19-byte SSE structure. Bytes 1-2 and the two Visual Effect bytes
-    // (15-16) are unused here. Unknown sizes skipped (no throw) per UESP.
+    // DATA: 19-byte SSE structure. Bytes 1-2 are unused here. Unknown sizes skipped (no throw) per UESP.
     private static func readData(_ reader: inout BinaryReader) throws -> WeatherData? {
         guard reader.data.count == 19 else { return nil }
         let windSpeed = try Float(reader.readUInt8()) / 255
@@ -219,7 +221,8 @@ nonisolated public struct Weather: Sendable {
         let thunderFrequency = try reader.readUInt8()
         let flags = try reader.readUInt8()
         let lightningColor = try readRGB(&reader)
-        _ = try reader.read(count: 2) // Visual Effect begin/end, unused here
+        let visualEffectBegin = try Float(reader.readUInt8()) / 255
+        let visualEffectEnd = try Float(reader.readUInt8()) / 255
         // uint8 -> degrees: full byte range maps to the CK's 0-360 / 0-180.
         let windDirection = try Float(reader.readUInt8()) / 255 * 360
         let windDirectionRange = try Float(reader.readUInt8()) / 255 * 180
@@ -236,7 +239,9 @@ nonisolated public struct Weather: Sendable {
             flags: flags,
             lightningColor: lightningColor,
             windDirection: windDirection,
-            windDirectionRange: windDirectionRange
+            windDirectionRange: windDirectionRange,
+            visualEffectBegin: visualEffectBegin,
+            visualEffectEnd: visualEffectEnd
         )
     }
 

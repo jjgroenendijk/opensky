@@ -80,6 +80,8 @@ nonisolated public final class CellSceneCaches {
     var grassIndex: [UInt32: Grass]?
     public var lightingTemplateIndex: [UInt32: LightingTemplate]?
     public var lightIndex: [UInt32: LightRecord]?
+    /// Every `STAT` that a weather's `TNAM` lists.
+    var skyStaticBases: Set<UInt32>?
     /// `ADDN` `DATA` index to the add-on's model, over the load order.
     var addOnModelIndex: [UInt32: AddOnModel]?
     /// `ADDN` `DATA` index to the add-on's model, without the always-loaded nodes.

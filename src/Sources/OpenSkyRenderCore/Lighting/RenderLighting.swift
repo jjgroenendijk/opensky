@@ -120,6 +120,10 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
 
 /// Each `XEMI` region's weather `Effect Lighting` colour for one frame.
 nonisolated public struct RegionEmittance: Sendable, Equatable {
+    /// The key of the sky statics colour (`NAM0` component 13), which lights a weather's
+    /// `TNAM` statics. No form ID reaches it.
+    public static let skyStaticsKey: UInt32 = 0xFFFF_FF13
+
     public var colours: [UInt32: SIMD3<Float>]
     /// The weather transition fraction, 1 when no weather fades out; it scales region lights.
     public var transition: Float

@@ -29,6 +29,22 @@ struct EffectsFrameLooksTests {
         #expect(adapter().frameLooks.extraModels().isEmpty)
     }
 
+    @Test func theWeatherEffectsChangeOnlyWhereTheSkyAsks() {
+        let effects = adapter()
+        effects.frames.showWeatherEffects([FormID(1), FormID(2)])
+        effects.frames.showWeatherEffects([FormID(2), FormID(3)])
+        let calls = host.fakeEffects.showWeatherEffectCalls
+        #expect(Set(calls.filter(\.shown).map(\.effect)) == [FormID(1), FormID(2), FormID(3)])
+        #expect(calls.filter(\.shown).count == 3)
+        #expect(calls.filter { !$0.shown }.map(\.effect) == [FormID(1)])
+        #expect(effects.frames.state.weatherEffects == [FormID(2), FormID(3)])
+    }
+
+    @Test func withoutASessionThePlayerHasNoBoneSegments() {
+        #expect(adapter().effectBoneSegments(of: .player) == nil)
+        #expect(adapter().effectBoneSegments(of: Self.actor) == nil)
+    }
+
     @Test func withoutASessionASpellHitShowsNothing() {
         let payload = SpellPayload(
             spell: .plugin(name: "base.esm", objectID: 0x30), sourcePlugin: "base.esm",

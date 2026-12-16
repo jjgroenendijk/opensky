@@ -2,11 +2,12 @@
 
 import OpenSkyActorPresentation
 import OpenSkyAudio
+public import OpenSkyFormatsESM
 import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyRenderCore
 import OpenSkyRendering
-import OpenSkyWeather
+public import OpenSkyWeather
 public import OpenSkyWorldInterface
 import simd
 
@@ -41,6 +42,12 @@ public final class SessionSky {
     public var imageSpaceLinks: ImageSpaceLinks?
     /// The interior room the camera is in, and the blend into it.
     public internal(set) var roomLighting = RoomLightingBlend()
+    /// The loaded references of sky statics with their bases, refreshed after streaming.
+    public var skyStaticReferences: [UInt32: FormID] = [:]
+    /// The weather `NNAM` effects to show now; the effects step attaches them.
+    public internal(set) var weatherEffects: [FormID] = []
+    /// The weather sounds, the thunder rolls, and the lightning flash.
+    public internal(set) var weatherAudio = WeatherAudioState()
 
     public init() {}
 }
@@ -48,4 +55,21 @@ public final class SessionSky {
 /// What the world map saved when its camera started.
 struct WorldMapSky {
     let savedWeather: WeatherSystem.SavedState?
+}
+
+extension SessionSky {
+    public var weatherEventReadout: [String: String] {
+        let audio = weatherAudio
+        return [
+            "sounds": audio.levels.map { level in
+                "\(level.sound.description)\(level.isThunder ? " thunder" : "")@"
+                    + "\((level.volume * 100).rounded() / 100)"
+            }.joined(separator: ", "),
+            "thunderStrikes": String(audio.strikes),
+            "lastThunder": audio.lastStrike?.description ?? "none",
+            "flash": "\((audio.flash.strength * 100).rounded() / 100)",
+            "visualEffects": weatherEffects.map(\.description).joined(separator: ", "),
+            "skyStatics": String(skyStaticReferences.count)
+        ]
+    }
 }

@@ -113,6 +113,8 @@ public struct RenderInstancePoses {
 
     /// How far each reference has faded out, 0 to 1. Read every frame, so it takes no revision.
     public var fades: [UInt32: Float] = [:]
+    /// The same for the weather's sky statics, kept apart so neither writer clears the other.
+    public var skyStaticFades: [UInt32: Float] = [:]
 
     private(set) var revision = PoseRevision.unchanged
 

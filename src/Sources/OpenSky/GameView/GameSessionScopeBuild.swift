@@ -416,6 +416,7 @@ extension GameSessionScopeBuild {
         )
         let walk = gameSession.walkController
         scope.streamer.actors.recordPlayerSwim(at: walk.feetPosition, isSwimming: walk.isSwimming)
+        gameSession.sky.skyStaticReferences = scope.streamer.skyStaticReferences
     }
 }
 
