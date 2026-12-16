@@ -153,8 +153,9 @@ OpenSky locks the locks when the interior first joins the loaded world, not when
 again. It relocks when a listed actor walks through a load door out of the loaded interior, and
 when the off-screen schedule moves a listed actor out of an interior. Off screen, the cell's doors
 are the far sides of the loaded doors that lead into it, so a move while neither side is loaded
-relocks nothing; the next load still locks the interior's own locks. A listed actor does not yet
-react to a target while the list is active.
+relocks nothing; the next load still locks the interior's own locks. While the list is active,
+OpenSky sends each listed actor that is not in combat to the player, once a second, and frees
+it when the list ends. An owner's lock or unlock does not end the active list in OpenSky.
 
 ## Papyrus
 

@@ -65,4 +65,4 @@ OpenSky adds the nodes in load-order FormID order. That order is its own choice
 `DATA` is 12 bytes: an `ARTO` effect art, an `EFSH` shader, and uint32 flags (0x01 rotate
 to face target, 0x02 attach to camera, 0x04 inherit rotation). A weather links an `RFCT`
 through `WTHR NNAM`. For a weather only the art plays, and flag 0x04 means "turn with the
-camera" ([weather visual effect](../engine/weather.md#weather-visual-effect)).
+camera" ([weather visual effect](../engine/weather-events.md#weather-visual-effect)).
