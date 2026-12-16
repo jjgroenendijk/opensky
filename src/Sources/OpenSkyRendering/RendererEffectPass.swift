@@ -35,6 +35,7 @@ extension Renderer {
         _ membranes: [MembraneDraw], textures: [String: any MTLTexture] = [:]
     ) throws {
         effects.membranes = membranes
+        effects.holes = MembraneHolesFrame(membranes: membranes)
         let old = Set(effects.membraneTextures.values.map { ObjectIdentifier($0) })
         if Set(textures.values.map { ObjectIdentifier($0) }) != old {
             let retiring = effects.membraneTextures.values.map { $0 as any MTLAllocation }

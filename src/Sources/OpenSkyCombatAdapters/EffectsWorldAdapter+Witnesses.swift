@@ -324,6 +324,10 @@ extension EffectsWorldAdapter {
         effectPlacement.effectBones(of: actor)
     }
 
+    public func effectBoneSegments(of actor: ReferenceKey) -> ParticleBoneSegments? {
+        effectPlacement.effectBoneSegments(of: actor)
+    }
+
     public func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>? {
         effectPlacement.effectCentre(of: reference)
     }

@@ -46,6 +46,8 @@ nonisolated public struct MembraneDraw: Equatable, Sendable {
     public var uvOffset: SIMD2<Float> = .zero
     /// The holes reference, 0 to 1: pixels with a lower alpha are thrown away.
     public var alphaReference: Float = 0
+    /// `NAM7`: the target's own meshes are cut where its green is below the reference.
+    public var holesTexture: String?
     /// The fill colour scale; it multiplies the fill colour, or the palette colour.
     public var colorScale: Float = 1
     /// The palette's v for its colour: the fill colour's red, 0 to 1.
@@ -97,8 +99,10 @@ public final class EffectLayer {
     /// The effect models of the current frame. Set through `Renderer.setEffectPlacements`.
     public internal(set) var scene = RenderScene(instances: [])
     public var membranes: [MembraneDraw] = []
-    /// The membranes' fill and palette textures by their `textures\` path.
+    /// The membranes' fill, palette, and holes textures by their `textures\` path.
     var membraneTextures: [String: any MTLTexture] = [:]
+    /// The targets a holes texture cuts this frame (`RendererMembraneHoles.swift`).
+    var holes = MembraneHolesFrame()
     /// The strength of the blood on each bloody weapon. Set through `Renderer.setBloodyWeapons`.
     public internal(set) var bloodyWeapons: [MembraneTarget: Float] = [:]
     /// The loading screen's object. While set, the world does not draw.
@@ -113,6 +117,8 @@ public final class EffectLayer {
     public internal(set) var lastMembraneDraws = 0
     /// The particle systems of effect models, simulated like the scene's.
     public internal(set) var particles: [ParticlePlayback] = []
+    /// Effect shader particles (`RendererShaderParticles.swift`).
+    var shaderParticles = ShaderParticleBatches()
     /// The decals, one batch per texture, in `decalBuffer` order.
     public internal(set) var decalBatches: [DecalBatch] = []
     var decalBuffer: any MTLBuffer?

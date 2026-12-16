@@ -16,6 +16,7 @@ nonisolated public final class FakeActorAnimationPlaybackPort: ActorAnimationPla
     public var playCalls: [PlayCall] = []
     public var skeletonPoseCalls: [Float] = []
     public var skeletonPoseResult: SkeletonPose?
+    public var poseParents: [Int] = []
     public var weaponsDrawn = false
 
     public init() {}

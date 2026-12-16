@@ -5,6 +5,7 @@ import OpenSkyCells
 import OpenSkyCombat
 import OpenSkyCombatInterface
 import OpenSkyEffects
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -119,6 +120,33 @@ extension EffectsEffectPlacementAdapter {
             scale: state.transform.scale
         )
         return pose.named.mapValues { toWorld * $0 }
+    }
+
+    /// The posed skeleton's bone segments in world space, for effect shader particles.
+    public func effectBoneSegments(of actor: ReferenceKey) -> ParticleBoneSegments? {
+        if actor == .player {
+            guard
+                let session = game.gameSession, let body = session.playerBody,
+                let animation = session.playerAnimation,
+                let matrices = animation.animatedBoneMatrices
+            else { return nil }
+            return ParticleBoneSegments(
+                matrices: matrices, parents: animation.skeleton.parentIndices,
+                toWorld: body.transform
+            )
+        }
+        guard
+            let renderer = game.renderer, let playback = game.actorPlayback(for: actor),
+            let pose = playback.skeletonPose(at: renderer.animationTime),
+            let state = game.scripts.bridge?.referenceState(for: actor)
+        else { return nil }
+        let toWorld = MatrixMath.placement(
+            position: state.transform.position, rotation: state.transform.rotation,
+            scale: state.transform.scale
+        )
+        return ParticleBoneSegments(
+            matrices: pose.matrices, parents: playback.poseParents, toWorld: toWorld
+        )
     }
 
     public func membraneTarget(of actor: ReferenceKey) -> MembraneTarget? {

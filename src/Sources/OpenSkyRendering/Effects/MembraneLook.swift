@@ -95,6 +95,9 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
     /// The mesh UV is multiplied by this before the scroll is added.
     public var fillScale: SIMD2<Float> = .one
     public var holes = MembraneHoles()
+    /// `NAM7`, relative to `textures\`: where its green is below the holes reference, the
+    /// target itself is cut away.
+    public var holesTexture: String?
     /// Flag 0x20: only skin and face geometry gets the membrane.
     public var skinOnly = false
     /// Flag 0x01000000: on a weapon, only its first blood or decal shape gets the membrane.
@@ -128,6 +131,7 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
             Self.signed(shader, .fillTextureScaleU) ?? 1,
             Self.signed(shader, .fillTextureScaleV) ?? 1
         )
+        holesTexture = shader.holesTexture.flatMap { $0.isEmpty ? nil : $0 }
         holes.startTime = Self.float(shader, .holesStartTime) ?? 0
         holes.endTime = Self.float(shader, .holesEndTime) ?? 0
         holes.startValue = Self.float(shader, .holesStartValue) ?? 0
@@ -198,6 +202,7 @@ nonisolated public struct MembraneLook: Equatable, Sendable {
         let offset = fillScroll * time
         draw.uvOffset = offset - offset.rounded(.down)
         draw.alphaReference = holes.reference(at: time) / 255
+        draw.holesTexture = holesTexture
         draw.skinOnly = skinOnly
         draw.bloodGeometry = bloodGeometry
         return draw

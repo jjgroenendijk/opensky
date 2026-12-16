@@ -9,7 +9,7 @@ nonisolated extension EffectRecordStore {
     /// The look of an `RFCT`, `EFSH`, `ADDN`, or `ARTO`, or nil for any other record or an
     /// effect that would draw nothing.
     public func visualEffectSpec(_ key: ReferenceKey) -> VisualEffectSpec? {
-        let spec: VisualEffectSpec? = switch recordType(key).map({ "\($0)" }) {
+        var spec: VisualEffectSpec? = switch recordType(key).map({ "\($0)" }) {
         case "RFCT":
             visualEffects.record(key).map { resolved in
                 VisualEffectSpec(
@@ -46,7 +46,21 @@ nonisolated extension EffectRecordStore {
         default:
             nil
         }
+        spec?.particles = particleShader(of: key).flatMap(EffectShaderParticleLook.init(shader:))
         return spec?.isVisible == true ? spec : nil
+    }
+
+    /// The `EFSH` whose particles an `RFCT` or an `EFSH` plays.
+    private func particleShader(of key: ReferenceKey) -> EffectShader? {
+        switch recordType(key).map({ "\($0)" }) {
+        case "RFCT":
+            visualEffects.record(key).flatMap { resolved in
+                resolve(resolved.record.shader, from: resolved)
+                    .flatMap { effectShaders.record($0)?.record }
+            }
+        case "EFSH": effectShaders.record(key)?.record
+        default: nil
+        }
     }
 
     private func artModel(_ key: ReferenceKey) -> String? {

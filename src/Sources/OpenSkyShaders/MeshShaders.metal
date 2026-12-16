@@ -52,6 +52,7 @@ vertex StaticVertexOut staticMeshVertex(
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
+    out.holes = instance.grassParameters.xy;
     setBasis(out, turn.rotation * upper3x3(instance.normalMatrix));
     return out;
 }
@@ -105,6 +106,7 @@ vertex StaticVertexOut skinnedMeshVertex(
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
+    out.holes = instance.grassParameters.xy;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -140,6 +142,7 @@ vertex StaticVertexOut morphedSkinnedMeshVertex(
     out.instanceColor = instance.instanceColor;
     out.fadeOut = instance.grassParameters.w;
     out.dimmed = instance.grassParameters.z;
+    out.holes = instance.grassParameters.xy;
     setBasis(out, upper3x3(instance.normalMatrix) * skinBasis);
     return out;
 }
@@ -378,6 +381,7 @@ fragment float4 staticMeshFragment(
     texture2d<float> projectedDiffuse [[texture(TextureIndexProjectedDiffuse)]],
     texture2d<float> projectedNoise [[texture(TextureIndexProjectedNoise)]],
     texture2d<float> sceneColour [[texture(TextureIndexSceneColor)]],
+    array<texture2d<float>, 4> holesMaps [[texture(TextureIndexMembraneHoles)]],
     depth2d_array<float> shadowMap [[texture(TextureIndexShadowMap)]],
     depth2d_array<float> auxiliary [[texture(TextureIndexAuxiliaryShadowMap)]],
     depth2d_array<float> pointShadowMap [[texture(TextureIndexPointShadowMap)]],
@@ -423,6 +427,14 @@ fragment float4 staticMeshFragment(
     bool softDrop = isEffect && (draw.effectFlags & EffectFlagSoft) != 0 && alpha < 0.003;
     if (softDrop || (alphaTestEnabled && alpha < draw.alphaThreshold)) {
         discard_fragment();
+    }
+    // A membrane's holes texture dissolves its target where the green is below the
+    // reference (docs/formats/effect-shaders.md#how-the-game-draws-a-membrane).
+    if (in.holes.y > 0.5) {
+        uint slot = min(uint(in.holes.y) - 1u, 3u);
+        if (holesMaps[slot].sample(trilinear, in.texcoord).g < in.holes.x) {
+            discard_fragment();
+        }
     }
     // Screen-door pixels drop at the return: a discard here would break the derivatives
     // of the kept pixels in the same quad, and their textures would read the smallest mip.

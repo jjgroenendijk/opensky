@@ -55,6 +55,11 @@ struct EffectsCoordinatorShellTests {
         #expect(PointWorld().effectCentre(of: .player) == SIMD3(1, 2, 3))
     }
 
+    /// A world without a posed skeleton gives particles no bones to spawn on.
+    @Test func aWorldWithoutSkeletonsHasNoBoneSegments() {
+        #expect(PointWorld().effectBoneSegments(of: Self.target) == nil)
+    }
+
     @Test func playerSettingsTurnEachEffectOnOrOff() {
         let store = PlayerSettingsStore(persistence: nil)
         let effects = EffectsCoordinator()

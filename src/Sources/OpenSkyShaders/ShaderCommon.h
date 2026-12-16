@@ -543,6 +543,9 @@ typedef struct
     float fadeOut [[flat]];
     /// InstanceTransform.grassParameters.z on a mesh: how much an effect draw dims, 0 none.
     float dimmed [[flat]];
+    /// InstanceTransform.grassParameters.xy on a mesh: the holes reference, 0 to 1, and the
+    /// holes texture slot plus 1, or 0 when no membrane cuts holes in it.
+    float2 holes [[flat]];
 } StaticVertexOut;
 
 typedef struct

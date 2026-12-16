@@ -22,6 +22,8 @@ public protocol EffectsWorld: AnyObject {
     func effectCentre(of reference: ReferenceKey) -> SIMD3<Float>?
     /// The actor's posed bones in world space by name; empty when it has no pose.
     func effectBones(of actor: ReferenceKey) -> [String: float4x4]
+    /// The actor's bone segments in world space, where effect shader particles are born.
+    func effectBoneSegments(of actor: ReferenceKey) -> ParticleBoneSegments?
     /// The view, for effects that ride the camera; nil before a renderer exists.
     var effectCamera: VisualEffectRuntime.CameraPose? { get }
     /// The meshes a membrane on `actor` covers; nil when none are drawn.
@@ -47,6 +49,10 @@ extension EffectsWorld {
 
     public func stacksMembranes(on _: ReferenceKey) -> Bool {
         false
+    }
+
+    public func effectBoneSegments(of _: ReferenceKey) -> ParticleBoneSegments? {
+        nil
     }
 
     /// Without actor heights the blast goes off at the actor's feet.
@@ -281,6 +287,7 @@ public final class EffectsCoordinator {
         try drawing.draw((effectModels, extraModels), seconds: seconds, renderer: renderer)
         try syncDecals(renderer: renderer)
         try MembraneUpload(owner: self).set(renderer: renderer)
+        ShaderParticleUpload(owner: self).step(seconds, renderer: renderer)
         renderer.setBloodyWeapons(weaponBlood.strengths)
     }
 
