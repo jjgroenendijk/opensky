@@ -24,7 +24,7 @@ run at 144 give the same fight. Each actor has its own machine.
 | Phase | Leaves when | Asks the world for |
 | --- | --- | --- |
 | `idle` | It perceives the target, or a script or a blow puts it in the fight | Nothing |
-| `approaching` | It is inside its own weapon reach, minus the slack | A path to the target, sent again each command interval |
+| `approaching` | It is inside its own weapon reach, minus the slack | A path to the target. The game asks again every 0.25 s while the fighter stands on a triangle, and fails the advance 1 s after it began |
 | `spacing` | The attack interval is over | A stop |
 | `blocking` | The block time is over | A stop |
 | `casting` | The spell's charge time is over, plus the hold for a held spell | A stop, and a cast started and released |
@@ -46,7 +46,10 @@ which owns the capsule, the navmesh path, stuck recovery, and saving
 ([navigation](navigation.md)). A combat layer that wrote positions would be a second source
 of movement that disagreed with the first. So fleeing is "ask for a point away from the target", not
 "walk backwards". A point no navmesh reaches is a refused request the machine tries again, not a
-slide through a wall.
+slide through a wall. In the game a failed advance also marks the target unreachable, which puts
+melee weapons out of range and makes the fighter draw a ranged one, and a fighter in a cell with
+no navmesh data never gets a combat path ([combat paths](navigation-off-mesh.md#combat-paths)).
+OpenSky sets no such mark.
 
 The block roll and the flee angle are random. They come from a generator seeded per actor from its
 `ReferenceKey`, the same splitmix generator `GetRandomPercent` uses. The seed is built from the key's

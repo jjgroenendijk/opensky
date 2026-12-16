@@ -28,17 +28,14 @@ but only while both door scenes are loaded.
 
 ## Search
 
-A query puts its start and target feet onto the nearest valid triangle, measured in XY, and takes
-Z from that triangle's plane. The nearest point can be on a face or an edge. The search reaches at
-most 256 units and reports a miss instead of using far geometry. Equal distances are broken by
-triangle ID.
-
-A start or target with no triangle in that reach falls back to the highest walkable triangle
-straight below it, within 1 unit in XY. An actor placed in the air, such as a creature placed at a
-jumping player, then paths from the ground below. Its mover starts at the placed height, and the
-character controller's gravity brings it down while it walks. Example: a creature placed 460 units
-above the navmesh lands in under a second and walks to its target. A point with no navmesh below
-it still misses.
+The game puts a start or goal only on a triangle that holds it in X and Y, nearest in height,
+and joins a point beside the navmesh through its open edges with a ground walk
+([paths off the navmesh](navigation-off-mesh.md)). OpenSky does not do this yet. It puts each
+end onto the nearest walkable triangle within 256 units, takes Z from that triangle's plane, and
+breaks equal distances by triangle ID. An end with no triangle in that reach falls back to the
+highest walkable triangle straight below it, within 1 unit in XY. An actor placed in the air
+then paths from the ground below, and gravity brings it down while it walks. Example: a creature
+placed 460 units above the navmesh lands in under a second and walks to its target.
 
 A-star search runs over triangles, with the game's cost for a step:
 
@@ -96,8 +93,10 @@ More rules of the search:
   of radius 30 gives a zone of radius 41 and cost 24. A step to a point 20 units from its centre
   costs 1 + (1 - 400/1,681) x 24 = 19.3 times as much.
 - A request can carry a largest radius round a point; a triangle beyond it is closed.
-- Before any navmesh search, a straight line from start to goal is tried when the request has
-  no avoid zones (`bUseStraightLineCheckFirst`). When it is clear, no navmesh search runs.
+- Before any navmesh search, the game walks three lines across the navmesh from start to goal,
+  unless the request has avoid zones or the goal is a marked point
+  ([the straight-line check](navigation-off-mesh.md#the-straight-line-check)). When all pass, no
+  search runs. OpenSky has no such check.
 - When the goal is not reached, the game keeps a path to the triangle with the smallest
   estimate to the goal, the first one found on a tie, and reports a failure. A request runs 1 to
   5 passes, but only two sets of navmeshes exist. Pass 1 searches the loaded navmeshes of the
