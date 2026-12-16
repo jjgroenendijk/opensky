@@ -31,6 +31,8 @@ nonisolated struct TerrainTextureKeys: Equatable {
     let normal: String?
     /// LTEX `INAM`: the ground takes the snow shader.
     var isSnow = false
+    /// LTEX `SNAM`, or the default when it has none.
+    var specularPower = TerrainDrawItem.defaultSpecularPower
 }
 
 /// One patch's layer textures and aligned opacities, capped at the shader maximum.
@@ -42,6 +44,7 @@ nonisolated struct ResolvedTerrainLayers {
     var skipped = 0
     /// Bit n: layer n is snow ground.
     var snowLayers: UInt32 = 0
+    var specularPowers: [Float] = []
 }
 
 nonisolated struct TerrainItemBuild {
@@ -59,7 +62,10 @@ nonisolated extension CellSceneBuilder.CellTerrainBuilder {
         found: FoundCell,
         worldspace: Worldspace?
     ) -> TerrainBuild? {
-        guard let grid = found.cell.grid else { return nil }
+        // A world without landscape has no ground to draw, collide with, or stand on.
+        guard let grid = found.cell.grid, worldspace?.flags.contains(.noLandscape) != true else {
+            return nil
+        }
         let coordinate = CellCoordinate(x: grid.x, y: grid.y)
         let source = terrainSource(
             found: found,
