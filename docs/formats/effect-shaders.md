@@ -155,7 +155,7 @@ InvSrcColor, SrcAlpha, InvSrcAlpha, DestAlpha, InvDestAlpha, DestColor, InvDestC
 SrcAlphaSat; 0 is Zero. The membrane blend operation is not read. The membrane z-test member maps
 0, 1, 4, 5, 6, and 7 to the default less-or-equal test, 2 and 3 to two other modes, and 8 to a
 fourth; vanilla uses 3 (242 records) and 7 (38). The particle blend operation and z-test are not
-read.
+read. Particles use the same blend table, always blend, and get no alpha test.
 
 OpenSky draws every membrane with additive blending and one depth test, and does not read the
 blend or z-test members. A fill or palette texture that does not load draws as white. Membrane
@@ -207,7 +207,9 @@ With flag 0x8 clear, the actor emits particles (`ICO2`):
   half-size of about 0.767 × the scale value in game units, a full width of about 1.53 × scale.
 - The square faces the camera and turns in screen space by start angle + spin × age.
 - Colour over s: key 1 rises from alpha 0 by time 1, blends to key 2 and key 3, then fades to
-  alpha 0 from time 3 to s = 1. Alpha is then multiplied by the particle alpha curve.
+  alpha 0 from time 3 to s = 1. Alpha is then multiplied by the particle material's alpha,
+  normally 1. The particle alpha curve only sets the live count, and the fill and edge curves do
+  not touch particles.
 - The pixel colour is rgb × 0.8333 × colour scale. Palette colour samples at (texture green,
   vertex red), palette alpha at (texture alpha, vertex alpha). With no palette the colour is
   texture × vertex colour. UV = (cell + corner) / count.

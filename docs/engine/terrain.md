@@ -153,7 +153,11 @@ The whole sum for a land pixel outdoors, with the default settings:
 1. The lit pass: `C = albedo x vertex colour x (DALC(N) + saturate(N.L) x sunlight x shadow +
    point diffuse)`. The image-based term and the emissive are 0. A snow pixel gets no specular
    here. Any other pixel gets `mask x pow(saturate(N.H), gloss) x (sun x shadow + points) x
-   strength x specular colour`.
+   strength x specular colour`. The gloss is the `LTEX SNAM` powers blended by the layer
+   weights, and the mask is the normal maps' alpha blended the same way. Each point light uses its
+   own half vector and `(1 - saturate(d / r)^2)`; the first 4 also take their shadow. The strength
+   is a per-object specular fade: 1 up to 0.09, falling straight to 0 at 0.1. The specular colour
+   is white. The term is not multiplied by the texture or vertex colour.
 2. The snow subsurface pass changes `C` by the mask.
 3. The composite: `C' = (C + luma(rim + point specular) x share) x AO`, with the luma weights
    (0.3, 0.59, 0.11) and AO 1 on snow. A pixel that is not sky gets
