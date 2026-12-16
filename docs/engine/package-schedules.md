@@ -290,13 +290,13 @@ A procedure's place is the package's first location input (`PLDT`). OpenSky can 
 these kinds: near a reference, in a cell (the cell reference), a reference alias of the
 scene's quest, near the actor itself, and the actor's editor location. The `move` command goes
 to the NPC mover. The mover's arrival or give-up ends the move. A move that cannot start for
-another reason, such as no path, fails the machine.
+another reason, such as no path, fails the machine. In the game an actor beside the navmesh first
+joins it by a ground walk, and in a cell with no navmesh only a goal less than 512 units away in
+X and Y is reached ([paths off the navmesh](navigation-off-mesh.md#joining-the-navmesh)).
 
-At most eight actors walk a path at once, to bound the cost with dozens of actors in a cell.
-This limit is OpenSky's, not the game's. A move that finds all eight slots taken waits in a
-queue, and the queue is asked again on each tick. Scene and alias walks go first, then the
-others in the order they asked, so every actor gets a slot in the end. A waiting move searches
-no path until a slot is free.
+At most eight actors walk a path at once, to bound the cost; this limit is OpenSky's. A move
+that finds all eight slots taken waits in a queue, asked again on each tick: scene and alias
+walks first, then the others in the order they asked. A waiting move searches no path.
 
 The action is done when the tree completes or fails. Travel completes on arrival. Wander,
 sandbox, sleep, and eat never complete. An unsupported procedure fails at once.
