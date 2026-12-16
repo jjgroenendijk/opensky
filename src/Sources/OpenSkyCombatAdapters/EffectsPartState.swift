@@ -5,6 +5,8 @@ public import OpenSkyFormatsESM
 @MainActor
 public final class EffectsPartState {
     public var cameraPosition: SIMD3<Float>?
+    /// The weather `NNAM` effects shown now.
+    var weatherEffects: Set<FormID> = []
     /// Each actor base's race, read once: the race comes from the base's records, which do
     /// not change while the game runs, and each read walks the template chain.
     var racesByBase: [UInt32: Race?] = [:]

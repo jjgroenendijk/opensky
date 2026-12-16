@@ -147,6 +147,13 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         found.cell.encounterZone ?? geometry.world?.worldspace?.encounterZone
     }
 
+    nonisolated private func applyRecords(
+        _ found: FoundCell, geometry: CellGeometryBuild, to scene: inout CellScene
+    ) {
+        Self.applyCellRecord(found, geometry: geometry, to: &scene)
+        scene.skyStatics = owner.interiorLighting.skyStatics(in: scene.references)
+    }
+
     nonisolated func makeScene(
         cell: (found: FoundCell, grid: (x: Int32, y: Int32)),
         instances: [ResolvedInstance],
@@ -207,7 +214,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             references: geometry.referenceIndex,
             stateSequence: geometry.stateSequence
         )
-        Self.applyCellRecord(cell.found, geometry: geometry, to: &scene)
+        applyRecords(cell.found, geometry: geometry, to: &scene)
         scene.animatedObjects = objects.map(\.object)
         scene.animatedVehicles = vehicles.map(\.vehicle)
         scene.sequenceDoors = doors.map(\.door)

@@ -4,6 +4,7 @@
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyRenderCore
+import OpenSkyWorldState
 import simd
 
 nonisolated public struct InteriorLightingBuild: Sendable {
@@ -229,6 +230,36 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             return .region(id.rawValue)
         }
         return .light(light.color * max(0, light.fade))
+    }
+
+    /// A weather's `TNAM` static: its references take the sky statics colour and fade
+    /// (docs/engine/weather-events.md#sky-statics).
+    nonisolated func isSkyStatic(_ base: FormID) -> Bool {
+        skyStaticBasesBuildingIfNeeded().contains(base.rawValue)
+    }
+
+    nonisolated func skyStatics(in references: RuntimeReferenceIndex) -> [UInt32: FormID] {
+        let bases = skyStaticBasesBuildingIfNeeded()
+        guard !bases.isEmpty else { return [:] }
+        var found: [UInt32: FormID] = [:]
+        for entry in references.sortedEntries() {
+            guard let base = entry.placedReference?.base, bases.contains(base.rawValue) else {
+                continue
+            }
+            found[entry.formID.rawValue] = base
+        }
+        return found
+    }
+
+    nonisolated private func skyStaticBasesBuildingIfNeeded() -> Set<UInt32> {
+        if let bases = owner.caches.skyStaticBases {
+            return bases
+        }
+        let weathers = owner.recordIndex
+            .loadOrderRecords(of: "WTHR") { record, _ in try Weather(record: record) }
+        let bases = Set(weathers.values.flatMap { $0.sky.skyStatics.map(\.rawValue) })
+        owner.caches.skyStaticBases = bases
+        return bases
     }
 
     nonisolated public func lightIndexBuildingIfNeeded() -> [UInt32: LightRecord] {

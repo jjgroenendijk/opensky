@@ -9,6 +9,7 @@ nonisolated public final class FakeSessionSkyPort: SessionSkyPort {
     public var celestialSky: CelestialSky?
     public var skyModeValue: CellSkyMode?
     public var currentResolvedWeather: ResolvedWeather?
+    public var weatherEventReadout: [String: String] = [:]
     public var interiorFogOverride: InteriorFogOverride?
     public var scriptParticlesValue: ScriptParticleGeometry?
     public var imageSpaceLinks: ImageSpaceLinks?

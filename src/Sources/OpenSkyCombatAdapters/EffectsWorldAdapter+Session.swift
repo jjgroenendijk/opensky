@@ -67,6 +67,7 @@ extension EffectsFrameStep {
             let seconds = paused ? 0 : min(elapsed, Self.longestStep)
             lastFrame = paused ? nil : now
             frameLooks.attachRaceEffects()
+            showWeatherEffects(gameSession.sky.weatherEffects)
             retargetModifiers(&gameSession.imageSpace.modifiers)
             hosts.combat.explosions.advance(seconds)
             EffectsDestructionAdapter(game: hosts).step(seconds, burns: &state.burns)
@@ -109,4 +110,18 @@ extension EffectsFrameStep {
         subsystem: "nl.jjgroenendijk.opensky",
         category: "Effects"
     )
+}
+
+extension EffectsFrameStep {
+    /// Starts the weather effects the sky wants and removes the rest at once.
+    func showWeatherEffects(_ wanted: [FormID]) {
+        let wantedSet = Set(wanted)
+        for effect in state.weatherEffects.subtracting(wantedSet) {
+            hosts.effects.showWeatherEffect(effect, shown: false)
+        }
+        for effect in wantedSet.subtracting(state.weatherEffects) {
+            hosts.effects.showWeatherEffect(effect, shown: true)
+        }
+        state.weatherEffects = wantedSet
+    }
 }

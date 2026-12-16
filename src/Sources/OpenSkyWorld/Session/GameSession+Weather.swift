@@ -88,6 +88,8 @@ extension GameSession.WeatherSteps {
             transition: weather.emittanceTransition
         )
         session.sky.currentResolvedWeather = weather.resolvedWeather
+        updateWeatherAudio(deltaTime: deltaTime, weather: weather)
+        updateSkyStatics(weather: weather)
         let celestial = celestialSky(of: weather)
         session.sky.celestialSky = session.showsWorldMapSky ? celestial?.withoutSun() : celestial
         if let links = session.sky.imageSpaceLinks {

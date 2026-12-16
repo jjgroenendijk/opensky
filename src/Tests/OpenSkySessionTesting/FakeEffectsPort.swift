@@ -44,6 +44,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var particlesResult: (origin: SIMD3<Float>, live: [(String, Int)])?
     public var detachCalls: [(key: ReferenceKey, anchor: EffectAnchor)] = []
     public var detachResult = 0
+    public var showWeatherEffectCalls: [(effect: FormID, shown: Bool)] = []
+    public var showWeatherEffectResult = false
     public var showCastingArtCalls: [ShowCastingArtCall] = []
     public var showCastingArtResult = false
     public var flashLights: [FlashLight] = []
@@ -434,6 +436,12 @@ nonisolated extension FakeEffectsPort {
     public func detach(_ key: ReferenceKey, from anchor: EffectAnchor) -> Int {
         detachCalls.append((key: key, anchor: anchor))
         return detachResult
+    }
+
+    @discardableResult
+    public func showWeatherEffect(_ effect: FormID, shown: Bool) -> Bool {
+        showWeatherEffectCalls.append((effect: effect, shown: shown))
+        return showWeatherEffectResult
     }
 
     @discardableResult

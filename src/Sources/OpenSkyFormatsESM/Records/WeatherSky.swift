@@ -27,10 +27,15 @@ nonisolated public struct WeatherCloudLayer: Equatable, Sendable {
     public var isDisabled = false
 }
 
-nonisolated struct WeatherSound: Equatable, Sendable {
-    let sound: FormID?
+nonisolated public struct WeatherSound: Equatable, Sendable {
+    public let sound: FormID?
     /// 0 default, 1 precipitation, 2 wind, 3 thunder.
-    let type: UInt32
+    public let type: UInt32
+
+    public init(sound: FormID?, type: UInt32) {
+        self.sound = sound
+        self.type = type
+    }
 }
 
 nonisolated public struct WeatherSky: Equatable, Sendable {
@@ -40,10 +45,10 @@ nonisolated public struct WeatherSky: Equatable, Sendable {
     /// MNAM, an SPGD.
     public let precipitation: FormID?
     /// NNAM, an RFCT.
-    let visualEffect: FormID?
-    let sounds: [WeatherSound]
+    public let visualEffect: FormID?
+    public let sounds: [WeatherSound]
     /// TNAM, STAT records.
-    let skyStatics: [FormID]
+    public let skyStatics: [FormID]
     /// IMSP, IMGS records.
     public let imageSpaces: TimeOfDayValues<FormID?>?
     /// HNAM, VOLI records.

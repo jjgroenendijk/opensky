@@ -53,10 +53,14 @@ extension Renderer {
     /// How far `instance` has faded out this frame: its reference fade or its own.
     func fadeOut(of instance: DrawInstance) -> Float {
         let fades = frameInput.instancePoses.fades
-        guard instance.referenceFormID != 0, !fades.isEmpty || !actorCameraFadeOuts.isEmpty
+        let skyStatics = frameInput.instancePoses.skyStaticFades
+        guard
+            instance.referenceFormID != 0,
+            !fades.isEmpty || !actorCameraFadeOuts.isEmpty || !skyStatics.isEmpty
         else { return min(max(instance.fadeOut, 0), 1) }
         let faded = max(
             fades[instance.referenceFormID] ?? 0,
+            skyStatics[instance.referenceFormID] ?? 0,
             actorCameraFadeOuts[instance.referenceFormID] ?? 0,
             instance.fadeOut
         )

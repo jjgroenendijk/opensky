@@ -89,6 +89,8 @@ extension AgentPlayerReadoutAdapter {
         ]
         result.merge(AgentMotionAdapter.viewState(of: gameSession.motion)) { $1 }
         result.merge(frameReadout.weatherReport(gameSession.weather)) { $1 }
+        let weatherEvents = gameSession.sky.weatherEventReadout.mapValues(AgentJSON.string)
+        result["weatherEvents"] = .object(weatherEvents)
         if let values = game.actorValues.runtime {
             let current = values.current(of: .player)
             let maximum = values.maximums(of: .player)
