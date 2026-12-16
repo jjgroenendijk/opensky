@@ -96,7 +96,8 @@ A weather's `NNAM` is a visual effect played on the player and attached to the s
 node. It runs only in the full sky mode. When a new weather starts, the running effect becomes
 the old one. The new effect starts once `p` reaches the new weather's `DATA` byte 15 / 255. The
 old effect stops once `p` reaches the old weather's `DATA` byte 16 / 255, or at once when there
-is no old weather. All 108 weathers have `NNAM`.
+is no old weather. All 108 weathers have `NNAM`, but only 3 name an effect: `SkyrimOvercastSnow`,
+`SkyrimMQ206weather`, and `DLC02VolcanicAshStorm01`. The others hold a null FormID.
 
 Only the `RFCT` art plays; its effect shader is never applied for a weather. The effect has no
 end time. The weather node moves to the camera position every frame, with no rotation, so the art
