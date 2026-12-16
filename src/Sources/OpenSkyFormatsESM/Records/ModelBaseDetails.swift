@@ -1,6 +1,6 @@
 // The ModelBase fields that no runtime reads yet: bounds, the model group,
 // destruction, marker colors, flags, furniture markers, door teleports, and
-// tree animation data. Layout and sources: docs/formats/world-records.md.
+// tree animation data. Layout and sources: docs/formats/object-records.md.
 
 import Foundation
 import OpenSkyFormatsCore
