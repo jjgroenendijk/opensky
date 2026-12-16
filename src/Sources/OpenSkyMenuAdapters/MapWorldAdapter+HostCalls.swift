@@ -41,7 +41,8 @@ extension MapWorldAdapter.HostCalls {
     }
 
     /// The map camera is a world map view when it has perspective.
-    func setCinematicCamera(_ pose: CinematicCameraPose?) {
+    /// `mapWorld` is the world the map shows, whose LOD then replaces the loaded world.
+    func setCinematicCamera(_ pose: CinematicCameraPose?, mapWorld: String? = nil) {
         game.gameSession?.setCinematicCamera(pose)
         let worldMap = pose != nil && pose?.orthographicWidth == nil
         let small = game.menuRecords?.menuRecords?.worldspaces[
@@ -49,6 +50,7 @@ extension MapWorldAdapter.HostCalls {
         ]?.flags.contains(.smallWorld) == true
         game.gameSession?.mapHidesDistantWater = worldMap && small && !game.streamer.isInterior
         game.gameSession?.showsWorldMapSky = worldMap
+        game.streamer.showWorldMapLOD(worldMap ? mapWorld : nil)
     }
 
     func setLocalMapLook(_ look: LocalMapLook?) {

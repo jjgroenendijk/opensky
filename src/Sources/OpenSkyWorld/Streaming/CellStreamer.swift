@@ -131,6 +131,8 @@ public final class CellStreamer {
     public internal(set) var settledLODCenter: CellCoordinate?
     /// The center whose quick first ring was rebuilt once to add its large references.
     var largeReferenceRequestCenter: CellCoordinate?
+    /// The world map's LOD, which replaces the loaded world while the map draws.
+    public internal(set) var mapLOD = WorldMapLOD()
     /// Built cells the ring on screen still draws LOD over. Each waits off screen
     /// for a ring that leaves its place out, then both swap in together.
     public var stagedCells: [CellCoordinate: CellScene] = [:]
@@ -466,6 +468,9 @@ extension CellStreamer.FrameUpdate {
                 owner.activeBuild = nil
             }
             return owner.runner.drainCompletedDistantLOD().filter(owner.builds.builtHere)
+        }
+        if owner.mapLODSteps.integrate() {
+            owner.builds.recomposeAndSink()
         }
         let transition = owner.transitions
             .drainDoorTransitions(frameTime: transitionTime ?? frameTime)

@@ -312,6 +312,10 @@ extension CellStreamer.CoverageSteps {
             resident.meshKeys.formUnion(interiorScene.assets.meshKeys)
             resident.textureKeys.formUnion(interiorScene.assets.textureKeys)
         }
+        if let map = streamer.mapLOD.scene {
+            resident.meshKeys.formUnion(map.assets.meshKeys)
+            resident.textureKeys.formUnion(map.assets.textureKeys)
+        }
         for scene in streamer.stagedCells.values {
             resident.meshKeys.formUnion(scene.assets.meshKeys)
             resident.textureKeys.formUnion(scene.assets.textureKeys)

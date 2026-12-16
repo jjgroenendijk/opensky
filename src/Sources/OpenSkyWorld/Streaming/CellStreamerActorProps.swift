@@ -83,6 +83,9 @@ extension CellStreamer.PropSteps {
     /// What the sink draws: the interior, or the resident exterior cells, plus
     /// every loaded prop whose actor is in it.
     public func viewScene() -> RenderScene {
+        if let map = streamer.mapLOD.scene {
+            return map.renderScene
+        }
         let base = streamer.interiorScene?.renderScene ?? streamer.composition.composedScene()
         let props = streamer.doorState.actorProps.sorted { $0.key.rawValue < $1.key.rawValue }
             .compactMap { actor, draw -> RenderScene? in

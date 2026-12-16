@@ -36,6 +36,7 @@ public protocol AgentScreensHost: AnyObject, SendableMetatype {
     var renderer: (any RendererPort)? { get }
     var titleSequence: any TitleSequencePort { get }
     var gameSession: (any GameSessionPort)? { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -167,6 +168,9 @@ extension AgentScreensAdapter {
             "compassPlayerMarker": compass ?? .null,
             "hidesDistantWater": .bool(game.gameSession?.mapHidesDistantWater == true),
             "showsWorldMapSky": .bool(game.gameSession?.showsWorldMapSky == true),
+            "lodWorld": .init(game.streamer.worldMapLODWorld),
+            "lodBlocks": game.streamer.worldMapLODBlockCount
+                .map { .number(Double($0)) } ?? .null,
             "focus": game.mapMenu.camera.map { .array([.init($0.focus.x), .init($0.focus.y)]) }
                 ?? .null,
             "localView": game.mapMenu.localCamera.map { view in

@@ -76,6 +76,15 @@ struct DistantLODBuilderTests {
         #expect(scene.missingBlockCount == 0, "no hidden block is even looked up")
     }
 
+    /// The map's locked LOD looks up every block of the area; none has a file here.
+    @Test(.enabled(if: hasDevice)) func theLockedLODCountsEveryMissingBlock() throws {
+        let builder = try Self.builder(files: ["lodsettings\\tamriel.lod": Self.settings()])
+        let scene = try builder.buildLocked(worldspace: "Tamriel")
+        #expect(scene.blockCount == 0)
+        #expect(scene.missingBlockCount == 64 + 256)
+        #expect(scene.generatedTerrainBlockCount == 0)
+    }
+
     @Test func generatedKeysSitBesideTheVanillaFile() {
         let block = DistantLODBlock(
             kind: .terrain, level: 4, origin: CellCoordinate(x: 0, y: 4),
