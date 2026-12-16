@@ -182,8 +182,10 @@ light; at 2900 units it keeps `1 - 0.967^16`, about 42 %.
 
 Each frame the 4 shadow lights nearest the camera each get depth views of 512 by 512 in one depth
 array; the count of 4 and the size are OpenSky's. The distance of a light is measured to its
-sphere, so a light whose radius holds the camera counts as 0; a light more than 4,096 units outside
-its sphere is skipped. The views draw only while shadows are on. OpenSky picks the kind of view by
+sphere, so a light whose radius holds the camera counts as 0. A light casts when its sphere
+touches the camera frustum and passes the game's shadow distance cut, with a LOD factor of 1. The
+game's fade dims every shadow light that is not Never Fades. The views draw only while shadows are
+on. OpenSky picks the kind of view by
 the angle as the game does, but draws cube faces where the game draws paraboloids.
 
 - A spot draws one perspective view along its axis, with the game's half angle, the record's

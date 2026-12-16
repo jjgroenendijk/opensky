@@ -149,13 +149,13 @@ fragment float4 terrainFragment(
         }
         shadow = min(shadow, traced);
     }
-    float3 illumination = frame.sunColor * lambert * shadow + baseAmbient(frame) +
-                          directionalAmbient(normal, frame) +
-                          pointLighting(
-                              in.worldPosition, normal, pointLights, draw.pointLightCount,
-                              pointShadowsAt(
-                                  in.worldPosition, normalize(in.normal), pointLights,
-                                  draw.pointLightCount, pointShadowMap, shadowSampler));
+    float3 illumination =
+        frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame) +
+        pointLighting(
+            in.worldPosition, normal, pointLights, draw.pointLightCount,
+            pointShadowsAt(
+                in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
+                draw.pointLightCount, pointShadowMap, shadowSampler));
     float3 lit = albedo * linearVertexColour(in.color.rgb, frame) * toLinear(illumination);
     if (snow > 0.0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);

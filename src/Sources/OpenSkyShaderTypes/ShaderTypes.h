@@ -516,7 +516,7 @@ typedef struct
     /// xyz the shadow view's axis, the light's local +X; w 0 omni, 1 hemisphere, 2 spot.
     vector_float4 shadowAxis;
     /// x tangent of a spot's half angle, y its edge exponent, z the depth bias in world
-    /// units, w unused.
+    /// units, w the shadow distance the light fades out by, 0 when it does not fade.
     vector_float4 shadowCone;
 } PointLightUniform;
 
