@@ -32,6 +32,10 @@ extension GameSessionPort {
         sky.celestialSky
     }
 
+    public var skyMode: CellSkyMode {
+        sky.skyMode
+    }
+
     public var currentResolvedWeather: ResolvedWeather? {
         sky.currentResolvedWeather
     }

@@ -17,6 +17,11 @@ nonisolated public struct CellCoverageReadout: Equatable, Sendable {
     public var ringBuilding: Bool
     /// Rings swapped in since the session started.
     public var ringSwaps: Int
+    /// The cell whose visibility data filtered the last ring asked for; nil when it drew
+    /// every block (docs/engine/distant-lod.md#visibility-data).
+    public var lodVisibilityCell: CellCoordinate?
+    /// The distant LOD blocks of the ring on screen.
+    public var distantLODBlocks = 0
 
     public init(
         center: CellCoordinate, wantedCells: Set<CellCoordinate>, drawnCells: Set<CellCoordinate>,

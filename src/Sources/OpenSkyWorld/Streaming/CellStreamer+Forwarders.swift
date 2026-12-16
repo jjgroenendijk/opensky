@@ -125,12 +125,15 @@ extension CellStreamer {
     }
 
     public var coverageReadout: CellCoverageReadout {
-        CellCoverageReadout(
+        var readout = CellCoverageReadout(
             center: grid.center, wantedCells: grid.desiredCells,
             drawnCells: composition.coordinates, waitingCells: Set(stagedCells.keys),
             ringCenter: liveLODCenter, ringBuilding: lodRequestHiddenCells != nil,
             ringSwaps: ringSwapCount
         )
+        readout.lodVisibilityCell = lodVisibilityAsked?.cell
+        readout.distantLODBlocks = composition.distantLOD?.blockCount ?? 0
+        return readout
     }
 
     public var isInterior: Bool {
