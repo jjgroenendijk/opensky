@@ -222,9 +222,8 @@ extension CombatLoopRuntime.BehaviorStrikes {
         }
     }
 
-    /// Hands one movement decision to the 16.4 mover, which owns the path and
-    /// the capsule. A point no navmesh reaches is refused, and the machine's own
-    /// re-path interval is what asks again.
+    /// Hands one movement decision to the mover, which owns the path and the capsule. A
+    /// point no navmesh reaches is refused, and the advance asks again a second later.
     func route(
         _ command: CombatMovementCommand,
         pace: CombatPace?,
@@ -233,6 +232,9 @@ extension CombatLoopRuntime.BehaviorStrikes {
     ) {
         guard let destination = command.destination else {
             world.stopCombatMovement(of: actor)
+            return
+        }
+        if case .approach = command, !owner.asksAdvancePath(of: actor) {
             return
         }
         let moved = world.moveCombatActor(actor, to: destination, pace: pace)

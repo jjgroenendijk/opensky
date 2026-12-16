@@ -23,6 +23,8 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
     private(set) var clock: Float = 0
     /// When the advance's path first failed since it last reached its goal.
     private(set) var refusedSince: Float?
+    /// When the advance's path last failed.
+    private(set) var lastRefusal: Float?
     /// The time of the next pass.
     private(set) var nextPass: Float = 0
     /// The choices left in this pass, tried after a refused path. Nil between passes.
@@ -37,6 +39,14 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
     /// The mover took or refused the advance's path.
     mutating func noteAdvance(reached: Bool) {
         refusedSince = reached ? nil : refusedSince ?? clock
+        lastRefusal = reached ? nil : clock
+    }
+
+    /// A failed path is asked again only after this wait (docs/engine/combat-approach.md).
+    static let pathRetrySeconds: Float = 1
+
+    var asksAdvancePath: Bool {
+        lastRefusal.map { clock - $0 >= Self.pathRetrySeconds } ?? true
     }
 
     func advanceFailed(after seconds: Float) -> Bool {

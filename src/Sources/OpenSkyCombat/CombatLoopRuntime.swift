@@ -312,6 +312,10 @@ public final class CombatLoopRuntime: CombatControlling {
         behaviors[key]?.noteAdvance(reached: reached)
     }
 
+    func asksAdvancePath(of key: ReferenceKey) -> Bool {
+        behaviors[key]?.asksAdvancePath ?? true
+    }
+
     /// The bash pick found nothing for `key`'s machine.
     func cancelBash(of key: ReferenceKey) {
         behaviors[key]?.cancelBash()

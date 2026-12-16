@@ -226,4 +226,21 @@ struct CombatMovementTests {
         #expect(settings.strafe?.chance == 0.75)
         #expect(CombatBehaviorSettings.standard.movement == nil)
     }
+
+    @Test func aFailedAdvanceAsksNoNewPathForASecond() {
+        var machine = Self.styled()
+        let inputs = Fixture.inputs(distance: 2000)
+        #expect(machine.asksAdvancePath)
+        machine.noteAdvance(reached: false)
+        #expect(!machine.asksAdvancePath)
+        machine.noteAdvance(reached: true)
+        #expect(machine.asksAdvancePath, "a path that reached its goal clears the wait")
+        machine.noteAdvance(reached: false)
+        var waited = 0
+        while !machine.asksAdvancePath, waited < 1000 {
+            _ = machine.step(seconds: Fixture.step, inputs: inputs)
+            waited += 1
+        }
+        #expect(abs(Float(waited) * Fixture.step - 1) <= 2 * Fixture.step)
+    }
 }

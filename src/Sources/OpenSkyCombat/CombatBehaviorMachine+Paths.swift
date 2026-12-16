@@ -150,6 +150,11 @@ nonisolated extension CombatBehaviorMachine {
             .targetPosition
     }
 
+    /// False for a second after the advance's path failed, so no new path is asked.
+    public var asksAdvancePath: Bool {
+        paths.asksAdvancePath
+    }
+
     /// The mover took or refused the advance's path.
     public mutating func noteAdvance(reached: Bool) {
         paths.noteAdvance(reached: reached)
