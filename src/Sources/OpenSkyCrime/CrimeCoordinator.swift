@@ -197,6 +197,11 @@ public final class CrimeCoordinator {
         reporter?.runtime.crimeGold(of: faction) ?? 0
     }
 
+    public func playerOwnsInterior(_ cell: FormID) -> Bool {
+        guard let owner = owners.cellOwner(at: .interior(cell)) else { return false }
+        return owners.playerMayEnter(owner)
+    }
+
     public func ownershipVerdict(on reference: ReferenceKey) -> OwnershipVerdict {
         reporter?.verdict(on: reference) ?? .unowned
     }

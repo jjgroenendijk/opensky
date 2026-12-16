@@ -22,6 +22,18 @@ nonisolated public enum CellLockListRule {
         listed.contains(base) && !staying.contains(where: listed.contains)
     }
 
+    /// The list turns active once every listed actor in the cell walks a path that leaves
+    /// it; it stays active until they are gone.
+    public static func activates(listedLeaving: [Bool]) -> Bool {
+        !listedLeaving.isEmpty && !listedLeaving.contains(false)
+    }
+
+    /// Whether a listed actor of an active list pursues `intruder`.
+    public static func pursues(_ intruder: CellLockListIntruder) -> Bool {
+        guard intruder.isEnabled, !intruder.isDown, !intruder.isOwner else { return false }
+        return intruder.isFrenzied || !intruder.isAllyOrFriend
+    }
+
     /// The door's owner is the actor's base, or a faction it holds at the door's rank or above.
     /// `factionRank` gives the actor's rank in a faction, nil when it is not a member.
     public static func owns(
@@ -34,4 +46,17 @@ nonisolated public enum CellLockListRule {
         guard let held = factionRank(owner) else { return false }
         return held >= (rank ?? 0)
     }
+}
+
+/// What a lock list reads of a possible intruder.
+nonisolated public struct CellLockListIntruder: Equatable, Sendable {
+    public var isEnabled = true
+    /// Dead, dying, unconscious, knocked down, or bleeding out.
+    public var isDown = false
+    public var isOwner = false
+    /// The listed actor's reaction to it is ally or friend, by relationship or faction.
+    public var isAllyOrFriend = false
+    public var isFrenzied = false
+
+    public init() {}
 }

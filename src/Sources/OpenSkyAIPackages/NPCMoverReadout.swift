@@ -77,6 +77,8 @@ extension NPCMover {
         readout.nextWaypoint = path.waypoints.indices.contains(waypointIndex)
             ? path.waypoints[waypointIndex] : nil
         readout.target = path.target
+        readout.doorsAhead = path.doorCrossings.filter { $0.waypointIndex >= waypointIndex }
+            .map(\.door)
         readout.lastStep = lastStep
         readout.steering = NPCSteeringReadout(
             usesVelocityObstacles: usesVelocityObstacles, heading: steeredHeading,
