@@ -103,6 +103,10 @@ nonisolated public struct CellScene: Sendable {
     public var maxHeights: CellMaxHeights?
     /// The worldspace's `MHDT`, for a point whose cell has no grid of its own.
     public var worldMaxHeights: WorldMaxHeights?
+    /// The world's `WCTR` cell when it has fixed dimensions.
+    public var fixedAreaCentre: SIMD2<Int16>?
+    /// The references whose base a weather lists as a sky static, with that base.
+    public var skyStatics: [UInt32: FormID] = [:]
     /// CELL `TVDT`, the distant LOD blocks seen from the cell (docs/engine/distant-lod.md).
     public var lodVisibility: Data?
     /// What the sky draws while the player is in this cell (docs/engine/sky-modes.md).

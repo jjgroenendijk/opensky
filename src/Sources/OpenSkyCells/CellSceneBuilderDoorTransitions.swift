@@ -161,7 +161,8 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
         state: WorldStateSnapshot
     ) throws -> DoorTransition {
         let index = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
-        let (destination, arrival) = target
+        let (destination, authoredArrival) = target
+        var arrival = authoredArrival
         let destinationID = destination.formID
 
         let scene: CellScene
@@ -182,6 +183,10 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
                 state: state
             )
             worldspace = world
+            arrival = PlacedReference.Placement(
+                position: Worldspace.clamped(arrival.position, centre: scene.fixedAreaCentre),
+                rotation: arrival.rotation
+            )
         }
         return DoorTransition(
             sourceDoor: sourceDoor,

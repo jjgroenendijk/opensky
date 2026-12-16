@@ -534,9 +534,17 @@ extension CellStreamer.FrameUpdate {
         var changed = false
         // Renderer starts on its demo pose. Keep the configured launch grid
         // fixed until the first drawable cell supplies the framing camera.
-        let effectivePosition = owner.hasSeededCamera
-            ? cameraPosition
-            : CellGridManager.cellCenter(of: owner.grid.center)
+        // A fixed-dimensions world keeps its grid on the `WCTR` cell as the player walks.
+        let fixedCentre = owner.composition.cells.values.lazy.compactMap(\.fixedAreaCentre).first
+        let effectivePosition = if let fixedCentre {
+            CellGridManager.cellCenter(
+                of: CellCoordinate(x: Int32(fixedCentre.x), y: Int32(fixedCentre.y))
+            )
+        } else if owner.hasSeededCamera {
+            cameraPosition
+        } else {
+            CellGridManager.cellCenter(of: owner.grid.center)
+        }
         if let diff = owner.grid.update(
             cameraPosition: effectivePosition,
             loaded: owner.core.accountedCells
