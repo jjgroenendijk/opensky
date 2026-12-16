@@ -171,8 +171,16 @@ extension Renderer {
         let stride = MemoryLayout<InstanceTransform>.stride
         let base = state.slot * instanceSlotCapacity + state.instanceCursor
         var written = 0
+        let holes = effects.holes.isEmpty ? nil : effects.holes.cuts(
+            group: group,
+            rigs: frameInput.rigs
+        )
         for placed in group.instances {
             guard var transforms = visibleTransform(of: placed, state: &state) else { continue }
+            if let cut = holes?(placed) {
+                transforms.grassParameters.x = cut.x
+                transforms.grassParameters.y = cut.y
+            }
             unsafe instanceTransformBuffer.contents()
                 .advanced(by: (base + written) * stride)
                 .copyMemory(from: &transforms, byteCount: MemoryLayout<InstanceTransform>.size)
@@ -547,6 +555,7 @@ extension Renderer {
         // encoder and would otherwise wireframe the HUD.
         state.fillMode = renderDebug.mode == .wireframe ? .lines : .fill
         encoder.setTriangleFillMode(state.fillMode)
+        bindMembraneHoles()
         encodeSceneGeometry(state: &state)
         encodeSunProbe(state: &state)
         encodeMembranes(state: &state)
@@ -569,6 +578,7 @@ extension Renderer {
             layer: activeParticleLayer,
             state: &state
         )
+        encodeShaderParticles(state: &state)
         encodePrecipitation(state: &state)
         encodeMenuScene(descriptor: descriptor, state: &state)
         encodeFirstPersonArms(descriptor: descriptor, state: &state)

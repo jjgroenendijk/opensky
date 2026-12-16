@@ -11,5 +11,7 @@ public protocol ActorAnimationPlaybackPort: AnyObject {
     var lagBoneOffsets: [String: Float] { get }
     func play(_ clip: ActorAnimationClip, startingAt time: Float, forSeconds seconds: Float)
     func skeletonPose(at time: Float) -> SkeletonPose?
+    /// The parent of each bone of `skeletonPose`, -1 at a root.
+    var poseParents: [Int] { get }
     var weaponsDrawn: Bool { get set }
 }

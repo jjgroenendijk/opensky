@@ -149,6 +149,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     TextureIndexMembranePalette = 39,
     /// The local map's fog vertex alphas, r8.
     TextureIndexLocalMapFog = 40,
+    /// The holes textures of effect-shader membranes, one per slot, through index 44.
+    TextureIndexMembraneHoles = 41,
     /// A lit mesh binds NIF texture-set slot N at index N, over the terrain layer
     /// slots, which only terrain draws read. Every draw binds all of them.
     TextureIndexSurfaceNormal = 1,
@@ -531,8 +533,8 @@ typedef struct
     matrix_float4x4 normalMatrix;
     /// rgb LAND/GRAS tint. On a static: rgb its reference's emittance, a 1 when set.
     vector_float4 instanceColor;
-    /// Grass: x=wave period, y=motion phase. Mesh: z=effect dimming, 0 none to 1 unseen;
-    /// w=fade-out, 0 whole to 1 gone.
+    /// Grass: x=wave period, y=motion phase. Mesh: x=holes reference, y=holes slot + 1 or 0;
+    /// z=effect dimming, 0 none to 1 unseen; w=fade-out, 0 whole to 1 gone.
     vector_float4 grassParameters;
 } InstanceTransform;
 

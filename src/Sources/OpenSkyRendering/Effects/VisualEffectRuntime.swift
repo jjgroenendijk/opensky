@@ -36,6 +36,8 @@ nonisolated public struct VisualEffectSpec: Equatable, Sendable {
     /// The effect art's model path, nil when the effect is a membrane only.
     public let artModel: String?
     public let membrane: MembraneLook?
+    /// The shader's particles; nil with the no-particle flag or no particle texture.
+    public var particles: EffectShaderParticleLook?
     /// `RFCT` flag 0x02: the art rides the camera instead of its target.
     public let attachesToCamera: Bool
     /// `RFCT` flag 0x04: a camera effect turns with the view, not only moves with it.
@@ -57,7 +59,7 @@ nonisolated public struct VisualEffectSpec: Equatable, Sendable {
 
     /// Whether drawing it would show anything.
     public var isVisible: Bool {
-        artModel != nil || membrane != nil
+        artModel != nil || membrane != nil || particles != nil
     }
 }
 
@@ -102,6 +104,8 @@ nonisolated public struct VisualEffectRuntime: Sendable {
     public private(set) var instances: [VisualEffectInstance] = []
     public private(set) var attachedTotal = 0
     private var nextID = 1
+    /// The particles of each live effect whose shader emits them, by instance id.
+    var particleEmitters: [Int: EffectShaderParticleEmitter] = [:]
 
     public init() {}
 
@@ -138,6 +142,9 @@ nonisolated public struct VisualEffectRuntime: Sendable {
         instances.append(VisualEffectInstance(
             id: id, spec: spec, anchor: anchor, cause: cause, duration: clamped, facing: facing
         ))
+        if let look = spec.particles {
+            particleEmitters[id] = EffectShaderParticleEmitter(look: look, seed: UInt64(id))
+        }
         if instances.count > Self.limit {
             let victim = instances.firstIndex { $0.duration != nil } ?? 0
             instances.remove(at: victim)

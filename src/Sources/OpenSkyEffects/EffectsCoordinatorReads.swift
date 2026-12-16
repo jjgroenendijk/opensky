@@ -142,7 +142,7 @@ extension EffectsCoordinator {
         func textures(for membranes: [MembraneDraw]) -> [String: any MTLTexture] {
             var textures: [String: any MTLTexture] = [:]
             guard let library = owner.meshes?.textures else { return textures }
-            for path in membranes.flatMap({ [$0.fillTexture, $0.paletteTexture] })
+            for path in membranes.flatMap({ [$0.fillTexture, $0.paletteTexture, $0.holesTexture] })
                 .compactMap(\.self) where textures[path] == nil
             {
                 textures[path] = library.texture(
