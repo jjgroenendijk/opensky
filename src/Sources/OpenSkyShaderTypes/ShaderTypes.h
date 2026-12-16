@@ -554,6 +554,10 @@ typedef struct
     /// Bit n: layer n takes the snow shading; bit TerrainConstantMaxLayers: the base.
     /// 0 while the improved snow option is off.
     unsigned int snowLayers;
+    /// LTEX `SNAM` of layers 0-3 and 4-7, blended by the layer weights into one exponent.
+    vector_float4 layerSpecularPowers0;
+    vector_float4 layerSpecularPowers1;
+    float baseSpecularPower;
 } TerrainDrawUniforms;
 
 /// Per-draw slot for the sun-shadow depth pre-pass; fits one 256-byte uniform

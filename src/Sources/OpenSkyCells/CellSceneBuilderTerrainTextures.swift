@@ -37,6 +37,7 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
             if keys.isSnow {
                 resolved.snowLayers |= 1 << UInt32(resolved.textures.count)
             }
+            resolved.specularPowers.append(keys.specularPower)
             resolved.textures.append(owner.textures.texture(key: keys.diffuse, usage: .color))
             resolved.normals.append(owner.textures.texture(key: keys.normal, usage: .data))
             resolved.resolvedNormals += keys.normal == nil ? 0 : 1
@@ -89,7 +90,9 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
         return TerrainTextureKeys(
             diffuse: diffuse,
             normal: txst.normalPath.flatMap { NIFShaderTextureSet.vfsKey(for: $0) },
-            isSnow: ltex.isSnow
+            isSnow: ltex.isSnow,
+            specularPower: ltex.specularExponent.map(Float.init) ?? TerrainDrawItem
+                .defaultSpecularPower
         )
     }
 
@@ -118,8 +121,8 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
                     base: owner.textures.texture(key: baseNormalKey, usage: .data),
                     layers: resolved.normals
                 )
-                let baseSnow = patch.baseTexture.flatMap { terrainTextureKeys(for: $0) }?
-                    .isSnow == true
+                let baseKeys = patch.baseTexture.flatMap { terrainTextureKeys(for: $0) }
+                let baseSnow = baseKeys?.isSnow == true
                 built.items.append(TerrainDrawItem(
                     mesh: upload.mesh,
                     weightsBuffer: upload.weightsBuffer,
@@ -133,7 +136,11 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
                     normalMatrix: normalMatrix,
                     bounds: world,
                     snowLayers: resolved.snowLayers
-                        | (baseSnow ? TerrainDrawItem.snowBaseBit : 0)
+                        | (baseSnow ? TerrainDrawItem.snowBaseBit : 0),
+                    specularPowers: TerrainSpecularPowers(
+                        base: baseKeys?.specularPower ?? TerrainDrawItem.defaultSpecularPower,
+                        layers: resolved.specularPowers
+                    )
                 ))
                 built.layerCount += resolved.textures.count
                 if let world {

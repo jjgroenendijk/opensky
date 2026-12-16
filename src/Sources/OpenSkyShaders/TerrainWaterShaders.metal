@@ -1,4 +1,5 @@
 #include "ShaderCommon.h"
+#include "LandSpecular.h"
 #include "SnowShading.h"
 
 // Terrain splat path (docs/rendering/scene-drawing.md): per-quadrant draw blends the BTXT
@@ -120,9 +121,19 @@ fragment float4 terrainFragment(
     // The snow share sums weight x snow flag x diffuse alpha over the base and the layers.
     float snow = float((draw.snowLayers >> uint(TerrainConstantMaxLayers)) & 1u) * baseTexel.a;
     float2 normalXY = float2(0.0);
+    // The specular mask is the normal maps' alpha and the power the LTEX SNAM values, both
+    // blended by the layer weights.
+    float powers[TerrainConstantMaxLayers] = {
+        draw.layerSpecularPowers0.x, draw.layerSpecularPowers0.y, draw.layerSpecularPowers0.z,
+        draw.layerSpecularPowers0.w, draw.layerSpecularPowers1.x, draw.layerSpecularPowers1.y,
+        draw.layerSpecularPowers1.z, draw.layerSpecularPowers1.w};
+    float specularPower = draw.baseSpecularPower;
+    float specularMask = 0.0;
     if (normalMaps) {
+        float4 baseNormal = baseNormalMap.sample(trilinear, in.texcoord);
+        specularMask = baseNormal.a;
         normalXY = snowLand ? snowLandNormalXY(baseNormalMap, trilinear, in.texcoord, baseTexel.a)
-                            : terrainNormalXY(baseNormalMap.sample(trilinear, in.texcoord));
+                            : terrainNormalXY(baseNormal);
     }
     uint count = min(draw.layerCount, uint(TerrainConstantMaxLayers));
     for (uint layer = 0; layer < count; ++layer) {
@@ -131,11 +142,14 @@ fragment float4 terrainFragment(
         albedo = mix(albedo, layerTexel.rgb, weight);
         float flag = float((draw.snowLayers >> layer) & 1u);
         snow = mix(snow, flag * layerTexel.a, weight);
+        specularPower = mix(specularPower, powers[layer], weight);
         if (normalMaps) {
+            float4 layerNormal = layerNormalMaps[layer].sample(trilinear, in.texcoord);
+            specularMask = mix(specularMask, layerNormal.a, weight);
             float2 layerXY =
                 snowLand
                     ? snowLandNormalXY(layerNormalMaps[layer], trilinear, in.texcoord, layerTexel.a)
-                    : terrainNormalXY(layerNormalMaps[layer].sample(trilinear, in.texcoord));
+                    : terrainNormalXY(layerNormal);
             normalXY = mix(normalXY, layerXY, weight);
         }
     }
@@ -149,14 +163,25 @@ fragment float4 terrainFragment(
         }
         shadow = min(shadow, traced);
     }
+    PointShadows pointShadows = pointShadowsAt(
+        in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
+        draw.pointLightCount, pointShadowMap, shadowSampler);
     float3 illumination =
         frame.sunColor * lambert * shadow + baseAmbient(frame) + directionalAmbient(normal, frame) +
-        pointLighting(
-            in.worldPosition, normal, pointLights, draw.pointLightCount,
-            pointShadowsAt(
-                in.worldPosition, normalize(in.normal), frame.cameraPosition, pointLights,
-                draw.pointLightCount, pointShadowMap, shadowSampler));
+        pointLighting(in.worldPosition, normal, pointLights, draw.pointLightCount, pointShadows);
     float3 lit = albedo * linearVertexColour(in.color.rgb, frame) * toLinear(illumination);
+    // Specular adds to the lit colour, untouched by the texture or vertex colour; snow
+    // drops the sun's part (docs/engine/terrain.md).
+    if (specularMask > 0.0) {
+        float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
+        float3 halfVector = normalize(toEye - frame.sunDirection);
+        float sunShine = snow > 0.0 ? 0.0 : pow(saturate(dot(normal, halfVector)), specularPower);
+        float3 shine = frame.sunColor * sunShine * shadow + pointSpecular(
+                                                                in.worldPosition, normal, toEye,
+                                                                specularPower, pointLights,
+                                                                draw.pointLightCount, pointShadows);
+        lit += specularMask * toLinear(shine);
+    }
     if (snow > 0.0) {
         float3 toEye = normalize(frame.cameraPosition - in.worldPosition);
         float shine = snowRim(toEye, normalize(in.normal), normal);
