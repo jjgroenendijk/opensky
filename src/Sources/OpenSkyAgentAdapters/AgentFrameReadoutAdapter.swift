@@ -157,6 +157,8 @@ extension AgentFrameReadoutAdapter {
             "ringCenter": coverage.ringCenter.map(cell) ?? .null,
             "ringBuilding": .bool(coverage.ringBuilding),
             "ringSwaps": .init(coverage.ringSwaps),
+            "lodVisibilityCell": coverage.lodVisibilityCell.map(cell) ?? .null,
+            "distantLODBlocks": .init(coverage.distantLODBlocks),
             "nearestLODRing": nearest.map { AgentJSON($0) } ?? .null
         ]
     }
@@ -267,6 +269,8 @@ struct AgentSkyReadout {
             .null
         }
         return [
+            "mode": game.gameSession.map { .string($0.skyMode.rawValue) } ?? .null,
+            "worldMapSky": .bool(game.gameSession?.showsWorldMapSky == true),
             "sunDirection": .init(sky.sunDirection), "lightDirection": .init(sky.lightDirection),
             "sunAlpha": .init(sky.sunAlpha),
             "sunVisibility": .init(game.renderer?.skyCelestial?.sunVisibility.value ?? 0),

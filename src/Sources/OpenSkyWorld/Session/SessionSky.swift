@@ -2,7 +2,6 @@
 
 import OpenSkyActorPresentation
 import OpenSkyAudio
-public import OpenSkyCells
 import OpenSkyPhysics
 import OpenSkyPlayer
 public import OpenSkyRenderCore

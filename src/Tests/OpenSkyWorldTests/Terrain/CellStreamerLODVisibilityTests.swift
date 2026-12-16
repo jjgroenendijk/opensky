@@ -9,6 +9,7 @@ import OpenSkyFormatsESM
 @testable import OpenSkyTerrain
 @testable import OpenSkyWorld
 import OpenSkyWorldFixtures
+import OpenSkyWorldInterface
 import OpenSkyWorldTesting
 import simd
 import Testing
@@ -52,8 +53,9 @@ struct CellStreamerLODVisibilityTests {
     }
 
     @Test func aRingTakesThePlayersCellAndItsNeighbours() throws {
-        let (_, runner) = try Self.settledStreamer(cameraHeight: 100)
+        let (streamer, runner) = try Self.settledStreamer(cameraHeight: 100)
         let origin = Fixture.coordinate(0, 0)
+        #expect(streamer.coverageReadout.lodVisibilityCell == origin)
         let last = try #require(runner.requestedLODVisibility.last)
         let asked = try #require(last)
         #expect(asked.cell == origin)
@@ -62,7 +64,8 @@ struct CellStreamerLODVisibilityTests {
     }
 
     @Test func aCameraHighAboveTheCellAsksForEveryBlock() throws {
-        let (_, runner) = try Self.settledStreamer(cameraHeight: 2049)
+        let (streamer, runner) = try Self.settledStreamer(cameraHeight: 2049)
+        #expect(streamer.coverageReadout.lodVisibilityCell == nil)
         #expect(!runner.requestedLODVisibility.isEmpty)
         #expect(runner.requestedLODVisibility.allSatisfy { $0 == nil })
     }

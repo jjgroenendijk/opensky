@@ -7,6 +7,7 @@ public import OpenSkyWorldInterface
 /// Stores each property and records each call to `SessionSkyPort`.
 nonisolated public final class FakeSessionSkyPort: SessionSkyPort {
     public var celestialSky: CelestialSky?
+    public var skyModeValue: CellSkyMode?
     public var currentResolvedWeather: ResolvedWeather?
     public var interiorFogOverride: InteriorFogOverride?
     public var scriptParticlesValue: ScriptParticleGeometry?
@@ -17,6 +18,15 @@ nonisolated public final class FakeSessionSkyPort: SessionSkyPort {
 }
 
 nonisolated extension FakeSessionSkyPort {
+    public var skyMode: CellSkyMode {
+        get {
+            guard let skyModeValue
+            else { preconditionFailure("FakeSessionSkyPort.skyMode is unset") }
+            return skyModeValue
+        }
+        set { skyModeValue = newValue }
+    }
+
     public var scriptParticles: ScriptParticleGeometry {
         get {
             guard let scriptParticlesValue

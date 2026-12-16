@@ -1,7 +1,7 @@
 // The three sky modes and what picks them (docs/engine/sky-modes.md).
 
-@testable import OpenSkyCells
 import OpenSkyFormatsESM
+import OpenSkyWorldInterface
 import Testing
 
 struct CellSkyModeTests {
