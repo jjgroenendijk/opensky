@@ -63,6 +63,19 @@ struct DistantLODBuilderTests {
         #expect(scene.treeInstanceCount == 0)
     }
 
+    @Test(.enabled(if: hasDevice)) func aCellThatSeesNoNodeAsksForNoBlock() throws {
+        let builder = try Self.builder(files: ["lodsettings\\tamriel.lod": Self.settings()])
+        let center = CellCoordinate(x: 0, y: 0)
+        let blind = LODVisibilityInput(
+            cell: center, own: Data(), neighbours: Array(repeating: Data(), count: 8)
+        )
+        let scene = try builder.build(
+            worldspace: "Tamriel", center: center, hiddenCells: [], visibility: blind
+        )
+        #expect(scene.blockCount == 0)
+        #expect(scene.missingBlockCount == 0, "no hidden block is even looked up")
+    }
+
     @Test func generatedKeysSitBesideTheVanillaFile() {
         let block = DistantLODBlock(
             kind: .terrain, level: 4, origin: CellCoordinate(x: 0, y: 4),

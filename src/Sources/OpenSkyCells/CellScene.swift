@@ -1,7 +1,7 @@
 // Cell scene build output: the drawable RenderScene plus a load summary and a
 // world AABB for camera placement.
 
-import Foundation
+public import Foundation
 public import OpenSkyActorPresentation
 public import OpenSkyConditions
 public import OpenSkyCrimeInterface
@@ -103,6 +103,8 @@ nonisolated public struct CellScene: Sendable {
     public var maxHeights: CellMaxHeights?
     /// The worldspace's `MHDT`, for a point whose cell has no grid of its own.
     public var worldMaxHeights: WorldMaxHeights?
+    /// CELL `TVDT`, the distant LOD blocks seen from the cell (docs/engine/distant-lod.md).
+    public var lodVisibility: Data?
     /// CELL `XCIM`, the interior's image space, spelled in `ownerPluginName`.
     public var imageSpace: FormID?
     /// The cell's `FULL` name and its worldspace's, for the place name a save shows.

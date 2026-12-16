@@ -4,6 +4,7 @@
 import Foundation
 public import OpenSkyCells
 public import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 public import OpenSkyTerrain
 
 extension CellStreamer.CoverageSteps {
@@ -75,6 +76,10 @@ extension CellStreamer.CoverageSteps {
     /// Requests the distant ring that matches the cells the grid wants.
     public func requestDistantLODIfNeeded() {
         guard streamer.lodRequestHiddenCells == nil else { return }
+        let visibility = lodVisibility
+        if visibility != streamer.lodVisibilityAsked, streamer.liveLODHiddenCells != nil {
+            streamer.lodRebuildWanted = true
+        }
         // The first ring may start beside the near grid, so the start area does
         // not wait for both builds in a row. It hides the whole desired grid.
         if
@@ -94,14 +99,41 @@ extension CellStreamer.CoverageSteps {
         guard needsRing(addsLargeReferences: addsLargeReferences) else { return }
         let hidden = wantedHiddenCells
         if streamer.runner.enqueueDistantLOD(
-            center: streamer.grid.center, hiddenCells: hidden, state: streamer.stateSource()
+            center: streamer.grid.center, hiddenCells: hidden, visibility: visibility,
+            state: streamer.stateSource()
         ) {
+            streamer.lodVisibilityAsked = visibility
             streamer.requestedLODCenter = streamer.grid.center
             streamer.lodRequestHiddenCells = hidden
             streamer.lodRebuildWanted = false
             streamer.largeReferenceRequestCenter = addsLargeReferences ? streamer.grid.center : nil
         }
     }
+
+    /// The `TVDT` of the player's cell and its neighbours, or nil while the test is off: indoors,
+    /// or while the camera is outside the player's cell or high above it
+    /// (docs/engine/distant-lod.md#visibility-data).
+    var lodVisibility: LODVisibilityInput? {
+        guard
+            streamer.interiorScene == nil,
+            let camera = streamer.viewerPosition else { return nil }
+        let center = streamer.grid.center
+        let cells = streamer.composition.cells
+        guard
+            CellGridManager.cellCoordinate(for: camera) == center,
+            let top = cells[center]?.maxHeights?.highest,
+            camera.z <= top + Self.cameraAboveMaxHeight
+        else { return nil }
+        return LODVisibilityInput(
+            cell: center, own: cells[center]?.lodVisibility,
+            neighbours: LODCellVisibility.neighbourCells(of: center).map {
+                cells[$0]?.lodVisibility
+            }
+        )
+    }
+
+    /// The terrain setting "camera above max height" at its default.
+    static let cameraAboveMaxHeight: Float = 2048
 
     /// Cell and LOD builds share one serial queue. The first ring waits for the whole
     /// near grid, so its many first-load assets cannot starve the near cells. A later

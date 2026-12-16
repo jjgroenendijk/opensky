@@ -32,7 +32,8 @@ nonisolated private final class LODManualRunner: CellBuildRunning {
 
     @discardableResult
     func enqueueDistantLOD(
-        center: CellCoordinate, hiddenCells: Set<CellCoordinate>, state _: WorldStateSnapshot
+        center: CellCoordinate, hiddenCells: Set<CellCoordinate>,
+        visibility _: LODVisibilityInput?, state _: WorldStateSnapshot
     ) -> Bool {
         lodRequests.append(center)
         lodHiddenCells.append(hiddenCells)

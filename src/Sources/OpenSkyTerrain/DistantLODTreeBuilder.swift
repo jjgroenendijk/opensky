@@ -33,7 +33,8 @@ nonisolated extension DistantLODBuilder {
         worldspace: String,
         settings: LODSettings,
         configuration: TerrainLODConfiguration,
-        around view: (center: CellCoordinate, hiddenCells: Set<CellCoordinate>)
+        around view: (center: CellCoordinate, hiddenCells: Set<CellCoordinate>),
+        visibility: LODCellVisibility? = nil
     ) throws -> TreeBuild {
         let (center, hiddenCells) = view
         let key = worldspace.lowercased()
@@ -47,7 +48,9 @@ nonisolated extension DistantLODBuilder {
             configuration.loadedGridRadius,
             Int32(ceil(configuration.treeLoadDistance / TerrainMeshBuilder.cellSize))
         )
-        let origins = treeBlockOrigins(settings: settings, center: center, radius: radius)
+        let origins = treeBlockOrigins(settings: settings, center: center, radius: radius).filter {
+            visibility?.draws(level: 4, blockOrigin: $0, isLand: false) ?? true
+        }
         var placements: [RenderPlacement] = []
         var loadedBlocks = 0
         var missingBlocks = 0

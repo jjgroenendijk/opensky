@@ -417,12 +417,14 @@ nonisolated public final class DistantLODBuilder {
         hiddenCells: Set<CellCoordinate>,
         largeReferences: Bool = true,
         terrain: any TerrainLODGenerating? = nil,
-        distanceMultiplier: Float = 1
+        distanceMultiplier: Float = 1,
+        visibility: LODVisibilityInput? = nil
     ) throws -> DistantLODScene {
         _ = meshes.drainTouchedKeys()
         _ = textures.drainTouchedKeys()
         let settings = try settings(worldspace: worldspace)
         let configuration = configurationStore.snapshot().configuration
+        let seen = visibility.map { LODCellVisibility(settings: settings, input: $0) }
         let selected = DistantLODSelection.blocks(
             worldspace: worldspace,
             settings: settings,
@@ -430,7 +432,10 @@ nonisolated public final class DistantLODBuilder {
             center: center,
             hiddenCells: hiddenCells,
             distanceMultiplier: distanceMultiplier
-        )
+        ).filter {
+            seen?
+                .draws(level: $0.level, blockOrigin: $0.origin, isLand: $0.kind == .terrain) ?? true
+        }
         // The NIF decode fans out; the clip to the visible cells stays in the serial load.
         meshes.predecode(paths: selected.lazy.filter {
             (terrain == nil || $0.kind != .terrain)
@@ -450,7 +455,8 @@ nonisolated public final class DistantLODBuilder {
                 worldspace: worldspace,
                 settings: settings,
                 configuration: configuration,
-                around: (center, hiddenCells)
+                around: (center, hiddenCells),
+                visibility: seen
             )
         } ?? TreeBuild(placements: [], blockCount: 0, missingBlockCount: 1)
         placements.append(contentsOf: trees.placements)

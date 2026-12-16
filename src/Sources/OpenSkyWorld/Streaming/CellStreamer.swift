@@ -121,6 +121,8 @@ public final class CellStreamer {
     var liveLODCenter: CellCoordinate?
     /// A reference the ring draws changed, so the ring is built again.
     var lodRebuildWanted = false
+    /// The visibility data of the last ring asked for; nil when it drew every block.
+    var lodVisibilityAsked: LODVisibilityInput?
     /// Rings swapped in since the session started, for `state frame`.
     var ringSwapCount = 0
     /// Cells a ring swap put on screen whose scripts have not attached yet.
