@@ -56,6 +56,7 @@ struct CellStreamerLODVisibilityTests {
         let (streamer, runner) = try Self.settledStreamer(cameraHeight: 100)
         let origin = Fixture.coordinate(0, 0)
         #expect(streamer.coverageReadout.lodVisibilityCell == origin)
+        #expect(streamer.coverageReadout.lodVisibilityOff == nil)
         let last = try #require(runner.requestedLODVisibility.last)
         let asked = try #require(last)
         #expect(asked.cell == origin)
@@ -66,6 +67,7 @@ struct CellStreamerLODVisibilityTests {
     @Test func aCameraHighAboveTheCellAsksForEveryBlock() throws {
         let (streamer, runner) = try Self.settledStreamer(cameraHeight: 2049)
         #expect(streamer.coverageReadout.lodVisibilityCell == nil)
+        #expect(streamer.coverageReadout.lodVisibilityOff == .cameraAboveCell)
         #expect(!runner.requestedLODVisibility.isEmpty)
         #expect(runner.requestedLODVisibility.allSatisfy { $0 == nil })
     }
