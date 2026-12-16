@@ -123,7 +123,7 @@ spotShadowFactor(float3 offset, PointLightUniform light, depth2d_array<float> ma
 
 // With `testsDepth` false, as for a draw that receives no shadows, only the spot's cone and
 // the hemisphere's half apply.
-static inline float pointShadowFactor(
+static inline float pointShadowShapeFactor(
     float3 worldPosition,
     float3 normal,
     PointLightUniform light,
@@ -169,9 +169,29 @@ static inline float pointShadowFactor(
     return pointShadowCompare(ndc, distanceAlong, uint(light.shadow.x) + face, light, map, compare);
 }
 
+// A shadow light fades out with the receiver's distance from the camera: 1 - (d / D)^16.
+static inline float pointShadowFactor(
+    float3 worldPosition,
+    float3 normal,
+    float3 cameraPosition,
+    PointLightUniform light,
+    depth2d_array<float> map,
+    sampler compare,
+    bool testsDepth)
+{
+    float lit = pointShadowShapeFactor(worldPosition, normal, light, map, compare, testsDepth);
+    float shadowDistance = light.shadowCone.w;
+    if (shadowDistance <= 0.0) {
+        return lit;
+    }
+    float share = saturate(distance(worldPosition, cameraPosition) / shadowDistance);
+    return lit * (1.0 - pow(share, 16.0));
+}
+
 static inline PointShadows pointShadowsAt(
     float3 worldPosition,
     float3 normal,
+    float3 cameraPosition,
     const device PointLightUniform *lights,
     uint count,
     depth2d_array<float> map,
@@ -180,8 +200,8 @@ static inline PointShadows pointShadowsAt(
 {
     PointShadows shadows = pointShadowsLit;
     for (uint index = 0; index < min(count, 8u); ++index) {
-        float lit =
-            pointShadowFactor(worldPosition, normal, lights[index], map, compare, testsDepth);
+        float lit = pointShadowFactor(
+            worldPosition, normal, cameraPosition, lights[index], map, compare, testsDepth);
         if (index < 4) {
             shadows.low[index] = lit;
         } else {

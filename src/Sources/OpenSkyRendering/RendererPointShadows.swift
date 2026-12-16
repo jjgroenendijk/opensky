@@ -56,12 +56,14 @@ struct PointShadowFrame {
         }
     }
 
-    /// The `PointLightUniform.shadowCone`: the spot's cone and the depth bias.
-    static func cone(of light: RenderPointLight) -> SIMD4<Float> {
+    /// The `PointLightUniform.shadowCone`: the spot's cone, the depth bias, and the
+    /// distance the light fades out by, 0 when it does not fade.
+    static func cone(of light: RenderPointLight, shadowDistance: Float) -> SIMD4<Float> {
+        let fade = light.castsShadows && !light.neverFades ? shadowDistance : 0
         guard light.castsShadows, case let .spot(spot) = light.shadowShape else {
-            return SIMD4(0, 1, light.shadowDepthBias, 0)
+            return SIMD4(0, 1, light.shadowDepthBias, fade)
         }
-        return SIMD4(tan(spot.halfAngle), spot.edgeExponent, light.shadowDepthBias, 0)
+        return SIMD4(tan(spot.halfAngle), spot.edgeExponent, light.shadowDepthBias, fade)
     }
 }
 
@@ -71,6 +73,12 @@ extension Renderer {
         pointShadows.firstSlices.count
     }
 
+    /// The shadow distance of the scene on screen: an interior has its own lighting.
+    var pointShadowDistance: Float {
+        activeLighting == nil
+            ? PointShadowMath.outdoorShadowDistance : PointShadowMath.interiorShadowDistance
+    }
+
     /// Six views for each picked shadow light; records the picks for the light uniforms.
     func pointShadowViews() -> [AuxiliaryShadowView] {
         guard pointLightShadowsEnabled, shadowRenders else { return [] }
@@ -78,13 +86,20 @@ extension Renderer {
         let candidates = lights.indices.compactMap { index in
             let light = lights[index]
             return light.castsShadows
-                ? PointShadowCandidate(index: index, position: light.position, radius: light.radius)
+                ? PointShadowCandidate(
+                    index: index, position: light.position, radius: light.radius,
+                    neverFades: light.neverFades
+                )
                 : nil
         }
+        let frustum = Frustum(viewProjection: projectionMatrix * frameInput.view.viewMatrix())
         let picked = PointShadowMath.pick(
             candidates, viewer: frameInput.view.position,
-            limit: ShadowConstant.pointLightCount.rawValue
-        )
+            limit: ShadowConstant.pointLightCount.rawValue, shadowDistance: pointShadowDistance
+        ) { light in
+            let extent = SIMD3(repeating: light.radius)
+            return frustum.intersects(min: light.position - extent, max: light.position + extent)
+        }
         guard !picked.isEmpty, pointShadowResources() != nil else { return [] }
         var views: [AuxiliaryShadowView] = []
         for (number, index) in picked.enumerated() {
