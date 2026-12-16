@@ -59,6 +59,28 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
             )
     }
 
+    /// The world map's LOD of `worldspaceEditorID`: its whole area at the locked levels, with
+    /// its distant water unless it is a small world (docs/engine/world-map.md#world-map).
+    nonisolated public func buildMapLOD(worldspaceEditorID: String) throws -> DistantLODScene? {
+        let lodWorld = lodWorldspace(of: worldspaceEditorID)
+        guard let builder = owner.distantLODBuilder else { return nil }
+        let built = try builder.buildLocked(
+            worldspace: lodWorld,
+            terrain: owner.terrainBuilder.terrainLOD.loadOrderTerrainLOD(lodWorldspace: lodWorld)
+        )
+        let lod = built.with(
+            terrainLODBrightness: built.generatedTerrainBlockCount > 0
+                ? owner.terrainBuilder.terrainLOD.terrainLODBrightness(lodWorldspace: lodWorld)
+                : .identity
+        )
+        let small = owner.waterBuilder.worldspaceIndexBuildingIfNeeded().values
+            .first { $0.editorID == worldspaceEditorID }?.flags.contains(.smallWorld) == true
+        let water = small ? [] : builder.area(worldspace: lodWorld).map {
+            distantWater(worldspace: worldspaceEditorID, area: $0, hiddenCells: [])
+        } ?? []
+        return water.isEmpty ? lod : lod.adding(water: water)
+    }
+
     /// The worldspace's `NAMA`, 1 when it has none.
     nonisolated func distantLODMultiplier(of editorID: String) -> Float {
         owner.waterBuilder.worldspaceIndexBuildingIfNeeded().values

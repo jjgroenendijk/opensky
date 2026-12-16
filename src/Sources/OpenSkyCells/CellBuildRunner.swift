@@ -38,6 +38,9 @@ nonisolated public protocol CellSceneProvider {
         state: WorldStateSnapshot
     ) throws -> DistantLODScene?
 
+    /// The world map's LOD of a worldspace, at the locked levels.
+    func buildMapLOD(worldspaceEditorID: String) throws -> DistantLODScene?
+
     /// Resolves + builds the destination of one placed teleport door. An exterior
     /// destination in another worldspace makes that worldspace the current one.
     mutating func buildDoorTransition(
@@ -260,6 +263,9 @@ nonisolated public protocol CellBuildRunning: AnyObject {
     func enqueueWorldspaceChange(_ editorID: String)
     func enqueueActorProp(_ request: ActorPropRequest)
     func drainCompletedActorProps() -> [ActorPropLoadResult]
+    /// Builds the world map's LOD of `worldspaceEditorID` behind the queued builds.
+    func enqueueMapLOD(worldspaceEditorID: String)
+    func drainCompletedMapLOD() -> [MapLODBuildResult]
 }
 
 nonisolated extension CellBuildRunning {
@@ -319,19 +325,20 @@ nonisolated public final class SerialCellBuildRunner: CellBuildRunning, Sendable
         var cachedAssets = CachedAssetCounts()
     }
 
-    nonisolated private struct Results {
+    nonisolated struct Results {
         var cells: [CellBuildResult] = []
         var distantLOD: [DistantLODBuildResult] = []
         var doorTransitions: [DoorTransitionBuildResult] = []
         var actorProps: [ActorPropLoadResult] = []
         var playerRigs: [PlayerRenderRigResult] = []
+        var mapLOD: [MapLODBuildResult] = []
     }
 
     let provider: Mutex<any CellSceneProvider>
     let queue: DispatchQueue
     private let lodPrebuild: DistantLODPrebuild?
     private let bookkeeping = Mutex(Bookkeeping())
-    private let results = Mutex(Results())
+    let results = Mutex(Results())
 
     public init(
         provider: sending any CellSceneProvider,

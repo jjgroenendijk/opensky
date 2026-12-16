@@ -29,6 +29,12 @@ public protocol CellStreamerPort: CellStreamerReadoutsPort, PapyrusWorldReferenc
     var currentCellLocation: CellSceneLocation? { get }
     var dynamicBodies: DynamicBodyWorld { get set }
     func enterWorldspace(_ editorID: String, camera: SceneCamera)
+    /// Draws the world map's LOD of `worldspace` in place of the loaded world; nil ends it.
+    func showWorldMapLOD(_ worldspace: String?)
+    /// The world whose map LOD draws.
+    var worldMapLODWorld: String? { get }
+    /// The map LOD's block count once built.
+    var worldMapLODBlockCount: Int? { get }
     var interactionTarget: InteractionTarget? { get }
     var interactionRayHit: InteractionRayHit? { get }
     var interiorMutationSequence: UInt64 { get }

@@ -146,7 +146,7 @@ extension MapWorldAdapter: MapMenuWorld {
             eye: eye, lookAt: lookAt, avoidsGeometry: false, orthographicWidth: orthographicWidth
         )
         mapViewPose = pose
-        calls.setCinematicCamera(pose)
+        calls.setCinematicCamera(pose, mapWorld: mapWorldspace?.editorID)
     }
 
     /// Indoors the exterior grid can stay resident; only the interior's own box counts.

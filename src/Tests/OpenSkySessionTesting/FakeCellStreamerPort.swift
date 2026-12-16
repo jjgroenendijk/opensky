@@ -31,6 +31,9 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var currentCellLocation: CellSceneLocation?
     public var dynamicBodiesValue: DynamicBodyWorld?
     public var enterWorldspaceCalls: [(editorID: String, camera: SceneCamera)] = []
+    public var showWorldMapLODCalls: [String?] = []
+    public var worldMapLODWorld: String?
+    public var worldMapLODBlockCount: Int?
     public var interactionTarget: InteractionTarget?
     public var interactionRayHit: InteractionRayHit?
     public var interiorMutationSequence: UInt64 = 0
@@ -117,6 +120,10 @@ nonisolated extension FakeCellStreamerPort {
 
     public func enterWorldspace(_ editorID: String, camera: SceneCamera) {
         enterWorldspaceCalls.append((editorID: editorID, camera: camera))
+    }
+
+    public func showWorldMapLOD(_ worldspace: String?) {
+        showWorldMapLODCalls.append(worldspace)
     }
 
     public func leaveInterior(camera: SceneCamera) {

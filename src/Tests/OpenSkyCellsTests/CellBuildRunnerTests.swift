@@ -105,6 +105,18 @@ struct CellBuildRunnerTests {
         #expect(provider.buildCount(cell) == 1, "enqueue did not dedupe")
     }
 
+    /// A provider without map LOD answers nil; the result still arrives once.
+    @Test
+    func aMapLODBuildArrivesOnce() throws {
+        let runner = SerialCellBuildRunner(provider: FakeProvider())
+        runner.enqueueMapLOD(worldspaceEditorID: "Tamriel")
+        runner.waitUntilIdle()
+        let results = runner.drainCompletedMapLOD()
+        #expect(results.map(\.worldspaceEditorID) == ["Tamriel"])
+        #expect(try results.first?.result.get() == nil)
+        #expect(runner.drainCompletedMapLOD().isEmpty)
+    }
+
     @Test
     func reenqueueAfterCompletionBuildsAgain() {
         let provider = FakeProvider()
