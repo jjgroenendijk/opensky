@@ -8,7 +8,7 @@ import simd
 extension Renderer {
     /// The layers this frame draws: only under a sky, the sky dome mode included.
     var frameCloudLayers: [ResolvedCloudLayer] {
-        guard cloudsEnabled, scene.sky != nil else { return [] }
+        guard cloudsEnabled, drawsWeatherSky else { return [] }
         return frameInput.weather?.clouds ?? []
     }
 

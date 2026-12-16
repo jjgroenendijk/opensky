@@ -344,6 +344,7 @@ typedef NS_ENUM(EnumBackingType, RenderLayerBit)
     RenderLayerBitSky = 32,
     RenderLayerBitGrass = 64,
     RenderLayerBitParticles = 128,
+    RenderLayerBitTreeLOD = 512,
 };
 
 // Static-mesh path. World space is Skyrim Z-up

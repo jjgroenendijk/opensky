@@ -39,6 +39,16 @@ struct CelestialSkyTests {
         #expect(abs(sky(hour: 19, climate: climate).sunAlpha - 0.5) < 1e-4)
     }
 
+    /// The sky dome mode keeps the sun's path and drops its disc and glare.
+    @Test func theSkyWithoutTheSunKeepsItsPathAndDropsItsDisc() throws {
+        let noon = try sky(hour: 13, climate: Self.climate())
+        let dome = noon.withoutSun()
+        #expect(dome.sunAlpha == 0 && dome.weatherGlare == 0)
+        #expect(dome.sunTexture == nil && dome.glareTexture == nil)
+        #expect(dome.sunDirection == noon.sunDirection)
+        #expect(dome.lightDirection == noon.lightDirection)
+    }
+
     @Test func theLightComesFromAFixedHeightAndHasNoJumpAtSunset() throws {
         let climate = try Self.climate()
         // fSunDirXExtreme 200 over fSunXExtreme 400 halves the east part; the height is

@@ -88,7 +88,8 @@ extension GameSession.WeatherSteps {
             transition: weather.emittanceTransition
         )
         session.sky.currentResolvedWeather = weather.resolvedWeather
-        session.sky.celestialSky = celestialSky(of: weather)
+        let celestial = celestialSky(of: weather)
+        session.sky.celestialSky = session.showsWorldMapSky ? celestial?.withoutSun() : celestial
         if let links = session.sky.imageSpaceLinks {
             session.sky.precipitationDraws = weather.precipitationDraws(
                 in: links.records, plugin: links.weatherPlugin

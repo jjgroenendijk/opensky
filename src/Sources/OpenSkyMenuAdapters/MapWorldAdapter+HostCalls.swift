@@ -48,6 +48,7 @@ extension MapWorldAdapter.HostCalls {
             game.streamer.worldspaceEditorID
         ]?.flags.contains(.smallWorld) == true
         game.gameSession?.mapHidesDistantWater = worldMap && small && !game.streamer.isInterior
+        game.gameSession?.showsWorldMapSky = worldMap
     }
 
     func setLocalMapLook(_ look: LocalMapLook?) {

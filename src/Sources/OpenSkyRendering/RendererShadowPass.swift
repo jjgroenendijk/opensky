@@ -127,7 +127,7 @@ extension Renderer {
     /// Direction the sun travels (sun -> scene), matching the scene pass's
     /// FrameUniforms.sunDirection source.
     var sunTravelDirection: SIMD3<Float> {
-        scene.lighting?.directionalDirection ?? exteriorSunTravelDirection
+        sceneLighting?.directionalDirection ?? exteriorSunTravelDirection
     }
 
     /// This frame's cascade `index` world->light-clip matrix for FrameUniforms;

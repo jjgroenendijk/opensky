@@ -20,7 +20,7 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
     public static let statics = RenderLayer(rawValue: 1 << 0)
     /// Actors and the player's own rig, from `ActorAssembly`.
     public static let actors = RenderLayer(rawValue: 1 << 1)
-    /// Distant LOD blocks and tree billboards.
+    /// Distant LOD blocks.
     public static let distantLOD = RenderLayer(rawValue: 1 << 2)
     public static let terrain = RenderLayer(rawValue: 1 << 3)
     public static let water = RenderLayer(rawValue: 1 << 4)
@@ -30,10 +30,12 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
     public static let particles = RenderLayer(rawValue: 1 << 7)
     /// The loading screen's object. Never in `all`: it draws alone, in place of the world.
     public static let loadingCover = RenderLayer(rawValue: 1 << 8)
+    /// Tree LOD billboards, which the world map hides.
+    public static let treeLOD = RenderLayer(rawValue: 1 << 9)
 
     /// Every layer on: the default, and the only mask a shipping frame uses.
     public static let all: RenderLayer = [
-        .statics, .actors, .distantLOD, .terrain, .water, .sky, .grass, .particles
+        .statics, .actors, .distantLOD, .treeLOD, .terrain, .water, .sky, .grass, .particles
     ]
 
     /// What the local map draws.
@@ -43,7 +45,7 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
     /// Ordering by raw value would be equally stable but would put the sky
     /// between water and grass; this groups geometry before atmosphere.
     public static let ordered: [RenderLayer] = [
-        .statics, .actors, .distantLOD, .terrain, .grass, .water, .sky, .particles
+        .statics, .actors, .distantLOD, .treeLOD, .terrain, .grass, .water, .sky, .particles
     ]
 
     var title: String {
@@ -51,6 +53,7 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
         case .statics: "Statics"
         case .actors: "Actors"
         case .distantLOD: "Distant LOD"
+        case .treeLOD: "Tree LOD"
         case .terrain: "Terrain"
         case .water: "Water"
         case .sky: "Sky"
@@ -68,6 +71,7 @@ nonisolated public struct RenderLayer: OptionSet, Hashable, Sendable {
         case .statics: "Statics"
         case .actors: "Actors"
         case .distantLOD: "DistantLOD"
+        case .treeLOD: "TreeLOD"
         case .terrain: "Terrain"
         case .water: "Water"
         case .sky: "Sky"
@@ -174,7 +178,8 @@ extension Renderer {
             precipitationEnabled: precipitationEnabled
         )
         // The local map draws only land and statics: no actors, markers, or effects.
-        return frameInput.localMapLook == nil ? layers : layers.intersection(.localMap)
+        if frameInput.localMapLook != nil { return layers.intersection(.localMap) }
+        return frameInput.showsWorldMapSky ? layers.subtracting(.treeLOD) : layers
     }
 
     /// Whether the scene pass binds the debug pipelines this frame.

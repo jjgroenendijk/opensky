@@ -62,7 +62,7 @@ extension Renderer {
         }
         // The game turns volumetric light off in interiors by default; an interior cell
         // brings its own lighting.
-        if postEffects.volumetricLight, scene.lighting == nil {
+        if postEffects.volumetricLight, sceneLighting == nil {
             uniforms.effects |= UInt32(PostEffectFlag.volumetricLight.rawValue)
             setHistoryCamera(&uniforms)
             setVolumetricLight(&uniforms)

@@ -166,6 +166,7 @@ extension AgentScreensAdapter {
             "lastResult": .init(snapshot.lastResult), "playerMarker": .init(snapshot.playerMarker),
             "compassPlayerMarker": compass ?? .null,
             "hidesDistantWater": .bool(game.gameSession?.mapHidesDistantWater == true),
+            "showsWorldMapSky": .bool(game.gameSession?.showsWorldMapSky == true),
             "focus": game.mapMenu.camera.map { .array([.init($0.focus.x), .init($0.focus.y)]) }
                 ?? .null,
             "localView": game.mapMenu.localCamera.map { view in

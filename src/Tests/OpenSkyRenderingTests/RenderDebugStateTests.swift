@@ -44,14 +44,15 @@ struct RenderDebugStateTests {
         #expect(RenderLayer.sky.rawValue == UInt32(RenderLayerBit.sky.rawValue))
         #expect(RenderLayer.grass.rawValue == UInt32(RenderLayerBit.grass.rawValue))
         #expect(RenderLayer.particles.rawValue == UInt32(RenderLayerBit.particles.rawValue))
+        #expect(RenderLayer.treeLOD.rawValue == UInt32(RenderLayerBit.treeLOD.rawValue))
     }
 
     @Test
     func everyLayerIsListedOnceInAllAndInOrdered() {
-        #expect(RenderLayer.ordered.count == 8)
-        #expect(Set(RenderLayer.ordered).count == 8)
+        #expect(RenderLayer.ordered.count == 9)
+        #expect(Set(RenderLayer.ordered).count == 9)
         #expect(RenderLayer.ordered.reduce(into: RenderLayer()) { $0.insert($1) } == .all)
-        #expect(RenderLayer.all.rawValue.nonzeroBitCount == 8)
+        #expect(RenderLayer.all.rawValue.nonzeroBitCount == 9)
     }
 
     // MARK: - Solo derivation

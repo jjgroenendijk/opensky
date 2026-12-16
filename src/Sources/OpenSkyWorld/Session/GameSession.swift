@@ -362,6 +362,7 @@ extension GameSession {
             input.orthographicWidth = rigs.cinematicCameraState.pose?.orthographicWidth
             input.localMapLook = input.orthographicWidth == nil ? nil : owner.localMapLook
             input.hidesDistantWater = owner.mapHidesDistantWater
+            input.showsWorldMapSky = owner.showsWorldMapSky
             input.timeOfDay = owner.timeOfDay
             input.wind = owner.wind
             input.weather = sky.currentResolvedWeather
