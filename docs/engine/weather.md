@@ -303,17 +303,32 @@ plays at (0.75 - 0.5) / 0.5 = 0.5.
 
 ## Thunder and lightning
 
-While no thunder plays, the game rolls every 30 ms. The chance of a roll is
-`1 / (DATA byte 10 × the number of thunder entries)`. A hit picks a thunder sound and plays it
-when its volume from the table above is above 0.0001. A lightning flash starts at the same
-time, with a strength equal to that volume.
+Each thunder entry of the sky's current sound list rolls on its own, about every 30 ms of real
+time. An entry does not roll while its own sound plays. The chance of a roll is
+`1 / (DATA byte 10 of that entry's weather × N)`, where `N` counts the thunder entries of both the
+new and the old weather. A `DATA` byte 10 of 0 would divide by zero. A hit plays that entry's sound
+when its volume from the table above is above 0.0001. The game does not pick among the entries;
+the sound descriptor picks the file as for any sound. Thunder is a sound with no position: vanilla
+thunder uses the `SOMStereo` output model.
 
-The flash fades over `fWeatherFlashDuration` seconds (0.25). It adds `fWeatherFlashDirectional`
-(1.0) × flash to the sunlight and to region emittance, `fWeatherFlashAmbient` (0.3) × flash to the
-ambient, and light to the first cloud layer. The flash applies only while no transition runs. The
-colours are capped at the `DATA` lightning colour (bytes 12 to 14). A region emittance colour is
-capped there only during a flash; without one, each of its channels is capped at 1. The three values
-are built-in game settings; `Skyrim.esm` sets none of them.
+A hit also starts a lightning flash at strength 1, whatever the volume. The strength then falls as
+`1 - t / fWeatherFlashDuration`, a straight line to 0 after 0.25 s. Another entry can strike while
+a flash fades and set it back to 1. A change of sky mode sets the flash to 0.
+
+The flash adds one grey amount `a = min(k × flash, 1)` to the red, green, and blue of a colour.
+While `a > 0`, each channel is then clamped to between 0 and the current weather's lightning
+colour (`DATA` bytes 12 to 14 / 255). So a channel above the cap is pulled down to it: a base of
+0.6 with a lightning channel of 0.5 gives 0.5. Without a flash the clamp is the usual 0 to 1. The
+lightning colour itself is never added.
+
+| Colour | `k` | During a transition |
+| --- | --- | --- |
+| Sunlight | `fWeatherFlashDirectional` (1.0) | no flash |
+| Ambient | `fWeatherFlashAmbient` (0.3) | no flash |
+| Region emittance | 1.0 | flash |
+| First cloud layer only | 1.0 | no flash |
+
+The three settings are built-in game settings; `Skyrim.esm` sets none of them.
 
 ## Sky statics
 
@@ -321,8 +336,20 @@ When the weathers are set up, each `STAT` in any weather's `TNAM` list becomes a
 placed reference of such a static is joined to the sky when its 3D loads. Its emittance colour
 follows the live sky statics colour (`NAM0` component 13). Its fade is
 `(1 - p) × old + p × new`, where `old` and `new` are 1 when that weather lists the static and 0
-when not. Below 0.01 the reference is hidden. The fade is updated during a transition. 87 of the
+when not, and `old` is 0 with no outgoing weather. Below 0.01 the reference is hidden. The fade is
+updated every frame of a transition and once on any weather change, not otherwise. While both
+weathers are set, the material alpha is written only for a fade strictly between 0 and 1, while
+the hidden flag is always set. So after a transition a static keeps its last in-between alpha,
+such as 0.98; a newly loaded reference or a weather set directly gets the exact value. 87 of the
 108 weathers in the load order have `TNAM`.
+
+The reference stays where it was placed. It draws in the normal scene, with depth, fog, and
+lighting like any other object, and does not follow the camera. The fade sets the material alpha
+of every shape in the model; below 1 the shapes draw in the blended pass. The emittance colour
+is the live sky statics colour, so during a transition it is the time-of-day blend of both
+weathers. It reaches only shapes whose shader has the external-emittance flag. On those it replaces the
+material's own emissive colour, which is added to the light sum and multiplied by the texture
+colour. Other shapes are unchanged.
 
 ## Weather visual effect
 
@@ -331,6 +358,17 @@ node. It runs only in the full sky mode. When a new weather starts, the running 
 the old one. The new effect starts once `p` reaches the new weather's `DATA` byte 15 / 255. The
 old effect stops once `p` reaches the old weather's `DATA` byte 16 / 255, or at once when there
 is no old weather. All 108 weathers have `NNAM`.
+
+Only the `RFCT` art plays; its effect shader is never applied for a weather. The effect has no
+end time. The weather node moves to the camera position every frame, with no rotation, so the art
+follows the camera, not the player's body. `RFCT` flag 0x04 makes the art turn with the camera;
+without it the art keeps world orientation. Flags 0x01 and 0x02 are ignored.
+
+To stop, the game sends the `StopEffect` event to the art's animation graph. When the graph
+handles it, the art stays up to 3 s more and is then removed; otherwise it is removed at once.
+With no transition the old art stops and the new art starts in the same frame, because `p` is
+already 1. When a new transition starts while an older old effect still runs, that one is
+removed at once.
 
 ## Scripts
 

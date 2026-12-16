@@ -360,13 +360,26 @@ worlds 0.0001 with an offset, so every point falls on one spot.
 that split the distant LOD levels.
 
 `WCTR` counts only when `DATA` flag 0x40 is set. It then forces the centre of the loaded
-grid. A position is inside the world when its cell is no more than half the number of loaded
-grid cells away from the `WCTR` cell on each axis. Without 0x40 every position is inside.
-23 worldspaces have `WCTR`.
+grid, which stays there as the player walks. A position is inside the world when
+`|floor(x / 4096) - WCTR x| <= h` and the same holds for y, where `h` is the loaded grid size
+shifted right by one: 2 for a grid of 5. Without 0x40 every position is inside. Nothing pushes a
+walking player back into the area; a player who walks out just leaves the loaded cells. 23
+worldspaces have `WCTR`.
 
-A travel that arrives outside the area puts the player at `WCTR * 4096` on both axes, the
-south-west corner of the centre cell. A save loaded outside the area sends the player to a
-fallback spot: a fixed marker, or cell 0, 0 of Tamriel. Such a load also resets the grid centre.
+A queued player move to a world and a position that arrives outside the area sets x and y to
+`WCTR * 4096`, the south-west corner of the centre cell, and keeps z. These moves are load-door
+travel, `coc` to an exterior cell, fast travel, and world map travel. A move made straight to a
+reference is not checked, and neither is an interior.
+
+A save loaded outside the area, or one whose saved cell is missing or cannot load, sends the
+player to a fallback spot. For a position the check runs only in a world with `DATA` flag 0x04,
+while border regions are switched on (the default), and only for a position inside one of the
+world's border regions. No vanilla world has flag 0x04, so a vanilla save never fails it; a save
+in a 0x40 world only resets the grid centre. The fallback spot is the reference
+`RiverwoodInnCenterMarker` (`Skyrim.esm` 01DC0A). Without it, the game uses `Tamriel` cell 0, 0
+and places the player as `coc` does: the south-west corner + 2048 on both axes at land height,
+then the first `COCMarkerHeading`, `XMarkerHeading`, `XMarker`, or door arrival point in the
+cell, with z raised to land height. Without `Tamriel` nothing happens.
 
 `MODL` is the world map's cloud model ([world map](../engine/world-map.md#map-clouds)).
 

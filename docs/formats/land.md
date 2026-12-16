@@ -123,6 +123,10 @@ The game uses `SNAM` as the specular power of each texture layer in the land sha
 is 30, and a quadrant with no base texture also gets 30. The values go to the shader in layer
 order: the base texture first, then the extra layers. The shader has six slots, so the value of a
 seventh layer is dropped. The `INAM` snow flag goes to the shader per layer in the same way.
+The shader blends the powers by the layer weights into one exponent before one Blinn-Phong power:
+two layers at 50 % with powers 30 and 10 give 20. The specular mask is the normal maps' alpha,
+blended by the same weights. A built-in landscape switch, on by default, turns land specular
+off. Distant LOD land has no specular.
 
 The game reads `HNAM` (default 30 and 30) and keeps it, but nothing turns it into a friction or a
 restitution. Terrain collision uses one friction value from the game's settings for all ground.
