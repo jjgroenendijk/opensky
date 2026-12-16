@@ -31,6 +31,10 @@ nonisolated public struct TerrainDrawItem: Sendable {
     public let snowLayers: UInt32
 
     public static let snowBaseBit = UInt32(1) << UInt32(TerrainConstant.maxLayers.rawValue)
+    /// The land shader's specular power for an LTEX without `SNAM`, and for a quadrant
+    /// without a base texture.
+    public static let defaultSpecularPower: Float = 30
+    public let specularPowers: TerrainSpecularPowers
 
     public init(
         mesh: RenderMesh,
@@ -41,9 +45,11 @@ nonisolated public struct TerrainDrawItem: Sendable {
         modelMatrix: float4x4,
         normalMatrix: float4x4,
         bounds: ModelBounds?,
-        snowLayers: UInt32 = 0
+        snowLayers: UInt32 = 0,
+        specularPowers: TerrainSpecularPowers = TerrainSpecularPowers()
     ) {
         self.snowLayers = snowLayers
+        self.specularPowers = specularPowers
         self.mesh = mesh
         self.weightsBuffer = weightsBuffer
         self.material = material
@@ -111,5 +117,25 @@ nonisolated public struct WaterDrawItem: Sendable {
             ),
             bounds: bounds
         )
+    }
+}
+
+/// The LTEX `SNAM` powers of a quadrant's base and layers. The game's land shader has six
+/// slots, the base and five layers; a later layer takes the default
+/// (docs/formats/land.md#ltex).
+nonisolated public struct TerrainSpecularPowers: Equatable, Sendable {
+    public static let shaderSlots = 6
+
+    public var base: Float
+    /// Eight lanes, one per layer the renderer blends.
+    public var layers: SIMD8<Float>
+
+    public init(base: Float = TerrainDrawItem.defaultSpecularPower, layers: [Float] = []) {
+        self.base = base
+        var lanes = SIMD8(repeating: TerrainDrawItem.defaultSpecularPower)
+        for (index, power) in layers.prefix(Self.shaderSlots - 1).enumerated() {
+            lanes[index] = power
+        }
+        self.layers = lanes
     }
 }

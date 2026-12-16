@@ -121,7 +121,10 @@ extension Renderer {
             layerCount: UInt32(min(item.layerTextures.count, TerrainConstant.maxLayers.rawValue)),
             pointLightCount: UInt32(pointLightCount),
             normalMapsEnabled: terrainNormalMapsEnabled ? 1 : 0,
-            snowLayers: surfaceFeatures.improvedSnow ? item.snowLayers : 0
+            snowLayers: surfaceFeatures.improvedSnow ? item.snowLayers : 0,
+            layerSpecularPowers0: item.specularPowers.layers.lowHalf,
+            layerSpecularPowers1: item.specularPowers.layers.highHalf,
+            baseSpecularPower: item.specularPowers.base
         )
         unsafe drawUniformBuffer.contents().advanced(by: offset)
             .copyMemory(from: &uniforms, byteCount: MemoryLayout<TerrainDrawUniforms>.size)
