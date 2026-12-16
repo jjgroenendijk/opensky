@@ -9,6 +9,9 @@ public protocol CrimePort: CrimeArrestSession {
     func conditionResolution(owning references: [ReferenceKey]) -> CrimeConditionResolution
     func crimeActor(_ key: ReferenceKey) -> CrimeActor
     func crimeOwner(of key: ReferenceKey) -> ReferenceOwner?
+    /// Whether the player counts as the owner of the interior `cell`, so its lock list
+    /// spares them.
+    func playerOwnsInterior(_ cell: FormID) -> Bool
     var crimeTexts: CrimeTexts { get }
     var isPlayerPursued: Bool { get }
     var isPlayerTrespassing: Bool { get }

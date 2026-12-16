@@ -150,6 +150,7 @@ extension AIFrameSteps {
             guard let self, hosts.packages.runtime != nil else { return }
             hosts.packages.advance(by: Float(delta))
             bumps.advanceBumps()
+            CellLockListPursuit(hosts: hosts).step(&lockListPursuit, seconds: Float(delta))
         }
     }
 

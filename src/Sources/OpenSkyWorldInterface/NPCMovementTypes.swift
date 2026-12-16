@@ -111,6 +111,8 @@ nonisolated public struct NPCMovementReadout: Equatable, Sendable {
     /// The waypoint the mover walks to now, and the end of its path.
     public var nextWaypoint: SIMD3<Float>?
     public var target: SIMD3<Float>?
+    /// The load doors the path still crosses, in order.
+    public var doorsAhead: [FormID] = []
     public var lastStep: NPCMoveStepReadout?
     public var steering: NPCSteeringReadout?
     public var commands: NPCMoveCommandCounts?

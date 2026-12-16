@@ -1,0 +1,98 @@
+// A cell's lock list while its last listed actors set off out of the cell: each of them
+// pursues an intruder who is not the cell's owner (docs/engine/locks.md#cell-lock-lists).
+
+import OpenSkyActorsInterface
+import OpenSkyCombatInterface
+import OpenSkyFormatsESM
+import OpenSkyGameData
+import OpenSkyInventoryInterface
+import OpenSkySessionInterface
+import OpenSkyWorldInterface
+import OpenSkyWorldState
+
+/// The one interior whose lock list is active, and who pursues in it.
+struct CellLockListPursuitState {
+    var activeCell: FormID?
+    var pursuers: Set<ReferenceKey> = []
+    var sinceRetarget: Float = 0
+}
+
+@MainActor
+struct CellLockListPursuit {
+    /// A pursuer walks to where the intruder stands now this often.
+    static let retargetSeconds: Float = 1
+
+    let hosts: any AIWorldHosts
+
+    func step(_ state: inout CellLockListPursuitState, seconds: Float) {
+        let streamer = hosts.streamer
+        guard
+            let scene = streamer.interiorScene, case let .interior(cell)? = scene.location,
+            let lookup = streamer.placedRecords
+        else { return end(&state) }
+        let listed = lookup.lockListActors(ofCell: cell)
+        let world = hosts.worldState
+        let actors = listed.isEmpty ? [] : scene.references.sortedActorEntries.filter { entry in
+            entry.placedActor.map { listed.contains($0.base) } == true
+                && world.resolvedState(for: entry).enableState.isEnabled
+                && world.component(ActorDeathState.self, for: entry.key)?.isDead != true
+        }.map(\.key)
+        if state.activeCell != cell || actors.isEmpty {
+            end(&state)
+        }
+        guard !actors.isEmpty, state.activeCell != nil || allLeaving(actors) else { return }
+        if state.activeCell == nil {
+            state.activeCell = cell
+            state.sinceRetarget = Self.retargetSeconds
+        }
+        state.sinceRetarget += seconds
+        guard state.sinceRetarget >= Self.retargetSeconds else { return }
+        state.sinceRetarget = 0
+        pursuePlayer(actors, cell: cell, state: &state)
+    }
+
+    /// The list turns on once every listed actor walks towards a door.
+    private func allLeaving(_ actors: [ReferenceKey]) -> Bool {
+        var leaving: [ReferenceKey: Bool] = [:]
+        for readout in hosts.streamer.npcMovementReadouts() {
+            leaving[readout.actor] = !readout.doorsAhead.isEmpty
+        }
+        return CellLockListRule.activates(listedLeaving: actors.map { leaving[$0] == true })
+    }
+
+    private func pursuePlayer(
+        _ actors: [ReferenceKey], cell: FormID, state: inout CellLockListPursuitState
+    ) {
+        guard let player = hosts.actorWorld.combatActor(key: .player)?.feet else { return }
+        var intruder = CellLockListIntruder()
+        intruder.isDown = hosts.worldState.component(ActorDeathState.self, for: .player)?.isDead
+            == true
+        intruder.isOwner = hosts.crime.playerOwnsInterior(cell)
+        for actor in actors {
+            let reaction = hosts.factions.reaction(of: actor, toward: .player)
+            intruder.isAllyOrFriend = reaction.map { $0 <= .friend } ?? false
+            guard CellLockListRule.pursues(intruder) else {
+                release(actor, state: &state)
+                continue
+            }
+            if !state.pursuers.contains(actor) {
+                guard !hosts.actorWorld.isInCombat(actor) else { continue }
+                hosts.packages.suspend(actor)
+                state.pursuers.insert(actor)
+            }
+            _ = hosts.streamer.actors.moveActor(ActorMoveRequest(actor, to: player))
+        }
+    }
+
+    private func release(_ actor: ReferenceKey, state: inout CellLockListPursuitState) {
+        guard state.pursuers.remove(actor) != nil else { return }
+        hosts.packages.resume(actor)
+    }
+
+    private func end(_ state: inout CellLockListPursuitState) {
+        for actor in state.pursuers {
+            hosts.packages.resume(actor)
+        }
+        state = CellLockListPursuitState()
+    }
+}

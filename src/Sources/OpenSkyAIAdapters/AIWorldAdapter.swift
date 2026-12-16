@@ -105,6 +105,7 @@ public final class AIWorldAdapter {
 final class AIFrameSteps {
     let hosts: any AIWorldHosts
     let cellPoints = InCellPointCache()
+    var lockListPursuit = CellLockListPursuitState()
 
     init(hosts: any AIWorldHosts) {
         self.hosts = hosts
