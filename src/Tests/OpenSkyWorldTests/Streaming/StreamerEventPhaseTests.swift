@@ -21,10 +21,12 @@ struct StreamerEventPhaseTests {
         #expect(order == InteractionStep.allCases)
     }
 
-    /// The leveled rolls freeze after the reset and before the scripts read inventories.
+    /// The leveled rolls freeze after the reset, and the lock list locks before the scripts
+    /// read their references.
     @Test func cellResetPreparesBeforeTheScriptsAttachAndQueuesAfter() {
         #expect(CellAttachStep.allCases == [
-            .resetPrepare, .leveledRolls, .scripts, .resetEnqueue, .audio, .agentEvents
+            .resetPrepare, .leveledRolls, .lockList, .scripts, .resetEnqueue, .audio,
+            .agentEvents
         ])
         #expect(CellDetachStep.allCases == [.scripts, .reset, .audio, .agentEvents])
     }
