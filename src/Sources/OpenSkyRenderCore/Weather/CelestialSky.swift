@@ -290,3 +290,15 @@ nonisolated struct SunPath {
         return simd_clamp(min(hour - start, end - hour) / fadeHours, 0, 1)
     }
 }
+
+nonisolated extension CelestialSky {
+    /// The sky of the sky dome mode: no sun disc and no glare.
+    public func withoutSun() -> CelestialSky {
+        var sky = self
+        sky.sunAlpha = 0
+        sky.weatherGlare = 0
+        sky.sunTexture = nil
+        sky.glareTexture = nil
+        return sky
+    }
+}

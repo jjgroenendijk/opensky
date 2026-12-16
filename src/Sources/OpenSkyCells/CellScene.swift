@@ -105,6 +105,10 @@ nonisolated public struct CellScene: Sendable {
     public var worldMaxHeights: WorldMaxHeights?
     /// CELL `TVDT`, the distant LOD blocks seen from the cell (docs/engine/distant-lod.md).
     public var lodVisibility: Data?
+    /// What the sky draws while the player is in this cell (docs/engine/sky-modes.md).
+    public var skyMode = CellSkyMode.full
+    /// CELL `XCCM` of an interior with a sky: the region its weather comes from.
+    public var skyRegion: FormID?
     /// CELL `XCIM`, the interior's image space, spelled in `ownerPluginName`.
     public var imageSpace: FormID?
     /// The cell's `FULL` name and its worldspace's, for the place name a save shows.

@@ -158,6 +158,7 @@ extension CellStreamer.TransitionSteps {
         case .interior:
             let previous = streamer.interiorScene
             streamer.interiorScene = transition.scene
+            emitSkyRegion(of: transition.scene)
             streamer.doorState.interiorSourceDoor = sourceDoor ?? streamer.doorState
                 .interiorSourceDoor
             // A rebuild re-enters the same interior, so its scripts stay
@@ -207,5 +208,15 @@ extension CellStreamer.TransitionSteps {
         streamer.ambience.emitAmbienceContextIfNeeded()
         streamer.ambience.invalidateMusicContext()
         streamer.ambience.emitMusicContextIfNeeded()
+    }
+
+    /// An interior with a sky and an `XCCM` region hands that region to the weather; without
+    /// one the weather keeps the outdoor region (docs/engine/sky-modes.md).
+    private func emitSkyRegion(of scene: CellScene) {
+        guard let region = scene.skyRegion, streamer.events.lastEmittedRegions != [region] else {
+            return
+        }
+        streamer.events.lastEmittedRegions = [region]
+        streamer.events.onCenterRegionsChanged?([region])
     }
 }

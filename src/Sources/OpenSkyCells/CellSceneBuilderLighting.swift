@@ -51,18 +51,15 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             cosf(elevation) * sinf(azimuth),
             sinf(elevation)
         ))
-        let fog: FogParameters? = if values.fogFar > values.fogNear, values.fogFar > 0 {
-            FogParameters(
-                nearColor: values.fogNearColor,
-                farColor: values.fogFarColor ?? values.fogNearColor,
-                nearDistance: max(0, values.fogNear),
-                farDistance: values.fogFar,
-                power: max(0.01, values.fogPower),
-                maximum: min(max(values.fogMax ?? 1, 0), 1)
-            )
-        } else {
-            nil
-        }
+        let distances = FogParameters.cellDistances(near: values.fogNear, far: values.fogFar)
+        let fog = FogParameters(
+            nearColor: values.fogNearColor,
+            farColor: values.fogFarColor ?? values.fogNearColor,
+            nearDistance: distances.near,
+            farDistance: distances.far,
+            power: max(0.01, values.fogPower),
+            maximum: min(max(values.fogMax ?? 1, 0), 1)
+        )
         var lighting = RenderLighting(
             ambientColor: values.ambientColor,
             directionalAmbient: ambient,

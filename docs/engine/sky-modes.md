@@ -105,3 +105,15 @@ the forced weather, the volatility timer, and a transition.
 Example: `LabyrinthianMaze` sets `0x80` and `0x100`, the only cell with `0x100`, so it shows the
 full weather, with rain and the sun. The 271 interiors with `0x80` alone show the sky dome lit by
 their own `XCLL`.
+
+## What OpenSky does
+
+OpenSky picks the mode when it builds a cell. A sky dome or full sky interior gets the sky; the
+full sky drops the cell's light, so the weather lights it. An exterior cell of a worldspace with
+`LTMP` takes the template's light. In the sky dome mode the renderer draws the sky, clouds,
+stars, and moons, but no sun disc or glare, and lights the scene from the cell or the template.
+Precipitation, the sun's light, and the weather's image space stay with the full sky. An interior
+with a sky and an `XCCM` region hands that region to the weather when it loads; without one, the
+weather keeps the outdoor region. In the no sky mode the weather stands still, and a weather
+change that starts there ends at once. An interior inside a worldspace with `LTMP` is treated as
+one without it.

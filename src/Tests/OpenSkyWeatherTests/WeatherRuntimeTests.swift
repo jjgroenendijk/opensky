@@ -229,6 +229,18 @@ struct WeatherRuntimeTests {
         #expect(system.currentWeatherID == fresh.currentWeatherID)
     }
 
+    /// With no sky a weather change ends at once on its target.
+    @Test func aSettledTransitionEndsOnItsTarget() throws {
+        let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
+        system.forceWeather(FormID(0x100), transition: .instant)
+        system.forceWeather(FormID(0x200), transition: .timed)
+        system.settleTransition()
+        system.update(hour: 12)
+        #expect(system.transitionFraction == 1)
+        #expect(system.outgoingWeatherID == nil)
+        #expect(system.currentWeatherID == FormID(0x200))
+    }
+
     @Test func forceTimedBlendsFromCurrentToTarget() throws {
         let system = try WeatherSystem(store: Self.store(), worldspaceFormID: 0x500)
         system.forceWeather(FormID(0x100), transition: .instant)

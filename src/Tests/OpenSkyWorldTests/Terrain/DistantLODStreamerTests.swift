@@ -101,6 +101,7 @@ struct DistantLODStreamerTests {
             center: Self.center, radius: 1, runner: LODManualRunner()
         ) { _, _ in }
         #expect(streamer.navmeshSpots(near: .zero, within: 64, largeActor: false).isEmpty)
+        #expect(streamer.skyScene == nil, "no cell is built, so none holds the sky mode")
     }
 
     @Test func thePrebuiltFirstRingStartsWithTheGridAndIsNotBuiltTwice() {

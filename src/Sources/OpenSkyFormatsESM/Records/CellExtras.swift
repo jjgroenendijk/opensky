@@ -16,7 +16,7 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     /// XILL, the lock list: an NPC_ or a FLST of them (docs/engine/locks.md#cell-lock-lists).
     public internal(set) var lockList: FormID?
     /// XCCM, a REGN whose sky and weather the interior shows.
-    var skyRegion: FormID?
+    public internal(set) var skyRegion: FormID?
     /// XNAM.
     var waterNoiseTexture: String?
     /// XWEM.

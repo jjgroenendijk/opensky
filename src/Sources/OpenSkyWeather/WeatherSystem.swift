@@ -235,6 +235,14 @@ nonisolated public final class WeatherSystem {
 
     // MARK: Transition mechanics
 
+    /// Ends a running transition on its target at once, as a change with no sky does.
+    public func settleTransition() {
+        guard transitionProgress < 1 else { return }
+        transitionProgress = 1
+        fromWeather = toWeather
+        transitionSpeed = 1
+    }
+
     private func advanceTransition(gameHours: Float) {
         guard !transitionsPaused, transitionProgress < 1 else { return }
         let step = transitionGameHours > 0 ? gameHours * transitionSpeed / transitionGameHours : 1

@@ -57,7 +57,8 @@ struct LightingRecordDecoderTests {
         #expect(resolved.inherits.isEmpty)
     }
 
-    @Test func aCellWithoutFogDistancesLightsWithoutFog() throws {
+    /// Fog distances of 0 take the game's clamp: far 163,840 and near 17 % of it.
+    @Test func aCellWithoutFogDistancesFogsAtTheFarthest() throws {
         var data = ESMFixture.cellLightingData(inherits: 0)
         data.replaceSubrange(12 ..< 20, with: floatBytes(0) + floatBytes(0))
         let values = try #require(try CellLightingValues.decode(data, hasInheritFlags: true))
@@ -65,7 +66,8 @@ struct LightingRecordDecoderTests {
             cell: values,
             template: nil
         ))
-        #expect(lighting.fog == nil)
+        #expect(lighting.fog?.farDistance == 163_840)
+        #expect(lighting.fog?.nearDistance == 163_840 * 0.17)
         #expect(lighting.ambientColor == color(10, 20, 30))
         #expect(CellSceneBuilder.CellInteriorLighting
             .renderLighting(cell: nil, template: nil) == nil)

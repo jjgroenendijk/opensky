@@ -8,10 +8,12 @@ import OpenSkyShaderTypes
 import simd
 
 extension Renderer {
-    /// This frame's sky objects: exterior weather only, and only under a sky.
+    /// This frame's sky objects, only under a sky. A scene with its own light is in the sky
+    /// dome mode: stars and moons, but no sun disc or glare (docs/engine/sky-modes.md).
     var frameCelestial: CelestialSky? {
-        guard scene.sky != nil, scene.lighting == nil else { return nil }
-        return frameInput.celestial
+        guard scene.sky != nil else { return nil }
+        guard scene.lighting != nil else { return frameInput.celestial }
+        return frameInput.celestial?.withoutSun()
     }
 
     /// The direction sunlight travels outdoors: the sun path when there is one.
