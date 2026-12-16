@@ -159,6 +159,7 @@ extension AgentFrameReadoutAdapter {
             "ringSwaps": .init(coverage.ringSwaps),
             "lodVisibilityCell": coverage.lodVisibilityCell.map(cell) ?? .null,
             "distantLODBlocks": .init(coverage.distantLODBlocks),
+            "lodVisibilityOff": .init(coverage.lodVisibilityOff?.rawValue),
             "nearestLODRing": nearest.map { AgentJSON($0) } ?? .null
         ]
     }

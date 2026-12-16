@@ -22,6 +22,8 @@ nonisolated public struct CellCoverageReadout: Equatable, Sendable {
     public var lodVisibilityCell: CellCoordinate?
     /// The distant LOD blocks of the ring on screen.
     public var distantLODBlocks = 0
+    /// Why the visibility test is off this frame; nil while it is on.
+    public var lodVisibilityOff: LODVisibilityOff?
 
     public init(
         center: CellCoordinate, wantedCells: Set<CellCoordinate>, drawnCells: Set<CellCoordinate>,
@@ -44,4 +46,16 @@ nonisolated public struct CellCoverageReadout: Equatable, Sendable {
             Int(max(abs(Int64(other.x) - Int64(cell.x)), abs(Int64(other.y) - Int64(cell.y))))
         }.min()
     }
+}
+
+/// Why a cell's visibility data does not filter the distant ring.
+nonisolated public enum LODVisibilityOff: String, Equatable, Sendable {
+    case interior
+    case noCamera
+    /// The camera is outside the grid's centre cell.
+    case cameraOutsideCell
+    /// The centre cell is not loaded, or has no `MHDT`.
+    case noHeights
+    /// The camera is more than 2048 units above the cell's highest point.
+    case cameraAboveCell
 }

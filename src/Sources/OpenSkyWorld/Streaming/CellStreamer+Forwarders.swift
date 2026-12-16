@@ -133,6 +133,7 @@ extension CellStreamer {
         )
         readout.lodVisibilityCell = lodVisibilityAsked?.cell
         readout.distantLODBlocks = composition.distantLOD?.blockCount ?? 0
+        readout.lodVisibilityOff = coverage.lodVisibilityOff
         return readout
     }
 

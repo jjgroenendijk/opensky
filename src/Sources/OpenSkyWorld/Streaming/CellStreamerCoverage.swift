@@ -6,6 +6,7 @@ public import OpenSkyCells
 public import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 public import OpenSkyTerrain
+import OpenSkyWorldInterface
 
 extension CellStreamer.CoverageSteps {
     /// Drops unloaded cells and schedules eviction of assets no resident cell needs. Only
@@ -114,16 +115,26 @@ extension CellStreamer.CoverageSteps {
     /// or while the camera is outside the player's cell or high above it
     /// (docs/engine/distant-lod.md#visibility-data).
     var lodVisibility: LODVisibilityInput? {
-        guard
-            streamer.interiorScene == nil,
-            let camera = streamer.viewerPosition else { return nil }
+        lodVisibilityOff == nil ? lodVisibilityInput : nil
+    }
+
+    /// Why the visibility test is off this frame; nil while it is on.
+    var lodVisibilityOff: LODVisibilityOff? {
+        guard streamer.interiorScene == nil else { return .interior }
+        guard let camera = streamer.viewerPosition else { return .noCamera }
+        let center = streamer.grid.center
+        guard CellGridManager.cellCoordinate(for: camera) == center else {
+            return .cameraOutsideCell
+        }
+        guard let top = streamer.composition.cells[center]?.maxHeights?.highest else {
+            return .noHeights
+        }
+        return camera.z <= top + Self.cameraAboveMaxHeight ? nil : .cameraAboveCell
+    }
+
+    private var lodVisibilityInput: LODVisibilityInput {
         let center = streamer.grid.center
         let cells = streamer.composition.cells
-        guard
-            CellGridManager.cellCoordinate(for: camera) == center,
-            let top = cells[center]?.maxHeights?.highest,
-            camera.z <= top + Self.cameraAboveMaxHeight
-        else { return nil }
         return LODVisibilityInput(
             cell: center, own: cells[center]?.lodVisibility,
             neighbours: LODCellVisibility.neighbourCells(of: center).map {
