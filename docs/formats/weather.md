@@ -54,7 +54,8 @@ What the game does with some of them:
   direction; its third colour is the fog far colour. The scene keeps it as its second main
   light, but no reader of it is known, so 10 and 11 have no known visible effect. Its fog far
   colour goes into a shared block of shader values with the upper and lower sky colours.
-- 13 is the emittance colour of the weather's sky statics ([weather](../engine/weather.md#sky-statics)).
+- 13 is the emittance colour of the weather's sky statics
+  ([weather events](../engine/weather-events.md#sky-statics)).
 - 14 multiplies the three water colours every frame ([water](../rendering/water.md)). A weather
   with a form version below 36 gets white.
 - 15 colours the sun glare, and 16 the moons; a black moon glare colour hides the moons
@@ -116,13 +117,13 @@ weather has 32 cloud layers. Layer textures use the signatures `00TX` to `@0TX` 
 | --- | --- | --- |
 | `LNAM` | 4 | Max cloud layers |
 | `MNAM` | 4 | Precipitation, an `SPGD` ([environment shading](environment-shading.md)) |
-| `NNAM` | 4 | Visual effect, an `RFCT` ([visual effects](visual-effects.md), [weather](../engine/weather.md#weather-visual-effect)) |
+| `NNAM` | 4 | Visual effect, an `RFCT` ([visual effects](visual-effects.md), [weather](../engine/weather-events.md#weather-visual-effect)) |
 | `RNAM`, `QNAM` | 32 | Y and X speed per layer, uint8; 127 is no movement. xEdit shows `(raw - 127) / 1270`; the game's speed is in [weather](../engine/weather.md#clouds) |
 | `PNAM` | 512 | Color per layer: 4 times of day, RGBA bytes |
 | `JNAM` | 512 | Alpha per layer: 4 floats |
 | `NAM1` | 4 | Disabled layers, one bit per layer |
-| `SNAM` | 8 | A sound and its type (0 default, 1 precipitation, 2 wind, 3 thunder); repeated ([weather sounds](../engine/weather.md#weather-sounds)) |
-| `TNAM` | 4 | A sky `STAT`; repeated ([sky statics](../engine/weather.md#sky-statics)) |
+| `SNAM` | 8 | A sound and its type (0 default, 1 precipitation, 2 wind, 3 thunder); repeated ([weather sounds](../engine/weather-events.md#weather-sounds)) |
+| `TNAM` | 4 | A sky `STAT`; repeated ([sky statics](../engine/weather-events.md#sky-statics)) |
 | `IMSP` | 16 | 4 `IMGS`, one per time of day ([image spaces](image-spaces.md)) |
 | `HNAM` | 16 | 4 `VOLI`, one per time of day |
 | `NAM2`, `NAM3` | 16 | Glare: 4 RGBA colors. `NAM3` fills the sun glare (component 15) and `NAM2` the moon glare (component 16), the reverse of the common names. Only 10 weathers, all with a 14-component `NAM0`, have them |

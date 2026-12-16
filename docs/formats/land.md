@@ -117,7 +117,9 @@ vertex and uses its material. See [material types](material-type.md).
 
 The decoder also reads `HNAM` (Havok friction and restitution, one byte each), `SNAM`
 (specular exponent, one byte), and `INAM` (Skyrim SE snow flag, uint32). OpenSky's terrain uses
-only `INAM`, for the [snow ground](../engine/terrain.md#snow-ground) shading.
+`INAM` for the [snow ground](../engine/terrain.md#snow-ground) shading, and `SNAM` as the
+specular power of the base texture and the first five layers of a quadrant. A sixth or later
+layer gets the default power of 30.
 
 The game uses `SNAM` as the specular power of each texture layer in the land shader. The default
 is 30, and a quadrant with no base texture also gets 30. The values go to the shader in layer
@@ -125,8 +127,10 @@ order: the base texture first, then the extra layers. The shader has six slots, 
 seventh layer is dropped. The `INAM` snow flag goes to the shader per layer in the same way.
 The shader blends the powers by the layer weights into one exponent before one Blinn-Phong power:
 two layers at 50 % with powers 30 and 10 give 20. The specular mask is the normal maps' alpha,
-blended by the same weights. A built-in landscape switch, on by default, turns land specular
-off. Distant LOD land has no specular.
+blended by the same weights. A built-in landscape setting, on by default, turns on land
+specular. Turned off in the INI, it removes all land specular, from the sun and from point lights.
+No shipped INI changes it, so loaded land has specular by default. Distant LOD land has no
+specular.
 
 The game reads `HNAM` (default 30 and 30) and keeps it, but nothing turns it into a friction or a
 restitution. Terrain collision uses one friction value from the game's settings for all ground.

@@ -1,15 +1,15 @@
 ---
 type: File Format
-title: World records (WRLD, CELL, STAT, placeable objects, flora, workbenches)
-description: Layouts of worldspaces, cells, statics, and placeable base objects with their
-  sounds.
+title: World records (WRLD, CELL, STAT)
+description: Layouts of worldspaces, cells, and statics, and how the game uses their extras.
 tags: [format, plugin, records, worldspace, cell, reference]
 ---
 
 # World records
 
 These records build a cell: the worldspace, the cell, and the base objects placed in it. The
-placed references are on [placed references](placed-references.md). Shared decode
+placed references are on [placed references](placed-references.md), and the placeable base
+objects on [object records](object-records.md). Shared decode
 rules are on [record decoders](records.md).
 How a cell becomes a scene is on [cell scene](../engine/cell-scene.md).
 
@@ -47,7 +47,7 @@ landscape, `0x20` no sky, `0x40` fixed dimensions, `0x80` no grass. Some of them
   land quadrant counts as hidden, so the land meshes are culled, a cell's physics bounds leave the
   land out, and actors are neither pushed up 32 units onto the land nor snapped to it. Distant LOD,
   LOD water, and the world map do not read it. Only `LabyrinthianMazeWorld` and
-  `DLC2ApocryphaWorld` set it.
+  `DLC2ApocryphaWorld` set it. OpenSky builds no terrain in such a world.
 
 The other fields, such as `RNAM`, `MNAM`, `NAM0`/`NAM9`, and the LOD fields, are in
 [WRLD extras](#wrld-extras). A world children group with the exterior cells follows the record
@@ -159,98 +159,6 @@ has a model, such as `XMarkerHeading` with `MarkerXHeading.nif`. In the five van
 masters, only these four types set the bit, and every base that sets it is a marker:
 spawn points, idle and lean furniture, invisible chairs, map and door markers, and trailer
 cameras. A flagged `FURN` is still usable furniture; only its mesh is hidden.
-
-## MSTT, TREE, FLOR, FURN, ACTI, TACT, CONT, DOOR
-
-These placeable base objects share the fields that matter here:
-
-| field | type | meaning |
-| --- | --- | --- |
-| `EDID` | zstring | editor ID |
-| `FULL` | lstring | name |
-| `MODL` | zstring | model path |
-| `RNAM` | lstring | ACTI and FLOR: activation text |
-| `KSIZ` + `KWDA` | uint32 + FormID array | keywords |
-| `KNAM` | FormID | ACTI and FURN: interaction keyword, below |
-| `FNAM` | uint8 | DOOR flags; bit 1 means automatic |
-| `MNAM` | uint32 | FURN marker flags; bit 25 turns off activation |
-| `SNAM` | FormID | sound; meaning depends on the type (below) |
-| `ANAM` | FormID | DOOR close sound |
-| `BNAM` | FormID | DOOR loop sound |
-| `VNAM` | FormID | ACTI activation sound; TACT voice type (`VTYP`) |
-| `QNAM` | FormID | CONT close sound (not `ANAM`, unlike DOOR) |
-| `VMAD` | struct | scripts |
-
-`KNAM` limits who may use the object. With no `KNAM`, any actor may. With one, only an actor
-that has the keyword may use the furniture, or enter or use the activator, such as a trigger
-box. An actor has the keyword when its base's, its reference's, or its race's keywords hold it;
-magic effect keywords do not count. A projectile has it when its spell's own keywords, or the
-keywords of any of the spell's magic effects, hold it. The ammunition and the weapon are not
-checked, so an arrow or bolt never has it. In
-`Skyrim.esm`, 35 of the 39 `ACTI` keywords are `PlayerKeyword`, so those triggers react only to
-the player. 373 `FURN` use `ActorTypeNPC`, and 6 dragon perches use `ActorTypeDragon`. The game
-reads `FURN` `KNAM` from form version 37 on. `TACT` and `FLOR` `KNAM` are kept, but nothing reads
-them.
-
-- An activator's trigger gives an actor without the keyword nothing at all: no `OnTriggerEnter`
-  and no `OnTriggerLeave`.
-- A trap counts only contacts from an actor with the keyword, by its base and its race. Without
-  it no trap contact is recorded, so no `OnTrapHitStart` or `OnTrapHit` is sent.
-- A projectile's hit event on an overlapped trigger, projectile-zone, or gas-trap object needs the
-  keyword. When the check fails, only the event is dropped. A solid activator that a projectile
-  really hits goes through the normal impact step, which does not read `KNAM`.
-- The AI's furniture searches skip furniture whose keyword the actor lacks. When the player's
-  follower command points the follower at it, the follower says `REFU` to the player, and command
-  mode goes on ([follower commands](../engine/follower-commands.md)). A package or a Papyrus
-  `Activate` gives no line. The player's activation does nothing, with no message.
-
-OpenSky applies all of these rules. A projectile that is not a cone sends no hit event to an
-overlapped trigger at all, so only a cone's hit event is checked.
-
-ACTI record-header bit 20 means `Ignore Object Interaction`. With it, the FURN bit 25, or
-DOOR automatic, the player cannot use the object directly. xEdit lines: ACTI 3297-3332, CONT
-4492-4521, DOOR 4908-4933, FURN 5205-5260, MSTT 5409-5437, TREE 10221-10253. CONT contents
-are on [item records](item-records.md).
-
-Sound fields by meaning:
-
-| meaning | DOOR | ACTI | CONT |
-| --- | --- | --- | --- |
-| activation (once, on use) | `SNAM` | `VNAM` | `SNAM` |
-| close (once) | `ANAM` | none | `QNAM` |
-| loop (continuous) | `BNAM` | `SNAM` | none |
-
-TACT uses `SNAM` as its loop sound, like ACTI.
-
-A sound FormID can name an `SNDR`, or a legacy `SOUN` whose `SDSC` points to an `SNDR`. In
-`Skyrim.esm`, all 497 of these links name an `SNDR` directly. Bases with each slot: DOOR
-open 92, close 86, loop 0; ACTI activation 33, loop 18; CONT open 135, close 133.
-
-## Flora, trees, and talking activators
-
-xEdit lines (commit `9fb0168`): TACT 3243, TREE 10152, FLOR 10186.
-
-FLOR and TREE carry what a harvest gives:
-
-| field | type | meaning |
-| --- | --- | --- |
-| `PFIG` | FormID | the item a harvest gives: an `INGR`, `ALCH`, `MISC`, or `LVLI` |
-| `SNAM` | FormID | harvest sound (`SNDR`) |
-| `PFPC` | 4 x uint8 | percent chance in spring, summer, fall, and winter |
-
-A FLOR reference offers the Harvest action, like a tree. A TACT reference offers Talk. Its use
-key raises the talk event with the reference as speaker and the TACT `VNAM` voice type.
-The dialogue runtime decides what happens next.
-
-The five masters carry 108 FLOR and 30 TACT records, and all decode. Every TACT has a voice
-type; for example `TG05TalkingRock01` names `VTYP` `0001B080`. Across FLOR and TREE, 178
-produce links are set: 112 INGR, 34 MISC, 25 ALCH, and 7 LVLI. All of them resolve to a record
-OpenSky decodes. `FloraSwampFungalPod01` gives `SwampFungalPod01`, and the tree stump
-`TreePineForestStump02AMoraTapinella` gives `MoraTapinellaBits`.
-
-## Workbench data
-
-FURN `WBDT` holds the bench type and skill of a crafting station ([recipes](recipes.md#workbench-data)).
 
 ## CELL extras
 
@@ -369,7 +277,9 @@ worldspaces have `WCTR`.
 A queued player move to a world and a position that arrives outside the area sets x and y to
 `WCTR * 4096`, the south-west corner of the centre cell, and keeps z. These moves are load-door
 travel, `coc` to an exterior cell, fast travel, and world map travel. A move made straight to a
-reference is not checked, and neither is an interior.
+reference is not checked, and neither is an interior. OpenSky applies the move to load-door
+travel and world map travel, and centres the loaded grid on `WCTR`. Its `coc` command and the
+save fallback below do not check the area.
 
 A save loaded outside the area, or one whose saved cell is missing or cannot load, sends the
 player to a fallback spot. For a position the check runs only in a world with `DATA` flag 0x04,
@@ -387,27 +297,3 @@ cell, with z raised to land height. Without `Tamriel` nothing happens.
 template ([sky modes](../engine/sky-modes.md#a-worldspace-with-interior-lighting)). `RNAM`
 fills the large-reference table, which is updated as cells attach. `OFST` is kept per
 plugin.
-
-## Activator, door, furniture, flora, tree, and movable static details
-
-Source: xEdit `dev-4.1.6` (commit `9fb0168`), `wbRecord(ACTI, ...)` and the records named below.
-
-| Record | Field | Type | Meaning |
-| --- | --- | --- | --- |
-| all | `OBND` | 12 bytes | Object bounds |
-| all | `MODL`, `MODT`, `MODS` | model group | See [records](records.md) |
-| all | `DEST` group | destruction | See [records](records.md) |
-| `ACTI`, `FURN`, `FLOR` | `PNAM` | 4 bytes | Marker color, RGBA |
-| `TACT` | `PNAM` | 4 bytes | Unnamed by xEdit; read like the marker color |
-| `ACTI`, `FURN`, `FLOR`, `TACT` | `FNAM` | uint16 | Flags |
-| `ACTI` | `WNAM` | FormID | Water type `WATR` |
-| `DOOR` | `TNAM` | FormID | Random teleport destination, a `CELL` or `WRLD`; repeated |
-| `FURN` | `NAM1` | FormID | Associated spell |
-| `FURN` | `ENAM`, `NAM0`, `FNMK` | uint32, 4 bytes, FormID | One marker: index, disabled entry points (2 unknown bytes, then uint16 flags), keyword |
-| `FURN` | `FNPR` | 2 uint16 | Marker entry: type (0 none, 1 sit, 2 lay, 4 lean), entry point flags |
-| `FURN` | `XMRK` | zstring | Marker model. The game skips it at load |
-| `TREE` | `CNAM` | 12 floats | Trunk and branch flexibility, trunk, front, back, and side amplitude, front, back, and side frequency, leaf flexibility, amplitude, and frequency |
-| `MSTT` | `DATA` | uint8 | Flags: 0x01 on local map, 0x02 unknown, 0x04 static. With 0x04 the movable static counts like a static for large-reference status: bound radius × scale above `fLargeRefMinSize` (512). Without it, it is never a large reference. No reader of 0x01 or 0x02 is known |
-| `MSTT` | `SNAM` | FormID | Looping sound |
-
-Entry point flags: 0x01 front, 0x02 behind, 0x04 right, 0x08 left, 0x10 up.

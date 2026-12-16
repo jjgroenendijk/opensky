@@ -159,7 +159,9 @@ read. Particles use the same blend table, always blend, and get no alpha test.
 
 OpenSky draws every membrane with additive blending and one depth test, and does not read the
 blend or z-test members. A fill or palette texture that does not load draws as white. Membrane
-particles are not drawn yet.
+particles draw with the blend table: the source and destination pairs (5, 2), (2, 2), and (9, 1)
+give additive, additive-one, and multiply blending, and any other pair gives alpha blending. The
+holes texture cuts membranes on the player and on actors, up to four holes textures a frame.
 
 ## How the game emits particles
 

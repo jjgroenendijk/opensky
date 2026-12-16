@@ -122,8 +122,9 @@ override is cleared, held cloud textures are released, the loaded cells' nodes s
 tree LOD returns. The locked-level blocks are hidden but stay loaded, and the normal blocks show
 again.
 
-OpenSky's view is the live world drawn from the map camera. Inside an interior no land is loaded,
-so OpenSky's world map there shows the markers over an empty view.
+OpenSky's view is the live world drawn from the map camera, over the world's locked-level land
+LOD. The map world's LOD loads when the map opens, also from an interior, so land shows
+everywhere on the map.
 
 While the world map camera is in use, OpenSky saves the weather state, forces `WorldMapWeather`
 at once, and uses the full sky mode, also indoors. The sky then takes the weather's light, fog,
