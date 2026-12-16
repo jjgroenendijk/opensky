@@ -324,10 +324,12 @@ flowchart TD
   nine -- yes --> down[Visit the children]
   down --> own{Bit i set in the player's own cell?}
   own -- yes --> show
-  own -- no --> hide[Hide the node's loaded mesh]
+  own -- no --> hide[Hide the node's land mesh]
 ```
 
-The test runs in every worldspace with a lodsettings file. The neighbours are cells
+The neighbours decide which nodes the walk reaches. The player's own cell decides only whether a
+reached node's land mesh shows: the objects and trees of a reached node still draw. The test runs
+in every worldspace with a lodsettings file. The neighbours are cells
 (px +- 1, py +- 1) in the player's cell's worldspace. A neighbour that is missing from the world's
 cell map, not ready, or without `TVDT` counts as visible.
 
@@ -342,3 +344,10 @@ distant terrain update does not run, so there is no player's cell to test.
 Nodes 1581, 1582, and 1586 are always visible when the player's cell has x at most -9 and y at
 least 23. There is no worldspace check, so this holds in every worldspace. In Tamriel these are
 the 16-cell block at (-48, 32), its 8-cell child at (-48, 32), and the 4-cell block at (-44, 36).
+
+OpenSky applies the test when it builds a ring, not in every frame: a block that is not seen is
+left out of the ring. The ring is built again when the player's cell, a neighbour's data, or the
+on or off state of the test changes. The map camera is far above the player's cell, so the camera
+rule turns the test off on the world map. Large references are not filtered, and the free-fly
+camera counts as any other camera. Water LOD is not filtered either: hidden water lies behind land,
+so drawing it costs only time.

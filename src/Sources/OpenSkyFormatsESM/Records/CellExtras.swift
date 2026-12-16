@@ -27,8 +27,9 @@ nonisolated public struct CellExtras: Equatable, Sendable {
     var waterVelocities: [WaterVelocity] = []
     /// MHDT, the highest point of each square of the cell.
     public var maxHeights: CellMaxHeights?
-    /// TVDT occlusion data. xEdit leaves it unnamed.
-    var occlusionData: Data?
+    /// TVDT: one bit per node of the world's distant LOD tree
+    /// (docs/engine/distant-lod.md#visibility-data). xEdit leaves it unnamed.
+    public internal(set) var occlusionData: Data?
     /// LNAM, leftover flags that now live in XCLC.
     var legacyFlags: Data?
 

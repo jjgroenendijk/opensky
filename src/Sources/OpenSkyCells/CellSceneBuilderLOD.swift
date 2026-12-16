@@ -13,6 +13,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         worldspaceEditorID: String,
         center: CellCoordinate,
         hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput? = nil,
         state: WorldStateSnapshot = .empty
     ) throws -> DistantLODScene? {
         let lodWorld = lodWorldspace(of: worldspaceEditorID)
@@ -23,7 +24,8 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
         let built = try builder.build(
             worldspace: lodWorld, center: center, hiddenCells: hiddenCells,
             terrain: owner.terrainBuilder.terrainLOD.loadOrderTerrainLOD(lodWorldspace: lodWorld),
-            distanceMultiplier: distantLODMultiplier(of: worldspaceEditorID)
+            distanceMultiplier: distantLODMultiplier(of: worldspaceEditorID),
+            visibility: visibility
         )
         // Generated blocks keep the land textures' own brightness, so they take the Creation
         // Kit's brightening in the shader; vanilla blocks already hold it.

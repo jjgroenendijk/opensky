@@ -22,6 +22,7 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
     public private(set) var enqueuedDoorTransitionStates: [WorldStateSnapshot] = []
     /// Distant-LOD centers the streamer asked for, in request order.
     public private(set) var enqueuedLODCenters: [CellCoordinate] = []
+    public private(set) var requestedLODVisibility: [LODVisibilityInput?] = []
     /// The cells each LOD request leaves out, newest per center.
     public private(set) var requestedLODHiddenCells: [CellCoordinate: Set<CellCoordinate>] = [:]
     public private(set) var enqueuedWorldspaces: [String] = []
@@ -103,9 +104,11 @@ nonisolated public final class ManualCellBuildRunner: CellBuildRunning {
     public func enqueueDistantLOD(
         center: CellCoordinate,
         hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput?,
         state _: WorldStateSnapshot
     ) -> Bool {
         enqueuedLODCenters.append(center)
+        requestedLODVisibility.append(visibility)
         requestedLODHiddenCells[center] = hiddenCells
         return true
     }

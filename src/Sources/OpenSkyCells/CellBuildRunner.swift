@@ -34,6 +34,7 @@ nonisolated public protocol CellSceneProvider {
     func buildDistantLOD(
         center: CellCoordinate,
         hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput?,
         state: WorldStateSnapshot
     ) throws -> DistantLODScene?
 
@@ -72,6 +73,7 @@ nonisolated extension CellSceneProvider {
     public func buildDistantLOD(
         center _: CellCoordinate,
         hiddenCells _: Set<CellCoordinate>,
+        visibility _: LODVisibilityInput?,
         state _: WorldStateSnapshot
     ) throws -> DistantLODScene? {
         nil
@@ -164,6 +166,7 @@ nonisolated public struct BuilderCellSceneProvider: CellSceneProvider {
     public func buildDistantLOD(
         center: CellCoordinate,
         hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput?,
         state: WorldStateSnapshot
     ) throws -> DistantLODScene? {
         try builder.textures.batchLoads {
@@ -171,6 +174,7 @@ nonisolated public struct BuilderCellSceneProvider: CellSceneProvider {
                 worldspaceEditorID: worldspace,
                 center: center,
                 hiddenCells: hiddenCells,
+                visibility: visibility,
                 state: state
             )
         }
@@ -243,7 +247,8 @@ nonisolated public protocol CellBuildRunning: AnyObject {
     func enqueueEviction(droppingMeshKeys: Set<String>, droppingTextureKeys: Set<String>)
     @discardableResult
     func enqueueDistantLOD(
-        center: CellCoordinate, hiddenCells: Set<CellCoordinate>, state: WorldStateSnapshot
+        center: CellCoordinate, hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput?, state: WorldStateSnapshot
     ) -> Bool
     func drainCompletedDistantLOD() -> [DistantLODBuildResult]
     /// Builds the first ring beside the cell builds, at most once; its result
@@ -262,6 +267,7 @@ nonisolated extension CellBuildRunning {
     public func enqueueDistantLOD(
         center _: CellCoordinate,
         hiddenCells _: Set<CellCoordinate>,
+        visibility _: LODVisibilityInput?,
         state _: WorldStateSnapshot
     ) -> Bool {
         false
@@ -412,6 +418,7 @@ nonisolated public final class SerialCellBuildRunner: CellBuildRunning, Sendable
     public func enqueueDistantLOD(
         center: CellCoordinate,
         hiddenCells: Set<CellCoordinate>,
+        visibility: LODVisibilityInput?,
         state: WorldStateSnapshot
     ) -> Bool {
         let isNew = bookkeeping.withLock { $0.pendingLOD.insert(center).inserted }
@@ -421,7 +428,8 @@ nonisolated public final class SerialCellBuildRunner: CellBuildRunning, Sendable
                 (
                     Result {
                         try provider.buildDistantLOD(
-                            center: center, hiddenCells: hiddenCells, state: state
+                            center: center, hiddenCells: hiddenCells, visibility: visibility,
+                            state: state
                         )
                     },
                     provider.worldspaceEditorID

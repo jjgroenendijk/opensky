@@ -28,4 +28,9 @@ nonisolated public struct CellMaxHeights: Equatable, Sendable {
         let byte = heights[heights.startIndex + column * side + row]
         return offset + Float(byte) * Self.squareSize
     }
+
+    /// The highest square of the cell.
+    public var highest: Float {
+        offset + Float(heights.max() ?? 0) * Self.squareSize
+    }
 }
