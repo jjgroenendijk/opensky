@@ -187,6 +187,18 @@ struct CellSceneTerrainTests {
         #expect(scene.terrainHeightField == nil)
     }
 
+    @Test(.enabled(if: Self.hasDevice)) func worldWithoutLandscapeHasNoGround() throws {
+        // WRLD DATA 0x10: neither the LAND nor the DNAM plane gives ground.
+        let scene = try build(pluginData: pluginWithLand(
+            land: landFields(baseQuadrants: [0, 1, 2, 3], ltexFormID: 0),
+            defaultLandHeight: -27000,
+            worldFlags: 0x10
+        ))
+        #expect(scene.summary.terrainQuadrantCount == 0)
+        #expect(scene.renderScene.terrain.isEmpty)
+        #expect(scene.terrainHeightField == nil)
+    }
+
     @Test(.enabled(if: Self.hasDevice)) func retainsGrassPlacementsWithCellLifetime() throws {
         let plugin = pluginWithLand(
             land: landFields(baseQuadrants: [0, 1, 2, 3], ltexFormID: 0x300),
