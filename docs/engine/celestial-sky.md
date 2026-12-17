@@ -71,10 +71,10 @@ The query gives `r`, the share of that card that is hidden, and the target is `(
 `r` is 1 or more, or the target is below `fSunMinimumGlareScale` (0.25), `v` falls by 4 per
 second; the step that would take it below 0.25 sets it to 0 at once, which hides the glare. A
 target below `v` otherwise is taken at once, and a target above it is reached at 4 per second.
-The rate 4 is built into the game. `v` scales the glare card only. The test never hides the disc. OpenSky draws the test card
-after the opaque world and counts its samples twice, once with no depth test and once with
-it; the glare reads the counts one frame later. `openskycli game state time` shows
-`sky.sunVisibility` and `sky.sunGlare`.
+The rate 4 is built into the game. `v` scales the glare card only. The test never hides the
+disc. OpenSky draws the test card after the opaque world and counts its samples twice, once
+with no depth test and once with it; the glare reads the counts one frame later.
+`openskycli game state time` shows `sky.sunVisibility` and `sky.sunGlare`.
 
 ## The sun path
 

@@ -317,19 +317,17 @@ A source texture that is a volume samples transparent black; see
 Vanilla palettes are 2D, for example `textures\effects\gradients\GradWhiteWater.dds` is
 512 x 128, so the second coordinate matters.
 
-The flags then change the result. Neither NifSkope nor `nif.xml` gives these rules, so they
-are OpenSky's reading of the Creation Kit wiki
-([Lights and FX tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
+The flags then change the result. Neither NifSkope nor `nif.xml` gives these rules, so they are
+OpenSky's reading of the Creation Kit wiki ([Lights and FX tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
 [Weather](https://ck.uesp.net/wiki/Weather)):
 
 - Effect lighting: in the game the color is times `lerp(1, C, lighting influence / 255)`, with
   `C` the sum of `(1 - saturate(d^2 / r^2)) x colour` over at most 4 point lights, plus the
-  directional colour times its dimmer (1) and the image space's sunlight scale. Outdoors the
-  directional colour is the weather's effect lighting colour (`NAM0` component 9); indoors it is
-  the cell's directional colour. A lightning flash does not add to it. There is no
-  `N . L`, no six-axis ambient, and no facing side. The tutorial says that near a shadow
-  light the mist "inherits the directional/ambient light of the cell, but not the light", so
-  a light with a shadow type in its `LIGH` flags does not light an effect shape.
+  directional colour times its dimmer and sunlight scale: the weather's effect lighting outdoors
+  ([weather](weather.md#nam0-colors)), the cell's directional colour indoors. There is no
+  `N . L`, no six-axis ambient, and no facing side. The tutorial says that near a shadow light
+  the mist "inherits the directional/ambient light of the cell, but not the light", so a light
+  with a shadow type in its `LIGH` flags does not light an effect shape.
 - External emittance: when the placed reference has an `XEMI` emittance, that color
   replaces the scene light. The tutorial says emittance "will prevent the mist from being
   affected by any other light". `XEMI` names a `LIGH` or a `REGN`. A light gives its
