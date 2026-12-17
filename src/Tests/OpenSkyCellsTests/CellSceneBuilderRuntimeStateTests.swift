@@ -1,11 +1,13 @@
 // Runtime state in a cell build: a transform override moves render and
-// collision together; a disabled or deleted reference leaves both.
+// collision together; a disabled or deleted reference leaves both, and so does a reference
+// attached to a disabled parent.
 
 import Foundation
 import OpenSkyCells
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyFormatsMesh
+import OpenSkyFormatsTesting
 @testable import OpenSkyPhysics
 @testable import OpenSkyRendering
 @testable import OpenSkyWorldState
@@ -96,6 +98,28 @@ extension CellSceneBuilderTests {
         // The object still exists at runtime, so it stays addressable in the
         // cell's reference index even though nothing drew it.
         #expect(scene.references.entry(for: FormID(0x200)) != nil)
+    }
+
+    @Test(.enabled(if: Self.hasDevice))
+    func anAttachedReferenceLeavesWithItsDisabledParent() throws {
+        try writeLooseFile("meshes/arch/solid.nif", collisionRenderNIF())
+        var parentLink = Data()
+        parentLink.appendUInt32(0x200)
+        let pluginData = plugin(
+            temporaryRefs: refrRecord(formID: 0x200, base: 0x100, position: SIMD3(10, 20, 30))
+                + refrRecord(
+                    formID: 0x201, base: 0x100, position: SIMD3(40, 20, 30),
+                    extraFields: ESMFixture.field("XATR", parentLink)
+                ),
+            statRecords: statRecord(formID: 0x100, modelPath: "arch\\solid.nif")
+        )
+        let scene = try build(pluginData: pluginData, state: runtimeState([
+            0x200: ReferenceStateDelta(components: [
+                .enableState: ReferenceEnableState.disabled.erased
+            ])
+        ]))
+        #expect(scene.renderScene.instanceCount == 0)
+        #expect(scene.summary.runtimeDisabledSkipCount == 2)
     }
 
     // MARK: - Runtime deletion

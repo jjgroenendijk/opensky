@@ -129,6 +129,14 @@ nonisolated extension CellSceneBuilder.CellReferenceStateBuilder {
                 }
                 continue
             }
+            // An attached child goes with its parent's model (docs/formats/placed-references.md).
+            if let parentID = ref.details.links["XATR"], let parent = entriesByFormID[parentID] {
+                let parentState = ReferenceState(baseline: parent).applying(deltas[parent.key])
+                guard !parentState.deletion.isDeleted, enable.isEnabled(parent) else {
+                    counts.runtimeDisabled += 1
+                    continue
+                }
+            }
             var placed = ref
             let damage = deltas[entry.key]?.component(ReferenceDamageModel.self)
             placed.modelOverride = damage?.path
