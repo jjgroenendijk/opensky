@@ -27,6 +27,8 @@ public struct WaterDepthState {
     var reflects = false
     /// This frame copies the colour, for the refraction and the reflection.
     var copiesColour = false
+    /// The run-time cube map of water with no cube map file (RendererWaterCube.swift).
+    var cube: WaterCubeCapture?
 
     public init() {}
 
@@ -182,8 +184,7 @@ extension Renderer {
             }
         }
         let flowMapped = bindFlowMaps(item)
-        let cube = waterCubeMapsEnabled
-            ? item.environmentMap.flatMap { recordTextures?.texture($0) } : nil
+        let cube = waterCubeMapsEnabled ? waterCubeFile(for: item) ?? runtimeWaterCube : nil
         argumentTable.setTexture(
             (cube ?? blackCube).gpuResourceID, index: TextureIndex.waterCubeMap.rawValue
         )

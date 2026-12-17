@@ -515,8 +515,7 @@ fragment float4 waterFragment(
     float k = draw.chain.x;
     float3 reflectionNormal = float3(k * normal.xy, 1.0 - k + k * normal.z);
     float3 mirrored = reflect(-view, reflectionNormal);
-    // Exterior water without a worldspace cube map: the game renders one of the sky; the
-    // far fog colour stands in for it.
+    // Without a cube map, as with the cube switch off, the far fog colour stands in.
     float3 environmentColour = frame.fogFarColor;
     if (draw.flowNeighbours.w > 0.5) {
         environmentColour = toGamma(environment.sample(trilinear, mirrored).rgb) * 1.2;

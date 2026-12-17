@@ -482,6 +482,7 @@ extension Renderer {
             slot: slot,
             viewProjection: upscaleFrame?.jitteredViewProjection ?? projection * view
         )
+        encodeWaterCube(frameOffset: frameOffset, slot: slot)
         target.colorAttachments[0].clearColor = sceneBackground
         let sceneTarget = upscaleFrame.map { upscaleSceneDescriptor($0, matching: target) }
             ?? target
@@ -585,15 +586,5 @@ extension Renderer {
         encodeBookModel(descriptor: descriptor, state: &state)
         state.encoder.setTriangleFillMode(.fill)
         return true
-    }
-
-    /// 0 without a weather sky, 2 when the sky objects draw too, else 1.
-    func weatherSkyMode(_ light: FrameLight) -> UInt32 {
-        light.weatherSky == nil ? 0 : skyCelestial != nil && frameCelestial != nil ? 2 : 1
-    }
-
-    /// The game drops the scene scale from grass when the fog has no distance at all.
-    func grassOutputScale(fog: FrameFog) -> Float {
-        fog.distances.x == 0 && fog.distances.y == 0 ? 1 : EyeAdaptation.sceneScale
     }
 }
