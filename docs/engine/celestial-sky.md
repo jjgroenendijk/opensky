@@ -59,8 +59,8 @@ wide:
 | Object | Half width | Distance |
 | --- | --- | --- |
 | Moon | `iMasserSize` 90 or `iSecundaSize` 40 | 512 |
-| Sun disc | 425, from an INI setting for the sun's size | The sun path, about 402 at noon and at the horizon, 285 halfway |
-| Sun glare | 600, from an INI setting, times the sun's visibility `v` (0.25 to 1) | The same |
+| Sun disc | 425, from the weather section's INI setting for the sun's size | The sun path, about 402 at noon and at the horizon, 285 halfway |
+| Sun glare | 600, from the weather section's INI setting, times the sun's visibility `v` (0.25 to 1) | The same |
 | Sky dome | A mesh, `Meshes\Sky\Atmosphere.nif`, radius about 498, top at height 270 | |
 
 So Masser covers about 19.9 degrees of the sky and Secunda about 8.9 degrees. The built-in
@@ -69,8 +69,9 @@ moon size is 94, but `Skyrim.esm` sets 90 and 40.
 The sun's visibility `v` comes from a GPU occlusion query on a card 0.04 times the disc's size.
 The query gives `r`, the share of that card that is hidden, and the target is `(1 - r)^2`. When
 `r` is 1 or more, or the target is below `fSunMinimumGlareScale` (0.25), `v` falls by 4 per
-second. Otherwise it rises by 4 per second up to the target. `v` scales the glare card only, and
-below 0.25 the glare is hidden. The test never hides the disc. OpenSky draws the test card
+second; the step that would take it below 0.25 sets it to 0 at once, which hides the glare. A
+target below `v` otherwise is taken at once, and a target above it is reached at 4 per second.
+The rate 4 is built into the game. `v` scales the glare card only. The test never hides the disc. OpenSky draws the test card
 after the opaque world and counts its samples twice, once with no depth test and once with
 it; the glare reads the counts one frame later. `openskycli game state time` shows
 `sky.sunVisibility` and `sky.sunGlare`.
@@ -297,7 +298,8 @@ down. OpenSky draws the dome fully opaque, without the low rings' alpha.
 The sky objects draw after the sky gradient and before the cloud layers, so clouds cover them.
 The game draws the clouds with source-alpha over inverse-source-alpha blending and no depth
 write ([clouds](weather.md#clouds)).
-They follow the camera. The glare uses no depth test. The sun disc is depth tested, with no
+They follow the camera. The sun disc and the glare are cards that face the camera. The glare
+uses no depth test. The sun disc is depth tested, with no
 depth write, so a hill in front of it hides it. The order is stars, aurora, sun glare, sun, moons.
 Stars, aurora, sun, and glare add light; a moon covers what is behind it. A star or aurora
 shape shades as any effect mesh does: base colour, greyscale palette, view-angle falloff, and
@@ -308,8 +310,7 @@ blend. A moon card is `iMasserSize` or `iSecundaSize` wide on each side at 512 u
 soft fade and
 the scene light, since nothing lies behind the sky. Before each moon,
 `textures\sky\moonshadow.dds` paints the sky colour back where the moon will be, so stars do
-not show through its dark side. The colour is the weather's sky-lower to sky-upper colour by the
-moon's height, an approximation of the gradient behind it.
+not show through its dark side. Its colour is the weather's sky-upper colour.
 
 The models and textures load off the main actor. Until they land, that object does not draw.
 `openskycli game state time` shows the sun, the light, the moons, the auroras, and the drawn object

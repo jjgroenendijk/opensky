@@ -83,13 +83,28 @@ them, `PArrayOnHand`, turns the art's particle emitters into a particle array on
 - An entry may carry an argument after `&`.
 - The target's model can override an entry with extra data named `AttachT_<entry>`, where a
   space is written `%SPC%`, `[` is `%LBR%`, and `]` is `%RBR%`.
-- The technique collects the particle emitters of the art model. It walks the whole target
-  model and adds each object as an emitter source for each emitter. By its mode, an emitter takes
-  only geometry, only one shape type, or any object, and never its own object.
+- The technique collects only the `BSPSysArrayEmitter` modifiers of the art model's
+  `NiParticleSystem` blocks. Other emitters keep emitting as before.
+- It walks the target model from the parent of the art's attach node: the hand bone for casting
+  art, and the scene node above the model's root for art on a reference. Each node it meets,
+  an `NiNode` or a subclass, becomes a source of each array emitter. The emitter's own emitter
+  object is skipped. The mode that picks which objects count is not stored in the NIF; the
+  technique always uses the nodes-only mode.
 - It skips a node named in `sParticleArrayAttachExcludeList` (`Node1,Node2,Node3` in
   `Skyrim.esm`), but still walks that node's children. The list is split on commas only, so
   " Node2" with its space does not match `Node2`. Names are compared through the engine's shared
   name table, which likely ignores case. The list is read again each time the technique starts.
+
+An array emitter also fills its own sources when its model loads: the children of its emitter
+object. At birth a particle picks one source at random, all equally likely. Its position is
+`parent + t x (source - parent)` in world space, with `t` uniform from 0 to 1, where `parent`
+is the source's parent node; a source with no parent gives its own position. The position is
+divided by the particle system's world scale when that scale is not 0 or 1. The velocity is not
+turned. With no source, the particle is born at the system's origin. When the technique stops,
+every source is cleared, the emitter's own too. There is no cap on sources, no duplicate check,
+and no refresh while the art plays.
+
+No vanilla effect model under `meshes\effects` or `meshes\magic` holds a `BSPSysArrayEmitter`.
 
 ## Confirmed on the real install
 

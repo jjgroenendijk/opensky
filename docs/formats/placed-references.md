@@ -309,6 +309,21 @@ So the child keeps its placed world position as of the moment it attaches, and t
 the node. When the node's rotation is close to singular (determinant at most 0.000001), the
 inverse is not divided by the determinant.
 
+- When the parent's model is removed, because it unloads, is disabled, or is deleted, the
+  child's model goes with it.
+- When the parent's model is swapped, the child returns to its own placement, then attaches
+  again to the new model.
+- The child's collision becomes keyframed and follows the node.
+
+In the masters the parents are Dawnguard's rowing boat (`ShipRowBoatAnim01`, whose attach node
+plays a looping sequence) and Soul Cairn rocks, and Dragonborn's 96 Dwemer bridge pieces on
+`DLC2dunFahlbtharzRotateHelper` activators, which turn their attach node through their
+sequences.
+
+OpenSky moves each child by the node's pose relative to the node's rest pose in the parent's
+model, not relative to its pose at the moment of attaching. The two match while the parent's
+animation starts from its rest pose.
+
 ## Room lighting
 
 The third `XRMR` byte marks the main room of a linked group:
