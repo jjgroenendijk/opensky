@@ -71,4 +71,14 @@ extension Renderer {
         }
         return FrameFog(nearColor: .zero, farColor: .zero, distances: SIMD4(0, 1, 1, 0), enabled: 0)
     }
+
+    /// 0 without a weather sky, 2 when the sky objects draw too, else 1.
+    func weatherSkyMode(_ light: FrameLight) -> UInt32 {
+        light.weatherSky == nil ? 0 : skyCelestial != nil && frameCelestial != nil ? 2 : 1
+    }
+
+    /// The game drops the scene scale from grass when the fog has no distance at all.
+    func grassOutputScale(fog: FrameFog) -> Float {
+        fog.distances.x == 0 && fog.distances.y == 0 ? 1 : EyeAdaptation.sceneScale
+    }
 }
