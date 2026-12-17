@@ -9,6 +9,7 @@ public import OpenSkyWorldInterface
 nonisolated public final class FakeObjectAnimationWorldPort: ObjectAnimationWorldPort {
     public var answerWaitCalls: [(token: UInt64, fired: Bool)] = []
     public var objects: any ObjectBehaviorPort = FakeObjectBehaviorPort()
+    public var attachedMoves: [UInt32: AttachedReferenceMove] = [:]
     public var playAnimationCalls: [(event: String, reference: ReferenceKey)] = []
     public var playAnimationResult = false
     public var awaitAnimationEventCalls: [(event: String, reference: ReferenceKey)] = []

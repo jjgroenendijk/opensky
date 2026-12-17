@@ -58,6 +58,19 @@ struct NodeControllerCoordinatorTests {
         let bone = try #require(pose.snapshot.bones.first)
         #expect(abs(bone.translation.x - 5) < 1e-4)
         #expect(nodes.nodes(of: 0x10)?.first?.name == "Wheel")
+        let posed = try #require(nodes.posedNode(of: 0x10, named: "wheel"))
+        #expect(abs(posed.columns.3.x - 5) < 1e-4)
+        #expect(nodes.posedNode(of: 0x10, named: "Missing") == nil)
+        #expect(nodes.posedNode(of: 0x11, named: "Wheel") == nil)
+    }
+
+    @Test func aMovingPartIsFoundByItsNodeName() throws {
+        let rig = try #require(try MovingPartRig(
+            file: Self.file(flags: 0xC), boneNames: ["Wheel", "Gone"]
+        ))
+        #expect(rig.part(named: "WHEEL") == 0)
+        #expect(rig.part(named: "Gone") == nil)
+        #expect(rig.part(named: "Root") == nil)
     }
 
     @Test func aBillboardIsABoneThatTurnsToTheCamera() throws {

@@ -5,6 +5,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior
+import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
 public import OpenSkyGameData
@@ -62,6 +63,8 @@ public final class ObjectAnimationWorldAdapter {
     public var animatedObjects: () -> [CellAnimatedObject] = { [] }
     public var sequenceDoors: () -> [CellSequenceDoor] = { [] }
     public var nodeAnimations: () -> [CellNodeAnimation] = { [] }
+    public var attachedReferences: () -> [CellAttachedReference] = { [] }
+    public private(set) var attachedMoves: [UInt32: AttachedReferenceMove] = [:]
 
     public init(game: any ObjectAnimationWorldHosts) {
         self.game = game
@@ -76,6 +79,7 @@ public final class ObjectAnimationWorldAdapter {
         flagOpenDoors()
         game.nodeControllers.sync()
         game.nodeControllers.tick(deltaTime: delta)
+        moveAttachedReferences()
         trapContact.advanceTrapContact(delta)
         guard let scheduler = game.scripts.runtime?.scheduler else { return }
         for (token, fired) in pendingAnswers
@@ -83,6 +87,19 @@ public final class ObjectAnimationWorldAdapter {
         {
             pendingAnswers.removeValue(forKey: token)
         }
+    }
+
+    /// Carries each attached reference with its parent's attach node, posed by the
+    /// parent's graph or its node controllers.
+    private func moveAttachedReferences() {
+        guard let session = game.gameSession else { return }
+        let moves = AttachedReferenceFollower.moves(attachedReferences()) { [objects, game] in
+            objects.bone(of: $0, named: $1)?.model
+                ?? game.nodeControllers.posedNode(of: $0, named: $1)
+        }
+        attachedMoves = moves
+        guard !moves.isEmpty || !session.instancePoses.attachedMoves.isEmpty else { return }
+        session.instancePoses.attachedMoves = moves.mapValues { ($0.parent, $0.delta) }
     }
 
     /// An object's or an actor's graph wait, answered on the next frame.

@@ -127,6 +127,8 @@ nonisolated public struct CellScene: Sendable {
     public var sequenceDoors: [CellSequenceDoor] = []
     /// Placed meshes whose node controllers play on their own clock.
     public var nodeAnimations: [CellNodeAnimation] = []
+    /// References that hang from another one's attach node (`XATR`).
+    public var attachedReferences: [CellAttachedReference] = []
     /// The sequence doors' collision, moved with their leaves.
     public var doorCollision: [CellDoorCollision] = []
     /// Swimmable water and currents (docs/engine/water-physics.md).

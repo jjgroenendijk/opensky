@@ -216,6 +216,7 @@ extension GapsGatherer {
             _ = GrabSettings.resolve(store: store)
             _ = ClothSettings.resolve(store: store)
             _ = WaterCubeMapSettings.resolve(store: store)
+            _ = AttachNodeSettings.resolve(store: store)
         }
     }
 }

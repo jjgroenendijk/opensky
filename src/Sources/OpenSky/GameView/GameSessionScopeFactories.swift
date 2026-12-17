@@ -222,6 +222,9 @@ extension GameSessionScopeFactories {
         adapter.nodeAnimations = { [unowned scope] in
             scope.streamer.props.residentNodeAnimations()
         }
+        adapter.attachedReferences = { [unowned scope] in
+            scope.streamer.props.residentAttachedReferences()
+        }
         return adapter
     }
 

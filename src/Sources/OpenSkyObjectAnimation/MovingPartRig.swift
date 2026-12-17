@@ -9,6 +9,8 @@ nonisolated public struct MovingPartRig: Sendable {
     public let rests: [float4x4?]
     /// Node block to the bone it moves with: its own or its nearest moved ancestor's.
     let partOfBlock: [Int: Int]
+    /// The bones' names in lower case, for a part found by its node's name.
+    let names: [String]
 
     /// Nil when no bone names a node of the mesh.
     public init?(file: NIFFile, boneNames: [String]) throws {
@@ -22,6 +24,7 @@ nonisolated public struct MovingPartRig: Sendable {
         let blocks = boneNames.map { blockOf[$0.lowercased()] }
         guard blocks.contains(where: { $0 != nil }) else { return nil }
         rests = blocks.map { $0.flatMap { hierarchy.worldTransforms[$0] } }
+        names = boneNames.map { $0.lowercased() }
         partOfBlock = Self.partOfBlock(
             parts: blocks, blocks: hierarchy.names.keys, parentOf: file.nodeParents()
         )
@@ -29,6 +32,13 @@ nonisolated public struct MovingPartRig: Sendable {
 
     public func part(ofBlock block: Int) -> Int? {
         partOfBlock[block]
+    }
+
+    /// The part of the bone named `name` (any case), when the mesh has its node.
+    public func part(named name: String) -> Int? {
+        let lowered = name.lowercased()
+        guard let index = names.firstIndex(of: lowered), rests[index] != nil else { return nil }
+        return index
     }
 
     /// Each bone's move from rest in the model frame, from its posed model-frame transform.

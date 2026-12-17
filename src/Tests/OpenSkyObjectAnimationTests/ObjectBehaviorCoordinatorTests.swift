@@ -3,8 +3,12 @@
 
 import OpenSkyBehavior
 import OpenSkyEngineTesting
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsCore
+import OpenSkyFormatsMesh
 @testable import OpenSkyObjectAnimation
 import OpenSkyWorldInterface
+import simd
 import Testing
 
 private final class EmptyObjectWorld: ObjectBehaviorWorld {
@@ -59,6 +63,29 @@ struct ObjectBehaviorCoordinatorTests {
         objects.sync()
         #expect(world.finished.map(\.token) == [token])
         #expect(world.finished.map(\.fired) == [false])
+    }
+
+    /// A rotate helper's graph plays a mesh sequence that turns its attach node, a node
+    /// the graph's skeleton does not name. The lookup still finds it in the merged rig.
+    @Test func aNodeOnlyTheMeshMovesIsABoneOfTheMergedRig() throws {
+        let world = RebuiltObjectWorld()
+        let asset = try BehaviorProjectFixture.asset()
+        let nodes = try #require(try NodeControllerRig(
+            file: NodeControllerCoordinatorTests.file(flags: 0xC)
+        ))
+        let rig = try #require(EffectPoseRig(nodes: nodes, graph: asset.skeleton))
+        let pose = SkinnedPoseBuffer()
+        world.objects = [CellAnimatedObject(reference: 0x10, asset: asset, pose: pose, nodes: rig)]
+        let objects = ObjectBehaviorCoordinator(world: world, files: { nil })
+        objects.sync()
+        var bones = rig.skeleton.referencePose
+        let wheel = try #require(rig.skeleton.boneNames.firstIndex(of: "Wheel"))
+        bones[wheel] = HKABonePose(
+            translation: [5, 0, 0], rotation: bones[wheel].rotation, scale: bones[wheel].scale
+        )
+        pose.publish(bones)
+        let posed = try #require(objects.bone(of: 0x10, named: "wheel"))
+        #expect(simd_distance(posed.model.columns.3, [5, 0, 0, 1]) < 1e-4)
     }
 
     @Test func anObjectWithoutAGraphTakesNoEventAndNoWait() {

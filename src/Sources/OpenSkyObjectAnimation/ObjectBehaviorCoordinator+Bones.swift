@@ -27,8 +27,23 @@ extension ObjectBehaviorCoordinator {
         }
     }
 
-    /// One named bone in the object's own space, from the pose last published.
+    /// One named bone in the object's own space, from the pose last published. A node that
+    /// only a mesh sequence moves, such as an attach node, is a bone of the merged rig.
     public func bone(of reference: UInt32, named name: String) -> PosedBone? {
+        if let bone = graphBone(of: reference, named: name) {
+            return bone
+        }
+        guard
+            let object = running[reference]?.object, let rig = object.nodes,
+            let index = rig.skeleton.bones
+                .firstIndex(where: { $0.name.caseInsensitiveCompare(name) == .orderedSame }),
+            index < object.pose.bones.count
+        else { return nil }
+        let matrices = object.pose.bones.map(SkeletonPoseMath.localMatrix)
+        return PosedBone(index: index, matrices: matrices, parents: rig.skeleton.parentIndices)
+    }
+
+    private func graphBone(of reference: UInt32, named name: String) -> PosedBone? {
         guard
             let skeleton = running[reference]?.object.asset.skeleton,
             let index = skeleton.bones

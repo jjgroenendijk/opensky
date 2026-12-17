@@ -2,6 +2,7 @@
 
 public import OpenSkySessionInterface
 public import OpenSkyWorldInterface
+public import simd
 
 /// Stores each property and records each call to `NodeControllerPort`.
 nonisolated public final class FakeNodeControllerPort: NodeControllerPort {
@@ -9,6 +10,8 @@ nonisolated public final class FakeNodeControllerPort: NodeControllerPort {
     public var tickCalls: [Float] = []
     public var nodesCalls: [UInt32] = []
     public var nodesResult: [NodeControllerNodeRow]?
+    public var posedNodeCalls: [(reference: UInt32, name: String)] = []
+    public var posedNodeResult: float4x4?
     public var references: [UInt32] = []
     public var playGamebryoSequenceCalls: [PlayGamebryoSequenceCall] = []
     public var playGamebryoSequenceResult: GamebryoSequencePlay?
@@ -46,6 +49,11 @@ nonisolated extension FakeNodeControllerPort {
     public func nodes(of reference: UInt32) -> [NodeControllerNodeRow]? {
         nodesCalls.append(reference)
         return nodesResult
+    }
+
+    public func posedNode(of reference: UInt32, named name: String) -> float4x4? {
+        posedNodeCalls.append((reference: reference, name: name))
+        return posedNodeResult
     }
 
     public func playGamebryoSequence(

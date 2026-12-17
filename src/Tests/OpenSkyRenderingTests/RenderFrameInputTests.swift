@@ -21,6 +21,9 @@ struct RenderFrameInputTests {
         #expect(afterDynamic != start)
         #expect(poses.revision != afterDynamic)
         #expect(poses.revision != afterScripted)
+        let afterRiders = poses.revision
+        poses.attachedMoves[5] = (parent: 4, delta: matrix_identity_float4x4)
+        #expect(poses.revision != afterRiders)
     }
 
     @Test

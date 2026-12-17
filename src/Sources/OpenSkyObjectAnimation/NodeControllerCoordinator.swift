@@ -2,11 +2,12 @@
 // publishes the moved nodes. The rules live in `NIFNodeAnimator`
 // (docs/engine/object-animation.md#node-controllers).
 
+import Foundation
 import OpenSkyActorPresentation
 public import OpenSkyFormatsMesh
 import OpenSkyRendering
 public import OpenSkyWorldInterface
-import simd
+public import simd
 
 /// What the node controller coordinator reads from the session.
 @MainActor
@@ -115,6 +116,18 @@ public final class NodeControllerCoordinator {
                 isFrozen: entry.animator.frozen.contains(node)
             )
         }
+    }
+
+    /// The first node of the mesh with `name` (any case), in the mesh's own space as the
+    /// controllers pose it now. Nil when the reference plays none or has no such node.
+    public func posedNode(of reference: UInt32, named name: String) -> float4x4? {
+        guard
+            let entry = running[reference],
+            let node = entry.mesh.rig.animation.nodes.firstIndex(where: {
+                $0.name?.caseInsensitiveCompare(name) == .orderedSame
+            })
+        else { return nil }
+        return entry.animator.modelTransform(of: node).matrix
     }
 
     /// The placement as a node transform; a placed reference has uniform scale.

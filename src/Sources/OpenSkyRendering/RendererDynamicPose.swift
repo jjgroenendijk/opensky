@@ -80,6 +80,10 @@ extension Renderer {
         for (poses, unscaled) in sources where !poses.isEmpty {
             moving.merge(deltas(from: poses, unscaled: unscaled)) { _, posed in posed }
         }
+        // A child follows its parent's node, and the parent's own move on top of it.
+        for (child, move) in input.attachedMoves {
+            moving[child] = (moving[move.parent] ?? matrix_identity_float4x4) * move.delta
+        }
         instanceDeltas = moving
     }
 
