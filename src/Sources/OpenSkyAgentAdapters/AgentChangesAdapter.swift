@@ -297,7 +297,7 @@ struct AgentSkinDecal {
             dataSetEditorID: Self.bladeImpacts, material: material
         ) else { throw AgentFailure(.failed, "no blade impact for \(text)'s material") }
         impact.target = key
-        let player = game.actorWorld.combatActor(key: .player)?.feet ?? actor.feet
+        let player = game.gameSession?.walkController.feetPosition ?? actor.feet
         var toward = SIMD2(player.x - actor.feet.x, player.y - actor.feet.y)
         toward = simd_length(toward) > 0 ? simd_normalize(toward) : SIMD2(0, 1)
         let point = actor.feet + SIMD3(toward * Self.bodyRadius, height)
