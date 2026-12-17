@@ -113,9 +113,10 @@ Rain draws no rings on cell water, as in the game ([rain and wading](#rain-and-w
 
 When the camera is inside a water item's bounds and below its top, the frame fog becomes the
 water's under-water fog: the `DNAM` near and far planes, the fog amount as the maximum, and
-the deep colour times the weather's water multiplier. The water's `INAM` image space becomes the frame's baseline image space
-([image spaces](../formats/image-spaces.md#resolution)). In vanilla, `Update.esm` gives almost
-every water one shared image space, and the Dawnguard and Dragonborn waters their own.
+the deep colour times the weather's water multiplier. The water's `INAM` image space becomes the
+frame's baseline image space ([image spaces](../formats/image-spaces.md#resolution)). In
+vanilla, `Update.esm` gives almost every water one shared image space, and the Dawnguard and
+Dragonborn waters their own.
 
 ## Screen-space reflections
 
@@ -166,8 +167,9 @@ the game renders each frame:
   takes 3 frames; the refresh delay setting defaults to 0. After each cycle the faces are sorted
   by when they were last drawn. On the world map, all six faces draw in each refresh.
 
-OpenSky draws the sky gradient and the cloud layers into the cube, in the frame's colour format,
-from the camera. The first refresh draws all six faces.
+OpenSky draws the sky gradient, the cloud layers, and the opaque and alpha-tested LOD land,
+objects, and trees into the cube, in the frame's colour format, from the camera. The first
+refresh draws all six faces.
 
 ## The game's water shader
 
@@ -265,8 +267,7 @@ precipitation fade, as a fraction.
 - OpenSky places the rain ripple mesh on such activators unturned and unscaled, and dims it by
   the rain strength only from the current weather, not from a rain that fades out.
 - The ring shape is OpenSky's reading.
-- The run-time cube map holds only the sky and the clouds: no LOD land, objects, trees, sun
-  card, or moons. It is centred on the camera, not the player's head, and it uses the frame's
-  colour format.
+- The run-time cube map holds no sun card or moons. It is centred on the camera, not the
+  player's head, and it uses the frame's colour format.
 - The under-water image space replaces the cell's or the weather's at once when the camera
   crosses the surface. Whether the game blends between the two is not known.
