@@ -105,6 +105,9 @@ nonisolated public struct ParticleSimulator: Sendable {
     /// The moved nodes of the model at the last move: each node's change from its rest,
     /// in the model frame, by lowercased name.
     private(set) var nodeDeltas: [String: float4x4] = [:]
+    /// The target nodes of a particle array, as world-space lines; empty when no array
+    /// technique runs.
+    public internal(set) var arrayTargets: [ParticleArraySegment] = []
     private var birthAccumulator: Float = 0
     private var controlledAccumulators: [Float] = []
     private var nextEmitter = 0
@@ -506,6 +509,27 @@ nonisolated public final class ParticlePlayback: Sendable {
     /// Moves the emitter with the model's moved nodes, by lowercased node name.
     public func move(to placement: float4x4, nodeDeltas: [String: float4x4]) {
         state.withLock { $0.simulator.move(to: placement, nodeDeltas: nodeDeltas) }
+    }
+
+    /// Whether an array emitter of this system takes its target's nodes as sources.
+    public var followsTarget: Bool {
+        simulator.definition.emitters.contains { emitter in
+            if case let .array(source) = emitter.shape { return source.followsTarget }
+            return false
+        }
+    }
+
+    /// The names of the array emitters' own emitter objects, which a target walk skips.
+    public var arrayEmitterObjects: [String] {
+        simulator.definition.emitters.compactMap { emitter in
+            if case let .array(source) = emitter.shape { return source.emitterObjectName }
+            return nil
+        }
+    }
+
+    /// Sets the target lines every array emitter births on, in world space.
+    public func setArrayTargets(_ segments: [ParticleArraySegment]) {
+        state.withLock { $0.simulator.arrayTargets = Array(segments.prefix(Int(UInt16.max))) }
     }
 
     /// Plays the named NIF sequence's controller keys, as an effect graph asks.

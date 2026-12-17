@@ -50,6 +50,9 @@ nonisolated extension ParticleSimulator {
     private mutating func sampleBirth(
         shape: ParticleEmitter.Shape
     ) -> (position: SIMD3<Float>, direction: SIMD3<Float>?) {
+        if case let .array(source) = shape {
+            return (arrayPosition(source), nil)
+        }
         guard case let .mesh(source) = shape else {
             return (samplePosition(shape: shape), nil)
         }
@@ -61,6 +64,21 @@ nonisolated extension ParticleSimulator {
         case .random: randomDirection()
         }
         return (point.position, direction)
+    }
+
+    /// A point on a random source line, own and target sources equally likely, in system
+    /// space. With no source the particle starts at the system's origin.
+    private mutating func arrayPosition(_ source: ParticleArraySource) -> SIMD3<Float> {
+        let count = source.segments.count + arrayTargets.count
+        guard count > 0 else { return .zero }
+        let pick = min(Int(random.unit() * Float(count)), count - 1)
+        let along = random.unit()
+        guard pick >= source.segments.count else {
+            return source.segments[pick].point(at: along)
+        }
+        let world = arrayTargets[pick - source.segments.count].point(at: along)
+        let local = (placementTransform * definition.worldTransform).inverse * SIMD4(world, 1)
+        return SIMD3(local.x, local.y, local.z)
     }
 
     private mutating func randomDirection() -> SIMD3<Float> {
@@ -89,7 +107,7 @@ nonisolated extension ParticleSimulator {
             let radial = pow(random.unit(), 1 / 3 as Float) * radius
             let xy = sqrt(max(1 - z * z, 0))
             return SIMD3(xy * cos(angle), xy * sin(angle), z) * radial
-        case .mesh:
+        case .mesh, .array:
             return .zero
         }
     }

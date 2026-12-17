@@ -104,6 +104,8 @@ extension GameSessionScopeFactories {
                 world: scope.effectsWorld
             )
         } ?? EffectsCoordinator()
+        effects.particleArraySettings = ParticleArraySettings
+            .resolve(store: provider.gameSettings) { [unowned scope] in scope.mapWorld.text($0) }
         effects.absorbVisualSeconds = max(
             0, MagicWorldSettings.resolve(store: provider.gameSettings).absorbVisualSeconds
         )

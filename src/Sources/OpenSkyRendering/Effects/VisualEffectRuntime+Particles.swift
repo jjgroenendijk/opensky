@@ -66,9 +66,16 @@ nonisolated extension VisualEffectRuntime {
 /// angles to the bone.
 nonisolated public struct ParticleBoneSegments: Sendable {
     public let segments: [SIMD3<Float>]
+    /// The named nodes a particle array walks; nil without bone names.
+    public let nodes: ParticleArrayNodes?
 
     /// `matrices` in rig space, `parents` by bone index, `toWorld` the rig's placement.
-    public init(matrices: [float4x4], parents: [Int], toWorld: float4x4) {
+    public init(
+        matrices: [float4x4], parents: [Int], toWorld: float4x4, names: [String] = []
+    ) {
+        nodes = names.isEmpty ? nil : ParticleArrayNodes(
+            names: names, parents: parents, matrices: matrices, toWorld: toWorld
+        )
         var points: [SIMD3<Float>] = []
         for (index, parent) in parents.enumerated()
             where parent >= 0 && parent < matrices.count && index < matrices.count

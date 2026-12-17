@@ -132,7 +132,7 @@ extension EffectsEffectPlacementAdapter {
             else { return nil }
             return ParticleBoneSegments(
                 matrices: matrices, parents: animation.skeleton.parentIndices,
-                toWorld: body.transform
+                toWorld: body.transform, names: animation.skeleton.boneNames
             )
         }
         guard
@@ -145,7 +145,8 @@ extension EffectsEffectPlacementAdapter {
             scale: state.transform.scale
         )
         return ParticleBoneSegments(
-            matrices: pose.matrices, parents: playback.poseParents, toWorld: toWorld
+            matrices: pose.matrices, parents: playback.poseParents, toWorld: toWorld,
+            names: pose.bones.names
         )
     }
 

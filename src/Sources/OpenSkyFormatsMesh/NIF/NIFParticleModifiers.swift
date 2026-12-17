@@ -10,7 +10,7 @@ nonisolated enum NIFParticleModifierDecoder: Sendable {
     /// nif.xml NiPSysEmitter subclasses used by Skyrim particle assets.
     static let emitterTypes: Set = [
         "NiPSysBoxEmitter", "NiPSysCylinderEmitter",
-        "NiPSysSphereEmitter", "NiPSysMeshEmitter"
+        "NiPSysSphereEmitter", "NiPSysMeshEmitter", "BSPSysArrayEmitter"
     ]
 
     static func isEmitter(_ typeName: String) -> Bool {
@@ -93,6 +93,11 @@ nonisolated enum NIFParticleModifierDecoder: Sendable {
         case "NiPSysSphereEmitter":
             reader.skip(4) // Emitter Object ptr
             return try .sphere(radius: reader.readFloat32())
+        case "BSPSysArrayEmitter":
+            // A volume emitter with no fields of its own.
+            return try .array(ParticleArraySource(
+                emitterObjectRef: Int32(bitPattern: reader.readUInt32())
+            ))
         case "NiPSysMeshEmitter":
             // Mesh emitter inherits NiPSysEmitter directly (no volume ptr).
             let count = try Int(reader.readUInt32())
