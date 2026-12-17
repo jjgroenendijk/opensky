@@ -29,14 +29,14 @@ Creation Kit wiki page [Grass](https://ck.uesp.net/wiki/Grass).
 
 | Offset | Type | Meaning |
 | --- | --- | --- |
-| 0 | uint8 | Density, as a percent chance |
+| 0 | uint8 | Density; x 0.01 is the chance per point ([grass](../engine/grass.md)) |
 | 1 | uint8 | Minimum slope in degrees |
 | 2 | uint8 | Maximum slope in degrees |
 | 3 | uint8 | Unknown |
 | 4 | uint16 | Distance from water, in game units |
 | 6 | uint16 | Padding |
 | 8 | uint32 | Water rule |
-| 12 | float32 | Position range |
+| 12 | float32 | Position range; sets the points per patch side |
 | 16 | float32 | Height range |
 | 20 | float32 | Color range |
 | 24 | float32 | Wave period |
@@ -63,5 +63,5 @@ Each `GNAM` is one 4-byte `GRAS` FormID. The field repeats, and the order is kep
 shorter than 4 bytes is an error, not a null reference.
 
 Real data check on vanilla `Skyrim.esm`: 27 `GRAS` and 68 `LTEX` records decode. 20 `LTEX`
-records have 39 `GNAM` links, and all of them resolve. Density is 3 to 79, position range 29
-to 68, height range 0.2 to 0.4, and color range 0.05 to 0.3.
+records have 39 `GNAM` links, and all of them resolve. With `Update.esm` and the DLC loaded, the
+33 `GRAS` records have density 10 to 90 (`BeachGrass01` is 90) and position range 16 to 68.

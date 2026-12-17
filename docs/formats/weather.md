@@ -48,18 +48,26 @@ Component order (UESP and xEdit `wbWeatherColors`):
 What the game does with some of them:
 
 - 2 is blended by time of day, but nothing reads it.
-- 9, effect lighting, takes the sunlight colour when it is zero. It lights effects and region
-  emittance.
+- 9, effect lighting, takes the sunlight colour where it is zero. The test runs at load, for
+  each time of day on its own, and needs all four bytes to be 0. The colour is the light from
+  the sun's side on effect-lit shapes: times a dimmer of 1 and the image space's sunlight scale,
+  with no `N.L` term, plus up to 4 point lights. Interiors use their directional colour instead,
+  and a lightning flash does not add to it ([NIF materials](nif-materials.md)). It also lights
+  region emittance.
 - 10 and 11 are the ambient and diffuse colours of a second light that has the sun's
   direction; its third colour is the fog far colour. The scene keeps it as its second main
   light, but no reader of it is known, so 10 and 11 have no known visible effect. Its fog far
   colour goes into a shared block of shader values with the upper and lower sky colours.
 - 13 is the emittance colour of the weather's sky statics
   ([weather events](../engine/weather-events.md#sky-statics)).
-- 14 multiplies the three water colours every frame ([water](../rendering/water.md)). A weather
-  with a form version below 36 gets white.
-- 15 colours the sun glare, and 16 the moons; a black moon glare colour hides the moons
-  ([celestial sky](../engine/celestial-sky.md#fade)).
+- 14 multiplies the shallow, deep, and reflection colours of the water type (`DNAM` offsets 40,
+  44, and 48) and the under-water fog colour every frame ([water](../rendering/water.md)). It
+  blends like the other components. A weather with a form version below 36 gets white.
+- 15 colours the sun glare, times 2 from an INI setting. The glare's alpha is the sun's day fade
+  times the blended `DATA` sun glare.
+- 16 colours the moon cards; a black moon glare colour hides the moons
+  ([celestial sky](../engine/celestial-sky.md#fade)). The moon's shadow card uses the sky-upper
+  colour instead.
 
 When `NAM0` is 192 bytes or less, fog far takes the fog near colour.
 
@@ -71,7 +79,8 @@ ignored.
 
 ### DATA: 19 bytes
 
-All values are uint8.
+All values are uint8. A 17-byte `DATA` from an older form version has no wind direction and
+range; both read as 0.
 
 | Offset | Meaning | Conversion |
 | --- | --- | --- |

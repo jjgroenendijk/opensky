@@ -30,13 +30,14 @@ OpenSky draws the [colour chain](#colour-chain) of the game, with these choices 
 - `NAM0` linear velocity moves the whole pattern, so a river flows.
 - Splash and wading rings tilt the normal further; see
   [Displacement and rain](#displacement-and-rain).
-- Exterior water without a worldspace cube map reflects the far fog colour, where the game
-  renders a cube map of the sky.
+- Exterior water without a worldspace cube map reflects a cube map rendered at run time; see
+  [The run-time cube map](#the-run-time-cube-map).
 - The sun colour scales by the sun's share above the horizon, which stands in for the game's
   sun visibility. Interior water has no sun term.
-- **Weather.** Every frame the game multiplies the water type's three colours by the weather's
-  water multiplier colour (`WTHR` `NAM0` component 14), blended by the time of day and the
-  transition. A weather with a form version below 36 gives white, so no change
+- **Weather.** Every frame the game multiplies the water type's shallow, deep, and reflection
+  colours by the weather's water multiplier colour (`WTHR` `NAM0` component 14), blended by the
+  time of day and the transition. The under-water fog colour takes the same multiplier. A
+  weather with a form version below 36 gives white, so no change
   ([weather records](../formats/weather.md#nam0-colors)).
 
 ## Flow maps
@@ -112,7 +113,7 @@ Rain draws no rings on cell water, as in the game ([rain and wading](#rain-and-w
 
 When the camera is inside a water item's bounds and below its top, the frame fog becomes the
 water's under-water fog: the `DNAM` near and far planes, the fog amount as the maximum, and
-the deep colour. The water's `INAM` image space becomes the frame's baseline image space
+the deep colour times the weather's water multiplier. The water's `INAM` image space becomes the frame's baseline image space
 ([image spaces](../formats/image-spaces.md#resolution)). In vanilla, `Update.esm` gives almost
 every water one shared image space, and the Dawnguard and Dragonborn waters their own.
 
@@ -140,14 +141,33 @@ water depth switch off, nothing is copied and the reflection stays a colour.
 With "Water reflects cube maps" on (the Graphics page), water reflects a cube map:
 
 - Interior water uses the cell's `XWEM`, else `sDefaultCubeMap`.
-- Exterior water and distant water use the worldspace's `XWEM`. Without one, the water keeps
-  its reflection colour, because OpenSky renders no cube map of its own.
-- A missing file gives no cube map.
+- Exterior water and distant water use the worldspace's `XWEM`. Without one, or when its file
+  is missing, they use the run-time cube map below.
+- A missing interior file gives no cube map.
 
 The shader reads the map with the view ray reflected about the reflection normal, times 1.2,
 as the game does; the reflectivity mixes it with the reflection colour. A screen-space hit
 still wins where it lands. `openskycli game state frame` lists the maps under
 `waterFlow.cubeMaps`.
+
+### The run-time cube map
+
+Exterior water whose worldspace names no `XWEM`, or names a missing file, reflects a cube map
+the game renders each frame:
+
+- 512 x 512 pixels per face, `RGBA16F`, each face a 90-degree view.
+- The near plane is 1 unit; the far plane is the main camera's.
+- The cube is centred on the player's head.
+- It holds the sky and, when the world has LOD, the LOD land, objects, and trees. Four INI
+  switches turn these four parts off; all are on by default. The player and the water are
+  hidden.
+- Each face is first cleared to the weather's sky-lower colour times 0.8333.
+- One refresh draws two faces, at slots `k` and `5 - k` of the face order, so a full cycle
+  takes 3 frames; the refresh delay setting defaults to 0. After each cycle the faces are sorted
+  by when they were last drawn. On the world map, all six faces draw in each refresh.
+
+OpenSky draws the sky gradient and the cloud layers into the cube, in the frame's colour format,
+from the camera. The first refresh draws all six faces.
 
 ## The game's water shader
 
@@ -158,8 +178,8 @@ water whose type has the reflection flag reflects a cube map:
 
 - Interior water uses the cell's `XWEM`. When the cell has none, it uses `sDefaultCubeMap`,
   `Cubemaps\CaveGreenCube_e.dds` in `Skyrim.esm`.
-- Exterior water uses the worldspace's `XWEM`. When the worldspace has none, no file is chosen,
-  and the water likely renders a cube map of its own at run time: it sets up six faces.
+- Exterior water uses the worldspace's `XWEM`. When the worldspace has none, or its file is
+  missing, the water renders [a cube map of its own](#the-run-time-cube-map).
 - `Cubemaps\QuickSky_e.dds` is used only when there is neither a cell nor a worldspace.
 - The named file must exist. A missing interior file likely gives no reflection map.
 
@@ -244,6 +264,9 @@ precipitation fade, as a fraction.
   `DNAM` displacement fields, so rings do not bounce off the shore or add up.
 - OpenSky places the rain ripple mesh on such activators unturned and unscaled, and dims it by
   the rain strength only from the current weather, not from a rain that fades out.
-- The ring shape and the under-water fog colour are OpenSky's readings.
+- The ring shape is OpenSky's reading.
+- The run-time cube map holds only the sky and the clouds: no LOD land, objects, trees, sun
+  card, or moons. It is centred on the camera, not the player's head, and it uses the frame's
+  colour format.
 - The under-water image space replaces the cell's or the weather's at once when the camera
   crosses the surface. Whether the game blends between the two is not known.

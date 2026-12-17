@@ -324,7 +324,9 @@ are OpenSky's reading of the Creation Kit wiki
 
 - Effect lighting: in the game the color is times `lerp(1, C, lighting influence / 255)`, with
   `C` the sum of `(1 - saturate(d^2 / r^2)) x colour` over at most 4 point lights, plus the
-  directional colour times its dimmer (indoors, the cell's directional colour). There is no
+  directional colour times its dimmer (1) and the image space's sunlight scale. Outdoors the
+  directional colour is the weather's effect lighting colour (`NAM0` component 9); indoors it is
+  the cell's directional colour. A lightning flash does not add to it. There is no
   `N . L`, no six-axis ambient, and no facing side. The tutorial says that near a shadow
   light the mist "inherits the directional/ambient light of the cell, but not the light", so
   a light with a shadow type in its `LIGH` flags does not light an effect shape.
