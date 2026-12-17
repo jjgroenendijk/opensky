@@ -59,11 +59,8 @@ extension Renderer {
             encodeSun(sky, drawer: &drawer, state: state)
         }
         for moon in sky.moons where moon.alpha > 0.001 {
-            // The shadow paints the sky colour back over the stars behind the moon.
-            let behind = simd_mix(
-                weather?.skyLower ?? .zero, weather?.skyUpper ?? .zero,
-                SIMD3(repeating: simd_clamp(moon.direction.z * 2, 0, 1))
-            )
+            // The shadow paints the sky-upper colour back over the stars behind the moon.
+            let behind = weather?.skyUpper ?? .zero
             drawer.card(SkyCard(
                 texture: CelestialSky.moonShadowTexture, direction: moon.direction,
                 halfSize: moon.halfSize, tint: SIMD4(behind, moon.alpha), mode: .alphaOnly
