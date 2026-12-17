@@ -89,6 +89,8 @@ nonisolated public struct VisualEffectModel: Equatable, Sendable {
     public let instanceID: Int?
     /// See `RenderPlacement.fadeOut`.
     public var fadeOut: Float = 0
+    /// What the effect hangs on; nil for a model no effect owns.
+    public var anchor: EffectAnchor?
 
     public init(path: String, transform: float4x4, instanceID: Int? = nil) {
         self.path = path
@@ -208,7 +210,9 @@ nonisolated public struct VisualEffectRuntime: Sendable {
                     transform.columns.3
                 ))
             }
-            return VisualEffectModel(path: path, transform: transform, instanceID: instance.id)
+            var model = VisualEffectModel(path: path, transform: transform, instanceID: instance.id)
+            model.anchor = instance.anchor
+            return model
         }
     }
 

@@ -285,6 +285,7 @@ public final class EffectsCoordinator {
             Self.locate(anchor, world: world)
         }
         try drawing.draw((effectModels, extraModels), seconds: seconds, renderer: renderer)
+        drawing.feedArrays(effectModels) { Self.arrayTargets(of: $0, walk: $1, world: world) }
         try syncDecals(renderer: renderer)
         try MembraneUpload(owner: self).set(renderer: renderer)
         ShaderParticleUpload(owner: self).step(seconds, renderer: renderer)

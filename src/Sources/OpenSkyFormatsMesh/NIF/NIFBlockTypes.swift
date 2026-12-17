@@ -39,7 +39,7 @@ nonisolated public enum NIFBlockTypes: Sendable {
         // Particles
         "NiParticleSystem", "BSStripParticleSystem", "NiPSysData", "BSStripPSysData",
         "NiPSysEmitterCtlr", "BSPSysMultiTargetEmitterCtlr", "NiPSysBoxEmitter",
-        "NiPSysCylinderEmitter", "NiPSysSphereEmitter", "NiPSysMeshEmitter",
+        "NiPSysCylinderEmitter", "NiPSysSphereEmitter", "NiPSysMeshEmitter", "BSPSysArrayEmitter",
         "NiPSysAgeDeathModifier", "NiPSysSpawnModifier", "NiPSysRotationModifier",
         "NiPSysPositionModifier", "NiPSysBoundUpdateModifier", "NiPSysDragModifier",
         "NiPSysGravityModifier", "BSPSysInheritVelocityModifier", "BSPSysSubTexModifier",

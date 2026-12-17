@@ -27,6 +27,8 @@ final class EffectModelDrawing {
     /// The particle systems of each live effect, by instance id.
     private var particles: [Int: EffectParticles] = [:]
     private var drewModels = false
+    /// `sParticleArrayAttachExcludeList` and the rest of the particle array settings.
+    var arraySettings = ParticleArraySettings.vanilla
 
     init(meshes: MeshLibrary?) {
         self.meshes = meshes
@@ -74,6 +76,26 @@ final class EffectModelDrawing {
         } catch {
             failedModels.insert(model.path)
             return nil
+        }
+    }
+
+    /// Hands each particle array that follows its target the target's nodes this frame.
+    func feedArrays(
+        _ models: [VisualEffectModel],
+        targets: (EffectAnchor, ParticleArrayWalk) -> [ParticleArraySegment]
+    ) {
+        for model in models {
+            guard
+                let id = model.instanceID, let anchor = model.anchor,
+                let playbacks = particles[id]?.playbacks.filter(\.followsTarget),
+                !playbacks.isEmpty
+            else { continue }
+            let walk = ParticleArrayWalk(
+                excluded: arraySettings.excludedNodes,
+                emitterObjects: playbacks.flatMap(\.arrayEmitterObjects)
+            )
+            let segments = targets(anchor, walk)
+            playbacks.forEach { $0.setArrayTargets(segments) }
         }
     }
 

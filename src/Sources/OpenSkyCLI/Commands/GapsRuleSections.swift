@@ -217,6 +217,7 @@ extension GapsGatherer {
             _ = ClothSettings.resolve(store: store)
             _ = WaterCubeMapSettings.resolve(store: store)
             _ = AttachNodeSettings.resolve(store: store)
+            _ = ParticleArraySettings.resolve(store: store)
         }
     }
 }

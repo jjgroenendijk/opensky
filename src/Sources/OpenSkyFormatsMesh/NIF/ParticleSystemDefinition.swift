@@ -17,7 +17,7 @@ nonisolated public struct ParticleSystemDefinition: Equatable, Sendable {
     /// NiPSysData "BS Max Vertices" — max simultaneous particles (capacity).
     /// 0 when the data block ref is absent.
     public let maxParticles: Int
-    public let emitters: [ParticleEmitter]
+    public internal(set) var emitters: [ParticleEmitter]
     public let modifiers: [ParticleModifier]
     /// Each atlas frame as u, v, width, height in texture space; empty when unused.
     public let subtextureOffsets: [SIMD4<Float>]
@@ -156,6 +156,8 @@ nonisolated public struct ParticleEmitter: Equatable, Sendable {
         case sphere(radius: Float)
         /// Births on the surface of other shapes in the file.
         case mesh(MeshEmitterSource)
+        /// Births on the lines from source nodes to their parents.
+        case array(ParticleArraySource)
     }
 }
 

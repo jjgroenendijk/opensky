@@ -23,8 +23,18 @@ nonisolated extension NIFFile {
             try walker.walk(from: root)
         }
         let parents = nodeParents()
+        let followsTarget = AttachTechnique.resolve(attachTechniqueEntries)
+            .contains { $0.isNamed(AttachTechnique.particleArrayOnHand) }
         return try walker.found.map { found in
             var system = try walker.decodeSystem(block: found.block, parent: found.parent)
+            system.emitters = system.emitters.map {
+                withArraySources(
+                    $0,
+                    system: system.worldTransform,
+                    placed: walker.parents,
+                    followsTarget: followsTarget
+                )
+            }
             system.ancestorNodes = nodeNames(above: found.index, parents: parents)
             system.meshPool = meshPool(of: found.block)
             system.isStrip = found.block.typeName == "BSStripParticleSystem"
