@@ -63,7 +63,8 @@ struct CellLockListPursuit {
     private func pursuePlayer(
         _ actors: [ReferenceKey], cell: FormID, state: inout CellLockListPursuitState
     ) {
-        guard let player = hosts.actorWorld.combatActor(key: .player)?.feet else { return }
+        // The player is no resident actor, so the actor roster has no feet for it.
+        guard let player = hosts.gameSession?.locomotion.status.feetPosition else { return }
         var intruder = CellLockListIntruder()
         intruder.isDown = hosts.worldState.component(ActorDeathState.self, for: .player)?.isDead
             == true

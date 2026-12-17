@@ -3,11 +3,11 @@
 
 import Foundation
 @testable import OpenSkyAIAdapters
-import OpenSkyCombatInterface
 @testable import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
 import OpenSkyGameData
 import OpenSkyPlayer
+import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
 import OpenSkyWorldState
@@ -44,9 +44,9 @@ struct CellLockListPursuitTests {
         scene.referencesValue = RuntimeReferenceIndex(entries: [entry])
         host.fakeStreamer.interiorScene = scene
         host.fakeWorldState.resolvedStateResult = ReferenceState(baseline: entry)
-        host.fakeActorWorld.combatActorResult = CombatActorObservation(
-            key: .player, feet: SIMD3(10, 0, 0)
-        )
+        let session = FakeGameSessionPort()
+        session.locomotion.status.feetPosition = SIMD3(10, 0, 0)
+        host.gameSession = session
         host.fakeStreamer.actors.moveActorResult = .started
     }
 
@@ -69,7 +69,7 @@ struct CellLockListPursuitTests {
         pursuit.step(&state, seconds: 0.1)
         #expect(state.activeCell == Self.shop)
         #expect(host.fakePackages.suspendCalls == [keeper])
-        #expect(host.fakeStreamer.actors.moveActorCalls.count == 1)
+        #expect(host.fakeStreamer.actors.moveActorCalls.first?.point == SIMD3(10, 0, 0))
         pursuit.step(&state, seconds: 0.5)
         #expect(host.fakeStreamer.actors.moveActorCalls.count == 1)
         pursuit.step(&state, seconds: 0.6)
