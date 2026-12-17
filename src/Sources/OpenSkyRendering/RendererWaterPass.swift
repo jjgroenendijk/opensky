@@ -86,11 +86,12 @@ extension Renderer {
         let look = item.look
         let shading = look.shading
         let rings = waterRipples.live(at: animationTime)
+        let multiplier = frameInput.weather?.waterMultiplier ?? SIMD3(repeating: 1)
         var uniforms = WaterDrawUniforms(
             modelMatrix: item.modelMatrix,
-            shallowColor: look.shallowColor,
-            deepColor: look.deepColor,
-            reflectionColor: look.reflectionColor,
+            shallowColor: look.shallowColor * multiplier,
+            deepColor: look.deepColor * multiplier,
+            reflectionColor: look.reflectionColor * multiplier,
             surface: SIMD4(
                 shading.opacity, shading.fresnelAmount, shading.reflectivity,
                 shading.sunSpecularPower

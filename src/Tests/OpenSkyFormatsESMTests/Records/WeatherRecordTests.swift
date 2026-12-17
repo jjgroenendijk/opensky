@@ -195,6 +195,38 @@ struct WeatherRecordTests {
         #expect(weather.colors(for: .moonGlare) == nil) // index 16 absent
     }
 
+    @Test func glareFieldsFillTheirComponentsReversed() throws {
+        var fields = ESMFixture.field("NAM0", Self.nam0(componentCount: 14))
+        fields += ESMFixture.field("NAM2", Data(repeating: 51, count: 16))
+        fields += ESMFixture.field("NAM3", Data(repeating: 102, count: 16))
+        let weather = try Self.decode("WTHR", fields: fields)
+        #expect(weather.colors(for: .sunGlare)?.day == SIMD3(repeating: Float(102) / 255))
+        #expect(weather.colors(for: .moonGlare)?.night == SIMD3(repeating: Float(51) / 255))
+    }
+
+    @Test func shortNAM0GivesFogFarTheFogNearColour() throws {
+        var nam0 = Data(count: 16)
+        nam0 += Self.layer([1, 2, 3], [4, 5, 6], [7, 8, 9], [10, 11, 12])
+        nam0 += Data(count: 16 * 10)
+        let weather = try Self.decode("WTHR", fields: ESMFixture.field("NAM0", nam0))
+        #expect(weather.colors?.count == 12)
+        #expect(weather.colors(for: .fogFar) == weather.colors(for: .fogNear))
+        #expect(weather.colors(for: .fogFar)?.day == SIMD3<Float>(4, 5, 6) / 255)
+        let thirteen = ESMFixture.field("NAM0", Self.nam0(componentCount: 13))
+        let full = try Self.decode("WTHR", fields: thirteen)
+        #expect(full.colors(for: .fogFar)?.day == .zero)
+    }
+
+    @Test func seventeenByteDATALoadsWithNoWindDirection() throws {
+        let data = Self.data19(flags: 0x02).prefix(17)
+        let weather = try Self.decode("WTHR", fields: ESMFixture.field("DATA", Data(data)))
+        let decoded = try #require(weather.data)
+        #expect(decoded.windSpeed == Float(128) / 255)
+        #expect(decoded.precipitation == .cloudy)
+        #expect(decoded.windDirection == 0)
+        #expect(decoded.windDirectionRange == 0)
+    }
+
     @Test func decodesLegacyShortFNAM() throws {
         let fields = ESMFixture.field("FNAM", Self.floats([100, 2000, 50, 1500]))
         let weather = try Self.decode("WTHR", fields: fields)

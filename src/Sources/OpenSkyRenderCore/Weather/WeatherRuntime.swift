@@ -258,6 +258,11 @@ nonisolated public struct ResolvedWeather: Equatable, Sendable {
     /// `NAM0` index 16, "Moon Glare": the colour each moon's texture is added in. White
     /// when the weather has no such colour, so its moons still show.
     public var moonGlare: SIMD3<Float> = SIMD3(repeating: 1)
+    /// `NAM0` index 14: multiplies the water's shallow, deep, and reflection colours.
+    /// White for a weather below form version 36 or without the colour.
+    public var waterMultiplier: SIMD3<Float> = SIMD3(repeating: 1)
+    /// `NAM0` index 9: the directional colour of effect-lit shapes, in place of sunlight.
+    public var effectLighting: SIMD3<Float> = .zero
 
     /// Resolves one weather at `hour` under `timing`. Missing NAM0/FNAM/DALC
     /// fields resolve to zero/disabled rather than throwing (mod-quirk rule).
@@ -301,6 +306,10 @@ nonisolated public struct ResolvedWeather: Equatable, Sendable {
         if weather.colors(for: .moonGlare) != nil {
             resolved.moonGlare = color(.moonGlare)
         }
+        resolved.effectLighting = color(.effectLighting)
+        if weather.formVersion >= 36, weather.colors(for: .waterMultiplier) != nil {
+            resolved.waterMultiplier = color(.waterMultiplier)
+        }
         return resolved
     }
 
@@ -343,6 +352,8 @@ nonisolated public struct ResolvedWeather: Equatable, Sendable {
             )
         )
         blended.moonGlare = mix(lhs.moonGlare, rhs.moonGlare)
+        blended.waterMultiplier = mix(lhs.waterMultiplier, rhs.waterMultiplier)
+        blended.effectLighting = mix(lhs.effectLighting, rhs.effectLighting)
         return blended
     }
 

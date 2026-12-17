@@ -59,8 +59,9 @@ extension Renderer {
         let fog = look.shading.underwaterFog
         let far = max(fog.y, fog.x + 1)
         let amount = fog.z > 0 ? min(fog.z, 1) : 1
+        let colour = look.deepColor * (frameInput.weather?.waterMultiplier ?? SIMD3(repeating: 1))
         return FrameFog(
-            nearColor: look.deepColor, farColor: look.deepColor,
+            nearColor: colour, farColor: colour,
             distances: SIMD4(max(fog.x, 0), far, 1, amount), enabled: 1
         )
     }

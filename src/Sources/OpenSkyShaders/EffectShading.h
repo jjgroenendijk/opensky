@@ -116,7 +116,7 @@ static inline float3 effectLight(
     }
     // The game's effect light: up to 4 point lights by `1 - saturate(d^2 / r^2)`, plus the
     // directional colour, with no facing term (docs/formats/nif-materials.md#effect-shapes).
-    float3 light = frame.sunColor;
+    float3 light = frame.effectLightColor;
     for (uint index = 0; index < min(pointLightCount, 4u); ++index) {
         float3 toLight = pointLights[index].positionRadius.xyz - input.worldPosition;
         float radius = max(pointLights[index].positionRadius.w, 0.0001);
