@@ -22,11 +22,13 @@ nonisolated public struct SunVisibility: Equatable, Sendable {
         let target = open * open
         let step = Self.rate * seconds
         if hidden >= 1 || target < minimum {
-            value = max(value - step, 0)
+            // A fall that would pass the minimum hides the glare and starts again from 0.
+            let fallen = value - step
+            value = fallen < minimum ? 0 : fallen
         } else if value < target {
             value = min(value + step, target)
         } else {
-            value = max(value - step, target)
+            value = target
         }
     }
 
