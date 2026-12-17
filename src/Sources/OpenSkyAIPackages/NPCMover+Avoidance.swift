@@ -70,6 +70,10 @@ extension NPCMover {
         secondsWithoutProgress = 0
         secondsBlockedByActors = 0
         advancePastReachedWaypoints(emissions: &emissions)
+        // A new path that starts at the walker's feet may hold no waypoint left to walk.
+        if waypointIndex >= path.waypoints.count {
+            finish(.arrived, reason: .arrival, emissions: &emissions)
+        }
         return true
     }
 }
