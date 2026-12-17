@@ -115,6 +115,9 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
         state: WorldStateSnapshot = .empty
     ) throws -> DoorTransition {
         let index = owner.recordIndex.loadOrderIndexBuildingIfNeeded()
+        if let cell = index.record(withFormID: sourceDoor), cell.record.type == "CELL" {
+            return try buildInteriorEntry(cell: sourceDoor, state: state)
+        }
         guard
             let sourceRecord = index.record(withFormID: sourceDoor),
             sourceRecord.record.type == "REFR", !sourceRecord.record.isDeleted
@@ -150,6 +153,25 @@ nonisolated extension CellSceneBuilder.CellDoorTransitionBuilder {
             to: (destination, teleport.placement),
             worldspaceEditorID: worldspaceEditorID,
             state: state
+        )
+    }
+
+    /// An interior with no door leading in, such as `LabyrinthianMaze`, entered as the
+    /// console's `coc` does (`CenterOnCellMarker`); a cell with no reference is entered at
+    /// its origin.
+    nonisolated private func buildInteriorEntry(
+        cell: FormID,
+        state: WorldStateSnapshot
+    ) throws -> DoorTransition {
+        let scene = try owner.interiorBuilder.buildInteriorScene(cellFormID: cell, state: state)
+        let placed = scene.references.sortedEntries().compactMap(\.placedReference)
+        let arrival = CenterOnCellMarker.placement(in: placed)
+            ?? PlacedReference.Placement(position: .zero, rotation: .zero)
+        return DoorTransition(
+            sourceDoor: cell,
+            destinationDoor: cell,
+            destinationPlacement: arrival,
+            scene: scene
         )
     }
 

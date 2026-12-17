@@ -46,6 +46,14 @@ extension CellSceneBuilderTests {
         #expect(scene.doors.map(\.reference) == [FormID(0x300)])
         #expect(scene.staticCollision.location == .interior(FormID(interiorID)))
         #expect(scene.staticCollision.stats.shapeCount == 1)
+
+        // A cell is entered as the console's coc does: with no marker, at its reference.
+        let entry = try builder.doorTransitions.buildDoorTransition(
+            from: FormID(interiorID), worldspaceEditorID: "Tamriel"
+        )
+        #expect(entry.scene.location == .interior(FormID(interiorID)))
+        #expect(entry.destinationDoor == FormID(interiorID))
+        #expect(entry.destinationPlacement.position == SIMD3(40, 50, 60))
     }
 
     @Test(.enabled(if: Self.hasDevice)) func resolvesDoorPairIntoOwningCells() throws {

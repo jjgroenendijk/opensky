@@ -227,11 +227,9 @@ public final class AgentTeleportJob {
             worldspace = world
             enterGrid(grid)
         case let .interior(cell, entryDoor):
-            guard let entryDoor else {
-                throw AgentFailure(.unsupported, "the interior has no door to enter through")
-            }
             game.streamer.isHeld = false
-            guard game.streamer.requestDoorTransition(from: entryDoor) == true else {
+            // Without a door leading in, the cell itself is the way in.
+            guard game.streamer.requestDoorTransition(from: entryDoor ?? cell) == true else {
                 throw AgentFailure(.notReady, "a door transition is still loading")
             }
             phase = .loadingInterior(cell)

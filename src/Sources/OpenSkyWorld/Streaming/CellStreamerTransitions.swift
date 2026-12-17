@@ -100,7 +100,8 @@ extension CellStreamer.TransitionSteps {
     }
 
     /// Goes through any door REFR in the load order, resident or not. A
-    /// console-style teleport into an interior enters through its door.
+    /// console-style teleport into an interior enters through its door, or names the
+    /// interior CELL itself when no door leads in.
     @discardableResult
     public func requestDoorTransition(from sourceDoor: FormID, fade: DoorFade = .none) -> Bool {
         guard streamer.transitionInFlight == nil else { return false }
