@@ -8,6 +8,7 @@ import OpenSkyFormatsCore
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPlayer
+import OpenSkyRendering
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
@@ -96,6 +97,26 @@ struct ActorAdapterPartsTests {
         objects.advance(0.5)
         #expect(host.fakeNodeControllers.tickCalls == [0.5])
         #expect(ObjectTrapContactStep(game: host).keyed([], for: .player).isEmpty)
+    }
+
+    @Test func anAttachedReferenceFollowsItsParentsPosedNode() throws {
+        let session = FakeGameSessionPort()
+        session.instancePosesValue = RenderInstancePoses()
+        host.gameSession = session
+        var node = matrix_identity_float4x4
+        node.columns.3 = SIMD4(0, 0, 5, 1)
+        host.fakeNodeControllers.posedNodeResult = node
+        let objects = ObjectAnimationWorldAdapter(game: host, stage: nil)
+        objects.attachedReferences = {
+            [CellAttachedReference(
+                child: 0x21, parent: 0x10, node: "REF_ATTACH_NODE",
+                parentPlacement: matrix_identity_float4x4, nodeRest: matrix_identity_float4x4
+            )]
+        }
+        objects.advance(0.1)
+        let move = try #require(session.instancePoses.attachedMoves[0x21])
+        #expect(move.parent == 0x10)
+        #expect(move.delta.columns.3.z == 5)
     }
 
     @Test func withoutASessionNoMetersArePublished() {

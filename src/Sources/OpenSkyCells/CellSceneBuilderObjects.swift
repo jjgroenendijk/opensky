@@ -7,6 +7,7 @@ import OpenSkyActorPresentation
 import OpenSkyBehavior
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
+import OpenSkyFormatsESM
 import OpenSkyObjectAnimation
 import OpenSkyPlayer
 import OpenSkyRenderCore
@@ -62,6 +63,37 @@ nonisolated extension CellSceneBuilder.CellAnimatedObjectBuilder {
             guard let asset = instance.animated else { return nil }
             let nodes = objectPoseRig(modelPath: instance.modelPath, asset: asset)
             return Self.animatedObject(instance, asset: asset, nodes: nodes)
+        }
+    }
+
+    /// A graph without a drawn model for each attach parent whose model is only a marker,
+    /// such as a rotate helper: its graph turns the attach node, and its children follow.
+    func markerAttachParents(
+        _ attached: [CellAttachedReference], refs: [PlacedReference], drawn: Set<UInt32>
+    ) -> [CellAnimatedObject] {
+        let parents = Set(attached.map(\.parent)).subtracting(drawn)
+        guard !parents.isEmpty else { return [] }
+        let bases = owner.modelIndex.modelBaseIndexBuildingIfNeeded()
+        let byID = Dictionary(refs.map { ($0.formID.rawValue, $0) }) { first, _ in first }
+        return parents.sorted().compactMap { parent in
+            guard
+                let ref = byID[parent], let base = bases[ref.base.rawValue],
+                let path = base.modelPath,
+                let asset = objectBehavior(recordType: base.recordType, modelPath: path)
+            else { return nil }
+            let nodes = objectPoseRig(modelPath: path, asset: asset)
+            let playback = SkinnedPosePlayback(
+                skeleton: nodes?.skeleton ?? asset.skeleton, models: []
+            )
+            return CellAnimatedObject(
+                reference: parent, asset: asset, pose: playback.pose,
+                contactShape: TrapContactShape(boneNames: asset.skeleton.boneNames, parts: []),
+                nodes: nodes,
+                placement: MatrixMath.placement(
+                    position: ref.placement.position, rotation: ref.placement.rotation,
+                    scale: ref.scale
+                )
+            )
         }
     }
 

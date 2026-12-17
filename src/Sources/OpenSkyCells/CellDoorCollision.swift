@@ -101,9 +101,12 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
         let sources = movingCollisionSources(in: refs)
         guard !sources.isEmpty, let library = owner.collisionModels else { return (set, []) }
         let materials = owner.modelIndex.materialTypeIndexBuildingIfNeeded()
+        let attached = attachedCollision(refs: refs, sources: sources)
         var fixed = StaticCollisionSet(
             location: set.location,
-            shapes: set.shapes.filter { sources[$0.reference] == nil },
+            shapes: set.shapes.filter {
+                sources[$0.reference] == nil && attached[$0.reference] == nil
+            },
             stats: set.stats,
             buildDurationMS: set.buildDurationMS
         )
@@ -128,6 +131,12 @@ nonisolated extension CellSceneBuilder.CellDoorCollisionBuilder {
                             material: shape.material.flatMap(materials.material(forHavokMaterial:))
                         )
                     }
+                }
+                for shape in set.shapes {
+                    guard let child = attached[shape.reference], child.parent == formID else {
+                        continue
+                    }
+                    groups[child.part, default: []].append(shape)
                 }
                 var collision = CellDoorCollision(
                     reference: formID,

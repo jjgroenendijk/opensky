@@ -218,7 +218,10 @@ extension AgentObjectsAdapter {
     func objectsState(reference: String?) throws(AgentFailure) -> AgentJSON {
         let objects = game.objectAnimationWorld.objects
         guard let reference else {
-            return ["objects": .array(objects.rows.map(Self.json))]
+            return [
+                "objects": .array(objects.rows.map(Self.json)),
+                "attached": attachedState()
+            ]
         }
         let target = try hub.resolveReference(reference)
         guard let row = objects.rows.first(where: { $0.reference == target.formID.rawValue }) else {
@@ -228,6 +231,22 @@ extension AgentObjectsAdapter {
         let bones = objects.boneMatrices(of: row.reference) ?? []
         fields["bones"] = .array(bones.map(Self.bone))
         return .object(fields)
+    }
+
+    /// Each attached reference its parent's node carries this frame, and how far it moved.
+    private func attachedState() -> AgentJSON {
+        let moves = game.objectAnimationWorld.attachedMoves
+        return .array(moves.keys.sorted().compactMap { child in
+            moves[child].map { move in
+                let turn = Self.bone(move.delta)
+                return [
+                    "ref": .formID(child),
+                    "parent": .formID(move.parent),
+                    "offset": turn.value(atPath: "position") ?? .null,
+                    "rotationDegrees": turn.value(atPath: "rotationDegrees") ?? .null
+                ]
+            }
+        })
     }
 
     /// A swing turns a bone about its own origin, so the rotation shows it.

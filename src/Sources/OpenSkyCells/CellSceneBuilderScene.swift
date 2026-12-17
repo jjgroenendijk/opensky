@@ -154,6 +154,29 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         scene.skyStatics = owner.interiorLighting.skyStatics(in: scene.references)
     }
 
+    nonisolated private func makeRenderScene(
+        cell: Cell,
+        placed: [RenderPlacement],
+        geometry: CellGeometryBuild,
+        moving: (animations: [any RenderAnimation], particles: [ParticlePlayback])
+    ) -> RenderScene {
+        let water = waterParts(cell: cell, geometry: geometry)
+        return RenderScene(
+            instances: placed + geometry.actors.placements,
+            animations: geometry.actors.animations + moving.animations,
+            terrain: geometry.terrain?.items ?? [],
+            water: water.items,
+            sky: geometry.sky,
+            lighting: geometry.lighting,
+            pointLights: geometry.pointLights,
+            grass: geometry.grass?.renderPlacements ?? [],
+            particles: moving.particles,
+            placedWaterLook: geometry.water?.item.look ?? .fallback,
+            placedWaterEnvironmentMap: water.cubeMap,
+            rooms: geometry.rooms
+        )
+    }
+
     nonisolated func makeScene(
         cell: (found: FoundCell, grid: (x: Int32, y: Int32)),
         instances: [ResolvedInstance],
@@ -167,24 +190,23 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         var nodes = owner.objectBuilder.animated.animatedNodes(&instances)
         let objects = owner.objectBuilder.animated.animatedObjects(instances)
         let particles = renderParts.particlePlaybacks(instances: instances, nodes: &nodes)
-        let placed = renderPlacements(instances, geometry: geometry)
+        let refs = geometry.referenceIndex.sortedEntries().compactMap(\.placedReference)
+        let attached = owner.collisionBuilder.doorCollision.attachedReferences(in: refs)
+        let markerParents = owner.objectBuilder.animated.markerAttachParents(
+            attached, refs: refs, drawn: Set(objects.map(\.object.reference))
+        )
+        let placed = renderPlacements(
+            instances, geometry: geometry, attached: Set(attached.map(\.child))
+        )
         let bounds = renderParts
             .unionedBounds(placements: placed + geometry.actors.placements, geometry: geometry)
-        let water = waterParts(cell: cell.found.cell, geometry: geometry)
-        let renderScene = RenderScene(
-            instances: placed + geometry.actors.placements,
-            animations: geometry.actors.animations + objects.map(\.playback)
-                + vehicles.map(\.playback) + doors.map(\.playback) + nodes.map(\.playback),
-            terrain: geometry.terrain?.items ?? [],
-            water: water.items,
-            sky: geometry.sky,
-            lighting: geometry.lighting,
-            pointLights: geometry.pointLights,
-            grass: geometry.grass?.renderPlacements ?? [],
-            particles: particles,
-            placedWaterLook: geometry.water?.item.look ?? .fallback,
-            placedWaterEnvironmentMap: water.cubeMap,
-            rooms: geometry.rooms
+        let renderScene = makeRenderScene(
+            cell: cell.found.cell, placed: placed, geometry: geometry,
+            moving: (
+                animations: objects.map(\.playback) + vehicles.map(\.playback)
+                    + doors.map(\.playback) + nodes.map(\.playback),
+                particles: particles
+            )
         )
         let summary = renderParts.makeSummary(
             cell: cell, instanceCount: instances.count, geometry: geometry, counts: counts
@@ -215,19 +237,20 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             stateSequence: geometry.stateSequence
         )
         applyRecords(cell.found, geometry: geometry, to: &scene)
-        scene.animatedObjects = objects.map(\.object)
+        scene.animatedObjects = objects.map(\.object) + markerParents
         scene.animatedVehicles = vehicles.map(\.vehicle)
         scene.sequenceDoors = doors.map(\.door)
         scene.nodeAnimations = nodes.map(\.mesh)
+        scene.attachedReferences = attached
         return scene
     }
 
-    /// A simulated reference draws at its live pose, so it keeps its FormID.
+    /// A simulated or attached reference draws at its live pose, so it keeps its FormID.
     nonisolated private func renderPlacements(
-        _ instances: [ResolvedInstance], geometry: CellGeometryBuild
+        _ instances: [ResolvedInstance], geometry: CellGeometryBuild, attached: Set<UInt32>
     ) -> [RenderPlacement] {
         let simulated = Set(geometry.dynamicBodies.map(\.reference.rawValue))
-            .union(geometry.vehicleFollowers)
+            .union(geometry.vehicleFollowers).union(attached)
         return renderParts.renderPlacements(instances, simulated: simulated)
     }
 

@@ -4,6 +4,7 @@ public import OpenSkyActorPresentation
 import OpenSkyCells
 import OpenSkyFormatsESM
 public import OpenSkyObjectAnimation
+public import OpenSkyWorldInterface
 public import simd
 
 extension CellStreamer.PropSteps {
@@ -34,6 +35,12 @@ extension CellStreamer.PropSteps {
     public func residentNodeAnimations() -> [CellNodeAnimation] {
         let scenes = streamer.interiorScene.map { [$0] } ?? Array(streamer.composition.cells.values)
         return scenes.flatMap(\.nodeAnimations)
+    }
+
+    /// The references that hang from another one's attach node, in the same scenes.
+    public func residentAttachedReferences() -> [CellAttachedReference] {
+        let scenes = streamer.interiorScene.map { [$0] } ?? Array(streamer.composition.cells.values)
+        return scenes.flatMap(\.attachedReferences)
     }
 
     /// The towed carts with turning wheels, in the same scenes.
