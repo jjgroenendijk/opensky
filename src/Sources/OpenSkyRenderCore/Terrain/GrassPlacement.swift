@@ -1,6 +1,6 @@
-// Deterministic grass placement: LAND texture coverage picks LTEX-linked GRAS. Record
-// fields from xEdit wbGRAS and the Creation Kit; Bethesda's grid and PRNG are
-// undocumented, so this approximates (docs/engine/grass.md).
+// Grass placement: LAND texture shares pick LTEX-linked GRAS per 256-unit patch, with the
+// game's per-texture limit and coverage threshold (docs/engine/grass.md). The random numbers
+// are OpenSky's own; the game's generator is not matched.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -19,328 +19,342 @@ nonisolated public struct GrassPlacement: Equatable, Sendable {
     public let flags: Grass.Flags
 }
 
+/// The game's two grass settings, at their INI defaults.
+nonisolated public struct GrassPlacementSettings: Equatable, Sendable {
+    public var maximumTypesPerTexture: Int
+    public var coverageThreshold: Float
+
+    public init(maximumTypesPerTexture: Int = 2, coverageThreshold: Float = 0) {
+        self.maximumTypesPerTexture = maximumTypesPerTexture
+        self.coverageThreshold = coverageThreshold
+    }
+
+    /// The game reads one grass more than the setting names.
+    var grassesPerTexture: Int {
+        max(maximumTypesPerTexture, 0) + 1
+    }
+
+    var threshold: Float {
+        guard coverageThreshold.isFinite, coverageThreshold > 0 else { return 0 }
+        return coverageThreshold > 1 ? 0.9 : coverageThreshold
+    }
+}
+
 nonisolated public enum GrassPlacementBuilder: Sendable {
-    /// Defensive floor for malformed zero/negative Position Range. This also
-    /// caps one grass type at 128x128 candidates per cell before density and
-    /// texture coverage reject most candidates.
-    static let minimumSpacing: Float = 32
-    private static let maximumAxisCandidates = 128
+    static let patchSize: Float = 256
+    static let minimumSpacing: Float = 20
+    static let maximumPatchEntries = 16
+    static let layerGateByte: UInt8 = 25
+    static let patchesPerQuadrantAxis = 8
+    static let layerSlots = 6
+    static let alphaSlots = 5
 
-    private struct Source {
-        let grass: Grass
-        let textures: Set<FormID>
-    }
-
-    private struct Layer {
-        let texture: FormID
-        let opacity: [Float]
-    }
-
-    private struct Quadrant {
+    struct Quadrant {
         var base: FormID?
-        var layers: [Layer] = []
+        var slots = [FormID?](repeating: nil, count: layerSlots)
+        var bytes = [[UInt8]](repeating: [], count: layerSlots)
     }
 
-    private struct QuadrantMask {
-        let base: Bool
-        let layers: [Bool]
+    struct Patch {
+        let quadrant: Int
+        let column: Int
+        let row: Int
+
+        /// The patch's south-west corner in cell-local units.
+        var origin: SIMD2<Float> {
+            let half = TerrainMeshBuilder.cellSize * 0.5
+            let quadrantOrigin = SIMD2<Float>(
+                quadrant & 1 == 0 ? 0 : half,
+                quadrant & 2 == 0 ? 0 : half
+            )
+            return quadrantOrigin + SIMD2(Float(column), Float(row)) * patchSize
+        }
+
+        /// The nine quadrant vertices around the patch centre, south row first.
+        var vertices: [Int] {
+            let centre = SIMD2(column * 2 + 1, row * 2 + 1)
+            return (-1 ... 1).flatMap { dy in
+                (-1 ... 1).map { dx in
+                    (centre.y + dy) * TerrainMeshBuilder.quadrantDimension + centre.x + dx
+                }
+            }
+        }
     }
 
-    private struct GridSample {
-        let first: Int
-        let second: Int
-        let third: Int
-        let firstWeight: Float
-        let secondWeight: Float
-        let thirdWeight: Float
-    }
-
-    private struct PlacementContext {
-        let source: Source
-        let land: Land
-        let heightField: TerrainHeightField
-        let quadrants: [Quadrant]
-        let masks: [QuadrantMask]
-        let waterHeight: Float?
+    struct Entry {
+        let grass: Grass
         let data: Grass.PlacementData
         let modelPath: String
-        let minimumSlope: Float
-        let maximumSlope: Float
-        let axisCount: Int
-        let spacing: Float
-        let jitter: Float
-        let density: Float
-        let origin: SIMD2<Float>
+        let slot: Int
+        let densities: [Float]
     }
 
-    /// Pure placement pass. Dictionaries are raw-plugin indexes; generation
-    /// sorts every FormID before iteration so dictionary/set order cannot
-    /// perturb output.
+    struct Ground {
+        let land: Land
+        let heightField: TerrainHeightField
+        let waterHeight: Float?
+    }
+
+    struct Records {
+        let landTextures: [UInt32: LandTexture]
+        let grasses: [UInt32: Grass]
+    }
+
+    /// Pure placement pass: quadrants, then patches, then base and layer slots in order.
     public static func placements(
         land: Land,
         heightField: TerrainHeightField,
         landTextures: [UInt32: LandTexture],
         grasses: [UInt32: Grass],
-        waterHeight: Float? = nil
+        waterHeight: Float? = nil,
+        settings: GrassPlacementSettings = GrassPlacementSettings()
     ) -> [GrassPlacement] {
-        let sources = sources(
-            land: land,
-            landTextures: landTextures,
-            grasses: grasses
-        )
-        guard !sources.isEmpty else { return [] }
         let quadrants = terrainQuadrants(land: land)
+        let ground = Ground(land: land, heightField: heightField, waterHeight: waterHeight)
+        let records = Records(landTextures: landTextures, grasses: grasses)
         var result: [GrassPlacement] = []
-        for source in sources {
-            result += placements(
-                for: source,
-                on: (land, heightField),
-                quadrants: quadrants,
-                waterHeight: waterHeight
-            )
-        }
-        return result
-    }
-
-    private static func sources(
-        land: Land,
-        landTextures: [UInt32: LandTexture],
-        grasses: [UInt32: Grass]
-    ) -> [Source] {
-        let usedTextures = Set(
-            land.baseTextures.map(\.texture) + land.layers.map(\.texture)
-        )
-        var texturesByGrass: [FormID: Set<FormID>] = [:]
-        for textureID in usedTextures.sorted(by: formIDOrder) {
-            guard let texture = landTextures[textureID.rawValue] else { continue }
-            for grassID in texture.grasses {
-                texturesByGrass[grassID, default: []].insert(textureID)
-            }
-        }
-        return texturesByGrass.keys.sorted(by: formIDOrder).compactMap { grassID in
-            guard
-                let grass = grasses[grassID.rawValue],
-                grass.placement != nil,
-                grass.modelPath != nil,
-                let textures = texturesByGrass[grassID]
-            else { return nil }
-            return Source(grass: grass, textures: textures)
-        }
-    }
-
-    private static func placements(
-        for source: Source,
-        on ground: (land: Land, heightField: TerrainHeightField),
-        quadrants: [Quadrant],
-        waterHeight: Float?
-    ) -> [GrassPlacement] {
-        let (land, heightField) = ground
-        guard
-            let data = source.grass.placement,
-            let modelPath = source.grass.modelPath,
-            data.positionRange.isFinite,
-            data.heightRange.isFinite,
-            data.colorRange.isFinite,
-            data.wavePeriod.isFinite,
-            data.density > 0
-        else { return [] }
-
-        let minimumSlope = min(Float(data.minimumSlopeDegrees), 90)
-        let maximumSlope = min(Float(data.maximumSlopeDegrees), 90)
-        guard minimumSlope <= maximumSlope else { return [] }
-
-        let requestedSpacing = max(data.positionRange, minimumSpacing)
-        let axisCount = min(
-            max(Int(ceil(TerrainMeshBuilder.cellSize / requestedSpacing)), 1),
-            maximumAxisCandidates
-        )
-        let spacing = TerrainMeshBuilder.cellSize / Float(axisCount)
-        let jitter = min(max(data.positionRange, 0), spacing) * 0.5
-        let density = min(Float(data.density) / 100, 1)
-        return generatePlacements(PlacementContext(
-            source: source,
-            land: land,
-            heightField: heightField,
-            quadrants: quadrants,
-            masks: coverageMasks(quadrants, matching: source.textures),
-            waterHeight: waterHeight,
-            data: data,
-            modelPath: modelPath,
-            minimumSlope: minimumSlope,
-            maximumSlope: maximumSlope,
-            axisCount: axisCount,
-            spacing: spacing,
-            jitter: jitter,
-            density: density,
-            origin: SIMD2<Float>(
-                Float(heightField.coordinate.x) * TerrainMeshBuilder.cellSize,
-                Float(heightField.coordinate.y) * TerrainMeshBuilder.cellSize
-            )
-        ))
-    }
-
-    private static func generatePlacements(_ context: PlacementContext) -> [GrassPlacement] {
-        var result: [GrassPlacement] = []
-        for row in 0 ..< context.axisCount {
-            for column in 0 ..< context.axisCount {
-                if let placement = placement(column: column, row: row, context: context) {
-                    result.append(placement)
+        for (index, quadrant) in quadrants.enumerated() {
+            for row in 0 ..< patchesPerQuadrantAxis {
+                for column in 0 ..< patchesPerQuadrantAxis {
+                    let patch = Patch(quadrant: index, column: column, row: row)
+                    let entries = patchEntries(
+                        patch, quadrant: quadrant, records: records, settings: settings
+                    )
+                    for entry in entries {
+                        result += placements(of: entry, in: patch, ground: ground)
+                    }
                 }
             }
         }
         return result
     }
-
-    private static func placement(
-        column: Int,
-        row: Int,
-        context: PlacementContext
-    ) -> GrassPlacement? {
-        var random = SplitMix64(seed: candidateSeed(
-            coordinate: context.heightField.coordinate,
-            land: context.land.formID,
-            grass: context.source.grass.formID,
-            at: (column, row)
-        ))
-        let local = candidatePosition(
-            at: (column, row),
-            spacing: context.spacing,
-            jitter: context.jitter,
-            random: &random
-        )
-        let worldXY = context.origin + local
-        guard let ground = context.heightField.sample(at: worldXY) else { return nil }
-        let coverage = textureCoverage(
-            at: local, quadrants: context.quadrants, masks: context.masks
-        )
-        guard coverage > 0, random.unitFloat() < context.density * coverage else {
-            return nil
-        }
-        let slope = slopeDegrees(normal: ground.normal)
-        guard
-            slope >= context.minimumSlope, slope <= context.maximumSlope,
-            passesWaterRule(
-                height: ground.height,
-                waterHeight: context.waterHeight,
-                data: context.data
-            ) else { return nil }
-
-        let scale = instanceScale(data: context.data, random: &random)
-        let color = SIMD3(repeating: brightness(
-            land: vertexColor(land: context.land, at: local),
-            range: context.data.colorRange, random: &random
-        ))
-        return GrassPlacement(
-            grass: context.source.grass.formID,
-            modelPath: context.modelPath,
-            position: SIMD3(worldXY.x, worldXY.y, ground.height),
-            normal: ground.normal,
-            yawRadians: random.unitFloat() * 2 * .pi,
-            scale: scale,
-            color: color,
-            wavePeriod: context.data.wavePeriod,
-            flags: context.data.flags
-        )
-    }
-
-    private static func candidatePosition(
-        at candidate: (column: Int, row: Int),
-        spacing: Float,
-        jitter: Float,
-        random: inout SplitMix64
-    ) -> SIMD2<Float> {
-        let (column, row) = candidate
-        let center = SIMD2<Float>(
-            (Float(column) + 0.5) * spacing,
-            (Float(row) + 0.5) * spacing
-        )
-        let offset = SIMD2<Float>(
-            (random.unitFloat() * 2 - 1) * jitter,
-            (random.unitFloat() * 2 - 1) * jitter
-        )
-        let edge = TerrainMeshBuilder.cellSize.nextDown
-        return simd_clamp(center + offset, .zero, SIMD2(repeating: edge))
-    }
 }
 
-// MARK: - LAND texture coverage
+// MARK: - Patch entries
 
 nonisolated extension GrassPlacementBuilder {
-    private static func terrainQuadrants(land: Land) -> [Quadrant] {
+    static func terrainQuadrants(land: Land) -> [Quadrant] {
         var result = [Quadrant](repeating: Quadrant(), count: 4)
         for base in land.baseTextures where base.quadrant < 4 {
             if result[Int(base.quadrant)].base == nil {
                 result[Int(base.quadrant)].base = base.texture
             }
         }
-        for layer in land.layers.sorted(by: layerOrder) where layer.quadrant < 4 {
-            result[Int(layer.quadrant)].layers.append(Layer(
-                texture: layer.texture,
-                opacity: TerrainMeshBuilder.denseOpacities(layer.alphas)
-            ))
+        for layer in land.layers where layer.quadrant < 4 {
+            let slot = min(max(Int(layer.layer), 0), layerSlots - 1)
+            guard result[Int(layer.quadrant)].slots[slot] == nil else { continue }
+            result[Int(layer.quadrant)].slots[slot] = layer.texture
+            if slot < alphaSlots {
+                var bytes = [UInt8](repeating: 0, count: TerrainMeshBuilder.quadrantVertexCount)
+                for sample in layer.alphas where Int(sample.position) < bytes.count {
+                    bytes[Int(sample.position)] = opacityByte(sample.opacity)
+                }
+                result[Int(layer.quadrant)].bytes[slot] = bytes
+            }
         }
         return result
     }
 
-    /// Which of a quadrant's textures feed one grass type, looked up once per type.
-    private static func coverageMasks(
-        _ quadrants: [Quadrant], matching textures: Set<FormID>
-    ) -> [QuadrantMask] {
-        quadrants.map { quadrant in
-            QuadrantMask(
-                base: quadrant.base.map(textures.contains) ?? false,
-                layers: quadrant.layers.map { textures.contains($0.texture) }
-            )
-        }
+    /// The game reads a share above 1 as a percentage.
+    static func opacityByte(_ opacity: Float) -> UInt8 {
+        guard opacity.isFinite else { return 0 }
+        let share = opacity > 1 ? opacity * 0.01 : opacity
+        return UInt8(min(max(share, 0), 1) * 255)
     }
 
-    /// Mirrors terrainFragment's ordered lerps. Each layer scales every earlier
-    /// weight by `1 - opacity`, so the matching sum can be scaled as one value.
-    private static func textureCoverage(
-        at local: SIMD2<Float>,
-        quadrants: [Quadrant],
-        masks: [QuadrantMask]
-    ) -> Float {
-        let east = local.x >= TerrainMeshBuilder.cellSize * 0.5
-        let north = local.y >= TerrainMeshBuilder.cellSize * 0.5
-        let quadrantIndex = (north ? 2 : 0) + (east ? 1 : 0)
-        let quadrant = quadrants[quadrantIndex]
-        let mask = masks[quadrantIndex]
-        var matched: Float = mask.base ? 1 : 0
-        let quadrantOrigin = SIMD2<Float>(
-            east ? TerrainMeshBuilder.cellSize * 0.5 : 0,
-            north ? TerrainMeshBuilder.cellSize * 0.5 : 0
-        )
-        let sample = gridSample(
-            at: local - quadrantOrigin,
-            dimension: TerrainMeshBuilder.quadrantDimension
-        )
-        for (index, layer) in quadrant.layers.enumerated() {
-            let opacity = scalarSample(layer.opacity, at: sample)
-            matched *= 1 - opacity
-            if mask.layers[index] {
-                matched += opacity
+    static func patchEntries(
+        _ patch: Patch,
+        quadrant: Quadrant,
+        records: Records,
+        settings: GrassPlacementSettings
+    ) -> [Entry] {
+        let vertices = patch.vertices
+        let threshold = settings.threshold
+        var entries: [Entry] = []
+        func add(texture: FormID?, slot: Int, passes: [Bool]) {
+            guard let texture, let textureRecord = records.landTextures[texture.rawValue]
+            else { return }
+            for grassID in textureRecord.grasses.prefix(settings.grassesPerTexture) {
+                guard
+                    entries.count < maximumPatchEntries,
+                    let grass = records.grasses[grassID.rawValue],
+                    let data = grass.placement,
+                    let modelPath = grass.modelPath
+                else { continue }
+                let density = Float(data.density) * 0.01
+                let densities = passes.map { $0 ? density : 0 }
+                guard densities.reduce(0, +) / Float(densities.count) >= threshold else { continue }
+                entries.append(Entry(
+                    grass: grass, data: data, modelPath: modelPath,
+                    slot: slot, densities: densities
+                ))
             }
         }
-        return min(matched, 1)
+        let layerSums = vertices.map { vertex in
+            quadrant.bytes.prefix(alphaSlots).reduce(0) { sum, bytes in
+                sum + (vertex < bytes.count ? Int(bytes[vertex]) : 0)
+            }
+        }
+        add(texture: quadrant.base, slot: 0, passes: layerSums.map { sum in
+            1 - Float(sum) / 255 > threshold
+        })
+        let byteThreshold = UInt8((threshold * 255).rounded(.down))
+        for slot in 0 ..< layerSlots {
+            let bytes = vertices.map { vertex in
+                vertex < quadrant.bytes[slot].count ? quadrant.bytes[slot][vertex] : 0
+            }
+            guard bytes.contains(where: { $0 > layerGateByte }) else { continue }
+            add(texture: quadrant.slots[slot], slot: slot + 1, passes: bytes.map {
+                $0 > byteThreshold
+            })
+        }
+        return entries
+    }
+
+    /// Bilinear blend of the nine vertex densities, at a patch-local position.
+    static func density(_ densities: [Float], at local: SIMD2<Float>) -> Float {
+        let grid = simd_clamp(local / TerrainMeshBuilder.quadSize, .zero, SIMD2(repeating: 2))
+        let cell = simd_min(SIMD2<Int>(Int(grid.x), Int(grid.y)), SIMD2(repeating: 1))
+        let fraction = grid - SIMD2(Float(cell.x), Float(cell.y))
+        func value(_ dx: Int, _ dy: Int) -> Float {
+            densities[(cell.y + dy) * 3 + cell.x + dx]
+        }
+        let south = value(0, 0) + (value(1, 0) - value(0, 0)) * fraction.x
+        let north = value(0, 1) + (value(1, 1) - value(0, 1)) * fraction.x
+        return south + (north - south) * fraction.y
+    }
+}
+
+// MARK: - Candidates
+
+nonisolated extension GrassPlacementBuilder {
+    /// Points per patch side; a range of 0 or above the patch size gives none.
+    static func candidatesPerAxis(positionRange: Float) -> Int {
+        guard positionRange.isFinite, positionRange > 0 else { return 0 }
+        return min(Int(patchSize / minimumSpacing), Int((patchSize / positionRange).rounded(.down)))
+    }
+
+    static func placements(of entry: Entry, in patch: Patch, ground: Ground) -> [GrassPlacement] {
+        let data = entry.data
+        guard
+            data.heightRange.isFinite, data.colorRange.isFinite, data.wavePeriod.isFinite
+        else { return [] }
+        let minimumSlope = min(Float(data.minimumSlopeDegrees), 90)
+        let maximumSlope = min(Float(data.maximumSlopeDegrees), 90)
+        let count = candidatesPerAxis(positionRange: data.positionRange)
+        guard minimumSlope <= maximumSlope, count > 0 else { return [] }
+        let spacing = patchSize / Float(count)
+        let cellOrigin = SIMD2<Float>(
+            Float(ground.heightField.coordinate.x),
+            Float(ground.heightField.coordinate.y)
+        ) * TerrainMeshBuilder.cellSize
+        var result: [GrassPlacement] = []
+        for row in 0 ..< count {
+            for column in 0 ..< count {
+                var random = SplitMix64(seed: candidateSeed(
+                    coordinate: ground.heightField.coordinate,
+                    land: ground.land.formID,
+                    grass: entry.grass.formID,
+                    key: candidateKey(patch: patch, slot: entry.slot, column: column, row: row)
+                ))
+                let centre = (SIMD2(Float(column), Float(row)) + 0.5) * spacing
+                let offset = SIMD2(random.unitFloat() - 0.5, random.unitFloat() - 0.5) * spacing
+                let inPatch = simd_clamp(
+                    centre + offset,
+                    .zero,
+                    SIMD2(repeating: patchSize.nextDown)
+                )
+                guard random.unitFloat() < density(entry.densities, at: inPatch) else { continue }
+                let local = patch.origin + inPatch
+                let worldXY = cellOrigin + local
+                guard let sample = ground.heightField.sample(at: worldXY) else { continue }
+                let slope = slopeDegrees(normal: sample.normal)
+                guard
+                    slope >= minimumSlope, slope <= maximumSlope,
+                    passesWaterRule(
+                        height: sample.height,
+                        waterHeight: ground.waterHeight,
+                        data: data
+                    )
+                else { continue }
+                result.append(instance(
+                    of: entry,
+                    on: (SIMD3(worldXY.x, worldXY.y, sample.height), sample.normal),
+                    land: vertexColor(land: ground.land, at: local),
+                    random: &random
+                ))
+            }
+        }
+        return result
+    }
+
+    private static func instance(
+        of entry: Entry,
+        on surface: (position: SIMD3<Float>, normal: SIMD3<Float>),
+        land: SIMD3<Float>,
+        random: inout SplitMix64
+    ) -> GrassPlacement {
+        let data = entry.data
+        let scale = instanceScale(data: data, random: &random)
+        let color = SIMD3(repeating: brightness(
+            land: land, range: data.colorRange, random: &random
+        ))
+        return GrassPlacement(
+            grass: entry.grass.formID,
+            modelPath: entry.modelPath,
+            position: surface.position,
+            normal: surface.normal,
+            yawRadians: random.unitFloat() * 2 * .pi,
+            scale: scale,
+            color: color,
+            wavePeriod: data.wavePeriod,
+            flags: data.flags
+        )
+    }
+
+    private static func candidateKey(patch: Patch, slot: Int, column: Int, row: Int) -> UInt64 {
+        let patchIndex = (patch.quadrant * patchesPerQuadrantAxis + patch.row)
+            * patchesPerQuadrantAxis + patch.column
+        return UInt64(patchIndex) << 24 | UInt64(slot) << 16 | UInt64(row) << 8 | UInt64(column)
+    }
+
+    private static func candidateSeed(
+        coordinate: CellCoordinate, land: FormID, grass: FormID, key: UInt64
+    ) -> UInt64 {
+        let cell = UInt64(UInt32(bitPattern: coordinate.x)) << 32
+            | UInt64(UInt32(bitPattern: coordinate.y))
+        return cell
+            ^ UInt64(land.rawValue) &* 0x9E37_79B9_7F4A_7C15
+            ^ UInt64(grass.rawValue) &* 0xD1B5_4A32_D192_ED03
+            ^ key &* 0x94D0_49BB_1331_11EB
     }
 }
 
 // MARK: - Terrain attributes + GRAS controls
 
 nonisolated extension GrassPlacementBuilder {
+    /// Triangle interpolation on the SW-NE diagonal, as the terrain mesh draws it.
     private static func vertexColor(land: Land, at local: SIMD2<Float>) -> SIMD3<Float> {
         guard let colors = land.colors, colors.count == Land.vertexCount else {
             return SIMD3(repeating: 1)
         }
-        let sample = gridSample(at: local, dimension: Land.dimension)
-        func color(_ index: Int) -> SIMD3<Float> {
-            let value = colors[index]
+        let dimension = Land.dimension
+        let grid = simd_clamp(
+            local / TerrainMeshBuilder.quadSize, .zero, SIMD2(repeating: Float(dimension - 1))
+        )
+        let column = min(Int(grid.x), dimension - 2)
+        let row = min(Int(grid.y), dimension - 2)
+        let fraction = simd_clamp(grid - SIMD2(Float(column), Float(row)), .zero, .one)
+        func color(_ dx: Int, _ dy: Int) -> SIMD3<Float> {
+            let value = colors[(row + dy) * dimension + column + dx]
             return SIMD3(Float(value.x), Float(value.y), Float(value.z)) / 255
         }
-        return color(sample.first) * sample.firstWeight
-            + color(sample.second) * sample.secondWeight
-            + color(sample.third) * sample.thirdWeight
+        if fraction.y <= fraction.x {
+            return color(0, 0) * (1 - fraction.x) + color(1, 0) * (fraction.x - fraction.y)
+                + color(1, 1) * fraction.y
+        }
+        return color(0, 0) * (1 - fraction.y) + color(1, 1) * fraction.x
+            + color(0, 1) * (fraction.y - fraction.x)
     }
 
     private static func instanceScale(
@@ -389,81 +403,5 @@ nonisolated extension GrassPlacementBuilder {
         case .eitherAtMostBelow: delta >= 0 || delta >= -distance
         case .unknown: true
         }
-    }
-}
-
-// MARK: - Grid interpolation + deterministic random
-
-nonisolated extension GrassPlacementBuilder {
-    /// Triangle interpolation matches TerrainMeshBuilder and
-    /// TerrainHeightField's SW-NE diagonal, not bilinear sampling.
-    private static func gridSample(at local: SIMD2<Float>, dimension: Int) -> GridSample {
-        let maximumCell = dimension - 2
-        let x = min(max(local.x / TerrainMeshBuilder.quadSize, 0), Float(dimension - 1))
-        let y = min(max(local.y / TerrainMeshBuilder.quadSize, 0), Float(dimension - 1))
-        let column = min(Int(x.rounded(.down)), maximumCell)
-        let row = min(Int(y.rounded(.down)), maximumCell)
-        let fractionX = min(max(x - Float(column), 0), 1)
-        let fractionY = min(max(y - Float(row), 0), 1)
-        let southWest = row * dimension + column
-        let southEast = southWest + 1
-        let northWest = southWest + dimension
-        let northEast = northWest + 1
-        if fractionY <= fractionX {
-            return GridSample(
-                first: southWest,
-                second: southEast,
-                third: northEast,
-                firstWeight: 1 - fractionX,
-                secondWeight: fractionX - fractionY,
-                thirdWeight: fractionY
-            )
-        }
-        return GridSample(
-            first: southWest,
-            second: northEast,
-            third: northWest,
-            firstWeight: 1 - fractionY,
-            secondWeight: fractionX,
-            thirdWeight: fractionY - fractionX
-        )
-    }
-
-    private static func scalarSample(_ values: [Float], at sample: GridSample) -> Float {
-        guard
-            sample.first < values.count,
-            sample.second < values.count,
-            sample.third < values.count
-        else { return 0 }
-        let value = values[sample.first] * sample.firstWeight
-            + values[sample.second] * sample.secondWeight
-            + values[sample.third] * sample.thirdWeight
-        return min(max(value, 0), 1)
-    }
-
-    private static func candidateSeed(
-        coordinate: CellCoordinate,
-        land: FormID,
-        grass: FormID,
-        at position: (column: Int, row: Int)
-    ) -> UInt64 {
-        let cell = UInt64(UInt32(bitPattern: coordinate.x)) << 32
-            | UInt64(UInt32(bitPattern: coordinate.y))
-        let candidate = UInt64(position.row) << 32 | UInt64(position.column)
-        return cell
-            ^ UInt64(land.rawValue) &* 0x9E37_79B9_7F4A_7C15
-            ^ UInt64(grass.rawValue) &* 0xD1B5_4A32_D192_ED03
-            ^ candidate &* 0x94D0_49BB_1331_11EB
-    }
-
-    private static func formIDOrder(_ lhs: FormID, _ rhs: FormID) -> Bool {
-        lhs.rawValue < rhs.rawValue
-    }
-
-    private static func layerOrder(_ lhs: Land.TextureLayer, _ rhs: Land.TextureLayer) -> Bool {
-        if lhs.quadrant != rhs.quadrant {
-            return lhs.quadrant < rhs.quadrant
-        }
-        return lhs.layer < rhs.layer
     }
 }

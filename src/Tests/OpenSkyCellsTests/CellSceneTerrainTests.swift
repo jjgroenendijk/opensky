@@ -208,8 +208,8 @@ struct CellSceneTerrainTests {
         let first = try build(pluginData: plugin)
         let second = try build(pluginData: plugin)
         #expect(first.grassPlacements == second.grassPlacements)
-        #expect(first.grassPlacements.count == 64)
-        #expect(first.summary.grassPlacementCount == 64)
+        #expect(first.grassPlacements.count == 4096)
+        #expect(first.summary.grassPlacementCount == 4096)
         #expect(first.summary.grassTypeCount == 1)
         #expect(first.summary.grassTypeSkipCount == 0)
 
@@ -329,7 +329,7 @@ extension CellSceneTerrainTests {
         data.appendUInt16(0)
         data.appendUInt16(0)
         data.appendUInt32(0)
-        data.appendFloat32(512) // position range -> 8x8 candidates
+        data.appendFloat32(64) // position range -> 4x4 candidates per 256-unit patch
         data.appendFloat32(0)
         data.appendFloat32(0)
         data.appendFloat32(1)
