@@ -359,6 +359,9 @@ typedef struct
     /// Unit vector, direction the sunlight travels (sun -> scene).
     vector_float3 sunDirection;
     vector_float3 sunColor;
+    /// The directional term of effect-lit shapes: the weather's effect lighting colour
+    /// outdoors, the cell's directional colour inside, times the image space sunlight scale.
+    vector_float3 effectLightColor;
     vector_float3 ambientColor;
     vector_float3 directionalAmbientPositiveX;
     vector_float3 directionalAmbientNegativeX;

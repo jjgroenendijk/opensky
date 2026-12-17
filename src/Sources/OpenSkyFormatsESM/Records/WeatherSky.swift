@@ -53,7 +53,7 @@ nonisolated public struct WeatherSky: Equatable, Sendable {
     public let imageSpaces: TimeOfDayValues<FormID?>?
     /// HNAM, VOLI records.
     public let volumetricLighting: TimeOfDayValues<FormID?>?
-    /// NAM2 and NAM3.
+    /// NAM3 and NAM2: the sun glare is NAM3, the reverse of the common names.
     let sunGlare: TimeOfDayValues<SIMD4<UInt8>>?
     let moonGlare: TimeOfDayValues<SIMD4<UInt8>>?
     public let auroraModel: ModelData?
@@ -68,8 +68,8 @@ nonisolated public struct WeatherSky: Equatable, Sendable {
         skyStatics = fields.formIDs("TNAM")
         imageSpaces = fields.read("IMSP") { try Self.formIDs(&$0) }
         volumetricLighting = fields.read("HNAM") { try Self.formIDs(&$0) }
-        sunGlare = fields.read("NAM2") { try Self.byteColors(&$0) }
-        moonGlare = fields.read("NAM3") { try Self.byteColors(&$0) }
+        moonGlare = fields.read("NAM2") { try Self.byteColors(&$0) }
+        sunGlare = fields.read("NAM3") { try Self.byteColors(&$0) }
         auroraModel = fields.model()
         cloudLayers = Self.cloudLayers(&fields)
     }

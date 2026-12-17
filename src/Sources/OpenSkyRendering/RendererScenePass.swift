@@ -46,7 +46,7 @@ extension Renderer {
             viewProjectionMatrix: viewProjection,
             cameraPosition: frameInput.view.position,
             sunDirection: light.sunDirection,
-            sunColor: light.sunColor,
+            sunColor: light.sunColor, effectLightColor: light.effectLightColor,
             ambientColor: light.ambientColor,
             directionalAmbientPositiveX: light.ambient.positiveX,
             directionalAmbientNegativeX: light.ambient.negativeX,

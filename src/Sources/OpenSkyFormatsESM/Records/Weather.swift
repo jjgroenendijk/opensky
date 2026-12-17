@@ -121,12 +121,14 @@ nonisolated public struct Weather: Sendable {
 
     public let formID: FormID
     public let editorID: String?
+    /// The record header's form version; below 36 the water multiplier is white.
+    public let formVersion: UInt16
     /// NAM0 layers indexed by `Component.rawValue`. nil when NAM0 absent or an
     /// unrecognised (non-16-multiple) size. May be shorter than Component.count.
     public let colors: [Colors]?
     /// FNAM fog distances. nil when absent or an unrecognised size.
     public let fog: FogDistances?
-    /// DATA block. nil when absent or not the known 19-byte SSE size.
+    /// DATA block. nil when absent or not 17 or 19 bytes.
     public let data: WeatherData?
     /// DALC directional ambient keyframes. nil when the record carries fewer
     /// than four DALC subrecords of 24 or 32 bytes (skipped rather than guessed).
@@ -139,6 +141,7 @@ nonisolated public struct Weather: Sendable {
     public init(record: ESMRecord) throws {
         var fields = try RecordFields(record: record, type: "WTHR")
         formID = fields.formID
+        formVersion = fields.formVersion
         editorID = fields.editorID()
         colors = Self.sized(&fields, "NAM0", Self.readColorLayers)
         fog = Self.sized(&fields, "FNAM", Self.readFog)
@@ -172,6 +175,7 @@ nonisolated public struct Weather: Sendable {
     private static func readColorLayers(_ reader: inout BinaryReader) throws -> [Colors]? {
         let count = reader.data.count
         guard count > 0, count % 16 == 0 else { return nil }
+        let bytes = [UInt8](reader.data)
         var layers: [Colors] = []
         for _ in 0 ..< (count / 16) {
             try layers.append(Colors(
@@ -181,7 +185,29 @@ nonisolated public struct Weather: Sendable {
                 night: readColor(&reader)
             ))
         }
-        return layers
+        return effectLightingFilled(layers, bytes: bytes)
+    }
+
+    /// An effect lighting entry whose four bytes are all zero takes the sunlight entry
+    /// of the same time of day, as the game loads it.
+    private static func effectLightingFilled(_ layers: [Colors], bytes: [UInt8]) -> [Colors] {
+        let effect = Component.effectLighting.rawValue
+        let sunlight = Component.sunlight.rawValue
+        guard layers.count > effect else { return layers }
+        func isZero(_ time: Int) -> Bool {
+            let start = effect * 16 + time * 4
+            return bytes[start ..< start + 4].allSatisfy { $0 == 0 }
+        }
+        let source = layers[effect]
+        let light = layers[sunlight]
+        var result = layers
+        result[effect] = Colors(
+            sunrise: isZero(0) ? light.sunrise : source.sunrise,
+            day: isZero(1) ? light.day : source.day,
+            sunset: isZero(2) ? light.sunset : source.sunset,
+            night: isZero(3) ? light.night : source.night
+        )
+        return result
     }
 
     // FNAM: 32-byte (8-float) SSE structure; legacy 16-byte (4-float) variant
@@ -206,9 +232,10 @@ nonisolated public struct Weather: Sendable {
         )
     }
 
-    // DATA: 19-byte SSE structure. Bytes 1-2 are unused here. Unknown sizes skipped (no throw) per UESP.
+    /// A 17-byte `DATA` has no wind direction bytes and loads with no wind direction.
     private static func readData(_ reader: inout BinaryReader) throws -> WeatherData? {
-        guard reader.data.count == 19 else { return nil }
+        let hasWindDirection = reader.data.count == 19
+        guard hasWindDirection || reader.data.count == 17 else { return nil }
         let windSpeed = try Float(reader.readUInt8()) / 255
         _ = try reader.read(count: 2) // unknown, always 0
         let transDelta = try Float(reader.readUInt8()) / 255
@@ -224,8 +251,8 @@ nonisolated public struct Weather: Sendable {
         let visualEffectBegin = try Float(reader.readUInt8()) / 255
         let visualEffectEnd = try Float(reader.readUInt8()) / 255
         // uint8 -> degrees: full byte range maps to the CK's 0-360 / 0-180.
-        let windDirection = try Float(reader.readUInt8()) / 255 * 360
-        let windDirectionRange = try Float(reader.readUInt8()) / 255 * 180
+        let windDirection = try hasWindDirection ? Float(reader.readUInt8()) / 255 * 360 : 0
+        let windDirectionRange = try hasWindDirection ? Float(reader.readUInt8()) / 255 * 180 : 0
         return WeatherData(
             windSpeed: windSpeed,
             transDelta: transDelta,
@@ -298,7 +325,25 @@ nonisolated public struct Weather: Sendable {
 /// body-length budget.
 nonisolated extension Weather {
     /// Layer for a named component, nil if the record omitted that index.
+    /// The glare fields fill their components, and a `NAM0` too short to hold fog far
+    /// gives it the fog near colour, as the game loads them.
     public func colors(for component: Component) -> Colors? {
+        switch component {
+        case .sunGlare:
+            if let glare = sky.sunGlare {
+                return Colors(bytes: glare)
+            }
+        case .moonGlare:
+            if let glare = sky.moonGlare {
+                return Colors(bytes: glare)
+            }
+        case .fogFar:
+            if (colors?.count ?? 0) <= component.rawValue {
+                return colors(for: .fogNear)
+            }
+        default:
+            break
+        }
         guard let colors, component.rawValue < colors.count else { return nil }
         return colors[component.rawValue]
     }
@@ -313,5 +358,18 @@ nonisolated extension Weather {
 
     var sunGlare: Colors? {
         colors(for: .sunGlare)
+    }
+}
+
+nonisolated extension Weather.Colors {
+    /// RGBA bytes per time of day, such as the glare fields; the alpha is dropped.
+    init(bytes: TimeOfDayValues<SIMD4<UInt8>>) {
+        func rgb(_ value: SIMD4<UInt8>) -> SIMD3<Float> {
+            SIMD3(Float(value.x), Float(value.y), Float(value.z)) / 255
+        }
+        self.init(
+            sunrise: rgb(bytes.sunrise), day: rgb(bytes.day),
+            sunset: rgb(bytes.sunset), night: rgb(bytes.night)
+        )
     }
 }

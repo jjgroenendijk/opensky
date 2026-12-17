@@ -10,6 +10,7 @@ struct FrameLight {
     let sunColor: SIMD3<Float>
     /// The sun colour before the image space sunlight scale, which grass does not take.
     let grassSunColor: SIMD3<Float>
+    let effectLightColor: SIMD3<Float>
     let ambientColor: SIMD3<Float>
     let ambient: DirectionalAmbientColors
     /// False under a weather: its lit surfaces take the six-axis ambient alone.
@@ -37,6 +38,7 @@ extension Renderer {
             sunDirection: interior?.directionalDirection ?? exteriorSunTravelDirection,
             sunColor: sun * scales.sunlight,
             grassSunColor: sun,
+            effectLightColor: (weather?.effectLighting ?? sun) * scales.sunlight,
             ambientColor: weather?.ambientColor ?? interior?.ambientColor
                 ?? camera.ambientColor,
             ambient: weather?.directionalAmbient ?? interior?.directionalAmbient ?? .black,
