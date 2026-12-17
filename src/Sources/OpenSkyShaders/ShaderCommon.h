@@ -33,17 +33,19 @@ static inline float4 gammaBlend(float4 source, float4 behind)
     return float4(toLinear(mixed), source.a + behind.a * (1.0 - source.a));
 }
 
+// The game's rule: the mean of the six colours, plus each normal part times half of the
+// pair's second colour less its first, in file order (docs/rendering/surface-shading.md).
 static inline float3 directionalAmbient(float3 normal, constant FrameUniforms &frame)
 {
-    float3 weights = abs(normal);
-    weights /= max(weights.x + weights.y + weights.z, 0.0001);
-    float3 x =
-        normal.x >= 0.0 ? frame.directionalAmbientPositiveX : frame.directionalAmbientNegativeX;
-    float3 y =
-        normal.y >= 0.0 ? frame.directionalAmbientPositiveY : frame.directionalAmbientNegativeY;
-    float3 z =
-        normal.z >= 0.0 ? frame.directionalAmbientPositiveZ : frame.directionalAmbientNegativeZ;
-    return x * weights.x + y * weights.y + z * weights.z;
+    float3 positiveX = frame.directionalAmbientPositiveX;
+    float3 negativeX = frame.directionalAmbientNegativeX;
+    float3 positiveY = frame.directionalAmbientPositiveY;
+    float3 negativeY = frame.directionalAmbientNegativeY;
+    float3 positiveZ = frame.directionalAmbientPositiveZ;
+    float3 negativeZ = frame.directionalAmbientNegativeZ;
+    float3 mean = (positiveX + negativeX + positiveY + negativeY + positiveZ + negativeZ) / 6.0;
+    return mean + normal.x * (negativeX - positiveX) * 0.5 +
+           normal.y * (negativeY - positiveY) * 0.5 + normal.z * (negativeZ - positiveZ) * 0.5;
 }
 
 // The game shades in gamma space, so a vertex colour multiplies a gamma value. Raising
