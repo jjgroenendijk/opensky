@@ -77,14 +77,17 @@ extension Renderer {
         state.encoder.setDepthStencilState(depthState)
     }
 
-    /// The projected decals, one 36-vertex box per decal, after the depth split.
+    /// The projected decals, one 36-vertex box per decal, after the depth split. A skin
+    /// batch draws where a skinned mesh set the stencil bit, a world batch where none did.
     func encodeProjectedDecals(state: inout ScenePassState) {
         guard projectedDecalsDraw, waterDepth.copies else { return }
         state.encoder.setRenderPipelineState(effects.projectedDecalPipeline)
         state.encoder.setDepthStencilState(effects.projectedDecalDepthState)
-        state.encoder.setStencilReferenceValue(MaterialDepthStates.skinStencilBit)
         state.encoder.setCullMode(.none)
-        encodeDecalBatches(vertexCount: 36, state: &state, \.projected)
+        state.encoder.setStencilReferenceValue(MaterialDepthStates.skinStencilBit)
+        encodeDecalBatches(vertexCount: 36, state: &state) { $0.projected && $0.onSkin }
+        state.encoder.setStencilReferenceValue(0)
+        encodeDecalBatches(vertexCount: 36, state: &state) { $0.projected && !$0.onSkin }
         state.encoder.setDepthStencilState(depthState)
     }
 
@@ -106,6 +109,10 @@ extension Renderer {
                 streamedBinding(batch.texture),
                 index: TextureIndex.diffuse.rawValue
             )
+            argumentTable.setTexture(
+                streamedBinding(batch.heightTexture ?? batch.texture),
+                index: TextureIndex.decalHeight.rawValue
+            )
             state.encoder.drawPrimitives(
                 primitiveType: .triangle,
                 vertexStart: 0,
@@ -122,6 +129,7 @@ extension Renderer {
 extension EffectLayer {
     var decalAllocations: [any MTLAllocation] {
         (decalBuffer.map { [$0] } ?? []) + decalBatches.map(\.texture)
+            + decalBatches.compactMap(\.heightTexture)
     }
 
     var particleAllocations: [any MTLAllocation] {

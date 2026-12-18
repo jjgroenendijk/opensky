@@ -43,6 +43,11 @@ nonisolated public struct TextureSet: Sendable {
         paths[1]
     }
 
+    /// TX04 — height map path, for parallax.
+    public var heightPath: String? {
+        paths[4]
+    }
+
     /// Test seam: a texture set with only a diffuse and decal data.
     init(formID: FormID, diffusePath: String?, decal: DecalData?) {
         self.formID = formID

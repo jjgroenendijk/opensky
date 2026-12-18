@@ -36,11 +36,18 @@ struct DecalRuntimeLimitTests {
         #expect(runtime.place(look, at: SIMD3(200, 0, 0), normal: up) == nil)
     }
 
-    @Test func bloodSprayIsNotSpaced() throws {
+    /// Blood spacing divides by the placement radius; 0 or less turns the rule off.
+    @Test func thePlacementRadiusIsTheSpacingDivisor() throws {
         let look = try #require(Self.square)
         var runtime = DecalRuntime()
         runtime.place(look, at: .zero, normal: up)
-        #expect(runtime.place(look, at: .zero, normal: up, spaced: false) != nil)
+        // (16 + 16)² / 16 = 64, so 8 units away is crowded and 9 is not.
+        #expect(runtime.place(look, at: SIMD3(8, 0, 0), normal: up) == nil)
+        #expect(runtime.place(look, at: SIMD3(0, 9, 0), normal: up) != nil)
+        // A radius of 1024 makes the reach 1, so a decal 2 units away is placed.
+        #expect(runtime.place(look, at: SIMD3(2, 9, 0), normal: up, spacing: 1024) != nil)
+        #expect(runtime.place(look, at: .zero, normal: up, spacing: 0) != nil)
+        #expect(runtime.place(look, at: .zero, normal: up, spacing: nil) != nil)
     }
 
     @Test func aHitBeyondTheDecalDistanceOfThePlayerIsNotPlaced() throws {

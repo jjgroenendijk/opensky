@@ -238,12 +238,12 @@ vertex DecalVertexOut decalVertex(
 }
 
 // The decal colour's fourth value (DecalLook.shaderMode): 1 blends by the texture's alpha,
-// 2 throws away alpha below 128, 4 lights it, and the value / 8 is the specular exponent.
+// 2 keeps only alpha above 128, 4 lights it, and the value / 8 is the specular exponent.
 // Without a normal map a decal is unlit.
 static float4 decalDiffuse(float4 texel, float4 color)
 {
     uint mode = uint(color.a + 0.5) & 7u;
-    if ((mode & 2u) != 0u && texel.a < 128.0 / 255.0) {
+    if ((mode & 2u) != 0u && texel.a <= 128.0 / 255.0) {
         discard_fragment();
     }
     if ((mode & 1u) != 0u && texel.a <= 0.002) {
@@ -346,11 +346,43 @@ vertex ProjectedDecalVertexOut projectedDecalVertex(
     return out;
 }
 
+// Moves a decal's 0-1 texture point by its height map (DecalInstance.surface w): plain
+// parallax as lit meshes do it, or parallax occlusion in the DODT number of passes.
+// toEye is in the decal's frame: x along U, y against V, z out of the surface.
+static float2 decalParallax(
+    float2 point,
+    float3 toEye,
+    float4 surface,
+    float4 uvRect,
+    texture2d<float> heightMap,
+    sampler trilinear)
+{
+    uint mode = uint(surface.w + 0.5);
+    if (mode == 0u) {
+        return point;
+    }
+    if (mode == 1u) {
+        float height = heightMap.sample(trilinear, uvRect.xy + point * uvRect.zw).r;
+        return point + toEye.xy * (height * 0.08 - 0.04);
+    }
+    float layers = clamp(surface.z, 1.0, 64.0);
+    float2 step = toEye.xy / max(toEye.z, 0.05) * (surface.y * 0.04) / layers;
+    float reached = 0.0;
+    float deep = 1.0 - heightMap.sample(trilinear, uvRect.xy + point * uvRect.zw, level(0)).r;
+    for (float layer = 0.0; layer < layers && reached < deep; layer += 1.0) {
+        point -= step;
+        deep = 1.0 - heightMap.sample(trilinear, uvRect.xy + point * uvRect.zw, level(0)).r;
+        reached += 1.0 / layers;
+    }
+    return point;
+}
+
 fragment float4 projectedDecalFragment(
     ProjectedDecalVertexOut in [[stage_in]],
     constant FrameUniforms &frame [[buffer(BufferIndexFrameUniforms)]],
     const device DecalInstance *decals [[buffer(BufferIndexParticleInstances)]],
     texture2d<float> diffuseMap [[texture(TextureIndexDiffuse)]],
+    texture2d<float> heightMap [[texture(TextureIndexDecalHeight)]],
     depth2d<float> sceneDepth [[texture(TextureIndexSceneDepth)]],
     depth2d_array<float> shadowMap [[texture(TextureIndexShadowMap)]],
     depth2d_array<float> auxiliary [[texture(TextureIndexAuxiliaryShadowMap)]],
@@ -360,13 +392,15 @@ fragment float4 projectedDecalFragment(
     float3 toBox = in.worldPosition - frame.cameraPosition;
     float own = dot(toBox, frame.cameraForward);
     float4 unproject = frame.sceneDepthUnproject;
+    float stored = sceneDepth.read(uint2(in.position.xy));
+    float behind = unproject.y / (stored + unproject.x);
+    float3 surface = frame.cameraPosition + toBox * (behind / own);
+    // Derivatives first: they need every pixel of the quad, before any discard.
+    float3 surfaceNormal = normalize(cross(dfdx(surface), dfdy(surface)));
     // Only the far faces draw, so each pixel blends once, also with the camera inside.
     if (dot(in.faceNormal, toBox) < 0.0 || unproject.z < 0.5 || own <= 0.0) {
         discard_fragment();
     }
-    float stored = sceneDepth.read(uint2(in.position.xy));
-    float behind = unproject.y / (stored + unproject.x);
-    float3 surface = frame.cameraPosition + toBox * (behind / own);
     const device DecalInstance &decal = decals[in.decal];
     float3 depthAxis = projectedDecalDepthAxis(decal);
     float3 offset = surface - decal.center.xyz;
@@ -377,9 +411,29 @@ fragment float4 projectedDecalFragment(
     if (any(abs(local) > 1.0)) {
         discard_fragment();
     }
-    float2 texcoord =
-        decal.uvRect.xy + float2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5) * decal.uvRect.zw;
+    // A world decal keeps only the surface facing its axis more closely than the shared
+    // angle, and fades out toward that angle (DecalRuntime.angleFade).
+    float3 axis = normalize(depthAxis);
+    float fade = 1.0;
+    float threshold = decal.surface.x;
+    if (threshold > -1.5) {
+        float3 toEye = frame.cameraPosition - surface;
+        float facing = abs(dot(surfaceNormal, axis)) * sign(dot(toEye, axis));
+        if (facing <= threshold || threshold >= 1.0) {
+            discard_fragment();
+        }
+        fade = (facing - threshold) / (1.0 - threshold);
+    }
+    float3 toEye = normalize(frame.cameraPosition - surface);
+    float3 toEyeDecal = float3(
+        dot(toEye, normalize(decal.axisU.xyz)), -dot(toEye, normalize(decal.axisV.xyz)),
+        dot(toEye, axis));
+    float2 point = decalParallax(
+        float2(local.x * 0.5 + 0.5, 0.5 - local.y * 0.5), toEyeDecal, decal.surface, decal.uvRect,
+        heightMap, trilinear);
+    float2 texcoord = decal.uvRect.xy + point * decal.uvRect.zw;
     float4 diffuse = decalDiffuse(diffuseMap.sample(trilinear, texcoord), decal.color);
+    diffuse.a *= fade;
     if (!decalIsLit(decal.color)) {
         return float4(applyFog(diffuse.rgb, surface, frame), diffuse.a);
     }

@@ -80,13 +80,22 @@ nonisolated public struct MembraneDraw: Equatable, Sendable {
 nonisolated public struct DecalBatch {
     public let texture: any MTLTexture
     public let instances: [DecalInstance]
-    /// Drawn as a box onto the scene depth, so the mark wraps around a body.
+    /// Drawn as a box onto the scene depth, so the mark wraps around a body or the ground.
     public let projected: Bool
+    /// A projected batch marks only skinned meshes; a world one marks everything else.
+    public let onSkin: Bool
+    /// The texture set's height map, for parallax.
+    public let heightTexture: (any MTLTexture)?
 
-    public init(texture: any MTLTexture, instances: [DecalInstance], projected: Bool = false) {
+    public init(
+        texture: any MTLTexture, instances: [DecalInstance], projected: Bool = false,
+        onSkin: Bool = true, heightTexture: (any MTLTexture)? = nil
+    ) {
         self.texture = texture
         self.instances = instances
         self.projected = projected
+        self.onSkin = onSkin
+        self.heightTexture = heightTexture
     }
 }
 

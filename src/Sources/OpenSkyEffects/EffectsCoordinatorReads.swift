@@ -79,38 +79,64 @@ extension ScreenBloodTextures {
 
 /// The decals as the renderer takes them: one batch per texture and kind.
 enum EffectDecalBatches {
-    /// `placed` pairs each decal with whether it projects onto skin.
-    static func batches(_ placed: [(Decal, Bool)], textures: TextureLibrary) -> [DecalBatch] {
+    /// Turns the angle test off: a skin decal wraps a limb.
+    static let noAngleTest: Float = -2
+
+    /// `placed` pairs each decal with whether it projects onto skin. World decals with a
+    /// depth draw as boxes and share `angleCosine`; one without draws as a flat quad.
+    static func batches(
+        _ placed: [(Decal, Bool)], textures: TextureLibrary,
+        angleCosine: Float = DecalRuntime.startingAngleCosine
+    ) -> [DecalBatch] {
         var order: [DecalBatchKey] = []
         var byKey: [DecalBatchKey: [DecalInstance]] = [:]
-        for (decal, projected) in placed {
-            let key = DecalBatchKey(texture: decal.look.texture, projected: projected)
+        for (decal, onSkin) in placed {
+            let look = decal.look
+            let projected = onSkin || look.depth > 0
+            let key = DecalBatchKey(
+                texture: look.texture, height: look.heightTexture, projected: projected,
+                onSkin: onSkin
+            )
             if byKey[key] == nil {
                 order.append(key)
             }
-            // A skin decal's box reaches as deep as its widest side, to wrap a limb.
-            let depth = projected ? max(simd_length(decal.axisU), simd_length(decal.axisV)) : 0
-            byKey[key, default: []].append(DecalInstance(
-                center: SIMD4(decal.center, depth),
-                axisU: SIMD4(decal.axisU, 0),
-                axisV: SIMD4(decal.axisV, 0),
-                color: SIMD4(decal.look.color, decal.look.shaderMode),
-                uvRect: decal.uvRect
-            ))
+            byKey[key, default: []].append(instance(decal, onSkin: onSkin, angle: angleCosine))
         }
         return order.map { key in
             DecalBatch(
                 texture: textures.texture(key: key.texture, usage: .color),
                 instances: byKey[key] ?? [],
-                projected: key.projected
+                projected: key.projected,
+                onSkin: key.onSkin,
+                heightTexture: key.height.map { textures.texture(key: $0, usage: .data) }
             )
         }
+    }
+
+    /// A skin decal's box reaches as deep as its widest side, to wrap a limb; a world
+    /// decal's reaches its `DODT` depth to each side of the surface.
+    static func instance(_ decal: Decal, onSkin: Bool, angle: Float) -> DecalInstance {
+        let look = decal.look
+        let depth = onSkin ? max(simd_length(decal.axisU), simd_length(decal.axisV)) : look.depth
+        return DecalInstance(
+            center: SIMD4(decal.center, depth),
+            axisU: SIMD4(decal.axisU, 0),
+            axisV: SIMD4(decal.axisV, 0),
+            color: SIMD4(look.color, look.shaderMode),
+            uvRect: decal.uvRect,
+            surface: SIMD4(
+                onSkin ? noAngleTest : angle, look.parallaxScale, Float(look.parallaxPasses),
+                look.parallaxMode
+            )
+        )
     }
 }
 
 private struct DecalBatchKey: Hashable {
     let texture: String
+    let height: String?
     let projected: Bool
+    let onSkin: Bool
 }
 
 extension EffectsCoordinator {
@@ -151,5 +177,12 @@ extension EffectsCoordinator {
             }
             return textures
         }
+    }
+}
+
+extension EffectsCoordinator {
+    /// The centre of a model's bounds, in the model's own space.
+    public func modelCentre(of path: String) -> SIMD3<Float>? {
+        meshes?.bounds(forPath: path)?.centre
     }
 }

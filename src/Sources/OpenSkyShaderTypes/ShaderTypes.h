@@ -161,6 +161,8 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// The FaceGen tint or the multi-layer inner layer.
     TextureIndexSurfaceLayer = 6,
     TextureIndexSurfaceBackLight = 7,
+    /// A decal's height map, in the NIF height slot, which the next lit draw binds again.
+    TextureIndexDecalHeight = 3,
     /// Water binds a river cell's flow map and the flow noise in two free surface slots,
     /// and its cube map in the free diffuse slot.
     TextureIndexWaterFlowMap = 4,
