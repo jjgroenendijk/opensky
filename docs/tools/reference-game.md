@@ -377,6 +377,14 @@ press it again to swap the games), and Difference. PSNR is only a rough signal b
 engines: different noise, shadow filtering, or a cloud a few pixels off lowers it as much as
 a real bug.
 
+## Playing the opening fast
+
+The game has no mode without drawing. `sgtm <x>` runs its clock faster, and `bAlwaysActive=1`
+keeps it running in the background. Measured on 2026-12-18 at 1280 x 720, Low preset, with
+`quest MQ101` watched: at `sgtm 4` the ride went from stage 15 to stage 54, after the carts stop in
+Helgen, in 62 s of wall time. At `sgtm 8` it stayed at stage 15 for 15 minutes: the
+gate box never set stage 20. Use `sgtm 4` or less.
+
 ## Caveats
 
 - The recipe depends on one Wine build (Gcenx `wine-stable-11.0_1`), whose GStreamer link
