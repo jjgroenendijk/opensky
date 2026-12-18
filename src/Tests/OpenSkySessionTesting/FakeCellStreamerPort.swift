@@ -64,6 +64,7 @@ nonisolated public final class FakeCellStreamerPort: CellStreamerPort {
     public var requestRebuildCalls: [CellSceneLocation] = []
     public var requestUrgentRebuildCalls: [CellSceneLocation] = []
     public var fullLODReferenceCount = 0
+    public var triggerEdgeLines: [String] = []
     public var generatedTerrainBlockCount = 0
     public var grid: CellGridManager = FakeCellGridManagerPort()
     public var hiddenLargeReferenceSegments = 0

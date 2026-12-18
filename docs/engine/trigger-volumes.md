@@ -142,7 +142,9 @@ Leaving walk mode freezes the occupied set. Switching to fly inside a volume is 
 player made. The leave fires on the first walk-mode frame that finds the capsule outside.
 
 In OpenSky a walking NPC tests its own capsule at each step, and only while it walks. When its
-walk ends, it gets a leave for every volume it stood in. An actor that something else steers, such
+walk ends, it stays an occupant of every volume it stood in: it gets no leave, and its next walk
+sends no second enter there. An NPC that rides an actor on a seat gets each enter and leave of
+its mount too, with itself as `akActionRef`. An actor that something else steers, such
 as a flying dragon or a horse the player rides, tests the standard capsule at each pose it is moved
 to, with no samples between poses. The opening's Alduin sets a quest stage this way when he
 flies through a trigger on his way to Helgen.
@@ -186,10 +188,13 @@ Tullius's horse rides into it and stops at `000F7B4C`, about 70 units from the b
 across its 96-unit half width. The horse's body overlaps the box, so the horse enters, and so
 does Tullius ([opening cart ride](opening-cart-ride.md#the-gate-triggers)).
 
-OpenSky differs in the tested body, the rider's enter, standing and stopped actors, `XSCL`, boxes
-with no rotation, and the one event per volume per frame
-([#2814](https://github.com/jjgroenendijk/opensky/issues/2814)). In OpenSky the stage 20 box never
-fires for Tullius's horse, so the opening ride stalls at the gate ([#2815](https://github.com/jjgroenendijk/opensky/issues/2815)).
+OpenSky differs in the tested body, an actor that stands in a volume when it is first checked,
+`XSCL`, boxes with no rotation, and the one event per volume per frame
+([#2814](https://github.com/jjgroenendijk/opensky/issues/2814)).
+
+The stage 20 box's script casts `akActionRef` to `Actor` and compares its base with
+`MQ101Horse`. The horse carries scripts that extend `ObjectReference`, but the cast follows the
+form, so it still gives the horse as an `Actor`.
 
 ## Cell unload
 

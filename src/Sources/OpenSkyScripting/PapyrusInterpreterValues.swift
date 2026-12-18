@@ -150,6 +150,9 @@ extension PapyrusRuntime.Interpreter {
             if let sibling = runtime.siblingInstance?(handle, name) {
                 return .object(sibling)
             }
+            if PapyrusRuntime.matches(name, "Actor"), runtime.isActorForm?(handle) == true {
+                return value
+            }
             // A form that is not of the type casts to None (CK wiki "Cast Reference").
             // A form without an instance still casts to an engine type, which has no
             // variables; a script with variables needs its instance.

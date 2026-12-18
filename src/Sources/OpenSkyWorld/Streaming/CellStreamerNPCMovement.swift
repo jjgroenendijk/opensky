@@ -27,6 +27,7 @@ public struct CellStreamerNPCMovementState {
     /// The player and the standing actors walkers steer around.
     var standingActors: (() -> [NPCNeighbour])?
     var waterPushRace: ((ReferenceKey) -> WaterPushRace)?
+    var riders: ((ReferenceKey) -> [ReferenceKey])?
     /// False for an actor no character pushes (race `DATA` flag `0x400`); nil pushes all.
     var isPushable: ((ReferenceKey) -> Bool)?
     /// True for an actor on the proxy controller (race `DATA` flag `0x1000000`).
@@ -169,6 +170,13 @@ extension CellStreamer.ActorSteps {
     public var npcRefusedDoors: ((ReferenceKey, [FormID]) -> Set<FormID>)? {
         get { streamer.npcMovementState.refusedDoors }
         nonmutating set { streamer.npcMovementState.refusedDoors = newValue }
+    }
+
+    /// The NPCs that ride an actor on a seat. A rider enters and leaves each trigger
+    /// volume with its mount (docs/engine/trigger-volumes.md#the-games-test).
+    public var npcRiders: ((ReferenceKey) -> [ReferenceKey])? {
+        get { streamer.npcMovementState.riders }
+        nonmutating set { streamer.npcMovementState.riders = newValue }
     }
 
     /// The race facts that decide how a current pushes a walking NPC.

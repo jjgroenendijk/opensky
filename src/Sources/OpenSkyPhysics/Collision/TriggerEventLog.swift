@@ -15,11 +15,12 @@ nonisolated public struct TriggerTransitionRecord: Equatable, Sendable {
     public let event: TriggerTransitionEvent
     public let formID: FormID?
 
-    /// One readout line: what happened, to which reference, and its FormID.
+    /// One readout line: what happened, to which reference, its FormID, and the actor.
     var line: String {
         let phase = event.phase == .enter ? "enter" : "leave"
         let form = formID.map { "0x\($0.description)" } ?? "unloaded"
-        return "\(phase) \(event.reference.description) \(form)"
+        let actor = event.actor.map { " by \($0.description)" } ?? " by player"
+        return "\(phase) \(event.reference.description) \(form)\(actor)"
     }
 }
 
@@ -50,7 +51,7 @@ public final class TriggerEventLog {
     }
 
     /// Readout lines, oldest first.
-    var lines: [String] {
+    public var lines: [String] {
         records.map(\.line)
     }
 

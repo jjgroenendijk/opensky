@@ -43,6 +43,7 @@ public protocol AgentObjectsHost: AnyObject, SendableMetatype {
     var scenes: any ScenePort { get }
     var scripts: any ScriptPort { get }
     var storyManager: any StoryManagerPort { get }
+    var streamer: any CellStreamerPort { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -146,6 +147,7 @@ extension AgentObjectsAdapter {
             "pendingEvents": .init(snapshot.pendingEventCount),
             "pendingWaits": .init(snapshot.pendingWaitCount),
             "recentEvents": .array(snapshot.recentEvents.map(AgentJSON.string)),
+            "triggerEdges": .array(game.streamer.triggerEdgeLines.map(AgentJSON.string)),
             "lastFault": snapshot.lastFault.map(AgentJSON.string) ?? .null,
             "noneReceiverCalls": .init(snapshot.noneReceiverCalls),
             "translations": translationsJSON(),

@@ -206,7 +206,11 @@ extension CellNPCMovers {
             }
         }
         streamer.actors.npcMovement.onTriggerTransition = { [weak streamer] event in
-            streamer?.events.onTriggerTransition(event)
+            guard let streamer else { return }
+            let riders = event.actor.map { streamer.npcMovementState.riders?($0) ?? [] } ?? []
+            for edge in event.withRiders(riders) {
+                streamer.events.onTriggerTransition(edge)
+            }
         }
         streamer.actors.npcMovement.onDoorCrossing = { [weak streamer] actor, door in
             streamer?.actors.onNPCDoorCrossing?(actor, door)

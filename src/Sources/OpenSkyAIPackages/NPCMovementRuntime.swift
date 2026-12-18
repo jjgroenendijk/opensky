@@ -128,6 +128,8 @@ public struct NPCMovementRuntime {
     /// Walks started and stopped per actor, for the readout.
     private var commandCounts: [ReferenceKey: NPCMoveCommandCounts] = [:]
     var parked: [ReferenceKey: NPCParkedMovement] = [:]
+    /// The trigger volumes each standing actor stopped in, for its next walk.
+    var triggerOccupancy: [ReferenceKey: Set<ReferenceKey>] = [:]
     /// Actors turning on the spot. Not counted against the mover
     /// cap: a turn runs no path, no collision sweep and no repath, so the CPU
     /// budget the cap protects does not apply to it.
@@ -179,6 +181,8 @@ public struct NPCMovementRuntime {
         commandCounts[start.actor, default: NPCMoveCommandCounts()].starts += 1
         var mover = NPCMover(start: start, drawnPlacement: drawnPlacement(of: start.actor))
         mover.turnRate = turnRate
+        mover.occupiedTriggers = movers[start.actor]?.occupiedTriggers
+            ?? triggerOccupancy.removeValue(forKey: start.actor) ?? []
         if let slide = slides.removeValue(forKey: start.actor) {
             let push = slide.controller.knockback
             mover.controller.knock(SIMD3(push.x, push.y, 0))
@@ -238,6 +242,7 @@ public struct NPCMovementRuntime {
     public mutating func stop(_ actor: ReferenceKey) -> Bool {
         moverClocks.remove(actor)
         guard let mover = movers.removeValue(forKey: actor) else { return false }
+        keepTriggerOccupancy(of: mover)
         commandCounts[actor, default: NPCMoveCommandCounts()].stops += 1
         parked[actor] = NPCParkedMovement(mover, readout: mover.readout(as: .halted))
         onPersist?(mover.persistence(reason: .halt))
@@ -270,6 +275,7 @@ public struct NPCMovementRuntime {
             let outcome = mover.advance(by: step, world: world, neighbours: near)
             publish(outcome.emissions, actor: key)
             if outcome.isFinished {
+                keepTriggerOccupancy(of: mover)
                 parked[key] = NPCParkedMovement(mover, readout: mover.readout)
                 movers.removeValue(forKey: key)
                 moverClocks.remove(key)
@@ -278,6 +284,11 @@ public struct NPCMovementRuntime {
             }
         }
         pushTouchedCharacters(world: world)
+    }
+
+    private mutating func keepTriggerOccupancy(of mover: NPCMover) {
+        triggerOccupancy[mover.actor] = mover.occupiedTriggers.isEmpty
+            ? nil : mover.occupiedTriggers
     }
 
     /// Every mover where it stood at the start of this step, and the standing actors the
@@ -560,15 +571,6 @@ struct NPCParkedMovement {
     var instanceDelta: float4x4 {
         NPCDrawDelta.from(drawn: drawnPlacement, to: transform, scale: scale)
     }
-}
-
-public struct NPCMoverEmissions {
-    public var drive: NPCLocomotionDriveUpdate?
-    var persistence: [NPCMovementPersistence] = []
-    var triggers: [TriggerTransitionEvent] = []
-    var doors: [(actor: ReferenceKey, reference: FormID)] = []
-    /// A fall of the mover's actor that ended this step.
-    public var landing: WalkLanding?
 }
 
 extension NPCMovementRuntime {
