@@ -142,6 +142,7 @@ nonisolated public enum RecordDataUnused: Sendable {
             "SoundOutputModel.leftovers",
             "StaticObject.distantLODModels",
             "Explosion.bounds",
+            "Explosion.scriptData",
             "Hazard.bounds",
             "IdleMarker.bounds",
             "InventoryItemFields.iconPath",
@@ -214,7 +215,10 @@ nonisolated public enum RecordDataUnused: Sendable {
             "RaceBodyPart.model",
             "RaceDetails.faceGenFaceClamp",
             "RaceDetails.faceGenMainClamp",
-            "VoiceType.flags"
+            "VoiceType.flags",
+            "WaterDetails.material",
+            "WaterDetails.name",
+            "WaterDetails.relatedWaters"
         ],
         .noEffect: [
             "BodyPart.goreTargetBone",
@@ -254,6 +258,9 @@ nonisolated extension RecordDataUnused {
         "Ammunition.Flags": [0x1: .droppedAtLoad],
         "Cell.Flags": [0x8: .droppedAtLoad, 0x40: .editorOnly],
         "CollisionLayer.Flags": [0x2: .noEffect],
+        "DecalData.Flags": [
+            0x10: .droppedAtLoad, 0x20: .droppedAtLoad, 0x40: .droppedAtLoad, 0x80: .droppedAtLoad
+        ],
         "EncounterZone.Flags": [0x4: .noEffect],
         "Land.DataFlags": [0x8: .droppedAtLoad, 0x10: .droppedAtLoad, 0x400: .droppedAtLoad],
         "LightRecord.Flags": [0x1: .droppedAtLoad, 0x2000: .droppedAtLoad],
