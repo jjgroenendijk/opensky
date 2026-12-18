@@ -39,17 +39,20 @@ extension Renderer {
     }
 
     /// Keeps a scene draw whose vertices the wind moves. Moving groups get their own motion
-    /// already, and a billboard turns with the camera, so both keep their present path.
+    /// already, and a billboard turns with the camera, so both keep their present path. A
+    /// skinned mesh counts only as a tree whose leaves or bones the wind moves.
     func recordWindMotion(
         _ group: DrawGroup, visible: VisibleInstances, uniformOffset: Int, state: ScenePassState
     ) {
+        let motion = group.instances.first?.treeMotion
+        let leaves = TreeMotion.uniform(
+            motion, windWeighted: group.material.drawState.windWeighted
+        ) != .zero
+        let bones = TreeMotion.boneUniforms(motion, skinned: group.mesh.isSkinned).amplitude.w > 0
         guard
             upscale.collectsMotionDraws, upscale.objectMotionEnabled, let list = state.cullList,
-            group.mesh.billboard == nil, !group.mesh.isSkinned, !group.isMoving,
-            TreeMotion.uniform(
-                group.instances.first?.treeMotion,
-                windWeighted: group.material.drawState.windWeighted
-            ) != .zero
+            group.mesh.billboard == nil, !group.isMoving,
+            group.mesh.isSkinned ? motion != nil && (leaves || bones) : leaves
         else { return }
         upscale.windMotionDraws.append(WindMotionDraw(
             group: group, visible: visible, uniformOffset: uniformOffset,
@@ -101,15 +104,23 @@ extension Renderer {
     }
 
     private func encodeTreeMotion(_ pass: ScenePassState) {
+        let resources = upscale.resources
         for draw in upscale.windMotionDraws {
-            pass.encoder.setRenderPipelineState(
-                draw.alphaTested
-                    ? upscale.resources.treeMotionAlphaTested : upscale.resources.treeMotion
-            )
+            let skinned = draw.group.mesh.isSkinned
+            let pipeline = switch (skinned, draw.alphaTested) {
+            case (false, false): resources.treeMotion
+            case (false, true): resources.treeMotionAlphaTested
+            case (true, false): resources.skinnedTreeMotion
+            case (true, true): resources.skinnedTreeMotionAlphaTested
+            }
+            pass.encoder.setRenderPipelineState(pipeline)
             bindWindMotion(
                 vertices: draw.group.mesh.vertexBuffer.gpuAddress,
                 uniformOffset: draw.uniformOffset, diffuse: draw.group.material.diffuse
             )
+            if skinned {
+                bindSkinningBuffers(for: draw.group.mesh, slot: pass.slot)
+            }
             argumentTable.setAddress(
                 draw.visible.address, index: BufferIndex.instanceTransforms.rawValue
             )

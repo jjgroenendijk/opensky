@@ -18,6 +18,9 @@ final class UpscaleResources {
     /// Wind-moved trees and grass, drawn again with last frame's wind.
     let treeMotion: any MTLRenderPipelineState
     let treeMotionAlphaTested: any MTLRenderPipelineState
+    /// A skinned tree also turns its bones in the wind.
+    let skinnedTreeMotion: any MTLRenderPipelineState
+    let skinnedTreeMotionAlphaTested: any MTLRenderPipelineState
     let grassMotion: any MTLRenderPipelineState
     /// The reactive mask's draws and the thin-feature hold.
     let masks: UpscaleMaskPipelines
@@ -61,8 +64,7 @@ final class UpscaleResources {
             format: Self.motionFormat
         )
         composite = try make(
-            ("textureReadbackVertex", "upscaleCompositeFragment"),
-            format: view.colorPixelFormat
+            ("textureReadbackVertex", "upscaleCompositeFragment"), format: view.colorPixelFormat
         )
         treeMotion = try make(
             ("treeMotionVertex", "windMotionFragment"),
@@ -72,19 +74,20 @@ final class UpscaleResources {
             ("treeMotionVertex", "windMotionAlphaFragment"),
             layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
         )
+        skinnedTreeMotion = try make(
+            ("skinnedTreeMotionVertex", "windMotionFragment"),
+            layout: SkinVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        )
+        skinnedTreeMotionAlphaTested = try make(
+            ("skinnedTreeMotionVertex", "windMotionAlphaFragment"),
+            layout: SkinVertexLayout.vertexDescriptor(), format: Self.motionFormat
+        )
         grassMotion = try make(
             ("grassMotionVertex", "windMotionAlphaFragment"),
             layout: StaticVertexLayout.vertexDescriptor(), format: Self.motionFormat
         )
         masks = try UpscaleMaskPipelines(library: library, compiler: compiler)
-        let depth = MTLDepthStencilDescriptor()
-        depth.label = "MotionDepth"
-        depth.depthCompareFunction = .lessEqual
-        depth.isDepthWriteEnabled = false
-        guard let depthState = device.makeDepthStencilState(descriptor: depth) else {
-            throw RendererError.depthStateAllocationFailed
-        }
-        motionDepthState = depthState
+        motionDepthState = try Self.motionDepthState(device: device)
         uniformBuffer = try GPUFactory.makeUniformBuffer(
             device: device, length: Self.uniformStride * GPUFactory.maxFramesInFlight,
             label: "UpscaleMotionUniforms"
@@ -94,6 +97,18 @@ final class UpscaleResources {
         spatialUnavailableReason = MTLFXSpatialScalerDescriptor.supportsMetal4FX(device)
             ? nil : "This GPU has no MetalFX spatial scaler"
         interpolatorUnavailableReason = FrameInterpolationSupport.unsupportedReason(device)
+    }
+
+    /// Motion draws test against the scene's depth but leave it as it is.
+    private static func motionDepthState(device: any MTLDevice) throws -> any MTLDepthStencilState {
+        let depth = MTLDepthStencilDescriptor()
+        depth.label = "MotionDepth"
+        depth.depthCompareFunction = .lessEqual
+        depth.isDepthWriteEnabled = false
+        guard let state = device.makeDepthStencilState(descriptor: depth) else {
+            throw RendererError.depthStateAllocationFailed
+        }
+        return state
     }
 }
 

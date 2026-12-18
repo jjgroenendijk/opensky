@@ -365,7 +365,7 @@ extension Renderer {
         }
     }
 
-    private func bindSkinningBuffers(for mesh: RenderMesh, slot: Int) {
+    func bindSkinningBuffers(for mesh: RenderMesh, slot: Int) {
         guard
             let skinning = mesh.skinningBuffer,
             let matrices = mesh.boneMatrixBuffer
