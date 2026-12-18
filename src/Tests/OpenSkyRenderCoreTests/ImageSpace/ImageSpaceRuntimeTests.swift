@@ -56,17 +56,25 @@ struct ImageSpaceRuntimeTests {
         #expect(baseline.dominantName == "none")
     }
 
-    @Test func underWaterTakesTheWaterImageSpace() throws {
-        let space = try Self.imageSpace("UnderWater", brightness: 0.75)
-        var asked: [FormID] = []
+    @Test func underWaterKeepsTheLookAndTakesTheWaterDepthOfField() throws {
+        let cave = try Self.imageSpace("Cave", brightness: 0.5)
+        let water = try ImageSpace(record: Fixture.record("IMGS", fields: [
+            ("EDID", Fixture.zstring("UnderWater")),
+            ("CNAM", Fixture.f32(1, 0.75, 1)),
+            ("DNAM", Fixture.f32(1, -50, 500))
+        ]))
         let baseline = BaselineImageSpaceResolver
-            .resolve(.underwater(imageSpace: FormID(0x20))) { id in
-                asked.append(id)
-                return ResolvedImageSpace(key: Self.bright, record: space)
+            .resolve(.interior(cellImageSpace: FormID(0x10))) { _ in
+                ResolvedImageSpace(key: Self.bright, record: cave)
             }
-        #expect(asked == [FormID(0x20)])
-        #expect(baseline.parameters.brightness == 0.75)
-        #expect(baseline.dominantName == "UnderWater")
+        let under = BaselineImageSpaceResolver.underWater(
+            baseline, water: ResolvedImageSpace(key: Self.bright, record: water)
+        )
+        #expect(under.parameters.brightness == 0.5)
+        #expect(under.parameters.depthOfField == SIMD3(1, -50, 500))
+        #expect(under.dominantName == "Cave")
+        let bare = BaselineImageSpaceResolver.underWater(baseline, water: nil)
+        #expect(bare.parameters.depthOfField.x == 0)
     }
 
     @Test func anExteriorBlendsWeathersByWeight() throws {

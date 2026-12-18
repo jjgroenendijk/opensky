@@ -45,7 +45,7 @@ extension Renderer {
             addsBaseAmbient: weather == nil,
             weatherSky: drawsWeatherSky && !covered
                 ? weather?.liftingSky(scale: EyeAdaptation.sceneScale, lift: scales.skyLift) : nil,
-            fog: waterAboveCamera.map(underwaterFog) ?? aboveWater
+            fog: aboveWater
         )
     }
 

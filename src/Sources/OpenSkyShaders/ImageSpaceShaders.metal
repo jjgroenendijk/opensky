@@ -93,8 +93,13 @@ static float imageSpaceQuarterValue(float4 quarters, float2 uv)
 // the pass works on toGamma of the scene and returns it linear (docs/rendering/image-space.md).
 // The bloom, in stored colour values and already scaled, joins after the curve, weighted by
 // how far the pixel stays below the receive-bloom threshold, so dark pixels take the most.
+// `underwater` is a display colour in rgb and its share in a, laid over the graded pixel.
 static float4 imageSpaceGrade(
-    float3 color, float2 uv, constant ImageSpaceUniforms &uniforms, float3 bloom = float3(0.0))
+    float3 color,
+    float2 uv,
+    constant ImageSpaceUniforms &uniforms,
+    float3 bloom = float3(0.0),
+    float4 underwater = float4(0.0))
 {
     float3 scene = toGamma(color);
     float bright = dot(scene, imageSpaceLuminance);
@@ -113,7 +118,8 @@ static float4 imageSpaceGrade(
     scene = mix(scene, grey * uniforms.tint.rgb, uniforms.tint.a);
     float pivot = imageSpaceQuarterValue(uniforms.quarterPivot, uv);
     scene = uniforms.grading.z * (uniforms.grading.y * scene - pivot) + pivot;
-    scene = mix(saturate(scene), uniforms.fade.rgb, uniforms.fade.a);
+    scene = mix(saturate(scene), underwater.rgb, underwater.a);
+    scene = mix(scene, uniforms.fade.rgb, uniforms.fade.a);
     float headroom = uniforms.toneMapping.w;
     if (headroom <= 1.0) {
         return float4(toLinear(scene), 1.0);
@@ -123,6 +129,29 @@ static float4 imageSpaceGrade(
     float over = max(bright - 1.0, 0.0);
     float lift = 1.0 + (headroom - 1.0) * over / (1.0 + over) * (1.0 - uniforms.fade.a);
     return float4(toLinear(scene) * lift, 1.0);
+}
+
+// The game fogs a camera under water after the tone map, by each pixel's depth along the
+// view axis; the sky, which stores depth 0 here, is fully fogged (docs/rendering/water.md).
+static float4 underwaterFog(
+    float2 uv,
+    constant FrameUniforms &frame,
+    constant PostEffectUniforms &post,
+    depth2d<float> sceneDepth)
+{
+    constexpr uint dof = PostEffectFlagDepthOfField;
+    if ((post.effects & dof) == 0 || post.underwaterFogColour.w <= 0.0) {
+        return float4(0.0);
+    }
+    float depth = sceneDepth.sample(postNearest, uv);
+    float share = 1.0;
+    if (depth > 0.0) {
+        float3 world = postWorldPosition(uv, depth, post);
+        float along = dot(world - frame.cameraPosition, frame.cameraForward);
+        float range = post.underwaterFog.y - post.underwaterFog.x;
+        share = saturate((along - post.underwaterFog.x) / range);
+    }
+    return float4(post.underwaterFogColour.rgb, share);
 }
 
 fragment float4 imageSpaceFragment(
@@ -176,7 +205,7 @@ fragment float4 imageSpaceFragment(
     imageSpaceMeasure(in.position.xy, uv, color, uniforms, luminance);
     // The bloom passes blurred the part above the threshold at quarter size (BloomShaders).
     float3 bloom = uniforms.bloom.z > 0.0 ? bloomMap.sample(linearClamp, uv).rgb : float3(0.0);
-    return imageSpaceGrade(color, uv, uniforms, bloom);
+    return imageSpaceGrade(color, uv, uniforms, bloom, underwaterFog(uv, frame, post, sceneDepth));
 }
 
 /// The same grade without the copy: it reads the pixel from tile memory, so it serves

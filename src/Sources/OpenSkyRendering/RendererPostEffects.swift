@@ -75,6 +75,8 @@ extension Renderer {
                 Float(parameters.depthOfFieldSides.rawValue),
                 parameters.depthOfFieldFocusesCentre ? 1 : 0, depthOfFieldFocus.centreWeight
             )
+            // The game fogs under water inside its depth-of-field pass, so the fog needs it.
+            setUnderwaterFog(&uniforms)
         }
         return uniforms.effects == 0 ? nil : uniforms
     }

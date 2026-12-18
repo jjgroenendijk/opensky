@@ -193,6 +193,11 @@ typedef struct
     /// x 1 blurs the sky, y the blurred sides (`DepthOfFieldSides`), z 1 when the focus
     /// follows the view centre, w the centre's weight in that focus.
     vector_float4 depthOfFieldMode;
+    /// The `WATR` under-water fog, applied after the grade: rgb the shallow colour times the
+    /// weather's water multiplier, a display value; w 1 when the camera is under water.
+    vector_float4 underwaterFogColour;
+    /// x the fog near plane, y the far plane, along the view axis; zw unused.
+    vector_float4 underwaterFog;
     /// Last frame's view-projection, to find a pixel in the occlusion history.
     matrix_float4x4 previousViewProjection;
     /// xyz the camera, w a frame counter that turns the occlusion taps.
