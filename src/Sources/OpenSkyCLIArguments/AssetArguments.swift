@@ -219,8 +219,35 @@ public struct AnimationArguments: CLICommandArguments {
     @OptionGroup public var asset: AssetPathArgument
     @Flag(help: "Also list each annotation track that holds annotations: its name and marks.")
     public var annotations = false
+    @Option(
+        parsing: .unconditional,
+        help: ArgumentHelp(
+            "Print this bone's local transform at every frame, then the range of each axis. "
+                + "Needs --skeleton.",
+            valueName: "bone-name"
+        )
+    )
+    public var bone: String?
+    @Option(
+        parsing: .unconditional,
+        help: ArgumentHelp(
+            "The skeleton .hkx whose bone names --bone uses, such as "
+                + "meshes\\actors\\character\\_1stperson\\characterassets\\skeletonfirst.hkx.",
+            valueName: "hkx-path"
+        )
+    )
+    public var skeleton: String?
 
     public init() {}
+
+    public func validate() throws {
+        if bone != nil, skeleton == nil {
+            throw ValidationError("--bone needs --skeleton, which names the bones.")
+        }
+        if bone == nil, skeleton != nil {
+            throw ValidationError("--skeleton is only read with --bone.")
+        }
+    }
 }
 
 public struct AudioArguments: ParsableCommand, Sendable {
