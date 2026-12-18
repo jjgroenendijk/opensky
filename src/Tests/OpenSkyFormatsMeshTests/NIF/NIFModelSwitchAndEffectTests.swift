@@ -38,9 +38,12 @@ struct NIFModelSwitchAndEffectTests {
         #expect(try file.model().meshes.isEmpty)
     }
 
+    /// The stage nodes are hidden in the file, as the game's barricades are.
     @Test func aDamageStageDrawsOnlyTheStageNodesThatHoldIt() throws {
         func stage(_ child: Int32, from low: UInt8, to high: UInt8) -> Data {
-            var data = NIFFixture.niNode(children: [child])
+            var data = NIFFixture.niNode(
+                prefix: NIFFixture.avObjectPrefix(flags: 0xF), children: [child]
+            )
             data.append(contentsOf: [low, high, 0])
             return data
         }
@@ -52,7 +55,7 @@ struct NIFModelSwitchAndEffectTests {
             .init("BSTriShape", shape(shaderPropertyRef: 5)),
             .init("BSLightingShaderProperty", NIFFixture.bsLightingShaderProperty())
         ]))
-        #expect(try file.model().meshes.count == 2)
+        #expect(try file.model().meshes.count == 1, "no stage set is stage 0")
         #expect(try file.model(damageStage: 1).meshes.count == 1)
         #expect(try file.model(damageStage: 2).meshes.count == 1)
         #expect(try file.model(damageStage: 3).meshes.isEmpty)

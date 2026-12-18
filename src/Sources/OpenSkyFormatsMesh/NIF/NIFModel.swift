@@ -15,7 +15,7 @@ nonisolated extension NIFFile {
     /// Flattens the block tree into drawable meshes with model-space
     /// transforms and deduplicated material slots. A bone attachment passes
     /// `keepingRoot`; see `walkParent(ofRoot:keepingRoot:)`.
-    /// `damageStage` draws only the `BSDamageStage` nodes for that stage; nil draws all.
+    /// `damageStage` draws only the `BSDamageStage` nodes for that stage; nil is stage 0.
     public func model(
         skeleton: NIFSkeleton? = nil, keepingRoot: Bool = false, damageStage: Int? = nil
     ) throws -> Model {
@@ -94,8 +94,10 @@ nonisolated extension NIFFile {
                     NIFNode.traversedTypes.contains(block.typeName)
                     || block.typeName == NIFSwitchNode.typeName
                 {
+                    // The file hides every damage stage; the one the reference is at shows.
+                    let isChosenStage = block.typeName == NIFRangeNode.damageStageType
                     guard
-                        let node = try drawableNode(block), !node.object.isHidden,
+                        let node = try drawableNode(block), isChosenStage || !node.object.isHidden,
                         !NIFCurrentPlane.isCurrentPlane(node.object.name) else { continue }
                     guard !node.object.isEditorMarker else {
                         editorMarkerShapeCount += 1
@@ -346,10 +348,11 @@ extension NIFFile.Flattener {
             if block.typeName == NIFSwitchNode.typeName {
                 return try NIFSwitchNode(data: block.data, header: file.header).activeNode
             }
-            if let damageStage = owner.damageStage, block.typeName == NIFRangeNode.damageStageType {
+            // A reference no hit has damaged is at stage 0.
+            if block.typeName == NIFRangeNode.damageStageType {
                 var reader = BinaryReader(block.data)
                 let range = try NIFRangeNode(reader: &reader, header: file.header)
-                return range.contains(stage: damageStage) ? range.node : nil
+                return range.contains(stage: owner.damageStage ?? 0) ? range.node : nil
             }
             guard block.typeName == "BSMultiBoundNode" else {
                 return try NIFNode(data: block.data, header: file.header)
