@@ -37,19 +37,22 @@ public final class ObjectBehaviorCoordinator {
         init(
             object: CellAnimatedObject,
             instance: BehaviorGraphInstance,
-            clips: InstallBehaviorClipSource
+            clips: InstallBehaviorClipSource,
+            time: Float
         ) {
             self.object = object
             self.instance = instance
             self.clips = clips
-            animator = object.nodes?.nodes.map { NIFNodeAnimator(animation: $0.animation) }
+            animator = object.nodes?.nodes
+                .map { NIFNodeAnimator(animation: $0.animation, time: time) }
         }
 
         /// A rebuilt cell brings a new pose buffer and rig for the same object. The graph
         /// keeps its state, so a script that waits for its end event still gets it.
-        func rebind(to rebuilt: CellAnimatedObject) {
+        func rebind(to rebuilt: CellAnimatedObject, time: Float) {
             object = rebuilt
-            animator = rebuilt.nodes?.nodes.map { NIFNodeAnimator(animation: $0.animation) }
+            animator = rebuilt.nodes?.nodes
+                .map { NIFNodeAnimator(animation: $0.animation, time: time) }
             sequenceClocks = [:]
             if rebuilt.nodes == nil, !graphBones.isEmpty {
                 rebuilt.pose.publish(graphBones)
@@ -75,6 +78,9 @@ public final class ObjectBehaviorCoordinator {
     private let viewer: () -> NIFBillboard.Viewer?
     /// Off holds every object in the pose it has; billboards keep turning.
     public var isEnabled = true
+    /// The game clock the meshes' own node controllers share, as in
+    /// `NodeControllerCoordinator.clock`.
+    public private(set) var clock: Float = 0
 
     /// `settings` gives the persisted switch.
     public init(
@@ -102,7 +108,7 @@ public final class ObjectBehaviorCoordinator {
                 current.object.asset.projectPath == object.asset.projectPath
             {
                 if current.object.pose !== object.pose {
-                    current.rebind(to: object)
+                    current.rebind(to: object, time: clock)
                 }
                 continue
             }
@@ -118,6 +124,9 @@ public final class ObjectBehaviorCoordinator {
 
     /// Steps every graph in reference order and publishes the poses.
     public func tick(deltaTime: Float) {
+        if isEnabled {
+            clock += max(deltaTime, 0)
+        }
         for reference in running.keys.sorted() {
             guard let entry = running[reference] else { continue }
             entry.clips.drain()
@@ -210,7 +219,7 @@ public final class ObjectBehaviorCoordinator {
         )
         instance.activate()
         instance.prefetchReachableClips()
-        return Running(object: object, instance: instance, clips: clips)
+        return Running(object: object, instance: instance, clips: clips, time: clock)
     }
 
     /// Steps the mesh's own lag bones, turns its billboards, and publishes the merged rig.

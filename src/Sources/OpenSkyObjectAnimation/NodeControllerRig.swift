@@ -21,11 +21,14 @@ nonisolated public struct NodeControllerRig: Sendable {
     public let boneNodes: [Int]
     /// The mesh's controller sequences, which a behaviour graph's sequence generators play.
     public let sequences: [NIFSequence]
+    /// The nodes of a graph mesh that a controller outside every sequence moves. The graph's
+    /// own pose of such a node wins over the controller.
+    public let freeControllerNodes: Set<Int>
 
     /// Nil for a mesh without an active controller or a billboard on a named node.
-    /// `lagOnly` keeps only the lag bones and billboards, for a mesh whose behaviour
-    /// graph replaces its keyed controllers.
-    /// A `lagOnly` rig also poses the nodes the mesh's sequences move.
+    /// `lagOnly` is for a mesh whose behaviour graph plays its sequences: it keeps the lag
+    /// bones, the billboards, and the controllers on nodes that no sequence moves, and also
+    /// poses the nodes the sequences move.
     /// A full rig also keeps the mesh's named sequences other than "Idle", which a script
     /// plays with `PlayGamebryoAnimation`; they never make a rig on their own.
     public init?(file: NIFFile, lagOnly: Bool = false) throws {
@@ -47,14 +50,21 @@ nonisolated public struct NodeControllerRig: Sendable {
     public init?(
         animation full: NIFNodeAnimation, lagOnly: Bool = false, sequences: [NIFSequence] = []
     ) {
+        let sequenceNodes = Self.sequenceNodes(sequences, in: full)
         let animation = lagOnly ? NIFNodeAnimation(
-            nodes: full.nodes, controllers: full.controllers.filter(\.isLagBone),
+            nodes: full.nodes,
+            controllers: full.controllers.filter {
+                $0.isLagBone || !sequenceNodes.contains($0.node)
+            },
             boneLOD: full.boneLOD
         ) : full
+        freeControllerNodes = lagOnly ? Set(
+            animation.playingControllers.filter { !$0.isLagBone }.map(\.node)
+        ) : []
         var names = Set<String>()
         var boneNodes: [Int] = []
         let moved = animation.playingControllers.map(\.node) + animation.billboardNodes
-            + Self.sequenceNodes(sequences, in: animation)
+            + sequenceNodes
         for node in moved {
             guard
                 let name = animation.nodes[node].name?.lowercased(),
