@@ -94,13 +94,20 @@ nonisolated public enum VehicleWheels {
         let tilt: float4x4
     }
 
+    /// How far above last frame's ground plane a wheel looks for ground. A wheel pushed
+    /// into a post or a wall is blocked by it and cannot jump onto its top.
+    static let maximumClimb: Float = 64
+
     /// Fits a plane to the ground under the wheels, then lifts it until no wheel is
     /// below the ground. `orientation` is the level cart's rotation; nil with fewer
-    /// than three wheels on ground, or wheels on one line.
+    /// than three wheels on ground, or wheels on one line. With `previous`, last frame's
+    /// origin height and ground normal, each wheel looks down from `maximumClimb` above
+    /// that plane, and never from above `top`.
     static func rest(
         on wheels: [SIMD2<Float>],
         at place: (origin: SIMD2<Float>, orientation: float4x4),
         top: Float,
+        previous: (height: Float, up: SIMD3<Float>)? = nil,
         lifts: [Float] = [],
         ground: (SIMD3<Float>) -> Float?
     ) -> Rest? {
@@ -110,7 +117,13 @@ nonisolated public enum VehicleWheels {
             let offset = orientation * SIMD4(wheel.x, wheel.y, 0, 0)
             let spot = origin + SIMD2(offset.x, offset.y)
             let lift = index < lifts.count ? lifts[index] : 0
-            if let height = ground(SIMD3(spot.x, spot.y, top)) {
+            var probe = top
+            if let previous, previous.up.z > 0.1 {
+                let up = previous.up
+                let planeHeight = previous.height - (up.x * offset.x + up.y * offset.y) / up.z
+                probe = min(top, planeHeight + Self.maximumClimb)
+            }
+            if let height = ground(SIMD3(spot.x, spot.y, probe)) {
                 points.append(SIMD3(offset.x, offset.y, height + lift))
             }
         }
