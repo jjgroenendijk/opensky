@@ -167,7 +167,9 @@ struct NPCMovementRuntimeTests {
         #expect(!ninthStarted)
         #expect(runtime.activeMoverCount == NPCMovementRuntime.maximumSimultaneousMovers)
     }
+}
 
+extension NPCMovementRuntimeTests {
     /// A conversation's hold: the walk stops, the actor turns on the spot, and
     /// the draw path is told about the rotation.
     @Test

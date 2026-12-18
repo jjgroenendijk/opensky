@@ -26,10 +26,8 @@ extension TriggerTransitionEvent {
     /// leaves a volume with its mount (docs/engine/trigger-volumes.md#the-games-test).
     nonisolated public func withRiders(_ riders: [ReferenceKey]) -> [TriggerTransitionEvent] {
         guard actor != nil else { return [self] }
-        return [self] + riders.map { TriggerTransitionEvent(
-            reference: reference,
-            phase: phase,
-            actor: $0
-        ) }
+        return [self] + riders.map {
+            TriggerTransitionEvent(reference: reference, phase: phase, actor: $0)
+        }
     }
 }

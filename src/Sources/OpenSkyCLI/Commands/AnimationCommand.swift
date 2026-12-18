@@ -40,20 +40,19 @@ enum AnimationCommand {
             }
             if let bone = arguments.bone, let skeleton = arguments.skeleton {
                 try printTrack(
-                    of: bone, skeletonPath: skeleton, context: context,
-                    animation: animation, binding: binding
+                    of: (bone, skeleton), context: context, clip: (animation, binding)
                 )
             }
         }
     }
 
     private static func printTrack(
-        of boneName: String,
-        skeletonPath: String,
+        of bone: (name: String, skeletonPath: String),
         context: CLIContext,
-        animation: HKASplineCompressedAnimation,
-        binding: HKAAnimationBinding
+        clip: (animation: HKASplineCompressedAnimation, binding: HKAAnimationBinding)
     ) throws {
+        let (boneName, skeletonPath) = bone
+        let (animation, binding) = clip
         let skeletons: [HKASkeleton]
         do {
             let data = try context.makeFileSystem().contents(forPath: skeletonPath)

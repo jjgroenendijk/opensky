@@ -118,8 +118,9 @@ tint, and saturation. The water changes three things:
 
 - **Depth of field.** The water's `INAM` image space gives only its four depth-of-field values:
   strength, distance, range, and flags ([post effects](post-effects.md#depth-of-field)). Its
-  HDR, cinematic, and tint values are never read. A water without `INAM`, or with a strength
-  of 0, gets no blur and no under-water fog.
+  HDR, cinematic, and tint values are never read. With the vanilla values (distance -50,
+  range 500, far only), everything past about 450 units is the blurred copy. A water without
+  `INAM`, or with a strength of 0, gets no blur and no under-water fog.
 - **Fog.** Inside the depth-of-field pass, after the blur, the game lays a fog over the
   tone-mapped image:
   - `f = saturate((z - near) / (far - near))`, with `z` the depth along the view axis and

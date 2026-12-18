@@ -150,13 +150,7 @@ public struct NPCMover {
         if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
             startTurn = .done
         }
-        let planned = stepPlan(frameTime: frameTime)
-        let step = NPCMoverStepPlan(
-            speed: steerByVelocityObstacles(
-                speed: planned.speed, frameTime: frameTime, world: world
-            ),
-            gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
-        )
+        let step = steeredStep(frameTime: frameTime, world: world)
         yaw = step.yaw
         turnAwayFromCharacters(frameTime: frameTime, wantedSpeed: step.speed)
         gait = step.gait
@@ -301,6 +295,19 @@ public struct NPCMover {
 }
 
 extension NPCMover {
+    /// This frame's planned step, slowed for actors ahead and turned at the turn rate.
+    mutating func steeredStep(
+        frameTime: Float, world: NPCMovementWorld
+    ) -> NPCMoverStepPlan {
+        let planned = stepPlan(frameTime: frameTime)
+        return NPCMoverStepPlan(
+            speed: steerByVelocityObstacles(
+                speed: planned.speed, frameTime: frameTime, world: world
+            ),
+            gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
+        )
+    }
+
     private mutating func collectTriggerEdges(
         world: NPCMovementWorld,
         into emissions: inout NPCMoverEmissions

@@ -189,45 +189,11 @@ public final class MapMenuCoordinator {
 
     // MARK: - Scripts
 
-    public func addToMap(_ key: ReferenceKey, allowFastTravel: Bool) {
-        guard let world, let site = world.mapMarkerSites().first(where: { $0.key == key }) else {
-            return
-        }
-        world.storeMarkerState(
-            MapMarkerRules.addToMap(site.state, allowFastTravel: allowFastTravel), for: key
-        )
-    }
-
-    /// Shows, discovers, and opens travel to every marker, for testing travel.
-    func revealAll() {
-        guard let world else { return }
-        let open = MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
-        let sites = world.mapMarkerSites().filter {
-            !($0.state.isVisible && $0.state.isDiscovered && $0.state.canTravelTo)
-        }
-        for site in sites {
-            world.storeMarkerState(open, for: site.key)
-        }
-        lastOutcome = .markersRevealed(sites.count)
-    }
-
     /// Forgets every explored square, so the local map shows fog again.
     func resetFog() {
         world?.localMapFog = LocalMapFogState()
         lastFogCheck = nil
         lastOutcome = .fogReset
-    }
-
-    public func isVisible(_ key: ReferenceKey) -> Bool {
-        world?.mapMarkerSites().first { $0.key == key }?.state.isVisible ?? false
-    }
-
-    /// Shown on the map and open for fast travel, which is what `CanFastTravelToMarker` reads.
-    public func canTravel(to key: ReferenceKey) -> Bool {
-        guard let state = world?.mapMarkerSites().first(where: { $0.key == key })?.state else {
-            return false
-        }
-        return state.isVisible && state.canTravelTo
     }
 
     // MARK: - Menu
@@ -466,5 +432,43 @@ extension MapMenuCoordinator {
                 eye: player + SIMD3(0, -1, height), lookAt: player, orthographicWidth: nil
             )
         }
+    }
+}
+
+// MARK: - Script markers
+
+extension MapMenuCoordinator {
+    public func addToMap(_ key: ReferenceKey, allowFastTravel: Bool) {
+        guard let world, let site = world.mapMarkerSites().first(where: { $0.key == key }) else {
+            return
+        }
+        world.storeMarkerState(
+            MapMarkerRules.addToMap(site.state, allowFastTravel: allowFastTravel), for: key
+        )
+    }
+
+    /// Shows, discovers, and opens travel to every marker, for testing travel.
+    func revealAll() {
+        guard let world else { return }
+        let open = MapMarkerState(isVisible: true, isDiscovered: true, canTravelTo: true)
+        let sites = world.mapMarkerSites().filter {
+            !($0.state.isVisible && $0.state.isDiscovered && $0.state.canTravelTo)
+        }
+        for site in sites {
+            world.storeMarkerState(open, for: site.key)
+        }
+        lastOutcome = .markersRevealed(sites.count)
+    }
+
+    public func isVisible(_ key: ReferenceKey) -> Bool {
+        world?.mapMarkerSites().first { $0.key == key }?.state.isVisible ?? false
+    }
+
+    /// Shown on the map and open for fast travel, which is what `CanFastTravelToMarker` reads.
+    public func canTravel(to key: ReferenceKey) -> Bool {
+        guard let state = world?.mapMarkerSites().first(where: { $0.key == key })?.state else {
+            return false
+        }
+        return state.isVisible && state.canTravelTo
     }
 }
