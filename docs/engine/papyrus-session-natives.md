@@ -61,13 +61,17 @@ frame time, so it goes on while the world is paused. `openskycli game debug fade
 
 - A script fade out does not hold. The overlay closes when the fade time ends, so the frame shows
   again at once.
-- A fade started while one runs goes on from the current alpha.
+- A fade started while one runs goes on from the current alpha. Its wait is not restarted: it
+  counts from the start of the earlier fade, so if that fade already used its wait up, the new
+  wait is shorter or none.
 - A fade with a duration of 0 or less never runs: the overlay stays open at its start, clear for
   a fade out and covered for a fade in, until a later fade with a positive duration ends.
 - While the overlay is open, the wait before the fade included, player input is dropped
   ([camera on a vehicle](vehicle-camera.md#looking-around-while-seated)).
 - A load opens its own opaque fader and holds it through the load. With the INI defaults it
-  waits 1.5 s after the load ends, then fades in over 1.0 s. A load door uses the same fader.
+  waits 1.5 s after the load ends, then fades in over 1.0 s. That fade in runs only while the
+  overlay is still open at the end of the load. A load door uses the same fader. The other
+  fades the game opens are on the [fade overlay](fade-overlay.md) page.
 
 ## Actor and reference rules
 

@@ -1,6 +1,6 @@
 ---
 type: File Format
-title: Actor records (ACHR, NPC_, LVLN/LVLI, RACE, CLAS)
+title: Actor records (ACHR, NPC_, RACE, CLAS)
 description: Layouts of the actor records, the template flags, and the FaceGen asset paths.
 tags: [format, plugin, actors, achr, npc, leveled, template, race, class, facegen]
 ---
@@ -126,28 +126,8 @@ distances. An actor without `AIDT` counts as unaggressive.
 
 ## LVLN and LVLI
 
-Leveled NPC and leveled item lists share one layout. LVSP (leveled spell) uses it too; see
-[shouts and equip slots](shouts-equip-slots.md).
-
-| field | type | meaning |
-| --- | --- | --- |
-| `EDID` | zstring | editor ID |
-| `LVLD` | uint8 | chance none; UESP says always 0 on LVLN |
-| `LVLF` | uint8 | flags: `0x01` all levels, `0x02` each count, `0x04` use all, `0x08` special loot (UESP `LVLI`) |
-| `LVLO` | struct | one entry; repeated |
-
-With "use all" set, every entry applies together. For example, `ArmorStormcloakSet` gives
-boots, cuirass, gauntlets, and a helmet list. Without it, the game picks one entry.
-
-UESP gives `LVLO` as 12 bytes: uint32 level, FormID, uint32 count. xEdit's
-`wbLeveledListEntry` reads uint16 level, 2 padding bytes, FormID, and also accepts an 8-byte
-form where the count is 1. Both read the same bytes for normal values. OpenSky accepts both.
-A `COED` owner subrecord may follow an `LVLO`. OpenSky also reads `OBND`, the `LLCT` entry
-count (advisory; the decoded entries count), `MODL`, and `LVLG`, a `GLOB` that overrides the
-chance none. The game never reads `LVLN` `MODL` or `MODT` while it runs. A leveled actor is
-resolved to one of its entries before any reference is made, whether a cell, an alias, a
-script, the console, or an NPC template places it. So a leveled actor is never a reference's
-base, and the entry's model is drawn.
+The leveled list layout, the entry owner data, and how the game resolves a list are on the
+[leveled lists](leveled-lists.md) page.
 
 ## RACE
 

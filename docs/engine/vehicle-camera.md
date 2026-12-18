@@ -116,8 +116,10 @@ While a fade overlay is open, the game drops player input, except while the play
 link. So in the opening the player can look around during the fade in.
 
 - The overlay is the `Fader Menu`. Only whether it is open counts, not its alpha. A script fade
-  (`Game.FadeOutGame`), a loading screen or load door, the skills menu, Sleep/Wait, and fast
-  travel open it. It is open during the wait before a fade starts, too.
+  (`Game.FadeOutGame`), a loading screen or load door, the skills menu, Sleep (not Wait), the
+  world map, and fast travel open it ([fade overlay](fade-overlay.md)). It is open during the
+  wait before a fade starts, too. It stays open and black for the whole time the skills menu
+  is open, and fades in over 0.5 s when that menu closes.
 - Dropped input is gone, not queued. The move and look values drop to zero when the input is
   dropped. A key held through the fade acts again only on a new input event after the fade.
 - The vehicle link is only the one Papyrus `SetVehicle` or the console sets. Riding a horse or

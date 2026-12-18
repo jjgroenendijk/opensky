@@ -334,7 +334,7 @@ contents:
 xEdit: `wbCOED` line 2305, `wbCNTO` 2315, `wbCOCT` 2329, `wbRecord(CONT, ...)` 4505. A
 `CNTO` item can be a carried item or an `LVLI`. The middle word of `COED` is a GLOB FormID
 when the owner is an NPC_, and a faction rank when it is a FACT. The `DATA` float is
-documented as a misplaced weight that is always 0.
+documented as a misplaced weight that is always 0. [Owner data](leveled-lists.md#owner-data).
 
 Only the `DATA` flags byte is read. The `SNAM` open sound plays at the container when an actor
 activates it and the lock lets it in. The `QNAM` close sound plays when the container menu
