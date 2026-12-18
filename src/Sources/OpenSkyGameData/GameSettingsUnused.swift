@@ -92,7 +92,7 @@ nonisolated public enum GameSettingsUnused: Sendable {
         .neverRead: [
             "fAISocialchanceForConversationInterior", "fCombatItemRestoreTimer",
             "fCombatThreatProximityExplosionAvoidTime", "fConcussionTimer",
-            "fDialogSpeechDelaySeconds",
+            "fDialogSpeechDelaySeconds", "fTeleportDoorActivateDelayTimer",
             "fGuardPackageAttackRadiusMult",
             "fInvisibilityMaxRefraction", "fPlayerDetectActorValue",
             "iMessIntactLimbDismemberChance", "sGenericCraftKeywordName09",
