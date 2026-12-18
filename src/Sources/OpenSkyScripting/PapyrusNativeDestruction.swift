@@ -82,16 +82,16 @@ extension PapyrusWorldStateBridge.ReferenceEvents {
     }
 
     /// Moves an actor with `DEST` stages to the stages its Health reached, after a hit.
-    /// Returns the Health a cap damage stage holds it at.
-    func reachActorStages(_ key: ReferenceKey, health: Float, baseHealth: Float) -> Float? {
-        guard let (base, data) = destructibleBase(of: key) else { return nil }
+    /// True when it passed a stage.
+    @discardableResult
+    func reachActorStages(_ key: ReferenceKey, health: Float, baseHealth: Float) -> Bool {
+        guard let (base, data) = destructibleBase(of: key) else { return false }
         var progress = destruction(of: key)
-        let (passed, floor) = progress.reach(health: health, baseHealth: baseHealth, data: data)
+        let passed = progress.reach(health: health, baseHealth: baseHealth, data: data)
         storeDestruction(progress, of: key)
-        if !passed.isEmpty {
-            queue(passed, of: key, base: base)
-        }
-        return floor
+        guard !passed.isEmpty else { return false }
+        queue(passed, of: key, base: base)
+        return true
     }
 
     private func queue(_ passed: [Destructible.Stage], of key: ReferenceKey, base: ResolvedFormID) {

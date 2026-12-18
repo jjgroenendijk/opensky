@@ -114,7 +114,7 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var takeDestructionChangesCallCount = 0
     public var takeDestructionChangesResult: [DestructionStageChange] = []
     public var reachActorDestructionStagesCalls: [ReachActorDestructionStagesCall] = []
-    public var reachActorDestructionStagesResult: Float?
+    public var reachActorDestructionStagesResult = false
     public var startActorCombatCalls: [(key: ReferenceKey, target: ReferenceKey)] = []
     public var startActorCombatResult = false
     public var stopActorCombatCalls: [ReferenceKey] = []

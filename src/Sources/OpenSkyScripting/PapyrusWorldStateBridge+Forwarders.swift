@@ -150,9 +150,10 @@ extension PapyrusWorldStateBridge {
         DestructionReads(host: self).destructionHealthLeft(of: key)
     }
 
+    @discardableResult
     public func reachActorDestructionStages(
         _ key: ReferenceKey, health: Float, baseHealth: Float
-    ) -> Float? {
+    ) -> Bool {
         referenceEvents.reachActorStages(key, health: health, baseHealth: baseHealth)
     }
 
