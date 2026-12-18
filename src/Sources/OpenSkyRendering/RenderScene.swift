@@ -324,6 +324,9 @@ nonisolated public struct RenderScene: Sendable {
     public let sky: SkyParameters?
     public let lighting: RenderLighting?
     public let pointLights: [RenderPointLight]
+    /// An exterior's light fade start and end from its worldspace's lighting template; nil
+    /// takes the default distances (docs/formats/lighting.md).
+    public var exteriorLightFade: SIMD2<Float>?
     /// Cell-owned GRAS meshes grouped across placements/cells for one
     /// instanced draw per mesh/material after runtime visibility filtering.
     public let grass: [GrassDrawGroup]
@@ -487,6 +490,7 @@ nonisolated public struct RenderScene: Sendable {
         sky = scenes.lazy.compactMap(\.sky).first
         lighting = scenes.lazy.compactMap(\.lighting).first
         pointLights = scenes.flatMap(\.pointLights)
+        exteriorLightFade = scenes.lazy.compactMap(\.exteriorLightFade).first
         self.grass = grass.groups
         particles = scenes.flatMap(\.particles)
         animations = scenes.flatMap(\.animations)

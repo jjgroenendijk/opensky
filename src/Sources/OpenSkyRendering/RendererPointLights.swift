@@ -38,7 +38,9 @@ extension Renderer {
         let pick = cover?.reachingPointLightPick(
             center: SIMD3(sphere.x, sphere.y, sphere.z), boundRadius: sphere.w, limit: limit
         ) ?? pointLightPick(PointLightPickKey(sphere: sphere, target: target), limit: limit)
-        let fade = PointLightFade(distances: activeLighting?.lightFade)
+        let fade = PointLightFade(
+            distances: activeLighting.map(\.lightFade) ?? scene.exteriorLightFade
+        )
         let lights = activePointLights
         let stride = MemoryLayout<PointLightUniform>.stride
         let first = (slot * drawUniformSlotCapacity + draw) * limit
