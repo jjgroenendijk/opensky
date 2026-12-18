@@ -311,6 +311,13 @@ run "nif controllers ($lag_mesh)" nif "$lag_mesh" --controllers
 awk '/^--- nif controllers/{f=1;next} /^--- /{f=0} f' "$log" \
   | grep -q '^controller BSLagBoneController on LagBone active' \
   || fail "nif --controllers missed the torch lag bone"
+# The prisoner cart's physics: six bodies, five hinges (docs/engine/cart-tow-rig.md).
+run "nif physics (prisoner cart)" nif 'meshes\furniture\prisonercarriage\prisonercarriage01.nif' --physics
+awk '/^--- nif physics/{f=1;next} /^--- /{f=0} f' "$log" > "$log_dir/nif-physics.txt"
+grep -q '^rigid bodies: 6$' "$log_dir/nif-physics.txt" \
+  || fail "nif --physics did not list the cart's six rigid bodies"
+grep -q '^constraints: 5$' "$log_dir/nif-physics.txt" \
+  || fail "nif --physics did not list the cart's five hinges"
 dds_key="$("$cli" --data-root "$data_root" vfs ls 'textures\*.dds' 2>/dev/null \
   | head -1 | cut -f1)"
 run "dds inspect ($dds_key)" dds "$dds_key"

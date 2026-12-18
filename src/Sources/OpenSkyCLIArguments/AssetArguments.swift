@@ -74,6 +74,10 @@ public struct NIFArguments: CLICommandArguments {
         help: "Also print the shader and node controllers on their own clock, and bone LOD."
     )
     public var controllers = false
+    @Flag(
+        help: "Also print the Havok physics: each rigid body and its shapes, and each constraint."
+    )
+    public var physics = false
 
     public init() {}
 }

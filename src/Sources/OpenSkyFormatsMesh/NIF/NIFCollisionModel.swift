@@ -149,15 +149,23 @@ nonisolated public struct NIFCollisionShape: Sendable {
     /// name, left raw because only the plugin can resolve it. A block with
     /// several materials gives one shape per material.
     public let material: UInt32?
+    /// The convex radius in engine units: a shell the shape keeps around its stored outline.
+    public let convexRadius: Float
+    /// The points a convex hull stores, before the shell grows them; empty for other shapes.
+    public let storedPoints: [SIMD3<Float>]
 
     public init(
         transform: float4x4,
         geometry: NIFCollisionGeometry,
-        material: UInt32? = nil
+        material: UInt32? = nil,
+        convexRadius: Float = 0,
+        storedPoints: [SIMD3<Float>] = []
     ) {
         self.transform = transform
         self.geometry = geometry
         self.material = material
+        self.convexRadius = convexRadius
+        self.storedPoints = storedPoints
     }
 }
 
