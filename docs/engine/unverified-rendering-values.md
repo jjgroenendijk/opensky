@@ -51,7 +51,6 @@ rows are used.
 | Water sun visibility | The sun's share above the horizon; interior water has no sun | [water](../rendering/water.md#surface) |
 | Water without the scene copy | A path of 0.7 x fog far, and straight-alpha blending by the colour chain's shares | [water](../rendering/water.md#depth) |
 | Rain ripple placement | The ripple mesh stands unturned and unscaled 5 units above the activator, dimmed only by the current weather | [water](../rendering/water.md#where-opensky-differs) |
-| Under-water fog colour | The deep colour | [water](../rendering/water.md#under-the-water) |
 | Surface shading strength, tiling, refraction rate | OpenSky's values | [surface shading](../rendering/surface-shading.md) |
 | Reference fade timing | A distance dissolve from value 0.7 to 0.3 for the timed 2 s and 1.2 s fades | [graphics options](graphics-options.md#reference-fade) |
 | `BSLODTriShape` level counts | Prefixes when falling, else runs | [NIF](../formats/nif.md#nitrishape) |

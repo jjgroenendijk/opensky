@@ -15,7 +15,8 @@ the current place: saturation, brightness, contrast, tint, and fade. The record 
 ## Data flow
 
 1. The weather system or the interior cell names a baseline `IMGS` each frame, as section
-   "Resolution" of the format page explains.
+   "Resolution" of the format page explains. A water's image space never becomes the
+   baseline: under water only its depth of field is used.
 2. Spells, explosions, and scripts start `IMAD` modifiers. Each one runs for its playback
    time, then ends; a looping one runs until it is stopped.
 3. The pass reads the baseline with every modifier applied, clamps the values to a range the

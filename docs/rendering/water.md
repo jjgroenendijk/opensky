@@ -36,7 +36,8 @@ OpenSky draws the [colour chain](#colour-chain) of the game, with these choices 
   sun visibility. Interior water has no sun term.
 - **Weather.** Every frame the game multiplies the water type's shallow, deep, and reflection
   colours by the weather's water multiplier colour (`WTHR` `NAM0` component 14), blended by the
-  time of day and the transition. The under-water fog colour takes the same multiplier. A
+  time of day and the transition. The under-water fog colour, the shallow colour, takes the
+  same multiplier. A
   weather with a form version below 36 gives white, so no change
   ([weather records](../formats/weather.md#nam0-colors)).
 
@@ -111,14 +112,44 @@ Rain draws no rings on cell water, as in the game ([rain and wading](#rain-and-w
 
 ## Under the water
 
-When the camera is inside a water item's bounds and below its top, the frame fog becomes the
-water's under-water fog: the `DNAM` near and far planes, the fog amount as the maximum, and
-the deep colour times the weather's water multiplier. The water's `INAM` image space becomes the
-frame's baseline image space ([image spaces](../formats/image-spaces.md#resolution)), or
-`DefaultImageSpace` when it names none. In vanilla, `Update.esm` gives almost every water one
-shared image space, and the Dawnguard and Dragonborn waters their own. The game keeps the same
-water type under the surface: it does not switch to a `GNAM` related water
-([water records](../formats/water.md)).
+The game finds the water the camera is in each frame, with a short vertical test 15 units
+above and below the camera. Under water it keeps the weather's or the cell's fog, tone map,
+tint, and saturation. The water changes three things:
+
+- **Depth of field.** The water's `INAM` image space gives only its four depth-of-field values:
+  strength, distance, range, and flags ([post effects](post-effects.md#depth-of-field)). Its
+  HDR, cinematic, and tint values are never read. A water without `INAM`, or with a strength
+  of 0, gets no blur and no under-water fog.
+- **Fog.** Inside the depth-of-field pass, after the blur, the game lays a fog over the
+  tone-mapped image:
+  - `f = saturate((z - near) / (far - near))`, with `z` the depth along the view axis and
+    near and far from `DNAM` offsets 144 and 148;
+  - result = `lerp(pixel, fog colour, f)`.
+
+  The fog colour is the shallow colour (`DNAM` offset 40) times the weather's water multiplier,
+  used as a display colour. The fog amount at offset 140 is not read, so the fog reaches 100
+  percent at the far plane. A negative near plane moves the ramp toward the camera. The fog
+  needs the game's depth-of-field option, because the same pass applies it.
+- **The surface from below.** Fully under water, the game draws the water surfaces before the
+  opaque scene, and they write depth. So a surface seen from below hides the sky and the shore
+  above it. It uses its own shader: a flat colour
+  `0.5 x (shallow x multiplier + reflectivity x reflection x multiplier)` with reflectivity from
+  `DNAM` offset 20, a Fresnel term `F0 + (1 - F0)(1 - N.V)^5` with `F0` from offset 24, and,
+  within 500 units, a refraction image offset by the normal times offset 152, mixed in by
+  `saturate(1 - 0.002 x distance) x (1 - F)`. This shader has no fog of its own.
+
+When the camera's near plane cuts the water line, a screen mask splits the frame at the line.
+The fog and the under-water blur apply only below it; above it the weather's depth of field
+stays.
+
+Example: Lake Ilinalta uses `RiverWaterFlow`, with near -1400, far 2000, and shallow colour
+38, 39, 24 of 255. `SkyrimClear` has the day water multiplier 0.686, 0.929, 0.839. A rock 600
+units away gets `f = 2000 / 3400 = 0.59`. Past 2000 units everything is the fog colour 26, 36,
+20. The reference game shows 27, 37, 21 at the far shore.
+
+The lighting does not change under water: the sun scale, the ambient light, and the volumetric
+light have no under-water rule. The game keeps the same water type under the surface: it does
+not switch to a `GNAM` related water ([water records](../formats/water.md)).
 
 ## Screen-space reflections
 
@@ -271,5 +302,5 @@ precipitation fade, as a fraction.
 - The ring shape is OpenSky's reading.
 - The run-time cube map holds no sun card or moons. It is centred on the camera, not the
   player's head, and it uses the frame's colour format.
-- The under-water image space replaces the cell's or the weather's at once when the camera
-  crosses the surface. Whether the game blends between the two is not known.
+- Under water, OpenSky does not draw the surface from below or split the frame at the water
+  line. Its depth of field also blurs before the tone map, where the game blurs after it.
