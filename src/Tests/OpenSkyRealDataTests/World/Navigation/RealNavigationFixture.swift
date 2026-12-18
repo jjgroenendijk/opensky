@@ -79,8 +79,7 @@ enum RealNavigationFixture {
             },
             collisionQuery: { _ in [] },
             repath: { _ in .miss(.disconnected) },
-            cellAt: { graph.cell(at: $0) },
-            triggersAt: { _ in [] }
+            cellAt: { graph.cell(at: $0) }
         )
     }
 

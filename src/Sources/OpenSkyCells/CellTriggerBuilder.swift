@@ -95,9 +95,9 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
 
     // MARK: - XPRM primitives
 
-    /// Volumes authored on the REFR as an `XPRM` primitive. The half-extents are
-    /// pre-scale and local, so the `MatrixMath.placement` matrix carries pose and
-    /// scale with the same Euler convention as the collision placements.
+    /// Volumes authored on the REFR as an `XPRM` primitive. The game builds a primitive at
+    /// scale 1 and ignores `XSCL`. A box whose own angles are all 0 takes the plain box test,
+    /// except on layer 23 (`L_PROJECTILEZONE`) (docs/engine/trigger-volumes.md#the-games-test).
     nonisolated private func primitiveTriggerVolumes(
         refs: [PlacedReference],
         keys: [FormID: ReferenceKey],
@@ -125,19 +125,24 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
                 transform: MatrixMath.placement(
                     position: ref.placement.position,
                     rotation: ref.placement.rotation,
-                    scale: ref.scale
+                    scale: 1
                 ),
                 geometry: geometry
             )
-            guard let placed else {
+            guard var placed else {
                 stats.degenerateVolumeCount += 1
                 continue
             }
+            placed.isAxisAligned = primitive.type == .box && ref.placement.rotation == .zero
+                && ref.details.collisionLayer != Self.projectileZoneLayer
             volumes.append(placed)
             stats.primitiveVolumeCount += 1
         }
         return volumes
     }
+
+    /// `L_PROJECTILEZONE`, whose boxes always take the exact test.
+    static let projectileZoneLayer: UInt32 = 23
 
     /// Boxes and spheres whose `XTRI` layer blocks actors, placed as static collision.
     nonisolated func solidPrimitives(refs: [PlacedReference]) -> [StaticCollisionShape] {

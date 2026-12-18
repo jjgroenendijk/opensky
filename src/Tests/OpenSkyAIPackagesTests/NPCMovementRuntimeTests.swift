@@ -1,4 +1,4 @@
-// NPC corridor following, door handoff, trigger occupancy, bounded recovery,
+// NPC corridor following, door handoff, bounded recovery,
 // sparse persistence, and the crowd cap.
 
 @testable import OpenSkyAIPackages
@@ -21,10 +21,9 @@ struct NPCMovementRuntimeTests {
     static let facingPlusX = SIMD3<Float>(0, 0, .pi / 2)
 
     let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
-    private let trigger = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
 
     @Test
-    func followsDoorCorridorFiresActorTriggerAndPersistsSettlePoints() throws {
+    func followsDoorCorridorAndPersistsSettlePoints() throws {
         let path = Self.path(
             waypoints: [SIMD3(0, 0, 0), SIMD3(40, 0, 0), SIMD3(100, 0, 0), SIMD3(140, 0, 0)],
             target: SIMD3(140, 0, 0),
@@ -32,10 +31,8 @@ struct NPCMovementRuntimeTests {
         )
         var runtime = NPCMovementRuntime()
         var persistence: [NPCMovementPersistence] = []
-        var triggers: [TriggerTransitionEvent] = []
         var doors: [FormID] = []
         runtime.onPersist = { persistence.append($0) }
-        runtime.onTriggerTransition = { triggers.append($0) }
         runtime.onDoorCrossing = { _, door in doors.append(door) }
         let started = runtime.start(Self.start(actor: actor, path: path))
         #expect(started)
@@ -45,9 +42,6 @@ struct NPCMovementRuntimeTests {
                 position.x < 80
                     ? .exterior(CellCoordinate(x: 0, y: 0))
                     : .interior(FormID(0x200))
-            },
-            triggersAt: { state in
-                (12 ... 32).contains(state.feetPosition.x) ? [trigger] : []
             }
         )
         for _ in 0 ..< 30 where runtime.activeMoverCount > 0 {
@@ -59,40 +53,10 @@ struct NPCMovementRuntimeTests {
         #expect(simd_distance(readout.feetPosition, path.target) <= NPCMover
             .waypointTolerance)
         #expect(doors == [FormID(0xA00)])
-        #expect(triggers.map(\.phase) == [.enter, .leave])
-        #expect(triggers.allSatisfy { $0.actor == actor })
         #expect(persistence.map(\.reason) == [.cellHandoff, .arrival])
         #expect(persistence.map(\.cell) == [
             .interior(FormID(0x200)), .interior(FormID(0x200))
         ])
-    }
-
-    @Test
-    func aWalkerThatStopsInsideAVolumeStaysAnOccupant() {
-        var runtime = NPCMovementRuntime()
-        var triggers: [TriggerTransitionEvent] = []
-        runtime.onTriggerTransition = { triggers.append($0) }
-        let world = Self.world(triggersAt: { state in
-            state.feetPosition.x >= 80 ? [trigger] : []
-        })
-        let first = Self.path(
-            waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)],
-            target: SIMD3(100, 0, 0)
-        )
-        _ = runtime.start(Self.start(actor: actor, path: first))
-        for _ in 0 ..< 30 where runtime.activeMoverCount > 0 {
-            runtime.advance(by: 0.1, world: world)
-        }
-        #expect(triggers.map(\.phase) == [.enter], "stopping sends no leave")
-
-        let second = Self.path(
-            waypoints: [SIMD3(100, 0, 0), SIMD3(140, 0, 0)], target: SIMD3(140, 0, 0)
-        )
-        _ = runtime.start(Self.start(actor: actor, path: second, at: SIMD3(100, 0, 0)))
-        for _ in 0 ..< 30 where runtime.activeMoverCount > 0 {
-            runtime.advance(by: 0.1, world: world)
-        }
-        #expect(triggers.map(\.phase) == [.enter], "the next walk inside sends no second enter")
     }
 
     @Test
@@ -136,7 +100,7 @@ struct NPCMovementRuntimeTests {
         let base = Self.world()
         var unloaded = NPCMovementWorld(
             sampleGround: { _ in nil }, collisionQuery: base.collisionQuery,
-            repath: base.repath, cellAt: base.cellAt, triggersAt: base.triggersAt
+            repath: base.repath, cellAt: base.cellAt
         )
         unloaded.hasGround = { _ in false }
         for _ in 0 ..< 100 where runtime.activeMoverCount > 0 {
@@ -275,7 +239,6 @@ extension NPCMovementRuntimeTests {
         cellAt: @escaping (SIMD3<Float>) -> CellSceneLocation? = { _ in
             .exterior(CellCoordinate(x: 0, y: 0))
         },
-        triggersAt: @escaping (PlayerCapsuleState) -> Set<ReferenceKey> = { _ in [] },
         repath: @escaping (NavigationPathQuery) -> NavigationPathResult = { _ in
             .miss(.disconnected)
         },
@@ -287,8 +250,7 @@ extension NPCMovementRuntimeTests {
             },
             collisionQuery: collisionQuery,
             repath: repath,
-            cellAt: cellAt,
-            triggersAt: triggersAt
+            cellAt: cellAt
         )
     }
 

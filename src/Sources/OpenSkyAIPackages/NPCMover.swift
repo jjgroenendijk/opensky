@@ -50,9 +50,6 @@ public struct NPCMover {
     /// The standing actors the current path was planned round.
     var avoidedActors: Set<ReferenceKey> = []
     var bestWaypointDistance: Float = .greatestFiniteMagnitude
-    /// The trigger volumes the walker stands in. An actor that stops inside stays an
-    /// occupant, so the runtime keeps the set for its next walk.
-    var occupiedTriggers: Set<ReferenceKey> = []
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
     var cellCheckedAt: SIMD3<Float>?
@@ -167,7 +164,6 @@ public struct NPCMover {
         updateTilt()
         emissions.landing = controller.takeLanding()
         emissions.drive = WalkReads(owner: self).walkingDrive()
-        collectTriggerEdges(world: world, into: &emissions)
         collectCellHandoff(world: world, into: &emissions)
         advancePastReachedWaypoints(emissions: &emissions)
         if waypointIndex >= path.waypoints.count {
@@ -307,32 +303,6 @@ extension NPCMover {
             gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
         )
     }
-
-    private mutating func collectTriggerEdges(
-        world: NPCMovementWorld,
-        into emissions: inout NPCMoverEmissions
-    ) {
-        let current = world.triggers(around: capsule, feet: controller.feetPosition)
-        emissions.noteTriggers(
-            entered: current.subtracting(occupiedTriggers),
-            left: occupiedTriggers.subtracting(current), by: actor
-        )
-        occupiedTriggers = current
-    }
-}
-
-extension NPCMoverEmissions {
-    /// The trigger edges one actor crossed, entered ones first, each set sorted.
-    mutating func noteTriggers(
-        entered: Set<ReferenceKey>, left: Set<ReferenceKey>, by actor: ReferenceKey
-    ) {
-        triggers += entered.sorted().map {
-            TriggerTransitionEvent(reference: $0, phase: .enter, actor: actor)
-        }
-        triggers += left.sorted().map {
-            TriggerTransitionEvent(reference: $0, phase: .leave, actor: actor)
-        }
-    }
 }
 
 /// What a mover's path request allows.
@@ -360,11 +330,6 @@ extension NPCMovementWorld {
         let result = repath(query)
         guard case let .path(replacement) = result else { return nil }
         return replacement
-    }
-
-    /// The trigger volumes the capsule stands in.
-    func triggers(around capsule: PlayerCapsule, feet: SIMD3<Float>) -> Set<ReferenceKey> {
-        triggersAt(PlayerCapsuleState(capsule: capsule, feetPosition: feet))
     }
 }
 

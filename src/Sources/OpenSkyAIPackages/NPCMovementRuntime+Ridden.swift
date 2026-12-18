@@ -3,27 +3,17 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
-import OpenSkyPhysics
-public import OpenSkyPlayer
 public import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension NPCMovementRuntime {
-    /// `triggersAt` answers the trigger volumes at a pose, so a steered actor enters and
-    /// leaves them as a walker does: a flying dragon crosses a quest's trigger.
+    /// Moves an actor something else steers, such as a ridden horse or a flying dragon.
     public mutating func steerRidden(
-        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?,
-        triggersAt: ((PlayerCapsuleState) -> Set<ReferenceKey>)? = nil
+        _ actor: ReferenceKey, to feet: SIMD3<Float>, yaw: Float, cell: CellSceneLocation?
     ) {
         guard var hold = ridden[actor] else { return }
         let crossed = hold.move(to: feet, yaw: yaw, cell: cell)
-        let edges = triggersAt.map {
-            hold.triggerEdges(now: $0(PlayerCapsuleState(capsule: .standard, feetPosition: feet)))
-        } ?? []
         ridden[actor] = hold
-        for event in edges {
-            onTriggerTransition?(event)
-        }
         if crossed {
             onPersist?(hold.persistence(reason: .cellHandoff))
         }

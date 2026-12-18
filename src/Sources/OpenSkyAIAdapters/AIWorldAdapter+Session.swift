@@ -55,13 +55,11 @@ extension AIWorldAdapter {
         streamer.actors.onNPCPosesChanged = { [weak gameSession] deltas in
             gameSession?.instancePoses.npcDeltas = deltas
         }
-        streamer.actors.npcRiders = { [weak game] carrier in
-            guard let links = game?.vehicleWorld.vehicles.core.links else { return [] }
-            return links.filter { rider, link in
-                guard rider != .player, link.carrier == carrier else { return false }
-                if case .towed = link.seat { return false }
-                return true
-            }.keys.sorted()
+        // A rider and its mount both stay in the test, each by its own body.
+        streamer.actors.npcTriggerActors = { [weak game] in
+            game?.actorWorld.combatActors().filter { !$0.isDead }.map {
+                TriggerActorPose(key: $0.key, feet: $0.feet, yaw: $0.yaw, scale: $0.scale)
+            } ?? []
         }
         streamer.actors.npcWaterPushRace = { [weak game] actor in
             game?.effectsWorld.waterPushRace(of: actor) ?? .normal

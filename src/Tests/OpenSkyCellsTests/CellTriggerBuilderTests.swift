@@ -42,9 +42,32 @@ extension CellSceneBuilderTests {
             return
         }
         #expect(halfExtents == SIMD3(10, 20, 30))
-        // XSCL 2 doubles the half-extents around the reference's position.
-        #expect(volume.bounds.min == SIMD3<Float>(100 - 20, 200 - 40, 300 - 60))
-        #expect(volume.bounds.max == SIMD3<Float>(100 + 20, 200 + 40, 300 + 60))
+        // The game builds a primitive at scale 1, so XSCL 2 changes nothing.
+        #expect(volume.bounds.min == SIMD3<Float>(100 - 10, 200 - 20, 300 - 30))
+        #expect(volume.bounds.max == SIMD3<Float>(100 + 10, 200 + 20, 300 + 30))
+        #expect(volume.isAxisAligned, "a box with no rotation takes the plain box test")
+    }
+
+    @Test(.enabled(
+        if: Self
+            .hasDevice
+    )) func aTurnedBoxOrAProjectileZoneBoxTakesTheExactTest() throws {
+        var layer = Data()
+        layer.appendUInt32(23)
+        let scene = try build(pluginData: plugin(
+            temporaryRefs: primitiveRefrRecord(
+                formID: 0x200, base: 0x100, rotation: SIMD3(0, 0, 0.001),
+                primitive: PrimitiveFixture(halfExtents: SIMD3(10, 20, 30), type: .box)
+            ) + primitiveRefrRecord(
+                formID: 0x201, base: 0x100,
+                primitive: PrimitiveFixture(halfExtents: SIMD3(10, 20, 30), type: .box),
+                extraFields: ESMFixture.field("XTRI", layer)
+            ),
+            statRecords: statRecord(formID: 0x100, modelPath: nil)
+        ))
+        let volumes = scene.triggerVolumes.volumes
+        #expect(volumes.count == 2)
+        #expect(volumes.allSatisfy { !$0.isAxisAligned })
     }
 
     @Test(.enabled(if: Self.hasDevice)) func placesPrimitiveSphereWithTheStoredRadius() throws {
@@ -66,6 +89,7 @@ extension CellSceneBuilderTests {
         }
         #expect(radius == 64)
         #expect(volume.bounds.min == SIMD3<Float>(-64, -64, -14))
+        #expect(!volume.isAxisAligned, "a sphere always takes the exact test")
         #expect(scene.triggerVolumes.stats.primitiveVolumeCount == 1)
     }
 
@@ -168,6 +192,7 @@ extension CellSceneBuilderTests {
         formID: UInt32,
         base: UInt32,
         position: SIMD3<Float> = .zero,
+        rotation: SIMD3<Float> = .zero,
         scale: Float? = nil,
         primitive: PrimitiveFixture,
         extraFields: Data = Data()
@@ -176,7 +201,7 @@ extension CellSceneBuilderTests {
         name.appendUInt32(base)
         var fields = ESMFixture.field("NAME", name)
         var data = Data()
-        for value in [position.x, position.y, position.z, 0, 0, 0] {
+        for value in [position.x, position.y, position.z, rotation.x, rotation.y, rotation.z] {
             data.appendFloat32(value)
         }
         fields += ESMFixture.field("DATA", data)

@@ -60,8 +60,7 @@ struct CellVehicleCollisionTests {
             sampleGround: { _ in nil },
             collisionQuery: { _ in [cartShape] },
             repath: { _ in .miss(.disconnected) },
-            cellAt: { _ in nil },
-            triggersAt: { _ in [] }
+            cellAt: { _ in nil }
         )
         world.vehicleActors = [horse: [Self.cart.rawValue]]
         world

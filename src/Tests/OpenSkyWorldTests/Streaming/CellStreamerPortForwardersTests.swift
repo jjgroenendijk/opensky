@@ -100,8 +100,9 @@ struct CellStreamerPortForwardersTests {
         actors.npcBodyHalfExtents = { _ in SIMD3(1, 1, 1) }
         actors.npcHeightScale = { _ in 1.1 }
         actors.npcWaterPushRace = { _ in .normal }
-        actors.npcRiders = { _ in [Self.actor] }
-        #expect(actors.npcRiders?(Self.actor) == [Self.actor])
+        let pose = TriggerActorPose(key: Self.actor, feet: .zero, yaw: 0, scale: 1)
+        actors.npcTriggerActors = { [pose] }
+        #expect(actors.npcTriggerActors?() == [pose])
         #expect(actors.onNPCDoorCrossing != nil)
         #expect(actors.onNPCLanding != nil)
         #expect(actors.onNPCCellHandoff != nil)
@@ -110,6 +111,28 @@ struct CellStreamerPortForwardersTests {
         #expect(actors.npcHeightScale?(Self.actor) == 1.1)
         #expect(actors.npcWaterPushRace?(Self.actor) == .normal)
         #expect(actors.cellStreamer === streamer)
+    }
+
+    /// A horse is tested by its three body capsules, a person by one upright capsule.
+    @Test func eachTriggerActorIsTestedByItsOwnBody() {
+        let horse = ReferenceKey.plugin(name: "fixture.esm", objectID: 0x900)
+        let person = ReferenceKey.plugin(name: "fixture.esm", objectID: 0x901)
+        let actors = streamer.actors
+        actors.npcMovementConfiguration = .synthetic
+        actors.npcBodyHalfExtents = { $0 == horse ? SIMD3(30, 120, 70) : SIMD3(20, 20, 64) }
+        let feet = SIMD3<Float>(100, 200, 0)
+
+        let horseBody = actors.movers.triggerBody(
+            of: TriggerActorPose(key: horse, feet: feet, yaw: 0, scale: 1)
+        )
+        let personBody = actors.movers.triggerBody(
+            of: TriggerActorPose(key: person, feet: feet, yaw: 0, scale: 1)
+        )
+
+        #expect(horseBody.parts.count == 3)
+        #expect(personBody.parts.count == 1)
+        #expect(horseBody.bounds.max.x - horseBody.bounds.min.x
+            > personBody.bounds.max.x - personBody.bounds.min.x)
     }
 }
 

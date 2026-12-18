@@ -82,6 +82,15 @@ extension CellNPCMovers {
         var heightScale: Float
     }
 
+    /// The actor's own character body for the trigger test: its long body, else its capsule.
+    func triggerBody(of actor: TriggerActorPose) -> TriggerBody {
+        let body = moverBody(actor.key, scale: actor.scale)
+        if let long = body.longBody {
+            return .long(long, feet: actor.feet, yaw: actor.yaw)
+        }
+        return .upright(body.capsule, feet: actor.feet)
+    }
+
     private func moverBody(_ actor: ReferenceKey, scale: Float) -> MoverBody {
         let bounds = streamer.npcMovementState.bodyHalfExtents?(actor)
         let height = streamer.npcMovementState.heightScale?(actor) ?? 1
@@ -205,13 +214,6 @@ extension CellNPCMovers {
                 deliverRest(persistence)
             }
         }
-        streamer.actors.npcMovement.onTriggerTransition = { [weak streamer] event in
-            guard let streamer else { return }
-            let riders = event.actor.map { streamer.npcMovementState.riders?($0) ?? [] } ?? []
-            for edge in event.withRiders(riders) {
-                streamer.events.onTriggerTransition(edge)
-            }
-        }
         streamer.actors.npcMovement.onDoorCrossing = { [weak streamer] actor, door in
             streamer?.actors.onNPCDoorCrossing?(actor, door)
         }
@@ -258,12 +260,6 @@ extension CellNPCMovers {
                 },
                 cellAt: { [weak streamer] position in
                     streamer?.actors.movers.navigationCell(at: position)
-                },
-                triggersAt: { [weak streamer] state in
-                    Set(
-                        streamer?.triggers.triggerVolumes(intersecting: state)
-                            .map(\.reference) ?? []
-                    )
                 },
                 hasGround: { [weak streamer] position in
                     streamer?.interiorScene != nil || streamer?.collision

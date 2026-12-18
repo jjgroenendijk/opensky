@@ -235,8 +235,7 @@ final class NPCAIAcceptanceChain {
             },
             cellAt: { position in
                 position.x < Self.innOrigin ? Self.marketCell : Self.innCell
-            },
-            triggersAt: { _ in [] }
+            }
         )
     }
 }
