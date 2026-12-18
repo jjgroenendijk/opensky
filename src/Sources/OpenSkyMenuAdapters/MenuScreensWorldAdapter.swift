@@ -128,9 +128,19 @@ extension MenuScreensWorldAdapter: SleepWaitWorld {
     }
 
     /// The clock moves in 15-minute steps. Each step ages the weather and runs the
-    /// scripts' game-time timers; health, magicka, and stamina refill at the end.
+    /// scripts' game-time timers; health, magicka, and stamina refill at the end. A sleep
+    /// passes its hours behind the black fade overlay (docs/engine/fade-overlay.md).
     public func passTime(hours: Int, sleeping: Bool) {
-        RestAndLevel(owner: self).passTime(hours: hours, sleeping: sleeping)
+        guard sleeping, let gameSession = game.gameSession else {
+            RestAndLevel(owner: self).passTime(hours: hours, sleeping: sleeping)
+            return
+        }
+        let fade = FadeOverlayTimes.sleep
+        gameSession.fadeToBlack(hold: 0, length: fade) { [weak self, weak gameSession] in
+            guard let self else { return }
+            RestAndLevel(owner: self).passTime(hours: hours, sleeping: true)
+            gameSession?.fadeFromBlack(hold: 0, length: fade)
+        }
     }
 }
 

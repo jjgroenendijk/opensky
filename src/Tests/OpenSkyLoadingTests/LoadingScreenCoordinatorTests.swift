@@ -85,11 +85,12 @@ struct LoadingScreenCoordinatorTests {
 
         loading.tick(time: 10.2 + LoadingScreenSession.minimumSeconds + 0.1)
         #expect(world.frames.last??.drawsObject == false)
-        loading
-            .tick(
-                time: 10.2 + LoadingScreenSession.minimumSeconds + LoadingScreenSession
-                    .fadeSeconds
-            )
+        #expect(world.frames.last??.opacity == 1)
+        #expect(loading.isCovering)
+        loading.tick(
+            time: 10.2 + LoadingScreenSession.minimumSeconds + LoadingScreenSession.blackHoldSeconds
+                + LoadingScreenSession.fadeSeconds
+        )
         #expect(world.frames.last == .some(nil))
         #expect(world.paused.last == false)
         #expect(!loading.isCovering)
@@ -106,7 +107,11 @@ struct LoadingScreenCoordinatorTests {
         #expect(world.frames.last??.drawsObject == true, "no fade before the load ends")
 
         loading.loadFinished(at: 30)
-        loading.tick(time: 30 + LoadingScreenSession.fadeSeconds + 0.01)
+        loading
+            .tick(
+                time: 30 + LoadingScreenSession.blackHoldSeconds + LoadingScreenSession
+                    .fadeSeconds + 0.01
+            )
         #expect(!loading.isCovering)
         #expect(world.paused.last == false)
     }
@@ -124,7 +129,11 @@ struct LoadingScreenCoordinatorTests {
         #expect(world.frames.last??.drawsObject == true, "no fade before the area is in")
 
         loading.loadFinished(at: 20)
-        loading.tick(time: 20 + LoadingScreenSession.fadeSeconds + 0.01)
+        loading
+            .tick(
+                time: 20 + LoadingScreenSession.blackHoldSeconds + LoadingScreenSession
+                    .fadeSeconds + 0.01
+            )
         #expect(!loading.isCovering)
     }
 
@@ -154,7 +163,11 @@ struct LoadingScreenCoordinatorTests {
         loading.tick(time: 100)
         #expect(world.frames.last??.drawsObject == true)
         loading.releaseForced(at: 100)
-        loading.tick(time: 100 + LoadingScreenSession.fadeSeconds)
+        loading
+            .tick(
+                time: 100 + LoadingScreenSession.blackHoldSeconds + LoadingScreenSession
+                    .fadeSeconds
+            )
         #expect(!loading.isCovering)
     }
 

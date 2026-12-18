@@ -1,5 +1,5 @@
 // One loading screen, from the start of a transition until the world shows
-// again: a minimum display time, then a fade. The timing rules and why:
+// again: a minimum display time, a black hold, then a fade. The timing rules and why:
 // docs/engine/loading-screens.md.
 
 import Foundation
@@ -11,11 +11,15 @@ nonisolated public struct LoadingScreenSession: Equatable, Sendable {
     /// Long enough that a fast cell build shows a readable screen, not a
     /// one-frame flash.
     static let minimumSeconds = 1.5
+    /// The game holds the black overlay this long after the load ends.
+    public static let blackHoldSeconds = 1.5
     /// The game fades the world in from black over one second.
     public static let fadeSeconds = 1.0
 
     nonisolated public enum Phase: Equatable, Sendable {
         case showing
+        /// The screen closed, and the black overlay holds.
+        case black
         case fading
         case finished
     }
@@ -45,13 +49,19 @@ nonisolated public struct LoadingScreenSession: Equatable, Sendable {
         readyAt = max(time, startedAt)
     }
 
-    /// When the fade starts: once the destination is ready and the minimum passed.
-    public var fadeStart: Double? {
+    /// When the screen closes: once the destination is ready and the minimum passed.
+    public var screenEnd: Double? {
         readyAt.map { max($0, startedAt + Self.minimumSeconds) }
     }
 
+    /// When the fade in starts, after the black hold.
+    public var fadeStart: Double? {
+        screenEnd.map { $0 + Self.blackHoldSeconds }
+    }
+
     public func phase(at time: Double) -> Phase {
-        guard let fadeStart, time >= fadeStart else { return .showing }
+        guard let screenEnd, let fadeStart, time >= screenEnd else { return .showing }
+        guard time >= fadeStart else { return .black }
         return time - fadeStart >= Self.fadeSeconds ? .finished : .fading
     }
 

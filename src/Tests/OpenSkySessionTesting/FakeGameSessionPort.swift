@@ -26,6 +26,10 @@ nonisolated public final class FakeGameSessionPort: GameSessionPort {
     public var applyGraphicsSettingsCalls: [PlayerSettingsStore] = []
     public var cellReset: CellResetCoordinator?
     public var clearScriptScreenEffectsCallCount = 0
+    public var fadeToBlackCalls: [(hold: Float, length: Float)] = []
+    public var fadeFromBlackCalls: [(hold: Float, length: Float)] = []
+    public var cutToBlackCallCount = 0
+    public var closeTransitionFadeCallCount = 0
     public var fadeHoldsPlayerInput = false
     public var currentTimescale: Float = 0
     public var dialogueRestorePose: FreeFlyCamera?
@@ -86,6 +90,22 @@ nonisolated extension FakeGameSessionPort {
 
     public func clearScriptScreenEffects() {
         clearScriptScreenEffectsCallCount += 1
+    }
+
+    public func fadeToBlack(hold: Float, length: Float, then action: (@MainActor () -> Void)?) {
+        fadeToBlackCalls.append((hold: hold, length: length))
+    }
+
+    public func fadeFromBlack(hold: Float, length: Float) {
+        fadeFromBlackCalls.append((hold: hold, length: length))
+    }
+
+    public func cutToBlack() {
+        cutToBlackCallCount += 1
+    }
+
+    public func closeTransitionFade() {
+        closeTransitionFadeCallCount += 1
     }
 
     public var frameSteps: FrameSchedule<FrameStep, SIMD3<Float>> {

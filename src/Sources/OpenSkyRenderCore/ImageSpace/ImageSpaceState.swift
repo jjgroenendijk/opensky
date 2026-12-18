@@ -13,9 +13,18 @@ nonisolated public struct ImageSpaceState: Equatable, Sendable {
     public var modifiers = ImageSpaceModifierRuntime()
     /// `Game.FadeOutGame`'s fader, over every modifier.
     public var screenFade = ScreenFade()
+    /// The engine's fade for sleep, the skills menu, the world map, and fast travel.
+    public var transitionFade = TransitionFade()
+    /// A loading screen or its black hold covers the frame; it draws its own cover.
+    public var loadingCoverOpen = false
     public var toneMapping = ToneMappingState()
 
     public init() {}
+
+    /// Whether any fade overlay is open: a script fade, the engine's fade, or a loading cover.
+    public var isFadeOverlayOpen: Bool {
+        screenFade.isOpen || transitionFade.isOpen || loadingCoverOpen
+    }
 
     /// The baseline in effect: the forced one, else the resolved one.
     public var effectiveBaseline: ImageSpaceParameters {
@@ -33,6 +42,9 @@ nonisolated public struct ImageSpaceState: Equatable, Sendable {
         if withScreenFade {
             result.fade = ImageSpaceParameters.layer(
                 result.fade, over: screenFade.fade, strength: 1
+            )
+            result.fade = ImageSpaceParameters.layer(
+                result.fade, over: transitionFade.fade, strength: 1
             )
         }
         return result

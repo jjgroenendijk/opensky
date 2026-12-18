@@ -47,11 +47,17 @@ public struct AgentRenderAdapter {
 extension AgentRenderAdapter {
     public func screenFadeState() -> AgentJSON {
         guard let session = game.gameSession else { return .null }
-        let fade = session.imageSpace.screenFade
+        let imageSpace = session.imageSpace
+        let fade = imageSpace.screenFade
         return [
             "colour": .string(fade.colour == .zero ? "black" : "white"),
             "cover": .init(fade.cover), "running": .bool(fade.isRunning),
-            "open": .bool(fade.isOpen), "holdsInput": .bool(session.fadeHoldsPlayerInput)
+            "scriptOpen": .bool(fade.isOpen),
+            "engineCover": .init(imageSpace.transitionFade.cover),
+            "engineOpen": .bool(imageSpace.transitionFade.isOpen),
+            "loadingCover": .bool(imageSpace.loadingCoverOpen),
+            "open": .bool(imageSpace.isFadeOverlayOpen),
+            "holdsInput": .bool(session.fadeHoldsPlayerInput)
         ]
     }
 

@@ -1,0 +1,64 @@
+// The engine's fade overlay: a fade out stays open at black, a fade in closes it, and a
+// new fade goes on from the current cover (docs/engine/fade-overlay.md).
+
+@testable import OpenSkyRenderCore
+import Testing
+
+struct TransitionFadeTests {
+    @Test func aFadeOutStaysOpenAtBlack() {
+        var fade = TransitionFade()
+        fade.fadeOut(length: FadeOverlayTimes.sleep)
+        #expect(fade.isOpen)
+        #expect(fade.cover == 0)
+        fade.advance(0.35)
+        #expect(abs(fade.cover - 0.5) < 0.001)
+        #expect(!fade.isBlack)
+        fade.advance(1)
+        #expect(fade.isBlack)
+        fade.advance(10)
+        #expect(fade.isOpen)
+    }
+
+    @Test func aFadeInHoldsThenClosesTheOverlay() {
+        var fade = TransitionFade()
+        fade.cutToBlack()
+        #expect(fade.isBlack)
+        fade.fadeIn(hold: FadeOverlayTimes.mapOpenHold, length: FadeOverlayTimes.mapOpen)
+        fade.advance(0.2)
+        #expect(fade.cover == 1)
+        fade.advance(0.025 + 0.2625)
+        #expect(abs(fade.cover - 0.5) < 0.001)
+        fade.advance(0.3)
+        #expect(!fade.isOpen)
+        #expect(fade.cover == 0)
+    }
+
+    @Test func aFadeInLeavesAClosedOverlayClosed() {
+        var fade = TransitionFade()
+        fade.fadeIn(length: 1)
+        #expect(!fade.isOpen)
+    }
+
+    @Test func aNewFadeGoesOnFromTheCurrentCover() {
+        var fade = TransitionFade()
+        fade.cutToBlack()
+        fade.fadeIn(length: 1)
+        fade.advance(0.5)
+        fade.fadeOut(length: 1)
+        #expect(abs(fade.cover - 0.5) < 0.001)
+        fade.advance(0.5)
+        #expect(abs(fade.cover - 0.75) < 0.001)
+    }
+
+    @Test func theOverlayLaysBlackOverTheImageSpace() {
+        var state = ImageSpaceState()
+        #expect(!state.isFadeOverlayOpen)
+        state.transitionFade.cutToBlack()
+        #expect(state.isFadeOverlayOpen)
+        #expect(state.current.fade.w == 1)
+        #expect(state.current(withScreenFade: false).fade.w == 0)
+        state.transitionFade.close()
+        state.loadingCoverOpen = true
+        #expect(state.isFadeOverlayOpen)
+    }
+}

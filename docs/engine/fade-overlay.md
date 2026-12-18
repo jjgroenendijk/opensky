@@ -67,6 +67,12 @@ opened. Player movement and look do nothing for all of that time.
 OpenSky draws the door and load fades with the loading screen cover
 ([loading screens](loading-screens.md#timeline)), and the other cases with its own black fade.
 `openskycli game state frame` shows `screenFade.open` while any of them is open, and `holdsInput`
-while it drops the player's input. Wait opens no fade. The skills menu and the world map open
-their fades as in the table. A sleep passes its hours at once behind the fade, not one hour a
-second.
+while it drops the player's input. Wait opens no fade.
+
+A sleep and a fast travel wait under the black: the hours pass, or the travel starts, once the
+fade out ends. The map closes the same way after Cancel. Some parts differ from the game:
+
+- A sleep passes its hours at once behind the fade, not one hour a second.
+- The skills menu opens at once, over its fade out, not after it. Its sky covers the frame, so
+  the fade shows only when the menu closes.
+- A new fade's hold counts from its own start, not from the start of the earlier fade.

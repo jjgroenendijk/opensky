@@ -126,6 +126,10 @@ extension LoadingScreenPresentationAdapter {
         presentMovie(frame)
         gameSession.uiScene = frame?.overlay(showsText: !movie.isLoaded) ?? .empty
         game.hud.setCovered(frame != nil)
+        gameSession.imageSpace.loadingCoverOpen = frame != nil
+        if frame != nil {
+            gameSession.closeTransitionFade()
+        }
     }
 
     /// The game's scene for `frame`: its camera, its lights, the mist, and the model.

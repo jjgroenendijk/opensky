@@ -28,6 +28,10 @@ final class FakeMapWorld: MapMenuWorld, MenuInputConsumer {
     var questTargets: [QuestTargetMarker] = []
     var view: (eye: SIMD3<Float>, lookAt: SIMD3<Float>)?
     var viewWidth: Float?
+    var fades: [String] = []
+    /// True holds the action of a fade to black until a test runs `waitingForBlack`.
+    var holdsFades = false
+    var waitingForBlack: (@MainActor () -> Void)?
     var localMapBounds: (min: SIMD3<Float>, max: SIMD3<Float>)?
     var notifications: [String] = []
     var notices: [WorldNotice] = []
@@ -414,5 +418,43 @@ extension MapMenuCoordinatorTests {
         world.playerPosition = SIMD3(3010, 3010, 0)
         menu.tick()
         #expect(world.localMapFog.squares.isEmpty, "same square: no check")
+    }
+}
+
+extension FakeMapWorld {
+    func fadeOverlayToBlack(length: Float, then action: (@MainActor () -> Void)?) {
+        fades.append("out \(length)")
+        guard holdsFades else {
+            action?()
+            return
+        }
+        waitingForBlack = action
+    }
+
+    func fadeOverlayFromBlack(hold: Float, length: Float) {
+        fades.append("in \(hold) \(length)")
+    }
+
+    func cutFadeOverlayToBlack() {
+        fades.append("cut")
+    }
+}
+
+@MainActor
+extension MapMenuCoordinatorTests {
+    @Test func theMapFadesInOnOpenAndClosesOnceTheOverlayIsBlack() {
+        let world = FakeMapWorld(sites: [])
+        world.holdsFades = true
+        let menu = MapMenuCoordinator(menuMode: MenuModeController(), world: world)
+        #expect(menu.open(.world))
+        #expect(world.fades == ["cut", "in 0.225 0.525"])
+        menu.route(.button(.cancel))
+        #expect(world.fades.last == "out 0.375")
+        #expect(menu.isOpen, "the map stays until the overlay is black")
+        menu.route(.button(.cancel))
+        #expect(world.fades.count == 3, "a second cancel waits for the first")
+        world.waitingForBlack?()
+        #expect(!menu.isOpen)
+        #expect(world.fades.last == "in 0.0 0.5625")
     }
 }

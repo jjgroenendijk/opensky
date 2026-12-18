@@ -13,7 +13,7 @@ public import OpenSkyWorldInterface
 import simd
 
 /// What the map reads from and does to the running game.
-public protocol MapMenuWorld: AnyObject {
+public protocol MapMenuWorld: MenuFadeOverlay {
     var menuInputConsumer: (any MenuInputConsumer)? { get }
     var playerPosition: SIMD3<Float>? { get }
     var playerCell: CellSceneLocation? { get }
@@ -100,6 +100,8 @@ public final class MapMenuCoordinator {
     private var lastOutside: LastExteriorPlace?
     /// Whether the local map showed when Cancel or a fast travel last closed the map.
     private var localShowedAtLastClose = false
+    /// The map closes once the fade overlay is black; keys wait until then.
+    private var isFadingOut = false
     private let menuMode: MenuModeController
     weak let world: (any MapMenuWorld)?
 
@@ -236,7 +238,20 @@ public final class MapMenuCoordinator {
     /// `focus`, else on the player marker, else at the map centre.
     @discardableResult
     public func open(_ requested: MapMenuMode? = nil, focus: SIMD3<Float>? = nil) -> Bool {
-        guard mode == nil, let world, world.playerPosition != nil else { return false }
+        guard show(requested, focus: focus), let world else { return false }
+        world.cutFadeOverlayToBlack()
+        world.fadeOverlayFromBlack(
+            hold: FadeOverlayTimes.mapOpenHold,
+            length: FadeOverlayTimes.mapOpen
+        )
+        return true
+    }
+
+    /// Opens the map without the fade, for a switch between the two views.
+    private func show(_ requested: MapMenuMode?, focus: SIMD3<Float>?) -> Bool {
+        guard mode == nil, !isFadingOut, let world, world.playerPosition != nil else {
+            return false
+        }
         let indoors = world.exteriorWorldspace == nil
         let reopensLocal = indoors || localShowedAtLastClose
         let wanted = requested ?? (reopensLocal && focus == nil ? .local : .world)
@@ -283,7 +298,7 @@ public final class MapMenuCoordinator {
     public func toggleMode() {
         guard let mode else { return }
         close()
-        open(mode == .world ? .local : .world)
+        _ = show(mode == .world ? .local : .world, focus: nil)
     }
 
     /// The `PlayerPosition` key and the movie's Current Location button: the same view,
@@ -291,17 +306,19 @@ public final class MapMenuCoordinator {
     public func recentre() {
         guard let mode else { return }
         close()
-        open(mode)
+        _ = show(mode, focus: nil)
     }
 
     public func route(_ event: MenuInputEvent) {
-        guard mode != nil else { return }
+        guard mode != nil, !isFadingOut else { return }
         switch event {
         case let .move(direction): pan(direction)
         case .button(.accept): travelToSelected()
         case .button(.cancel):
             localShowedAtLastClose = mode == .local
-            close()
+            closeBehindFade { [weak self] in
+                self?.world?.fadeOverlayFromBlack(hold: 0, length: FadeOverlayTimes.mapCloseIn)
+            }
         case let .pointer(deltaX, deltaY): panBy(SIMD2(deltaX, -deltaY) * 0.002)
         case .button(.xButton), .button(.yButton), .button(.leftEquip), .release, .activate:
             return
@@ -323,8 +340,24 @@ public final class MapMenuCoordinator {
             return
         }
         localShowedAtLastClose = mode == .local
-        close()
-        lastOutcome = world.travel(to: target) ? .travelled(target.name) : .travelFailed
+        closeBehindFade(length: FadeOverlayTimes.fastTravel) { [weak self] in
+            guard let self, let world = self.world else { return }
+            lastOutcome = world.travel(to: target) ? .travelled(target.name) : .travelFailed
+        }
+    }
+
+    /// Fades the overlay to black, then closes the map and runs `then`.
+    private func closeBehindFade(
+        length: Float = FadeOverlayTimes.mapCloseOut, then: @escaping @MainActor () -> Void
+    ) {
+        guard !isFadingOut, let world else { return }
+        isFadingOut = true
+        world.fadeOverlayToBlack(length: length) { [weak self] in
+            guard let self else { return }
+            isFadingOut = false
+            close()
+            then()
+        }
     }
 
     /// Selects a marker by reference, for `Game.FastTravel`.
