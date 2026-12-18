@@ -174,7 +174,7 @@ motion type on writes no entry. See [traps](../engine/traps.md#motion-type).
 
 `RDMG` is a uint32 entry count, then per reference: the key, the cell, the model path as a
 string, and the damage stage as a uint32. An empty path keeps the base's model. The stage is
-stored plus one, so 0 means the mesh draws every `BSDamageStage` child. A reference no
+stored plus one, so 0 means no stage was set, which draws stage 0. A reference no
 destruction stage changed writes no entry. See
 [destruction](../engine/papyrus-destruction.md#in-the-game).
 

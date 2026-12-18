@@ -136,8 +136,11 @@ node.
 | `NiBillboardNode` | uint16 billboard mode. Turns to the camera ([billboard nodes](nif-sequences.md#billboard-nodes)) |
 
 A destructible mesh holds one `BSDamageStage` per stage. A reference at a damage stage draws
-only the `BSDamageStage` nodes whose minimum to maximum range holds that stage. With no stage
-set, the walk draws every stage that is not hidden.
+only the `BSDamageStage` nodes whose minimum to maximum range holds that stage. A reference no
+hit has damaged is at stage 0. The file sets the hidden flag on every stage node, and the stage
+the reference is at draws anyway. In the reference game, an undamaged
+`StockadeBarricade01Activator` shows its `DamageStage0` node, and each 32 points of damage show
+the next one.
 
 ## Multi-bounds
 
