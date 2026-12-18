@@ -57,6 +57,29 @@ struct NIFSequenceTests {
 
     /// Blocks: 0 root, 1 star, 2 and 3 its transform, 4 and 5 a float, 6 the shader
     /// controller, 7 text keys, 8 the controlled property, 9 the sequence.
+    @Test func passedTextKeysFollowTheCycle() {
+        let keys = [
+            NIFKey(time: 0, value: "start"),
+            NIFKey(time: 0.5, value: "hit"),
+            NIFKey(time: 1, value: "end")
+        ]
+        func sequence(_ cycle: ControllerCycle) -> NIFSequence {
+            NIFSequence(
+                name: "S", timing: ControllerTiming(
+                    cycle: cycle, frequency: 1, phase: 0, startTime: 0, stopTime: 1
+                ), textKeys: keys, tracks: []
+            )
+        }
+        let clamp = sequence(.clamp)
+        #expect(clamp.textKeys(passedFrom: 0, to: 0.25) == ["start"])
+        #expect(clamp.textKeys(passedFrom: 0.25, to: 0.75) == ["hit"])
+        #expect(clamp.textKeys(passedFrom: 0.75, to: 2) == ["end"])
+        #expect(clamp.textKeys(passedFrom: 2, to: 3).isEmpty)
+        let loop = sequence(.loop)
+        #expect(loop.textKeys(passedFrom: 0.75, to: 1.25) == ["start", "end"])
+        #expect(loop.textKeys(passedFrom: 0.25, to: 0.25).isEmpty)
+    }
+
     private static func file() -> Data {
         let invalid = NIFFloat.invalid
         var transform = Data()

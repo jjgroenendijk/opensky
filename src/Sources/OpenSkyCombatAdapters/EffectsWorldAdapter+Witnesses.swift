@@ -247,9 +247,9 @@ extension EffectsWorldAdapter {
     }
 
     public func startExplosionImageSpace(
-        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?
+        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?, model: String?
     ) {
-        blasts.startExplosionImageSpace(modifier, strength: strength, target: target)
+        blasts.startExplosionImageSpace(modifier, strength: strength, target: target, model: model)
     }
 
     public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {

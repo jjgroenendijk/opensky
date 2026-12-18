@@ -54,6 +54,8 @@ nonisolated public final class FakeEffectsPort: EffectsPort {
     public var addFlashLightCalls: [AddFlashLightCall] = []
     public var attachLastingCalls: [(links: [SpellHitEffectLinks], actor: ReferenceKey)] = []
     public var detachAllCalls: [ReferenceKey] = []
+    public var modelCentreCalls: [String] = []
+    public var modelCentreResult: SIMD3<Float>?
     public var detonateAreaExplosionsCalls: [SpellHitEvent] = []
     public var handleSpellHitCalls: [(event: SpellHitEvent, imageSpace: ImageSpaceState)] = []
     public var showModelCalls: [ShowModelCall] = []
@@ -478,6 +480,11 @@ nonisolated extension FakeEffectsPort {
 
     public func detachAll(from actor: ReferenceKey) {
         detachAllCalls.append(actor)
+    }
+
+    public func modelCentre(of path: String) -> SIMD3<Float>? {
+        modelCentreCalls.append(path)
+        return modelCentreResult
     }
 
     public func detonateAreaExplosions(of event: SpellHitEvent) {

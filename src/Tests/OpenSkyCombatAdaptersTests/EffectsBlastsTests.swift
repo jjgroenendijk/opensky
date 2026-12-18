@@ -35,7 +35,7 @@ struct EffectsBlastsTests {
         #expect(adapter.applyExplosionDamage(10, to: Self.actor))
         #expect(!adapter.placeExplosionHazard(Self.light, at: .zero))
         adapter.playExplosionSound(Self.light, at: .zero)
-        adapter.startExplosionImageSpace(Self.light, strength: 1, target: nil)
+        adapter.startExplosionImageSpace(Self.light, strength: 1, target: nil, model: nil)
     }
 
     @Test func withoutARaceANewMembraneReplacesTheOld() {

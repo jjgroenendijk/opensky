@@ -374,6 +374,12 @@ extension CombatWorldAdapter {
 }
 
 extension CombatWorldAdapter {
+    public func startHitShader(on reference: ReferenceKey, distance: Float) {
+        CombatPainAdapter(game: frames.hosts).flashHitShader(
+            on: reference, distance: distance, settings: frames.hosts.combat.painSettings
+        )
+    }
+
     public func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>) {
         motion.playImpact(impact, at: position)
     }

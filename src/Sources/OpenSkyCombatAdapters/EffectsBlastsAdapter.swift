@@ -70,10 +70,11 @@ extension EffectsBlastsAdapter {
     }
 
     public func startExplosionImageSpace(
-        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>? = nil
+        _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>? = nil,
+        model: String? = nil
     ) {
         BlastSenses(owner: self)
-            .startExplosionImageSpace(modifier, strength: strength, target: target)
+            .startExplosionImageSpace(modifier, strength: strength, target: target, model: model)
     }
 
     public func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
@@ -257,7 +258,7 @@ extension EffectsBlastsAdapter {
         }
 
         func startExplosionImageSpace(
-            _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?
+            _ modifier: ReferenceKey, strength: Float, target: SIMD3<Float>?, model: String?
         ) {
             let game = owner.game
             guard
@@ -266,7 +267,7 @@ extension EffectsBlastsAdapter {
             else { return }
             gameSession.imageSpace.modifiers.start(
                 adapter.record, key: modifier, strength: strength,
-                target: target.map { ModifierTarget(point: $0) }
+                target: target.map { ModifierTarget(point: $0, model: model) }
             )
         }
 

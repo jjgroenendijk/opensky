@@ -15,6 +15,8 @@ public protocol CombatWorldPort: AnyObject {
     func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>)
     func playImpact(_ impact: ResolvedMeleeImpact, at position: SIMD3<Float>, gain: Float)
     func run(_ commands: [CombatCommand])
+    /// A `HitShader` text key on `reference`, `distance` units from the player.
+    func startHitShader(on reference: ReferenceKey, distance: Float)
     func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit?
 }
 

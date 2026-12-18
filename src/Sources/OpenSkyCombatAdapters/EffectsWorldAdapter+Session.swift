@@ -69,6 +69,7 @@ extension EffectsFrameStep {
             frameLooks.attachRaceEffects()
             showWeatherEffects(gameSession.sky.weatherEffects)
             retargetModifiers(&gameSession.imageSpace.modifiers)
+            stopEndedHitSounds(seconds)
             hosts.combat.explosions.advance(seconds)
             EffectsDestructionAdapter(game: hosts).step(seconds, burns: &state.burns)
             EffectsEffectPlacementAdapter(game: hosts, state: state).stepHealthCues(
@@ -97,11 +98,30 @@ extension EffectsFrameStep {
 }
 
 extension EffectsFrameStep {
-    /// A modifier started for an actor follows the centre of its body each frame.
+    /// Stops the On Hit sounds of Effects Persist effects that ended.
+    func stopEndedHitSounds(_ seconds: Float) {
+        let director = hosts.gameSession?.soundDirector
+        for ended in state.lastingHitSounds.advance(seconds) {
+            director?.stopSound(formID: ended.sound, source: ended.target)
+        }
+    }
+}
+
+extension EffectsFrameStep {
+    /// A modifier started for a reference follows its centre each frame, and one started
+    /// for a model at a point, such as an explosion's, the centre of the model's bounds.
     func retargetModifiers(_ modifiers: inout ImageSpaceModifierRuntime) {
-        guard modifiers.instances.contains(where: { $0.targetActor != nil }) else { return }
+        guard
+            modifiers.instances.contains(where: { $0.targetActor != nil || $0.targetModel != nil })
+        else { return }
         let placement = EffectsEffectPlacementAdapter(game: hosts, state: state)
-        modifiers.retarget { placement.effectCentre(of: $0) }
+        let effects = hosts.effects
+        modifiers.retarget {
+            placement.effectCentre(of: $0)
+        }
+        modelCentre: {
+            effects.modelCentre(of: $0)
+        }
     }
 }
 

@@ -16,6 +16,8 @@ public protocol NodeControllerWorld: AnyObject {
     /// Billboards turn to it and bone LOD distances are measured from it. Nil plays every
     /// bone and leaves billboards at rest.
     var nodeControllerViewer: NIFBillboard.Viewer? { get }
+    /// A sequence a script plays on `reference` passed the text key `name`.
+    func nodeSequencePassed(textKey name: String, reference: UInt32)
 }
 
 @MainActor

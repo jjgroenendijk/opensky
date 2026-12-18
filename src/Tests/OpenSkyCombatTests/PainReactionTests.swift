@@ -24,6 +24,25 @@ struct PainReactionTests {
         #expect(!early && late)
     }
 
+    /// docs/rendering/image-space.md#blur-effects: matched on its first 15 characters.
+    @Test func aHitShaderKeyMatchesItsFirstFifteenCharactersInAnyCase() {
+        #expect(HitShaderKey.matches("Enum: HitShader"))
+        #expect(HitShaderKey.matches("ENUM: hitshaderX"))
+        #expect(!HitShaderKey.matches("Enum: HitShade"))
+        #expect(!HitShaderKey.matches("Sound: HitShader"))
+    }
+
+    @Test func aHitShaderKeyIsStrongerNearerThePlayer() throws {
+        var settings = PainSettings.vanilla
+        let near = try #require(HitShaderKey.strength(distance: 1000, settings: settings))
+        #expect(abs(near - 4.02) < 1e-4)
+        #expect(HitShaderKey.strength(distance: 0, settings: settings) == 5)
+        #expect(HitShaderKey.strength(distance: 5000, settings: settings) == 0.1)
+        #expect(HitShaderKey.strength(distance: 5001, settings: settings) == nil)
+        settings.hitShaderMaxDistance = 0
+        #expect(HitShaderKey.strength(distance: 0, settings: settings) == nil)
+    }
+
     @Test func drowningSpeaksNoHitLine() {
         #expect(!PainCause.drowning.speaksHitLine)
         #expect(PainCause.damagingWater.speaksHitLine)
@@ -77,6 +96,7 @@ struct PainCoordinatorTests {
         #expect(!combat.reactToPain(.player, cause: .drowning), "within fPainDelay")
         #expect(combat.reactToPain(Self.npc, cause: .hardLanding))
         #expect(combat.painReactions.map(\.actor) == [.player, Self.npc])
+        #expect(combat.painSettings.hitShaderMaxDistance == 5000)
         let commands = combat.takeCommands()
         #expect(commands.count == 2)
         #expect(commands.first == .painReaction(PainReaction(
