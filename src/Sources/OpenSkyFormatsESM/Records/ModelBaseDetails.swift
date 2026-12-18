@@ -62,7 +62,7 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
     public var femaleModel: ModelData?
     /// ARMO `TNAM`: the armour whose ground models replace this one's.
     public var armorTemplate: FormID?
-    var destructible: Destructible?
+    public internal(set) var destructible: Destructible?
     /// PNAM on ACTI, FURN, and FLOR. TACT PNAM has the same 4 bytes, unnamed by xEdit.
     var markerColor: SIMD4<UInt8>?
     /// FNAM on ACTI, FURN, FLOR, and TACT. DOOR FNAM is one byte and read by ModelBase.

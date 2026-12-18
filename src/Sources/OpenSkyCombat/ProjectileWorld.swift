@@ -26,6 +26,8 @@ nonisolated public enum ProjectileOutcome: String, Equatable, Sendable, CaseIter
     case cancelled
     /// Set off in the air by its PROJ explosion timer or proximity.
     case detonated
+    /// Broken in flight: an explosion moved it to a `DEST` stage that disables or destroys it.
+    case destroyed
 
     /// Whether the projectile ended by touching something.
     public var isImpact: Bool {

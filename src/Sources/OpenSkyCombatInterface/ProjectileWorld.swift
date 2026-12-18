@@ -78,6 +78,8 @@ nonisolated public struct LiveProjectile: Equatable, Sendable {
     public var ownerFaction: ReferenceKey?
     /// A beam's length, from one ray along the whole range at launch; nil for other kinds.
     public var beamLength: Float?
+    /// The destruction damage it has taken, for a profile with `DEST` stages.
+    public var destruction = DestructionProgress()
 
     /// Where the shot is now, which is what a readout draws.
     public var position: SIMD3<Float> {

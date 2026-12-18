@@ -319,7 +319,7 @@ nonisolated public struct ProjectileDetails: Equatable, Sendable {
     /// NAM1 — muzzle flash model path; NAM2 its texture hashes, raw.
     public let muzzleFlashModelPath: String?
     let muzzleFlashTextureHashes: Data?
-    let destructible: Destructible?
+    public let destructible: Destructible?
 
     init() {
         name = nil

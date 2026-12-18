@@ -57,7 +57,12 @@ public final class ProjectileRuntime {
     /// and then impacts are silent rather than absent.
     public var impacts: MeleeImpactResolver?
     /// Detonates a PROJ explosion link. Nil in a synthetic session, and then nothing explodes.
-    var explosions: ExplosionRuntime?
+    var explosions: ExplosionRuntime? {
+        didSet { explosions?.projectiles = self }
+    }
+
+    /// Blasts since the last update, which may break a destructible projectile.
+    var pendingBlasts: [ProjectileBlast] = []
 
     /// `private(set)` rather than `private` so the satellite files can read it.
     /// Weak, because the world owns this runtime.
@@ -98,12 +103,12 @@ public final class ProjectileRuntime {
     public func advance(by frameTime: Float) -> [ProjectileTrace] {
         evictUnloadedStuckArrows()
         ProjectileLandings(owner: self).ageAttachedArrows(by: frameTime)
+        var finished = applyPendingBlasts()
         guard !live.isEmpty else {
             accumulatedTime = 0
-            return []
+            return finished
         }
         accumulatedTime += min(max(frameTime.isFinite ? frameTime : 0, 0), Self.maximumFrameTime)
-        var finished: [ProjectileTrace] = []
         while accumulatedTime + Float.ulpOfOne >= PhysicsStep.fixedTimeStep, !live.isEmpty {
             finished += stepAll(dt: PhysicsStep.fixedTimeStep)
             accumulatedTime -= PhysicsStep.fixedTimeStep
