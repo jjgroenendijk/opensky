@@ -119,6 +119,18 @@ struct RecordFieldCensusTests {
         #expect(RecordDataUnused.reason(forField: "Weapon.description") == nil)
     }
 
+    @Test func leveledEntryOwnerIsUnusedOnlyOnLeveledActorLists() {
+        let owner = "LeveledList.Entry.owner"
+        #expect(RecordDataUnused.reason(forField: owner, recordTypes: ["LVLN"]) == .droppedAtLoad)
+        #expect(RecordDataUnused.reason(forField: owner, recordTypes: ["LVLN", "LVLI"]) == nil)
+        #expect(RecordDataUnused.reason(forField: owner, recordTypes: ["LVLI"]) == nil)
+        #expect(RecordDataUnused.reason(forField: owner, recordTypes: [FourCC]()) == nil)
+        #expect(
+            RecordDataUnused.reason(forField: "Keyword.formID", recordTypes: ["KYWD"])
+                == .recordIdentity
+        )
+    }
+
     @Test func unusedDataNamesBitsAndCases() {
         #expect(RecordDataUnused.reason(forBit: 0x4000, of: "TopicInfo.Flags") == .noEffect)
         #expect(RecordDataUnused.reason(forBit: 0x1, of: "TopicInfo.Flags") == nil)

@@ -25,11 +25,8 @@ nonisolated public struct LeveledList: Sendable {
         public static let specialLoot = Flags(rawValue: 0x08)
     }
 
-    /// One LVLO entry. UESP documents 12 bytes (uint32 level, FormID
-    /// reference, uint32 count); xEdit (wbLeveledListEntry,
-    /// wbDefinitionsCommon.pas dev-4.1.6) reads level as uint16 + 2 pad and
-    /// accepts an 8-byte form with count defaulting to 1 — byte-identical
-    /// for sane values, so decode the lenient shape.
+    /// One LVLO entry: a uint16 level and a uint16 count, each followed by 2 bytes the game
+    /// skips; an 8-byte entry counts 1 (docs/formats/leveled-lists.md).
     public struct Entry: Equatable, Sendable {
         public let level: UInt16
         public let reference: FormID
@@ -93,15 +90,18 @@ nonisolated public struct LeveledList: Sendable {
                 let level = try reader.readUInt16()
                 reader.skip(2)
                 let reference = try FormID(reader.readUInt32())
-                let count = field.data.count >= 12 ? try reader.readUInt32() : 1
+                let count = try field.data.count >= 12 ? UInt32(reader.readUInt16()) : 1
                 entries.append(Entry(level: level, reference: reference, count: count))
             case "COED":
-                // Owner data for the entry just before it.
+                // Owner data for the entry just before it; no owner at full condition is none.
                 guard !entries.isEmpty, field.data.count >= 12 else { return false }
-                let owner = try FormID(reader.readUInt32())
-                entries[entries.count - 1].owner = owner.nonNull
-                entries[entries.count - 1].ownerCondition = try reader.readUInt32()
-                entries[entries.count - 1].condition = try reader.readFloat32()
+                let owner = try FormID(reader.readUInt32()).nonNull
+                let ownerCondition = try reader.readUInt32()
+                let condition = try reader.readFloat32()
+                guard owner != nil || condition != 1 else { return true }
+                entries[entries.count - 1].owner = owner
+                entries[entries.count - 1].ownerCondition = ownerCondition
+                entries[entries.count - 1].condition = condition
             default:
                 return false
             }

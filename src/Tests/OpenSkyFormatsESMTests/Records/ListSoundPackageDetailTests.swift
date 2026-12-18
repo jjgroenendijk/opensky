@@ -78,6 +78,26 @@ struct ListSoundPackageDetailTests {
         #expect(list.entries.first?.ownerCondition == 7)
     }
 
+    @Test func leveledEntryCountIsSixteenBitsAndEmptyOwnerDataIsDropped() throws {
+        var entry = Data()
+        entry.appendUInt16(4)
+        entry.appendUInt16(0xFFFF)
+        entry.appendUInt32(0x20)
+        entry.appendUInt16(3)
+        entry.appendUInt16(0xBEEF)
+        var coed = Fixture.uint32(0)
+        coed.appendUInt32(9)
+        coed.appendFloat32(1)
+        let fields = ESMFixture.field("LVLO", entry) + ESMFixture.field("COED", coed)
+        let list = try LeveledList(record: Fixture.record("LVLI", fields))
+        let first = try #require(list.entries.first)
+        #expect(first.level == 4)
+        #expect(first.count == 3)
+        #expect(first.owner == nil)
+        #expect(first.ownerCondition == nil)
+        #expect(first.condition == nil)
+    }
+
     @Test func pluginHeaderKeepsScreenshotAndINTV() throws {
         var hedr = Fixture.floats(1.71)
         hedr.appendUInt32(0)
