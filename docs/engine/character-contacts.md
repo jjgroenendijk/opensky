@@ -80,10 +80,25 @@ contacts. A controller in one of two "ignore push" states takes no push:
 
 Neither state is set by a paired animation or by sitting.
 
-A long body ([character shapes](character-shapes.md#long-bodies)) whose end sphere touches another
-character turns away from it: up to 2 radians a second, for 0.2 s. OpenSky starts the turn when an
-end sphere overlaps another character on the ground plane, and turns the way that moves that end
-away. Another walking long body counts with its end spheres and its body capsule.
+A character that a moving long body ([character shapes](character-shapes.md#long-bodies)) pushes
+turns away from it for 0.2 s. The touched character turns, not the one that touches:
+
+- The pusher must be a long body that moves toward the touched character, and the push must pass
+  the priority rule above. A biped pusher or a pusher with no speed starts no turn.
+- The contact must lie on the touched body's rear part, more than 0.025 times its length behind
+  its centre. The turn swings that rear away from the contact.
+- With v the pusher's flat unit velocity, n the flat contact normal from the touched body to the
+  pusher, a how far the contact lies behind the centre along the facing, and L the full body
+  length, the rate is 2 x clamp((-v.n)(2a/L - 0.05), 0, 1) radians a second.
+- The turn acts only while the touched character wants no velocity: it stands, or turns in place.
+  Any wanted velocity above 0.05 units a second wipes it. Only a long body shows the turn.
+- The turn is added to the heading the movement asks for, so the next path turn must turn it
+  back. The rate drops by 0.05 rad/s on each update, whatever its sign. A new contact replaces a
+  running turn only when its rate is larger. There is no cooldown.
+
+Example: a standing cart horse that another walking horse bumps at its rear quarter, head on,
+turns its rear away at about 1 radian a second for 0.2 s. Two horses that both stand never turn
+each other.
 
 In OpenSky every walker's capsule is a wall to every other walker and to the player, and the
 player's capsule is one to the walkers. The wall's contact normal is flattened as above. A walker

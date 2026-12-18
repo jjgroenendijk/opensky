@@ -234,7 +234,8 @@ long frame is clamped to 100 ms, so it cannot jump.
 - A race with `DATA` flag `0x200` is immobile: AI movement never starts for it, and movement
   and teleport code treat it as unable to move.
 - While an actor flies, path requests use the race's flight radius times its scale.
-- A waypoint counts as reached within 12 units.
+- A waypoint counts as reached within 12 units. A static path's end follows its own rule
+  ([when the patrol ends](static-pathing-patrols.md#when-the-patrol-ends)).
 - At a door, the mover reaches the door point, reports the door, and moves its capsule to the
   paired door.
 - At a ledge crossing, the mover leaves its walk controller and follows an arc to the landing
@@ -250,7 +251,7 @@ long frame is clamped to 100 ms, so it cannot jump.
   A rider, the player included, is no body: it takes up its vehicle's space. A horse that tows a
   cart does not meet the actors on or pulling the same carts
   ([opening cart ride](opening-cart-ride.md#tullius-at-the-gate)). A marker another actor stands
-  on counts as reached, or both would wait for it. This rule is OpenSky's own.
+  on counts as reached, or both would wait for it. The game has no such rule; it is OpenSky's own.
 
 Progress is the distance to the next waypoint. Getting at least one unit closer resets the stuck
 timer. After two seconds with no progress, the mover searches again once, from where it is to the
@@ -263,6 +264,8 @@ The game checks a walker that cannot go on in three ways. None of them ends the 
 - Steering by velocity obstacles, for a walker of a race with flags 2 `0x1` while
   `bUseVelocityObstacles:Pathfinding` is on. It turns the walker aside from moving actors, or
   stands it still, and only it builds blocked time ([velocity obstacles](velocity-obstacles.md)).
+  Such a walker skips the start turn when walking along the path would hit a watched actor within
+  1 s: it walks at once and the steering takes over.
 - Other actors. While `bUseActorAvoidance` is on, the walker watches the nearest actors, at
   most `iMaxActorsToAvoid` (10). It watches an actor whose centre lies within its speed times
   `fAvoidanceTimeDelta` (3 s), kept between `fMinAvoidanceRadius` (256) and
