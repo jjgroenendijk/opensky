@@ -286,3 +286,26 @@ struct AgentChangesTests {
         #expect(state["musicTypeFormID"] == .null)
     }
 }
+
+extension AgentChangesTests {
+    @Test func anImpactPlaysAlongThePickFromTheReference() throws {
+        var picks: [(impacts: ReferenceKey, pick: PapyrusImpactPick)] = []
+        var natives = PapyrusGameNatives()
+        natives.playImpact = { impacts, pick in
+            picks.append((impacts, pick))
+            return true
+        }
+        bridge.gameNativesValue = natives
+        let played = try result(.impact(
+            reference: "player", impacts: "B8780", node: "NPC Head [Head]",
+            direction: SIMD3(0, 0, -1), length: 256
+        ))
+        #expect(played["played"] == .bool(true))
+        let call = try #require(picks.first)
+        #expect(call.impacts == spell)
+        #expect(call.pick.source == .player)
+        #expect(call.pick.node == "NPC Head [Head]")
+        #expect(call.pick.length == 256)
+        #expect(!call.pick.appliesNodeRotation)
+    }
+}

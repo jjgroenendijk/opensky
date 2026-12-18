@@ -68,6 +68,7 @@ struct CellStreamerPortForwardersTests {
         #expect(streamer.inFlightCellCount == 0)
         #expect(streamer.pendingCompletionCount == 0)
         #expect(streamer.queuedRequestCount == 0)
+        #expect(streamer.triggerEdgeLines.isEmpty)
         #expect(!streamer.isInterior)
     }
 
@@ -99,6 +100,8 @@ struct CellStreamerPortForwardersTests {
         actors.npcBodyHalfExtents = { _ in SIMD3(1, 1, 1) }
         actors.npcHeightScale = { _ in 1.1 }
         actors.npcWaterPushRace = { _ in .normal }
+        actors.npcRiders = { _ in [Self.actor] }
+        #expect(actors.npcRiders?(Self.actor) == [Self.actor])
         #expect(actors.onNPCDoorCrossing != nil)
         #expect(actors.onNPCLanding != nil)
         #expect(actors.onNPCCellHandoff != nil)
