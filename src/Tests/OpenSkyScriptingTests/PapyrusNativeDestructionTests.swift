@@ -121,12 +121,12 @@ struct PapyrusNativeDestructionTests {
     @Test func anActorReachesAStageFromItsHealth() throws {
         let data = try Self.data()
         var progress = DestructionProgress()
-        #expect(progress.reach(health: 50.5, baseHealth: 100, data: data).passed.isEmpty)
-        #expect(progress.reach(health: 50, baseHealth: 100, data: data).passed.map(\.index) == [1])
+        #expect(progress.reach(health: 50.5, baseHealth: 100, data: data).isEmpty)
+        #expect(progress.reach(health: 50, baseHealth: 100, data: data).map(\.index) == [1])
         #expect(!progress.isDestroyed)
-        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.map(\.index) == [2])
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).map(\.index) == [2])
         #expect(progress.isDestroyed)
-        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.isEmpty)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).isEmpty)
     }
 
     /// Stage indices start at 0, so an actor that reached stage 0 does not pass it again.
@@ -135,31 +135,52 @@ struct PapyrusNativeDestructionTests {
         data.stages[0].index = 0
         data.stages[1].index = 1
         var progress = DestructionProgress()
-        #expect(progress.reach(health: 40, baseHealth: 100, data: data).passed.map(\.index) == [0])
-        #expect(progress.reach(health: 30, baseHealth: 100, data: data).passed.isEmpty)
-        #expect(progress.reach(health: 0, baseHealth: 100, data: data).passed.map(\.index) == [1])
+        #expect(progress.reach(health: 40, baseHealth: 100, data: data).map(\.index) == [0])
+        #expect(progress.reach(health: 30, baseHealth: 100, data: data).isEmpty)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).map(\.index) == [1])
     }
 
-    @Test func aCapStageHoldsAnActorsHealth() throws {
+    /// The worked example: two hits of 30 on base Health 100, with a 50 percent cap stage.
+    /// The cap stores 50 for the next check and leaves Health at 40.
+    @Test func aCapStageStoresItsPercentAndNotHealth() throws {
         var capped = try Self.data()
         capped.stages[0].flags = DestructionProgress.capDamage
         var progress = DestructionProgress()
-        let first = progress.reach(health: 10, baseHealth: 200, data: capped)
-        #expect(first.passed.map(\.index) == [1] && first.floor == 100)
-        let later = progress.reach(health: 60, baseHealth: 200, data: capped)
-        #expect(later.passed.isEmpty && later.floor == 100)
-        #expect(progress.stage == 1 && !progress.isDestroyed)
+        #expect(progress.reach(health: 70, baseHealth: 100, data: capped).isEmpty)
+        #expect(progress.damage == 30)
+        #expect(progress.reach(health: 40, baseHealth: 100, data: capped).map(\.index) == [1])
+        #expect(progress.damage == 50 && !progress.isDestroyed)
+        #expect(progress.reach(health: 10, baseHealth: 100, data: capped).isEmpty)
+        #expect(progress.reach(health: 0, baseHealth: 100, data: capped).map(\.index) == [2])
+        #expect(progress.isDestroyed)
+    }
+
+    /// Base Health is cut to a whole number, and any Health above 0 counts as 1 percent.
+    @Test func aSliverOfHealthKeepsTheLastStageAway() throws {
+        let data = try Self.data()
+        var progress = DestructionProgress()
+        #expect(progress.reach(health: 0.2, baseHealth: 100.9, data: data).map(\.index) == [1])
+        #expect(!progress.isDestroyed)
+    }
+
+    /// A hit stops before a stage that ignores external damage and stores its percent.
+    @Test func anActorHitStopsBeforeAStageThatIgnoresExternalDamage() throws {
+        var data = try Self.data()
+        data.stages[1].flags |= DestructionProgress.ignoreExternalDamage
+        var progress = DestructionProgress()
+        #expect(progress.reach(health: 0, baseHealth: 100, data: data).map(\.index) == [1])
+        #expect(!progress.isDestroyed && progress.damage == 100)
     }
 
     @Test func theBridgeMovesAnActorsStagesAndQueuesTheChange() throws {
         let fixture = try Self.fixture()
         let bridge = fixture.session.bridge
-        #expect(bridge.reachActorDestructionStages(fixture.key, health: 40, baseHealth: 100) == nil)
+        #expect(bridge.reachActorDestructionStages(fixture.key, health: 40, baseHealth: 100))
         #expect(bridge.scriptedState(of: fixture.key)
             .value(ScriptedStateName.destructionStage) == 1)
         #expect(bridge.takeDestructionChanges().count == 1)
         #expect(bridge
-            .reachActorDestructionStages(.generated(99), health: 1, baseHealth: 100) == nil)
+            .reachActorDestructionStages(.generated(99), health: 1, baseHealth: 100) == false)
     }
 
     private static func fixture() throws -> Fixture {

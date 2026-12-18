@@ -365,13 +365,14 @@ extension CombatActorFactsAdapter.HealthDamage {
         let kept = key == .player ? owner.game.ragdoll.playerDeath.incomingDamageMult : 1
         runtime.damage(.health, by: amount * kept, on: holder)
         if amount > 0 {
-            holdAtDestructionStage(key, holder: holder, runtime: runtime, bridge: bridge)
+            reachDestructionStages(key, holder: holder, runtime: runtime, bridge: bridge)
         }
         return true
     }
 
-    /// An actor with `DEST` stages checks them after each hit, against base Health.
-    private func holdAtDestructionStage(
+    /// An actor with `DEST` stages checks them after each hit, against base Health. A cap
+    /// damage stage does not hold Health.
+    private func reachDestructionStages(
         _ key: ReferenceKey, holder: ActorValueHolder, runtime: some ActorValueRuntimePort,
         bridge: (any PapyrusWorldStateBridgePort)?
     ) {
@@ -380,12 +381,8 @@ extension CombatActorFactsAdapter.HealthDamage {
             let index = ActorValueIdentity.index(named: "Health"),
             let base = runtime.baseValue(at: index, on: holder)
         else { return }
-        let health = runtime.current(of: holder).health
-        if
-            let floor = bridge.reachActorDestructionStages(key, health: health, baseHealth: base),
-            floor > health
-        {
-            runtime.restore(.health, by: floor - health, on: holder)
-        }
+        bridge.reachActorDestructionStages(
+            key, health: runtime.current(of: holder).health, baseHealth: base
+        )
     }
 }
