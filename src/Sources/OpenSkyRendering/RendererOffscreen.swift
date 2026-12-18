@@ -276,6 +276,7 @@ extension Renderer {
         animationTime: Float
     ) throws -> any MTLTexture {
         self.animationTime = animationTime
+        treeClock = TreeClock(seconds: animationTime)
         adoptFrameInput(
             frameDriver?.prepareOffscreenFrame(deltaTime: 0, advancesWorld: false) ?? frameInput
         )

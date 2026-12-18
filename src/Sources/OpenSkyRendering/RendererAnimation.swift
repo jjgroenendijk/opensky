@@ -7,8 +7,11 @@ import OpenSkyRenderCore
 import simd
 
 extension Renderer {
-    public func updateAnimations(deltaTime: Float) {
+    /// `frameTime` is the frame's real length, which decides whether trees move; nil takes
+    /// `deltaTime`.
+    public func updateAnimations(deltaTime: Float, frameTime: Float? = nil) {
         animationTime += max(deltaTime, 0)
+        treeClock.advance(worldTime: deltaTime, frameTime: frameTime ?? deltaTime)
         skyClouds?.drift.advance(
             seconds: deltaTime, velocities: frameInput.weather?.cloudVelocities ?? []
         )
@@ -35,9 +38,9 @@ extension Renderer {
     func updateAnimationsFromWallClock() -> Float {
         // Returned delta also drives particles + precipitation this frame, so a
         // paused (zero) delta freezes all three together.
-        let delta = animationClock
-            .advance(to: wallClock.now, paused: frameInput.isPaused) * frameInput.timeScale
-        updateAnimations(deltaTime: delta)
+        let frameTime = animationClock.advance(to: wallClock.now, paused: frameInput.isPaused)
+        let delta = frameTime * frameInput.timeScale
+        updateAnimations(deltaTime: delta, frameTime: frameTime)
         return delta
     }
 

@@ -11,6 +11,8 @@ public import simd
 nonisolated public struct NIFNodeHierarchy: Sendable {
     public let worldTransforms: [Int: float4x4]
     public let names: [Int: String]
+    /// Each node block's parent node block, where the walk first met it.
+    public var parents: [Int: Int] = [:]
 }
 
 nonisolated extension NIFFile {
@@ -20,7 +22,11 @@ nonisolated extension NIFFile {
         for root in roots {
             try builder.walk(from: root)
         }
-        return NIFNodeHierarchy(worldTransforms: builder.worldTransforms, names: builder.names)
+        var hierarchy = NIFNodeHierarchy(
+            worldTransforms: builder.worldTransforms, names: builder.names
+        )
+        hierarchy.parents = builder.parents
+        return hierarchy
     }
 
     /// The bone tree of a skeleton NIF.
@@ -38,6 +44,7 @@ nonisolated extension NIFFile {
         let keepingRoot: Bool
         var worldTransforms: [Int: float4x4] = [:]
         var names: [Int: String] = [:]
+        var parents: [Int: Int] = [:]
 
         mutating func walk(from root: Int32) throws {
             var stack = NIFGraphStack(
@@ -70,6 +77,9 @@ nonisolated extension NIFFile {
                 worldTransforms[index] = world
                 if let name = node.object.name {
                     names[index] = name
+                }
+                for child in node.children where child >= 0 && parents[Int(child)] == nil {
+                    parents[Int(child)] = index
                 }
                 stack.push(
                     children: node.children,

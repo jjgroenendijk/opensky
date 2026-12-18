@@ -414,7 +414,8 @@ typedef struct
     vector_float2 grassWind;
     /// x=fade start, y=hard draw distance in world units.
     vector_float2 grassFadeDistances;
-    /// Leaf motion: x camera distance where leaves start to slow, y where they stop.
+    /// Leaf motion: x camera distance where leaves start to slow, y where they stop; z the tree
+    /// clock in seconds, which moves leaves and bones.
     vector_float4 treeWind;
     /// DebugViewMode for this frame. Read only by pipelines that define
     /// FunctionConstantDebugView; DebugViewModeOff outside the Render Debug section.

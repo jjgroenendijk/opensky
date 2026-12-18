@@ -243,8 +243,10 @@ struct AgentRenderStateReads {
     }
 
     func treeWindState() -> AgentJSON {
-        guard game.gameSession != nil else { return .null }
+        guard let session = game.gameSession else { return .null }
         return [
+            "clock": .init(session.renderer.treeClock.seconds),
+            "animationTime": .init(session.renderer.animationTime),
             "leafDampenStart": .init(TreeWindPolicy.leafDampenStart),
             "leafDampenEnd": .init(TreeWindPolicy.leafDampenEnd),
             "boneWind": .array(

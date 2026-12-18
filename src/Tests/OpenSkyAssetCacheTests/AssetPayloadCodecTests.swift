@@ -15,7 +15,7 @@ struct AssetPayloadCodecTests {
     }
 
     private var skinnedModel: Model {
-        let skinning = MeshSkinning(
+        var skinning = MeshSkinning(
             weights: [SIMD4(0.5, 0.5, 0, 0), SIMD4(1, 0, 0, 0), SIMD4(0.25, 0.75, 0, 0)],
             boneIndices: [SIMD4(0, 1, 0, 0), SIMD4(1, 0, 0, 0), SIMD4(0, 1, 0, 0)],
             bindPoseMatrices: [matrix_identity_float4x4, MatrixMath.translation(SIMD3(1, 2, 3))],
@@ -25,6 +25,7 @@ struct AssetPayloadCodecTests {
             bodyParts: [MeshBodyPart(bodyPart: 32, indices: 0 ..< 3)],
             boneSpheres: [SIMD4(1, 2, 3, 40), SIMD4(0, 0, 0, 5)]
         )
+        skinning.boneParents = [-1, 0]
         let mesh = Mesh(
             name: "Body", transform: MatrixMath.translation(SIMD3(4, 5, 6)),
             positions: [SIMD3(0, 0, 0), SIMD3(1, 0, 0), SIMD3(0, 1, 0.1)],
@@ -105,6 +106,7 @@ struct AssetPayloadCodecTests {
             #expect(left.skinning?.skinToBoneMatrices == right.skinning?.skinToBoneMatrices)
             #expect(left.skinning?.bodyParts == right.skinning?.bodyParts)
             #expect(left.skinning?.boneSpheres == right.skinning?.boneSpheres)
+            #expect(left.skinning?.boneParents == right.skinning?.boneParents)
         }
     }
 

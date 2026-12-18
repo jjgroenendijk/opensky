@@ -118,6 +118,8 @@ nonisolated public struct MeshSkinning: Sendable {
     /// Each bone's bounding sphere in that bone's space: centre in xyz, radius in w.
     /// Empty when the skin carries none.
     public let boneSpheres: [SIMD4<Float>]
+    /// Each bone's nearest ancestor among the skin's bones, or -1. Empty when unknown.
+    public var boneParents: [Int32] = []
 
     public init(
         weights: [SIMD4<Float>],

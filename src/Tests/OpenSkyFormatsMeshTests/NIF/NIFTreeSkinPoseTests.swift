@@ -63,3 +63,22 @@ struct NIFTreeSkinPoseTests {
         #expect(mesh.positions == Self.positions)
     }
 }
+
+/// A tree bone follows the nearest bone above it, so a branch moves with its trunk.
+@Suite(.tags(.parser))
+struct NIFTreeBoneParentTests {
+    @Test func eachBoneNamesItsNearestBoneAncestor() {
+        // Blocks: 1 trunk, 2 a plain node under it, 3 a branch under 2, 4 a twig under 3,
+        // 9 a bone with no bone above it.
+        let parents = [1: 0, 2: 1, 3: 2, 4: 3, 9: 0]
+        let result = NIFFile.Flattener.boneParents(boneRefs: [4, 1, 3, 9], parents: parents)
+        #expect(result == [2, -1, 1, -1])
+    }
+
+    @Test func aBoneListedTwiceIsFoundAtItsFirstIndex() {
+        let result = NIFFile.Flattener.boneParents(
+            boneRefs: [1, 1, 2, -1], parents: [2: 1, 1: 0]
+        )
+        #expect(result == [-1, -1, 0, -1])
+    }
+}

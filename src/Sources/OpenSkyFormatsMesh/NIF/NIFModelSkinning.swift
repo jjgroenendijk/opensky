@@ -169,7 +169,7 @@ nonisolated extension NIFFile.Flattener {
             data: data,
             usesNodeReferencePose: usesNodeReferencePose
         )
-        return MeshSkinning(
+        var skinning = MeshSkinning(
             weights: weights,
             boneIndices: resolvedIndices,
             bindPoseMatrices: matrices,
@@ -178,6 +178,31 @@ nonisolated extension NIFFile.Flattener {
             skinToBoneMatrices: data.bones.map(\.skinToBone.matrix),
             boneSpheres: data.bones.map { SIMD4($0.boundingSphereCenter, $0.boundingSphereRadius) }
         )
+        skinning.boneParents = Self.boneParents(
+            boneRefs: instance.boneRefs, parents: hierarchy.parents
+        )
+        return skinning
+    }
+
+    /// Each bone's nearest ancestor node that is also a bone of the skin, as its index in
+    /// `boneRefs`, or -1.
+    static func boneParents(boneRefs: [Int32], parents: [Int: Int]) -> [Int32] {
+        var indexOfBlock: [Int: Int32] = [:]
+        for (index, reference) in boneRefs.enumerated() where reference >= 0 {
+            indexOfBlock[Int(reference)] = indexOfBlock[Int(reference)] ?? Int32(index)
+        }
+        return boneRefs.map { reference in
+            var current = parents[Int(reference)]
+            var depth = 0
+            while let block = current, depth < 64 {
+                if let index = indexOfBlock[block] {
+                    return index
+                }
+                current = parents[block]
+                depth += 1
+            }
+            return -1
+        }
     }
 
     /// The triangles in partition order with each partition's body part, when every

@@ -141,9 +141,7 @@ public final class Renderer: NSObject {
     public var frameMorphPrepared: Set<ObjectIdentifier> = []
     /// Internal, not `private(set)`: `RendererSceneSwap.swift` owns the swap
     /// cross-file (same rule as the offscreen/setup satellites above).
-    public var scene: RenderScene {
-        didSet { sceneChanged() }
-    }
+    public var scene: RenderScene { didSet { sceneChanged() } }
 
     /// Set while a frame's culling and shadow work is committed ahead of its scene pass.
     var earlyFrameParts: GPUFrameParts?
@@ -246,6 +244,8 @@ public final class Renderer: NSObject {
     public var lastUIDrawStats = UIDrawStats()
 
     public var animationTime: Float = 0
+    /// Moves tree leaves and bones; it stalls on long frames, unlike `animationTime`.
+    public internal(set) var treeClock = TreeClock()
     /// Placed lights flicker and pulse as their LIGH flags ask.
     public var lightAnimationEnabled = true
     /// The game's rim and fill light on actors.
