@@ -20,7 +20,7 @@ struct TriggerEventLogTests {
             TriggerTransitionEvent(reference: key, phase: .enter),
             formID: FormID(0x0001_A2B3)
         )
-        #expect(log.lines == ["enter skyrim.esm:ABCDEF 0x0001A2B3"])
+        #expect(log.lines == ["enter skyrim.esm:ABCDEF 0x0001A2B3 by player"])
     }
 
     /// A leave fired while the authoring cell unloads has no reference entry
@@ -29,7 +29,7 @@ struct TriggerEventLogTests {
     func unresolvedFormIDIsReportedAsUnloaded() {
         let log = TriggerEventLog()
         log.record(TriggerTransitionEvent(reference: key, phase: .leave), formID: nil)
-        #expect(log.lines == ["leave skyrim.esm:ABCDEF unloaded"])
+        #expect(log.lines == ["leave skyrim.esm:ABCDEF unloaded by player"])
     }
 
     @Test
@@ -71,6 +71,7 @@ struct TriggerEventLogTests {
             runner: ManualCellBuildRunner(), radius: 0
         )
         streamer.events.onTriggerTransition(TriggerTransitionEvent(reference: key, phase: .enter))
-        #expect(streamer.doorState.triggerLog.lines == ["enter skyrim.esm:ABCDEF unloaded"])
+        #expect(streamer.doorState.triggerLog
+            .lines == ["enter skyrim.esm:ABCDEF unloaded by player"])
     }
 }

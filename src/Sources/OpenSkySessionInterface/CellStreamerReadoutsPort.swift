@@ -6,6 +6,8 @@ public protocol CellStreamerReadoutsPort: AnyObject {
     associatedtype CellAnimatedVehicle: CellAnimatedVehiclePort
     associatedtype CellGridManager: CellGridManagerPort
     var fullLODReferenceCount: Int { get }
+    /// The newest trigger volume enters and leaves, oldest first, with the actor of each.
+    var triggerEdgeLines: [String] { get }
     var generatedTerrainBlockCount: Int { get }
     var grid: CellGridManager { get }
     var hiddenLargeReferenceSegments: Int { get }

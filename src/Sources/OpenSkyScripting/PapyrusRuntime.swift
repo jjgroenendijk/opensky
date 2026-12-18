@@ -46,6 +46,9 @@ public final class PapyrusRuntime {
     /// Another script instance on the same form that is of the named type. The game keeps
     /// all scripts of one form in one object, so a cast between them succeeds.
     public var siblingInstance: ((PapyrusObjectHandle, String) -> PapyrusObjectHandle?)?
+    /// Whether the form behind a handle is an actor. A cast to `Actor` follows the form, not
+    /// the scripts on it: a horse whose scripts extend `ObjectReference` is still an actor.
+    public var isActorForm: ((PapyrusObjectHandle) -> Bool)?
     /// The alias script of the named type that serves the alias slot behind a handle.
     public var aliasSlotInstance: ((PapyrusObjectHandle, String) -> PapyrusObjectHandle?)?
     /// The world identity behind a handle, for fault text.

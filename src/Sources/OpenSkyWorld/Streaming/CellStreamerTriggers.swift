@@ -138,3 +138,9 @@ extension CellStreamer.TriggerSteps {
         }
     }
 }
+
+extension CellStreamer {
+    public var triggerEdgeLines: [String] {
+        doorState.triggerLog.lines
+    }
+}

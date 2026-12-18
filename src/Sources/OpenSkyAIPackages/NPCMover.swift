@@ -50,7 +50,9 @@ public struct NPCMover {
     /// The standing actors the current path was planned round.
     var avoidedActors: Set<ReferenceKey> = []
     var bestWaypointDistance: Float = .greatestFiniteMagnitude
-    private var occupiedTriggers: Set<ReferenceKey> = []
+    /// The trigger volumes the walker stands in. An actor that stops inside stays an
+    /// occupant, so the runtime keeps the set for its next walk.
+    var occupiedTriggers: Set<ReferenceKey> = []
     public var currentCell: CellSceneLocation?
     /// Where `currentCell` was last looked up.
     var cellCheckedAt: SIMD3<Float>?
@@ -292,8 +294,6 @@ public struct NPCMover {
         gait = .walk
         emissions.drive = WalkReads(owner: self).stillDrive()
         emissions.persistence.append(persistence(reason: reason))
-        emissions.noteTriggers(entered: [], left: occupiedTriggers, by: actor)
-        occupiedTriggers.removeAll()
     }
 }
 

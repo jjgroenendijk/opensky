@@ -65,6 +65,34 @@ struct NPCMovementRuntimeTests {
     }
 
     @Test
+    func aWalkerThatStopsInsideAVolumeStaysAnOccupant() {
+        var runtime = NPCMovementRuntime()
+        var triggers: [TriggerTransitionEvent] = []
+        runtime.onTriggerTransition = { triggers.append($0) }
+        let world = Self.world(triggersAt: { state in
+            state.feetPosition.x >= 80 ? [trigger] : []
+        })
+        let first = Self.path(
+            waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)],
+            target: SIMD3(100, 0, 0)
+        )
+        _ = runtime.start(Self.start(actor: actor, path: first))
+        for _ in 0 ..< 30 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 0.1, world: world)
+        }
+        #expect(triggers.map(\.phase) == [.enter], "stopping sends no leave")
+
+        let second = Self.path(
+            waypoints: [SIMD3(100, 0, 0), SIMD3(140, 0, 0)], target: SIMD3(140, 0, 0)
+        )
+        _ = runtime.start(Self.start(actor: actor, path: second, at: SIMD3(100, 0, 0)))
+        for _ in 0 ..< 30 where runtime.activeMoverCount > 0 {
+            runtime.advance(by: 0.1, world: world)
+        }
+        #expect(triggers.map(\.phase) == [.enter], "the next walk inside sends no second enter")
+    }
+
+    @Test
     func stuckMoverRepathsOnceThenGivesUpAndSaveWritesOnce() throws {
         let path = Self.path(
             waypoints: [SIMD3(0, 0, 0), SIMD3(100, 0, 0)],
@@ -209,11 +237,13 @@ struct NPCMovementRuntimeTests {
         )
     }
 
-    static func start(actor: ReferenceKey, path: NavigationPath) -> NPCMoveStart {
+    static func start(
+        actor: ReferenceKey, path: NavigationPath, at position: SIMD3<Float> = .zero
+    ) -> NPCMoveStart {
         NPCMoveStart(
             actor: actor,
             formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: position, rotation: .zero),
             scale: 1,
             capsule: .standard,
             configuration: .synthetic,

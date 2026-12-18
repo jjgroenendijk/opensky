@@ -65,6 +65,14 @@ extension PapyrusRuntime.Interpreter {
             if let resolved = try resolveMethod(function.spelling, instance: instance) {
                 return Self.target(of: resolved)
             }
+            // A cast can name a type the form has but its scripts do not extend, such as an
+            // actor whose only script extends ObjectReference cast to Actor.
+            if
+                case let .object(declared) = declaredType(of: operands[1], frame: frame),
+                !runtime.resolvesObject(handle, as: declared)
+            {
+                return try externalTarget(function, receiverOperand: operands[1], frame: frame)
+            }
             let root = instance.rootScriptName
             return .native(script: root, key: runtime.index(named: root)?.key)
         }

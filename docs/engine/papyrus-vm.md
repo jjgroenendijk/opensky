@@ -63,7 +63,11 @@ A function of a script that holds variables needs an instance to run on. A cast 
 such a script gives `None` when the form has no instance of it, as a cast to a script the form
 does not carry does in the game. A call whose receiver is declared as such a script, on a handle
 without an instance, is skipped like a call on `None`. A cast to an engine type, such as `Actor`
-or `Form`, still passes, because those scripts hold no variables.
+or `Form`, still passes, because those scripts hold no variables. A cast to `Actor` follows the
+form, not its scripts: an actor reference whose only script extends `ObjectReference`, such as a
+horse with `DefaultDisableSelfOnLoad`, still casts to `Actor`. A call on it then runs the `Actor`
+function, such as `GetActorBase`, because the call goes to the type the receiver is declared as
+when the form's scripts do not extend that type.
 
 Example: `(akActivator as DefaultActivateSelf)` on a lever that carries only `TrapLever` gives
 `None`, so the call after it is skipped and counted as a call on `None`.

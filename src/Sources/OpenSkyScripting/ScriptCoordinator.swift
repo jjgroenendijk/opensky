@@ -60,6 +60,14 @@ public final class ScriptCoordinator {
         self.bridge = bridge
         self.scripts = scripts
         bridge?.world = runtime
+        runtime?.runtime.isActorForm = { [weak bridge, weak runtime] handle in
+            guard let key = runtime?.referenceKey(for: handle), let bridge else { return false }
+            if key == bridge.playerKey {
+                return true
+            }
+            guard let base = bridge.baseObject(of: key) else { return false }
+            return bridge.menus?.recordFlags(ofBase: base) != nil
+        }
     }
 
     /// Builds the VM over `bridge`, with scripts decoded on demand from `fileSystem`.
