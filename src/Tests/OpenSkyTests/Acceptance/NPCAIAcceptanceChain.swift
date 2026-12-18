@@ -57,8 +57,10 @@ final class NPCAIAcceptanceChain {
     /// route, never by wall time.
     var clock = GameClock(hour: 8)
     /// Where the player is standing and how loudly it is moving, which is the
-    /// whole of what the perception pass is told about it.
-    var playerFeet = SIMD3<Float>(60, 20, 0)
+    /// whole of what the perception pass is told about it. It starts past
+    /// `fSneakMaxDistance` even outdoors, so the guard's turn in place at the
+    /// start of its walk perceives nothing until the route moves the player.
+    var playerFeet = SIMD3<Float>(-6000, 20, 0)
     var playerGait: LocomotionGait? = .walk
     /// Segments this predicate answers true for are blocked, which is how the
     /// route breaks line of sight without building a wall.
