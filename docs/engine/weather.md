@@ -199,6 +199,9 @@ vertex, with the same 0.8333 scale and a clamp at 1. Their distance is the lengt
 clip-space position, so it grows toward the edges of the screen. An additive shape takes
 `rgb x (1 - f)`; other blends take `lerp(rgb, fog colour, f)`.
 
+Under water this fog still applies. The water's own fog goes on top of the tone-mapped image
+later ([water](../rendering/water.md#under-the-water)).
+
 ## Image spaces
 
 A weather names four image spaces in `IMSP`, one each for sunrise, day, sunset, and night. They
