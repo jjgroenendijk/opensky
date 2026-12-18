@@ -43,6 +43,8 @@ nonisolated public struct CellGeometryBuild {
     public var vehicleFollowers: Set<UInt32> = []
     /// An interior's rooms and portals, for occlusion culling.
     public var rooms: RoomPortalGraph?
+    /// An exterior's light fade from its worldspace's lighting template.
+    public var exteriorLightFade: SIMD2<Float>?
     public var waterVolumes: WaterVolumeSet = .empty
 
     public var referenceIndex: RuntimeReferenceIndex {
@@ -161,7 +163,7 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
         moving: (animations: [any RenderAnimation], particles: [ParticlePlayback])
     ) -> RenderScene {
         let water = waterParts(cell: cell, geometry: geometry)
-        return RenderScene(
+        var scene = RenderScene(
             instances: placed + geometry.actors.placements,
             animations: geometry.actors.animations + moving.animations,
             terrain: geometry.terrain?.items ?? [],
@@ -175,6 +177,8 @@ nonisolated extension CellSceneBuilder.CellSceneAssembler {
             placedWaterEnvironmentMap: water.cubeMap,
             rooms: geometry.rooms
         )
+        scene.exteriorLightFade = geometry.exteriorLightFade
+        return scene
     }
 
     nonisolated func makeScene(

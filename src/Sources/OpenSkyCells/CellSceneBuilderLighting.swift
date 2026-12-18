@@ -1,5 +1,5 @@
-// Interior lighting: CELL XCLL over LTMP -> LGTM, and LIGH/XEMI placements as
-// point lights. Exterior scenes keep sun and sky lighting.
+// Interior lighting: CELL XCLL over LTMP -> LGTM. LIGH/XEMI placements become point
+// lights in every cell; exterior scenes keep sun and sky lighting besides them.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -28,6 +28,17 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             lighting: lighting,
             pointLights: resolvePointLights(references)
         )
+    }
+
+    /// The light fade start and end of a worldspace's `LTMP` lighting template, which its
+    /// exterior lights fade by; nil without one, for the default distances.
+    nonisolated public func lightFade(of worldspace: Worldspace?) -> SIMD2<Float>? {
+        guard
+            let id = worldspace?.details.interiorLighting,
+            let values = lightingTemplateIndexBuildingIfNeeded()[id.rawValue]?.values,
+            let begin = values.lightFadeBegin, let end = values.lightFadeEnd
+        else { return nil }
+        return SIMD2(begin, end)
     }
 
     /// The interior's rooms and portals, each room lit by its `LNAM` template alone.

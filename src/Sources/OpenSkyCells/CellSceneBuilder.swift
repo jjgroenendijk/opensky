@@ -166,30 +166,30 @@ nonisolated public final class CellSceneBuilder {
                 .buildEnvironment(found: found, worldspace: world.worldspace)
             let volumes = owner.waterVolumeBuilder
                 .waterVolumes(effective, found: found, in: environment)
-            let scene = owner.assembler.makeScene(
-                cell: (found, (x: gridX, y: gridY)),
-                instances: instances,
-                geometry: CellGeometryBuild(
-                    location: location,
-                    doors: owner.assembler.interactions.resolveDoors(refs: effective),
-                    interactions: owner.assembler.interactions.resolveInteractions(refs: effective),
-                    terrain: environment.terrain, grass: environment.grass,
-                    water: environment.water, sky: environment.sky,
-                    lighting: environment.lighting, pointLights: [], skyMode: environment.skyMode,
-                    staticCollision: collision.staticCollision,
-                    triggerVolumes: collision.triggerVolumes,
-                    dynamicBodies: collision.dynamicBodies,
-                    navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
-                    actors: actors, world: world,
-                    referenceEntries: resolved.entries, stateSequence: state.sequence,
-                    vehicleFollowers: resolved.vehicleFollowers, waterVolumes: volumes
-                ),
-                counts: counts
-            )
             let hazards = owner.objectBuilder
                 .hazards.collectHazards(in: found, resolved: resolved, parentPool: parents)
+            var geometry = CellGeometryBuild(
+                location: location,
+                doors: owner.assembler.interactions.resolveDoors(refs: effective),
+                interactions: owner.assembler.interactions.resolveInteractions(refs: effective),
+                terrain: environment.terrain, grass: environment.grass,
+                water: environment.water, sky: environment.sky, lighting: environment.lighting,
+                pointLights: owner.interiorLighting.resolvePointLights(effective),
+                skyMode: environment.skyMode, staticCollision: collision.staticCollision,
+                triggerVolumes: collision.triggerVolumes, dynamicBodies: collision.dynamicBodies,
+                navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
+                actors: actors, world: world,
+                referenceEntries: resolved.entries + hazards.entries,
+                stateSequence: state.sequence,
+                vehicleFollowers: resolved.vehicleFollowers, waterVolumes: volumes
+            )
+            geometry.exteriorLightFade = owner.interiorLighting.lightFade(of: world.worldspace)
+            let scene = owner.assembler.makeScene(
+                cell: (found, (x: gridX, y: gridY)), instances: instances, geometry: geometry,
+                counts: counts
+            )
             return owner.objectBuilder.hazards
-                .finished(scene, hazards: hazards, collision: collision)
+                .finished(scene, hazards: hazards.hazards, collision: collision)
         }
     }
 }
@@ -454,7 +454,7 @@ nonisolated extension CellSceneBuilder {
         let owner: CellSceneBuilder
     }
 
-    /// The lighting of an interior cell: its template, fog, and lights.
+    /// A cell's lighting: an interior's template and fog, and the placed lights of any cell.
     nonisolated public struct CellInteriorLighting {
         let owner: CellSceneBuilder
     }
