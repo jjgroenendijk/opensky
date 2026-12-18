@@ -10,10 +10,26 @@ import simd
 nonisolated public struct ImpactPickHit: Equatable, Sendable {
     public let position: SIMD3<Float>
     public let material: FormID?
+    /// The surface's normal, which a decal lies along; nil when the surface gives none.
+    public let normal: SIMD3<Float>?
 
-    public init(position: SIMD3<Float>, material: FormID?) {
+    public init(position: SIMD3<Float>, material: FormID?, normal: SIMD3<Float>? = nil) {
         self.position = position
         self.material = material
+        self.normal = normal
+    }
+}
+
+/// The ground under a point of the pick: its height, `MATT`, and normal.
+nonisolated public struct ImpactPickGround: Sendable {
+    public let height: Float
+    public let material: FormID?
+    public let normal: SIMD3<Float>?
+
+    public init(height: Float, material: FormID?, normal: SIMD3<Float>?) {
+        self.height = height
+        self.material = material
+        self.normal = normal
     }
 }
 
@@ -28,7 +44,7 @@ nonisolated public enum ImpactPick {
     public static func resolve(
         along line: (origin: SIMD3<Float>, direction: SIMD3<Float>), length: Float,
         staticHit: (distance: Float, hit: ImpactPickHit)?,
-        terrain: (SIMD2<Float>) -> (height: Float, material: FormID?)?
+        terrain: (SIMD2<Float>) -> ImpactPickGround?
     ) -> ImpactPickHit? {
         let (origin, direction) = line
         let squared = simd_length_squared(direction)
@@ -40,7 +56,8 @@ nonisolated public enum ImpactPick {
             let point = origin + unit * travelled
             if let ground = terrain(SIMD2(point.x, point.y)), point.z <= ground.height {
                 return ImpactPickHit(
-                    position: SIMD3(point.x, point.y, ground.height), material: ground.material
+                    position: SIMD3(point.x, point.y, ground.height), material: ground.material,
+                    normal: ground.normal
                 )
             }
             travelled += terrainStep

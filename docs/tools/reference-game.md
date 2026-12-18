@@ -267,13 +267,8 @@ openskycli reference send 'prid 1A67F' 'condition GetCurrentAIProcedure'
 
 Each scene actor in `scenes` also carries its `processLevel`.
 
-`quest <EditorID>` adds a quest to the ones each state reports. `state.json` lists them under
-`quests`, each with `found`, `running`, and its current `stage`, so a run can follow the
-opening ride by its `MQ101` stages:
-
-```sh
-openskycli reference send 'quest MQ101'
-```
+The `quest` and `impact` lines are in
+[reference bridge probes](reference-bridge-probes.md#following-a-quest-and-playing-an-impact).
 
 `ini <name:section> [<value>]` reads one of the game's INI or game settings, and sets it
 first when a value follows. The setting is found among the preference INI settings, then the

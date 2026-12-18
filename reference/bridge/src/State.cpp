@@ -1,5 +1,6 @@
 #include "State.h"
 
+#include "Impacts.h"
 #include "Menus.h"
 #include "Places.h"
 #include "Quests.h"
@@ -324,6 +325,7 @@ std::string Snapshot(const std::string &lastBatch)
         json += MusicState();
         json += MarkerState();
         json += QuestState();
+        json += ImpactState();
     }
     return json + "}\n";
 }
@@ -345,6 +347,7 @@ void RunLine(const std::string &line)
     constexpr auto binkVerb = "playbink "sv;
     constexpr auto clearedVerb = "setcleared "sv;
     constexpr auto questVerb = "quest "sv;
+    constexpr auto impactVerb = "impact "sv;
     if (RunMenuLine(line)) {
         return;
     }
@@ -358,6 +361,17 @@ void RunLine(const std::string &line)
     }
     if (line.starts_with(menuVariableVerb)) {
         ReadMenuVariable(std::string_view(line).substr(menuVariableVerb.size()));
+        return;
+    }
+    // Without a picked reference, the impact picks from the player. The pick meets no surface
+    // from inside the UI task queue, so it waits for the main one.
+    if (line.starts_with(impactVerb)) {
+        auto picked = selection.get();
+        RE::NiPointer<RE::TESObjectREFR> source =
+            picked ? picked : RE::NiPointer<RE::TESObjectREFR>(RE::PlayerCharacter::GetSingleton());
+        SKSE::GetTaskInterface()->AddTask([arguments = line.substr(impactVerb.size()), source] {
+            PlayImpact(arguments, source.get());
+        });
         return;
     }
     if (line.starts_with(questVerb)) {

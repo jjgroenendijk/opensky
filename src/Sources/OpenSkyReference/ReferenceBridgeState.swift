@@ -48,6 +48,8 @@ nonisolated public struct ReferenceBridgeState: Codable, Equatable, Sendable {
     var marker: ReferenceMarker?
     /// Each quest a `quest <EditorID>` line watches, by editor ID.
     public var quests: [String: ReferenceQuestState]?
+    /// What the last `impact` line reached.
+    public var impact: ReferenceImpactState?
 
     /// True once the player stands in a loaded cell, outside the main menu and loading.
     public var inWorld: Bool {
@@ -111,4 +113,12 @@ nonisolated public struct ReferenceQuestState: Codable, Equatable, Sendable {
     public var found: Bool
     public var running: Bool?
     public var stage: Int?
+}
+
+/// The last `impact` line in the Windows game: whether its words read, whether the impact set
+/// and the source exist, and whether the game played it.
+nonisolated public struct ReferenceImpactState: Codable, Equatable, Sendable {
+    public var parsed: Bool
+    public var found: Bool
+    public var played: Bool
 }

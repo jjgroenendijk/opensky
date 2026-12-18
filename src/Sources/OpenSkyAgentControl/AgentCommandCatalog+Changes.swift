@@ -97,6 +97,21 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
+            "debug.impact",
+            "Play an impact set where a pick meets a surface, as PlayImpactEffect does.",
+            positionals: [
+                requiredText("ref", anyRefHelp),
+                requiredText("impacts", "The IPDS. " + formHelp)
+            ],
+            options: [
+                value("node", "name", "The node the pick starts at. Default: the reference."),
+                value("dx", "x", "The pick direction's x. Default: 0."),
+                value("dy", "y", "The pick direction's y. Default: 0."),
+                value("dz", "z", "The pick direction's z. Default: -1, straight down."),
+                value("length", "units", "How far the pick reaches. Default: 512.")
+            ]
+        ),
+        command(
             "debug.detectionevent",
             "Make a detection sound event at the player's feet.",
             positionals: [required(

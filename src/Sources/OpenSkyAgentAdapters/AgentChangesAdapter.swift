@@ -52,7 +52,7 @@ extension AgentChangesAdapter {
         case let .delete(reference): try delete(reference)
         case let .lock(reference, locked): try setLocked(reference, locked: locked)
         case let .activate(reference, activator): try activate(reference, by: activator)
-        case .release, .grab, .decal, .spawn, .damage, .detectionEvent, .shout:
+        case .release, .grab, .decal, .spawn, .damage, .impact, .detectionEvent, .shout:
             try performOther(change)
         }
     }
@@ -65,6 +65,12 @@ extension AgentChangesAdapter {
             try AgentSkinDecal(hub: hub, game: game).placeDecal(on: reference, height: height)
         case let .spawn(base, anchor): try spawn(base, at: anchor)
         case let .damage(reference, amount): try damage(reference, amount: amount)
+        case let .impact(reference, impacts, node, direction, length):
+            try playImpact(impacts, along: PapyrusImpactPick(
+                source: self.reference(reference), node: node, direction: direction,
+                length: length,
+                appliesNodeRotation: false, usesNodeLocalRotation: false
+            ))
         case let .detectionEvent(level): try makeDetectionEvent(level)
         case let .shout(shout, words): try Grants(owner: self).giveShout(shout, words: words)
         default: throw AgentFailure(.unsupported, "this change has no handler")
@@ -214,6 +220,15 @@ extension AgentChangesAdapter {
             "ref": formJSON(key),
             "healthLeft": bridge.destructionHealthLeft(of: key).map { .init($0) } ?? .null
         ]
+    }
+
+    private func playImpact(
+        _ impacts: String, along pick: PapyrusImpactPick
+    ) throws(AgentFailure) -> AgentJSON {
+        let source = pick.source
+        let dataSet = try form(impacts)
+        guard let play = game.scripts.bridge?.gameNatives.playImpact else { throw hub.notReady() }
+        return try ["ref": formJSON(source), "played": .bool(play(dataSet, pick))]
     }
 
     private func releaseSound(_ id: Int) throws(AgentFailure) -> AgentJSON {

@@ -69,6 +69,13 @@ struct ReferenceBridgeTests {
         #expect(state.marker?.type == 2)
     }
 
+    @Test func theLastImpactDecodes() throws {
+        let state = try decode(String(exterior.dropLast()) + """
+        ,"impact":{"parsed":true,"found":true,"played":false}}
+        """)
+        #expect(state.impact == ReferenceImpactState(parsed: true, found: true, played: false))
+    }
+
     @Test func headingAndYawRoundTrip() {
         for yaw: Float in [-170, -90, 0, 45, 90, 180] {
             let view = ReferenceView(
