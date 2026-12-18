@@ -384,28 +384,6 @@ public struct NPCMovementRuntime {
         rest(start.actor, at: transform)
     }
 
-    public func isSliding(_ actor: ReferenceKey) -> Bool {
-        slides[actor] != nil || ridden[actor] != nil
-    }
-
-    /// What one actor is turning towards, when it is turning.
-    public func facing(for actor: ReferenceKey) -> NPCFacingHold? {
-        facings[actor]
-    }
-
-    /// The motion of every actor following a path.
-    public func motionFacts() -> [ReferenceKey: ReferenceMotionFacts] {
-        movers.mapValues(\.motionFacts)
-    }
-
-    public func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])? {
-        movers[actor]?.pathAhead
-    }
-
-    public func swimmingActors() -> Set<ReferenceKey> {
-        Set(movers.filter(\.value.isSwimming).keys)
-    }
-
     /// Records that `actor`'s cell is now built with it at `placement`, so its draw
     /// delta starts there, whether it is parked, walking or turning.
     public mutating func bake(_ actor: ReferenceKey, at placement: PlacedReference.Placement) {
@@ -443,6 +421,28 @@ public struct NPCMovementRuntime {
 }
 
 extension NPCMovementRuntime {
+    public func isSliding(_ actor: ReferenceKey) -> Bool {
+        slides[actor] != nil || ridden[actor] != nil
+    }
+
+    /// What one actor is turning towards, when it is turning.
+    public func facing(for actor: ReferenceKey) -> NPCFacingHold? {
+        facings[actor]
+    }
+
+    /// The motion of every actor following a path.
+    public func motionFacts() -> [ReferenceKey: ReferenceMotionFacts] {
+        movers.mapValues(\.motionFacts)
+    }
+
+    public func pathAhead(of actor: ReferenceKey) -> (speed: Float, points: [SIMD3<Float>])? {
+        movers[actor]?.pathAhead
+    }
+
+    public func swimmingActors() -> Set<ReferenceKey> {
+        Set(movers.filter(\.value.isSwimming).keys)
+    }
+
     /// Every walker where it stands, with its long body, then the standing actors that do
     /// not walk.
     public func crowd(standing: [NPCNeighbour]) -> [NPCNeighbour] {

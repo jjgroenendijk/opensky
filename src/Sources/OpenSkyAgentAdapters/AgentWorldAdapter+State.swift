@@ -62,7 +62,8 @@ extension AgentWorldAdapter {
     /// The reads that look inside the scripts, the packages, and the seats.
     private func inspection(_ query: AgentStateQuery) throws(AgentFailure) -> AgentJSON {
         switch query {
-        case let .scripts(reference): try objects.scriptsState(reference: reference)
+        case let .scripts(reference):
+            try objects.scriptsState(reference: reference, edges: game.streamer.triggerEdgeLines)
         case let .packages(reference): try behaviour.packagesState(reference: reference)
         case let .furniture(reference): try behaviour.furnitureState(reference: reference)
         case let .objects(reference): try objects.objectsState(reference: reference)

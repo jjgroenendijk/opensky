@@ -43,7 +43,6 @@ public protocol AgentObjectsHost: AnyObject, SendableMetatype {
     var scenes: any ScenePort { get }
     var scripts: any ScriptPort { get }
     var storyManager: any StoryManagerPort { get }
-    var streamer: any CellStreamerPort { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -137,7 +136,9 @@ extension AgentObjectsAdapter {
 
     /// The answer to `openskycli game state scripts`: queue, waits, the newest events,
     /// the newest fault, and the natives that are missing most.
-    func scriptsState(reference: String?) throws(AgentFailure) -> AgentJSON {
+    func scriptsState(
+        reference: String?, edges triggerEdges: [String]
+    ) throws(AgentFailure) -> AgentJSON {
         let snapshot = game.scripts.scriptsSnapshot
         let owner = try reference.map { text throws(AgentFailure) in try scriptOwner(text) }
         return [
@@ -147,7 +148,7 @@ extension AgentObjectsAdapter {
             "pendingEvents": .init(snapshot.pendingEventCount),
             "pendingWaits": .init(snapshot.pendingWaitCount),
             "recentEvents": .array(snapshot.recentEvents.map(AgentJSON.string)),
-            "triggerEdges": .array(game.streamer.triggerEdgeLines.map(AgentJSON.string)),
+            "triggerEdges": .array(triggerEdges.map(AgentJSON.string)),
             "lastFault": snapshot.lastFault.map(AgentJSON.string) ?? .null,
             "noneReceiverCalls": .init(snapshot.noneReceiverCalls),
             "translations": translationsJSON(),

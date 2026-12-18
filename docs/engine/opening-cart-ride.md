@@ -83,10 +83,11 @@ and no duration, so the timer does not change the package while the patrol is no
 
 Both horses end Patrol2 at `000BB976`. Horse 2 finishes Patrol2 as soon as its centre reaches the
 line through that marker, even beside cart 1's horse. It waits only while bodies keep its centre
-short of that line, and horse 1 leaves only at its own timer pick. The stage 20 fragment asked both horses to pick, so
-their timers started together, but a timer starts again whenever a Patrol2 tree ends, so the two
-drift apart. Two horses that both stand at their ends switch up to 15 real seconds apart. A horse
-pushing against a cart that blocks its end switches only after that cart moves on.
+short of that line, and horse 1 leaves only at its own timer pick. The stage 20 fragment asked
+both horses to pick, so their timers started together, but a timer starts again whenever a
+Patrol2 tree ends, so the two drift apart. Two horses that both stand at their ends switch up
+to 15 real seconds apart. A horse pushing against a cart that blocks its end switches only
+after that cart moves on.
 
 ## The gate triggers
 

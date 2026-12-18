@@ -18,8 +18,8 @@ reads both copies. The grade (tone mapping, tint, fade) runs after the effects, 
 shader.
 
 The shader rebuilds a pixel's world position from its depth with the inverse of the frame's
-view-projection matrix. Upscaled frames add a sub-pixel jitter, which this matrix leaves out.
-A frame with no perspective projection, or in a render debug view, draws no effect.
+view-projection matrix, which leaves out the sub-pixel jitter of upscaled frames. A frame with
+no perspective projection, or in a render debug view, draws no effect.
 
 ## FXAA
 
@@ -240,11 +240,7 @@ flowchart TD
   scale. The depth of field runs while the game option is on, its internal switch is on (the
   default), and the blended strength is above 0, or the camera is under water and the under-water
   image space has a strength above 0. Fully under water, that image space's four values replace
-  the others. With the vanilla under-water values (distance -50, range 500, far only),
-  everything past about 450 units is the blurred copy. After the blur, the same pass lays the
-  under-water fog over the pixel ([water](water.md#under-the-water)). When the camera is half
-  under water, a screen mask keeps the under-water blur and fog below the water line. A depth
-  of 0.00001 or less never blurs.
+  the others. A depth of 0.00001 or less never blurs.
 - A modifier's code is its `DNAM` flags byte, read the same way.
 - Example: strength 0.7, distance 0, and range 10,000, as in the fog image spaces. A tree
   2,500 units away gets 0.7 x 0.25 = 0.175, so its pixels are 17.5 percent the blurred copy.

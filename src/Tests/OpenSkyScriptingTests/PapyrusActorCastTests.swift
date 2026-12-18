@@ -13,8 +13,17 @@ import Testing
 struct PapyrusActorCastTests {
     typealias Support = PapyrusTestSupport
 
+    /// A runtime with a caller script, a horse that is an actor, and a door that is not.
+    struct World {
+        let runtime: PapyrusRuntime
+        let caller: PapyrusObjectHandle
+        let horse: PapyrusObjectHandle
+        let door: PapyrusObjectHandle
+    }
+
     @Test func anActorWithAReferenceScriptCastsToActor() throws {
-        let (runtime, caller, horse, door) = try Self.world()
+        let world = try Self.world()
+        let (runtime, caller, horse, door) = (world.runtime, world.caller, world.horse, world.door)
         let asActor = { (handle: PapyrusObjectHandle) in
             Support.value(runtime.invoke("IsActor", on: caller, arguments: [.object(handle)]))
         }
@@ -23,14 +32,14 @@ struct PapyrusActorCastTests {
     }
 
     @Test func anActorMethodRunsOnTheCastActor() throws {
-        let (runtime, caller, horse, _) = try Self.world()
-        let base = runtime.invoke("BaseOf", on: caller, arguments: [.object(horse)])
+        let world = try Self.world()
+        let base = world.runtime.invoke(
+            "BaseOf", on: world.caller, arguments: [.object(world.horse)]
+        )
         #expect(Support.value(base) == .integer(7))
     }
 
-    private static func world() throws -> (
-        PapyrusRuntime, PapyrusObjectHandle, PapyrusObjectHandle, PapyrusObjectHandle
-    ) {
+    private static func world() throws -> World {
         var registry = PapyrusNativeRegistry()
         registry.register(PapyrusNativeFunction(
             scriptName: "Actor", functionName: "GetActorBase",
@@ -46,7 +55,7 @@ struct PapyrusActorCastTests {
         let door = try runtime.makeInstance(scriptName: "HorseLoadScript")
         runtime.isActorForm = { $0 == horse }
         let caller = try runtime.makeInstance(scriptName: "CallerScript")
-        return (runtime, caller, horse, door)
+        return World(runtime: runtime, caller: caller, horse: horse, door: door)
     }
 
     private static let engineReference = PexFixture.runtimeObject(
