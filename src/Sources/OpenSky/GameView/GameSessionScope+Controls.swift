@@ -25,7 +25,7 @@ extension GameSessionScope {
     var playerControlLocks: PlayerControlLocks {
         var locks = scripts.bridge?.playerControlLocks ?? .none
         locks.isBeastForm = playerBeastForm.isBeast
-        locks.isFaderOpen = gameSession?.imageSpace.screenFade.isOpen ?? false
+        locks.isFaderOpen = gameSession?.imageSpace.isFadeOverlayOpen ?? false
         locks.hasVehicleLink = vehicles.core.boardedRiders.contains(.player)
         let death = ragdoll.playerDeath
         if death.isDead {

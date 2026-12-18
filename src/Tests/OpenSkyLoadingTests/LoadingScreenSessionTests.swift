@@ -30,8 +30,9 @@ struct LoadingScreenSessionTests {
         var session = LoadingScreenSession(screen: nil, startedAt: 10)
         session.markReady(at: 10.1)
         #expect(session.phase(at: 11) == .showing)
-        #expect(session.phase(at: 10 + LoadingScreenSession.minimumSeconds + 0.1) == .fading)
-        #expect(session.phase(at: 13.1) == .finished)
+        #expect(session.phase(at: 10 + LoadingScreenSession.minimumSeconds + 0.1) == .black)
+        #expect(session.phase(at: 13.1) == .fading)
+        #expect(session.phase(at: 14.1) == .finished)
     }
 
     @Test func slowBuildHoldsUntilReady() {
@@ -41,9 +42,11 @@ struct LoadingScreenSessionTests {
         session.markReady(at: 30)
         session.markReady(at: 40)
         #expect(session.readyAt == 30)
-        #expect(session.phase(at: 30.5) == .fading)
-        #expect(abs(session.opacity(at: 30.5) - 0.5) < 0.001)
-        #expect(session.phase(at: 31) == .finished)
+        #expect(session.phase(at: 30.5) == .black)
+        #expect(session.opacity(at: 31.4) == 1)
+        #expect(session.phase(at: 32) == .fading)
+        #expect(abs(session.opacity(at: 32) - 0.5) < 0.001)
+        #expect(session.phase(at: 32.5) == .finished)
     }
 
     @Test func playerTurnStopsAtTheRangeEnds() throws {

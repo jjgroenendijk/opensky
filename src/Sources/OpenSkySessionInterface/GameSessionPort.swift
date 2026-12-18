@@ -26,6 +26,13 @@ public protocol GameSessionPort: AnyObject {
     func applyGraphicsSettings(_ store: PlayerSettingsStore)
     var cellReset: CellResetCoordinator? { get }
     func clearScriptScreenEffects()
+    /// Fades the engine's overlay to black, then runs `action` once it is black.
+    func fadeToBlack(hold: Float, length: Float, then action: (@MainActor () -> Void)?)
+    /// Clears the engine's overlay and closes it; a closed overlay stays closed.
+    func fadeFromBlack(hold: Float, length: Float)
+    func cutToBlack()
+    /// A loading cover took over the black.
+    func closeTransitionFade()
     /// A fade overlay is open and the player has no vehicle link, so input is dropped.
     var fadeHoldsPlayerInput: Bool { get }
     var currentTimescale: Float { get }

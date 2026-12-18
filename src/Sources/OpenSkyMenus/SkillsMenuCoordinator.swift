@@ -7,9 +7,11 @@ import OpenSkyFormatsCore
 public import OpenSkyGameData
 public import OpenSkyMenusInterface
 public import OpenSkyProgressionInterface
+import OpenSkyRenderCore
+import OpenSkyRendering
 import OpenSkyWorldInterface
 
-public protocol SkillsMenuWorld: SWFLayerWorld {
+public protocol SkillsMenuWorld: SWFLayerWorld, MenuFadeOverlay {
     var skillsMenuSource: (any SkillsMenuSource)? { get }
     var menuInputConsumer: (any MenuInputConsumer)? { get }
     /// The perk sky's meshes; nil without game data.
@@ -106,6 +108,12 @@ public final class SkillsMenuCoordinator {
         loadTrees(source)
         menuMode.inputConsumer = world.menuInputConsumer
         menuMode.present(Self.identifier)
+        let skyLoaded = world.renderer.flatMap { world.perkSkySource?.models(device: $0.device) }
+        world.fadeOverlayToBlack(
+            length: skyLoaded == nil
+                ? FadeOverlayTimes.skillsMenuOpen : FadeOverlayTimes.skillsMenuOpenLoaded,
+            then: nil
+        )
         if model?.page == .levelUp {
             world.playLevelUpMusic()
         }
@@ -138,6 +146,7 @@ public final class SkillsMenuCoordinator {
         isClosing = false
         hideSky()
         menuMode.dismiss(Self.identifier)
+        world?.fadeOverlayFromBlack(hold: 0, length: FadeOverlayTimes.skillsMenuClose)
     }
 
     public func route(_ event: MenuInputEvent) {

@@ -167,6 +167,9 @@ struct MenuWorldScreensTests {
         session.gameTimeValue = RendererGameTime()
         host.gameSession = session
         screens.passTime(hours: 3, sleeping: true)
+        #expect(session.fadeToBlackCalls.map(\.length) == [FadeOverlayTimes.sleep])
+        #expect(host.fakeWorldState.incrementMiscStatCalls.isEmpty, "the hours wait for black")
+        MenuScreensWorldAdapter.RestAndLevel(owner: screens).passTime(hours: 3, sleeping: true)
         screens.passTime(hours: 2, sleeping: false)
         #expect(host.fakeWorldState.incrementMiscStatCalls.map(\.name) == [
             "Hours Slept", "Hours Waiting"

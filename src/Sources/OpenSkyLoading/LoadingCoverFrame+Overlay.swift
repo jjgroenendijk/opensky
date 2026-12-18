@@ -1,5 +1,5 @@
-// The screen-space half of a loading screen: the line of text at the bottom,
-// and during the fade a dark panel that thins out over the world.
+// The screen-space half of a loading screen: the line of text at the bottom while the
+// screen shows, then a black panel that holds and thins out over the world.
 // See docs/engine/loading-screens.md.
 
 public import OpenSkyRenderCore
@@ -23,7 +23,7 @@ nonisolated extension LoadingCoverFrame {
                 content: .marker(size: Self.coverSize, color: SIMD4(0, 0, 0, opacity))
             ))
         }
-        if showsText, let text, !text.isEmpty {
+        if showsText, drawsObject, let text, !text.isEmpty {
             nodes.append(UINode(
                 anchor: .bottom,
                 offset: UIPoint(x: 0, y: -72),
