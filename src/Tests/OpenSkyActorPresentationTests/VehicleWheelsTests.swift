@@ -69,6 +69,25 @@ struct VehicleWheelsTests {
         }
     }
 
+    @Test func aWheelPushedIntoAPostStaysOnTheRoad() throws {
+        // A post 254 units tall stands where the back right wheel is. A probe from above
+        // its top finds the top; a probe from below finds the road.
+        let ground: (SIMD3<Float>) -> Float? = { probe in
+            let inPost = abs(probe.x - 74) < 12 && abs(probe.y + 215) < 12
+            return inPost && probe.z >= 254 ? 254 : 0
+        }
+        let level = (origin: SIMD2<Float>.zero, orientation: matrix_identity_float4x4)
+        let unlimited = try #require(VehicleWheels.rest(
+            on: Self.wheels, at: level, top: 300, ground: ground
+        ))
+        #expect(unlimited.up.z < 0.9, "from high enough, the wheel finds the post's top")
+        let rest = try #require(VehicleWheels.rest(
+            on: Self.wheels, at: level, top: 300, previous: (0, SIMD3(0, 0, 1)), ground: ground
+        ))
+        #expect(rest.up.z > 0.9999, "the cart stays level on the road")
+        #expect(abs(rest.height) < 0.01)
+    }
+
     @Test func wheelsOnOneLineFallBackToTheOrigin() throws {
         let pose = try Self.pulledCart(wheels: [[0, 0], [0, -215]], ground: { _ in 5 })
         #expect(abs(pose.columns.3.z - 5) < 0.01)

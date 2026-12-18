@@ -239,6 +239,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
             if
                 let rest = VehicleWheels.rest(
                     on: wheels, at: (spot, level), top: top,
+                    previous: tow.up.map { (tow.position.z, $0) },
                     lifts: tow.bumps.map { $0.lift(rolled: rolled) }, ground: ground
                 )
             {
