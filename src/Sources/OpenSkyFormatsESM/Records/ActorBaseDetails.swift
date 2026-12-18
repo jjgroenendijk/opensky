@@ -56,7 +56,7 @@ nonisolated public struct ActorBaseDetails: Equatable, Sendable {
     public var keywords: [FormID] = []
     public var inventory: [ContainerEntry] = []
     public var attacks: [RaceAttack] = []
-    var destructible: Destructible?
+    public internal(set) var destructible: Destructible?
     /// INAM LVLI, ANAM ARMO, ATKR RACE, ZNAM CSTY, GNAM FLST, HCLF CLFM.
     public var deathItem: FormID?
     public var farAwayModel: FormID?

@@ -3,19 +3,25 @@
 // xEdit `wbDefinitionsTES5.pas` (`DSTD`). See docs/engine/papyrus-destruction.md.
 
 import Foundation
-import OpenSkyFormatsESM
+public import OpenSkyFormatsESM
 
-nonisolated struct DestructionProgress: Equatable, Sendable {
+nonisolated public struct DestructionProgress: Equatable, Sendable {
     /// Damage taken since the last `ClearDestruction`.
-    var damage: Float = 0
+    public var damage: Float = 0
     /// The `DSTD` index of the stage reached, 0 while intact.
-    var stage = 0
-    var isDestroyed = false
+    public var stage = 0
+    public var isDestroyed = false
 
-    static let capDamage: UInt8 = 0x01
-    static let disable: UInt8 = 0x02
-    static let destroy: UInt8 = 0x04
-    static let ignoreExternalDamage: UInt8 = 0x08
+    public init(damage: Float = 0, stage: Int = 0, isDestroyed: Bool = false) {
+        self.damage = damage
+        self.stage = stage
+        self.isDestroyed = isDestroyed
+    }
+
+    public static let capDamage: UInt8 = 0x01
+    public static let disable: UInt8 = 0x02
+    public static let destroy: UInt8 = 0x04
+    public static let ignoreExternalDamage: UInt8 = 0x08
 
     /// The health share a stage is reached at.
     private static func threshold(_ stage: Destructible.Stage, health: Float) -> Float {
@@ -37,7 +43,7 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
     /// damage, such as a script's, passes the Ignore External Damage flag; other damage
     /// does nothing in such a stage and stops before the next one. A base that declares
     /// no stage makes the reference not destructible, so no damage is stored.
-    mutating func apply(
+    public mutating func apply(
         damage amount: Float, to data: Destructible, forced: Bool = true
     ) -> [Destructible.Stage] {
         let health = Float(data.health)
@@ -75,55 +81,55 @@ nonisolated struct DestructionProgress: Equatable, Sendable {
         return passed
     }
 
-    /// An actor's stages follow its Health, not the `DEST` health: a stage is reached when
-    /// current over base Health, as a percent rounded up, is at or below the stage's. A cap
-    /// damage stage holds Health at its percent of base Health, which this returns.
-    mutating func reach(
-        health: Float, baseHealth: Float, data: Destructible
-    ) -> (passed: [Destructible.Stage], floor: Float?) {
-        guard baseHealth > 0, health.isFinite, !isDestroyed else { return ([], nil) }
-        let start = reachedActorStageCount(baseHealth: baseHealth, data: data)
-        func floor(_ stage: Destructible.Stage) -> Float {
-            baseHealth * Float(stage.healthPercent) / 100
-        }
-        if start > 0, data.stages[start - 1].flags & Self.capDamage != 0 {
-            return ([], floor(data.stages[start - 1]))
-        }
-        let percent = (max(0, health) / baseHealth * 100).rounded(.up)
+    /// An actor's stages follow its Health, not the `DEST` health or the hit's amount. The
+    /// old percent comes from the value stored by the last check, the new one from current
+    /// Health, both over whole base Health and rounded up; a stage is reached when new <=
+    /// stage < old. A cap damage stage stores its own percent and stops; it never holds
+    /// Health. See docs/engine/papyrus-destruction.md.
+    public mutating func reach(
+        health: Float, baseHealth: Float, data: Destructible, forced: Bool = false
+    ) -> [Destructible.Stage] {
+        let base = baseHealth.rounded(.down)
+        guard base > 0, health.isFinite, !isDestroyed else { return [] }
+        let current = max(0, health)
+        let old = Self.actorPercent(base - damage, base: base)
+        let new = Self.actorPercent(current, base: base)
+        var stored = current
         var passed: [Destructible.Stage] = []
-        var held: Float?
-        for next in data.stages.dropFirst(start) {
-            guard percent <= Float(next.healthPercent) else { break }
+        for next in data.stages {
+            let percent = Float(next.healthPercent)
+            guard percent < old else { continue }
+            guard new <= percent else { break }
+            if !forced, next.flags & Self.ignoreExternalDamage != 0 {
+                stored = max(current, base * percent / 100)
+                break
+            }
             passed.append(next)
             if next.flags & Self.capDamage != 0 {
-                held = floor(next)
+                stored = base * percent / 100
                 break
             }
         }
-        if let last = passed.last {
-            stage = Int(last.index)
+        damage = base - stored
+        guard let last = passed.last else { return [] }
+        stage = Int(last.index)
+        if passed.contains(where: { $0.flags & Self.destroy != 0 }) {
+            isDestroyed = true
         }
-        damage = baseHealth - max(health, held ?? 0)
-        isDestroyed = held == nil && health <= 0
-        return (passed, held)
+        return passed
     }
 
-    /// How many stages, in record order, the actor has passed. Stage indices start at 0, so
-    /// a stored stage of 0 is the first stage only when the stored Health reached it.
-    private func reachedActorStageCount(baseHealth: Float, data: Destructible) -> Int {
-        guard let index = data.stages.firstIndex(where: { Int($0.index) == stage }) else {
-            return 0
-        }
-        guard stage == 0 else { return index + 1 }
-        let percent = (max(0, baseHealth - damage) / baseHealth * 100).rounded(.up)
-        return damage > 0 && percent <= Float(data.stages[index].healthPercent) ? index + 1 : 0
+    /// A Health value as a percent of base, rounded up; above 0 Health it is at least 1.
+    private static func actorPercent(_ value: Float, base: Float) -> Float {
+        let percent = (max(0, value) / base * 100).rounded(.up)
+        return value > 0 ? max(percent, 1) : percent
     }
 
     /// Health kept above a stage that external damage may not reach.
     private static let holdMargin: Float = 0.001
 
     /// `SetDestroyed(true)` jumps to the last stage; false makes the object whole again.
-    static func destroyed(_ isDestroyed: Bool, data: Destructible?) -> DestructionProgress {
+    public static func destroyed(_ isDestroyed: Bool, data: Destructible?) -> DestructionProgress {
         guard isDestroyed else { return DestructionProgress() }
         let last = data?.stages.map { Int($0.index) }.max() ?? 0
         let health = Float(data?.health ?? 0)

@@ -47,6 +47,8 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     /// Its `COLL` layer has the trigger flag, as `L_SPELLTRIGGER` for runes: a cone or a
     /// spell projectile that touches it detonates it.
     public var isOnTriggerLayer = false
+    /// The PROJ `DEST` stages, when it declares any: an explosion can break it in flight.
+    public var destruction: Destructible?
 
     public init(
         projectile: FormID? = nil,
@@ -83,6 +85,9 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
         visuals = ProjectileVisuals(record: record)
         // A trap dart names `FireBallExp01` but leaves the explosion flag off.
         explosion = record.flags.contains(.explosion) ? record.explosion : nil
+        destruction = record.details.destructible.flatMap {
+            $0.makesReferenceDestructible ? $0 : nil
+        }
         if record.flags.contains(.alternateTrigger) {
             explosionProximity = Self.clean(record.explosionProximity)
             explosionTimer = Self.clean(record.explosionTimer)

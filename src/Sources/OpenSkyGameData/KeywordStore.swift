@@ -48,7 +48,25 @@ nonisolated public struct KeywordStore: Sendable {
     /// The `DEST` group of an indexed base form, decoded on each call. Nil when the
     /// record has none or is not indexed.
     public func destructible(of form: ResolvedFormID) -> Destructible? {
-        fields(of: form) { $0.destructible() }
+        guard case let .decoded(value, _) = index.decodeIndexed(form, using: { indexed in
+            try Self.destructible(in: indexed.record, localized: indexed.localized)
+        }) else { return nil }
+        return value
+    }
+
+    /// A record's `DEST` group through its own decoder where it has one.
+    static func destructible(in record: ESMRecord, localized: Bool) throws -> Destructible? {
+        switch record.type {
+        case "NPC_":
+            return try ActorBase(record: record, localized: localized).details.destructible
+        case "PROJ":
+            return try Projectile(record: record, localized: localized).details.destructible
+        case let type where ModelBase.supportedTypes.contains(type):
+            return try ModelBase(record: record, localized: localized).details.destructible
+        default:
+            var fields = try RecordFields(record: record, type: record.type, localized: localized)
+            return fields.destructible()
+        }
     }
 
     /// The `OBND` box of an indexed base form. Nil when the record has none or is not
