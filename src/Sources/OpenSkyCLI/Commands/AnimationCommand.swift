@@ -38,7 +38,63 @@ enum AnimationCommand {
             if arguments.annotations {
                 printAnnotations(of: animation)
             }
+            if let bone = arguments.bone, let skeleton = arguments.skeleton {
+                try printTrack(
+                    of: bone, skeletonPath: skeleton, context: context,
+                    animation: animation, binding: binding
+                )
+            }
         }
+    }
+
+    private static func printTrack(
+        of boneName: String,
+        skeletonPath: String,
+        context: CLIContext,
+        animation: HKASplineCompressedAnimation,
+        binding: HKAAnimationBinding
+    ) throws {
+        let skeletons: [HKASkeleton]
+        do {
+            let data = try context.makeFileSystem().contents(forPath: skeletonPath)
+            skeletons = try HKASkeleton.skeletons(in: HKXFile(data: data))
+        } catch {
+            throw CLIError.failure("cannot decode \(skeletonPath): \(String(describing: error))")
+        }
+        let wanted = boneName.lowercased()
+        guard let boneIndex = skeletons.lazy.compactMap({ skeleton in
+            skeleton.boneNames.firstIndex { $0.lowercased() == wanted }
+        }).first else {
+            throw CLIError.failure("no bone named \"\(boneName)\" in \(skeletonPath)")
+        }
+        let track: HKABoneTrack?
+        do {
+            track = try animation.track(ofBone: boneIndex, binding: binding)
+        } catch {
+            throw CLIError.failure("bone track failed: \(String(describing: error))")
+        }
+        guard let track else {
+            print("  bone \(boneName) (index \(boneIndex)): no track in this clip")
+            return
+        }
+        print("  bone \(boneName) (index \(boneIndex)): time s, x y z, yaw pitch roll degrees")
+        for frame in track.frames {
+            let place = frame.translation
+            let angles = frame.yawPitchRollDegrees
+            print(unsafe String(
+                format: "    %.4f  %.3f %.3f %.3f  %.3f %.3f %.3f",
+                frame.time, place.x, place.y, place.z, angles.x, angles.y, angles.z
+            ))
+        }
+        let names = ["x", "y", "z", "yaw", "pitch", "roll"]
+        let ranges = track.translationRanges + track.rotationRanges
+        let parts = zip(names, ranges).map { name, range in
+            unsafe String(
+                format: "%@ %.3f...%.3f (%.3f)",
+                name, range.minimum, range.maximum, range.span
+            )
+        }
+        print("  bone \(boneName) range: " + parts.joined(separator: ", "))
     }
 
     /// A paired clip names its tracks after the bones of both actors, so the track

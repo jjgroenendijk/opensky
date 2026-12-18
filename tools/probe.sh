@@ -419,6 +419,15 @@ printf '%s\n' "$idle_animation" | grep -q 'bone mapping identity: 99 samples' \
   || fail "idle animation binding is not verified 99-track identity mapping"
 printf '%s\n' "$idle_animation" | grep -q 'full duration finite + bounded' \
   || fail "idle animation did not pass full-duration transform gate"
+# The first-person cart seat clip moves the camera bone about 0.75 units up and down
+# (docs/engine/vehicle-camera.md#why-the-view-bobs).
+run "animation bone (cart seat camera)" animation \
+  'meshes\actors\character\_1stperson\animations\cartprisonercidle.hkx' \
+  --bone 'Camera1st [Cam1]' \
+  --skeleton 'meshes\actors\character\_1stperson\characterassets\skeletonfirst.hkx'
+awk '/^--- animation bone/{f=1;next} /^--- /{f=0} f' "$log" \
+  | grep -q '^  bone Camera1st \[Cam1\] range: ' \
+  || fail "animation --bone printed no range for the camera bone"
 
 # M6.2 hkaSkeleton gate: decode the human rig skeleton.hkx (bone names, parent
 # chain, roots) + name-map it onto skeleton.nif. The rig must report 99 bones;
