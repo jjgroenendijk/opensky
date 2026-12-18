@@ -95,6 +95,13 @@ Nothing drives the wheels. They roll only because the ground holds them by frict
   units) either way from the helper's centre, 105 units in all, with hard stops and no spring,
   motor, or friction. It cannot move across the line. Every rotation is free.
 
+Nothing else acts on a tethered cart. No rule keeps the carriage level, limits how high a wheel
+can climb, or breaks the hitch, and nothing tells the horse or its AI that the cart is blocked. The
+horse feels no force from the cart: the hitch pulls the cart after the helper, which the horse's
+animation drives, and the horse and the cart share a collision group. So a horse whose cart is
+caught on a wall or a gate leaf keeps walking, and the solver drags the cart after it: along, turned,
+pressed into the obstacle, or up it. The anti-tip push acts only past 45 degrees.
+
 When the horse stops, the helper stops, and the hitch holds the shaft tip. No brake acts. The
 cart loses its speed to wheel friction and damping.
 
@@ -205,3 +212,9 @@ the horse's placement at the start of the tether, the front axle's 40 degree lim
 result of the hitch: the cart lags by 8 units, stops with its horse, and sways, and the shaft tip
 stays near the horse. OpenSky tethers the horse 200 units ahead, not 209.9, and its cart does not
 bounce: it has none of the [motion above](#how-the-cart-moves-up-and-down).
+
+OpenSky's wheels find the ground by a probe from above, not by contact. Each wheel's probe starts
+at most 64 units above the plane the wheels stood on in the last frame. So a wheel pushed into a
+gate post or a wall stays on the road and does not jump onto the top of the post. In the game the
+same wheel would press against the post's side, and the solver would drag the cart along or up
+it. The 64 units are OpenSky's choice.

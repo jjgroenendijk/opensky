@@ -112,7 +112,10 @@ to starts again at its first key. Each text key the sequence passes goes to the 
 event ([effect graphs](effect-graphs.md#sequence-text-keys)).
 
 In the game a generator plays its sequence at the sequence's own `NiControllerSequence`
-frequency, on the graph's clock, with no other time scale. A clamp sequence plays once. A mesh
+frequency, on the graph's clock. The game advances an object's graph once per frame by the world
+frame time times the target time multiplier, and by a kill-camera factor while that camera is on.
+The mesh's controller manager is off, so a sequence is never advanced twice in a frame. A clamp
+sequence plays once. A mesh
 that names `GenericBehaviors\IdlePlayIdle.hkx` holds the one-frame `AnimIdle` pose until the
 event `PlayAnim01`, plays `AnimPlay`, and goes back to idle at the text key `end`. The bird flock
 on the opening road works this way
@@ -169,6 +172,15 @@ or its activation is blocked. `SetOpen` writes it, and `SetOpen(true)` also unlo
   `Sound:` keys ([animation events](animation-events.md)).
 - A rebuilt cell brings a new pose buffer. The door keeps its motion and poses the new buffer.
 
+In the game, the door jumps to the end pose with no motion in two cases: its 3D loads with the
+name `Open` or `Close` recorded on the reference, or the 3D is loaded but the door's cell is not
+attached. The jump plays the target sequence at its end time and stops it, records the name, and
+marks every collision body under the door for a reset. On the next physics update each leaf body
+is set straight to its leaf's end place. A `SetOpen` or an activation that comes before the 3D or
+its sequences exist only records the name, so the 3D later loads in the end pose with its bodies
+there. In a loaded, attached cell the new sequence plays from its first key, and the leaf bodies
+follow their nodes on every physics step and stay at the end place after the sequence ends.
+
 In the game, `SetOpen(true)` activates the door only when it is closed or closing, which starts
 the open. It then records the name `Open` on the reference, so a 3D that loads later shows the
 open pose. `SetOpen(false)` works the same way with `Close`. To start a sequence, the door stops
@@ -186,7 +198,13 @@ For the east gate `000AA79F`, turned 90 degrees, that is world -X, into the town
 at about y -79132 and -79570.
 
 The mesh has a fixed frame body on the static layer at its root, and one keyframed body per leaf
-on the animated-static layer, flagged to follow its node. On each world update, each leaf body is
+on the animated-static layer, flagged to follow its node. The frame body is two posts, each 24 by
+24 by 254 units, at x -244.1 to -219.8 and 220.4 to 244.6, y -11.9 to 11.9: each of the six
+chunks of its compressed mesh holds one quad of each post, as two strips of four. So the doorway
+between the posts has no frame collision. Each chunk's bounds still span the doorway, so a tool
+that lists shapes by their bounds shows the frame there. The game never removes, moves, or turns
+off the frame body of a door or a container; an open door lets actors through only where its
+mesh has no collision. On each world update, each leaf body is
 driven to its node's new place, so the collision turns with the leaf from the first frame of
 `Open` to its end, at most one physics step behind. The frame body never moves. The
 animated-static layer collides with character bodies and with the props layer of a cart, so an
@@ -215,13 +233,26 @@ sequence ([NIF controllers](../formats/nif-controllers.md#what-opensky-does-with
 the install: the hawk of `effects\fxbirdoprey02.nif` that circles a path, and the moths that fly
 a banked path beside a lag bone in `dlc01\effects\ambient\dlc1fxambbeamgladespot.nif`.
 
+In the game, every frame runs the time controllers of each visible animated reference's nodes
+on one absolute game clock: the running sum of the world frame time, which stops while the game
+is paused. When a behaviour graph is attached to the reference, the game turns off the mesh's
+controller manager and stops its sequences, and the graph's sequence generators play them instead.
+A controller outside every sequence still plays on the game clock. A clamped controller whose
+span has passed on that clock holds its end pose.
+
+For example, the hub of the Dwemer astrolabe, `dungeons\dwemer\animated\astrolabe\hub\dweastrolabehub01.nif`,
+has 18 transform controllers on its arms and lenses, clamped to spans of 11.5 to 40 seconds,
+and none of its 30 sequences moves those nodes. The forge marker
+`furniture\blacksmithforgemarker.nif` carries 149 controllers on the nodes of a preview smith,
+whose shapes are hidden, and its five sequences move only the forge parts.
+
 A cell build gives a reference such a mesh when no object graph and no door sequence animates
 it, and its mesh has an active controller with more than one key on a named node. A mesh that
-names a behaviour graph plays only its lag bones. Its keyed controllers are a baked preview that
-the graph replaces: the forge markers carry 149 transform controllers that replay a 33-second
-smithing idle, and the Dwemer astrolabe hub moves its arms only through its graph. A lag bone is
-not baked, so it still trails, as on the magic beam `magic\absorbbeam01.nif`. Many actor
-skeletons carry active controllers with a single key, which hold the rest pose and are skipped.
+names a behaviour graph keeps its lag bones and the controllers on nodes that none of its
+sequences moves. Where the graph's own skeleton names such a node, the graph's pose wins,
+so the astrolabe hub moves its arms through its graph. A lag bone still trails, as on the magic
+beam `magic\absorbbeam01.nif`. Many actor skeletons carry active controllers with a single key,
+which hold the rest pose and are skipped.
 Like a sequence door, such a mesh draws its own node-skinned copy, with one root bone per moved
 node at its model-frame rest. The cell build reads each mesh once, and parses it only when its
 bytes name `NiTransformController` or `BSLagBoneController`.
@@ -242,10 +273,11 @@ billboards keep turning, because they follow the camera, not time. Effect models
 their billboard bones the same way.
 
 `NodeControllerCoordinator` steps each such mesh on the main actor, in reference order, after the
-sequence doors. Each mesh has its own clock, which starts when the mesh first loads and keeps
-running through a cell rebuild. Lag bones trail the reference's placement, and bone LOD measures
-from the camera to the reference. The "Animated objects" setting turns the node controllers off
-with the object graphs.
+sequence doors. All meshes share one controller clock, the sum of the frame times while
+the "Animated objects" setting is on; a mesh that loads starts at it, as in the game. The object
+graph coordinator keeps the same clock for the controllers of graph meshes. Lag bones trail the
+reference's placement, and bone LOD measures from the camera to the reference. The "Animated
+objects" setting turns the node controllers off with the object graphs.
 
 `openskycli game state nodes` lists the references that play node controllers. With a
 reference, it lists each driven node: its position and forward axis in the mesh, its controllers,

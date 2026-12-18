@@ -257,8 +257,12 @@ and its middle 2293 units above the reference. The mesh names the graph
 | Idle | `AnimIdle` | 0 to 0.033 s | clamp | 1.0 |
 | After `PlayAnim01` | `AnimPlay` | 0 to 6.667 s | clamp | 1.0 |
 
-So the birds hold still until cart horse 2 arrives, then fly once. The game plays `AnimPlay` in
-the graph's seconds, at the sequence's frequency, with no other time scale and no script speed.
+So the birds hold still until cart horse 2 arrives, then fly once. The game advances the graph
+once per frame, by the world frame time times the target time multiplier (and a kill-camera factor
+while that camera runs), and plays `AnimPlay` in the graph's seconds at the sequence's frequency,
+with no script speed. The world frame time is the smoothed real frame time, capped at 1/6 s, and 0
+while paused. When the graph attaches, the game turns the mesh's controller manager off and stops
+its sequences, so only the graph's sequence generator plays `AnimPlay`, and never twice in a frame.
 The 12 baked birds each fly 13,700 to 15,700 units in the 6.67 s, which is 2,060 to 2,350 units a
 second on average and up to about 4,000 to 5,000 in single frames. They end about 7,800 units
 away along the mesh's +Y axis. The flight is fast in the game too, but it plays only once.

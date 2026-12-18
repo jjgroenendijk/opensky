@@ -133,8 +133,8 @@ seen from a cart at a steady speed: its count can build up the 0.99 weight with 
 
 Motion vectors are written per pixel into a two-channel half-float target. A rigid object uses last
 frame's object transform and last frame's eye position, so a moving object gets its own motion.
-The tree leaf shader also gets last frame's clock. Some geometry types use the camera's motion
-only.
+The tree leaf shader also gets last frame's clock, and the grass shader last frame's wave time.
+Some geometry types use the camera's motion only.
 
 ## Order in the frame
 
@@ -164,8 +164,9 @@ The two paths differ in these ways:
 - **Jitter.** The same Halton table, bases 2 and 3, eight entries. OpenSky's first frame uses
   entry 1, the game's entry 2.
 - **Motion.** OpenSky writes a motion vector for the camera, for each moving object, for skinned
-  meshes by their bone poses, and for tree and grass vertices that the wind moves. The wind pass
-  draws them again with last frame's wind, so a swaying branch does not smear.
+  meshes by their bone poses, and for tree and grass vertices that the wind moves, the bones of
+  skinned trees included. The wind pass draws them again with last frame's wind and tree clock,
+  so a swaying branch does not smear.
 - **Resets.** Like the game, a loading screen resets the history, and cells that stream in do
   not. MetalFX also resets on a camera cut, a move of more than 1024 units or a turn of more than
   60 degrees in one frame, because its colour history would show a ghost of the old view. A
