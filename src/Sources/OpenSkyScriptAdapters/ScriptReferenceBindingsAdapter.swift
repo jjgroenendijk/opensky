@@ -6,6 +6,7 @@ import OpenSkyAIPackages
 import OpenSkyCells
 import OpenSkyCombatInterface
 import OpenSkyEffects
+import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyPhysics
@@ -42,15 +43,16 @@ extension ScriptReferenceBindingsAdapter {
     /// from the reference. "Local" rotation is the node's turn inside its parent node.
     func impactHit(of pick: PapyrusImpactPick) -> ImpactPickHit? {
         let streamer = game.streamer
+        let isPlayer = pick.source.namingPlayer == .player
         guard
-            let state = game.scripts.bridge?.referenceState(for: pick.source)
+            let place = isPlayer
+            ? game.gameSession?.walkController.feetPosition
+            : game.scripts.bridge?.referenceState(for: pick.source)?.transform.position
         else { return nil }
-        let node = pick.node.isEmpty ? nil : nodeBindings.readyNode(
-            of: pick.source,
-            named: pick.node
-        )
-        let origin = node.map { simd_make_float3($0.world.columns.3) }
-            ?? state.transform.position
+        let node = pick.node.isEmpty ? nil : isPlayer
+            ? playerNode(named: pick.node)
+            : nodeBindings.readyNode(of: pick.source, named: pick.node)
+        let origin = node.map { simd_make_float3($0.world.columns.3) } ?? place
         var direction = pick.direction
         if let node, pick.appliesNodeRotation {
             let turn = pick.usesNodeLocalRotation ? node.local : node.world
@@ -75,5 +77,23 @@ extension ScriptReferenceBindingsAdapter {
                 )
             }
         }
+    }
+
+    /// The player's body is not a placed reference: its own rig holds its place and pose.
+    private func playerNode(named name: String) -> (local: simd_float4x4, world: simd_float4x4)? {
+        guard
+            let session = game.gameSession, let body = session.playerBody,
+            let bones = session.playerAnimation?.animatedBonesByName
+        else { return nil }
+        let names = body.animation.skeleton.boneNames
+        guard
+            let index = names
+                .firstIndex(where: { $0.caseInsensitiveCompare(name) == .orderedSame }),
+            let model = bones[names[index]]
+        else { return nil }
+        let parents = body.animation.skeleton.parentIndices
+        let parent = parents.indices.contains(index) ? parents[index] : -1
+        let parentModel = names.indices.contains(parent) ? bones[names[parent]] : nil
+        return (parentModel.map { $0.inverse * model } ?? model, body.transform * model)
     }
 }
