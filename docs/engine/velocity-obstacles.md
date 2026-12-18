@@ -24,7 +24,8 @@ The other checks on a blocked walk are in [blocked walks](navigation.md#blocked-
 All tests are flat. An obstacle is a circle of both radii added, moving at the other actor's
 velocity. Each frame:
 
-1. Goal held. When an obstacle circle covers the path's goal circle whole, lies nearer to the
+1. Goal held. This needs the actor-avoidance list, so it never runs on a static path or for a
+   horse. When an obstacle circle covers the path's goal circle whole, lies nearer to the
    goal than the walker, and the walker would reach the goal within 1 s, the walker stands
    (speed 0) and its blocked time grows.
 2. Wanted velocity. When the wanted heading and speed hit no watched actor within 1 s,
@@ -72,7 +73,7 @@ OpenSky builds the steering, the ranks, and the 1 s blocked limit. It differs in
 - An obstacle's radius is its character capsule's radius, at least 16, not its bound's.
 - Movers of one size give way in the order of their reference's object ID.
 - A walker has no deceleration, so the navmesh edges are judged over 1 s.
-- The goal circle is the waypoint tolerance, 12 units.
+- The goal circle is the waypoint tolerance, 12 units. The game uses the path's own goal radius.
 - An open edge counts when one of its triangle's corners lies within 128 units of the walker's
   feet in height. An edge the walker already touches counts only while it moves toward it.
 - A walker held past the 1 s limit gets one new search. A Patrol then walks to the same point

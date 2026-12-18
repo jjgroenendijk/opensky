@@ -81,8 +81,9 @@ and no duration, so the timer does not change the package while the patrol is no
 - A horse still on its Patrol2 path changes only when it reaches the last marker. Its tree-end pick
   then takes Patrol3 at once.
 
-Both horses end Patrol2 at `000BB976`. So horse 2 cannot finish Patrol2 until cart 1 has left, and
-horse 1 leaves only at its own timer pick. The stage 20 fragment asked both horses to pick, so
+Both horses end Patrol2 at `000BB976`. Horse 2 finishes Patrol2 as soon as its centre reaches the
+line through that marker, even beside cart 1's horse. It waits only while bodies keep its centre
+short of that line, and horse 1 leaves only at its own timer pick. The stage 20 fragment asked both horses to pick, so
 their timers started together, but a timer starts again whenever a Patrol2 tree ends, so the two
 drift apart. Two horses that both stand at their ends switch up to 15 real seconds apart. A horse
 pushing against a cart that blocks its end switches only after that cart moves on.
@@ -185,7 +186,8 @@ curve ([following the curve](static-pathing-patrols.md#following-the-curve)) wit
 In OpenSky, as in the game, actor bodies are solid to every walker
 ([navigation](navigation.md#blocked-walks)). A horse that tows a cart does not meet the actors on or
 pulling the same carts. It also does not slide round a body: when one stands on its line within 96
-units ahead, even a little to one side, it waits until the actor moves. It plans no path round
+units ahead, even a little to one side, it waits until the actor moves. This wait is OpenSky's own:
+the game only collides and pushes. It plans no path round
 actors and never gives up its path because of them. Its cart, which follows the horse, then never
 passes through that actor.
 

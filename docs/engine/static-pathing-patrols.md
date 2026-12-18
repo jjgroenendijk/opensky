@@ -69,8 +69,13 @@ Example: a horse of radius 52.7 that a rock pushed 50 units off the curve has w 
 0.47. It aims at a point 50 units ahead along the curve with almost half its direction, and keeps
 the rest along the curve.
 
-At the start, a walker that faces 15 degrees or more away from the wanted direction first turns in
-place until it is within 5 degrees. Then it walks. A walker moves only along its facing and turns
+At the start of every new path, a walker that faces 15 degrees or more away from the wanted
+direction first turns in place until it is within 5 degrees. Then it walks. The check runs for
+every path the standard path follower gets, navmesh paths included, but not again during a walk,
+and not when the walker already stands at the path's end. A standing navmesh walker turns at any
+angle above 5 degrees. Before the turn, the game tries a start-moving animation whose motion ends
+nearest the path, and plays it instead when one fits. The turn has no time limit: it ends within
+5 degrees, or when a new path replaces it. A walker moves only along its facing and turns
 at its movement type's rotate speed ([NPC path following](navigation.md#npc-path-following)), so a
 horse cannot step sideways.
 
@@ -136,8 +141,11 @@ stateDiagram-v2
     Idle --> Walking: package starts again
 ```
 
-- The patrol is done only when the path follower reaches the end of the whole path. The patrol
-  radius plays no part, so a walker held short of the last marker never finishes.
+- The patrol is done only when the path follower reaches the end of the whole path. The end is
+  reached when the walker's centre is level with or past the line through the last marker, measured
+  along the last stretch of the curve. A walker beside the marker on that line counts. It then keeps
+  its direction until its speed is below 5 units a second. No radius and no other actor plays a
+  part, so a walker whose centre is held short of that line never finishes.
 - It does not stop at the markers between.
 - A repeatable patrol builds a new path from where the walker stands, through all markers again.
 - Once it has sent its path, the patrol does not ask again. If something replaces or cancels that
