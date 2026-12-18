@@ -46,6 +46,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         let lighting = owner.interiorLighting
             .buildInteriorLighting(cell: found.cell, references: effective)
         let skyMode = CellSkyMode.interior(found.cell.flags)
+        let hazards = owner.objectBuilder.hazards.collectHazards(in: found, resolved: resolved)
         var scene = owner.assembler.makeScene(
             cell: (found, (x: 0, y: 0)),
             instances: instances,
@@ -64,7 +65,7 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
                 dynamicBodies: collision.dynamicBodies,
                 navmeshes: owner.referenceBuilder.collectNavmeshes(in: found),
                 actors: actors,
-                referenceEntries: resolved.entries,
+                referenceEntries: resolved.entries + hazards.entries,
                 stateSequence: state.sequence,
                 vehicleFollowers: resolved.vehicleFollowers,
                 rooms: owner.interiorLighting.rooms(references: effective)
@@ -75,8 +76,8 @@ nonisolated extension CellSceneBuilder.CellInteriorBuilder {
         scene.waterVolumes = owner.waterVolumeBuilder.buildWaterVolumes(
             refs: effective, cellWater: nil, grid: nil, terrain: nil
         )
-        let hazards = owner.objectBuilder.hazards.collectHazards(in: found, resolved: resolved)
-        return owner.objectBuilder.hazards.finished(scene, hazards: hazards, collision: collision)
+        return owner.objectBuilder.hazards
+            .finished(scene, hazards: hazards.hazards, collision: collision)
     }
 }
 

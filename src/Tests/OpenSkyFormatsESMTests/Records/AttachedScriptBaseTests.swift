@@ -114,6 +114,23 @@ struct AttachedScriptBaseTests {
         #expect(running.map(\.name) == ["Kept"])
     }
 
+    @Test("an ARMO and a LIGH give their base scripts, and an EXPL never does")
+    func baseScriptsByRecordType() throws {
+        let vmad = ESMFixture.field(
+            "VMAD", VMADFixture.payload(scripts: [.init("TorchScript", properties: [])])
+        )
+        func scripts(_ type: String, _ fields: Data = Data()) throws -> [String] {
+            let record = try ESMFixture.parseRecord(
+                ESMFixture.record(type, formID: 0x800, data: fields + vmad)
+            )
+            return try RecordFields.scripts(of: record).map(\.name)
+        }
+        #expect(try scripts("ARMO") == ["TorchScript"])
+        #expect(try scripts("LIGH", ESMFixture.field("DATA", Data(count: 48))) == ["TorchScript"])
+        #expect(try scripts("ACTI") == ["TorchScript"])
+        #expect(try scripts("EXPL").isEmpty)
+    }
+
     private func scripts(_ entries: VMADFixture.Script...) throws -> [AttachedScript] {
         var data = ScriptData()
         let field = ESMField(type: "VMAD", data: VMADFixture.payload(scripts: entries))

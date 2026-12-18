@@ -89,7 +89,9 @@ public final class HazardWorldAdapter {
         let placements = event.hazards.compactMap { hazard -> HazardPlacement? in
             guard let key = hazard.hazardKey, let spec = store?.spec(for: key) else { return nil }
             let position = spec.dropsToGround ? grounded(hazard.position) : hazard.position
-            return HazardPlacement(id: hazard.key, spec: spec, position: position)
+            var placement = HazardPlacement(id: hazard.key, spec: spec, position: position)
+            placement.scale = hazard.scale
+            return placement
         }
         hazards.load(placements, in: event.location)
         let runes = event.hazards.filter(\.isRune).compactMap { rune -> PlacedRuneSpec? in

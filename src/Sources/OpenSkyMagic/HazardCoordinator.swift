@@ -51,7 +51,8 @@ public final class HazardCoordinator {
         runtime.removeAll(placedIn: cell)
         for placement in placements {
             runtime.place(
-                placement.spec, id: placement.id, at: placement.position, source: .placed(cell)
+                placement.spec, id: placement.id, at: placement.position, source: .placed(cell),
+                scale: placement.scale
             )
         }
     }

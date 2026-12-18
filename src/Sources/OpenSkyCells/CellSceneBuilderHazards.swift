@@ -5,7 +5,7 @@
 import Foundation
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-import OpenSkyWorldState
+public import OpenSkyWorldState
 
 /// One enabled `PHZD` or `PGRE` of a built cell.
 nonisolated public struct CellHazard: Equatable, Sendable {
@@ -18,6 +18,15 @@ nonisolated public struct CellHazard: Equatable, Sendable {
     public var isRune: Bool
     /// `XOWN`, else the cell's owner. A rune spares the members of an owning faction.
     public var owner: ReferenceKey?
+    /// `XSCL`: the model's size only, never the radius or the collision.
+    public var scale: Float = 1
+}
+
+/// The enabled hazards and runes of a cell, and their entries in its reference index, so
+/// their scripts attach as any placed reference's do.
+nonisolated public struct CellHazards {
+    public var hazards: [CellHazard] = []
+    public var entries: [RuntimeReferenceEntry] = []
 }
 
 nonisolated extension CellSceneBuilder.CellHazardBuilder {
@@ -26,7 +35,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
         in cell: FoundCell,
         resolved: EffectiveReferences,
         parentPool: EnableParentPool = EnableParentPool()
-    ) -> [CellHazard] {
+    ) -> CellHazards {
         let placed = (["PHZD", "PGRE"] as [FourCC])
             .flatMap { type in
                 owner.recordIndex.mergingLater(
@@ -45,7 +54,8 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
             pool: parentPool,
             deltas: resolved.deltas
         )
-        return placed.compactMap { placed in
+        var result = CellHazards()
+        for placed in placed {
             guard
                 let key = ReferenceKey.resolve(placed.formID, using: owner.formIDResolver),
                 enable.isEnabled(
@@ -53,7 +63,7 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
                     initiallyDisabled: placed.isInitiallyDisabled,
                     link: placed.enableParent
                 )
-            else { return nil }
+            else { continue }
             var hazard = CellHazard(
                 key: key,
                 hazardKey: ReferenceKey.resolve(placed.base, using: owner.formIDResolver),
@@ -63,8 +73,13 @@ nonisolated extension CellSceneBuilder.CellHazardBuilder {
             )
             hazard.owner = (placed.owner ?? cell.cell.owner)
                 .flatMap { ReferenceKey.resolve($0, using: owner.formIDResolver) }
-            return hazard
+            hazard.scale = placed.scale.isFinite && placed.scale > 0 ? placed.scale : 1
+            result.hazards.append(hazard)
+            result.entries.append(RuntimeReferenceEntry(
+                key: key, formID: placed.formID, isPersistent: false, record: .projectile(placed)
+            ))
         }
+        return result
     }
 
     /// The first plugin's live records of `type`; one that does not decode is skipped.

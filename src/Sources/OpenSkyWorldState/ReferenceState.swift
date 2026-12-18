@@ -48,6 +48,13 @@ nonisolated public struct ReferenceState: Equatable, Sendable {
                 scale: actor.scale
             )
             activation = .untouched
+        case let .projectile(projectile):
+            enableState = ReferenceEnableState(isEnabled: !projectile.isInitiallyDisabled)
+            transform = ReferenceTransformOverride(
+                placement: projectile.placement,
+                scale: projectile.scale
+            )
+            activation = .untouched
         }
         deletion = .notDeleted
     }

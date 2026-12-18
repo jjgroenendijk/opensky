@@ -10,7 +10,7 @@ nonisolated extension [AttachedScript] {
     /// 4 to 7 run one script with no properties. Any other same-named entry replaces it.
     public func overlaying(base: [AttachedScript]) -> [AttachedScript] {
         let base = base.compactMap(\.asBaseScript).lastOfEachName
-        let own = filter { $0.attachValue != 2 }.lastOfEachName
+        let own = filter { $0.attachment != .inheritedUnchanged }.lastOfEachName
         let ownByName = Dictionary(own.map { ($0.nameKey, $0) }) { _, last in last }
         let merged = base.map { script in
             ownByName[script.nameKey].map { $0.over(script) } ?? script
@@ -36,9 +36,22 @@ nonisolated extension [AttachedScript] {
 }
 
 nonisolated extension AttachedScript {
-    /// The low 3 bits of the flags byte, which the game reads as one value.
-    var attachValue: UInt8 {
-        flags.rawValue & 0x07
+    /// How a script entry joins the base's, from the low 3 bits of the flags byte, which
+    /// the game reads as one value from 0 to 7 (docs/formats/vmad.md).
+    enum Attachment: Equatable {
+        case local, inheritedChanged, inheritedUnchanged, inheritedRemoved, bare
+    }
+
+    var attachment: Attachment {
+        if flags.contains(.bare) {
+            return .bare
+        }
+        switch (flags.contains(.inherited), flags.contains(.removed)) {
+        case (false, false): return .local
+        case (true, false): return .inheritedChanged
+        case (false, true): return .inheritedUnchanged
+        case (true, true): return .inheritedRemoved
+        }
     }
 
     fileprivate var nameKey: String {
@@ -46,28 +59,28 @@ nonisolated extension AttachedScript {
     }
 
     fileprivate var asBaseScript: AttachedScript? {
-        guard attachValue != 3 else { return nil }
+        guard attachment != .inheritedRemoved else { return nil }
         return AttachedScript(name: name, flags: [], properties: properties)
     }
 
     /// A reference entry that matches no base script.
     fileprivate var asLocal: AttachedScript {
-        switch attachValue {
-        case 3: self
-        case 4 ... 7: AttachedScript(name: name, flags: [], properties: [])
-        default: settingOwnProperties
+        switch attachment {
+        case .inheritedRemoved: self
+        case .bare: AttachedScript(name: name, flags: [], properties: [])
+        case .local, .inheritedChanged, .inheritedUnchanged: settingOwnProperties
         }
     }
 
     fileprivate func over(_ base: AttachedScript) -> AttachedScript {
-        switch attachValue {
-        case 1:
+        switch attachment {
+        case .inheritedChanged:
             let names = Set(properties.map { $0.name.lowercased() })
             let kept = base.properties.filter { !names.contains($0.name.lowercased()) }
             return AttachedScript(
                 name: name, flags: flags, properties: kept + settingOwnProperties.properties
             )
-        default:
+        case .local, .inheritedUnchanged, .inheritedRemoved, .bare:
             return asLocal
         }
     }
@@ -87,9 +100,19 @@ nonisolated extension ScriptData {
 }
 
 nonisolated extension RecordFields {
-    /// The `VMAD` scripts of a base record of any type.
+    /// The `VMAD` scripts of a base record of any type, through its own decoder where it
+    /// has one. An `EXPL` is left out: the game never attaches its scripts.
     public static func scripts(of record: ESMRecord) throws -> [AttachedScript] {
-        var fields = try RecordFields(record: record, type: record.type)
-        return fields.scriptData().scripts
+        switch record.type {
+        case "ARMO":
+            return try Armor(record: record, localized: false).details.scriptData.scripts
+        case "LIGH":
+            return try LightRecord(record: record).details.scriptData.scripts
+        case "EXPL":
+            return []
+        default:
+            var fields = try RecordFields(record: record, type: record.type)
+            return fields.scriptData().scripts
+        }
     }
 }

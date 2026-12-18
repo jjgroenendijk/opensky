@@ -103,6 +103,8 @@ nonisolated public struct ActiveHazard: Equatable, Sendable {
     public let source: HazardSource
     /// Who launched it; nil for a placed hazard or one an explosion or a script made.
     public var creator: ReferenceKey?
+    /// A placed hazard's `XSCL`, which sizes its model only.
+    public var scale: Float = 1
     public package(set) var age: Float = 0
     /// Seconds until each actor in the radius may be hit again.
     public package(set) var cooldowns: [ReferenceKey: Float] = [:]
