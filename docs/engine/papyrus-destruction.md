@@ -85,15 +85,60 @@ On a new stage:
 
 Damage comes from:
 
-- a weapon hit, the same damage as on an actor;
+- a melee or hand-to-hand hit, the hit damage, not forced;
+- a projectile that strikes a destructible reference that is not an actor, not forced: an
+  arrow's or a bolt's damage, or for a spell projectile the larger of the projectile's damage and
+  the spell's total health damage;
 - an explosion, its damage times its falloff ([explosions](explosions.md#damage));
-- a physics impact, such as a thrown object.
+- a script, always forced;
+- a physics impact, such as a thrown object. It needs a rigid body, so a missile projectile in
+  flight takes none.
+
+An actor with `DEST` stages follows its Health instead of these amounts ([actors](#actors)).
+
+## Actors
+
+An actor uses `DEST` only with at least one `DSTD` stage. Each health damage above 0, after the
+difficulty multiplier, first lowers Health, then runs the stage check. The check ignores the
+`DEST` health and the damage amount:
+
+- The base is base Health, without modifiers, cut to a whole number.
+- The old value is the destruction value stored by the last check, or base Health before the
+  first one. The new value is current Health, at least 0.
+- Old percent and new percent are each value over the base, times 100, rounded up. A new percent
+  of 0 while Health is still above 0 counts as 1.
+- A stage is reached when new percent ≤ stage percent < old percent. The stages are checked in
+  record order.
+- A reached stage with flag `0x01` (cap damage) stores stage percent × base / 100 and stops the
+  check. A next stage with Ignore External Damage also stops it, unless the damage is forced.
+  The cap never holds Health: only the stored value, which is the old value of the next check.
+
+Example: base Health 100, a cap damage stage at 50% and a destroy stage at 0%. A hit of 30 leaves
+70 Health and reaches nothing. A second hit of 30 leaves 40 Health: 40 ≤ 50 < 70, so the 50%
+stage is reached, 50 is stored, and Health stays 40. The 0% stage is reached only at 0 Health.
+Example: `dunSnaplegSpriggan` (stage at 10%) with base Health 200 reaches its stage at 20 Health,
+not at 25 (12.5%, rounded up to 13).
+
+## Projectiles
+
+A live projectile whose `PROJ` declares a `DEST` stage is destructible from the moment its model
+loads. Explosions and scripts damage it like any reference. A disable stage removes it. DLC2
+spider spit has health 1 and one stage at 0% that destroys it and sets off an explosion, so any
+explosion that deals it 1 or more makes it burst. `BoundArrowPROJ` also has `DEST` data. Whether
+a weapon or another projectile can strike a projectile in flight depends on the collision
+layers, which were not read.
+
+OpenSky damages a destructible live projectile with each explosion's damage times its falloff
+at the projectile's position, as damage that is not forced, from the next update after the blast.
+A stage that disables or destroys it removes it first; then each stage passed sets off its
+explosion and throws its debris at the projectile's position.
 
 Whether a spell without an explosion deals destruction damage was not found.
 
 ## Where OpenSky differs
 
-- Spells without an explosion deal no destruction damage.
+- Spells without an explosion deal no destruction damage, and a projectile in flight takes
+  damage only from explosions.
 - A fast body damages a destructible object it touches, with the same damage it deals an actor
   ([impulses](impulses.md#physics-damage)). The body itself takes no destruction damage
   from the impact.

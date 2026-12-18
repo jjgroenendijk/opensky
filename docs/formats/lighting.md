@@ -130,15 +130,23 @@ lighting fade offset. One byte of the reference's light data forces the dimmer t
 light, a dimmer below 0.05, a light sphere fully outside the view, and a light past the light
 fade end are skipped. Every frame, with `d2 = camera distance^2 - radius^2`, the colour is
 multiplied by `1 - (d2 - start^2) / (end^2 - start^2)`: 1 before the start, off past the end.
-An interior takes the start and end from its lighting (`XCLL`), or from its lighting template
-with the light fade inherit flag. When both are 0, two INI distances give them: the start, and
-the start plus a range. A reference flag, likely "never fades", skips this fade.
+An interior takes the start and end from the room template it stands in, blended between
+rooms, else from its lighting (`XCLL`), or from its lighting template with the light fade
+inherit flag. An exterior takes them from its worldspace's `LTMP` lighting template when it
+has one. Otherwise two INI distances give them: the start, and the start plus a range, 3500 and
+4000 with the shipped INI. A reference flag, likely "never fades", skips this fade.
+
+Placed lights light exterior cells as they light interiors, with the same limits: up to 16
+lights in one pass, of which at most min(count − 1, 7) are point lights, and at most 4 shadow
+lights.
 
 Flag `0x002` marks a light that can be carried, such as a torch. OpenSky lists it as an
 inventory item with its `FULL` name, value, and weight.
 
 OpenSky adds `XRDS` to the radius, skips a light with a dimmer below 0.05, and fades each light
-by the camera distance as above; a reference with header flag `0x10000` does not fade. A
+by the camera distance as above; a reference with header flag `0x10000` does not fade. An
+exterior's lights fade by its worldspace's lighting template, else by 3500 and 4000. Each draw
+takes at most 7 point lights. OpenSky does not blend the fade between rooms. A
 portal-strict light lights a draw only when the draw's room is the light's room or shares a
 portal with it; a draw that spans rooms takes it. A reference with flag `0x20000` adds no light
 to terrain. OpenSky draws omni lights and the three shadow light types; a shadow spotlight

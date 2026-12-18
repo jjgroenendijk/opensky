@@ -114,9 +114,11 @@ Rain draws no rings on cell water, as in the game ([rain and wading](#rain-and-w
 When the camera is inside a water item's bounds and below its top, the frame fog becomes the
 water's under-water fog: the `DNAM` near and far planes, the fog amount as the maximum, and
 the deep colour times the weather's water multiplier. The water's `INAM` image space becomes the
-frame's baseline image space ([image spaces](../formats/image-spaces.md#resolution)). In
-vanilla, `Update.esm` gives almost every water one shared image space, and the Dawnguard and
-Dragonborn waters their own.
+frame's baseline image space ([image spaces](../formats/image-spaces.md#resolution)), or
+`DefaultImageSpace` when it names none. In vanilla, `Update.esm` gives almost every water one
+shared image space, and the Dawnguard and Dragonborn waters their own. The game keeps the same
+water type under the surface: it does not switch to a `GNAM` related water
+([water records](../formats/water.md)).
 
 ## Screen-space reflections
 

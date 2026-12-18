@@ -171,7 +171,12 @@ The push is on the [impulses](impulses.md#explosions) page. Two more rules:
   feet.
 - **Water.** An explosion whose centre is lower than the water height minus a tenth of its radius
   makes a splash. The splash size is the radius divided by 250.
-- **Life.** The explosion is removed when its age reaches its duration.
+- **Life.** An explosion starts on the first update in which its model has loaded: its sound,
+  light, image space, camera shake, and the model's area-effect animation begin then. It deals
+  its damage once, when its age reaches the time of the `Hit` text key in the model's
+  area-effect sequence, or on the start frame after the start steps when the model has no such
+  key. It lives 3 s, or the length of the model's animation sequence when that is longer. Then
+  the explosion reference is disabled and deleted.
 
 - **World orientation.** With the Always Uses World Orientation flag (`0x2`), the explosion's
   rotation is set to zero, so it lines up with the world axes and not with the impact.
@@ -182,11 +187,16 @@ The push is on the [impulses](impulses.md#explosions) page. Two more rules:
 
 The spawn projectile does nothing: the game resolves its FormID at load and never reads it
 again ([explosion records](../formats/explosions.md#runtime)). 7 `Skyrim.esm` explosions name
-one, such as `ChainLightningMassExplosion` and `FireStormExplosion02`. No vanilla `EXPL` has
-scripts.
+one, such as `ChainLightningMassExplosion` and `FireStormExplosion02`.
+
+The game never attaches an `EXPL`'s scripts to a placed explosion: the reference start-up that
+attaches record scripts does not run for explosions, so they get no `OnInit`, `OnLoad`, or other
+event. No `EXPL` in the five masters has scripts.
 
 ## Where OpenSky differs
 
+- An explosion deals its damage when it detonates, not at the model's `Hit` text key, and shows
+  its model for 2 s, not for 3 s or its animation's length.
 - An `EXPL` enchantment with no shooter is cast by each actor it reaches on itself, so nobody is
   blamed for it.
 

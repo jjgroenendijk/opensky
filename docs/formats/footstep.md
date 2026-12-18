@@ -101,24 +101,29 @@ exactly that impact. For the vanilla humanoid sets, it is the solid stone impact
 `ENAM` texture sets, and `NAM2` hazard. `DATA` is 24 bytes when the form version is 10 or
 higher: float effect duration, uint32 orientation, float angle threshold, float placement
 radius, uint32 sound level, then a flags byte (0x1 no decal data), a result byte, and two
-unknown bytes.
+unknown bytes. Of the flags only `0x1` has a reader: the decal takes the texture set's `DODT`,
+or the defaults when it has none ([decals](../rendering/decals.md#decals)).
 
 What the game does with them:
 
 - `NAM1` plays in place of `SNAM` when the player is the attacker of a normal melee hit. Other
   hits play `SNAM`.
 - `NAM2` is placed at a projectile impact, with the shooter as its creator.
-- The angle threshold is a cosine, at least 0.01, and goes to the decal with the `DODT` colour.
+- The angle threshold is in degrees. Its cosine, floored at 0.01, becomes the cosine every world
+  decal shares ([decals](../rendering/decals.md#what-the-game-does)).
 - With `ENAM`, the decal draws twice: once with the `DNAM` set and once with the `ENAM` set
   layered on top. `ENAM` adds to `DNAM` and never replaces it.
-- Orientation of a projectile's impact model: 1 faces against the projectile's travel, 2 the
-  incoming direction mirrored about the surface normal, and 0 or any other value the surface
-  normal. Each adds a random turn from 0 to 2π around that axis.
+- Orientation of a projectile's impact model: 1 faces against the projectile's velocity, 2 the
+  reverse velocity reflected about the surface normal, and 0 or any other value the surface
+  normal. Each adds a random turn from 0 to 2π around that axis. The orientation is for the
+  impact model only; the decal always lies along the surface normal.
 - The effect duration is the lifetime in seconds of the impact model.
 - The result: 1 destroys the projectile, 2 bounces it, 3 impales it, 4 sticks it. 0 destroys it,
   except an arrow, which sticks when the struck material has `MATT` flag 0x2 and bounces
   otherwise; with no struck material it is destroyed.
-- The placement radius and the sound level have no reader.
+- The placement radius is read only by blood spray and blood on the ground or a wall: it is the
+  divisor of the decal spacing rule, and 0 or less turns the rule off. Projectile and script
+  decals use 16. The sound level has no reader.
 
 OpenSky turns the impact model to the orientation axis but adds no random turn. A duration
 of 0 keeps the model's own lifetime. A bash that strikes no block uses the race's `NAM4` as

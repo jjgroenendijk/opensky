@@ -148,6 +148,9 @@ names them. The game reads them this way:
 - `TNAM` is the material and `SNAM` the open sound, each a FormID.
 - `GNAM` holds up to 3 related-water FormIDs, in this order: daytime, nighttime, under water.
   Bytes after the third are ignored.
+- `GNAM`, `TNAM`, and `FULL` have no use while the game runs. The game never switches a water to
+  a related water by the hour or under water, and all 58 vanilla `GNAM` lists are empty. Under
+  water uses the current water's own `INAM` and fog ([water](../rendering/water.md)).
 - `MNAM` is skipped.
 - `DNAM` is read up to 232 bytes, and a shorter `DNAM` is accepted.
 - An older record with a `DATA` field in place of `DNAM` sets six defaults: 100, 100, 100, 1.0,

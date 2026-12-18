@@ -68,7 +68,9 @@ record order, and it can change from run to run. Nothing in the data sets which 
 `OnInit` comes first.
 
 The base is the reference's base object, of any record type: `ARMO`, `LIGH`, `NPC_`, and the
-rest alike. The game does not inherit through more than one level. Two cases for `ACHR`:
+rest alike. One exception: an explosion the game places at run time never attaches its `EXPL`
+scripts, so they get no `OnInit`, `OnLoad`, or other event. No `EXPL` in the five masters has
+scripts. The game does not inherit through more than one level. Two cases for `ACHR`:
 
 - A leveled actor (an `NPC_` whose template is an `LVLN`) inherits from the `NPC_` that the
   `ACHR` names. It does not inherit from the `NPC_` that the list picked.
@@ -87,6 +89,25 @@ one with 3. A reference entry with 0 or 4 to 7 answers by itself, without the ba
 Strings have no encoding marker. They follow the
 [string decoding](../decisions/string-decoding.md) policy and cannot fail. Vanilla names are
 ASCII.
+
+### Inventory items
+
+An item in a container has no reference, but its base scripts still run:
+
+- Each scripted item in an inventory gets a unique number from 1 to 65535 and its own script
+  instance, made from the base scripts. The instance moves with the item between containers
+  and keeps its state.
+- `OnContainerChanged` goes to that instance, and to the world reference when there is one.
+- `OnItemAdded` and `OnItemRemoved` go to the containers.
+- `OnObjectEquipped` and `OnObjectUnequipped` go to the actor.
+- `OnEquipped` and `OnUnequipped`, with the actor as `akActor`, go to the item's instance.
+
+A placed `LIGH` is an ordinary reference and gets `OnInit`, `OnLoad`, `OnUnload`,
+`OnCellAttach`, and `OnCellDetach`. A torch in an inventory follows the rules above. On the
+install, 48 `ARMO` and 2 `LIGH` records have scripts.
+
+OpenSky runs the base scripts of an inventory item on one instance per base form, shared by
+every copy of that item, for `OnEquipped`, `OnUnequipped`, and `OnRead`.
 
 ## Properties
 
