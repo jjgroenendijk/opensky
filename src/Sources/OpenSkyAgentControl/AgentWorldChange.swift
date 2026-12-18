@@ -53,6 +53,11 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
     case spawn(base: String, anchor: String)
     /// Damages a destructible object through its stages, as `DamageObject` does.
     case damage(reference: String, amount: Float)
+    /// Plays an impact data set where a pick from a reference meets a surface, as
+    /// `PlayImpactEffect` does.
+    case impact(
+        reference: String, impacts: String, node: String, direction: SIMD3<Float>, length: Float
+    )
     /// A sound event of the player at the player's feet, as `CreateDetectionEvent` makes.
     case detectionEvent(level: Float)
 
@@ -87,6 +92,7 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
         switch name {
         case "decal": try parseDecal(args)
         case "damage": try parseDamage(args)
+        case "impact": try parseImpact(args)
         case "spawn":
             try .spawn(base: args.string("base"), anchor: args.optionalString("at") ?? "player")
         case "detectionevent": try parseDetectionEvent(args)
@@ -151,6 +157,23 @@ nonisolated public enum AgentWorldChange: Equatable, Sendable {
         let amount = try args.float("amount")
         guard amount.isFinite else { throw args.invalid("amount", "a finite number") }
         return try .damage(reference: args.string("ref"), amount: amount)
+    }
+
+    private static func parseImpact(_ args: AgentArguments) throws(AgentFailure) -> Self {
+        let direction = try SIMD3(
+            args.optionalFloat("dx") ?? 0, args.optionalFloat("dy") ?? 0,
+            args.optionalFloat("dz") ?? -1
+        )
+        guard
+            direction.x.isFinite, direction.y.isFinite, direction.z.isFinite,
+            direction != .zero
+        else { throw args.invalid("dz", "a finite direction that is not zero") }
+        let length = try args.optionalFloat("length") ?? 512
+        guard length.isFinite, length > 0 else { throw args.invalid("length", "above 0") }
+        return try .impact(
+            reference: args.string("ref"), impacts: args.string("impacts"),
+            node: args.optionalString("node") ?? "", direction: direction, length: length
+        )
     }
 
     private static func parseDecal(_ args: AgentArguments) throws(AgentFailure) -> Self {

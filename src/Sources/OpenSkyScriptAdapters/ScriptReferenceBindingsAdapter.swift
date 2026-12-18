@@ -63,14 +63,16 @@ extension ScriptReferenceBindingsAdapter {
         let solid = game.combatWorld.sweep(query).map {
             (
                 distance: $0.distance,
-                hit: ImpactPickHit(position: $0.position, material: $0.material)
+                hit: ImpactPickHit(position: $0.position, material: $0.material, normal: $0.normal)
             )
         }
         return ImpactPick.resolve(
             along: (origin, direction), length: pick.length, staticHit: solid
         ) { point in
             streamer.collision.sampleTerrain(at: point).map { sample in
-                (height: sample.height, material: sample.material)
+                ImpactPickGround(
+                    height: sample.height, material: sample.material, normal: sample.normal
+                )
             }
         }
     }

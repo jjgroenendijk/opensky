@@ -223,6 +223,7 @@ both games. A reference may also be one outside the loaded cells.
 | `debug decal <ref> [--height <units>]` | Strikes a loaded actor as a one-handed blade does: the blade's impact for the actor's race material plays on its side facing the player, 100 units above the feet by default, and leaves its decal on the body. Answers `placed` and `skinDecals`, the bone each decal rides |
 | `debug detectionevent <level>` | Makes a sound event of the player at the player's feet, as `CreateDetectionEvent` does ([detection events](../engine/detection-events.md)). `level` is 10 for a silent sound, 50 for a normal one, and 200 for a very loud one. Answers the `level` and the `position` |
 | `debug damage <ref> <amount>` | Damages a destructible object through its `DEST` stages, as `ObjectReference.DamageObject` does, so a stage swaps its model and throws its debris. Answers the object's `healthLeft`. An object with no destruction data is `notFound`. `state destruction` shows the stages and the debris ([destruction](../engine/papyrus-destruction.md)) |
+| `debug impact <ref> <impacts> [--node <name>] [--dx <x>] [--dy <y>] [--dz <z>] [--length <units>]` | Plays an impact data set (`IPDS`) where a pick from a reference meets a surface, as `ObjectReference.PlayImpactEffect` does: the pick runs from the reference, or from its named node, along the world direction, straight down by default, for 512 units by default. The surface's material picks the impact, which plays its effect and sound and leaves its decal along the surface ([decals](../rendering/decals.md)). Answers `played` |
 | `debug spawn <base> [--at <ref>]` | Places a new reference of a base object at a reference (default `player`), as `PlaceAtMe` does. At the player it stands 128 units ahead, facing the player. Answers the new `ref`, which `state actors` and `--ref` use |
 
 ### Menus and screens
@@ -270,6 +271,7 @@ both games. A reference may also be one outside the loaded cells.
 | `debug shout` | `state player` `voice` after a `shout` press |
 | `debug enable`, `debug disable` | `state frame` `largeReferences` for a large reference's enable parent |
 | `debug decal` | `state actors` `skinDecals` |
+| `debug impact` | `state effects` `worldDecals` |
 | `debug gamepad` | `state menu` `movie.focus`, `movie.focusLabel`, `movie.pointerTarget` (the clip a click reaches), `movie.pointerTop` (the topmost clip under the cursor), `movie.controllers`, and `movie.platform`; `gamepad.count` and `gamepad.lastUserEvent`, the last gameplay event a gamepad pressed, such as `Jump` |
 
 ## Console

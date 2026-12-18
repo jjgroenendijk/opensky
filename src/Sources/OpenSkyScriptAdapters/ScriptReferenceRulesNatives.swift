@@ -36,8 +36,10 @@ extension ScriptReferenceBindingsAdapter {
             guard
                 let id = self.game.scripts.bridge?.localFormID(of: dataSet),
                 let hit = self.impactHit(of: pick),
-                let impact = self.game.combatWorld.impact(dataSet: id, material: hit.material)
+                var impact = self.game.combatWorld.impact(dataSet: id, material: hit.material)
             else { return false }
+            impact.surfaceNormal = hit.normal
+            impact.direction = pick.direction
             self.game.combatWorld.playImpact(impact, at: hit.position)
             return true
         }

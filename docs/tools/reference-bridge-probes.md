@@ -1,8 +1,8 @@
 ---
 type: Tool
 title: Reference bridge probes
-description: Bridge commands that click a reference-game menu, play a movie, record sound, and
-  record behaviour graph variables.
+description: Bridge commands that click a reference-game menu, play a movie, follow a quest,
+  play an impact, record sound, and record behaviour graph variables.
 tags: [tools, reference, bridge]
 ---
 
@@ -53,6 +53,29 @@ letterbox. They default as the script does: `0|1|1|1`.
 `openskycli reference listen` records what the game plays, for a check by ear or by
 comparison with a sound file. Two recordings cannot run at the same time: the second one waits
 forever.
+
+## Following a quest and playing an impact
+
+`quest <EditorID>` adds a quest to the ones each state reports. `state.json` lists them under
+`quests`, each with `found`, `running`, and its current `stage`, so a run can follow the
+opening ride by its `MQ101` stages:
+
+```sh
+openskycli reference send 'quest MQ101'
+```
+
+The console cannot run Papyrus `PlayImpactEffect`. The bridge line
+`impact <IPDS FormID> <dx> <dy> <dz> <length> [node]` does: it picks from the picked
+reference, or the player with no pick, or from its named node, along the world direction, and
+plays the impact set where the pick meets a surface. The line runs on the game's main task
+queue, because a pick from the UI task queue meets no surface. `state.json` then reports `impact`:
+`parsed` once the words read, `found` once the set and the source exist, and `played` once
+the pick met a surface. OpenSky's `game debug impact` does the
+same, so a check can leave the same decal in both games:
+
+```sh
+openskycli reference send 'impact 1C2AF 0 0.7 -0.7 400 NPC Head [Head]'
+```
 
 ## Recording graph variables
 
