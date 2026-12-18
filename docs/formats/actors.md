@@ -318,13 +318,8 @@ Example: `KhajiitMalePreset10` has a layer with `TINI` 1 and `TIAS` 46, so its c
 the Khajiit male mask 1 preset whose `TIRS` is 46. `Skyrim.esm` has 26,370 layers with `TIAS` 0
 or more and 6,680 with -1.
 
-An actor uses its `DEST` destruction data only when it has at least one `DSTD` stage. For an
-actor the stage percent is current Health over base Health, without modifiers, times 100;
-the `DEST` health is not used. A stage is reached when the percent is at or below the stage's
-health percent, rounded up. Each health hit above 0 first lowers Health, then runs this
-check. The actor is destroyed at 0 Health. Stage flag `0x01` (cap damage) stops Health at the
-stage percent of base Health. Example: `dunSnaplegSpriggan` (stage at 10%) with base Health
-200 reaches its stage at 20 Health, not at 25 (12.5%, rounded up to 13). Only 2 vanilla
+An actor uses its `DEST` destruction data only when it has at least one `DSTD` stage. Its
+stages follow its Health ([actor stages](../engine/papyrus-destruction.md#actors)). Only 2 vanilla
 `NPC_` have `DEST`: `EncSprigganSwarm` with no stage, so it is never destructible, and
 `dunSnaplegSpriggan` with one. `RACE` never reads `DEST`.
 

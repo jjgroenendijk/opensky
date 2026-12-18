@@ -325,7 +325,10 @@ rendering.hdrDisplay=on` turns it on for one run. The lift curve is OpenSky's ch
 - A weapon hit on the player starts `GetHit` centred on the attacker, or with no target when the
   player blocks. OpenSky takes the attacker's centre as half its scaled capsule height above its
   feet, not the centre of its model's bounds, and moves it each frame. The `HitShader` text key
-  starts nothing yet ([issue](https://github.com/jjgroenendijk/opensky/issues/2748)).
+  starts `GetHit` only from a sequence a script or a door plays on a placed reference; the
+  target's centre is its placed position, not its model's bounds. No vanilla model has the key.
+  An explosion's modifier centres on its position plus the centre of its model's bounds once
+  the model has loaded, without its children.
 - Depth of field draws as a [post effect](post-effects.md#depth-of-field) when its
   game option is on. Double vision is one ghost image offset to the side.
 - A cross-fade rises and falls linearly over its fade time. The curve is OpenSky's choice.

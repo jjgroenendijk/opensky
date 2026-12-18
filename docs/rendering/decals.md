@@ -36,18 +36,38 @@ carry, so the model stands upright.
 
 The decal texture is the `TXST` `TX00` diffuse. Its size and color come from `DODT`. The
 `IPCT` `DODT` wins over the `TXST` one. `IPCT` `DATA` flag bit 0 means "no decal data": the
-`IPCT` holds no `DODT`, so the `TXST` one applies. In `Skyrim.esm` the blood spray, the frost
-blasts, the rune marks, and the dragon landing set it, and all of them leave a decal.
+`IPCT` holds no `DODT`, so the `TXST` one applies. When the `TXST` has none either, the decal
+takes the defaults below. In `Skyrim.esm` the blood spray, the frost blasts, the rune marks,
+and the dragon landing set it, and all of them leave a decal.
 
 | Step | What OpenSky does |
 | --- | --- |
 | Size | A projectile's decal is square: one random width inside the `DODT` minimum and maximum. Other decals pick a random width and height |
-| Turn | A random angle around the projectile's direction, or around the surface normal for other decals |
-| Shape | A projectile's square is projected onto the surface along its flight, so an oblique hit stretches it |
+| Turn | A random angle from 0 to 2π around the surface normal |
+| Box | The decal is a box along the surface normal. It reaches the `DODT` depth to each side of the surface, so it is 2 × depth thick. Blood sprayed around a hit and blood on the ground reach 48 |
+| Angle | Each pixel keeps the surface only when its normal meets the box axis at a cosine above the shared angle cosine, and fades toward that angle |
 | Texture | One cell of a 2 x 2 grid, unless `DODT` has the no-subtextures flag |
+| Parallax | A lit decal with a `TX04` height map moves its texture by the height: parallax occlusion in the `DODT` passes and scale with `DODT` flag `0x1`, plain parallax without it |
 | Color | `DODT` color, divided by 255, times the texture |
-| Alpha | `DODT` `0x2` blends by the texture's alpha, and `0x4` throws away alpha below 128. With neither the decal is opaque |
-| Place | 0.5 units off the surface, depth tested, no depth write |
+| Alpha | `DODT` `0x2` blends by the texture's alpha, and `0x4` keeps only alpha above 128. With neither the decal is opaque |
+| Spacing | Projectile and other decals use the divisor 16. Blood sprayed around a hit uses its `IPCT` placement radius, and a radius of 0 or less turns the rule off |
+
+The box draws after the scene depth copy, as skin decals do (below). Each pixel the box covers
+reads the scene depth and finds the surface point there. The texture draws where that point
+lies inside the box, so the mark follows uneven ground and wraps a corner. A world decal marks
+no skinned mesh: it draws only where no skinned mesh set the stencil bit. A frame with no depth
+copy, or a decal whose `DODT` depth is 0, draws a flat quad 0.5 units off the surface instead,
+depth tested, with no depth write.
+
+The angle cosine is shared by every world decal. It starts at 0.25. Each impact with a decal
+sets it to the cosine of its `IPCT` angle threshold, in degrees, but not below 0.01. A surface
+pixel at cosine c to the box axis shows with alpha (c − cosine) / (1 − cosine), and is thrown
+away at or below the cosine. A flat floor under a decal faces its axis, so c is 1 and it shows
+fully.
+
+An impact whose `DATA` flag sends it to a texture set with no `DODT` uses these defaults:
+width and height 8 to 32, depth 32, shininess 4, parallax scale 1, 4 parallax passes, no flags,
+and white.
 
 A decal whose texture set has a normal map draws after the effect membranes, lit by the sun,
 ambient light, and shadow, with fog. One without a normal map draws unlit, with fog. The random
@@ -61,13 +81,21 @@ are dropped. A decal lives 30 s by default, a `[Display]` setting.
 ## What the game does
 
 - Size: a projectile's decal is square. One random value between the `DODT` minimum and maximum
-  width is kept per projectile and used for both sides; the height values are not used. A script
-  `PlayImpactEffect` picks width and height separately.
-- Direction: the decal projects along the projectile's direction, not along the surface normal,
-  turned by a random angle from 0 to 2π around that direction.
+  width is picked per impact and used for both sides, on every mesh piece the impact touches;
+  the height values are not used. A script `PlayImpactEffect` picks width and height separately.
+- Direction: the box axis is the impact normal, which points out of the struck surface. An arrow
+  or a bolt takes it from the physics contact point, and a cone projectile, such as flames, from
+  its ray hit. The flight direction is never the decal axis. The box is turned by a random angle
+  from 0 to 2π around that normal. An oblique hit on a flat wall leaves the same square as a hit
+  at 90°; the mark stretches only where the surface tilts away from the normal, as any box
+  projection does.
+- Runes: a lobbed projectile with the `PROJ` alternate trigger flag, a proximity above 0, and a
+  spell takes the projectile's own rotation for the box, with no random turn and the whole
+  texture.
+- No decal: a projectile without a spell leaves no decal on an actor, and none is made beyond the
+  decal distance.
 - Subtexture: a random quarter of the texture, 0 to 3, or the whole texture with `DODT` flag
-  0x8. Some projectiles give a fixed quarter and a fixed turn. A quarter's UV is UV × 0.5 + 0.25,
-  moved by 0.5 for quarters 1, 2, and 3.
+  0x8. A quarter's UV is UV × 0.5 + 0.25, moved by 0.5 for quarters 1, 2, and 3.
 - Count: one decal per touched collision body whose material matches, and one per piece of
   geometry hit. The game walks the render geometry under the node that owns the struck collision
   body, and skips hidden pieces and decal pieces. An `[Decals]` INI option, on by default, lets
@@ -77,16 +105,25 @@ are dropped. A decal lives 30 s by default, a `[Display]` setting.
   position, under a per-frame and a total cap. The distance is a `[Display]` setting, 800 by
   default; a decal at exactly that distance is made. A forced decal skips the distance test.
 - Spacing: a new decal is refused when its squared distance to an old one is at most
-  (max(new width, new height) + old width)² / 16. The 16 is fixed for projectile decals. The
+  (max(new width, new height) + old width)² / divisor. The divisor is 16 for projectile and script
+  decals. Blood spray and blood on the ground or a wall pass their `IPCT` placement radius
+  instead, and a radius of 0 or less turns the rule off. No other reader of the placement radius
+  is known. The
   positions are the hit points. Only decals on the same object as the struck geometry count,
   newest first. A refused hit changes nothing else: no old decal is refreshed, and the per-frame
   count does not grow. A forced decal, or the `[Decals]` force-all option (off by default),
   skips the rule.
-- Look: `DODT` flag 0x2 alpha-blends the decal and 0x4 alpha-tests it at 128. The colour / 255 and
-  the `IPCT` angle threshold go to the decal. The width, height, and `DODT` depth are divided by the
-  struck node's world scale. The decal clips to a box of width and height, reaching the depth to
-  both sides of the hit point along the projection, so 2 × depth thick. The texture set picks the
-  lighting ([TXST](../formats/land.md#txst)).
+- Look: `DODT` flag 0x2 alpha-blends the decal and 0x4 alpha-tests it, keeping alpha above 128,
+  so 128 itself is thrown away. The colour / 255 goes to the decal. The width, height, and `DODT`
+  depth are divided by the struck node's world scale. The decal clips to a box of width and
+  height, reaching the depth to both sides of the hit point along the axis, so 2 × depth thick.
+  Blood spray and blood on the ground use depth 48. No limit clamps these values. The texture set
+  picks the lighting and parallax ([TXST](../formats/land.md#txst)). `DODT` flags `0x10` to `0x80`
+  are never read.
+- Angle: the `IPCT` angle threshold is in degrees. Its cosine, floored at 0.01, is shared by every
+  world decal; it is 0.25 before the first one. A triangle is kept when the dot of its face normal
+  with the axis is above the cosine times the normal's length. Each vertex gets the alpha
+  max(0, (dot(vertex normal, axis) − cosine) / (1 − cosine)).
 
 ## Skin decals
 
@@ -126,11 +163,15 @@ the ground:
   contact point does not say which object it hit. Blood sprayed around a hit skips the rule.
 - Every hit decals the surface it struck once; OpenSky does not walk the render geometry under
   the struck body, so hidden pieces are not skipped.
-- A decal is one flat quad. It does not wrap around a corner or follow uneven ground. A shot
-  that meets the surface at a cosine of 0.2 or less lays its decal flat instead of stretching it.
-- A lit decal uses the surface normal, not its own normal map, and has no parallax, glow, or
-  environment look. Its specular follows the game's rule for when it is on and uses the
-  shininess as the exponent, but it is a plain sun highlight at full strength, with no gloss
-  map.
+- A world decal's box marks every surface inside it that no skinned mesh drew, not only the
+  struck geometry, and it is not divided by the struck node's scale. The angle test reads a
+  normal rebuilt from the scene depth per pixel, not the triangle normals.
+- The rune case is not built: a rune's decal turns at random around the surface normal and
+  picks a quarter of the texture like any other.
+- A lit decal uses the box axis as its normal, not its own normal map, and has no glow or
+  environment look. Plain parallax moves the texture by (height × 0.08 − 0.04) along the view,
+  as lit meshes do, and parallax occlusion reaches 0.04 × the `DODT` scale deep. Both numbers are
+  OpenSky's own. Its specular follows the game's rule for when it is on and uses the shininess as
+  the exponent, but it is a plain sun highlight at full strength, with no gloss map.
 - The 2 x 2 subtexture grid is a reading of the vanilla blood textures, not a confirmed rule.
 - Vanilla footstep `IPCT` records have a dust model and no decal, so steps leave no marks.

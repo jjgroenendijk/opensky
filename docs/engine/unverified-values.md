@@ -17,8 +17,7 @@ and its sources, so it can be checked later against the [reference game](../tool
 - A change that adds a value without a source adds a row here, and marks the value on its own
   page as OpenSky's choice.
 - A row whose value is then confirmed is removed. The source goes on the subsystem page.
-- A value that differs from the game, once measured, also needs a `gap` issue (root
-  `AGENTS.md`).
+- A value that differs from the game, once measured, also needs a `gap` issue (`AGENTS.md`).
 
 ## Combat
 
@@ -30,6 +29,7 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | --- | --- | --- |
 | Actor splash size | The capsule's centre height × the actor's scale stands in for the radius of the actor's 3D world bound; the player uses the standard capsule in both views | [walk mode](walk-mode.md#other-water-reactions) |
 | Alpha-0 hit areas | An alpha-0 clip with its own mouse handler catches the pointer; nothing inside an alpha-0 subtree does | [AS2 input](as2-input.md) |
+| Decal parallax | Plain parallax moves the decal texture by (height × 0.08 − 0.04) along the view; parallax occlusion reaches 0.04 × the `DODT` parallax scale deep | [decals](../rendering/decals.md#where-opensky-differs) |
 | Light shadow LOD factor | The factor in the shadow distance cut is 1 | [shadows](../rendering/shadows.md#what-opensky-draws) |
 | Menus that blur the world | The Tween, inventory, and magic menus hold the `IMID` modifier; other menus do not | [Tween menu](tween-menu.md#blur) |
 | Shout card recharge | The recovery time of the last unlocked word, or the first word with none unlocked, times Shout Recovery Mult | [magic](magic.md#magic-menu) |
