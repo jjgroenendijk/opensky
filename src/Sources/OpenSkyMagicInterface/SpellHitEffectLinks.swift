@@ -32,6 +32,14 @@ nonisolated public struct SpellHitEffectLinks: Equatable, Sendable {
     public var isGory = false
     /// The effect's `RFCT` has flag 0x1: its hit art turns to face the caster.
     public var artFacesCaster = false
+    /// `MGEF` Effects Persist: the hit shader, art, and sound last for `duration`. Without
+    /// it they play once (docs/formats/magic-records.md).
+    public var persists = false
+
+    /// How long the hit shader, art, and sound last, or nil when they play once.
+    public var lastingSeconds: Float? {
+        persists && duration > 0 ? Float(duration) : nil
+    }
 
     public init(
         plugin: String,
@@ -120,6 +128,7 @@ nonisolated extension MagicEffectStore {
             links.isAbsorb = effect.archetype == .absorb
             links.isMain = index == main
             links.isGory = effect.flags.contains(.goryVisuals)
+            links.persists = effect.flags.contains(.effectsPersist)
             links.artFacesCaster = resolved.hitVisuals?.facesTarget == true
             links.hitSound = resolved.effect.sounds.first { $0.kind == Self.onHitSoundKind }
                 .flatMap(\.descriptor)

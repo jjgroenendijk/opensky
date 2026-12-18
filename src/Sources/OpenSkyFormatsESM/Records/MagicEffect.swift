@@ -21,7 +21,8 @@ nonisolated public struct MagicEffectFlags: OptionSet, Equatable, Sendable {
     public static let noDuration = Self(rawValue: 1 << 9)
     public static let noMagnitude = Self(rawValue: 1 << 10)
     public static let noArea = Self(rawValue: 1 << 11)
-    static let effectsPersist = Self(rawValue: 1 << 12)
+    /// The hit shader, hit art, and hit sound last as long as the effect, not one play.
+    public static let effectsPersist = Self(rawValue: 1 << 12)
     public static let goryVisuals = Self(rawValue: 1 << 14)
     public static let hideInUI = Self(rawValue: 1 << 15)
     public static let noRecast = Self(rawValue: 1 << 17)

@@ -1,5 +1,6 @@
 import Foundation
 public import OpenSkyFormatsESM
+public import OpenSkyMagicInterface
 
 /// What the parts of `EffectsWorldAdapter` share between frames.
 @MainActor
@@ -16,6 +17,8 @@ public final class EffectsPartState {
     public var heartbeatSound: Int32 = 0
     /// The destructible objects a stage keeps damaging.
     public var burns = DestructionBurns()
+    /// The On Hit sounds that last until their effect ends.
+    public var lastingHitSounds = LastingHitSounds()
     private var spawnedHazards: UInt64 = 0
 
     public init() {}
