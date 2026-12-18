@@ -70,8 +70,7 @@ struct NPCMovementRealDataTests {
             sampleGround: { _ in TerrainGroundSample(height: 0, normal: SIMD3(0, 0, 1)) },
             collisionQuery: { _ in [] },
             repath: { _ in .miss(.disconnected) },
-            cellAt: { _ in .exterior(CellCoordinate(x: 0, y: 0)) },
-            triggersAt: { _ in [] }
+            cellAt: { _ in .exterior(CellCoordinate(x: 0, y: 0)) }
         )
         let started = DispatchTime.now().uptimeNanoseconds
         for _ in 0 ..< frames {

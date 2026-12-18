@@ -116,16 +116,18 @@ struct CellStreamerTriggerTests {
     }
 
     @Test
-    func teleportingAcrossAVolumeFiresEnterThenLeaveInOneFrame() throws {
+    func teleportingAcrossAVolumeFiresEnterThenLeaveOnTheNextFrame() throws {
         let harness = try Self.makeHarness()
         Self.step(harness, feetAt: Self.outside)
         #expect(harness.recorder.log.isEmpty)
 
         // One frame jumps clean past the box: neither endpoint is inside it,
-        // so only the swept samples can see the visit.
+        // so only the swept samples can see the visit. The volume sends one event a frame.
+        Self.step(harness, feetAt: Self.farSide)
+        #expect(harness.recorder.log == ["enter"])
+        #expect(harness.streamer.doorState.occupiedTriggers.isEmpty)
         Self.step(harness, feetAt: Self.farSide)
         #expect(harness.recorder.log == ["enter", "leave"])
-        #expect(harness.streamer.doorState.occupiedTriggers.isEmpty)
     }
 
     @Test

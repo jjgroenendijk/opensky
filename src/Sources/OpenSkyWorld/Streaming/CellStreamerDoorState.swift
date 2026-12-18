@@ -26,10 +26,13 @@ public final class CellStreamerDoorState {
     /// Source placement retained across an asynchronous door build. Runtime
     /// state rebuilds have no player interaction and leave this nil.
     public var doorMotionInteraction: PlacedInteraction?
-    /// Trigger volumes the player capsule was inside as of the last walk-mode
-    /// frame, keyed by the authoring REFR. The per-frame diff against this set
-    /// is what makes enter and leave edge events.
-    public var occupiedTriggers: Set<ReferenceKey> = []
+    /// Who stands in each loaded trigger volume, and the events each volume still sends.
+    public var triggerOccupancy = TriggerOccupancy()
+    /// The trigger volumes the player stands in.
+    public var occupiedTriggers: Set<ReferenceKey> {
+        triggerOccupancy.volumes(holding: .player)
+    }
+
     /// Feet position of the previous walk-mode trigger test, so a frame that
     /// moved further than a capsule radius can be swept rather than sampled
     /// only at its destination. Nil outside walk mode.

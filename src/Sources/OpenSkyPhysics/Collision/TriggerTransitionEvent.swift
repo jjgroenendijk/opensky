@@ -20,14 +20,3 @@ nonisolated public struct TriggerTransitionEvent: Equatable, Sendable {
         self.actor = actor
     }
 }
-
-extension TriggerTransitionEvent {
-    /// This edge, then the same edge for each rider of its actor, because a rider enters and
-    /// leaves a volume with its mount (docs/engine/trigger-volumes.md#the-games-test).
-    nonisolated public func withRiders(_ riders: [ReferenceKey]) -> [TriggerTransitionEvent] {
-        guard actor != nil else { return [self] }
-        return [self] + riders.map {
-            TriggerTransitionEvent(reference: reference, phase: phase, actor: $0)
-        }
-    }
-}

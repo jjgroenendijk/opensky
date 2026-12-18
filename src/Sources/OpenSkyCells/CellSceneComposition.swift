@@ -47,7 +47,7 @@ nonisolated public struct CellSceneComposition {
     /// copy each whole `CellScene` out of the dictionary.
     private var residentCollision: [StaticCollisionSet] = []
     /// Each resident cell's triggers in (x, y) cell order, so a query copies no scene.
-    private var residentTriggers: [TriggerVolumeSet] = []
+    public private(set) var residentTriggers: [TriggerVolumeSet] = []
     private var residentWater: [WaterVolumeSet] = []
     /// `actorEntries()`, merged when residency changes rather than on each read.
     private var residentActors: [RuntimeReferenceEntry] = []

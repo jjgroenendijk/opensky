@@ -27,7 +27,8 @@ public struct CellStreamerNPCMovementState {
     /// The player and the standing actors walkers steer around.
     var standingActors: (() -> [NPCNeighbour])?
     var waterPushRace: ((ReferenceKey) -> WaterPushRace)?
-    var riders: ((ReferenceKey) -> [ReferenceKey])?
+    /// Every loaded actor but the player, for the trigger test.
+    var triggerActors: (() -> [TriggerActorPose])?
     /// False for an actor no character pushes (race `DATA` flag `0x400`); nil pushes all.
     var isPushable: ((ReferenceKey) -> Bool)?
     /// True for an actor on the proxy controller (race `DATA` flag `0x1000000`).
@@ -172,11 +173,11 @@ extension CellStreamer.ActorSteps {
         nonmutating set { streamer.npcMovementState.refusedDoors = newValue }
     }
 
-    /// The NPCs that ride an actor on a seat. A rider enters and leaves each trigger
-    /// volume with its mount (docs/engine/trigger-volumes.md#the-games-test).
-    public var npcRiders: ((ReferenceKey) -> [ReferenceKey])? {
-        get { streamer.npcMovementState.riders }
-        nonmutating set { streamer.npcMovementState.riders = newValue }
+    /// Every loaded actor but the player, each tested against the trigger volumes by its
+    /// own body (docs/engine/trigger-volumes.md#the-games-test).
+    public var npcTriggerActors: (() -> [TriggerActorPose])? {
+        get { streamer.npcMovementState.triggerActors }
+        nonmutating set { streamer.npcMovementState.triggerActors = newValue }
     }
 
     /// The race facts that decide how a current pushes a walking NPC.
@@ -441,13 +442,7 @@ extension CellStreamer.ActorSteps {
         bindNPCMovementCallbacks()
         let cell = movers.navigationCell(at: feet)
         movers.holdingRests {
-            npcMovement
-                .steerRidden(actor, to: feet, yaw: yaw, cell: cell) { [weak streamer] state in
-                    Set(
-                        streamer?.triggers.triggerVolumes(intersecting: state)
-                            .map(\.reference) ?? []
-                    )
-                }
+            npcMovement.steerRidden(actor, to: feet, yaw: yaw, cell: cell)
         }
         onNPCPosesChanged?(npcMovement.instanceDeltas())
     }

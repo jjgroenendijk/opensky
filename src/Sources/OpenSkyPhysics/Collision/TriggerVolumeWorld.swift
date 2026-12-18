@@ -16,6 +16,8 @@ nonisolated public struct TriggerVolume: Sendable {
     public let geometry: NIFCollisionGeometry
     /// World-space AABB.
     public let bounds: ModelBounds
+    /// A primitive box placed with no rotation, which the game tests by its world box only.
+    public var isAxisAligned = false
 }
 
 /// Trigger accounting for one cell, or summed over resident cells. Kept
@@ -147,21 +149,31 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
     /// dozen steps is far past the precision a trigger boolean needs.
     private static let boxSolveIterations = 12
 
-    public let capsule: PlayerCapsule
-    /// Capsule axis segment: the two sphere centers, bottom then top.
+    public let radius: Float
+    /// Capsule axis segment: the two sphere centers.
     public let segment: (first: SIMD3<Float>, second: SIMD3<Float>)
     /// World AABB of the capsule, grown by the contact tolerance.
     public let bounds: ModelBounds
 
+    /// An upright capsule standing at `feetPosition`.
     public init(capsule: PlayerCapsule, feetPosition: SIMD3<Float>) {
-        self.capsule = capsule
-        segment = (
-            feetPosition + SIMD3<Float>(0, 0, capsule.radius),
-            feetPosition + SIMD3<Float>(0, 0, max(capsule.radius, capsule.height - capsule.radius))
+        self.init(
+            segment: (
+                feetPosition + SIMD3<Float>(0, 0, capsule.radius),
+                feetPosition
+                    + SIMD3<Float>(0, 0, max(capsule.radius, capsule.height - capsule.radius))
+            ),
+            radius: capsule.radius
         )
-        let padding = SIMD3<Float>(repeating: capsule.radius + Self.tolerance)
-        let low = simd_min(segment.first, segment.second) - padding
-        let high = simd_max(segment.first, segment.second) + padding
+    }
+
+    /// A capsule along any segment, such as the body capsule of a horse.
+    public init(segment: (SIMD3<Float>, SIMD3<Float>), radius: Float) {
+        self.radius = radius
+        self.segment = (segment.0, segment.1)
+        let padding = SIMD3<Float>(repeating: radius + Self.tolerance)
+        let low = simd_min(segment.0, segment.1) - padding
+        let high = simd_max(segment.0, segment.1) + padding
         bounds = ModelBounds(min: low, max: high)
     }
 
@@ -169,20 +181,20 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
         switch volume.geometry {
         case let .box(halfExtents):
             return intersectsBox(halfExtents: halfExtents, transform: volume.transform)
-        case let .sphere(radius):
+        case let .sphere(sphereRadius):
             let center = DynamicCollisionMath.transform(.zero, by: volume.transform)
-            let scaled = radius * DynamicCollisionMath.maximumScale(of: volume.transform)
+            let scaled = sphereRadius * DynamicCollisionMath.maximumScale(of: volume.transform)
             let point = TriggerVolumeMath.closestPoint(on: segment, to: center)
-            return simd_distance(point, center) <= capsule.radius + scaled + Self.tolerance
-        case let .capsule(first, second, radius):
+            return simd_distance(point, center) <= radius + scaled + Self.tolerance
+        case let .capsule(first, second, capsuleRadius):
             let obstacle = (
                 DynamicCollisionMath.transform(first, by: volume.transform),
                 DynamicCollisionMath.transform(second, by: volume.transform)
             )
-            let scaled = radius * DynamicCollisionMath.maximumScale(of: volume.transform)
+            let scaled = capsuleRadius * DynamicCollisionMath.maximumScale(of: volume.transform)
             let closest = TriggerVolumeMath.closestSegments(segment, obstacle)
             return simd_distance(closest.first, closest.second)
-                <= capsule.radius + scaled + Self.tolerance
+                <= radius + scaled + Self.tolerance
         case .convexVertices, .triangleSoup:
             // [INFO] A hull or a soup is tested by its world AABB only, so a
             // corner the mesh does not fill still counts as inside. Mesh triggers
@@ -212,7 +224,7 @@ nonisolated public struct TriggerCapsuleQuery: Sendable {
         }
         let worldSegment = DynamicCollisionMath.transform(onSegment, by: transform)
         let worldBox = DynamicCollisionMath.transform(onBox, by: transform)
-        return simd_distance(worldSegment, worldBox) <= capsule.radius + Self.tolerance
+        return simd_distance(worldSegment, worldBox) <= radius + Self.tolerance
     }
 }
 

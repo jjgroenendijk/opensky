@@ -173,7 +173,7 @@ struct NPCMoverTraversalTests {
                 TerrainGroundSample(height: position.x < 65 ? 0 : -100, normal: SIMD3(0, 0, 1))
             },
             collisionQuery: world.collisionQuery, repath: world.repath,
-            cellAt: world.cellAt, triggersAt: world.triggersAt
+            cellAt: world.cellAt
         )
         var hopped = false
         for _ in 0 ..< 200 where mover.state == .moving {
