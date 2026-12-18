@@ -12,7 +12,8 @@ nonisolated public struct DecalData: Equatable, Sendable {
             self.rawValue = rawValue
         }
 
-        static let parallax = Flags(rawValue: 0x01)
+        /// With a height map, parallax occlusion with the scale and passes; else plain parallax.
+        public static let parallax = Flags(rawValue: 0x01)
         public static let alphaBlending = Flags(rawValue: 0x02)
         public static let alphaTesting = Flags(rawValue: 0x04)
         public static let noSubtextures = Flags(rawValue: 0x08)
@@ -30,11 +31,20 @@ nonisolated public struct DecalData: Equatable, Sendable {
     /// RGB, 0-255 each.
     public let color: SIMD3<UInt8>
 
-    /// Test seam: decal data built from values rather than bytes.
+    /// The decal an impact gets when its `DATA` flag sends it to a texture set with no
+    /// `DODT` (docs/formats/footstep.md).
+    public static let defaults = DecalData(
+        width: 8 ... 32, height: 8 ... 32, depth: 32, shininess: 4,
+        parallax: (scale: 1, passes: 4)
+    )
+
+    /// Decal data built from values rather than bytes.
     public init(
         width: ClosedRange<Float>,
         height: ClosedRange<Float>,
         depth: Float = 0,
+        shininess: Float = 0,
+        parallax: (scale: Float, passes: UInt8) = (0, 0),
         flags: Flags = [],
         color: SIMD3<UInt8> = SIMD3(255, 255, 255)
     ) {
@@ -43,9 +53,9 @@ nonisolated public struct DecalData: Equatable, Sendable {
         minHeight = height.lowerBound
         maxHeight = height.upperBound
         self.depth = depth
-        shininess = 0
-        parallaxScale = 0
-        parallaxPasses = 0
+        self.shininess = shininess
+        parallaxScale = parallax.scale
+        parallaxPasses = parallax.passes
         self.flags = flags
         self.color = color
     }

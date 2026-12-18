@@ -56,7 +56,7 @@ extension EffectsCoordinator {
         }
         let placed = decals.place(
             look, at: decalPosition(position, on: surface), normal: normal,
-            direction: decal?.direction, viewer: playerPosition
+            square: decal?.direction != nil, angle: decal?.angleThreshold, viewer: playerPosition
         )
         if let placed {
             decalsChanged = true
@@ -66,16 +66,19 @@ extension EffectsCoordinator {
         }
     }
 
-    /// `decal` alone on a world surface, as blood sprayed around a hit leaves it.
+    /// `decal` alone on a world surface, as blood sprayed around a hit leaves it. Blood
+    /// reaches the blood depth, and its placement radius is the spacing divisor.
     @discardableResult
     public func placeImpactDecal(
         _ decal: ImpactDecal, at position: SIMD3<Float>, normal: SIMD3<Float>
     ) -> Bool {
+        guard var look = decal.look else { return false }
+        look.depth = Self.bloodDecalDepth
         guard
-            let look = decal.look,
             decals.place(
                 look, at: position, normal: surfaceNormal(.surface(normal: normal)),
-                viewer: playerPosition, spaced: false
+                angle: decal.angleThreshold, viewer: playerPosition,
+                spacing: decal.placementRadius
             ) != nil
         else { return false }
         decalsChanged = true
@@ -161,7 +164,9 @@ extension EffectsCoordinator {
         guard decalsChanged || !onActors.isEmpty, let meshes else { return }
         decalsChanged = !onActors.isEmpty
         let placed = decals.decals.map { ($0, false) } + onActors.map { ($0, true) }
-        try renderer.setDecals(EffectDecalBatches.batches(placed, textures: meshes.textures))
+        try renderer.setDecals(EffectDecalBatches.batches(
+            placed, textures: meshes.textures, angleCosine: decals.angleCosine
+        ))
     }
 }
 
@@ -207,6 +212,7 @@ nonisolated extension ImpactDecal {
                 texture: $0, decal: decal, isLit: normalPath.map { !$0.isEmpty } ?? false
             )
             look?.specular = specularShininess ?? 0
+            look?.heightTexture = heightPath.flatMap(NIFShaderTextureSet.vfsKey(for:))
             return look
         }
     }

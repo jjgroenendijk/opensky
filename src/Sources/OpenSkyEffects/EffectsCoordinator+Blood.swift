@@ -15,6 +15,8 @@ extension EffectsCoordinator {
     /// The default blood decal's size range, in game units. OpenSky's numbers: the
     /// game names the texture but not a size.
     static let defaultBloodDecalSize: ClosedRange<Float> = 24 ... 48
+    /// The box depth of blood sprayed around a hit and of blood on the ground.
+    nonisolated static let bloodDecalDepth: Float = 48
 
     public var screenBloodEnabled: Bool {
         get { screenBlood.enabled }
@@ -107,6 +109,7 @@ nonisolated extension BloodEffectSettings {
             DecalLook(texture: $0, decal: DecalData(width: size, height: size))
         }
         look?.blends = true
+        look?.depth = EffectsCoordinator.bloodDecalDepth
         return look
     }
 }

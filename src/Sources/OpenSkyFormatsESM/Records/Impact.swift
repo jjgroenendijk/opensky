@@ -12,14 +12,22 @@ nonisolated public struct Impact: Equatable, Sendable {
         public let duration: Float
         /// 0 surface normal, 1 projectile vector, 2 projectile reflection.
         public let orientation: UInt32
-        let angleThreshold: Float
-        let placementRadius: Float
+        /// Degrees: a decal keeps the surface that faces its axis more closely than this.
+        public let angleThreshold: Float
+        /// The spacing rule's divisor for blood decals; 0 or less turns the rule off.
+        public let placementRadius: Float
         /// 0 loud, 1 normal, 2 silent, 3 very loud.
         public let soundLevel: UInt32?
         /// Bit 0: no decal data.
         public let flags: UInt8?
         /// 0 default, 1 destroy, 2 bounce, 3 impale, 4 stick.
         public let result: UInt8?
+
+        /// `DATA` flag `0x1`: the decal comes from the texture set's `DODT`, or the
+        /// defaults when it has none, not from this record's.
+        public var usesTextureSetDecal: Bool {
+            (flags ?? 0) & 0x1 != 0
+        }
 
         init(_ reader: inout BinaryReader) throws {
             duration = try reader.readFloat32()

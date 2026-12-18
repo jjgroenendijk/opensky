@@ -23,9 +23,14 @@ nonisolated public struct ImpactDecal: Equatable, Sendable {
     public let decal: DecalData
     /// The texture set's normal map. Without one the decal draws unlit (docs/formats/land.md#txst).
     public var normalPath: String?
-    /// The projectile's flight direction: its decal is square and projects along it
-    /// (docs/rendering/decals.md#what-the-game-does). Nil for any other impact.
+    /// The projectile's flight direction: its decal is square, and the impact model can
+    /// follow it (docs/rendering/decals.md#what-the-game-does). Nil for any other impact.
     public var direction: SIMD3<Float>?
+    /// The texture set's `TX04` height map, which gives a lit decal parallax.
+    public var heightPath: String?
+    /// `IPCT` `DATA`: the angle threshold in degrees, and the blood spacing divisor.
+    public var angleThreshold: Float?
+    public var placementRadius: Float?
     /// The specular exponent, or nil: a decal turns on specular at its shininess when that
     /// is above 1, unless its texture set has `DNAM` `0x1` (docs/formats/land.md#txst).
     public var specularShininess: Float?
@@ -188,17 +193,22 @@ nonisolated public final class FootstepStore {
     }
 
     /// The decal `impact` leaves, or nil when it names no texture set with a
-    /// diffuse, or no decal data. The IPCT's own `DODT` wins over the TXST's.
+    /// diffuse, or no decal data. The IPCT's own `DODT` wins over the TXST's, unless its
+    /// `DATA` flag sends it to the TXST's, or to the defaults when that has none.
     public func decal(of impact: Impact) -> ImpactDecal? {
         guard
             let id = impact.textureSet,
             let textureSet = textureSets[id.rawValue],
             let diffuse = textureSet.diffusePath,
-            let decal = impact.decal ?? textureSet.decal
+            let decal = impact.effect?.usesTextureSetDecal == true
+            ? textureSet.decal ?? .defaults : impact.decal ?? textureSet.decal
         else { return nil }
         var found = ImpactDecal(
             diffusePath: diffuse, decal: decal, normalPath: textureSet.normalPath
         )
+        found.heightPath = textureSet.heightPath
+        found.angleThreshold = impact.effect?.angleThreshold
+        found.placementRadius = impact.effect?.placementRadius
         if !textureSet.flags.contains(.noSpecularMap), decal.shininess > 1 {
             found.specularShininess = decal.shininess
         }

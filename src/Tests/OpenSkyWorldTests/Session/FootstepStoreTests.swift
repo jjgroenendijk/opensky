@@ -100,6 +100,21 @@ struct FootstepStoreTests {
         #expect(store.decal(of: Self.impact(0x300, sound: 0x400)) == nil)
     }
 
+    /// With `DATA` bit 0 and a texture set with no `DODT`, the decal takes the defaults.
+    /// The angle threshold and the placement radius ride along.
+    @Test func aFlaggedImpactOnABareTextureSetTakesTheDefaults() {
+        let store = Self.store()
+        let rune = Self.impact(
+            0x307, sound: 0x403, textureSet: 0x602, noDecalData: true, angle: 30, radius: 4
+        )
+        let decal = store.decal(of: rune)
+        #expect(decal?.decal == .defaults)
+        #expect(decal?.angleThreshold == 30)
+        #expect(decal?.placementRadius == 4)
+        #expect(store.decal(of: Self.impact(0x308, sound: 0x403, textureSet: 0x602)) == nil)
+        #expect(DecalData.defaults.depth == 32 && DecalData.defaults.parallaxPasses == 4)
+    }
+
     @Test func tagsReportTheGaitListInRecordOrder() {
         let store = Self.store()
 
@@ -173,7 +188,8 @@ struct FootstepStoreTests {
                     formID: FormID(0x600), diffusePath: "decals\\blood01.dds",
                     decal: textureSetDecal
                 ),
-                TextureSet(formID: FormID(0x601), diffusePath: nil, decal: textureSetDecal)
+                TextureSet(formID: FormID(0x601), diffusePath: nil, decal: textureSetDecal),
+                TextureSet(formID: FormID(0x602), diffusePath: "decals\\rune.dds", decal: nil)
             ]
         )
     }
@@ -219,16 +235,25 @@ struct FootstepStoreTests {
         sound: UInt32,
         textureSet: UInt32? = nil,
         decal: DecalData? = nil,
-        noDecalData: Bool = false
+        noDecalData: Bool = false,
+        angle: Float = 0,
+        radius: Float = 0
     ) -> Impact {
         decode("IPCT") {
             ESMFixture.field("SNAM", uint32(sound))
-                +
-                (noDecalData ? ESMFixture
-                    .field("DATA", Data(count: 20) + Data([1, 0, 0, 0])) : Data())
+                + (noDecalData ? ESMFixture.field("DATA", effect(angle: angle, radius: radius))
+                    : Data())
                 + (textureSet.map { ESMFixture.field("DNAM", uint32($0)) } ?? Data())
                 + (decal.map { ESMFixture.field("DODT", dodt($0)) } ?? Data())
         } build: { try Impact(record: $0) } id: { id }
+    }
+
+    /// `DATA` with the no-decal-data flag: duration, orientation, angle, radius, level.
+    private static func effect(angle: Float, radius: Float) -> Data {
+        var data = Data(count: 8)
+        data.appendUInt32(angle.bitPattern)
+        data.appendUInt32(radius.bitPattern)
+        return data + Data(count: 4) + Data([1, 0, 0, 0])
     }
 
     private static func dodt(_ decal: DecalData) -> Data {

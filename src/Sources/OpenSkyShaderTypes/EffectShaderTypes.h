@@ -50,6 +50,9 @@ typedef struct
     vector_float4 color;
     /// xy UV origin, zw UV extent: one cell of a subtexture grid, or the whole texture.
     vector_float4 uvRect;
+    /// x the angle cosine a world decal's surface must pass (below -1 turns it off), y the
+    /// parallax scale, z the parallax passes, w the parallax mode: 0 none, 1 plain, 2 occlusion.
+    vector_float4 surface;
 } DecalInstance;
 
 /// One vertex of the cloud dome or a sky mesh, in model space around the camera.
