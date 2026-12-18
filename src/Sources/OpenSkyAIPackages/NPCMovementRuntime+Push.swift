@@ -37,8 +37,12 @@ extension NPCMovementRuntime {
     /// Every walker pushes each character it touches, where it stands after this step. A
     /// walker or a slide takes the push at once; the rest wait in `pendingCharacterPushes`.
     mutating func pushTouchedCharacters(world: NPCMovementWorld) {
-        for push in TouchPushes(owner: self).pushes(world: world) {
+        let contacts = TouchPushes(owner: self).contacts(world: world)
+        for push in contacts.pushes {
             give(push.velocity, to: push.actor)
+        }
+        for (actor, turn) in contacts.turns {
+            movers[actor]?.takeTurnAway(turn)
         }
     }
 
@@ -100,8 +104,11 @@ extension NPCMovementRuntime {
             )
         }
 
-        func pushes(world: NPCMovementWorld) -> [NPCCharacterPush] {
+        func contacts(
+            world: NPCMovementWorld
+        ) -> (pushes: [NPCCharacterPush], turns: [(ReferenceKey, NPCTurnAway)]) {
             var pushes: [NPCCharacterPush] = []
+            var turns: [(ReferenceKey, NPCTurnAway)] = []
             let crowd = owner.neighbourSnapshot(world: world)
             for pusher in crowd {
                 guard let mover = owner.movers[pusher.key] else { continue }
@@ -134,9 +141,51 @@ extension NPCMovementRuntime {
                         pusherSpeed: wanted, pusherAirborne: airborne, away: away
                     )
                     pushes.append(NPCCharacterPush(actor: other.key, velocity: velocity))
+                    if let turn = turnAway(of: other, by: pusher, mover: mover, away: away) {
+                        turns.append((other.key, turn))
+                    }
                 }
             }
-            return pushes
+            return (pushes, turns)
+        }
+
+        /// The turn a walking long body gives a walking long body it pushes at the rear.
+        private func turnAway(
+            of other: NPCNeighbour, by pusher: NPCNeighbour, mover: NPCMover, away: SIMD2<Float>
+        ) -> NPCTurnAway? {
+            guard
+                pusher.longBody != nil, let touched = owner.movers[other.key],
+                let shape = touched.longBody, let wanted = mover.lastStep?.wanted,
+                simd_length(wanted) > 0,
+                let contact = Self.contactPoint(pusher: pusher.pushBody, touched: other.pushBody)
+            else { return nil }
+            return NPCTurnAway.start(
+                contact: contact, away: away, pusherHeading: simd_normalize(wanted),
+                touched: NPCTurnAway.Touched(
+                    centre: other.position,
+                    facing: SIMD2(cosf(touched.yaw), sinf(touched.yaw)),
+                    length: 2 * (shape.endOffset + shape.endRadius)
+                )
+            )
+        }
+
+        /// The point on the touched body nearest the pusher's closest part.
+        static func contactPoint(
+            pusher: CharacterPushBody, touched: CharacterPushBody
+        ) -> SIMD2<Float>? {
+            var best: (gap: Float, point: SIMD2<Float>)?
+            for mine in pusher.parts {
+                for part in touched.parts {
+                    let towards = mine.centre - part.centre
+                    let distance = simd_length(towards)
+                    guard distance > 1e-4 else { continue }
+                    let gap = distance - mine.radius - part.radius
+                    if best.map({ gap < $0.gap }) ?? true {
+                        best = (gap, part.centre + towards / distance * part.radius)
+                    }
+                }
+            }
+            return best?.point
         }
     }
 }

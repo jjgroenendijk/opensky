@@ -155,7 +155,7 @@ public struct NPCMover {
             gait: planned.gait, yaw: facing(planned.yaw, frameTime: frameTime)
         )
         yaw = step.yaw
-        turnAwayFromCharacters(frameTime: frameTime)
+        turnAwayFromCharacters(frameTime: frameTime, wantedSpeed: step.speed)
         gait = step.gait
         let waypoint = path.waypoints[waypointIndex]
         if hop != nil {

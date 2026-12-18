@@ -197,24 +197,6 @@ extension NPCMover {
             return (direction, follower)
         }
 
-        func touch(_ longBody: LongBodyShape) -> NPCTurnAway? {
-            let feet = owner.controller.feetPosition
-            let flat = SIMD2(feet.x, feet.y)
-            for end in longBody.endFeet(at: feet, yaw: owner.yaw, lift: 0) {
-                let mine = (centre: SIMD2(end.x, end.y), radius: longBody.endRadius)
-                for neighbour in owner.neighbours {
-                    let parts = neighbour.longBody?.footprint
-                        ?? [(centre: neighbour.position, radius: neighbour.radius)]
-                    for part in parts {
-                        if let turn = NPCTurnAway.start(end: mine, feet: flat, other: part) {
-                            return turn
-                        }
-                    }
-                }
-            }
-            return nil
-        }
-
         /// The hop over a ledge that starts at the current waypoint, or nil.
         func ledgeHop() -> NPCLedgeHop? {
             let path = owner.path
