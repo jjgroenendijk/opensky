@@ -306,7 +306,7 @@ public final class EffectsCoordinator {
             let instant = link.isAbsorb && absorbVisualSeconds > 0
                 ? absorbVisualSeconds
                 : spec.membrane?.hitDuration ?? Self.instantArtDuration
-            let duration = link.duration > 0 ? Float(link.duration) : instant
+            let duration = link.lastingSeconds ?? instant
             for target in targets
                 where visualEffects.attach(
                     spec,

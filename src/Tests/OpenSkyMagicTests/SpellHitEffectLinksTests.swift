@@ -29,3 +29,34 @@ struct SpellHitEffectLinksTests {
         #expect(links.allSatisfy { !$0.isGory })
     }
 }
+
+/// docs/formats/magic-records.md, flag bit 12: Effects Persist keeps the hit shader, art, and
+/// sound for the effect's duration; without it they play once.
+struct LastingHitEffectTests {
+    @Test func onlyAPersistingEffectWithADurationLasts() {
+        var links = SpellHitEffectLinks(plugin: "Base.esm", duration: 30)
+        #expect(links.lastingSeconds == nil)
+        links.persists = true
+        #expect(links.lastingSeconds == 30)
+        let instant = SpellHitEffectLinks(plugin: "Base.esm", duration: 0)
+        var persisting = instant
+        persisting.persists = true
+        #expect(persisting.lastingSeconds == nil)
+    }
+
+    @Test func aLastingSoundEndsWithItsEffectAndRestartsOnANewHit() {
+        var sounds = LastingHitSounds()
+        let target = ReferenceKey.generated(7)
+        let first = sounds.start(FormID(0x10), on: target, seconds: 2)
+        #expect(!first)
+        let none = sounds.advance(1)
+        #expect(none.isEmpty)
+        let restarted = sounds.start(FormID(0x10), on: target, seconds: 2)
+        #expect(restarted, "a new hit restarts it")
+        let stillNone = sounds.advance(1.5)
+        #expect(stillNone.isEmpty)
+        let ended = sounds.advance(0.5)
+        #expect(ended.map(\.sound) == [FormID(0x10)])
+        #expect(sounds.entries.isEmpty)
+    }
+}

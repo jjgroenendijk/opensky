@@ -169,6 +169,7 @@ struct EffectsSpellHits {
     let game: any EffectsWorldHost
     let effects: any EffectsPort
     let effectPlacement: EffectsEffectPlacementAdapter
+    let state: EffectsPartState
 
     func handleSpellHit(_ event: SpellHitEvent) {
         guard let gameSession = game.gameSession else { return }
@@ -193,23 +194,43 @@ struct EffectsSpellHits {
         }
     }
 
-    /// Each effect's On Hit sound, at each struck actor.
+    /// Each effect's On Hit sound, at each struck actor. An Effects Persist effect's sound
+    /// plays on the actor until the effect ends; any other plays once.
     private func playHitSounds(
         of event: SpellHitEvent,
         director: (any WorldAudioSoundDirectorPort)?
     ) {
         guard let director else { return }
-        for sound in event.links.compactMap(\.hitSound) {
+        for link in event.links {
+            guard let sound = link.hitSound else { continue }
             for target in event.hit.targets {
-                guard let transform = effectPlacement.effectTransform(of: target.key)
-                else { continue }
-                let origin = transform.columns.3
-                director.forcePlaySound(
-                    formID: sound,
-                    position: SIMD3(origin.x, origin.y, origin.z)
+                playHitSound(
+                    sound,
+                    lasting: link.lastingSeconds,
+                    on: target.key,
+                    director: director
                 )
             }
         }
+    }
+
+    private func playHitSound(
+        _ sound: FormID,
+        lasting seconds: Float?,
+        on target: ReferenceKey,
+        director: any WorldAudioSoundDirectorPort
+    ) {
+        guard let transform = effectPlacement.effectTransform(of: target) else { return }
+        let origin = transform.columns.3
+        let position = SIMD3(origin.x, origin.y, origin.z)
+        guard let seconds else {
+            director.forcePlaySound(formID: sound, position: position)
+            return
+        }
+        if state.lastingHitSounds.start(sound, on: target, seconds: seconds) {
+            director.stopSound(formID: sound, source: target)
+        }
+        director.playSound(formID: sound, source: target, at: position)
     }
 }
 
@@ -239,7 +260,8 @@ final class EffectsFrameLooks {
         EffectsBlastsAdapter(game: blastsHost, state: state)
     }
 
-    /// Debris pieces and the models of spawned hazards, drawn beside the effects.
+    /// Debris pieces and the models of hazards, drawn beside the effects. A placed hazard's
+    /// model takes its reference's scale.
     func extraModels() -> [VisualEffectModel] {
         let debris = explosions.debris.map { piece in
             var model = VisualEffectModel(path: piece.path, transform: piece.transform)
@@ -247,13 +269,15 @@ final class EffectsFrameLooks {
             return model
         }
         let hazards = game.hazards.runtime.active.values
-            .filter { $0.source == .spawned }
             .sorted { $0.id < $1.id }
             .compactMap { hazard -> VisualEffectModel? in
                 guard let path = game.hazardWorld.hazardModelPath(for: hazard.spec.hazard) else {
                     return nil
                 }
                 var transform = matrix_identity_float4x4
+                transform.columns.0.x = hazard.scale
+                transform.columns.1.y = hazard.scale
+                transform.columns.2.z = hazard.scale
                 transform.columns.3 = SIMD4(hazard.position, 1)
                 return VisualEffectModel(path: path, transform: transform)
             }
@@ -323,6 +347,8 @@ public enum EffectsMeshes {
 
 extension EffectsWorldAdapter {
     var spellHits: EffectsSpellHits {
-        EffectsSpellHits(game: game, effects: effects, effectPlacement: effectPlacement)
+        EffectsSpellHits(
+            game: game, effects: effects, effectPlacement: effectPlacement, state: state
+        )
     }
 }
