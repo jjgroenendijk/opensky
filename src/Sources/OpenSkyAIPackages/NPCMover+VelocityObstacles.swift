@@ -56,6 +56,33 @@ extension NPCMover {
         }
     }
 
+    /// True when a velocity-obstacle walker walking straight along its path would hit a
+    /// watched actor it gives way to within 1 s. Such a walker skips its start turn.
+    func pathAheadMeetsActor(world: NPCMovementWorld) -> Bool {
+        guard usesVelocityObstacles, waypointIndex < path.waypoints.count else { return false }
+        let feet = controller.feetPosition
+        let flat = SIMD2(feet.x, feet.y)
+        let waypoint = path.waypoints[waypointIndex]
+        let remaining = SIMD2(waypoint.x, waypoint.y) - flat
+        guard simd_length(remaining) > 0 else { return false }
+        let speed = speed(of: .walk)
+        let walker = VelocityObstacleWalker(
+            position: flat, radius: capsule.radius, heading: simd_normalize(remaining),
+            speed: speed, forwardWalkSpeed: speed, stoppingSeconds: nil, goal: nil
+        )
+        let rank = VelocityObstacleSteering.rank(
+            radius: capsule.radius, speed: speed, order: Self.order(of: actor)
+        )
+        return watchedObstacles(from: flat, currentSpeed: 0, world: world).contains {
+            rank < $0.rank
+                && VelocityObstacleSteering.hits(
+                    walker,
+                    velocity: walker.heading * speed,
+                    obstacle: $0
+                )
+        }
+    }
+
     /// A steered walker faces its path when its movement type steps sideways, else the
     /// heading it moves on.
     func facing(_ pathYaw: Float, frameTime: Float) -> Float {

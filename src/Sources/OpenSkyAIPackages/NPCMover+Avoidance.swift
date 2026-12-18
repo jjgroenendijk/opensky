@@ -65,6 +65,7 @@ extension NPCMover {
         else { return false }
         path = replacement
         waypointIndex = 0
+        startTurn = .unchecked
         state = .moving
         bestWaypointDistance = .greatestFiniteMagnitude
         secondsWithoutProgress = 0

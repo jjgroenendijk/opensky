@@ -88,7 +88,10 @@ extension NPCMover {
         if let curveDirection, simd_length(curveDirection) > 0 {
             targetYaw = atan2f(curveDirection.y, curveDirection.x)
         }
-        if startTurn.holds(yaw: yaw, toward: targetYaw) {
+        // A standing navmesh walker turns at any angle the turn would not already call done.
+        let standing = (lastStep?.speed ?? 0) <= NPCStartTurn.standingSpeed
+        let gate = !followsStaticPath && standing ? NPCStartTurn.doneAngle : NPCStartTurn.startAngle
+        if startTurn.holds(yaw: yaw, toward: targetYaw, startAngle: gate) {
             speed = 0
         }
         guard let ramp = movementSpeeds.ramp, !isSwimming else {
@@ -234,12 +237,29 @@ extension NPCMover {
                 owner.isSwimming || owner.followsStaticPath
                 || abs(feet.z - waypoint.z) <= owner.capsule.height
             else { return false }
+            if let line = staticEndLine(at: waypoint) {
+                return simd_dot(flatFeet - flatWaypoint, line) >= 0
+            }
             return simd_distance(flatFeet, flatWaypoint) <= NPCMover.waypointTolerance
                 || NPCAvoidance.isTaken(
                     flatWaypoint, from: flatFeet,
                     within: (owner.capsule.radius, NPCMover.waypointTolerance),
                     neighbours: owner.neighbours
                 )
+        }
+
+        /// A static path ends when the walker's centre reaches the line through its last
+        /// point, across the last stretch: the stretch's unit direction, or nil for any
+        /// other waypoint (docs/engine/static-pathing-patrols.md#when-the-patrol-ends).
+        func staticEndLine(at waypoint: SIMD3<Float>) -> SIMD2<Float>? {
+            let points = owner.path.waypoints
+            guard
+                owner.followsStaticPath, points.count > 1, waypoint == points[points.count - 1]
+            else { return nil }
+            let last = points[points.count - 1]
+            let before = points[points.count - 2]
+            let stretch = SIMD2(last.x - before.x, last.y - before.y)
+            return simd_length(stretch) > 1e-4 ? simd_normalize(stretch) : nil
         }
 
         /// A movement type's speeds grow with the actor's scale, its height, and its speed
@@ -289,8 +309,8 @@ extension NPCMover {
     }
 }
 
-/// The turn in place at the start of a static walk: a walker 15 degrees or more off its
-/// way turns without moving until it is within 5 degrees.
+/// The turn in place at the start of each new path: a walker 15 degrees or more off its way,
+/// or more than 5 when it stands on a navmesh path, turns without moving until within 5.
 nonisolated enum NPCStartTurn: Equatable, Sendable {
     case unchecked
     case turning
@@ -298,19 +318,18 @@ nonisolated enum NPCStartTurn: Equatable, Sendable {
 
     static let startAngle: Float = 15 * .pi / 180
     static let doneAngle: Float = 5 * .pi / 180
+    /// At or below this speed a navmesh walker counts as standing.
+    static let standingSpeed: Float = 5
 
-    /// True while the walker must stand and turn this step.
-    mutating func holds(yaw: Float, toward target: Float) -> Bool {
+    /// True while the walker must stand and turn this step. Within 5 degrees counts as done.
+    mutating func holds(yaw: Float, toward target: Float, startAngle: Float = startAngle) -> Bool {
         let off = abs(remainder(target - yaw, 2 * .pi))
-        switch self {
-        case .done:
-            return false
-        case .unchecked where off < Self.startAngle, .turning where off < Self.doneAngle:
-            self = .done
-            return false
-        case .unchecked, .turning:
-            self = .turning
-            return true
+        let isDone = switch self {
+        case .done: true
+        case .unchecked: startAngle > Self.doneAngle ? off < startAngle : off <= Self.doneAngle
+        case .turning: off <= Self.doneAngle
         }
+        self = isDone ? .done : .turning
+        return !isDone
     }
 }

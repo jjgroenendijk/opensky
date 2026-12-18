@@ -1,5 +1,5 @@
-// A standing long body turns away from a moving long body that pushes its rear
-// (docs/engine/character-contacts.md).
+// A standing long body turns away from a moving long body that pushes its rear, and a
+// static walker arrives at the line through its last marker (docs/engine/character-contacts.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore
@@ -63,6 +63,24 @@ struct NPCTurnAwayTests {
         #expect(mover.turnAway?.rate == 0.95, "a slower turn does not replace it")
         mover.turnAwayFromCharacters(frameTime: 0.1, wantedSpeed: 50)
         #expect(mover.turnAway == nil, "walking wipes it")
+    }
+
+    /// A static path ends when the centre reaches the line through its last marker, even
+    /// beside it.
+    @Test
+    func aStaticWalkerBesideItsLastMarkerHasArrived() {
+        var start = NPCMovementRuntimeTests.start(
+            actor: .plugin(name: "skyrim.esm", objectID: 0x1),
+            path: NPCMovementRuntimeTests.path(
+                waypoints: [SIMD3(-400, 0, 0), SIMD3(-200, 0, 0), SIMD3(0, 0, 0)],
+                target: SIMD3(0, 0, 0)
+            ),
+            at: SIMD3(1, 80, 0)
+        )
+        start.followsStaticPath = true
+        let mover = NPCMover(start: start)
+        #expect(mover.isReached(SIMD3(0, 0, 0)))
+        #expect(!mover.isReached(SIMD3(-200, 0, 0)), "only the last point uses the line")
     }
 
     /// Another horse is met as its two end spheres and its body capsule, not as a thin

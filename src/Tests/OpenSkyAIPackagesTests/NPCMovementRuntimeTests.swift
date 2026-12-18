@@ -17,6 +17,9 @@ import Testing
 
 @MainActor
 struct NPCMovementRuntimeTests {
+    /// Heading pi/2 faces +x, along the paths, so walks start without a turn in place.
+    static let facingPlusX = SIMD3<Float>(0, 0, .pi / 2)
+
     let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
     private let trigger = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
 
@@ -231,7 +234,7 @@ struct NPCMovementRuntimeTests {
         NPCFaceStart(
             actor: actor,
             formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: .zero, rotation: facingPlusX),
             scale: 1,
             target: target
         )
@@ -243,7 +246,7 @@ struct NPCMovementRuntimeTests {
         NPCMoveStart(
             actor: actor,
             formID: FormID(1),
-            placement: PlacedReference.Placement(position: position, rotation: .zero),
+            placement: PlacedReference.Placement(position: position, rotation: facingPlusX),
             scale: 1,
             capsule: .standard,
             configuration: .synthetic,

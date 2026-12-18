@@ -180,7 +180,8 @@ forward only, the target ahead by its distance from the curve, and the blend of 
 in place at the start, and moves only along its facing. Its radius in the blend is its capsule
 radius, or the end sphere radius for a long body. The walk runs with the walker's full collision
 query and ground, with no stuck check, no actor avoidance, and no new path. A blocked walker pushes
-on, and the patrol is done only when the walk reaches the last marker. The player, when a scene
+on, and the patrol is done only when the walker's centre reaches the line through the last marker.
+Every new walk, navmesh walks included, starts with the turn in place. The player, when a scene
 package drives it, walks the same curve with its own capsule.
 
 - [WARNING] The 128-unit spacing of the points along the curve is OpenSky's choice. The game's
@@ -189,6 +190,9 @@ package drives it, walks the same curve with its own capsule.
   is 3D, so a height difference counts toward the 10 units.
 - [WARNING] The end sphere radius as a long body's radius in the blend is OpenSky's choice.
 - [WARNING] OpenSky has no off-path check at 5 radii.
+- [WARNING] OpenSky always turns in place. It plays no start-moving animation.
+- [WARNING] A walker that reaches the end line stops at once. The game keeps its direction until
+  its speed is below 5 units a second.
 - [WARNING] A walk that OpenSky cannot start, for example because every mover slot is taken,
   starts the same path again on a later update. The game's patrol stays idle until the package
   starts again.

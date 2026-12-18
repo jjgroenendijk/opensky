@@ -15,14 +15,18 @@ import Testing
 
 @MainActor
 struct NPCMoverTraversalTests {
+    /// Heading pi/2 faces +x, along the paths, so walks start without a turn in place.
+    static let facingPlusX = SIMD3<Float>(0, 0, .pi / 2)
+
     private static let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 1)
 
     private static func mover(
-        path: NavigationPath, gait: LocomotionGait? = nil, walkRunBlend: Float? = nil
+        path: NavigationPath, gait: LocomotionGait? = nil, walkRunBlend: Float? = nil,
+        rotation: SIMD3<Float> = facingPlusX
     ) -> NPCMover {
         var start = NPCMoveStart(
             actor: actor, formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: .zero, rotation: rotation),
             scale: 1, capsule: .standard, configuration: .synthetic, path: path, gait: gait
         )
         start.walkRunBlend = walkRunBlend
@@ -74,7 +78,7 @@ struct NPCMoverTraversalTests {
         #expect(abs(mover.stepPlan(frameTime: 0.05).speed - 125.11) < 1e-3)
         var start = NPCMoveStart(
             actor: Self.actor, formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: .zero, rotation: Self.facingPlusX),
             scale: 2, capsule: .standard, configuration: .synthetic, path: path, gait: .run
         )
         start.walkRunBlend = nil
@@ -105,7 +109,7 @@ struct NPCMoverTraversalTests {
         let path = NPCMovementRuntimeTests.path(
             waypoints: [SIMD3(100, 0, 0)], target: SIMD3(100, 0, 0)
         )
-        var mover = Self.mover(path: path, gait: .walk)
+        var mover = Self.mover(path: path, gait: .walk, rotation: .zero)
         mover.movementSpeeds = ActorMovementSpeeds(speeds: MovementType.Speeds(values: [
             100, 400, 100, 400, 125, 450, 108, 300, 1.5, 3, 3
         ]))
@@ -120,7 +124,7 @@ struct NPCMoverTraversalTests {
         )
         var start = NPCMoveStart(
             actor: Self.actor, formID: FormID(1),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: .zero, rotation: Self.facingPlusX),
             scale: 1, capsule: .standard, configuration: .synthetic, path: path, gait: .walk
         )
         start.heightScale = 1.1
