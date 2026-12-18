@@ -195,42 +195,10 @@ no open animation yet.
 A bed is a `FURN` whose model has a sleep marker (animation type 2). Its prompt reads "Sleep",
 and using it opens the [rest menu](sleep-wait.md).
 
-### Load doors
+### Doors
 
-A door with `XTEL` names where it leads instead of its own `FULL`, as observed in the game:
-the crosshair over Breezehome's front door reads "Open Breezehome". The name is the far
-door's interior cell `FULL`, or for an exterior the `FULL` of the worldspace that holds it,
-such as "Whiterun". A door whose destination has no name keeps its own name.
-
-### Automatic doors
-
-A `DOOR` with `FNAM` bit 0x02 ("Automatic") opens when the player walks into it, not with the
-use key. The Creation Kit wiki page "Door" (<https://ck.uesp.net/wiki/Door>) says it is
-activated when the player enters its space. OpenSky takes that space as the base's `OBND` box
-at the reference's position, rotation, and scale. A door without bounds is left out. The door
-fires once when the feet enter the box, and again only after they leave it. In `Skyrim.esm` the
-automatic doors are the `AutoLoadDoor01` family, invisible load doors at the mouth of some caves.
-
-Three game settings from the install tune them. No source says how the game applies them, so
-each use is OpenSky's reading:
-
-- `fAutoDoorActivateDistance`: the door opens only while the feet are inside its box and within
-  this distance of the door's reference.
-- `fAutoDoorDisplayDistance`: when the crosshair is on nothing else, the HUD names the nearest
-  automatic door within this distance, as `sTo` ("To") and the destination, such as
-  "To Skyrim". The crosshair never picks one directly.
-- `fTeleportDoorActivateDelayTimer` (0.6 s in `Skyrim.esm`) is read by no code, so no load
-  door waits for it.
-
-The game starts the fade of an automatic door at once, over 0.5 s, and the player sets it off
-by distance, at 350 units from the door. An NPC uses an automatic door at 250 units and fades
-out within 150 units of it. An NPC that goes through any door fades out over 0.5 s. A door with
-the `FNAM` "Minimal Use" flag (0x08) is left out of an NPC's path when another way exists. The
-open sound of a normal load door starts as it is used and plays over the fade, so most of an
-open animation is hidden by the black. Most automatic doors have no model and so no animation.
-
-The game refuses a door to a rider with `sNotAllowedToUseAutoDoorsWhileonHorse`. OpenSky refuses
-every door while the player sits on a mount, and posts that message ([riding](riding.md)).
+How load doors are named, how they fade before the move, and how automatic doors open is on the
+[doors](doors.md) page.
 
 ### Activate parents
 

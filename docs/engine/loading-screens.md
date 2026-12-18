@@ -25,11 +25,13 @@ gantt
     Wait                       :0, 10
     Fade to black, 0.4 s       :10, 410
     Load, as long as it takes     :410, 1410
-    World runs, 500 ms         :1410, 1910
-    Fade in, 1.0 s             :1910, 2910
+    Black, 1.5 s               :1410, 2910
+    Fade in, 1.0 s             :2910, 3910
     section Automatic door
     Fade to black, 0.5 s       :0, 500
     Load, as long as it takes     :500, 1500
+    Black, 1.5 s               :1500, 3000
+    Fade in, 1.0 s             :3000, 4000
 ```
 
 1. A door transition starts, and the world pauses. When the player uses a door, the view first
@@ -37,12 +39,14 @@ gantt
    door fades over 0.5 seconds with no wait. The fade is linear. The new scene replaces the old
    one only once the view is black. OpenSky counts that wait in real time, not in world time,
    because the world is paused under the fade. A teleport that is not the player using a door
-   goes dark at once. No screen is picked yet, because the destination's location is not known
-   until its cell record is read.
+   goes dark at once: the loading screen opens the fade overlay fully black. No screen is picked
+   yet, because the destination's location is not known until its cell record is read.
 2. The destination scene is ready. OpenSky picks a screen for the destination's `XLCN`
    location and shows it.
-3. The screen holds for at least 1.5 seconds from that point. Then it fades out over 1
-   second, and the world runs again.
+3. The screen holds for at least 1.5 seconds from that point, a minimum OpenSky chose. Then it
+   closes, and the black fade overlay stays: it holds black for 1.5 seconds after the load
+   ends, then fades in over 1.0 second, and closes. So the view is clear 2.5 seconds after the
+   load ends. Player input is dropped until the overlay closes.
 4. A transition that fails keeps the old scene, so the cover lifts at once.
 
 A fast travel works like a door. The view goes dark at once, because the destination's
@@ -63,28 +67,30 @@ screen. It is picked at once and holds until the near grid and the first ring of
 with bare sky past the grid edge. Then the same minimum and fade apply.
 
 In the game, the screen holds as long as the load takes. OpenSky builds a cell much faster,
-so without a minimum the screen would flash for one frame and the tip could not be read. The
-1.5-second minimum and the 1-second fade are the game's values (see [timing](#timing)).
+so without a minimum the screen would flash for one frame and the tip could not be read. So
+OpenSky shows the screen for at least 1.5 seconds; the game has no such minimum. The black hold
+of 1.5 seconds and the fade in of 1.0 second after it are the game's values
+(see [timing](#timing)).
 
 A session start picks only from the screens marked for the main menu, because no game is
 loaded yet. Every other cover picks from the screens whose conditions pass.
 
-A clean-room read of `SkyrimSE.exe`, 2026-11-15, found the door fade: the game fades to opaque
-black before the teleport, and moves the player only once the fade is done. The fader is a
-full-screen rectangle whose opacity changes linearly. A fade that starts while another is part
-way continues from the current opacity. It did not confirm whether a door inside the same cell
-shows a loading screen.
+The game fades to opaque black before the teleport, and moves the player only once the fade is
+done ([the load door fade](doors.md#the-load-door-fade)). The fader is a full-screen
+rectangle whose opacity changes linearly. A fade that starts while another is part way
+continues from the current opacity, and its hold counts from the start of the earlier fade, so
+the new hold can be shorter or none. The door fade never checks the destination, so a door
+inside the same cell fades the same way. Whether a loading screen then shows was not found.
 
-After the teleport, the game keeps the world updating for about 500 ms before the fade back
-in. The fade in lasts 1.0 s, and it does not start before 1.5 s have passed. Control most
-likely returns when the fade in ends.
+The black hold and the fade in after a load run only while the overlay is still open when the
+load ends. Control returns when the fade in ends.
 
 `Skyrim.esm` has 298 `LSCR` records. 221 have no conditions. The others use
 `GetInCurrentLoc` for a screen tied to a place, `GetRandomPercent` below 3, 5, 8, 15, 20, or 50
 for a rare screen, and `GetStage`, `GetStageDone`, `GetQuestCompleted`, or
 `GetVMQuestVariable` for a screen tied to a quest. The game picks at random among the screens
 whose conditions pass. Whether a door checks them at the source or at the destination was not
-found, and neither was whether a door inside the same cell skips the fade.
+found.
 
 ## Drawing
 
@@ -215,8 +221,9 @@ the game does not play it.
 ### Timing
 
 - The model appears at once; its fade-in lasts 0.0001 seconds.
-- After the load, the game fades the world in from black over 1.0 second. A second value of
-  1.5 seconds sets a minimum hold before that fade.
+- After the load, the game holds the black overlay for 1.5 seconds from the end of the load,
+  then fades the world in from black over 1.0 second. Both are INI values, not game settings in
+  `Skyrim.esm`.
 - The loading movie runs 30 frames at 30 frames per second. Its fade-in starts at frame 2 and
   its fade-out at frame 21, so the text fades in over about 0.63 seconds and out over about
   0.33 seconds.

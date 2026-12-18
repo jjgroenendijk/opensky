@@ -1,6 +1,6 @@
 // How near the player must be for an automatic door to open or show its name, from the
 // `fAutoDoor*` settings, and the fade before a door's load
-// (docs/engine/interaction.md#automatic-doors).
+// (docs/engine/doors.md#automatic-doors).
 
 public import OpenSkyGameData
 
