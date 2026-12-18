@@ -3,6 +3,7 @@
 // them as done (docs/formats/unused-record-data.md).
 
 import Foundation
+public import OpenSkyFormatsCore
 
 nonisolated public enum RecordDataUnusedReason: String, CaseIterable, Sendable {
     /// The record's own form ID or type, copied from its header. Stores key records by it.
@@ -32,6 +33,37 @@ nonisolated public enum RecordDataUnused: Sendable {
         let parts = field.split(separator: ".")
         return parts.count == 2 && parts[1] == "formID" ? .recordIdentity : nil
     }
+
+    /// Why the game does not use `field` in any of `recordTypes`: the field's own reason, or
+    /// the reason it is unused in those record types alone, as `LVLN` `COED` is.
+    public static func reason(
+        forField field: String, recordTypes: some Collection<FourCC>
+    ) -> RecordDataUnusedReason? {
+        if let reason = reason(forField: field) {
+            return reason
+        }
+        guard
+            let scoped = scopedFields[field], !recordTypes.isEmpty,
+            recordTypes.allSatisfy(scoped.recordTypes.contains)
+        else { return nil }
+        return scoped.reason
+    }
+
+    /// A field the game uses in some record types and not in others.
+    struct ScopedField: Sendable {
+        let recordTypes: Set<FourCC>
+        let reason: RecordDataUnusedReason
+    }
+
+    /// A leveled actor list ignores its entries' owner data; a leveled item list gives the
+    /// owner to the item (docs/formats/leveled-lists.md#owner-data).
+    static let scopedFields: [String: ScopedField] = [
+        "LeveledList.Entry.owner": ScopedField(recordTypes: ["LVLN"], reason: .droppedAtLoad),
+        "LeveledList.Entry.ownerCondition": ScopedField(
+            recordTypes: ["LVLN"], reason: .droppedAtLoad
+        ),
+        "LeveledList.Entry.condition": ScopedField(recordTypes: ["LVLN"], reason: .droppedAtLoad)
+    ]
 
     /// Why the game does not use `bit` of the option set `type`, such as `TopicInfo.Flags`.
     public static func reason(forBit bit: UInt64, of type: String) -> RecordDataUnusedReason? {

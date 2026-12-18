@@ -56,7 +56,9 @@ nonisolated public struct RecordFieldGaps: Sendable, Equatable {
             switch reads.fields[key] {
             case true?:
                 done += 1
-            case false? where RecordDataUnused.reason(forField: key) != nil:
+            case false? where RecordDataUnused.reason(
+                forField: key, recordTypes: field.recordTypes.keys
+            ) != nil:
                 done += 1
                 unused += 1
             case false?:
