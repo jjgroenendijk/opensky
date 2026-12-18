@@ -28,6 +28,24 @@ nonisolated public struct NIFSequence: Equatable, Sendable {
         (timing.stopTime - timing.startTime) / max(timing.frequency, .ulpOfOne)
     }
 
+    /// The text keys whose time the sequence passes from `start` to `end` seconds after it
+    /// started, in time order. The first step, from 0, includes a key at the start time.
+    public func textKeys(passedFrom start: Float, to end: Float) -> [String] {
+        guard end > start else { return [] }
+        let from = keyTime(after: start)
+        let to = keyTime(after: end)
+        let span = timing.stopTime - timing.startTime
+        let wrapped = timing.cycle != .clamp && span > 0
+            && (end - start) * timing.frequency >= span
+        return textKeys.filter { key in
+            let afterStart = start <= 0 ? key.time >= from : key.time > from
+            if wrapped || to < from {
+                return afterStart || key.time <= to
+            }
+            return afterStart && key.time <= to
+        }.map(\.value)
+    }
+
     /// The key time `seconds` after the sequence started: a loop wraps, a clamp
     /// holds its last key.
     public func keyTime(after seconds: Float) -> Float {

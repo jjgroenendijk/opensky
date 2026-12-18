@@ -5,6 +5,7 @@
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior
+import OpenSkyCombatInterface
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
 public import OpenSkyFormatsMesh
@@ -20,10 +21,11 @@ import OpenSkyWorldState
 import simd
 
 /// What `ObjectAnimationWorldAdapter` reads from the session. `GameViewController` conforms.
-/// What the trap contact step reads beside `ObjectAnimationWorldHost`: actor keywords.
+/// What the trap contact and `HitShader` steps read beside `ObjectAnimationWorldHost`.
 @MainActor
 public protocol ObjectTrapContactHost: AnyObject, SendableMetatype {
     var aiWorld: any AIWorldPort { get }
+    var combatWorld: any CombatWorldPort { get }
 }
 
 /// Every host an `ObjectAnimationWorldAdapter` reads, all one object.
@@ -248,6 +250,7 @@ extension ObjectAnimationWorldAdapter: SequenceDoorWorld {
         for command in commands {
             switch command {
             case let .textKey(name, reference):
+                startHitShader(name, reference: reference)
                 guard let key = game.streamer.referenceEntry(formID: FormID(reference))?.key
                 else { continue }
                 game.gameSession?.animationEvents?.handle(name, from: key)
@@ -266,6 +269,23 @@ extension ObjectAnimationWorldAdapter: NodeControllerWorld {
 
     public var nodeControllerViewer: NIFBillboard.Viewer? {
         game.gameSession.map { NIFBillboard.Viewer(camera: $0.freeFlyCamera) }
+    }
+
+    public func nodeSequencePassed(textKey name: String, reference: UInt32) {
+        startHitShader(name, reference: reference)
+    }
+
+    /// A `HitShader` key starts `GetHit` on the reference whose model played it.
+    func startHitShader(_ name: String, reference: UInt32) {
+        guard
+            HitShaderKey.matches(name),
+            let entry = game.streamer.referenceEntry(formID: FormID(reference)),
+            let position = entry.placedReference?.placement.position
+            ?? entry.placedActor?.placement.position,
+            let player = game.gameSession?.walkController.feetPosition
+        else { return }
+        let distance = simd_distance(position, player)
+        game.combatWorld.startHitShader(on: entry.key, distance: distance)
     }
 }
 

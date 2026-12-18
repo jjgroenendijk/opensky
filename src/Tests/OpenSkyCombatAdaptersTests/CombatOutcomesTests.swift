@@ -165,4 +165,16 @@ struct CombatOutcomesTests {
         let targets = host.fakeEffects.startTargetedModifierCalls.map(\.target)
         #expect(targets == [ModifierTarget(actor: Self.foe), nil])
     }
+
+    @Test func aHitShaderKeyCentresGetHitOnItsReferenceAndFadesWithDistance() {
+        let session = FakeGameSessionPort()
+        session.imageSpaceValue = ImageSpaceState()
+        host.gameSession = session
+        host.fakeCombat.painSettingsValue = .vanilla
+        adapter.startHitShader(on: Self.foe, distance: 0)
+        adapter.startHitShader(on: Self.foe, distance: 6000)
+        let calls = host.fakeEffects.startTargetedModifierCalls
+        #expect(calls.map(\.strength) == [5])
+        #expect(calls.map(\.target) == [ModifierTarget(actor: Self.foe)])
+    }
 }

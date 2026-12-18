@@ -28,6 +28,7 @@ nonisolated public final class FakeCombatPort: CombatPort {
     public var applyEnvironmentDamageCalls: [(amount: Float, target: ReferenceKey)] = []
     public var applyEnvironmentDamageResult = false
     public var painReactions: [PainReaction] = []
+    public var painSettingsValue: PainSettings?
     public var isInKillMoveCalls: [ReferenceKey] = []
     public var isInKillMoveResult = false
     public var applyHealthDamageCalls: [ApplyHealthDamageCall] = []
@@ -178,6 +179,15 @@ nonisolated extension FakeCombatPort {
     public func applyEnvironmentDamage(_ amount: Float, to target: ReferenceKey) -> Bool {
         applyEnvironmentDamageCalls.append((amount: amount, target: target))
         return applyEnvironmentDamageResult
+    }
+
+    public var painSettings: PainSettings {
+        get {
+            guard let painSettingsValue
+            else { preconditionFailure("FakeCombatPort.painSettings is unset") }
+            return painSettingsValue
+        }
+        set { painSettingsValue = newValue }
     }
 
     public func isInKillMove(_ key: ReferenceKey) -> Bool {

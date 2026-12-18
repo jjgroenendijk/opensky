@@ -22,6 +22,7 @@ final class FakeExplosionWorld: ExplosionWorld {
     private(set) var sounds: [ReferenceKey] = []
     private(set) var modifiers: [(ReferenceKey, Float)] = []
     private(set) var modifierTargets: [SIMD3<Float>?] = []
+    private(set) var modifierModels: [String?] = []
     private(set) var hazards: [ReferenceKey] = []
     private(set) var models: [String] = []
     private(set) var lights: [ReferenceKey] = []
@@ -66,10 +67,12 @@ final class FakeExplosionWorld: ExplosionWorld {
     func startExplosionImageSpace(
         _ modifier: ReferenceKey,
         strength: Float,
-        target: SIMD3<Float>?
+        target: SIMD3<Float>?,
+        model: String?
     ) {
         modifiers.append((modifier, strength))
         modifierTargets.append(target)
+        modifierModels.append(model)
     }
 
     func placeExplosionHazard(_ hazard: ReferenceKey, at position: SIMD3<Float>) -> Bool {
@@ -195,6 +198,7 @@ struct ExplosionRuntimeTests {
         #expect(world.impacts == [Self.key(0x904)])
         #expect(world.modifiers.first?.1 == 0.9375)
         #expect(world.modifierTargets.first == SIMD3<Float>(0, 0, 60))
+        #expect(world.modifierModels.first == "fx/blast.nif")
         #expect(report.hazardPlaced)
         #expect(!report.swapApplied)
         #expect(runtime.detonationTotal == 1)

@@ -49,6 +49,15 @@ extension CombatPainAdapter {
         flashGetHit(strength: strength, target: attacker.map { ModifierTarget(actor: $0) })
     }
 
+    /// A `HitShader` text key: `GetHit` centred on the reference that played it, stronger
+    /// the nearer it is to the player.
+    func flashHitShader(on reference: ReferenceKey, distance: Float, settings: PainSettings) {
+        guard let strength = HitShaderKey.strength(distance: distance, settings: settings) else {
+            return
+        }
+        flashGetHit(strength: strength, target: ModifierTarget(actor: reference))
+    }
+
     /// The kill cam stands in for VATS, whose camera skips the flash but not the rumble.
     private func flashGetHit(strength: Float, target: ModifierTarget?) {
         guard let gameSession = game.gameSession, !game.cinematicCamera.isPlaying else { return }

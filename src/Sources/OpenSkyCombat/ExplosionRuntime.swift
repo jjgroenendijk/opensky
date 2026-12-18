@@ -38,6 +38,8 @@ public final class ExplosionRuntime {
     /// The push settings and the readout log. Nil pushes nothing.
     public var impulses: ImpulseRuntime?
     public var imageSpaceSwap = ExplosionImageSpaceSwap()
+    /// The projectiles in flight, which a blast can break. Weak: they own this runtime.
+    weak var projectiles: ProjectileRuntime?
     /// Placed objects the session could not put into the world.
     private(set) var skippedPlacements = 0
 
@@ -151,6 +153,9 @@ public final class ExplosionRuntime {
     ) -> [ReferenceKey: Float] {
         guard spec.damage > 0, spec.radius > 0, let world else { return [:] }
         let scale = ExplosionSkill.scale(skill: origin.skill, isPlayer: origin.shooter == .player)
+        projectiles?.pendingBlasts.append(
+            ProjectileBlast(position: position, radius: spec.radius, damage: spec.damage * scale)
+        )
         var damaged: [ReferenceKey: Float] = [:]
         for object in world.explosionObjects(within: spec.radius, of: position) {
             let amount = ExplosionFalloff.damage(
@@ -187,7 +192,9 @@ public final class ExplosionRuntime {
             radius: spec.imageSpaceRadius, distance: simd_distance(viewer, position)
         )
         guard strength > 0 else { return nil }
-        world.startExplosionImageSpace(modifier, strength: strength, target: position)
+        world.startExplosionImageSpace(
+            modifier, strength: strength, target: position, model: spec.model
+        )
         return strength
     }
 
@@ -202,7 +209,7 @@ public final class ExplosionRuntime {
             imageSpaceSwap.applies(power: power, ignored: spec.ignoresImageSpaceSwap),
             let modifier = imageSpaceSwap.modifier
         else { return false }
-        world.startExplosionImageSpace(modifier, strength: 1, target: nil)
+        world.startExplosionImageSpace(modifier, strength: 1, target: nil, model: nil)
         return true
     }
 

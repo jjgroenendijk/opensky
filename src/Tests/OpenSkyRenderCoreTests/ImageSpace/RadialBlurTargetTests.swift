@@ -63,4 +63,17 @@ struct RadialBlurTargetTests {
         #expect(runtime.instances.first?.target == SIMD3(1, 2, 3))
         #expect(runtime.instances.first?.targetActor == actor)
     }
+
+    @Test func aModelTargetCentresOnItsBoundsOnceTheyAreKnown() throws {
+        let key = ReferenceKey.plugin(name: "base.esm", objectID: 0x21)
+        var runtime = ImageSpaceModifierRuntime()
+        try runtime.start(
+            ImageSpaceRuntimeTests.brightnessRamp(), key: key,
+            target: ModifierTarget(point: SIMD3(10, 20, 30), model: "fx\\blast.nif")
+        )
+        runtime.retarget { _ in nil } modelCentre: { _ in nil }
+        #expect(runtime.instances.first?.target == SIMD3(10, 20, 30))
+        runtime.retarget { _ in nil } modelCentre: { $0 == "fx\\blast.nif" ? SIMD3(0, 0, 64) : nil }
+        #expect(runtime.instances.first?.target == SIMD3(10, 20, 94))
+    }
 }

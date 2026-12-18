@@ -77,6 +77,8 @@ public protocol EffectsPort: AnyObject {
     func addFlashLight(_ light: ReferenceKey, at position: SIMD3<Float>, duration: Float)
     func attachLasting(_ links: [SpellHitEffectLinks], to actor: ReferenceKey)
     func detachAll(from actor: ReferenceKey)
+    /// The centre of a loaded effect model's bounds, in its own space.
+    func modelCentre(of path: String) -> SIMD3<Float>?
     func detonateAreaExplosions(of event: SpellHitEvent)
     func handleSpellHit(_ event: SpellHitEvent, imageSpace: inout ImageSpaceState)
     func showModel(

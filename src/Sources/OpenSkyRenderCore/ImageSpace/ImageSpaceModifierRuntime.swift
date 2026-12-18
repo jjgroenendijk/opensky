@@ -23,6 +23,8 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
     public internal(set) var target: SIMD3<Float>?
     /// An actor target, whose centre `retarget` refreshes each frame.
     public let targetActor: ReferenceKey?
+    /// A model at a point, whose bounds centre `retarget` refreshes each frame.
+    public let targetModel: (origin: SIMD3<Float>, path: String)?
 
     public var remaining: Float? {
         if let fadeOut {
@@ -53,18 +55,23 @@ nonisolated public struct ImageSpaceModifierInstance: Equatable, Sendable {
             && lhs.fadeOut?.start == rhs.fadeOut?.start
             && lhs.fadeOut?.duration == rhs.fadeOut?.duration
             && lhs.target == rhs.target && lhs.targetActor == rhs.targetActor
+            && lhs.targetModel?.origin == rhs.targetModel?.origin
+            && lhs.targetModel?.path == rhs.targetModel?.path
     }
 }
 
-/// Who a modifier was started for: an attacker, whose centre moves, or a fixed point such
-/// as an explosion.
+/// Who a modifier was started for: a reference, whose centre moves, or a fixed point. A
+/// point with a model, such as an explosion's, centres on that model's bounds once known.
 nonisolated public struct ModifierTarget: Equatable, Sendable {
     public var point: SIMD3<Float>?
     public var actor: ReferenceKey?
+    /// The model placed unturned at `point`.
+    public var model: String?
 
-    public init(point: SIMD3<Float>? = nil, actor: ReferenceKey? = nil) {
+    public init(point: SIMD3<Float>? = nil, actor: ReferenceKey? = nil, model: String? = nil) {
         self.point = point
         self.actor = actor
+        self.model = model
     }
 }
 
@@ -103,17 +110,27 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
             looping: looping,
             fadeIn: fadeIn.isFinite ? max(fadeIn, 0) : 0,
             target: target?.point,
-            targetActor: target?.actor
+            targetActor: target?.actor,
+            targetModel: target.flatMap { target in
+                target.point.flatMap { point in target.model.map { (point, $0) } }
+            }
         ))
     }
 
-    /// Moves each actor target to its current centre; one with no centre keeps the last.
-    public mutating func retarget(_ centre: (ReferenceKey) -> SIMD3<Float>?) {
+    /// Moves each actor target to its current centre, and each model target to its origin
+    /// plus its model's bounds centre. One with no centre keeps the last.
+    public mutating func retarget(
+        _ centre: (ReferenceKey) -> SIMD3<Float>?,
+        modelCentre: (String) -> SIMD3<Float>? = { _ in nil }
+    ) {
         for index in instances.indices {
-            guard let actor = instances[index].targetActor, let point = centre(actor) else {
-                continue
+            if let actor = instances[index].targetActor, let point = centre(actor) {
+                instances[index].target = point
+            } else if
+                let model = instances[index].targetModel, let offset = modelCentre(model.path)
+            {
+                instances[index].target = model.origin + offset
             }
-            instances[index].target = point
         }
     }
 

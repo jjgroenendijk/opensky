@@ -46,6 +46,12 @@ extension NodeControllerCoordinator {
 
     func playScripted(_ entry: Running, deltaTime: Float) {
         guard var scripted = entry.scripted else { return }
+        let passed = scripted.sequence.textKeys(
+            passedFrom: scripted.seconds, to: scripted.seconds + deltaTime
+        )
+        for key in passed {
+            world?.nodeSequencePassed(textKey: key, reference: entry.mesh.reference)
+        }
         scripted.seconds += deltaTime
         scripted.easedSeconds += deltaTime
         entry.animator.play(scripted.sequence, after: scripted.seconds, weight: scripted.weight)

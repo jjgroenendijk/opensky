@@ -13,9 +13,14 @@ import Testing
 private final class OneMeshWorld: NodeControllerWorld {
     var meshes: [CellNodeAnimation] = []
     var nodeControllerViewer: NIFBillboard.Viewer?
+    var passedKeys: [(String, UInt32)] = []
 
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
+    }
+
+    func nodeSequencePassed(textKey name: String, reference: UInt32) {
+        passedKeys.append((name, reference))
     }
 }
 
@@ -23,6 +28,17 @@ private final class OneMeshWorld: NodeControllerWorld {
 struct NodeControllerScriptedSequenceTests {
     /// The wheel mesh, with a sequence "Lift" that holds the wheel at z 8.
     private func coordinator() throws -> (NodeControllerCoordinator, SkinnedPoseBuffer) {
+        let fixture = try coordinatorAndWorld()
+        return (fixture.nodes, fixture.pose)
+    }
+
+    private struct Fixture {
+        let nodes: NodeControllerCoordinator
+        let pose: SkinnedPoseBuffer
+        let world: OneMeshWorld
+    }
+
+    private func coordinatorAndWorld() throws -> Fixture {
         let file = try NodeControllerCoordinatorTests.file(flags: 0xC)
         let lift = NIFSequence(
             name: "Lift",
@@ -33,7 +49,7 @@ struct NodeControllerScriptedSequenceTests {
                 startTime: 0,
                 stopTime: 1
             ),
-            textKeys: [],
+            textKeys: [NIFKey(time: 0.5, value: "Enum: HitShader")],
             tracks: [NIFSequenceTrack(target: .node("Wheel"), channel: .transform(
                 NIFTransformChannel(translation: [0, 0, 8], rotation: nil, scale: nil, keys: nil)
             ))]
@@ -48,7 +64,20 @@ struct NodeControllerScriptedSequenceTests {
         )]
         let nodes = NodeControllerCoordinator(world: world)
         nodes.sync()
-        return (nodes, pose)
+        return Fixture(nodes: nodes, pose: pose, world: world)
+    }
+
+    @Test func aPlayedSequenceReportsEachTextKeyItPasses() throws {
+        let fixture = try coordinatorAndWorld()
+        let (nodes, world) = (fixture.nodes, fixture.world)
+        _ = nodes.playGamebryoSequence("Lift", on: 0x10, startOver: true, easeIn: 0)
+        nodes.tick(deltaTime: 0.25)
+        #expect(world.passedKeys.isEmpty)
+        nodes.tick(deltaTime: 0.5)
+        #expect(world.passedKeys.map(\.0) == ["Enum: HitShader"])
+        #expect(world.passedKeys.map(\.1) == [0x10])
+        nodes.tick(deltaTime: 0.5)
+        #expect(world.passedKeys.count == 1)
     }
 
     @Test func aPlayedSequencePosesItsNodesOverTheControllers() throws {

@@ -21,6 +21,7 @@ nonisolated public final class FakeCombatWorldPort: CombatWorldPort {
     public var playImpactImpactAtCalls: [(impact: ResolvedMeleeImpact, position: SIMD3<Float>)] = []
     public var playImpactImpactAtGainCalls: [PlayImpactImpactAtGainCall] = []
     public var runCalls: [[CombatCommand]] = []
+    public var startHitShaderCalls: [(reference: ReferenceKey, distance: Float)] = []
     public var sweepCalls: [ShapeSweepQuery] = []
     public var sweepResult: ShapeSweepHit?
 
@@ -86,6 +87,10 @@ nonisolated extension FakeCombatWorldPort {
 
     public func run(_ commands: [CombatCommand]) {
         runCalls.append(commands)
+    }
+
+    public func startHitShader(on reference: ReferenceKey, distance: Float) {
+        startHitShaderCalls.append((reference: reference, distance: distance))
     }
 
     public func sweep(_ query: ShapeSweepQuery) -> ShapeSweepHit? {

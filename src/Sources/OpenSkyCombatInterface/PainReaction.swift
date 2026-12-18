@@ -27,6 +27,9 @@ nonisolated public struct PainSettings: Equatable, Sendable {
     /// `fRumblePainStrength` and `fRumblePainTime`: the right motor's buzz.
     public var rumbleStrength: Float = 0.75
     public var rumbleSeconds: Float = 0.5
+    /// `fImpactShaderMaxDistance`: how far from the player a `HitShader` text key still
+    /// starts `GetHit`.
+    public var hitShaderMaxDistance: Float = 5000
 
     public static let vanilla = Self()
 
@@ -38,7 +41,27 @@ nonisolated public struct PainSettings: Equatable, Sendable {
         store.read("fGetHitPainMult", into: &settings, \.flashStrength)
         store.read("fRumblePainStrength", into: &settings, \.rumbleStrength)
         store.read("fRumblePainTime", into: &settings, \.rumbleSeconds)
+        store.read("fImpactShaderMaxDistance", into: &settings, \.hitShaderMaxDistance)
         return settings
+    }
+}
+
+/// A "HitShader" text key in a model's controller sequence starts `GetHit` on the
+/// reference that plays it (docs/rendering/image-space.md#blur-effects).
+nonisolated public enum HitShaderKey {
+    /// The key matches on its first 15 characters, in any case.
+    public static func matches(_ textKey: String) -> Bool {
+        textKey.count >= marker.count
+            && textKey.prefix(marker.count).lowercased() == marker
+    }
+
+    private static let marker = "enum: hitshader"
+
+    /// 0.1 at the maximum distance up to 5 at the player; nil past the maximum.
+    public static func strength(distance: Float, settings: PainSettings) -> Float? {
+        let reach = settings.hitShaderMaxDistance
+        guard distance.isFinite, reach > 0, distance <= reach else { return nil }
+        return 0.1 + 4.9 * (1 - max(distance, 0) / reach)
     }
 }
 

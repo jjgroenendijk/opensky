@@ -19,6 +19,8 @@ private final class FakeNodeWorld: NodeControllerWorld {
     func residentNodeAnimations() -> [CellNodeAnimation] {
         meshes
     }
+
+    func nodeSequencePassed(textKey _: String, reference _: UInt32) {}
 }
 
 @MainActor

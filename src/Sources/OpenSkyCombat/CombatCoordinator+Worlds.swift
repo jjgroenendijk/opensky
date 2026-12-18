@@ -93,6 +93,10 @@ extension CombatCoordinator {
         shared.painReactions
     }
 
+    public var painSettings: PainSettings {
+        shared.pain
+    }
+
     @discardableResult
     public func forceKnockBack(_ target: ReferenceKey, damage: Float) -> HitKnock? {
         WorldCalls(owner: self).forceKnockBack(target, damage: damage)
