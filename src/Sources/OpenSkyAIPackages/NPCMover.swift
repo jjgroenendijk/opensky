@@ -118,8 +118,8 @@ public struct NPCMover {
                 points: path.waypoints.map { SIMD2($0.x, $0.y) },
                 radius: longBody?.endRadius ?? capsule.radius
             )
-            startTurn = .unchecked
         }
+        startTurn = .unchecked
         advancePastReachedWaypoints()
     }
 
@@ -147,6 +147,9 @@ public struct NPCMover {
         isSwimming = water != nil
         followCurve()
         usesVelocityObstacles = world.usesVelocityObstacles(actor)
+        if startTurn == .unchecked, !followsStaticPath, pathAheadMeetsActor(world: world) {
+            startTurn = .done
+        }
         let planned = stepPlan(frameTime: frameTime)
         let step = NPCMoverStepPlan(
             speed: steerByVelocityObstacles(

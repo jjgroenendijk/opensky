@@ -12,13 +12,18 @@ import Testing
 
 @MainActor
 struct NPCMoverRampTests {
+    /// Heading pi/2 faces +x, along the paths, so walks start without a turn in place.
+    static let facingPlusX = SIMD3<Float>(0, 0, .pi / 2)
+
     private static let actor = ReferenceKey.plugin(name: "movement.esm", objectID: 2)
 
-    private static func mover(toward target: SIMD3<Float>) -> NPCMover {
+    private static func mover(
+        toward target: SIMD3<Float>, rotation: SIMD3<Float> = facingPlusX
+    ) -> NPCMover {
         let path = NPCMovementRuntimeTests.path(waypoints: [target], target: target)
         return NPCMover(start: NPCMoveStart(
             actor: actor, formID: FormID(2),
-            placement: PlacedReference.Placement(position: .zero, rotation: .zero),
+            placement: PlacedReference.Placement(position: .zero, rotation: rotation),
             scale: 1, capsule: .standard, configuration: .synthetic, path: path, gait: .walk
         ))
     }
@@ -43,7 +48,7 @@ struct NPCMoverRampTests {
 
     @Test func aRampedRaceTurnsTowardTheTargetOverTime() {
         // Heading 0 faces +y, so a target on +x needs a quarter turn.
-        var mover = Self.mover(toward: SIMD3(2000, 0, 0))
+        var mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: .zero)
         mover.movementSpeeds.ramp = Self.ramp
         let start = mover.yaw
         let first = mover.stepPlan(frameTime: 0.05)
