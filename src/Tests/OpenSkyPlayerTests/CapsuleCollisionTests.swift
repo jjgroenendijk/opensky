@@ -170,6 +170,32 @@ struct CapsuleCollisionTests {
         #expect(abs((support?.height ?? -1) - 16) < 0.01)
     }
 
+    /// A room-kit mesh holds the floor and the roof over it; a placement under the roof
+    /// stands on the floor.
+    @Test
+    func aMeshWithARoofStillOffersItsFloor() {
+        let corners: [SIMD2<Float>] = [
+            SIMD2(-100, -100),
+            SIMD2(100, -100),
+            SIMD2(100, 100),
+            SIMD2(-100, 100)
+        ]
+        let room = StaticCollisionShape(
+            reference: FormID(1),
+            transform: matrix_identity_float4x4,
+            geometry: .triangleSoup(
+                vertices: corners.map { SIMD3($0, 60) } + corners.map { SIMD3($0, 550) },
+                indices: [0, 1, 2, 0, 2, 3, 4, 5, 6, 4, 6, 7]
+            ),
+            bounds: ModelBounds(min: SIMD3(-100, -100, 60), max: SIMD3(100, 100, 550))
+        )
+        let support = CapsuleWorldCollider(capsule: .standard).stepSupport(
+            at: .zero, minimumHeight: -1000, maximumHeight: 200,
+            query: DynamicBodyScene.candidateQuery([room])
+        )
+        #expect(support?.height == 60)
+    }
+
     @Test
     func crossesTerrainToMeshSeamAndFilteredWallIsAbsent() {
         let platform = DynamicBodyScene.box(center: SIMD3(70, 0, 8), half: SIMD3(30, 100, 8))

@@ -27,33 +27,43 @@ nonisolated extension CapsuleWorldCollider {
         )
         return query(bounds)
             .compactMap { shape in
-                shape.walkableSupportHeight(at: position).map {
+                // One mesh can hold a floor and a roof above it, so the window applies to
+                // each surface, not to the shape's highest one.
+                shape.walkableSupportHeight(
+                    at: position, within: (minimumHeight - epsilon) ... (maximumHeight + epsilon)
+                ).map {
                     CapsuleStepSupport(height: $0, material: shape.material)
                 }
-            }
-            .filter {
-                $0.height >= minimumHeight - epsilon && $0.height <= maximumHeight + epsilon
             }
             .max { $0.height < $1.height }
     }
 }
 
 nonisolated extension StaticCollisionShape {
-    fileprivate func walkableSupportHeight(at position: SIMD2<Float>) -> Float? {
+    fileprivate func walkableSupportHeight(
+        at position: SIMD2<Float>, within window: ClosedRange<Float>
+    ) -> Float? {
         let surfaces: (vertices: [SIMD3<Float>], indices: [UInt32])
+        // A face counts whichever way it faces, so a solid's underside would pass as a
+        // floor under it; a solid offers only its top.
+        let isSolid: Bool
         switch geometry {
         case let .triangleSoup(vertices, indices):
             surfaces = (vertices, indices)
+            isSolid = false
         case let .convexVertices(vertices, hullIndices):
             surfaces = (vertices, hullIndices)
+            isSolid = true
         case let .box(halfExtents):
             surfaces = (
                 CollisionBox.vertices(halfExtents),
                 CollisionBox.indices
             )
+            isSolid = true
         case .sphere, .capsule:
             return nil
         }
+        let faceWindow = isSolid ? -Float.infinity ... Float.infinity : window
         var result: Float?
         for offset in stride(
             from: 0,
@@ -69,10 +79,10 @@ nonisolated extension StaticCollisionShape {
                     first: first,
                     second: second,
                     third: third
-                ) else { continue }
+                ), faceWindow.contains(height) else { continue }
             result = max(result ?? height, height)
         }
-        return result
+        return result.flatMap { window.contains($0) ? $0 : nil }
     }
 
     private func transformed(_ point: SIMD3<Float>) -> SIMD3<Float> {
