@@ -2,6 +2,7 @@
 
 #include "Menus.h"
 #include "Places.h"
+#include "Quests.h"
 #include "Settings.h"
 #include "Sky.h"
 #include "Watch.h"
@@ -322,6 +323,7 @@ std::string Snapshot(const std::string &lastBatch)
         json += SkyState();
         json += MusicState();
         json += MarkerState();
+        json += QuestState();
     }
     return json + "}\n";
 }
@@ -342,6 +344,7 @@ void RunLine(const std::string &line)
     constexpr auto menuVariableVerb = "menuvar "sv;
     constexpr auto binkVerb = "playbink "sv;
     constexpr auto clearedVerb = "setcleared "sv;
+    constexpr auto questVerb = "quest "sv;
     if (RunMenuLine(line)) {
         return;
     }
@@ -355,6 +358,10 @@ void RunLine(const std::string &line)
     }
     if (line.starts_with(menuVariableVerb)) {
         ReadMenuVariable(std::string_view(line).substr(menuVariableVerb.size()));
+        return;
+    }
+    if (line.starts_with(questVerb)) {
+        WatchQuest(std::string_view(line).substr(questVerb.size()));
         return;
     }
     if (line.starts_with(binkVerb)) {

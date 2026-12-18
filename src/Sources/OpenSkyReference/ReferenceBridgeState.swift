@@ -46,6 +46,8 @@ nonisolated public struct ReferenceBridgeState: Codable, Equatable, Sendable {
     /// The playing music type and the queue under it.
     var music: ReferenceMusic?
     var marker: ReferenceMarker?
+    /// Each quest a `quest <EditorID>` line watches, by editor ID.
+    public var quests: [String: ReferenceQuestState]?
 
     /// True once the player stands in a loaded cell, outside the main menu and loading.
     public var inWorld: Bool {
@@ -101,4 +103,12 @@ nonisolated public enum ReferenceSettingValue: Codable, Equatable, Sendable {
         case let .number(value): try container.encode(value)
         }
     }
+}
+
+/// A watched quest in the Windows game: whether the game has it, whether it runs, and its
+/// current stage.
+nonisolated public struct ReferenceQuestState: Codable, Equatable, Sendable {
+    public var found: Bool
+    public var running: Bool?
+    public var stage: Int?
 }

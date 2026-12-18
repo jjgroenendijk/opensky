@@ -39,6 +39,7 @@ add_library(OpenSkyBridge SHARED
     src/Menus.cpp
     src/Places.cpp
     src/Plugin.cpp
+    src/Quests.cpp
     src/Settings.cpp
     src/Sky.cpp
     src/State.cpp
