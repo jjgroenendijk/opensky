@@ -30,6 +30,8 @@ The Creation Kit wiki ([Tree](https://ck.uesp.net/wiki/Tree)) says:
 - the weather's wind speed moves `BSTreeNode` trees, and may or may not move leaves.
 
 In the game the weather's wind moves neither ([the game's tree motion](#the-games-tree-motion)).
+Grass is different: the weather's wind speed sets its sway strength, but its direction is fixed
+at world +Y ([grass](../engine/grass.md)).
 
 A shape with the shader flag `SLSF2` bit 29 (`Tree_Anim`) stores the leaf's wind weight in its
 vertex alpha, not its opacity ([NIF](../formats/nif.md)). OpenSky keeps that alpha and draws the
@@ -105,13 +107,20 @@ G(u) = cos(pi u) cos(3 pi u) cos(5 pi u) cos(7 pi u) - 0.1 sin(25 pi u)
 `G` is mostly small (mean size 0.17) and peaks at 1 when `u` is a whole number: a gust about
 every 14.8 s at frequency 2.25.
 
-Each tree's clock `T` is in seconds and moves by the world frame time, the same time the physics
-step gets, so it stops while the game is paused. It moves only on frames when the tree gets its
-turn. The budget for all trees is `35 ms - (frame time - the trees' own cost last frame)`, kept
-within 0 to 1.5 ms. So on a frame longer than about 35 ms (under about 28 frames a second) no tree
-moves, and a tree can also miss a frame when the budget runs out before its turn. A tree that is
-skipped loses that time and never catches up, so trees can lag behind but never run fast. Leaves
-use the same clock.
+Each tree's clock `T` is in seconds, kept per tree node, and starts at a random value. It moves by
+the world frame time, the same time the physics step gets, which includes the time multiplier, so
+it stops while the game is paused. It moves only on frames when the tree gets its turn. The budget
+for all trees is `35 ms - (frame time - the trees' own cost last frame)`, kept within 0 to 1.5 ms,
+and 0 while a pause-like state is on. Slow time so gives the trees more budget. Leaf trees take
+their turns first, then the skinned trees with bones, which run only while time is left. The budget
+is checked before every fourth tree, so up to three more trees run after it is spent. So on a frame
+longer than about 35 ms (under about 28 frames a second) no tree moves, and a tree can also miss a
+frame when the budget runs out before its turn. A tree that is skipped loses that time and never
+catches up, so trees can lag behind but never run fast. Leaves use the same clock.
+
+For example, a frame of 20 ms with trees that cost 0.5 ms leaves `35 - 19.5 = 15.5` ms, kept to
+1.5 ms, and the trees move by 20 ms. A frame of 0.87 s leaves nothing, and every tree keeps its
+pose.
 
 Example: the road pine `TreePineForestSnowL03` has branch flexibility 3.25, so its front and back
 frequency is 1.625 and its side frequency 1.3. Its front, back, and side amplitudes are 0.0975,
@@ -120,6 +129,14 @@ of 20.5 s down to 2.6 s and a small ripple of 1.64 s. Its side turn has parts of
 3.2 s and a ripple of 2.05 s. The largest swing is about 0.13 radians (7.4 degrees), and the usual
 motion is about 1 degree. `TreePineForestSnowL01` and `L02` are a little lower, and `L04` is the
 same as `L03`.
+
+The game writes each bone's turn into the bone node's local rotation, after the bone's rest
+rotation, with the axes in that bone's frame. It keeps the local translation, so a bone turns about
+its own node origin. The tree's node update then runs, so a child branch also follows the turn of
+each bone it hangs from. A tree may move only part of its bones: by default all of them, cut by
+`clamp((0.15 - v) x 10, 0, 1)` of the count, with `v` a value per tree node whose source is unknown.
+With `v` of 0.15 or more no bone moves; with `v` of 0.05 or less all of them move. A bone outside
+the part that moves keeps its last turn.
 
 - Rotation 1 turns by `G(u x front or back frequency) x amplitude` about an axis across the
   wind. The amplitude lies between front and back by the angle between the bone and the wind;
@@ -137,17 +154,26 @@ model transform. The tree's clock starts at a point picked from the reference's 
 neighbouring trees do not move together. The weather's wind moves no tree.
 
 The skinned vertex shader turns each bone of a skinned tree by the game's rule, about the
-bone's pivot in the bind pose. Two parts are OpenSky's own choice:
+bone's origin in the bind pose, and then turns it with each bone it hangs from, nearest first, so a
+branch follows its parent as in the game. The cell build reads each bone's parent from the mesh's
+node tree: the nearest node above it that is also a bone of the skin. OpenSky's own choices:
 
 - A bone's direction is the flat direction from the tree's origin to its pivot. A bone on
-  the trunk's axis counts as pointing along the wind.
-- Each bone turns alone. A branch does not also follow the turn of the bone it hangs from.
-- The tree clock moves on every frame by the real frame time, with no budget and no stall on long
-  frames ([#2821](https://github.com/jjgroenendijk/opensky/issues/2821)).
+  the trunk's axis counts as pointing along the wind. The turn axes are in the tree's frame, not
+  the bone's own frame.
+- Every bone moves; OpenSky has no per-tree cut of the bone count.
+- The tree clock is one clock for all trees, with each tree's start picked from its position. It
+  moves by the world frame time on frames that leave a budget of `35 ms - frame time`, kept within
+  0 to 1.5 ms, and stands still on the others. The trees cost no CPU time, because the GPU turns
+  the bones, so the budget never runs out part way through the trees.
 
-[WARNING] The shadow pass and the motion vectors for upscaling draw the bones still.
+The motion vectors for upscaling turn the bones and move the leaves with last frame's tree clock,
+so a swaying branch carries its own motion.
+
+[WARNING] The shadow pass draws the bones still.
 
 ## Reading it
 
-`state frame` shows `treeWind`: the `leafDampenStart` and `leafDampenEnd` distances, the
-fixed `boneWind` direction, and `bonesMove`.
+`state frame` shows `treeWind`: the tree `clock` beside the `animationTime`, which runs ahead of
+it after long frames, the `leafDampenStart` and `leafDampenEnd` distances, the fixed `boneWind`
+direction, and `bonesMove`.

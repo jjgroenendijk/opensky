@@ -102,6 +102,8 @@ The combat values are on their own page: [unverified combat values](unverified-c
 | Starting third-person zoom | A new game starts the zoom where the camera sits at the old fixed framing distance, about 167 units | [player camera](player-camera.md#camera-modes) |
 | First-person spring fade speed | The 500 units a second is measured across the ground, so the vertical snap of a step up keeps its trail | [player camera](player-camera.md) |
 | Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
+| Trigger event order across volumes | On one frame, enters from all volumes go before leaves | [trigger volumes](trigger-volumes.md#enter-and-leave) |
+| Wheel climb limit | A towed cart's wheel probe starts at most 64 units above last frame's wheel plane | [cart tow rig](cart-tow-rig.md#what-opensky-follows) |
 | Wheel hull corners | Each wheel hull has 36 corners, with a corner under the hinge when the cart is linked | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
 | Seated look rate | A seated player's yaw offset turns at the free look's rate | [camera on a vehicle](vehicle-camera.md#where-opensky-differs) |
 
