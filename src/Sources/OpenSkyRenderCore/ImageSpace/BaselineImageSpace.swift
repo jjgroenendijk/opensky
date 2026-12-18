@@ -1,7 +1,8 @@
 // Which `IMGS` applies right now. An exterior blends the four `WTHR` `IMSP`
 // slots with the time-of-day weights of the sky colors, across a weather
-// transition too. An interior uses its room's `INAM` or its `CELL` `XCIM`, and a
-// camera under water the water's `WATR` `INAM`. Pure.
+// transition too. An interior uses its room's `INAM` or its `CELL` `XCIM`. A camera
+// under water keeps that look and takes only the depth of field of the water's `WATR`
+// `INAM`. Pure.
 // See docs/formats/image-spaces.md, section "Resolution".
 
 import Foundation
@@ -26,8 +27,6 @@ nonisolated public enum ImageSpaceContext: Equatable, Sendable {
     case interior(cellImageSpace: FormID?)
     /// An interior blending from one room's image space into the next room's.
     case rooms([ImageSpaceSlot])
-    /// The `INAM` link of the water over the camera; it replaces the weather and the cell.
-    case underwater(imageSpace: FormID)
 }
 
 /// One `IMGS` in the blend. A nil key is a slot that names no record, which counts as neutral.
@@ -73,8 +72,6 @@ nonisolated public enum BaselineImageSpaceResolver {
             slots = [(cellImageSpace, 1)]
         case let .rooms(rooms):
             slots = rooms.map { (id: $0.imageSpace, weight: $0.weight) }
-        case let .underwater(imageSpace):
-            slots = [(imageSpace, 1)]
         case let .exterior(weathers, timeOfDay):
             slots = weathers.flatMap { weather in
                 let links = weather.imageSpaces
@@ -106,5 +103,22 @@ nonisolated public enum BaselineImageSpaceResolver {
         }
         guard !parts.isEmpty else { return .none }
         return BaselineImageSpace(sources: sources, parameters: .blend(parts))
+    }
+
+    /// Under water the baseline keeps its look and takes the depth of field of the water's
+    /// `INAM`; a water without one blurs nothing (docs/rendering/water.md#under-the-water).
+    public static func underWater(
+        _ baseline: BaselineImageSpace, water: ResolvedImageSpace?
+    ) -> BaselineImageSpace {
+        let field = water.map { ImageSpaceParameters($0.record) } ?? .neutral
+        var parameters = baseline.parameters
+        parameters.depthOfField = field.depthOfField
+        parameters.depthOfFieldBlurRadius = field.depthOfFieldBlurRadius
+        parameters.depthOfFieldKeepsSkySharp = field.depthOfFieldKeepsSkySharp
+        parameters.depthOfFieldSides = field.depthOfFieldSides
+        parameters.depthOfFieldUsesTarget = field.depthOfFieldUsesTarget
+        parameters.depthOfFieldTarget = field.depthOfFieldTarget
+        parameters.depthOfFieldFocusesCentre = field.depthOfFieldFocusesCentre
+        return BaselineImageSpace(sources: baseline.sources, parameters: parameters)
     }
 }

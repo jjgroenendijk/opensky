@@ -34,9 +34,10 @@ extension Renderer {
         waterRipples.keepWaders(Set(waders.map(\.key)))
     }
 
-    /// The `INAM` image space of the water over the camera; nil above water.
-    public var cameraWaterImageSpace: FormID? {
-        waterAboveCamera?.underwaterImageSpace
+    /// Whether the camera is under a water surface, and that water's `INAM` image space.
+    public var cameraWater: (underWater: Bool, imageSpace: FormID?) {
+        let look = waterAboveCamera
+        return (look != nil, look?.underwaterImageSpace)
     }
 
     /// The look of the water whose surface is over the camera, or nil above water.
@@ -53,16 +54,17 @@ extension Renderer {
         return nil
     }
 
-    /// The `WATR` under-water fog: from the near to the far plane toward the deep
-    /// colour, up to the fog amount. A water with no amount fogs fully.
-    func underwaterFog(_ look: WaterLook) -> FrameFog {
+    /// The `WATR` under-water fog: a straight ramp from the near to the far plane to the
+    /// whole shallow colour, which the weather's water multiplier scales. The fog amount is
+    /// not used (docs/rendering/water.md#under-the-water).
+    func setUnderwaterFog(_ uniforms: inout PostEffectUniforms) {
+        guard let look = waterAboveCamera else { return }
         let fog = look.shading.underwaterFog
-        let far = max(fog.y, fog.x + 1)
-        let amount = fog.z > 0 ? min(fog.z, 1) : 1
-        let colour = look.deepColor * (frameInput.weather?.waterMultiplier ?? SIMD3(repeating: 1))
-        return FrameFog(
-            nearColor: colour, farColor: colour,
-            distances: SIMD4(max(fog.x, 0), far, 1, amount), enabled: 1
+        let multiplier = frameInput.weather?.waterMultiplier ?? SIMD3(repeating: 1)
+        uniforms.underwaterFogColour = SIMD4(
+            simd_clamp(look.shallowColor * multiplier, .zero, .one),
+            1
         )
+        uniforms.underwaterFog = SIMD4(fog.x, max(fog.y, fog.x + 1), 0, 0)
     }
 }

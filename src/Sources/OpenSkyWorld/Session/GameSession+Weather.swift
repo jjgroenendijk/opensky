@@ -187,22 +187,24 @@ extension GameSession.WeatherSteps {
         } else {
             .fallback
         }
-        let underwater = session.renderer.cameraWaterImageSpace
-        let context: ImageSpaceContext = if let underwater {
-            .underwater(imageSpace: underwater)
-        } else if let interior = links.interior {
+        let context: ImageSpaceContext = if let interior = links.interior {
             .rooms(session.sky.roomLighting.imageSpaces(cell: interior.imageSpace))
         } else if session.sky.weatherEnabled, let weather = session.weather {
             weather.imageSpaceContext(hour: session.timeOfDay)
         } else {
             .none
         }
-        let plugin = underwater == nil
-            ? links.interior?.plugin ?? links.weatherPlugin
-            : links.weatherPlugin
-        session.imageSpace.baseline = BaselineImageSpaceResolver.resolve(context) {
+        let plugin = links.interior?.plugin ?? links.weatherPlugin
+        let baseline = BaselineImageSpaceResolver.resolve(context) {
             links.resolve($0, plugin: plugin)
         }
+        let water = session.renderer.cameraWater
+        session.imageSpace.baseline = water.underWater
+            ? BaselineImageSpaceResolver.underWater(
+                baseline,
+                water: water.imageSpace.flatMap { links.resolve($0, plugin: links.weatherPlugin) }
+            )
+            : baseline
     }
 
     /// The room that holds the camera's near-plane point picks the interior's lighting
