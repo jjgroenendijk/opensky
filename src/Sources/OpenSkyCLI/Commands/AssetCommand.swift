@@ -64,6 +64,13 @@ enum AssetCommand {
         if arguments.controllers {
             NIFControllerReport.print(file: file)
         }
+        if arguments.physics {
+            let model = file.collisionModel()
+            model.physicsReport.forEach { print($0) }
+            for failure in model.decodeFailures {
+                print("[WARNING] collision block \(failure.block): \(failure.message)")
+            }
+        }
     }
 
     private static func decodedNode(

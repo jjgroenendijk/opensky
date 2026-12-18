@@ -174,7 +174,9 @@ nonisolated extension NIFFile.CollisionDecoder {
         return NIFCollisionShape(
             transform: parent,
             geometry: .convexVertices(vertices: hull.vertices, hullIndices: hull.indices),
-            material: material
+            material: material,
+            convexRadius: radius,
+            storedPoints: vertices
         )
     }
 
@@ -192,7 +194,8 @@ nonisolated extension NIFFile.CollisionDecoder {
         return NIFCollisionShape(
             transform: parent,
             geometry: .box(halfExtents: halfExtents),
-            material: material
+            material: material,
+            convexRadius: radius
         )
     }
 
