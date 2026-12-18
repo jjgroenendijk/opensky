@@ -93,10 +93,17 @@ nonisolated public struct EffectPoseRig: Sendable {
             graphMoved = true
         }
         if let nodes, let animator {
+            let graphBones = graph?.bones.count ?? 0
             for (index, node) in nodes.boneNodes.enumerated() {
+                if
+                    graphMoved, nodeBones[index] < graphBones,
+                    nodes.freeControllerNodes.contains(node)
+                {
+                    continue
+                }
                 var matrix = animator.modelTransform(of: node).matrix
                 if
-                    graphMoved, nodeBones[index] >= (graph?.bones.count ?? 0),
+                    graphMoved, nodeBones[index] >= graphBones,
                     let anchor = nodeAnchors[index]
                 {
                     matrix = matrices[anchor.bone] * anchor.restInverse * matrix

@@ -7,8 +7,8 @@ import simd
 
 nonisolated public struct NIFNodeAnimator: Sendable {
     public let animation: NIFNodeAnimation
-    /// Seconds since the animator started.
-    public private(set) var time: Float = 0
+    /// Seconds on the controller clock.
+    public private(set) var time: Float
     public private(set) var locals: [NIFNodeTransform]
     /// Nodes that hold their pose because the camera is beyond their bone LOD distance.
     public private(set) var frozen: Set<Int> = []
@@ -20,8 +20,10 @@ nonisolated public struct NIFNodeAnimator: Sendable {
     /// Billboard nodes, parents before children.
     private let billboards: [Int]
 
-    public init(animation: NIFNodeAnimation) {
+    /// `time` starts the clock part way, as a mesh that loads into a running game does.
+    public init(animation: NIFNodeAnimation, time: Float = 0) {
         self.animation = animation
+        self.time = max(time, 0)
         locals = animation.nodes.map(\.rest)
         billboards = animation.billboardNodes
     }

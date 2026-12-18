@@ -30,9 +30,9 @@ public final class NodeControllerCoordinator {
         /// Where each script-played sequence stopped, so a later play can go on from there.
         var stoppedAt: [String: Float] = [:]
 
-        init(mesh: CellNodeAnimation) {
+        init(mesh: CellNodeAnimation, time: Float) {
             self.mesh = mesh
-            animator = NIFNodeAnimator(animation: mesh.rig.animation)
+            animator = NIFNodeAnimator(animation: mesh.rig.animation, time: time)
         }
     }
 
@@ -40,6 +40,9 @@ public final class NodeControllerCoordinator {
     private(set) var running: [UInt32: Running] = [:]
     /// Off holds every controller in the pose it has; billboards keep turning.
     public var isEnabled = true
+    /// The game clock all node controllers share: the sum of the frame times while on. A
+    /// mesh that loads starts at it, so a clamped controller that loads late holds its end.
+    public private(set) var clock: Float = 0
 
     public init(world: any NodeControllerWorld) {
         self.world = world
@@ -55,7 +58,7 @@ public final class NodeControllerCoordinator {
                 current.mesh = mesh
                 continue
             }
-            running[mesh.reference] = Running(mesh: mesh)
+            running[mesh.reference] = Running(mesh: mesh, time: clock)
         }
         for reference in running.keys where !seen.contains(reference) {
             running.removeValue(forKey: reference)
@@ -66,6 +69,9 @@ public final class NodeControllerCoordinator {
     /// controller clock, but billboards still turn: the game turns them with the camera.
     public func tick(deltaTime: Float) {
         guard deltaTime > 0 else { return }
+        if isEnabled {
+            clock += deltaTime
+        }
         let viewer = world?.nodeControllerViewer
         for reference in running.keys.sorted() {
             guard let entry = running[reference] else { continue }
