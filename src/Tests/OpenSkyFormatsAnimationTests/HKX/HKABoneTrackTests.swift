@@ -1,8 +1,9 @@
 // A bone's frames and the range of each axis, as `openskycli animation --bone` prints them.
-// Synthetic frames only.
+// Synthetic frames, and a track read from the synthetic spline clip.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation
+import OpenSkyFormatsTesting
 import OpenSkyTagsTesting
 import simd
 import Testing
@@ -52,5 +53,33 @@ struct HKABoneTrackTests {
         let track = HKABoneTrack(boneIndex: 0, frames: [])
         #expect(track.translationRanges.isEmpty)
         #expect(track.rotationRanges.isEmpty)
+    }
+
+    @Test func aPitchOfNinetyDegreesPutsTheWholeTurnInTheYaw() {
+        let angles = Self.frame(0, z: 0, yaw: 40, pitch: 90).yawPitchRollDegrees
+        #expect(abs(angles.y - 90) < 0.1, "asin loses precision next to 1")
+        #expect(abs(angles.x - 40) < 0.01)
+        #expect(angles.z == 0)
+    }
+
+    @Test func readsTheBoneTheBindingNamesAtEveryStoredFrame() throws {
+        let animations = try HKASplineCompressedAnimation.animations(
+            in: HKXFile(data: HKASplineAnimationFixture().build())
+        )
+        let animation = try #require(animations.first)
+        let binding = HKAAnimationBinding(
+            originalSkeletonName: nil, animationTarget: nil,
+            transformTrackToBoneIndices: [7], floatTrackToSlotIndices: [], blendHint: 0
+        )
+        let times = animation.frameTimes
+        #expect(times.count == animation.frameCount)
+        #expect(times.first == 0)
+        #expect(times.last == animation.duration)
+
+        let track = try #require(try animation.track(ofBone: 7, binding: binding))
+        #expect(track.boneIndex == 7)
+        #expect(track.frames.count == animation.frameCount)
+        #expect(abs((track.frames.last?.translation.x ?? 0) - 30) < 0.001)
+        #expect(try animation.track(ofBone: 3, binding: binding) == nil)
     }
 }

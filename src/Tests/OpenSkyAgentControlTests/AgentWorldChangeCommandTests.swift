@@ -71,6 +71,25 @@ struct AgentWorldChangeCommandTests {
         #expect(throws: (any Error).self) { try parse(["detectionevent", "-1"]) }
     }
 
+    @Test func anImpactPicksStraightDownByDefault() throws {
+        #expect(try parse(["impact", "player", "1A2B"]) == .world(.impact(
+            reference: "player", impacts: "1A2B", node: "", direction: SIMD3(0, 0, -1), length: 512
+        )))
+        #expect(try parse([
+            "impact", "player", "1A2B", "--node", "NPC Head [Head]",
+            "--dx", "1", "--dy", "0", "--dz", "0", "--length", "64"
+        ]) == .world(.impact(
+            reference: "player", impacts: "1A2B", node: "NPC Head [Head]",
+            direction: SIMD3(1, 0, 0), length: 64
+        )))
+        #expect(throws: (any Error).self) {
+            try parse(["impact", "player", "1A2B", "--dz", "0"])
+        }
+        #expect(throws: (any Error).self) {
+            try parse(["impact", "player", "1A2B", "--length", "0"])
+        }
+    }
+
     @Test func aConditionReadNamesItsFunctionReferenceAndParameter() throws {
         let request = try AgentCommandLine.request(
             [

@@ -83,4 +83,18 @@ struct NPCMoverVelocityObstacleTests {
             #expect(runtime.readouts().first.map { $0.state == .gaveUp } ?? true)
         }
     }
+
+    /// A walker that would meet a standing actor within a second of walking straight on
+    /// skips its turn in place; with nobody ahead it stands and turns first.
+    @Test(arguments: [true, false])
+    func anActorAheadSkipsTheStartTurn(actorAhead: Bool) {
+        var runtime = NPCMovementRuntime()
+        Self.start(Self.west, from: 0, to: SIMD3(-400, 0, 0), in: &runtime)
+        var world = NPCMovementRuntimeTests.world()
+        world.usesVelocityObstacles = { _ in true }
+        let standing = NPCNeighbour(key: Self.east, position: SIMD2(-60, 0), radius: 20)
+        world.standingActors = { actorAhead ? [standing] : [] }
+        runtime.advance(by: 1 / 60, world: world)
+        #expect(runtime.movers[Self.west]?.startTurn == (actorAhead ? .done : .turning))
+    }
 }
