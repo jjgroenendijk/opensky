@@ -91,6 +91,8 @@ nonisolated public struct AttachedScript: Equatable, Sendable {
 
         static let inherited = Flags(rawValue: 0x01)
         static let removed = Flags(rawValue: 0x02)
+        /// With this bit, values 4 to 7, the script runs with no properties.
+        static let bare = Flags(rawValue: 0x04)
     }
 
     public let name: String

@@ -22,6 +22,7 @@ nonisolated extension CellSceneBuilder.CellPreviewPlaces {
         switch scene.references.entry(for: reference)?.record {
         case let .reference(placed)?: placed.placement
         case let .actor(actor)?: actor.placement
+        case let .projectile(projectile)?: projectile.placement
         case nil: nil
         }
     }

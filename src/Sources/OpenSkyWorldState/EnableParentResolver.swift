@@ -11,6 +11,7 @@ nonisolated extension RuntimeReferenceEntry {
         switch record {
         case let .reference(reference): reference.enableParent
         case let .actor(actor): actor.enableParent
+        case let .projectile(projectile): projectile.enableParent
         }
     }
 }
@@ -87,6 +88,7 @@ nonisolated public struct EnableParentResolver {
         switch entry.record {
         case let .reference(reference): reference.isInitiallyDisabled
         case let .actor(actor): actor.isInitiallyDisabled
+        case let .projectile(projectile): projectile.isInitiallyDisabled
         }
     }
 }

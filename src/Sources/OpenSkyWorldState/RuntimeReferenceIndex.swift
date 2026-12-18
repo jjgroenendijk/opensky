@@ -10,6 +10,8 @@ public import OpenSkyFormatsESM
 nonisolated public enum RuntimeReferenceRecord: Sendable {
     case reference(PlacedReference)
     case actor(PlacedActor)
+    /// A `PHZD` placed hazard or a `PGRE` placed trap rune.
+    case projectile(PlacedProjectile)
 }
 
 /// One indexed placement: its stable key, the raw FormID it was placed under,
@@ -31,7 +33,8 @@ nonisolated public struct RuntimeReferenceEntry: Sendable {
 
     /// The scripts this reference runs: its own over its base object's.
     public var scripts: [AttachedScript] {
-        let own = placedReference?.scriptData.scripts ?? placedActor?.scriptData.scripts ?? []
+        let own = placedReference?.scriptData.scripts ?? placedActor?.scriptData.scripts
+            ?? placedProjectile?.scriptData.scripts ?? []
         return own.overlaying(base: baseScripts)
     }
 
@@ -43,6 +46,11 @@ nonisolated public struct RuntimeReferenceEntry: Sendable {
     public var placedActor: PlacedActor? {
         guard case let .actor(actor) = record else { return nil }
         return actor
+    }
+
+    public var placedProjectile: PlacedProjectile? {
+        guard case let .projectile(projectile) = record else { return nil }
+        return projectile
     }
 
     public init(

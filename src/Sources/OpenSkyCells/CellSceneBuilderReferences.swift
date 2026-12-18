@@ -179,6 +179,9 @@ extension CellSceneBuilder.CellBaseScripts {
             let templates = owner.actorBuilder.resolver.actorResolversBuildingIfNeeded().template
                 .rolling(leveledRoll(of: key, base: actor.base, deltas: deltas))
             return attempt { try templates.resolveScripts(base: actor.base).value } ?? []
+        case .projectile:
+            // No vanilla `HAZD` or `PROJ` has a script, and neither is a scripted base type.
+            return []
         }
     }
 }

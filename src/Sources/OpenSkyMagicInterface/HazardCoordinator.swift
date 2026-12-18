@@ -10,6 +10,8 @@ nonisolated public struct HazardPlacement: Equatable, Sendable {
     public let position: SIMD3<Float>
     /// What a spell launch passes; nil takes the `HAZD` values.
     public var launch: HazardLaunch?
+    /// The placed reference's `XSCL`, which sizes the model only.
+    public var scale: Float = 1
 
     public init(
         id: ReferenceKey, spec: HazardSpec, position: SIMD3<Float>, launch: HazardLaunch? = nil

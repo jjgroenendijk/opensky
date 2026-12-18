@@ -182,7 +182,7 @@ nonisolated public struct LightDetails: Equatable, Sendable {
     /// LNAM — lens flare.
     let lensFlare: FormID?
     let destructible: Destructible?
-    let scriptData: ScriptData
+    public let scriptData: ScriptData
 
     init(_ fields: inout RecordFields) {
         bounds = fields.bounds()

@@ -258,6 +258,8 @@ nonisolated public struct ConditionCall: Sendable {
                 return .success(reference.isInitiallyDisabled)
             case let .actor(actor):
                 return .success(actor.isInitiallyDisabled)
+            case let .projectile(projectile):
+                return .success(projectile.isInitiallyDisabled)
             }
         }
     }

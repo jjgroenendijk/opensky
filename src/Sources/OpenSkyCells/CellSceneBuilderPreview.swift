@@ -116,6 +116,8 @@ nonisolated extension CellSceneBuilder.CellPreviewBuilder {
             return previewObject(
                 base: placed.base, placement: placed.placement, scale: placed.scale
             )
+        case .projectile:
+            return nil
         }
     }
 

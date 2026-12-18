@@ -153,9 +153,34 @@ struct CellSceneBuilderReferenceIndexTests {
         )
         let scene = try fixtures.build(pluginData: fixtures.plugin(
             temporaryRefs: fixtures.refrRecord(formID: 0x200, base: 0x100),
-            modelBaseRecords: ["LIGH": ESMFixture.record("LIGH", formID: 0x100, data: vmad)]
+            modelBaseRecords: ["LIGH": ESMFixture.record(
+                "LIGH", formID: 0x100, data: vmad + ESMFixture.field("DATA", Data(count: 48))
+            )]
         ))
         let entry = try #require(scene.references.entry(for: FormID(0x200)))
         #expect(entry.scripts.map(\.name) == ["LightScript"])
+    }
+
+    @Test
+    func aPlacedHazardIsIndexedAndKeepsItsScale() throws {
+        var name = Data()
+        name.appendUInt32(0x100)
+        var placement = Data()
+        for value: Float in [10, 20, 30, 0, 0, 0] {
+            placement.appendFloat32(value)
+        }
+        var scale = Data()
+        scale.appendFloat32(2)
+        let hazard = ESMFixture.record(
+            "PHZD", formID: 0x300,
+            data: ESMFixture.field("NAME", name) + ESMFixture.field("DATA", placement)
+                + ESMFixture.field("XSCL", scale)
+        )
+        let scene = try fixtures.build(pluginData: fixtures.plugin(temporaryRefs: hazard))
+        #expect(scene.hazards.map(\.scale) == [2])
+        #expect(scene.hazards.map(\.position) == [SIMD3(10, 20, 30)])
+        let entry = try #require(scene.references.entry(for: FormID(0x300)))
+        #expect(entry.placedProjectile?.base == FormID(0x100))
+        #expect(entry.scripts.isEmpty)
     }
 }

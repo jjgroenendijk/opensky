@@ -28,7 +28,7 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
     /// oldest copy first; an NPC's spawn has no limit.
     public mutating func place(
         _ spec: HazardSpec, id: ReferenceKey, at position: SIMD3<Float>, source: HazardSource,
-        creator: ReferenceKey? = nil
+        creator: ReferenceKey? = nil, scale: Float = 1
     ) {
         if source == .spawned {
             let copies = spawnOrder.filter {
@@ -46,6 +46,7 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
         }
         var hazard = ActiveHazard(id: id, spec: spec, position: position, source: source)
         hazard.creator = creator
+        hazard.scale = scale
         active[id] = hazard
     }
 

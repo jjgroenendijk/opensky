@@ -64,6 +64,7 @@ nonisolated extension ConditionFunctionRegistry {
             switch entry.record {
             case let .reference(reference): reference.base
             case let .actor(actor): actor.base
+            case let .projectile(projectile): projectile.base
             }
         }
 
