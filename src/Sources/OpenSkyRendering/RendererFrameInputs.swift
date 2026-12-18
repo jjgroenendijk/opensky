@@ -77,9 +77,10 @@ extension Renderer {
         )
     }
 
-    /// The leaf motion's distances. The weather's wind does not move trees.
+    /// The leaf motion's distances, and the tree clock in z. The weather's wind does not move
+    /// trees.
     var frameTreeWind: SIMD4<Float> {
-        SIMD4(TreeWindPolicy.leafDampenStart, TreeWindPolicy.leafDampenEnd, 0, 0)
+        SIMD4(TreeWindPolicy.leafDampenStart, TreeWindPolicy.leafDampenEnd, treeClock.seconds, 0)
     }
 
     /// Where the grass fade starts and where the grass is gone.

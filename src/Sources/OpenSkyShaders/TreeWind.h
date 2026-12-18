@@ -13,8 +13,8 @@ static inline float treeLeafWave(float u)
 }
 
 /// The model-space offset of one vertex at `time`. `motion` is DrawUniforms.windMotion,
-/// `dampen` the start and end distance of FrameUniforms.treeWind. The motion pass calls
-/// it with last frame's time too.
+/// `dampen` the start and end distance of FrameUniforms.treeWind, and `time` its tree clock,
+/// z. The motion pass calls it with last frame's clock too.
 static inline float3 treeWindOffsetAt(
     float3 position,
     float3 normal,
@@ -57,7 +57,7 @@ static inline float3 treeWindOffset(
     constant FrameUniforms &frame)
 {
     return treeWindOffsetAt(
-        position, normal, weight, origin, draw.windMotion, frame.treeWind.xy, frame.animationTime,
+        position, normal, weight, origin, draw.windMotion, frame.treeWind.xy, frame.treeWind.z,
         frame.cameraPosition);
 }
 
@@ -105,4 +105,31 @@ static inline float3x3 treeBoneTurn(
     float bend = treeBoneGust(u * bendFrequency) * bendAmplitude * abs(along);
     float side = treeBoneGust(u * frequency.z) * amplitude.z * (1.0 - abs(along));
     return treeAxisRotation(up, side) * treeAxisRotation(normalize(cross(up, wind)), bend);
+}
+
+/// A skinned tree's bone `index` turned in the wind, then turned with each bone it hangs from,
+/// as the game turns each bone in its parent's frame. `pivots[i].w` is bone i's parent index
+/// plus 1, 0 for none. Moves `position` and returns the whole turn, for normals.
+static inline float3x3 treeBoneChain(
+    uint index,
+    thread float3 &position,
+    const device float4 *pivots,
+    float4x4 model,
+    float4 amplitude,
+    float4 frequency,
+    float time)
+{
+    float3x3 total = float3x3(1.0);
+    uint bone = index;
+    for (uint depth = 0; depth < 16; ++depth) {
+        float4 pivot = pivots[bone];
+        float3x3 turn = treeBoneTurn(bone, pivot.xyz, model, amplitude, frequency, time);
+        position = turn * (position - pivot.xyz) + pivot.xyz;
+        total = turn * total;
+        if (pivot.w < 0.5) {
+            break;
+        }
+        bone = uint(pivot.w) - 1;
+    }
+    return total;
 }

@@ -31,11 +31,13 @@ nonisolated extension Mesh {
 nonisolated extension MeshSkinning {
     /// The same skin over partitions `parts`.
     public func withBodyParts(_ parts: [MeshBodyPart]) -> MeshSkinning {
-        MeshSkinning(
+        var skin = MeshSkinning(
             weights: weights, boneIndices: boneIndices, bindPoseMatrices: bindPoseMatrices,
             boneNames: boneNames, rootParentToSkin: rootParentToSkin,
             skinToBoneMatrices: skinToBoneMatrices, bodyParts: parts, boneSpheres: boneSpheres
         )
+        skin.boneParents = boneParents
+        return skin
     }
 }
 

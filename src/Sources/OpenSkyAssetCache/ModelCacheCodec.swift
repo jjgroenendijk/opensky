@@ -239,6 +239,7 @@ nonisolated public enum ModelCacheCodec {
             out.int(part.indices.count)
         }
         out.array(skinning.boneSpheres)
+        out.array(skinning.boneParents)
     }
 
     private static func mesh(_ input: inout CachePayloadReader) throws -> Mesh {
@@ -263,7 +264,9 @@ nonisolated public enum ModelCacheCodec {
             objectLODSegment: segment >= 0 ? segment : nil, billboard: billboard
         )
     }
+}
 
+nonisolated extension ModelCacheCodec {
     private static func skinning(_ input: inout CachePayloadReader) throws -> MeshSkinning {
         let weights = try input.array(SIMD4<Float>.self)
         let boneIndices = try input.array(SIMD4<UInt16>.self)
@@ -272,10 +275,12 @@ nonisolated public enum ModelCacheCodec {
         let root = try input.value(float4x4.self)
         let skinToBone = try input.array(float4x4.self)
         // Arguments run in order, so the spheres are read after the body parts.
-        return try MeshSkinning(
+        var skinning = try MeshSkinning(
             weights: weights, boneIndices: boneIndices, bindPoseMatrices: bindPose,
             boneNames: names, rootParentToSkin: root, skinToBoneMatrices: skinToBone,
             bodyParts: bodyParts(&input), boneSpheres: input.array(SIMD4<Float>.self)
         )
+        skinning.boneParents = try input.array(Int32.self)
+        return skinning
     }
 }

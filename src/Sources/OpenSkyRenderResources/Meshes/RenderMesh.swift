@@ -354,7 +354,14 @@ nonisolated public final class RenderMesh: Sendable {
             )
         }
         let palette = SkinningPalette(skinning)
-        let pivots = palette.map { $0.bindBonePivots.map { SIMD4<Float>($0, 0) } }
+        // w holds the bone's parent index plus 1, 0 for none, so a tree branch turns with
+        // the bone it hangs from.
+        let pivots = palette.map { palette in
+            palette.bindBonePivots.enumerated().map { index, pivot in
+                let parent = index < skinning.boneParents.count ? skinning.boneParents[index] : -1
+                return SIMD4<Float>(pivot, Float(parent + 1))
+            }
+        }
         let pivotBuffer = pivots.flatMap { values in
             unsafe device.makeBuffer(
                 bytes: values, length: values.count * MemoryLayout<SIMD4<Float>>.stride,

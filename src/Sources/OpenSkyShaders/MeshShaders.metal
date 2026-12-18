@@ -82,11 +82,11 @@ vertex StaticVertexOut skinnedMeshVertex(
         float3 boneNormal = (bone * float4(in.normal, 0.0)).xyz;
         float3x3 boneBasis = upper3x3(bone);
         if (bonesMove && weight > 0.0) {
-            float3 pivot = bonePivots[index].xyz;
-            float3x3 turn = treeBoneTurn(
-                index, pivot, instance.modelMatrix, draw.treeBoneAmplitude, draw.treeBoneFrequency,
-                frame.animationTime);
-            bonePosition.xyz = turn * (bonePosition.xyz - pivot) + pivot;
+            float3 moved = bonePosition.xyz;
+            float3x3 turn = treeBoneChain(
+                index, moved, bonePivots, instance.modelMatrix, draw.treeBoneAmplitude,
+                draw.treeBoneFrequency, frame.treeWind.z);
+            bonePosition.xyz = moved;
             boneNormal = turn * boneNormal;
             boneBasis = turn * boneBasis;
         }
