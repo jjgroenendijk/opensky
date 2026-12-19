@@ -140,6 +140,9 @@ nonisolated public struct CellProviderIndexes {
         let formLists: FormListStore
         let encounterZones: EncounterZoneStore
         let miscStatSources: MiscStatSources
+        /// Built here, off the main actor, because the quest alias search reads it first
+        /// while the session start blocks the window.
+        let persistentReferences: RuntimeReferenceIndex
     }
 
     /// Owns the builder, which never reaches the main actor.
@@ -216,6 +219,7 @@ nonisolated public struct CellProviderIndexes {
         stores.rules.encounterZoneStore = records.world.encounterZones
         stores.speechCheckSettings = tuning.speechChecks
         stores.miscStatSources = records.world.miscStatSources
+        stores.persistentReferences = records.world.persistentReferences
         stores.gameSettings = tuning.store
         stores.mountMovementConfiguration = tuning.mountMovement
         stores.movementTypes = tuning.movementTypes

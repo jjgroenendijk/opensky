@@ -52,6 +52,7 @@ extension StoryFrameSteps {
         let gameSession = stage.gameSession
         // The quest store's space, so a DLC scene names its quest as the runtime does.
         let questStore = provider.questStore
+        state.persistentReferences = provider.persistentReferences
         if
             let dialogue = provider.dialogueStore,
             let files = hosts.audioFileSystem
