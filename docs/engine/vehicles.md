@@ -331,11 +331,10 @@ The exit clips themselves keep the root still: only the body moves. The travel i
 is in the project's motion table ([animation data](../formats/animation-data.md)). In the game,
 from the frame after `ExitCartBegin` the rider is drawn with its own heading and its own tilt,
 normally 0: the cart's pitch and roll are gone ([actor tilt](actor-tilt.md#riders-and-passengers)).
-[WARNING] From `ExitCartBegin` OpenSky holds the rider at the seat pose it had then, the cart's
-pitch and roll included, and moves its root by the
-motion table's offset and turn at the clip's current time, in that pose's frame, with its
-height. No ground test runs during the clip. The cart is stopped by then, so the start pose does
-not move. Worked example: seat A
+From `ExitCartBegin` OpenSky holds the rider at the seat pose it had then, with the seat's
+heading only, and moves its root by the motion table's offset and turn at the clip's current
+time, in that pose's frame, with its height. [WARNING] No ground test runs during the clip. The
+cart is stopped by then, so the start pose does not move. Worked example: seat A
 starts at the cart's root facing the cart's way, and ends 380 units behind it and 16 to its left,
 turned about 170 degrees, at the back of the cart.
 

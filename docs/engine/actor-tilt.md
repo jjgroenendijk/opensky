@@ -202,14 +202,21 @@ heading and its own tilt only. After that the cart never changes the horse's ang
 
 ## Where OpenSky differs
 
-[WARNING] OpenSky adds the tilt pitch and roll to the actor's placed X and Y angles, and draws
-them in the reference order, which turns X first about the world X axis. So a horse that does
-not face north or south rolls sideways instead of pitching. The drawn pose, tilt included, is
-also stored as the actor's placement, and the next walk adds its tilt on top. So the lean
-builds up past 47 degrees until the horse lies on its side or back, half in the ground.
+OpenSky stores an actor's tilt pitch and roll in its X and Y angles and draws them in the game's
+order: heading first, then pitch about the actor's own right axis, then roll. The placed X and
+Y of an `ACHR` are not drawn. The blend, the 5-second hold, the long-body probe rays, the resets
+on `SetAngle`, `SetPosition`, `MoveTo`, and resurrect, and the riders and passengers follow the
+rules above. `openskycli game state packages <ref>` shows the `angles`, and
+`openskycli game debug angle` turns a reference as `SetAngle` does.
 
-[WARNING] OpenSky draws a rider with the full rotation of its horse's saddle bone, and a cart
-passenger keeps the cart's pitch and roll after it gets off. Both then stand tilted.
+[WARNING] A probe ray sees terrain and static collision only. A character or a loose body under
+a probe is not seen.
 
-[WARNING] OpenSky works out a long body's target from the contact normal under its centre, and
-moves 30% of the way at each update, with no 5-second hold.
+[WARNING] OpenSky has no navmesh target. A script move or a resurrect sets the tilt to 0, and a
+walk then works the tilt out from the ground. A far actor uses the same rules as a near one.
+
+[WARNING] OpenSky does not reset the tilt at a get-up, at the end of a paired animation, on the
+event that turns character pitch off, or on loading an actor with ragdoll data. A paired
+animation does not add its turns to the tilt.
+
+[WARNING] OpenSky keeps no look pitch for an NPC, so `state packages` shows none.
