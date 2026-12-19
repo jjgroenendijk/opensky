@@ -114,3 +114,18 @@ extension StoryWorldAdapter {
         }
     }
 }
+
+/// The searched references outside the loaded area. The persistent references and the
+/// worldspace ranges come from the load order, so the list is built once per session.
+@MainActor
+final class SearchedOutside {
+    private var built: [ReferenceKey]?
+
+    func keys(of search: QuestReferenceSearch) -> [ReferenceKey]? {
+        if let built {
+            return built
+        }
+        built = search.outsideLoadedArea()?.searchedReferences()
+        return built
+    }
+}

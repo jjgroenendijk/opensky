@@ -1,7 +1,7 @@
 // The Find Matching Reference fill: the alias's match conditions run on each
 // candidate reference, with the candidate as subject. Rules from the Creation Kit's
 // Quest Alias Tab (<https://ck.uesp.net/wiki/Quest_Alias_Tab>). See
-// docs/engine/quest-state.md.
+// docs/engine/quest-alias-search.md.
 
 import Foundation
 import OpenSkyConditions
@@ -15,10 +15,15 @@ import simd
 /// the other quests' alias tables, and the quest's own FormID space.
 nonisolated public struct QuestAliasSearchScope: Sendable {
     public var search: QuestReferenceSearch
-    public var questKey: ReferenceKey
-    public var quests: QuestStore
-    public var otherTables: [ReferenceKey: QuestAliasState]
-    public var translation: FormIDTranslation?
+    public let questKey: ReferenceKey
+    public let quests: QuestStore
+    public let otherTables: [ReferenceKey: QuestAliasState]
+    public let translation: FormIDTranslation?
+    /// The references that an alias of another quest holds with "Reserves Reference".
+    /// Built once, because the other tables do not change during one quest's fill.
+    let reserved: Set<ReferenceKey>
+    /// The locations that a location alias of another quest holds with "Reserves".
+    let reservedLocations: Set<ResolvedFormID>
 
     public init(
         search: QuestReferenceSearch, questKey: ReferenceKey, quests: QuestStore,
@@ -29,34 +34,20 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
         self.quests = quests
         self.otherTables = otherTables
         self.translation = translation
-    }
-
-    /// The references that an alias of another quest holds with "Reserves Reference".
-    var reserved: Set<ReferenceKey> {
-        var found: Set<ReferenceKey> = []
+        var references: Set<ReferenceKey> = []
+        var locations: Set<ResolvedFormID> = []
         for (key, table) in otherTables where key != questKey {
             guard let quest = quests.quest(key: key) else { continue }
-            for fill in table.fills
-                where quest.alias(id: fill.aliasID)?.flags.contains(.reservesReference) == true
-            {
-                found.insert(fill.reference)
+            let reserves = { (aliasID: UInt32) in
+                quest.alias(id: aliasID)?.flags.contains(.reservesReference) == true
             }
+            references.formUnion(table.fills.filter { reserves($0.aliasID) }.map(\.reference))
+            locations.formUnion(
+                table.locationFills.filter { reserves($0.aliasID) }.map(\.location)
+            )
         }
-        return found
-    }
-
-    /// The locations that a location alias of another quest holds with "Reserves".
-    var reservedLocations: Set<ResolvedFormID> {
-        var found: Set<ResolvedFormID> = []
-        for (key, table) in otherTables where key != questKey {
-            guard let quest = quests.quest(key: key) else { continue }
-            for fill in table.locationFills
-                where quest.alias(id: fill.aliasID)?.flags.contains(.reservesReference) == true
-            {
-                found.insert(fill.location)
-            }
-        }
-        return found
+        reserved = references
+        reservedLocations = locations
     }
 
     /// The location tests of an alias (docs/engine/quest-flags.md#alias-flags): without

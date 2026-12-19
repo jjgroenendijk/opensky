@@ -43,7 +43,7 @@ nonisolated public struct LocationEnableLists: Equatable, Sendable {
 
     /// Whether a reference that is not loaded counts as disabled. The parent rule
     /// comes first, then the saved state, then the initially disabled list
-    /// (docs/engine/quest-state.md#dead-and-disabled-outside-the-loaded-area).
+    /// (docs/engine/quest-alias-search.md#dead-and-disabled-outside-the-loaded-area).
     public func isDisabled(
         _ reference: ReferenceKey,
         loadedParentIsDisabled: (ReferenceKey) -> Bool?,

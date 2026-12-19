@@ -89,5 +89,11 @@ struct StorySearchedCellsTests {
         #expect(!search.isInSearchedCellsOutside(Self.key(0x30)))
         // An interior reference has no worldspace, so no range limits it.
         #expect(search.isInSearchedCellsOutside(Self.key(0x31)))
+
+        // The list outside the loaded area is built once and kept for the session.
+        let outside = SearchedOutside()
+        #expect(outside.keys(of: search) == [Self.key(0x31)])
+        search.persistent = .empty
+        #expect(outside.keys(of: search) == [Self.key(0x31)])
     }
 }

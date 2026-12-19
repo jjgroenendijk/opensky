@@ -15,10 +15,6 @@ import OpenSkyWorldState
 /// Fills one quest's reference aliases. The rules are in docs/engine/quest-state.md.
 nonisolated public enum QuestAliasFiller: Sendable {
     /// Runs the pass over `quest.aliases` in file order.
-    /// - Parameter resolver: resolver of the plugin that defines `quest`, for ALFR keys.
-    /// - Parameter event: the story event that starts the quest, for the event fill.
-    /// - Parameter scope: the loaded world for the match-condition fills. Nil skips them.
-    /// - Parameter running: the running quests' alias tables, for the external alias fill.
     public static func fill(
         _ quest: Quest,
         resolver: FormIDResolver,
@@ -52,6 +48,8 @@ nonisolated public enum QuestAliasFiller: Sendable {
         var creations: [QuestAliasCreation] = []
         var skipped = QuestAliasTally()
         var unfilledRequired: [UInt32] = []
+        /// The loaded references the match searches walk, built at the first search.
+        var loadedCandidates: [ReferenceKey]?
 
         var result: QuestAliasFillResult {
             QuestAliasFillResult(
@@ -254,10 +252,12 @@ nonisolated public enum QuestAliasFiller: Sendable {
         /// Find Matching Reference: the loaded candidates, or the near alias's linked
         /// children, that pass the match conditions. Without "In Loaded Area", a loaded
         /// miss searches the persistent references outside it
-        /// (docs/engine/quest-state.md). A miss fails a required alias only when every
+        /// (docs/engine/quest-alias-search.md). A miss fails a required alias only when every
         /// step that applies has run.
         private mutating func fillMatching(_ alias: Quest.Alias, scope: QuestAliasSearchScope) {
-            guard let candidates = matchCandidates(alias, in: scope.search) else {
+            let loaded = loadedCandidates ?? scope.search.searchedReferences()
+            loadedCandidates = loaded
+            guard let candidates = matchCandidates(alias, in: scope.search, searched: loaded) else {
                 skipped.note(.unresolvedReference)
                 return
             }
@@ -265,10 +265,12 @@ nonisolated public enum QuestAliasFiller: Sendable {
             var searchedEverywhere = alias.flags.contains(.matchInLoadedArea)
             if found == nil, !searchedEverywhere, let outside = scope.search.outsideLoadedArea() {
                 searchedEverywhere = true
-                let loaded = scope.search.references
+                let loadedIndex = scope.search.references
                 var outsideScope = scope
                 outsideScope.search = outside
-                let unloaded = matchCandidates(alias, in: outside)?.filter { loaded[$0] == nil }
+                let unloaded = matchCandidates(
+                    alias, in: outside, searched: outside.searchedReferences()
+                )?.filter { loadedIndex[$0] == nil }
                 found = chooseMatch(alias, from: unloaded ?? [], scope: outsideScope)
             }
             guard let found else {
@@ -284,12 +286,13 @@ nonisolated public enum QuestAliasFiller: Sendable {
             }
         }
 
-        /// The near alias's linked children, or every reference of `search`. Nil when the
-        /// near alias is empty or names a near type other than 0, "Linked Ref Child".
+        /// The near alias's linked children, or `searched`, every searched reference of
+        /// `search`. Nil when the near alias is empty or names a near type other than 0,
+        /// "Linked Ref Child".
         private func matchCandidates(
-            _ alias: Quest.Alias, in search: QuestReferenceSearch
+            _ alias: Quest.Alias, in search: QuestReferenceSearch, searched: [ReferenceKey]
         ) -> [ReferenceKey]? {
-            guard case .nearAlias = alias.fillType else { return search.searchedReferences() }
+            guard case .nearAlias = alias.fillType else { return searched }
             guard
                 let near = alias.nearAlias, near >= 0, (alias.nearType ?? 0) == 0,
                 let parent = state.reference(forAlias: UInt32(near))

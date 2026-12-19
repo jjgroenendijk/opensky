@@ -39,6 +39,11 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         true
     }
 
+    /// `searchedReferences()` of `outsideLoadedArea()`, when the caller built it ahead. It
+    /// changes only with the load order, so a session builds it once.
+    public var searchedOutside: [ReferenceKey]?
+    private var searched: [ReferenceKey]?
+
     /// True for the search `outsideLoadedArea()` returns.
     public private(set) var isOutside = false
 
@@ -67,6 +72,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
         outside.isDisabled = isDisabledOutside
         outside.isInSearchedCells = isInSearchedCellsOutside
         outside.persistent = nil
+        outside.searched = searchedOutside
         outside.isOutside = true
         return outside
     }
@@ -123,7 +129,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
 
     /// The references of the cells the search walks, in key order.
     public func searchedReferences() -> [ReferenceKey] {
-        MainActor.assumeIsolated { references.sortedKeys().filter(isInSearchedCells) }
+        searched ?? MainActor.assumeIsolated { references.sortedKeys().filter(isInSearchedCells) }
     }
 
     public func disables(_ key: ReferenceKey) -> Bool {
