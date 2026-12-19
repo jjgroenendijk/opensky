@@ -4,6 +4,7 @@
 
 import Foundation
 import Metal
+import MetalKit
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -57,6 +58,26 @@ struct RendererSceneSwapTests {
             )
         }
         return RenderScene(instances: placements)
+    }
+
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func aMinimisedWindowRunsFramesWithoutDrawing() throws {
+        let device = try #require(Self.device)
+        let view = OffscreenRendererFixture.pausedView(
+            device: device,
+            width: Self.width,
+            height: Self.height
+        )
+        let renderer = try Renderer(
+            rendering: view, scene: Self.crateScene(device: device, count: 1), camera: Self.camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        renderer.drawsToWindow = false
+        let frame = renderer.frameIndex
+        renderer.draw(in: view)
+        #expect(renderer.frameIndex == frame, "no frame was encoded")
+        #expect(view.preferredFramesPerSecond == Renderer.minimisedFramesPerSecond)
     }
 
     @Test(.enabled(if: Self.hasMetal4Device))

@@ -117,6 +117,9 @@ Behaviour described from a clean-room read of the game's shaders and of `SkyrimS
   its budget. Automatic follows this Mac's GPU memory.
 - Window: a frame rate cap of 30, 60, or 120 frames a second. The cap holds the live frame
   pacing to the chosen rate; Off follows the display. Full screen is on the Launch page.
+  While the window is minimised, the game draws nothing and runs its rules at 20 frames a
+  second, a rate OpenSky chose, so the GPU rests. On a 2026-12-19 measurement this took GPU
+  use from 99% to 3% and the app's CPU use from 110% to 37%.
 
 ## Command line
 

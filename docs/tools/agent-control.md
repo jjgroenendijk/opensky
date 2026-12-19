@@ -115,8 +115,9 @@ presents, debug view included, so it shows what the user sees. `--offscreen`, `-
 `--world-only` render a second frame instead, with the simulation paused and the debug view off.
 The reply's `source` says which one it is.
 
-A step only advances when a frame draws. A minimized or hidden window draws nothing, and a
-step then ends in `timeout`.
+A step only advances when a frame runs. A hidden window runs no frame, and a step then ends
+in `timeout`. A minimised window runs 20 frames a second and draws none, so steps advance, but a
+screenshot fails with "the window presented no frame in 2 s"; `--offscreen` still renders one.
 
 ## No-draw steps
 

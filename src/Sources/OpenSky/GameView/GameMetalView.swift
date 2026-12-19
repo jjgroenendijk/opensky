@@ -26,29 +26,6 @@ final class GameMetalView: MTKView {
     /// The input event name of a world key, such as "Jump", for help messages.
     var onInputEvent: ((String) -> Void)?
 
-    /// The cursor side effects of pointer capture. A headless route swaps in
-    /// `.none` so its clicks take the `mouseDown` path without freezing the
-    /// machine's own cursor.
-    struct PointerCapture {
-        let engage: () -> Void
-        let release: () -> Void
-
-        /// Hide the cursor and read raw deltas — what a captured window does.
-        static let system = PointerCapture(
-            engage: {
-                NSCursor.hide()
-                CGAssociateMouseAndMouseCursorPosition(0)
-            },
-            release: {
-                CGAssociateMouseAndMouseCursorPosition(1)
-                NSCursor.unhide()
-            }
-        )
-
-        /// Track capture state and leave the cursor alone.
-        static let none = PointerCapture(engage: {}, release: {})
-    }
-
     var pointerCapture = PointerCapture.system
 
     private var captured = false
@@ -111,7 +88,12 @@ final class GameMetalView: MTKView {
         // A menu highlights the row under a free cursor, so motion arrives uncaptured too.
         unsafe window?.acceptsMouseMovedEvents = true
         unsafe window?.makeFirstResponder(self)
+        minimiseWatcher.watch(unsafe window) { [weak self] draws in
+            (self?.delegate as? Renderer)?.drawsToWindow = draws
+        }
     }
+
+    private let minimiseWatcher = WindowMinimiseWatcher()
 
     // MARK: - Keyboard
 
@@ -408,5 +390,30 @@ extension GameMetalView {
         } else {
             onGameScroll?(steps)
         }
+    }
+}
+
+extension GameMetalView {
+    /// The cursor side effects of pointer capture. A headless route swaps in
+    /// `.none` so its clicks take the `mouseDown` path without freezing the
+    /// machine's own cursor.
+    struct PointerCapture {
+        let engage: () -> Void
+        let release: () -> Void
+
+        /// Hide the cursor and read raw deltas — what a captured window does.
+        static let system = PointerCapture(
+            engage: {
+                NSCursor.hide()
+                CGAssociateMouseAndMouseCursorPosition(0)
+            },
+            release: {
+                CGAssociateMouseAndMouseCursorPosition(1)
+                NSCursor.unhide()
+            }
+        )
+
+        /// Track capture state and leave the cursor alone.
+        static let none = PointerCapture(engage: {}, release: {})
     }
 }
