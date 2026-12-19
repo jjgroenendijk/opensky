@@ -61,6 +61,7 @@ struct CellProviderIndexesTests {
         #expect(provider.musicStore != nil)
         #expect(provider.globalStore != nil)
         #expect(provider.dialogueStore != nil)
+        #expect(provider.persistentReferences != nil)
         #expect(provider.inventoryBaselines != nil)
         #expect(provider.rules.equipmentCatalog != nil)
         #expect(provider.movementConfiguration.walkSpeed.value == 100)

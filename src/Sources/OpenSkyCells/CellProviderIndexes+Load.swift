@@ -266,6 +266,7 @@ nonisolated extension CellProviderIndexes.WorldRecords {
         formLists = FormListStore(plugins: context.plugins)
         encounterZones = EncounterZoneStore(plugins: context.plugins)
         miscStatSources = MiscStatSources(loadOrder: context.loadOrder)
+        persistentReferences = RuntimeReferenceIndex(persistent: locations.persistentPlacements)
     }
 }
 

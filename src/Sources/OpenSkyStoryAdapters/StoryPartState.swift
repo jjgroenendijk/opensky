@@ -6,8 +6,11 @@ public import OpenSkyDialogue
 public import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
 import OpenSkySessionInterface
+public import OpenSkyWorldState
 
 public final class StoryPartState {
+    /// The session's prebuilt persistent reference index. Nil without game data.
+    public var persistentReferences: RuntimeReferenceIndex?
     /// Voice file lengths for scene lines. Nil without game data.
     public var voiceTimer: SceneVoiceTimer?
     /// Voice file paths for scene and menu lines. Nil without game data.

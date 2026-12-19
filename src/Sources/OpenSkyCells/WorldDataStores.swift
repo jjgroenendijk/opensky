@@ -52,6 +52,9 @@ nonisolated public struct WorldDataStores {
     public var questStore: QuestStore?
     /// LCTN/LCRT lookup for quest aliases and CELL location names.
     public var locationStore: LocationStore?
+    /// Every persistent reference of the load order, which the quest alias search walks
+    /// outside the loaded area. Nil on a synthetic scene, which builds its own.
+    public var persistentReferences: RuntimeReferenceIndex?
     /// Topic, response and voice-type records for the dialogue runtime.
     public var dialogueStore: DialogueStore?
     /// PACK records plus resolved NPC_ package lists.

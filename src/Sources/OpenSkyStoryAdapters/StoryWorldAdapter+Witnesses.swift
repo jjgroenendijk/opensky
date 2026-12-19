@@ -201,8 +201,10 @@ extension StoryWorldAdapter {
             store: WorldStateStore, quests: QuestStore, locations: LocationStore?
         ) -> any QuestAccess {
             var runtime = QuestRuntime(store: store, quests: quests, locations: locations)
-            let persistent = locations
-                .map { RuntimeReferenceIndex(persistent: $0.persistentPlacements) }
+            let persistent = locations.map {
+                owner.frames.state.persistentReferences
+                    ?? RuntimeReferenceIndex(persistent: $0.persistentPlacements)
+            }
             let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
             let searchedOutside = SearchedOutside()
             runtime.referenceSearch = { [weak owner] in
