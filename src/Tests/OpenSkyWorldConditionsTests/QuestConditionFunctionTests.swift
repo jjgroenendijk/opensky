@@ -174,14 +174,20 @@ struct QuestConditionFunctionTests {
     @Test func anUnresolvableQuestIsAReasonTaggedFailure() throws {
         let absent = FormID(0x9999)
         var evaluator = try ConditionEvaluator(context: context().using(.standard))
-        let outcome = try evaluator.evaluate([
+        let conditions = try [
             condition(58, quest: absent, equals: 0),
             condition(56, quest: absent, equals: 0),
             condition(59, quest: absent, stage: 10, equals: 0),
             condition(543, quest: absent, equals: 0)
-        ])
-        #expect(!outcome.isTrue)
-        #expect(outcome.failures == Array(repeating: .unresolvedQuest(absent), count: 4))
+        ]
+        // One list each, because a list stops at its first false condition.
+        var failures: [ConditionFailure] = []
+        for condition in conditions {
+            let outcome = evaluator.evaluate([condition])
+            #expect(!outcome.isTrue)
+            failures += outcome.failures
+        }
+        #expect(failures == Array(repeating: .unresolvedQuest(absent), count: 4))
         #expect(evaluator.tally.unresolvedQuestTotal == 4)
         #expect(evaluator.tally.rankedUnresolvedQuests.first?.count == 4)
         #expect(!evaluator.tally.isClean)
