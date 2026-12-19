@@ -39,6 +39,11 @@ back.
 A race with the Tilt Front/Back flag (`RACE` `DATA` flag `0x8`) leans its body with the ground
 it stands on, by at most 47 degrees forward or back. Tilt Left/Right (`0x10`) adds a sideways
 lean. `CartHorseRace` has Tilt Front/Back; humanoid races have neither, so they stay upright.
+The lean turns about the feet point: the heading first, then the pitch about the body's own
+right axis, then the roll. It is held 5 seconds after the body stops moving and turning. Other
+characters never tilt the body, and a step edge counts as a surface of about 45 degrees. Foot
+placement and paired animations can lean a body of any race
+([actor tilt](actor-tilt.md)).
 
 ## Staying on the ground
 

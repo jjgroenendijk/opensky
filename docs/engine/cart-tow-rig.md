@@ -19,7 +19,8 @@ unit is about 70 game units. Masses are in Havok kilograms.
 
 `TetherToHorse(horse)` on the cart queues a task. The task does three things, in this order:
 
-1. It moves the horse. The horse takes the cart's heading. It stands 200 units ahead of the cart's
+1. It moves the horse. The horse takes the cart's three stored angles, but it is drawn with the
+   heading only, and its own tilt from the next frame. It stands 200 units ahead of the cart's
    origin, on the cart's +Y axis, at its own height.
 2. It sets the mass of every rigid body in the cart's model to 130. The inertia and the centre of
    mass stay as the file gives them, so the carriage keeps the inertia of a 12,000 kg body.

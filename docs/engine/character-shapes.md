@@ -68,10 +68,15 @@ A long body has no upright capsule. The three capsules are the whole shape:
 - All three capsules turn with the actor's heading.
 - A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
   and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
+  The lean comes from four probes at the end-sphere centres, 63.47 units ahead, behind, left,
+  and right of a horse's centre. Each probe's height comes from a step or stair contact near
+  it, or else from a ray that starts 31 units above the probe and looks 175 units down
+  ([actor tilt](actor-tilt.md#the-ground-height-for-a-long-body)).
 - An end that touches another character turns the long body away from it for a short time
   ([touching other characters](character-contacts.md)).
 
-An upright body's capsule never turns or tilts.
+An upright body's capsule does not turn or tilt, except during a paired animation that tilts
+the body ([actor tilt](actor-tilt.md#when-the-tilt-is-reset)).
 
 In OpenSky a long body walks with three parts:
 
