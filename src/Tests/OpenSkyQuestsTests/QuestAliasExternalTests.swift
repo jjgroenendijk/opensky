@@ -96,4 +96,16 @@ struct QuestAliasExternalTests {
         let missed = QuestAliasFiller.fill(record, resolver: quests.quests.resolver)
         #expect(missed.unfilledRequired == [0])
     }
+
+    @Test func theFillStopsAtTheFirstRequiredAliasItCannotFill() throws {
+        let quests = try runtime()
+        let record = try QuestFixture.quest(
+            formID: 0x0400,
+            fields: QuestFixture.editorID("TwoMisses")
+                + QuestFixture.alias(id: 0, name: "First", fill: external(alias: 0))
+                + QuestFixture.alias(id: 1, name: "Second", fill: external(alias: 0))
+        )
+        let missed = QuestAliasFiller.fill(record, resolver: quests.quests.resolver)
+        #expect(missed.unfilledRequired == [0])
+    }
 }
