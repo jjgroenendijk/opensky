@@ -38,7 +38,9 @@ extension Renderer {
         uniforms.projection = SIMD4(
             sceneProjection.columns.0.x, sceneProjection.columns.1.y, 0, 0
         )
-        if postEffects.ambientOcclusion {
+        // A cover lights its few shapes alone, with no world for these passes to sample.
+        let world = effects.loadingCover == nil
+        if postEffects.ambientOcclusion, world {
             uniforms.effects |= UInt32(PostEffectFlag.ambientOcclusion.rawValue)
             uniforms.ambientOcclusion = SIMD4(
                 PostEffectSettings.ambientOcclusionRadius,
@@ -48,7 +50,7 @@ extension Renderer {
             )
             setHistoryCamera(&uniforms)
         }
-        if postEffects.indirectLight {
+        if postEffects.indirectLight, world {
             uniforms.effects |= UInt32(PostEffectFlag.indirectLight.rawValue)
             setHistoryCamera(&uniforms)
             uniforms.indirectLight = SIMD4(
@@ -57,12 +59,12 @@ extension Renderer {
             )
         }
         uniforms.effects |= screenOnlyEffectFlags
-        if postEffects.reflections {
+        if postEffects.reflections, world {
             setReflection(&uniforms, viewProjection: viewProjection)
         }
         // The game turns volumetric light off in interiors by default; an interior cell
         // brings its own lighting.
-        if postEffects.volumetricLight, sceneLighting == nil {
+        if postEffects.volumetricLight, world, sceneLighting == nil {
             uniforms.effects |= UInt32(PostEffectFlag.volumetricLight.rawValue)
             setHistoryCamera(&uniforms)
             setVolumetricLight(&uniforms)
