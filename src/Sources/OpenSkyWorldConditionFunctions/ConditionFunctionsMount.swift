@@ -38,7 +38,7 @@ nonisolated public struct MountConditionResolution: ConditionResolution, Sendabl
 
 nonisolated extension ConditionContext {
     public var mounts: MountConditionResolution {
-        get { self[resolution: MountConditionResolution.self] }
+        _read { yield self[resolution: MountConditionResolution.self] }
         set { self[resolution: MountConditionResolution.self] = newValue }
     }
 }

@@ -22,7 +22,7 @@ nonisolated public struct MenuConditionResolution: ConditionResolution, Equatabl
 
 nonisolated extension ConditionContext {
     public var menus: MenuConditionResolution {
-        get { self[resolution: MenuConditionResolution.self] }
+        _read { yield self[resolution: MenuConditionResolution.self] }
         set { self[resolution: MenuConditionResolution.self] = newValue }
     }
 }

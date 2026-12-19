@@ -99,7 +99,7 @@ nonisolated public struct GraphVariableResolution: ConditionResolution {
 
 nonisolated extension ConditionContext {
     public var furniture: FurnitureConditionResolution {
-        get { self[resolution: FurnitureConditionResolution.self] }
+        _read { yield self[resolution: FurnitureConditionResolution.self] }
         set { self[resolution: FurnitureConditionResolution.self] = newValue }
     }
 }

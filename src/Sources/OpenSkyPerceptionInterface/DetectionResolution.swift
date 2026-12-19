@@ -61,7 +61,7 @@ nonisolated extension ConditionContext {
     /// which makes every detection function a reason-tagged false rather than a
     /// convincing "not detected".
     public var detection: DetectionResolution {
-        get { self[resolution: DetectionResolution.self] }
+        _read { yield self[resolution: DetectionResolution.self] }
         set {
             self[resolution: DetectionResolution.self] = newValue
         }

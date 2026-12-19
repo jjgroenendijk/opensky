@@ -92,8 +92,15 @@ nonisolated public struct ConditionContext: Sendable {
     public subscript<Resolution: ConditionResolution>(
         resolution type: Resolution.Type
     ) -> Resolution {
-        get { resolutions[ObjectIdentifier(type)]?.value as? Resolution ?? .empty }
-        set { resolutions[ObjectIdentifier(type)] = .value(newValue) }
+        // Borrowed, so a condition that reads one field does not copy the whole value.
+        _read {
+            switch resolutions[ObjectIdentifier(type)] {
+            case let .value(box): yield box.typed(as: Resolution.self)
+            case let .deferred(source): yield source.box.typed(as: Resolution.self)
+            case nil: yield.empty
+            }
+        }
+        set { resolutions[ObjectIdentifier(type)] = .value(ResolutionBoxes.of(newValue)) }
     }
 
     /// Drops the resolution of `type`, so `overlaid(by:)` no longer carries it.
@@ -115,7 +122,7 @@ nonisolated public struct ConditionContext: Sendable {
     public mutating func setDeferred<Resolution: ConditionResolution>(
         _ build: @escaping @MainActor () -> Resolution
     ) -> DeferredConditionResolution {
-        let source = DeferredConditionResolution { build() }
+        let source = DeferredConditionResolution { ResolutionBoxes.of(build()) }
         resolutions[ObjectIdentifier(Resolution.self)] = .deferred(source)
         return source
     }
@@ -125,7 +132,7 @@ nonisolated public struct ConditionContext: Sendable {
         _ type: Resolution.Type, _ change: @escaping @MainActor (Resolution) -> Resolution
     ) {
         let base = resolutions[ObjectIdentifier(type)]
-        setDeferred { change(base?.value as? Resolution ?? .empty) }
+        setDeferred { change(base?.box.typed(as: Resolution.self) ?? .empty) }
     }
 }
 
@@ -137,21 +144,51 @@ nonisolated extension ConditionContext {
     /// available, so the record-data functions report an honest unavailable
     /// result rather than a convincing zero.
     public var data: ConditionDataResolution {
-        get { self[resolution: ConditionDataResolution.self] }
+        _read { yield self[resolution: ConditionDataResolution.self] }
         set { self[resolution: ConditionDataResolution.self] = newValue }
     }
 }
 
 /// One stored resolution: a value, or one still to build.
 nonisolated enum ConditionResolutionSlot: Sendable {
-    case value(any ConditionResolution)
+    case value(any ResolutionBox)
     case deferred(DeferredConditionResolution)
 
-    var value: any ConditionResolution {
+    var box: any ResolutionBox {
         switch self {
-        case let .value(value): value
-        case let .deferred(source): source.value
+        case let .value(box): box
+        case let .deferred(source): source.box
         }
+    }
+}
+
+/// A resolution behind a class reference. The context stores each one under its own
+/// type's key, so a read narrows the box without a checked cast of an existential.
+nonisolated protocol ResolutionBox: AnyObject, Sendable {
+    var anyValue: any ConditionResolution { get }
+}
+
+nonisolated enum ResolutionBoxes {
+    static func of(_ value: some ConditionResolution) -> any ResolutionBox {
+        TypedResolutionBox(value)
+    }
+}
+
+nonisolated extension ResolutionBox {
+    func typed<Resolution: ConditionResolution>(as _: Resolution.Type) -> Resolution {
+        unsafe unsafeDowncast(self as AnyObject, to: TypedResolutionBox<Resolution>.self).value
+    }
+}
+
+nonisolated final class TypedResolutionBox<Resolution: ConditionResolution>: ResolutionBox {
+    let value: Resolution
+
+    init(_ value: Resolution) {
+        self.value = value
+    }
+
+    var anyValue: any ConditionResolution {
+        value
     }
 }
 
@@ -160,20 +197,24 @@ nonisolated enum ConditionResolutionSlot: Sendable {
 /// main-actor code may read a context that holds one.
 nonisolated public final class DeferredConditionResolution: Sendable {
     private enum State: Sendable {
-        case pending(@MainActor () -> any ConditionResolution)
-        case built(any ConditionResolution)
+        case pending(@MainActor () -> any ResolutionBox)
+        case built(any ResolutionBox)
     }
 
     private let state: Mutex<State>
 
-    init(_ build: @escaping @MainActor () -> any ConditionResolution) {
+    init(_ build: @escaping @MainActor () -> any ResolutionBox) {
         state = Mutex(.pending(build))
     }
 
     public var value: any ConditionResolution {
-        let build: @MainActor () -> any ConditionResolution
+        box.anyValue
+    }
+
+    var box: any ResolutionBox {
+        let build: @MainActor () -> any ResolutionBox
         switch state.withLock({ $0 }) {
-        case let .built(value): return value
+        case let .built(box): return box
         case let .pending(pending): build = pending
         }
         // Built outside the lock, because a build may read another deferred resolution.

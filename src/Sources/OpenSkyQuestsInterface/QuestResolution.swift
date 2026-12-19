@@ -80,7 +80,7 @@ nonisolated extension ConditionContext {
     /// the globals seam: a value resolving overrides over plugin baselines, so
     /// the quest functions never reach into `WorldStateStore`.
     public var quests: QuestResolution {
-        get { self[resolution: QuestResolution.self] }
+        _read { yield self[resolution: QuestResolution.self] }
         set {
             self[resolution: QuestResolution.self] = newValue
         }

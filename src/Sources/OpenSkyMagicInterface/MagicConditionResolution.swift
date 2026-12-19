@@ -150,7 +150,7 @@ nonisolated extension ConditionContext {
     /// Empty when no magic runtime is wired, so every magic function is a
     /// reason-tagged false rather than an actor who has learned nothing.
     public var magic: MagicConditionResolution {
-        get { self[resolution: MagicConditionResolution.self] }
+        _read { yield self[resolution: MagicConditionResolution.self] }
         set { self[resolution: MagicConditionResolution.self] = newValue }
     }
 }

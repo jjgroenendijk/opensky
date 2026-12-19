@@ -43,7 +43,7 @@ nonisolated public struct SceneConditionResolution: ConditionResolution, Sendabl
 
 nonisolated extension ConditionContext {
     public var scenes: SceneConditionResolution {
-        get { self[resolution: SceneConditionResolution.self] }
+        _read { yield self[resolution: SceneConditionResolution.self] }
         set { self[resolution: SceneConditionResolution.self] = newValue }
     }
 }

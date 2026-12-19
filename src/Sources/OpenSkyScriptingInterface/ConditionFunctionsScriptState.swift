@@ -37,7 +37,7 @@ nonisolated public struct ScriptedStateConditionResolution: ConditionResolution,
 
 nonisolated extension ConditionContext {
     public var scriptedState: ScriptedStateConditionResolution {
-        get { self[resolution: ScriptedStateConditionResolution.self] }
+        _read { yield self[resolution: ScriptedStateConditionResolution.self] }
         set { self[resolution: ScriptedStateConditionResolution.self] = newValue }
     }
 }

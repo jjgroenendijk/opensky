@@ -95,7 +95,7 @@ nonisolated extension ConditionContext {
     /// to. Empty in a context with no world running, which makes every dialogue
     /// function a reason-tagged false rather than a convincing "no voice type".
     public var dialogue: DialogueResolution {
-        get { self[resolution: DialogueResolution.self] }
+        _read { yield self[resolution: DialogueResolution.self] }
         set {
             self[resolution: DialogueResolution.self] = newValue
         }

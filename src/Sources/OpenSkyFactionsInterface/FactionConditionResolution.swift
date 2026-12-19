@@ -102,7 +102,7 @@ nonisolated extension ConditionContext {
     /// relationship function is a reason-tagged false rather than an actor who
     /// belongs to nothing.
     public var factions: FactionConditionResolution {
-        get { self[resolution: FactionConditionResolution.self] }
+        _read { yield self[resolution: FactionConditionResolution.self] }
         set { self[resolution: FactionConditionResolution.self] = newValue }
     }
 }

@@ -38,7 +38,7 @@ nonisolated extension ConditionContext {
     /// Empty when no perk runtime is wired, so `HasPerk` is a reason-tagged
     /// false rather than an actor who has taken nothing.
     public var perks: PerkConditionResolution {
-        get { self[resolution: PerkConditionResolution.self] }
+        _read { yield self[resolution: PerkConditionResolution.self] }
         set { self[resolution: PerkConditionResolution.self] = newValue }
     }
 }

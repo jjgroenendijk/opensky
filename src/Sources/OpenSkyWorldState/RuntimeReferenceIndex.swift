@@ -15,21 +15,57 @@ nonisolated public enum RuntimeReferenceRecord: Sendable {
 }
 
 /// One indexed placement: its stable key, the raw FormID it was placed under,
-/// whether the cell stored it persistently, and the decoded record.
+/// whether the cell stored it persistently, and the decoded record. The fields sit in
+/// one shared object, so a lookup copies a reference, not the whole record.
 nonisolated public struct RuntimeReferenceEntry: Sendable {
+    private final class Storage: Sendable {
+        let key: ReferenceKey
+        let formID: FormID
+        let isPersistent: Bool
+        let record: RuntimeReferenceRecord
+        let baseScripts: [AttachedScript]
+
+        init(
+            key: ReferenceKey, formID: FormID, isPersistent: Bool,
+            record: RuntimeReferenceRecord, baseScripts: [AttachedScript]
+        ) {
+            self.key = key
+            self.formID = formID
+            self.isPersistent = isPersistent
+            self.record = record
+            self.baseScripts = baseScripts
+        }
+    }
+
+    private let storage: Storage
+
     /// Session-stable identity, resolved through the plugin's master list.
-    public let key: ReferenceKey
+    public var key: ReferenceKey {
+        storage.key
+    }
+
     /// Load-order-relative FormID exactly as the plugin spelled it. Retained
     /// because collision raycasts and interaction metadata address references
     /// by raw FormID, so both lookup directions must work.
-    public let formID: FormID
+    public var formID: FormID {
+        storage.formID
+    }
+
     /// True when the record came from a cell persistent children group or from
     /// the worldspace persistent CELL. Persistent references outlive the
     /// streaming lifetime of the cell they are rendered in.
-    public let isPersistent: Bool
-    public let record: RuntimeReferenceRecord
+    public var isPersistent: Bool {
+        storage.isPersistent
+    }
+
+    public var record: RuntimeReferenceRecord {
+        _read { yield storage.record }
+    }
+
     /// `VMAD` scripts of the base object, which the reference runs too.
-    public let baseScripts: [AttachedScript]
+    public var baseScripts: [AttachedScript] {
+        storage.baseScripts
+    }
 
     /// The scripts this reference runs: its own over its base object's.
     public var scripts: [AttachedScript] {
@@ -60,11 +96,10 @@ nonisolated public struct RuntimeReferenceEntry: Sendable {
         record: RuntimeReferenceRecord,
         baseScripts: [AttachedScript] = []
     ) {
-        self.key = key
-        self.formID = formID
-        self.isPersistent = isPersistent
-        self.record = record
-        self.baseScripts = baseScripts
+        storage = Storage(
+            key: key, formID: formID, isPersistent: isPersistent,
+            record: record, baseScripts: baseScripts
+        )
     }
 }
 

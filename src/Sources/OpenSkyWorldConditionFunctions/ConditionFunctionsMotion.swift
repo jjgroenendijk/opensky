@@ -42,7 +42,7 @@ nonisolated public struct MotionConditionResolution: ConditionResolution, Sendab
 
 nonisolated extension ConditionContext {
     public var motion: MotionConditionResolution {
-        get { self[resolution: MotionConditionResolution.self] }
+        _read { yield self[resolution: MotionConditionResolution.self] }
         set { self[resolution: MotionConditionResolution.self] = newValue }
     }
 }

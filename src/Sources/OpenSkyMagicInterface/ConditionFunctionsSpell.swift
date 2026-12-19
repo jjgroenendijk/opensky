@@ -39,7 +39,7 @@ nonisolated public struct AlchemyConditionResolution: ConditionResolution, Senda
 
 nonisolated extension ConditionContext {
     public var alchemy: AlchemyConditionResolution {
-        get { self[resolution: AlchemyConditionResolution.self] }
+        _read { yield self[resolution: AlchemyConditionResolution.self] }
         set { self[resolution: AlchemyConditionResolution.self] = newValue }
     }
 }

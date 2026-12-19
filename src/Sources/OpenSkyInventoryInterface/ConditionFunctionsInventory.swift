@@ -124,7 +124,7 @@ nonisolated extension TemperingConditionResolution: ConditionResolution {}
 
 nonisolated extension ConditionContext {
     public var inventory: InventoryConditionResolution {
-        get { self[resolution: InventoryConditionResolution.self] }
+        _read { yield self[resolution: InventoryConditionResolution.self] }
         set { self[resolution: InventoryConditionResolution.self] = newValue }
     }
 }

@@ -24,7 +24,7 @@ nonisolated extension LockConditionResolution: ConditionResolution {}
 
 nonisolated extension ConditionContext {
     public var locks: LockConditionResolution {
-        get { self[resolution: LockConditionResolution.self] }
+        _read { yield self[resolution: LockConditionResolution.self] }
         set { self[resolution: LockConditionResolution.self] = newValue }
     }
 }
