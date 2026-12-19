@@ -41,6 +41,13 @@ struct StoryManagerCoordinatorTests {
         )
     }
 
+    /// Without a quest runtime the pass has nothing to start.
+    @Test func aSessionStartWithoutQuestsStartsNothing() {
+        let (story, _) = coordinator()
+        #expect(story.runSessionStart() == .empty)
+        #expect(story.sessionStart == .empty)
+    }
+
     @Test func firedEventsAreCountedAndTheNewestKept() {
         let (story, _) = coordinator()
         for _ in 0 ..< 20 {

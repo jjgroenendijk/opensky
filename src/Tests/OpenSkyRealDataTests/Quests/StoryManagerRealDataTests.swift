@@ -1,9 +1,7 @@
-// The story manager and the `.seq` session-start pass against the user's install.
-// Pins were observed on 2026-10-03 against the shipped Skyrim SE masters and the
-// free Creation Club plugins. See docs/engine/story-manager.md.
+// The story manager and the start-game pass against the user's install, with the shipped
+// Skyrim SE masters and the free Creation Club plugins. See docs/engine/story-manager.md.
 
 import Foundation
-@testable import OpenSkyCells
 @testable import OpenSkyConditions
 import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
@@ -15,44 +13,34 @@ import OpenSkyWorldConditions
 import Testing
 
 struct StoryManagerRealDataTests {
-    /// Quests per `.seq` file, for each plugin of the install that has one.
-    private static let expectedListCounts: [String: Int] = [
-        "Skyrim.esm": 330, "Update.esm": 3, "Dawnguard.esm": 51, "HearthFires.esm": 7,
-        "Dragonborn.esm": 30, "ccBGSSSE001-Fish.esm": 10, "ccBGSSSE025-AdvDSGS.esm": 5
-    ]
-    /// The first quest that `Skyrim.seq` lists.
-    private static let firstStartedQuest = "CreatureDialogueWerewolf"
+    /// "Start Game Enabled" quests with no story manager event, on the whole install.
+    private static let startGameQuestCount = 443
+    private static let skyrimStartGameQuestCount = 299
     /// `ESJA`, jail escape, starts both quests under its tree with no conditions failing.
     private static let escapeQuests = ["EscapeJailAchievementQuest", "EscapeJailQuest"]
 
     @MainActor
     @Test(.enabled(if: RealDataEnvironment.hasDataRoot))
-    func sessionStartReadsEverySeqFile() throws {
+    func theStartGamePassVisitsEveryFlaggedQuest() throws {
         let root = try #require(RealDataEnvironment.dataRoot)
-        let plugins = ActivePluginFiles.load(root: root)
-        let data = StoryData.load(plugins: plugins)
-        let files = VirtualFileSystem(root: root)
-        let lists = data.plugins.map {
-            PluginQuestList.load(plugin: $0.name, masters: $0.masters, files: files)
-        }
-        for (plugin, count) in Self.expectedListCounts {
-            let list = try #require(
-                lists.first { $0.plugin == plugin }?.list,
-                "\(plugin) has no list"
-            )
-            #expect((try? list.get())?.quests.count == count, "\(plugin) list drift")
-        }
+        let quests = QuestStore(plugins: ActivePluginFiles.load(root: root))
+        let flagged = quests.startGameQuests
+        #expect(flagged.count == Self.startGameQuestCount)
+        #expect(
+            flagged.count { quests.sourcePlugin(of: $0) == "Skyrim.esm" }
+                == Self.skyrimStartGameQuestCount
+        )
 
-        let runtime = QuestRuntime(store: WorldStateStore(), quests: QuestStore(plugins: plugins))
-        let report = runtime.runSessionStart(lists: lists, starter: nil)
-        // The quest store indexes every active plugin, so every listed quest starts.
-        #expect(report.startedCount == Self.expectedListCounts.values.reduce(0, +))
-        for entry in report.entries {
-            #expect(entry.outcome == .started, "\(entry.plugin) \(entry.quest)")
+        let runtime = QuestRuntime(store: WorldStateStore(), quests: quests)
+        let first = runtime.runSessionStart(starter: nil)
+        #expect(first.entries.map(\.quest) == flagged)
+        #expect(first.entries.contains { $0.editorID == "CWSharedCombatInfos" })
+        let started = Set(first.entries.filter { $0.outcome == .started }.map(\.quest))
+        #expect(!started.isEmpty)
+        let second = runtime.runSessionStart(starter: nil)
+        for entry in second.entries where started.contains(entry.quest) {
+            #expect(entry.outcome == .alreadyHasState, "\(entry.editorID ?? "?")")
         }
-        #expect(report.entries.first?.editorID == Self.firstStartedQuest)
-        #expect(report.brokenLists.isEmpty)
-        #expect(runtime.runSessionStart(lists: lists, starter: nil).startedCount == 0)
     }
 
     @MainActor

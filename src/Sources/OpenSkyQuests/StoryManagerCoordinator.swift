@@ -77,11 +77,11 @@ public final class StoryManagerCoordinator {
         return walk
     }
 
-    /// Starts every quest the plugins' `.seq` lists name that has no state yet.
+    /// Starts every start-game quest that has no state yet, or whose start failed.
     @discardableResult
-    public func runSessionStart(lists: [PluginQuestList]) -> SessionStartReport {
+    public func runSessionStart() -> SessionStartReport {
         guard let quests = world.questRuntime else { return sessionStart }
-        sessionStart = quests.runSessionStart(lists: lists, starter: world.questStarter)
+        sessionStart = quests.runSessionStart(starter: world.questStarter)
         return sessionStart
     }
 }

@@ -158,6 +158,19 @@ nonisolated public struct QuestRuntimeState: WorldStateComponent, Sendable {
 
     // MARK: - Mutating
 
+    /// This state marked as started once, as a "Run Once" quest's refusal reads it.
+    public func markingRun() -> Self {
+        var result = self
+        result.start.hasRun = true
+        return result
+    }
+
+    /// A start-game quest whose aliases did not fill: stopped, never run, and no stage
+    /// done. The pass after a load tries it again.
+    public var isFailedGameStart: Bool {
+        !isRunning && !start.hasRun && stagesReached.isEmpty && !isCompleted
+    }
+
     /// This state with the quest running.
     public func starting() -> Self {
         var result = self

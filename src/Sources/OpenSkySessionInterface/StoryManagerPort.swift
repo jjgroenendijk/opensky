@@ -9,6 +9,6 @@ public protocol StoryManagerPort: AnyObject {
     var firedCounts: [FourCC: Int] { get }
     var recentEvents: [StoryEventData] { get }
     var recentRejections: [StoryRejectedQuest] { get }
-    @discardableResult func runSessionStart(lists: [PluginQuestList]) -> SessionStartReport
+    @discardableResult func runSessionStart() -> SessionStartReport
     var social: SocialEventCoordinator { get }
 }

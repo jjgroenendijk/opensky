@@ -19,6 +19,7 @@ nonisolated public final class FakeStoryWorldPort: StoryWorldPort {
     public var questAccessResult: any QuestAccess?
     public var reportKillCalls: [(victim: ReferenceKey, killer: ReferenceKey?)] = []
     public var rerunSessionStartCallCount = 0
+    public var runSessionStartCallCount = 0
     public var requestConversationCalls: [(speaker: ReferenceKey, partner: ReferenceKey)] = []
     public var requestConversationResult = false
     public var sayIdSpeakerCalls: [(id: FormID, speaker: ReferenceKey)] = []
@@ -135,6 +136,10 @@ nonisolated extension FakeStoryWorldPort {
 
     public func rerunSessionStart() {
         rerunSessionStartCallCount += 1
+    }
+
+    public func runSessionStart() {
+        runSessionStartCallCount += 1
     }
 
     public func requestConversation(speaker: ReferenceKey, partner: ReferenceKey) -> Bool {

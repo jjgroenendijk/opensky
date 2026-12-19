@@ -155,19 +155,19 @@ extension PapyrusWorldStateBridge.QuestScripts {
     }
 
     /// Instantiates the scripts of every running quest, at wire-up and after a load.
-    /// Aliases fill first when empty. A fill failure here is counted in
-    /// `questAliasFillFailures`, and the quest keeps running, because its running
-    /// flag came from plugin data.
+    /// Only a quest running from its plugin baseline, with no state yet, fills its
+    /// aliases first: a started or saved quest keeps the fills it has, empty ones too
+    /// (docs/engine/quest-state.md#when-aliases-fill). A fill failure is counted in
+    /// `questAliasFillFailures`, and the quest keeps running.
     /// - Returns: instances created.
     @discardableResult
     public func attachRunningQuestScripts() -> Int {
         guard let questRuntime = bridge.questRuntime else { return 0 }
+        let saved = questRuntime.resolution()
         var created = 0
         for entry in questRuntime.runningQuests() {
-            do {
-                try questRuntime.fillAliases(of: entry.quest, key: entry.key)
-            } catch {
-                bridge.runState.questAliasFillFailures += 1
+            if !saved.hasRuntimeState(entry.quest.formID) {
+                fillAliases(of: entry.quest, key: entry.key, in: questRuntime)
             }
             created += attachQuestScripts(entry.quest, key: entry.key)
         }
@@ -183,12 +183,18 @@ extension PapyrusWorldStateBridge.QuestScripts {
             let quest = questRuntime.quests.quest(id),
             let key = questRuntime.quests.key(for: id)
         else { return 0 }
+        if !questRuntime.resolution().hasRuntimeState(id) {
+            fillAliases(of: quest, key: key, in: questRuntime)
+        }
+        return attachQuestScripts(quest, key: key)
+    }
+
+    private func fillAliases(of quest: Quest, key: ReferenceKey, in runtime: any QuestAccess) {
         do {
-            try questRuntime.fillAliases(of: quest, key: key)
+            try runtime.fillAliases(of: quest, key: key)
         } catch {
             bridge.runState.questAliasFillFailures += 1
         }
-        return attachQuestScripts(quest, key: key)
     }
 
     // MARK: - Aliases

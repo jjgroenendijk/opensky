@@ -208,6 +208,14 @@ nonisolated public final class QuestStore: Sendable {
         Set(questsByFormID.lazy.filter { $0.value.event == "ADIA" }.map { FormID($0.key) })
     }
 
+    /// The quests a game starts by itself (docs/engine/story-manager.md#start-game-pass):
+    /// "Start Game Enabled" and no story manager event, by load-order FormID.
+    public var startGameQuests: [FormID] {
+        questsByFormID
+            .filter { $0.value.flags.contains(.startGameEnabled) && $0.value.event == nil }
+            .keys.sorted().map { FormID($0) }
+    }
+
     /// Records in editor-ID order, for inspection surfaces. Records without an
     /// editor ID sort by FormID under their hex spelling.
     public func sortedQuests() -> [Quest] {

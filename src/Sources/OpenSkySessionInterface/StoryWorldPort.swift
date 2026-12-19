@@ -17,6 +17,8 @@ public protocol StoryWorldPort: AnyObject, PapyrusStoryBridge {
     ) -> any QuestAccess
     func reportKill(victim: ReferenceKey, killer: ReferenceKey?)
     func rerunSessionStart()
+    /// The start-game pass over the restored state: it starts the quests a save lacks.
+    func runSessionStart()
     /// A `DialogueActivate` package's conversation with an NPC. False when either is busy.
     func requestConversation(speaker: ReferenceKey, partner: ReferenceKey) -> Bool
     func say(_ id: FormID, speaker: ReferenceKey)
