@@ -156,6 +156,39 @@ nonisolated public enum MatrixMath: Sendable {
         return SIMD3<Float>(-roll, -pitch, -yaw)
     }
 
+    /// An actor's root as the game draws it: the heading `rotation.z` first, then the tilt
+    /// pitch `rotation.x` about the body's own right axis, then the tilt roll `rotation.y`
+    /// about its own forward axis (docs/engine/actor-tilt.md#how-the-tilt-is-drawn).
+    public static func actorPlacement(
+        position: SIMD3<Float>,
+        rotation: SIMD3<Float>,
+        scale: Float
+    ) -> float4x4 {
+        translation(position)
+            * rotationZ(radians: -rotation.z)
+            * rotationX(radians: -rotation.x)
+            * rotationY(radians: -rotation.y)
+            * Self.scale(uniform: scale)
+    }
+
+    /// The tilt pitch, tilt roll, and heading whose `actorPlacement` reproduces
+    /// `orientation`. The pitch comes back in `-pi/2 ... pi/2`; at gimbal lock the roll is 0.
+    public static func actorAngles(of orientation: simd_quatf) -> SIMD3<Float> {
+        let matrix = float3x3(orientation)
+        let sinePitch = Swift.min(Swift.max(matrix[1][2], -1), 1)
+        let pitch = asinf(sinePitch)
+        let heading: Float
+        let roll: Float
+        if abs(sinePitch) < 0.999_99 {
+            roll = atan2f(-matrix[0][2], matrix[2][2])
+            heading = atan2f(-matrix[1][0], matrix[1][1])
+        } else {
+            roll = 0
+            heading = atan2f(matrix[0][1], matrix[0][0])
+        }
+        return SIMD3<Float>(-pitch, -roll, -heading)
+    }
+
     /// Normal-transform matrix: inverse-transpose of `matrix`, correct for
     /// world-space normals under non-uniform scale. Multiply with w = 0
     /// vectors and take xyz. Singular input (zero scale — pathological

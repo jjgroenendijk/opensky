@@ -291,7 +291,7 @@ struct AgentPackageReadout {
             .flatMap { game.renderer?.scene.referencePlacements[$0]?.columns.3 }
         let head = game.idleWorld.idles.idleBone(of: key, named: DialogueCamera.headBoneName)
             .map { bone in
-                let root = MatrixMath.placement(
+                let root = MatrixMath.actorPlacement(
                     position: live.position, rotation: live.rotation, scale: 1
                 )
                 let world = root * SIMD4(bone, 1)

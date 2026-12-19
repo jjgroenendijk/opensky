@@ -24,7 +24,7 @@ struct ActorRecordDecodeTests {
         #expect(actor.formID == FormID(0x2000))
         #expect(actor.base == FormID(0x0001_3BBF))
         #expect(actor.placement.position == SIMD3(4096.5, -8192.25, 128))
-        #expect(actor.placement.rotation == SIMD3(0.5, -1.5, 3.14))
+        #expect(actor.placement.rotation == SIMD3(0, 0, 3.14))
         #expect(actor.scale == 1.5)
     }
 

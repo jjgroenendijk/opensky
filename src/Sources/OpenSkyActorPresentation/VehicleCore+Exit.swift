@@ -4,6 +4,14 @@ public import OpenSkyWorldState
 import simd
 
 nonisolated extension VehicleCore {
+    /// `pose` with its heading only: from the frame after `ExitCartBegin` a passenger is drawn
+    /// with its own tilt, which is level, not the cart's (docs/engine/actor-tilt.md).
+    public static func upright(_ pose: ReferenceTransformOverride) -> ReferenceTransformOverride {
+        ReferenceTransformOverride(
+            position: pose.position, rotation: SIMD3(0, 0, pose.rotation.z), scale: pose.scale
+        )
+    }
+
     /// The body bone whose place the exit clip moves from the seat to the ground.
     static let bodyBone = "NPC COM [COM ]"
 
@@ -37,7 +45,7 @@ nonisolated extension VehicleCore {
         }
         return ReferenceTransformOverride(
             position: SIMD3(pose.position.x, pose.position.y, floor),
-            rotation: pose.rotation, scale: pose.scale
+            rotation: SIMD3(0, 0, pose.rotation.z), scale: pose.scale
         )
     }
 
@@ -52,7 +60,7 @@ nonisolated extension VehicleCore {
         if let floor = ground(probe) {
             position.z = floor
         }
-        var rotation = seat.rotation
+        var rotation = SIMD3(0, 0, seat.rotation.z)
         if let forward = body.forward, abs(forward.x) + abs(forward.y) > 0.001 {
             // `angleZ` turns clockwise, and the bind pose faces +Y.
             rotation.z += atan2(forward.x, forward.y)

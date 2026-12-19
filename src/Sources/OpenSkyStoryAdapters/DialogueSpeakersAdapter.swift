@@ -162,7 +162,7 @@ extension DialogueSpeakersAdapter {
         else {
             return feet + SIMD3<Float>(0, 0, PlayerCapsule.standard.eyeHeight)
         }
-        let actorToWorld = MatrixMath.placement(
+        let actorToWorld = MatrixMath.actorPlacement(
             position: feet,
             rotation: override?.rotation ?? placed.placement.rotation,
             scale: override?.scale ?? placed.scale

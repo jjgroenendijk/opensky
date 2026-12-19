@@ -50,7 +50,7 @@ extension AnimationEventWorldAdapter {
             let bone = pose.first(where: { $0.key.caseInsensitiveCompare(name) == .orderedSame })
         else { return nil }
         let moved = streamer.npcTransform(for: actor)
-        let actorToWorld = MatrixMath.placement(
+        let actorToWorld = MatrixMath.actorPlacement(
             position: moved?.position ?? placed.placement.position,
             rotation: moved?.rotation ?? placed.placement.rotation,
             scale: moved?.scale ?? placed.scale

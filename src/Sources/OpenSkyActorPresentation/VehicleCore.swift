@@ -175,7 +175,11 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
                     for follower in links.keys.sorted() {
                         _ = pose(of: follower, frame: &frame, depth: 0)
                     }
-                    return frame.solved.filter { links[$0.key] != nil }.mapValues(Self.transform)
+                    var poses: [ReferenceKey: ReferenceTransformOverride] = [:]
+                    for (key, matrix) in frame.solved where links[key] != nil {
+                        poses[key] = transform(of: key, matrix)
+                    }
+                    return poses
                 }
             }
         }
@@ -197,7 +201,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
             return known
         }
         guard let link = links[key] else {
-            let base = frame.base(key).map(Self.matrix)
+            let base = frame.base(key).map { matrix(of: key, $0) }
             frame.solved[key] = base
             return base
         }
@@ -211,7 +215,7 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
             result = carrier * offset
         case let .bone(name):
             let bone = frame.bone(link.carrier, name) ?? .zero
-            result = carrier * MatrixMath.translation(bone)
+            result = Self.saddled(key, carrier: carrier, bone: bone)
         case var .towed(tow):
             result = Self.pull(&tow, hitch: carrier.columns.3, ground: frame.ground, dt: frame.dt)
             links[key]?.seat = .towed(tow)
@@ -285,14 +289,9 @@ nonisolated public struct VehicleCore: Equatable, Sendable {
     }
 
     static func transform(_ matrix: float4x4) -> ReferenceTransformOverride {
-        let rotation = float3x3(
-            SIMD3(matrix.columns.0.x, matrix.columns.0.y, matrix.columns.0.z),
-            SIMD3(matrix.columns.1.x, matrix.columns.1.y, matrix.columns.1.z),
-            SIMD3(matrix.columns.2.x, matrix.columns.2.y, matrix.columns.2.z)
-        )
-        return ReferenceTransformOverride(
+        ReferenceTransformOverride(
             position: SIMD3(matrix.columns.3.x, matrix.columns.3.y, matrix.columns.3.z),
-            rotation: MatrixMath.eulerAngles(of: simd_quatf(rotation))
+            rotation: MatrixMath.eulerAngles(of: simd_quatf(rotation(of: matrix)))
         )
     }
 }

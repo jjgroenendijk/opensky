@@ -93,9 +93,13 @@ nonisolated extension ESSChangeFormImport {
         } else if relocated {
             importer.report.update("references") { $0.drop("moved to another cell") }
         } else {
+            // A saved actor's X is its look pitch and its Y is not drawn; its tilt is not
+            // imported (docs/engine/actor-tilt.md#the-stored-angles-of-an-actor).
+            let rotation = decoded.isActor
+                ? SIMD3(0, 0, placement.rotation.z) : placement.rotation
             importer.add(
                 ReferenceTransformOverride(
-                    position: placement.position, rotation: placement.rotation,
+                    position: placement.position, rotation: rotation,
                     scale: decoded.scale ?? 1
                 ),
                 to: key
