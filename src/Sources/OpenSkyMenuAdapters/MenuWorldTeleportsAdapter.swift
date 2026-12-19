@@ -87,13 +87,13 @@ extension MenuWorldTeleportsAdapter {
         job: () throws(AgentFailure) -> any AgentTeleportJobPort
     ) {
         state.raceMenuAfterTeleport = openingRaceMenu
-        // In the same frame, so no world shows between the two covers.
-        liftNewGameCover()
         if state.coverNextTeleport {
             state.coverNextTeleport = false
             state.teleportCovered = true
             game.loadingScreens.beginLoad(at: state.now().timeIntervalSinceReferenceDate)
         }
+        // After the load's cover is up, so no world shows between the two covers.
+        liftNewGameCover()
         do {
             state.newGameTeleport = try job().wait
         } catch {
@@ -134,16 +134,14 @@ extension MenuWorldTeleportsAdapter {
 
     public func coverUntilFirstMove() {
         state.newGameCoverSince = game.simulationClock.now
-        attempt { try game.renderer?.setLoadingCover([]) }
-        game.hud.setCovered(true)
+        game.loadingScreens.coverRunningWorld()
         installStartTicker()
     }
 
     private func liftNewGameCover() {
         guard state.newGameCoverSince != nil else { return }
         state.newGameCoverSince = nil
-        attempt { try game.renderer?.setLoadingCover(nil) }
-        game.hud.setCovered(false)
+        game.loadingScreens.liftRunningWorldCover()
     }
 
     /// The opening quest did not move the player, so the world loads where it stands.

@@ -41,9 +41,13 @@ extension Renderer {
         return fog
     }
 
-    /// The loaded interior's or the cover's fog, with a script's change when it still applies.
+    /// The loaded interior's fog, with a script's change when it still applies. A cover
+    /// uses only its own fog: the world's would paint an empty cover in its fog colour.
     var interiorFog: FogParameters? {
-        frameInput.interiorFog?.fog(for: baseLighting) ?? activeLighting?.fog
+        if let cover = effects.loadingCover {
+            return cover.lighting?.fog
+        }
+        return frameInput.interiorFog?.fog(for: baseLighting) ?? activeLighting?.fog
     }
 
     static func resolvedFog(

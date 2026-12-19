@@ -138,6 +138,32 @@ struct LoadingScreenCoordinatorTests {
         #expect(!loading.isCovering)
     }
 
+    @Test func aRunningWorldCoverIsBlackAndLeavesTheWorldRunning() throws {
+        let world = try Self.world()
+        let loading = LoadingScreenCoordinator(world: world)
+
+        loading.coverRunningWorld()
+        #expect(loading.isCovering)
+        #expect(world.frames.last == .some(LoadingScreenCoordinator.darkFrame))
+        #expect(world.paused.isEmpty, "the opening quest must run to move the player")
+
+        loading.liftRunningWorldCover()
+        #expect(!loading.isCovering)
+        #expect(world.frames.last == .some(nil))
+    }
+
+    @Test func aLoadReplacesTheRunningWorldCoverWithNoGap() throws {
+        let world = try Self.world()
+        let loading = LoadingScreenCoordinator(world: world)
+
+        loading.coverRunningWorld()
+        loading.beginLoad(at: 0)
+        loading.liftRunningWorldCover()
+        #expect(world.frames.allSatisfy { $0 != nil }, "no frame shows the world")
+        #expect(loading.session != nil)
+        #expect(world.paused == [true])
+    }
+
     @Test func framesCarryTheCameraPathClock() throws {
         let world = try Self.world()
         let loading = LoadingScreenCoordinator(world: world)

@@ -77,6 +77,8 @@ public final class LoadingScreenCoordinator {
     /// The Loading Menu pauses the world only while the screen shows. The black hold and
     /// the fade in after it are the fade overlay, under which the world runs again.
     private var pausesWorld = false
+    /// A dark cover over a world that keeps running.
+    private var coversRunningWorld = false
     /// Pointer motion while the button is held, applied at the next tick.
     private var pendingDrag = SIMD2<Float>.zero
     private var stick = SIMD2<Float>.zero
@@ -89,7 +91,23 @@ public final class LoadingScreenCoordinator {
     }
 
     public var isCovering: Bool {
-        waitingSince != nil || session != nil || forced != nil
+        waitingSince != nil || session != nil || forced != nil || coversRunningWorld
+    }
+
+    /// Black over a world that keeps running, as between a new game and the opening
+    /// quest's first move: the quest must run to move the player. A screen that starts
+    /// replaces it.
+    public func coverRunningWorld() {
+        guard session == nil, waitingSince == nil, forced == nil else { return }
+        coversRunningWorld = true
+        world?.presentLoadingCover(Self.darkFrame)
+    }
+
+    public func liftRunningWorldCover() {
+        guard coversRunningWorld else { return }
+        coversRunningWorld = false
+        guard session == nil, waitingSince == nil else { return }
+        world?.presentLoadingCover(nil)
     }
 
     /// A transition started. After `fadeWait` seconds the view turns black over
@@ -97,6 +115,7 @@ public final class LoadingScreenCoordinator {
     public func begin(at time: Double, fadeSeconds: Double = 0, fadeWait: Double = 0) {
         guard isEnabled, forced == nil, session == nil, waitingSince == nil else { return }
         waitingSince = time
+        coversRunningWorld = false
         fadeOut = FadeOut(start: time + max(0, fadeWait), seconds: fadeSeconds)
         pauseWorld()
         presentFadeOut(at: time)
@@ -273,6 +292,7 @@ public final class LoadingScreenCoordinator {
     }
 
     private func start(_ next: LoadingScreenSession) {
+        coversRunningWorld = false
         fadeOut = nil
         session = next
         lastTick = nil

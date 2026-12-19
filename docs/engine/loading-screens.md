@@ -63,7 +63,9 @@ outside the loaded cells also show a screen. It is picked at once, because the s
 read yet. It holds until the player stands there, and then until the near grid around the player
 and its distant ring are in, as at a session start, or for at most 90 seconds, a limit OpenSky
 chose. A new game's first move works the same way, so the cart ride never starts with only the
-player's own cell in full detail.
+player's own cell in full detail. Before that first move, from the moment the player confirms
+New, the view is black and player input is dropped, but the world runs, because the opening
+quest must run to move the player.
 
 A session that starts in the world, not at the title screen, also starts behind a loading
 screen. It is picked at once and holds until the near grid and the first ring of

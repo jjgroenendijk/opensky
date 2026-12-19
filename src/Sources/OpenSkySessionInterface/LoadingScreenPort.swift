@@ -7,6 +7,8 @@ public protocol LoadingScreenPort: AnyObject {
     func beginLoad(at time: Double)
     func beginFirstLoad(at time: Double)
     func cancel()
+    func coverRunningWorld()
+    func liftRunningWorldCover()
     func destinationKnown(location: ResolvedFormID?, at time: Double)
     @discardableResult func force(editorID: String, at time: Double) -> Bool
     var isCovering: Bool { get }

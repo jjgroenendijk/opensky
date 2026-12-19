@@ -40,6 +40,14 @@ struct LoadingScreenCoverTests {
         #expect(loading.state.failedModels == ["missing.nif", LoadingScreenScene.mistPath])
     }
 
+    @Test func theDarkCoverHasTheScreensLightAndNothingInIt() {
+        let loading = loading()
+        let scene = LoadingCoverSceneBuilder(game: host, state: loading.state).darkScene
+        #expect(scene.placements.isEmpty)
+        #expect(scene.lighting != nil)
+        #expect(scene.pointLights.isEmpty)
+    }
+
     @Test func thePathNodeMovesTheCamera() throws {
         let renderer = try #require(FakeRendererPort())
         let loading = loading()

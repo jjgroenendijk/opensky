@@ -1,6 +1,6 @@
 // `Renderer.setScene` through real offscreen frames. A larger scene regrows
-// the draw-uniform ring while old frames may still be in flight, and an empty
-// scene renders pure clear. Skips without Metal 4.
+// the draw-uniform ring while old frames may still be in flight, an empty
+// scene renders pure clear, and so does an empty cover over fog. Skips without Metal 4.
 
 import Foundation
 import Metal
@@ -110,6 +110,32 @@ struct RendererSceneSwapTests {
         let texture = try renderer.renderOffscreen(width: Self.width, height: Self.height)
         #expect(Self.litPixelCount(texture: texture) == 0)
         #expect(renderer.lastDrawStats == SceneDrawStats())
+    }
+
+    /// A cover with no light of its own must not take the world's fog, which would paint
+    /// the whole frame in the fog colour.
+    @Test(.enabled(if: Self.hasMetal4Device))
+    @MainActor
+    func anEmptyCoverOverAFoggyCellIsBlack() throws {
+        let device = try #require(Self.device)
+        let fog = FogParameters(
+            nearColor: SIMD3(1, 0.5, 0.2), farColor: SIMD3(1, 0.5, 0.2),
+            nearDistance: 0, farDistance: 10, power: 1, maximum: 1
+        )
+        let foggy = RenderLighting(
+            ambientColor: SIMD3(repeating: 0.5), directionalAmbient: .black,
+            directionalDirection: SIMD3(0, 0, -1), directionalColor: SIMD3(repeating: 1),
+            fog: fog
+        )
+        let renderer = try OffscreenRendererFixture.makeRenderer(
+            device: device, width: Self.width, height: Self.height,
+            scene: RenderScene(instances: [], lighting: foggy),
+            camera: Self.camera,
+            shaderLibrary: ShaderLibraryFixture.library(device: device)
+        )
+        try renderer.setLoadingCover([])
+        let texture = try renderer.renderOffscreen(width: Self.width, height: Self.height)
+        #expect(Self.litPixelCount(texture: texture) == 0)
     }
 
     @Test(.enabled(if: Self.hasMetal4Device))

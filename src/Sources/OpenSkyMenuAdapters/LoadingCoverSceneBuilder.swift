@@ -40,6 +40,15 @@ struct LoadingCoverSceneBuilder {
         return scene
     }
 
+    /// A dark screen: the loading screen's own light and image space with nothing in it.
+    /// The world's image space would lift the empty frame to a flat colour.
+    var darkScene: LoadingCoverScene {
+        LoadingCoverScene(
+            placements: [], lighting: LoadingScreenScene.lighting,
+            imageSpace: game.menuRecords?.loadScreenImageSpace
+        )
+    }
+
     private func meshLibrary(renderer: any RendererPort) -> MeshLibrary? {
         if
             state.meshes == nil,
