@@ -146,13 +146,15 @@ What the flags do in detail:
 - `0x10000000`: besides picking up items, a disarmed actor may pick up a weapon in combat.
 - `0x2000` with `0x4000`: a hit on the actor leaves no decal.
 
-The ground tilt of `0x8` and `0x10` takes the ground normal under the actor in the actor's
-own frame. The roll target is `-normal.x` and the pitch target is `normal.y`, each used
-directly as an angle in radians and clamped to plus or minus 0.820 (47 degrees). When the
-actor is placed, the target applies at once. While it moves, the tilt moves 30% of the way to
-the target at each update. Each ground sample restarts a 5-second timer; when it runs out,
-the tilt is worked out again. Example: a normal with `x = -0.2` gives a roll of 0.2 radians
-(11.5 degrees). Flags 2:
+The ground tilt of `0x8` and `0x10` leans the body about its own right axis (front and back)
+and its own forward axis (left and right), after the heading. An upright body takes the ground
+normal in its own frame: the roll target is `-normal.x` and the pitch target is `normal.y`,
+each used directly as an angle in radians and clamped to plus or minus 0.820 (47 degrees).
+Example: a normal with `x = -0.2` gives a roll of 0.2 radians (11.5 degrees). A long body, such
+as a horse, measures the ground with four probe rays instead. Each update moves the tilt
+min(1, 10 × frame time) of the way to the target; only a far actor on the navmesh moves 30% of
+the way. Moving or turning restarts a 5-second timer. The tilt updates only while it runs and
+is held as it is after. [Actor tilt](../engine/actor-tilt.md) has the whole rule. Flags 2:
 
 | Bit | Effect | Vanilla races |
 | --- | --- | --- |

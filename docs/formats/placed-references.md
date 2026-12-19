@@ -43,6 +43,12 @@ uses a 12-byte form only from Fallout 4 on. A null `XOWN` means not owned. `XRNK
 only when the owner is a faction. In `Skyrim.esm`, 7,765 references have `XOWN` and 118 have
 `XCNT`.
 
+## Rotation
+
+The three `DATA` angles are Euler angles in radians, M = Rx·Ry·Rz. An actor (`ACHR`) is
+different: the game draws it with its heading Z only, plus its own ground tilt, and ignores
+the placed X and Y ([actor tilt](../engine/actor-tilt.md#the-stored-angles-of-an-actor)).
+
 ## XLKR: linked references
 
 `XLKR` is the link that Papyrus `ObjectReference.GetLinkedRef(akKeyword)` follows. It
