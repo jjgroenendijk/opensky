@@ -41,13 +41,13 @@ struct QuestAliasRealDataTests {
         #expect(try runtime.state(of: quest.formID).isRunning)
 
         let census = Self.census(quests: quests)
-        // The corpus is what makes the deferrals measurable rather than
-        // described: every alias is filled, left for the world to create, or
-        // counted under a reason.
-        // The two do not partition the set, because a "Force Into Alias When
-        // Filled" target is counted as skipped for its own (absent) fill type
-        // and then filled by its source — so the sum is a cover, not a split.
-        #expect(census.filled + census.created + census.skipped.total >= census.aliases)
+        // Every alias is filled, left for the world to create, skipped with a reason, or
+        // not reached, because a fill stops at its first failed required alias. A forced
+        // target is both skipped and filled, so the sum covers the set and may exceed it.
+        #expect(
+            census.filled + census.created + census.skipped.total + census.notReached
+                >= census.aliases
+        )
         #expect(census.filled <= census.aliases)
         #expect(census.aliases > 0)
 
@@ -73,6 +73,8 @@ struct QuestAliasRealDataTests {
         /// Created by the world after the pass, so no reference is filled yet.
         var created = 0
         var skipped = QuestAliasTally()
+        /// Aliases after the first required one that did not fill.
+        var notReached = 0
         /// Quests an implemented fill type would stop from starting.
         var blockedQuests: [String] = []
     }
@@ -90,6 +92,12 @@ struct QuestAliasRealDataTests {
             census.filled += result.state.count
             census.created += result.creations.count
             census.skipped.merge(result.skipped)
+            if
+                let failed = result.unfilledRequired.first,
+                let index = quest.aliases.firstIndex(where: { $0.id == failed })
+            {
+                census.notReached += quest.aliases.count - index - 1
+            }
             if !result.canStartQuest {
                 census.blockedQuests.append(quest.editorID ?? quest.formID.description)
             }

@@ -14,7 +14,12 @@ import OpenSkyWorldState
 
 /// Fills one quest's reference aliases. The rules are in docs/engine/quest-state.md.
 nonisolated public enum QuestAliasFiller: Sendable {
-    /// Runs the pass over `quest.aliases` in file order.
+    /// Runs the pass over `quest.aliases` in file order, up to the first required alias it
+    /// cannot fill: the game stops there, and the failed start discards the fills before it.
+    /// - Parameter resolver: resolver of the plugin that defines `quest`, for ALFR keys.
+    /// - Parameter event: the story event that starts the quest, for the event fill.
+    /// - Parameter scope: the loaded world for the match-condition fills. Nil skips them.
+    /// - Parameter running: the running quests' alias tables, for the external alias fill.
     public static func fill(
         _ quest: Quest,
         resolver: FormIDResolver,
@@ -28,7 +33,7 @@ nonisolated public enum QuestAliasFiller: Sendable {
             resolver: resolver, locations: locations, event: event, scope: scope,
             quest: quest.formID, translation: translation, running: running
         )
-        for alias in quest.aliases {
+        for alias in quest.aliases where pass.unfilledRequired.isEmpty {
             pass.fill(alias)
         }
         return pass.result
