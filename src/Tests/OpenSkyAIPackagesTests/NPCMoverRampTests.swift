@@ -63,13 +63,15 @@ struct NPCMoverRampTests {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = simd_normalize(SIMD3<Float>(-0.3, 0, 1))
-        mover.updateTilt()
+        mover.updateTilt(frameTime: 1.0 / 60, world: nil)
         let placed = mover.tilt
         #expect(placed.pitch != 0)
         #expect(placed.roll == 0)
         mover.controller.groundNormal = SIMD3(0, 0, 1)
-        mover.updateTilt()
-        #expect(abs(mover.tilt.pitch - placed.pitch * (1 - GroundTilt.approachShare)) < 1e-4)
+        mover.lastStep = NPCMoveStepReadout()
+        mover.lastStep?.wanted = SIMD2(2, 0)
+        mover.updateTilt(frameTime: 1.0 / 60, world: nil)
+        #expect(abs(mover.tilt.pitch - placed.pitch * (1 - 1.0 / 6)) < 1e-4)
     }
 
     /// Ground that rises 20 degrees towards +x.
@@ -81,7 +83,7 @@ struct NPCMoverRampTests {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.movementSpeeds.tiltsFrontBack = true
         mover.controller.groundNormal = Self.slopeUpEast
-        mover.updateTilt()
+        mover.updateTilt(frameTime: 1.0 / 60, world: nil)
         let rotation = mover.transform.rotation
         #expect(rotation.x < -0.3)
         #expect(rotation.y == 0)
@@ -100,7 +102,7 @@ struct NPCMoverRampTests {
             var mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: rotation)
             mover.movementSpeeds.tiltsFrontBack = true
             mover.controller.groundNormal = Self.slopeUpEast
-            mover.updateTilt()
+            mover.updateTilt(frameTime: 1.0 / 60, world: nil)
             rotation = mover.transform.rotation
             tilts.append(rotation.x)
         }
@@ -119,7 +121,7 @@ struct NPCMoverRampTests {
     @Test func aRaceThatDoesNotTiltStaysUpright() {
         var mover = Self.mover(toward: SIMD3(2000, 0, 0))
         mover.controller.groundNormal = simd_normalize(SIMD3<Float>(-0.3, 0, 1))
-        mover.updateTilt()
+        mover.updateTilt(frameTime: 1.0 / 60, world: nil)
         #expect(mover.tilt == GroundTilt())
     }
 }

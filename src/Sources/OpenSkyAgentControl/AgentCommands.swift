@@ -276,6 +276,8 @@ nonisolated public enum AgentDebugCommand: Equatable, Sendable {
     case paired(reference: String, target: String, idle: String)
     /// Moves a reference to a position over time, as `TranslateTo` does.
     case translate(reference: String, position: SIMD3<Float>, speed: Float)
+    /// Sets a reference's angles in degrees, as `SetAngle` does.
+    case angle(reference: String, degrees: SIMD3<Float>)
     /// Knocks an actor back as a melee hit of `damage` from the player would.
     case knock(reference: String, damage: Float)
     /// Knocks an actor down as a ragdoll, away from the player, as `PushActorAway` does.

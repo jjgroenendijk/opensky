@@ -108,7 +108,8 @@ struct AgentSweepTests {
             .subGraphEvent(reference: "player", event: "Idle"),
             .subGraphVariable(reference: "player", name: "x", value: 1),
             .knock(reference: "player", damage: 1), .fastTravel(marker: "NoSuchMarker"),
-            .translate(reference: "player", position: SIMD3(0, 0, 100), speed: 100)
+            .translate(reference: "player", position: SIMD3(0, 0, 100), speed: 100),
+            .angle(reference: "player", degrees: SIMD3(0, 0, 90))
         ]
         for command in commands {
             _ = handles(command)

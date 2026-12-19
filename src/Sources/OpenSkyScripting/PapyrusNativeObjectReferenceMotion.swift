@@ -62,7 +62,7 @@ extension PapyrusNativeFunctions.ObjectReferenceMotionNatives {
             target.world.write(
                 ReferenceTransformOverride(
                     position: position,
-                    rotation: state.transform.rotation,
+                    rotation: target.world.scriptMoved(state.transform.rotation, of: target.key),
                     scale: state.transform.scale
                 ).erased,
                 for: target.key

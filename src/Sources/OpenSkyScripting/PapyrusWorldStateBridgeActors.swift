@@ -161,6 +161,9 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
         }
         _ = bridge.worldState.reset(ActorDeathState.componentKind, for: key)
         _ = values.restoreAll(on: holder)
+        if let rotation = bridge.referenceState(for: key)?.transform.rotation {
+            bridge.setAngle(key, to: rotation)
+        }
         bridge.recordReads.checkLocation(afterRevivalOf: key)
         return true
     }

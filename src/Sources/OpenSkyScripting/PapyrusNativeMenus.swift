@@ -124,7 +124,9 @@ extension PapyrusNativeFunctions.MenusNatives {
         world.write(
             ReferenceTransformOverride(
                 position: place.position + SIMD3<Float>(offsets),
-                rotation: matchRotation ? place.rotation : moved.rotation,
+                rotation: world.scriptMoved(
+                    matchRotation ? place.rotation : moved.rotation, of: key
+                ),
                 scale: moved.scale
             ).erased,
             for: key

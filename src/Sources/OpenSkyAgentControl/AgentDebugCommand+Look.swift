@@ -28,8 +28,19 @@ nonisolated extension AgentDebugCommand {
                 reference: args.string("ref"), position: args.vector("to"),
                 speed: parseSpeed(args)
             )
+        case "angle":
+            try parseAngle(args)
         default: try parseScreen(name, args)
         }
+    }
+
+    private static func parseAngle(_ args: AgentArguments) throws(AgentFailure) -> Self {
+        let degrees = try args.vector("degrees")
+        guard degrees.x.isFinite, degrees.y.isFinite, degrees.z.isFinite else { throw args.invalid(
+            "degrees",
+            "finite"
+        ) }
+        return try .angle(reference: args.string("ref"), degrees: degrees)
     }
 
     private static func parseSpeed(_ args: AgentArguments) throws(AgentFailure) -> Float {

@@ -177,6 +177,15 @@ nonisolated extension FakePapyrusWorldStateBridgePort {
     }
 
     @discardableResult
+    public func setAngle(
+        _ key: ReferenceKey,
+        to rotation: SIMD3<Float>
+    ) -> SIMD3<Float>? {
+        setAngleCalls.append((key: key, rotation: rotation))
+        return setAngleResult
+    }
+
+    @discardableResult
     public func translate(
         _ key: ReferenceKey,
         to position: SIMD3<Float>,

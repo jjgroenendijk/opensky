@@ -338,6 +338,14 @@ nonisolated extension AgentCommandCatalog {
             ]
         ),
         command(
+            "debug.angle",
+            "Set a reference's angles as SetAngle does; an actor keeps only the heading.",
+            positionals: [
+                requiredText("ref", refHelp),
+                required("degrees", "The X, Y, and Z angles in degrees as x,y,z.")
+            ]
+        ),
+        command(
             "debug.knock", "Knock an actor back as a melee hit from the player would.",
             positionals: [
                 requiredText("ref", refHelp),

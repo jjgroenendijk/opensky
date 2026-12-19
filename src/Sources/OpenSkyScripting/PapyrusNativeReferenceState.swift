@@ -109,9 +109,14 @@ extension PapyrusNativeFunctions.ReferenceStateNatives {
                 rotation: state.transform.rotation,
                 scale: state.transform.scale
             )
-            guard let next = change(call, transform) else {
+            guard let changed = change(call, transform) else {
                 return failure(call, "\(name) needs finite numbers")
             }
+            let next = ReferenceTransformOverride(
+                position: changed.position,
+                rotation: bridge.scriptMoved(changed.rotation, of: key),
+                scale: changed.scale
+            )
             bridge.write(next.erased, for: key)
             return .returned(.none)
         }

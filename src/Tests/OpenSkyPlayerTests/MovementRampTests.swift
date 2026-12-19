@@ -90,14 +90,36 @@ struct GroundTiltTests {
         #expect(only.roll == 0)
     }
 
-    @Test func aSteepGroundIsClampedAndApproachedByThirtyPercent() {
+    /// Each update moves min(1, 10 × frame time) of the way: a sixth at 60 frames a second,
+    /// and all the way in a tenth of a second or more.
+    @Test func aSteepGroundIsClampedAndApproachedByTheFrameTime() {
         let target = GroundTilt.target(
             normal: SIMD3(0, 1, 0.1), yaw: .pi / 2, frontBack: true, leftRight: true
         )
         #expect(target.pitch == GroundTilt.limit)
         var tilt = GroundTilt()
-        tilt.approach(GroundTilt(pitch: 1, roll: -1))
-        #expect(abs(tilt.pitch - 0.3) < 1e-6)
-        #expect(abs(tilt.roll + 0.3) < 1e-6)
+        tilt.approach(GroundTilt(pitch: 0.6, roll: -0.6), frameTime: 1.0 / 60)
+        #expect(abs(tilt.pitch - 0.1) < 1e-6)
+        #expect(abs(tilt.roll + 0.1) < 1e-6)
+        tilt.approach(GroundTilt(pitch: 0.6, roll: -0.6), frameTime: 0.25)
+        #expect(tilt == GroundTilt(pitch: 0.6, roll: -0.6))
+    }
+
+    /// A horse's probes 126.94 units apart, its front probe 20 units higher: the nose rises by
+    /// atan(20 / 126.94). Right ground 10 units higher raises the right side.
+    @Test func aLongBodyTiltsByTheAngleBetweenItsProbes() {
+        let probes = LongBodyProbeHeights(front: 20, back: 0, left: 0, right: 10)
+        let tilt = GroundTilt.target(probes: probes, span: 126.94, frontBack: true, leftRight: true)
+        #expect(abs(tilt.pitch - atan(-20 / 126.94)) < 1e-6)
+        #expect(abs(tilt.roll - atan(10 / 126.94)) < 1e-6)
+        let flagged = GroundTilt.target(
+            probes: probes, span: 126.94, frontBack: true, leftRight: false
+        )
+        #expect(flagged.roll == 0)
+        let cliff = LongBodyProbeHeights(front: 500, back: 0, left: 0, right: 0)
+        #expect(
+            GroundTilt.target(probes: cliff, span: 126.94, frontBack: true, leftRight: false)
+                .pitch == -GroundTilt.limit
+        )
     }
 }

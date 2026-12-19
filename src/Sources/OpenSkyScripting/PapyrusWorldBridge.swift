@@ -108,6 +108,17 @@ public protocol PapyrusWorldBridge: PapyrusWorldBarterBridge, Sendable {
 
     /// The base form of a placed reference or a placed actor.
     func baseObject(of key: ReferenceKey) -> FormID?
+
+    /// True for an actor that is not the player. Moving or turning one by script clears its
+    /// ground tilt (docs/engine/actor-tilt.md#when-the-tilt-is-reset).
+    func isNonPlayerActor(_ key: ReferenceKey) -> Bool
+}
+
+extension PapyrusWorldBridge {
+    /// `rotation` with an actor's tilt cleared: only the heading stays.
+    public func scriptMoved(_ rotation: SIMD3<Float>, of key: ReferenceKey) -> SIMD3<Float> {
+        isNonPlayerActor(key) ? SIMD3(0, 0, rotation.z) : rotation
+    }
 }
 
 /// The parts of the world a native reaches, one protocol per area.

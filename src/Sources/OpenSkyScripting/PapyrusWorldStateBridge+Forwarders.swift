@@ -291,6 +291,24 @@ extension PapyrusWorldStateBridge {
         referenceReads.baseObject(of: key)
     }
 
+    /// Turns a resident reference as `SetAngle` does, and answers the angles written.
+    @discardableResult
+    public func setAngle(_ key: ReferenceKey, to rotation: SIMD3<Float>) -> SIMD3<Float>? {
+        guard let state = referenceState(for: key) else { return nil }
+        let written = scriptMoved(rotation, of: key)
+        write(
+            ReferenceTransformOverride(
+                position: state.transform.position, rotation: written, scale: state.transform.scale
+            ).erased,
+            for: key
+        )
+        return written
+    }
+
+    public func isNonPlayerActor(_ key: ReferenceKey) -> Bool {
+        key != playerKey && actorValues.actorHolder(for: key) != nil
+    }
+
     @discardableResult
     public func write(_ component: WorldStateComponentValue, for key: ReferenceKey) -> Bool {
         activations.write(component, for: key)
