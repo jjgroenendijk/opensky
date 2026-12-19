@@ -2,6 +2,7 @@
 
 public import OpenSkyFormatsESM
 public import OpenSkySessionInterface
+public import OpenSkyWorldState
 
 /// Stores each property and records each call to `VehicleWorldPort`.
 nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
@@ -29,6 +30,10 @@ nonisolated public final class FakeVehicleWorldPort: VehicleWorldPort {
     public var playIdleEditorIDOnWithResult = false
     public var isInKillMoveCalls: [ReferenceKey] = []
     public var isInKillMoveResult = false
+    public var placeScriptMovedCalls: [(
+        actor: ReferenceKey,
+        transform: ReferenceTransformOverride
+    )] = []
 
     public init() {}
 }
@@ -168,5 +173,9 @@ nonisolated extension FakeVehicleWorldPort {
     public func isInKillMove(_ actor: ReferenceKey) -> Bool {
         isInKillMoveCalls.append(actor)
         return isInKillMoveResult
+    }
+
+    public func placeScriptMoved(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
+        placeScriptMovedCalls.append((actor: actor, transform: transform))
     }
 }

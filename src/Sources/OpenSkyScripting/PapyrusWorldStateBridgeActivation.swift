@@ -29,7 +29,16 @@ extension PapyrusWorldStateBridge.Activations {
             return bridge.worldState.set(component.base, for: key)
         case .transform:
             bridge.scriptedMoves.endTranslation(of: key)
-            return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))
+            let changed = bridge.worldState.set(
+                component.base, for: key, in: bridge.cellLocation(of: key)
+            )
+            if
+                bridge.isNonPlayerActor(key),
+                let transform = component.value(as: ReferenceTransformOverride.self)
+            {
+                bridge.ports.actorAI?.placeScriptMoved(key, at: transform)
+            }
+            return changed
         case .enableState, .activation, .deletion, .inventory,
              .actorValues, .death, .combat, .activeEffects, .lock:
             return bridge.worldState.set(component.base, for: key, in: bridge.cellLocation(of: key))

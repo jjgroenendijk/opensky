@@ -14,6 +14,7 @@ import Testing
 
 @MainActor
 private final class RecordingActorAI: PapyrusActorAIBridge {
+    func placeScriptMoved(_: ReferenceKey, at _: ReferenceTransformOverride) {}
     private(set) var idles: [(idle: ResolvedFormID, actor: ReferenceKey)] = []
 
     func evaluatePackage(_: ReferenceKey) {}

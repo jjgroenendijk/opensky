@@ -9,11 +9,31 @@ import OpenSkyScriptingFixtures
 @testable import OpenSkyWorldState
 import Testing
 
+/// Records where a script placed each actor.
+private final class PlacingActorAI: PapyrusActorAIBridge {
+    var placed: [ReferenceKey: ReferenceTransformOverride] = [:]
+
+    func placeScriptMoved(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
+        placed[actor] = transform
+    }
+
+    func evaluatePackage(_: ReferenceKey) {}
+    func setVehicle(_: ReferenceKey, vehicle _: ReferenceKey?) {}
+    func tether(_: ReferenceKey, to _: ReferenceKey) {}
+    func playIdle(_: ResolvedFormID, on _: ReferenceKey) -> Bool { false }
+    func setPlayerAIDriven(_: Bool) {}
+    func linkDependentAnimation(_: ReferenceKey, to _: ReferenceKey, linked _: Bool) {}
+    func playIdle(_: ResolvedFormID, on _: ReferenceKey, with _: ReferenceKey) -> Bool { false }
+    func playIdle(editorID _: String, on _: ReferenceKey, with _: ReferenceKey) -> Bool { false }
+    func isInKillMove(_: ReferenceKey) -> Bool { false }
+}
+
 @MainActor
 struct PapyrusNativeActorTiltTests {
     @MainActor
     private struct Actor {
         let menus = FakeMenuBridge()
+        let actorAI = PlacingActorAI()
         let session: PapyrusWorldFixture.Session
         let registry: PapyrusNativeRegistry
         let key: ReferenceKey
@@ -27,6 +47,7 @@ struct PapyrusNativeActorTiltTests {
                 entries: [entry]
             )
             session.bridge.ports.menus = menus
+            session.bridge.ports.actorAI = actorAI
             registry = PapyrusWorldFixture.registry(for: session)
             key = entry.key
         }
@@ -57,6 +78,7 @@ struct PapyrusNativeActorTiltTests {
         #expect(rotation.x == 0)
         #expect(rotation.y == 0)
         #expect(abs(rotation.z - .pi / 2) < 1e-5)
+        #expect(actor.actorAI.placed[actor.key]?.rotation == rotation)
     }
 
     @Test func setPositionAndMoveToClearAnActorsTilt() throws {
