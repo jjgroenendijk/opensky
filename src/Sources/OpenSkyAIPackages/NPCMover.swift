@@ -105,6 +105,9 @@ public struct NPCMover {
         heightScale = start.heightScale
         isCombat = start.isCombat
         yaw = NPCYawMath.yaw(fromHeading: start.placement.rotation.z)
+        // An actor's stored X and Y are its held tilt, which the walk continues from.
+        tilt = GroundTilt(pitch: start.placement.rotation.x, roll: start.placement.rotation.y)
+        hasTilted = tilt != GroundTilt()
         controller = WalkController(
             cameraPosition: start.placement.position + SIMD3(0, 0, start.capsule.eyeHeight),
             capsule: start.capsule,

@@ -125,7 +125,7 @@ public final class VehicleCoordinator {
         guard core.links[follower] != nil else { return [] }
         let linked = linkedReferences
         let rest = lastPoses[follower].map { seat in
-            guard standing, let world else { return seat }
+            guard standing, let world else { return VehicleCore.upright(seat) }
             let ground = { world.vehicleGround(at: $0, excluding: linked) }
             if travelled.contains(follower) {
                 return VehicleCore.landed(seat, ground: ground)
@@ -174,7 +174,7 @@ public final class VehicleCoordinator {
                 commands.append(.placePlayer(pose))
             } else if let formID = world.vehicleFormID(of: key) {
                 commands.append(.followerMoved(key, to: pose))
-                placements[formID] = VehicleCore.matrix(pose)
+                placements[formID] = core.matrix(of: key, pose)
                 if core.unscaledRiders.contains(key) {
                     unscaled.insert(formID)
                 }
@@ -226,7 +226,7 @@ public final class VehicleCoordinator {
     private func applyExitTravel(world: any VehicleWorld) {
         for (key, start) in exits {
             guard let seat = lastPoses[key] else { continue }
-            let from = start ?? seat
+            let from = start ?? VehicleCore.upright(seat)
             exits[key] = from
             guard let travel = world.vehicleRiderTravel(of: key) else {
                 lastPoses[key] = from

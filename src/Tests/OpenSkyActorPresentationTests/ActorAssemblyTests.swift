@@ -137,8 +137,9 @@ struct ActorAssemblyTests {
             placed: actor,
             visual: visual
         )
-        let expected = MatrixMath.placement(
-            position: position, rotation: rotation, scale: scale
+        // The game never draws a placed actor's X and Y angles.
+        let expected = MatrixMath.actorPlacement(
+            position: position, rotation: SIMD3(0, 0, rotation.z), scale: scale
         )
 
         for column in 0 ..< 4 {

@@ -106,7 +106,7 @@ nonisolated public struct ActorAssembler<Provider: ActorAssetProvider> {
     ) -> ActorAssembly<Provider.Asset> {
         assemble(
             actor: actor.formID,
-            transform: MatrixMath.placement(
+            transform: MatrixMath.actorPlacement(
                 position: actor.placement.position,
                 rotation: actor.placement.rotation,
                 scale: actor.scale * visual.heightScale

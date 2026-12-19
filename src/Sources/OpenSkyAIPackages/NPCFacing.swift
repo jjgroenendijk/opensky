@@ -50,6 +50,8 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
     public let formID: FormID
     /// Where the current cell build draws the actor, which the draw delta starts from.
     public internal(set) var authoredPlacement: PlacedReference.Placement
+    /// The tilt pitch and roll the actor held when it started; a turn does not change it.
+    public let heldTilt: SIMD2<Float>
     public let scale: Float
     /// Where the actor stands. Fixed for the life of the hold — this is a turn,
     /// not a move.
@@ -71,6 +73,7 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
         actor = start.actor
         formID = start.formID
         authoredPlacement = drawnPlacement ?? start.placement
+        heldTilt = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         scale = start.scale
         self.feetPosition = feetPosition
         self.yaw = yaw
@@ -115,7 +118,7 @@ nonisolated public struct NPCFacingHold: Equatable, Sendable {
         ReferenceTransformOverride(
             position: feetPosition,
             rotation: SIMD3(
-                authoredPlacement.rotation.x, authoredPlacement.rotation.y,
+                heldTilt.x, heldTilt.y,
                 NPCYawMath.heading(fromYaw: yaw)
             ),
             scale: scale

@@ -2,11 +2,13 @@
 // tilting race leans toward the slope it stands on.
 
 @testable import OpenSkyAIPackages
+@testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
 @testable import OpenSkyPlayer
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import simd
 import Testing
 
@@ -68,6 +70,50 @@ struct NPCMoverRampTests {
         mover.controller.groundNormal = SIMD3(0, 0, 1)
         mover.updateTilt()
         #expect(abs(mover.tilt.pitch - placed.pitch * (1 - GroundTilt.approachShare)) < 1e-4)
+    }
+
+    /// Ground that rises 20 degrees towards +x.
+    private static let slopeUpEast = SIMD3<Float>(-sin(0.349), 0, cos(0.349))
+
+    /// A horse facing east on a slope that rises ahead pitches its nose up about its own
+    /// right axis. Its right side stays level: it does not roll onto its side.
+    @Test func aHorseFacingEastOnASlopePitchesAndDoesNotRoll() {
+        var mover = Self.mover(toward: SIMD3(2000, 0, 0))
+        mover.movementSpeeds.tiltsFrontBack = true
+        mover.controller.groundNormal = Self.slopeUpEast
+        mover.updateTilt()
+        let rotation = mover.transform.rotation
+        #expect(rotation.x < -0.3)
+        #expect(rotation.y == 0)
+        #expect(abs(rotation.z - .pi / 2) < 1e-4)
+        let drawn = MatrixMath.actorPlacement(position: .zero, rotation: rotation, scale: 1)
+        #expect((drawn * SIMD4<Float>(0, 1, 0, 0)).z > 0.3)
+        #expect(abs((drawn * SIMD4<Float>(1, 0, 0, 0)).z) < 1e-5)
+    }
+
+    /// Each walk starts from where the last one rested. The tilt it held carries on, and
+    /// the new walk does not add its tilt on top of it.
+    @Test func aTiltDoesNotBuildUpAcrossWalks() {
+        var rotation = Self.facingPlusX
+        var tilts: [Float] = []
+        for _ in 0 ..< 10 {
+            var mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: rotation)
+            mover.movementSpeeds.tiltsFrontBack = true
+            mover.controller.groundNormal = Self.slopeUpEast
+            mover.updateTilt()
+            rotation = mover.transform.rotation
+            tilts.append(rotation.x)
+        }
+        let first = tilts[0]
+        #expect(tilts.allSatisfy { abs($0 - first) < 1e-5 })
+        #expect(abs(first) <= GroundTilt.limit)
+    }
+
+    @Test func aWalkStartsFromTheTiltItsActorHeld() {
+        let held = SIMD3<Float>(-0.2, 0, .pi / 2)
+        let mover = Self.mover(toward: SIMD3(2000, 0, 0), rotation: held)
+        #expect(mover.tilt == GroundTilt(pitch: -0.2, roll: 0))
+        #expect(mover.transform.rotation == held)
     }
 
     @Test func aRaceThatDoesNotTiltStaysUpright() {

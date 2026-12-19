@@ -21,11 +21,7 @@ extension NPCMover {
     private func transform(at feet: SIMD3<Float>) -> ReferenceTransformOverride {
         ReferenceTransformOverride(
             position: feet,
-            rotation: SIMD3(
-                authoredPlacement.rotation.x + tilt.pitch,
-                authoredPlacement.rotation.y + tilt.roll,
-                NPCYawMath.heading(fromYaw: yaw)
-            ),
+            rotation: SIMD3(tilt.pitch, tilt.roll, NPCYawMath.heading(fromYaw: yaw)),
             scale: scale
         )
     }

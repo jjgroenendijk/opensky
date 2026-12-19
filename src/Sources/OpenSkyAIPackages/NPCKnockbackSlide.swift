@@ -21,6 +21,8 @@ public struct NPCKnockbackSlide {
     public let scale: Float
     /// Where the current cell build draws the actor, which the draw delta starts from.
     public internal(set) var authoredPlacement: PlacedReference.Placement
+    /// The tilt pitch and roll the actor held when it started; a turn does not change it.
+    public let heldTilt: SIMD2<Float>
     public let yaw: Float
     public private(set) var controller: WalkController
     private var elapsed: Float = 0
@@ -36,6 +38,7 @@ public struct NPCKnockbackSlide {
         formID = start.formID
         scale = start.scale
         authoredPlacement = drawnPlacement ?? start.placement
+        heldTilt = SIMD2(start.placement.rotation.x, start.placement.rotation.y)
         self.yaw = yaw
         let capsule = PlayerCapsule.standard
         controller = WalkController(
@@ -82,7 +85,7 @@ public struct NPCKnockbackSlide {
         ReferenceTransformOverride(
             position: feet,
             rotation: SIMD3(
-                authoredPlacement.rotation.x, authoredPlacement.rotation.y,
+                heldTilt.x, heldTilt.y,
                 NPCYawMath.heading(fromYaw: yaw)
             ),
             scale: scale

@@ -9,6 +9,8 @@ nonisolated public struct PlacedActor: Sendable {
     public let formID: FormID
     /// NAME — the NPC_ base actor this reference places.
     public let base: FormID
+    /// `DATA`, with the X and Y angles set to 0: the game never draws an actor's placed X and
+    /// Y, and its runtime X and Y hold the ground tilt (docs/engine/actor-tilt.md).
     public let placement: PlacedReference.Placement
     /// XSCL — uniform scale, defaulting to 1 when the field is absent.
     public let scale: Float
@@ -85,17 +87,15 @@ nonisolated public struct PlacedActor: Sendable {
             case "NAME":
                 base = try FormID(reader.readUInt32())
             case "DATA":
-                placement = try PlacedReference.Placement(
-                    position: SIMD3(
-                        Float(bitPattern: reader.readUInt32()),
-                        Float(bitPattern: reader.readUInt32()),
-                        Float(bitPattern: reader.readUInt32())
-                    ),
-                    rotation: SIMD3(
-                        Float(bitPattern: reader.readUInt32()),
-                        Float(bitPattern: reader.readUInt32()),
-                        Float(bitPattern: reader.readUInt32())
-                    )
+                let position = try SIMD3(
+                    Float(bitPattern: reader.readUInt32()),
+                    Float(bitPattern: reader.readUInt32()),
+                    Float(bitPattern: reader.readUInt32())
+                )
+                reader.skip(8)
+                let heading = try Float(bitPattern: reader.readUInt32())
+                placement = PlacedReference.Placement(
+                    position: position, rotation: SIMD3(0, 0, heading)
                 )
             case "XSCL":
                 scale = try Float(bitPattern: reader.readUInt32())

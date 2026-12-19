@@ -88,6 +88,15 @@ struct PlacedDetailTests {
         #expect(actor.skipped.isEmpty)
     }
 
+    /// The game draws a placed actor upright whatever X and Y its `DATA` holds.
+    @Test func anActorKeepsOnlyTheHeadingOfItsPlacedAngles() throws {
+        let actor = try PlacedActor(record: Fixture.record("ACHR", fields: [
+            ("NAME", Fixture.u32(0x10)), ("DATA", Fixture.f32(1, 2, 3, 0.4, -0.5, 1.5))
+        ]))
+        #expect(actor.placement.position == SIMD3(1, 2, 3))
+        #expect(actor.placement.rotation == SIMD3(0, 0, 1.5))
+    }
+
     @Test func aLaterFavourCostWinsOverTheHeadTrackingWeight() throws {
         let fields: [(String, Data)] = [("XHTW", Fixture.f32(0.5)), ("XFVC", Fixture.f32(12))]
         let both = try PlacedReferenceFixture.reference(

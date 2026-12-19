@@ -275,7 +275,9 @@ final class VehicleSeatView {
     func placePlayer(at pose: ReferenceTransformOverride) {
         guard let gameSession = game.gameSession else { return }
         let head = game.idleWorld.idles.idleBone(of: .player, named: DialogueCamera.headBoneName)
-        let root = MatrixMath.placement(position: pose.position, rotation: pose.rotation, scale: 1)
+        let root = MatrixMath.actorPlacement(
+            position: pose.position, rotation: pose.rotation, scale: 1
+        )
         gameSession.seatPlayer(at: root, head: head)
         if head != nil {
             faceSeat(root: root)

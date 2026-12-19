@@ -198,6 +198,36 @@ struct MatrixMathTests {
         }
     }
 
+    @Test func actorAnglesRoundTripThroughTheActorPlacement() {
+        let triples: [SIMD3<Float>] = [
+            .zero, SIMD3(0, 0, .pi / 3), SIMD3(0.4, -0.7, 1.2), SIMD3(-0.8, 0.3, -2.4)
+        ]
+        for angles in triples {
+            let matrix = MatrixMath.actorPlacement(position: .zero, rotation: angles, scale: 1)
+            let recovered = MatrixMath.actorAngles(of: simd_quatf(matrix))
+            #expect(simd_length(recovered - angles) < 1e-4)
+        }
+    }
+
+    /// A horse facing east (heading 90 degrees) with its nose up keeps its right side level:
+    /// the pitch turns about its own right axis, not the world X axis.
+    @Test func anActorPitchTurnsAboutItsOwnRightAxisAfterTheHeading() {
+        let matrix = MatrixMath.actorPlacement(
+            position: .zero, rotation: SIMD3(-0.3, 0, .pi / 2), scale: 1
+        )
+        let forward = matrix * SIMD4<Float>(0, 1, 0, 0)
+        let right = matrix * SIMD4<Float>(1, 0, 0, 0)
+        #expect(forward.x > 0.9 && forward.z > 0.29)
+        #expect(abs(right.z) < 1e-5)
+    }
+
+    @Test func aPositiveActorRollRaisesTheRightSide() {
+        let matrix = MatrixMath.actorPlacement(
+            position: .zero, rotation: SIMD3(0, 0.2, 0), scale: 1
+        )
+        #expect((matrix * SIMD4<Float>(1, 0, 0, 0)).z > 0.19)
+    }
+
     @Test func aZoomScalesTheHalfAngleTangent() {
         let fov = MatrixMath.radians(fromDegrees: 90)
         let zoomed = MatrixMath.zoomedFieldOfView(fov, share: 0.5)

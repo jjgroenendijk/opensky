@@ -19,10 +19,10 @@ nonisolated enum NPCDrawDelta {
         to current: ReferenceTransformOverride,
         scale: Float
     ) -> float4x4 {
-        let built = MatrixMath.placement(
+        let built = MatrixMath.actorPlacement(
             position: drawn.position, rotation: drawn.rotation, scale: scale
         )
-        let live = MatrixMath.placement(
+        let live = MatrixMath.actorPlacement(
             position: current.position, rotation: current.rotation, scale: scale
         )
         return live * built.inverse
