@@ -155,5 +155,3 @@ opening cells load, and the cart horses wait for this event before the opening c
   runs the stage's items again ([Quest Data Tab](https://ck.uesp.net/wiki/Quest_Data_Tab)).
 - A shut-down stage stops the quest. Its instances retire once the fragments that stage queued
   have run, unless the quest started again before that.
-- Quests start from the `.seq` start-game pass, from `Start`, from a start-up stage, or from the
-  [story manager](story-manager.md).

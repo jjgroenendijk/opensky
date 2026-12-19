@@ -77,7 +77,7 @@ plugin's `LCPR` is not used. The game uses the list in two places:
   need, so the game can load them.
 
 OpenSky reads every persistent reference of the load order once, at load
-([Find Matching Reference](../engine/quest-state.md#find-matching-reference)). It finds a
+([Find Matching Reference](../engine/quest-alias-search.md#find-matching-reference)). It finds a
 reference's cell there, so it does not use these lists.
 
 ### Enable state of a reference that is not loaded
