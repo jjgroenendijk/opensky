@@ -33,6 +33,10 @@ extension Renderer: MTKViewDelegate {
     }
 
     public func draw(in view: MTKView) {
+        if !drawsToWindow, !wallClock.skipsDrawing {
+            advanceMinimisedFrame(view: view)
+            return
+        }
         guard let metalLayer = view.layer as? CAMetalLayer else { return }
         if wallClock.skipsDrawing {
             advanceUndrawnFrames()
@@ -107,6 +111,17 @@ extension Renderer: MTKViewDelegate {
         repeat {
             advanceLiveFrame()
         } while wallClock.skipsDrawing && CACurrentMediaTime() - start < Self.undrawnBatchSeconds
+    }
+
+    /// The frame rate while the window is minimised. The game's rules keep their clock, and
+    /// the GPU does no work. The next drawn frame sets the live rate again.
+    static let minimisedFramesPerSecond = 20
+
+    private func advanceMinimisedFrame(view: MTKView) {
+        if view.preferredFramesPerSecond != Self.minimisedFramesPerSecond {
+            view.preferredFramesPerSecond = Self.minimisedFramesPerSecond
+        }
+        advanceLiveFrame()
     }
 
     /// The shadow and scene passes of a live frame: whether the shadow pass encoded, and

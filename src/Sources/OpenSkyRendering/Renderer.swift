@@ -255,6 +255,8 @@ public final class Renderer: NSObject {
     public var actorAnimationsEnabled = true
     /// The time source every frame clock reads.
     public let wallClock: any WallClock
+    /// False while the window is minimised: frames then run the simulation and encode nothing.
+    public var drawsToWindow = true
     /// Wall-clock delta source for the animation clock, paused in menu mode.
     public var animationClock = FrameSimClock()
     public var lastAnimationUpdateMS = 0.0
