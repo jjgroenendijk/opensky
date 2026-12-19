@@ -130,19 +130,21 @@ nonisolated struct QuestAliasMatch {
         return ConditionEvaluator(context: context)
     }
 
-    /// "Closest" takes the nearest to the player; otherwise a random match.
-    func choose(from matches: [ReferenceKey]) -> ReferenceKey? {
+    /// "Closest" takes the nearest to the player, the first found on a tie; otherwise a
+    /// uniform random match. `outside` places the matches the loaded area does not hold.
+    func choose(
+        from matches: [ReferenceKey],
+        outside: QuestReferenceSearch? = nil
+    ) -> ReferenceKey? {
         guard !matches.isEmpty else { return nil }
         if alias.flags.contains(.matchClosest), let origin = search.origin {
-            return matches.min { lhs, rhs in
-                distance(lhs, origin) < distance(rhs, origin)
+            let distance = { (key: ReferenceKey) -> Float in
+                (search.position(of: key) ?? outside?.position(of: key))
+                    .map { simd_distance($0, origin) } ?? .infinity
             }
+            return matches.min { distance($0) < distance($1) }
         }
         var random = search.context.random
         return matches[Int(random.next() % UInt64(matches.count))]
-    }
-
-    private func distance(_ key: ReferenceKey, _ origin: SIMD3<Float>) -> Float {
-        search.position(of: key).map { simd_distance($0, origin) } ?? .infinity
     }
 }
