@@ -126,7 +126,9 @@ final class GameLaunchContext {
         let (root, cacheSettings) = (request.root, request.cacheSettings)
         let vfs = try progress.measure(.archives) { VirtualFileSystem(root: root) }
         logger.info("VFS ready: \(vfs.archiveCount, privacy: .public) archives in load order")
-        let cache = openAssetCache(settings: cacheSettings, files: vfs, root: root)
+        let cache = try progress.measure(.assetCache) {
+            openAssetCache(settings: cacheSettings, files: vfs, root: root)
+        }
         guard let device = MTLCreateSystemDefaultDevice(), device.supportsFamily(.metal4) else {
             return LoadedWorld(fileSystem: vfs, session: nil)
         }

@@ -141,6 +141,7 @@ nonisolated extension AgentCommandCatalog {
         ),
         command("state.time", "The game clock."),
         command("state.frame", "The frame counter and the timeline."),
+        command("state.load", "The steps from Play to the game window, with their times."),
         command(
             "state.view",
             "The view for the reference game: feet, angles, place, hour, and weather."

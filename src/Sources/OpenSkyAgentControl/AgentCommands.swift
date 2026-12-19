@@ -75,6 +75,8 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case collision(position: SIMD3<Float>, radius: Float)
     /// Loose rigid bodies: counts, last step's contacts, and each awake body.
     case physics
+    /// The steps from Play to the game window, with their times.
+    case load
 
     public static let defaultActorRadius: Float = 4096
     /// A full row is about 2,500 characters, and one reply line holds 64 KiB.
@@ -546,6 +548,6 @@ nonisolated extension AgentStateQuery {
     static let inspections: [String: AgentStateQuery] = [
         "stats": .stats, "assist": .assist, "alarm": .alarm, "projectiles": .projectiles,
         "destruction": .destruction, "physics": .physics, "profile": .profile,
-        "speech": .speech
+        "speech": .speech, "load": .load
     ]
 }

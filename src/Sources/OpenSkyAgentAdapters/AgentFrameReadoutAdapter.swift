@@ -26,7 +26,7 @@ import OpenSkyScriptingInterface
 public import OpenSkySessionInterface
 import OpenSkyWeather
 import OpenSkyWorld
-import OpenSkyWorldInterface
+public import OpenSkyWorldInterface
 import OpenSkyWorldState
 import simd
 
@@ -40,6 +40,8 @@ public protocol AgentFrameReadoutHost: AnyObject, SendableMetatype {
     var runtimeState: any RuntimeStatePort { get }
     var streamer: any CellStreamerPort { get }
     var worldState: any WorldStateStorePort { get }
+    var worldLoadReport: WorldLoadReport? { get }
+    var sessionStartTiming: SessionStartTiming { get }
 }
 
 /// Part of `AgentWorldAdapter`, over its own narrow host.
@@ -49,6 +51,10 @@ public struct AgentFrameReadoutAdapter {
 }
 
 extension AgentFrameReadoutAdapter {
+    public func loadState() -> AgentJSON {
+        AgentLoadReadout.state(report: game.worldLoadReport, session: game.sessionStartTiming)
+    }
+
     public func globalState(_ editorID: String) throws(AgentFailure) -> AgentJSON {
         guard let global = game.runtimeState.runtimeStateGlobal(editorID: editorID) else {
             throw AgentFailure(.notFound, "no global '\(editorID)'")

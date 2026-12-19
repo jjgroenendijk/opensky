@@ -53,6 +53,7 @@ extension AgentWorldAdapter {
         case .stats: frameReadout.statsState()
         case .grab: try changes.grabState()
         case .profile: frameProfile.state()
+        case .load: frameReadout.loadState()
         case let .condition(probe):
             try conditionState(probe)
         default: try view.viewState()
@@ -160,7 +161,7 @@ extension AgentWorldAdapter {
             case .frame: owner.frameReadout.frameState()
             case .view, .newGame, .music, .sounds, .speech, .condition, .grab, .story, .social,
                  .stats,
-                 .profile:
+                 .profile, .load:
                 try owner.sessionState(query)
             }
         }

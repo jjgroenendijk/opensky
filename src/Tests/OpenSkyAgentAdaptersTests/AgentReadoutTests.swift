@@ -386,6 +386,12 @@ extension AgentReadoutTests {
 }
 
 extension AgentReadoutTests {
+    @Test func theLoadStateReadsTheHostsTimes() throws {
+        let state = try object(world.query(.load))
+        #expect(state["steps"] != nil)
+        #expect(state["sessionPhases"] != nil)
+    }
+
     @Test func thePlayerStateReadsItsSiblingParts() throws {
         let session = FakeGameSessionPort()
         session.freeFlyCameraValue = FreeFlyCamera(position: [1, 2, 3], yaw: 0, pitch: 0)

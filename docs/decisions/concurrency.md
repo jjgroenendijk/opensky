@@ -131,7 +131,7 @@ than Release, so the numbers are an upper bound.
 | Save, load, and the save list | `@concurrent` function | Loading after a user action. The encoder and decoder are pure |
 | Preview catalog and detail | `@concurrent` function | Loading for `openskycli preview`. Hundreds of thousands of records. The detail builder sits in a `Mutex`, because its mesh and texture caches have no lock. Only the offscreen render of the picture runs on the main actor |
 | Launch setup (locate the install, settings) | Main actor | Reads a few small files before the first frame |
-| Session start (renderer, game systems, first frame) | Main actor | Wires every system to the loaded data and starts the start-game quests before the first frame. 0.74 s in a Release build (measured 2026-10-05). |
+| Session start (renderer, game systems, first frame) | Main actor | Wires every system to the loaded data and starts the start-game quests before the first frame. 8.8 s in a Release build: renderer setup 2.4 s, game systems 6.4 s (`game state load` under other load, measured 2026-12-19). The launcher names both steps before they start, because it cannot redraw while they run |
 | MetalFX scaler and frame interpolator build | `@concurrent` function | MetalFX compiles a model through the Neural Engine compiler: seconds the first time, and the service can stop answering. The frame draws at full size until the build lands ([upscaling](../rendering/upscaling.md#building-the-scaler)) |
 | World data load (archives, record stores) | `@concurrent` function with one child task per stage | Loading before the game window opens. 19.3 s on the main thread in a Debug build (measured 2026-10-04). The launcher shows each stage |
 

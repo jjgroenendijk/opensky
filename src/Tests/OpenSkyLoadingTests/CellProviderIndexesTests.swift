@@ -46,9 +46,12 @@ struct CellProviderIndexesTests {
         for event in events.withLock(\.self) {
             timeline.apply(event)
         }
-        // The app opens the archives itself, so only that stage stays pending.
-        #expect(timeline.finishedCount == WorldLoadStage.allCases.count - 1)
-        #expect(timeline.state(of: .archives) == .pending)
+        // The app opens the archives and the asset cache and starts the session itself, so
+        // only those stages stay pending.
+        let appStages: [WorldLoadStage] = [.archives, .assetCache, .renderer, .gameSystems]
+        #expect(timeline.finishedCount == WorldLoadStage.allCases.count - appStages.count)
+        #expect(appStages.allSatisfy { timeline.state(of: $0) == .pending })
+        #expect(timeline.state(of: .worldSession) != .pending)
 
         #expect(provider.scriptFileSystem as? VirtualFileSystem === fileSystem)
         #expect(provider.scriptFormIDResolver.pluginName == "Skyrim.esm")

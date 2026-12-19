@@ -29,6 +29,13 @@ struct WorldLoadTimelineTests {
     }
 
     @Test
+    func onlyTheSessionStartStepsRunOnTheMainThread() {
+        let main = WorldLoadStage.allCases.filter(\.runsOnMainThread)
+        #expect(main == [.renderer, .gameSystems])
+        #expect(WorldLoadStage.allCases.last == .gameSystems, "the bar is full at the last step")
+    }
+
+    @Test
     func listsFinishedStagesSlowestFirst() {
         var timeline = WorldLoadTimeline()
         timeline.apply(WorldLoadEvent(stage: .settings, kind: .finished(.milliseconds(70))))
