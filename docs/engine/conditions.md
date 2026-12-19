@@ -40,8 +40,9 @@ condition N and condition N+1. Two results follow:
 
 An empty list is true: a record without conditions always applies.
 
-The evaluator never stops early. It evaluates every condition, so the tally covers the whole
-list.
+A list stops at its first false AND block, as the game's does. The later conditions do not
+run, so they add nothing to the tally and draw no random number. OpenSky runs an OR block to
+its end; whether the game stops inside an OR block once one condition is true is not known.
 
 ## Run-on resolution
 

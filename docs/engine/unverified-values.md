@@ -219,7 +219,7 @@ The rendering values are on their own page: [unverified rendering values](unveri
 | `.ess` export fields | Listed as not confirmed | [ESS export](ess-export.md) |
 | Save Papyrus file version | Not confirmed | [ESS Papyrus](../formats/ess-papyrus.md) |
 | Save lock flag bit 0x01 | Meaning not confirmed | [locks](locks.md) |
-| `.seq` FormID reading | Through the master list first | [SEQ](../formats/seq.md) |
+| Start-game pass order | By load-order FormID, for the game's data order | [story manager](story-manager.md#start-game-pass) |
 | Input device for prompts | Not confirmed | [AS2 input](as2-input.md) |
 | Gamepad look sensitivity | The default sensitivity at the middle of OpenSky's Look Sensitivity slider, scaled with it, kept inside the game's range | [AS2 input](as2-input.md#gamepads-in-the-world) |
 | Auto-Move end | Pressing Auto-Move again, Forward, or Back ends it | [control map](../formats/controlmap.md#the-controls-list) |

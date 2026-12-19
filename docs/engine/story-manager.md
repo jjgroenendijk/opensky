@@ -2,7 +2,7 @@
 type: Subsystem
 title: Story manager
 description: How game events walk the story-manager tree and start quests, the event data
-  conditions read, and the start-game pass over the .seq files.
+  conditions read, and the start-game pass that starts the Start Game Enabled quests.
 tags: [engine, quests, conditions, papyrus, runtime-state]
 ---
 
@@ -11,7 +11,7 @@ tags: [engine, quests, conditions, papyrus, runtime-state]
 The story manager starts quests when something happens in the game, such as a kill or a
 change of location. Each kind of event has a tree of nodes; the record layout is on the
 [story manager records](../formats/story-manager.md) page. This page also covers the start-game
-pass, which starts the quests listed in the [`.seq` files](../formats/seq.md).
+pass, which starts the quests with the Start Game Enabled flag.
 
 Sources: the Creation Kit wiki, <https://ck.uesp.net/wiki/Story_Manager>, "SM Event Node",
 "SM Branch Node", and "SM Quest Node", and xEdit `dev-4.1.6` `wbEventMemberEnum` for the event
@@ -198,11 +198,9 @@ Console starts, perk quest entries, the character creation quest at a new game, 
 running quests after a load, and starts by the story manager walk itself start the quest directly
 and send no `QSTR`.
 
-At a new game, before the player is placed, the game walks every quest once in load order. Each
-quest that is start game enabled ([quest flags](quest-flags.md#quest-flags)) starts directly: its
-aliases fill, and it runs. No `QSTR` is sent and no event node is walked. All 329 such quests of
-`Skyrim.esm` have flags 0x0011. After a load, the same walk starts the flagged quests that have no
-saved state and are not running, such as quests a new plugin adds.
+At a new game and after each load, the [start-game pass](#start-game-pass) starts the quests
+that are start game enabled ([quest flags](quest-flags.md#quest-flags)) directly. No `QSTR` is
+sent and no event node is walked.
 
 ```mermaid
 flowchart LR
@@ -237,15 +235,33 @@ confirm this spelling. Other codes send no event.
 
 ## Start-game pass
 
-When a world loads, OpenSky reads the `.seq` file of each active plugin and starts every
-listed quest that has no runtime state yet. A quest that a save already holds keeps its saved
-state. Quests start first; then scripts attach once; then each quest runs its start-up stage
-and starts its begin-on-start scenes. That order lets a start-up stage fragment see the other
-start-game quests running.
+The game starts every quest whose `QUST` `DNAM` has bit `0x0001`, Start Game Enabled. When the
+data loads, a quest with a story manager event (`ENAM`) loses that bit, so it never counts.
+Bit `0x0010` in the file is overwritten at load. The `.seq` files play no part: they only decide
+which topic responses load at once ([start-game quest lists](../formats/seq.md)).
 
-The quest store, the scene index, and the story-manager index read every active plugin. On
-the install the pass starts 436 quests: 330 from `Skyrim.esm` and the rest from `Update.esm`,
-the three DLC, and the two free Creation Club plugins.
+- **New game.** The pass runs once per game, on the first placement of the player, during the
+  first loading screen, after the start cell is set. It visits the quests in data order. Each
+  start-game quest fills its aliases with no time budget. When the fill succeeds, the quest is
+  marked as run and running, and it joins the quests whose start-up (script reset, `OnInit`,
+  start-up stages) runs later. When a required alias does not fill, the quest does not run, and
+  nothing tries again in that session. A "pass done" mark is then set, and the save keeps it,
+  so the pass never runs again in that game.
+- **After a load.** A second pass visits every start-game quest. It skips a quest that the save
+  has a "quest flags changed" record for, and one that is in the story manager's start, run, or
+  stop lists. Every other start-game quest fills once and starts. This starts the quests of a
+  plugin added after the save, and tries again a quest whose fill failed before, once per load.
+
+The install has 443 such quests, 299 of them in `Skyrim.esm`. None has an `ENAM`.
+`CWSharedCombatInfos` has bit `0x0001` without `0x0010`, and it counts.
+
+OpenSky runs the same pass when the session starts, at a new game, and after each load. It
+visits the quests by load-order FormID. A quest whose required alias does not fill gets a stored
+state that is stopped, never run, and at no stage, so it does not run from its flag. The pass
+after a load starts each start-game quest that has no stored state, and tries again each one
+with that failed state. A quest that started is marked as run. Quests start first; then scripts
+attach once; then each quest runs its start-up stage and starts its begin-on-start scenes. That
+order lets a start-up stage fragment see the other start-game quests running.
 
 ## State and saving
 

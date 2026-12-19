@@ -84,7 +84,9 @@ combined.
 A quest start from a script does not happen inside the call. `Start()`, `SetStage()` on a
 stopped quest, and showing an objective of a stopped quest each put a start request into the
 [story manager](story-manager.md)'s queue as a `QSTR` event, and the script waits. The
-queue runs once per frame, oldest first, with a small time budget per frame.
+queue runs once per frame, oldest first, with a small time budget per frame. During a cell
+change or a loading move it runs with no budget. A fill that waits for a later frame at that
+moment is thrown away: its aliases are cleared and its search starts again.
 
 ```mermaid
 stateDiagram-v2
@@ -205,13 +207,30 @@ The Creation Kit's alias page (<https://ck.uesp.net/wiki/Alias>): "the aliases a
 start-up stage fills too, because it starts the quest. Starting a quest that already has a table
 changes nothing, so a second `Start` never moves an alias a script is holding.
 
+The game fills a quest's aliases once per start. Only a start, the start-game pass, the pass
+after a load, and a console command run the fill. Attaching the quest and alias scripts,
+`OnInit`, and the start-up stages only read the filled aliases. A fill call on a quest that has
+any filled alias, or story event data, answers "success" at once and searches nothing. So an
+optional alias that stayed empty stays empty while the quest runs, until a script forces it
+(`ForceRefTo`) or a stop and a new start fill the table again. A load restores the fills from
+the save, empty aliases included, and fills nothing for a quest the save holds.
+
+OpenSky keeps the result of each run's fill, empty or failed, until the quest stops or the
+store is restored. A later fill call in the same run answers from it without a search.
+Attaching the scripts fills only a quest that runs from its Start Game Enabled flag and has no
+stored state yet; a started or saved quest keeps the fills it has.
+
 The fill follows four rules from the same page:
 
 - Order is the list order, not the fill type: "The list of aliases is an ordered list - when the
   quest starts, aliases are filled in order", and "dependencies can only be to aliases higher in the
   list".
 - Optional decides whether an empty alias stops the start: "If unchecked, the quest will fail to
-  start if it cannot fill this alias." The start then fails and writes nothing.
+  start if it cannot fill this alias." The start then fails and writes nothing. The game stops
+  at the first required alias that does not fill: the aliases after it are not tried, and the
+  ones before it are cleared.
+- An alias that another alias forces into is not searched itself. After the list, a required
+  target fails the start unless an alias that forces into it was filled.
 - Force Into Alias takes the last writer: "The last 'source' alias that is filled will be the one
   that determines the final value for the specified 'target' alias."
 - One quest does not fill two aliases with the same reference: "Normally, the game will not fill two
@@ -291,99 +310,8 @@ table when it runs. A required alias that stays empty stops the start, as other 
 do. The "Allow Dead" and "Allow Disabled" rules do not apply to this fill. [WARNING] OpenSky has
 no check for a reference inside a container.
 
-### Find Matching Reference
-
-An alias with no fill subrecord but with match conditions, or with a near alias (`ALNA`), is a
-Find Matching Reference fill ([Quest Alias Tab](https://ck.uesp.net/wiki/Quest_Alias_Tab)). Each
-candidate runs the alias's match conditions with the candidate as subject, the quest as the
-alias quest, and the aliases filled so far. A dead candidate needs "Allow Dead" (`FNAM` bit 4),
-and a disabled one "Allow Disabled" (bit 7). A destroyed candidate needs "Allow Destroyed". Most
-likely it is a reference with the destroyed mark that `SetDestroyed` sets and `GetDestroyed`
-reads; its health and its destruction stage are not read. A candidate that another quest's alias
-reserves needs "Allow Reserved". A reference another alias of
-the quest holds needs "Allow Reuse in Quest". "Closest" (bit 13) takes the candidate nearest the
-player; otherwise a random match fills the alias. The conditions run first, then these flag
-checks. A deleted reference and the player are never candidates.
-
-A dead actor whose base has "Respawn" set and whose cell is due to reset still passes without
-"Allow Dead".
-
-The game searches in three steps, and stops at the first that finds a candidate:
-
-1. The loaded area: the loaded exterior cells, or the current interior.
-2. Unless "In Loaded Area" (bit 5) is set: every interior cell and every worldspace, loaded or
-   not.
-3. Unless "In Loaded Area" is set: the references a location stores for its unloaded cells. A
-   pick from this step can create the actor at its stored place.
-
-"Closest" (bit 13) takes the candidate nearest the player; a candidate from step 3 has no place
-to measure, so it is never the closest. Without "Closest", the pick is random with the same
-chance for each candidate. A pick that another alias of the quest holds is dropped, and the
-pick is made again, unless "Allow Reuse in Quest" (bit 3) is set. The game caches the result of
-one set of conditions, and spreads a long fill over several frames.
-
-A specific reference or a unique actor fill does not need the reference to be loaded. The alias
-conditions still run on it.
-
-### Dead and disabled outside the loaded area
-
-A reference in the loaded area, and a persistent reference in a cell that is not loaded, both
-answer from their own state: the actor's dead state and the reference's disabled flag, as the
-save restored them. The conditions run on the real reference.
-
-A reference that a location stores for a cell that is not loaded (step 3) has no state in
-memory. The game checks it from saved data before the conditions, without loading the cell:
-
-- **Dead:** the candidate counts as dead when the dead count of its base actor is above 0, the
-  number `GetDeadCount` reports. So once one actor of that base has died, every stored reference
-  of that base counts as dead.
-- **Disabled:** the answer comes from the location records, not from the reference's own
-  record ([locations](../formats/locations.md#enable-state-of-a-reference-that-is-not-loaded)).
-
-Its conditions then run on a blank stand-in actor with the candidate's base, form ID, and cell,
-and nothing else. `GetDead` and `GetDisabled` answer false on it, `GetIsID` answers correctly,
-and `GetDistance` is not reliable, because the stand-in has no position.
-
-### Flags by fill type
-
-| Fill | "Allow Dead", "Allow Disabled" | "Allow Reserved", "Allow Destroyed" | Condition subject |
-| --- | --- | --- | --- |
-| Find Matching Reference | Apply | Apply | The candidate |
-| Specific Reference | Do not apply: a dead or disabled reference fills | "Allow Reserved" applies; a deleted reference fails | The reference |
-| Unique Actor | Apply; an actor not in memory is checked by the step 3 rules | Apply | The player |
-| Create Reference | | | The player |
-
-A near alias with type 0 ("Linked Ref Child") narrows the candidates to the references whose
-untagged linked ref (`XLKR`) is the near alias's reference.
-
-OpenSky runs steps 1 and 2. For step 2 it reads every persistent `REFR` and `ACHR` of the load
-order once, at load, because an alias can only hold a persistent reference. A step 1 match wins;
-step 2 tries only the references step 1 did not see. The references of step 3 are persistent too,
-so step 2 already holds them. A candidate outside the loaded area answers from the saved state:
-it is disabled as the location lists say, or by its saved enable state,
-and dead when the save marks it dead. One with a location ref type also counts as dead once an
-actor of its base has died. Its conditions run on the persistent record, not on a blank
-stand-in. A miss fails a required alias once every step that applies has run.
-
-A "find matching reference from event" fill also runs the match conditions on the event's
-reference, and a reference that fails them does not fill the alias.
-
-Refusing a start because of a gap in OpenSky would present an engine gap as game behaviour.
-Only a fill that searched the place the game searches and found nothing fails a required
-alias.
-
-The reuse rule refuses the fill, not the start. The page says the rule "is not required for all fill
-types" and names one exception, so which types it covers is not documented. Failing the start would
-refuse thirteen quests `Skyrim.esm` ships that way.
-
-Also not done:
-
-- Near alias types other than "Linked Ref Child".
-
-`Skyrim.esm` has 12,891 aliases across 1,607 quests. 5,591 fill: 2,688 specific references,
-162 direct locations, and 2,741 unique actors. No quest is blocked from starting. The largest
-gaps are Location Alias Reference (2,036, 15.8%), From Event (1,771, 13.7%), and aliases with no
-fill subrecord at all (1,678, 13.0%).
+The search for a Find Matching Reference alias, and the flag rules of each fill type, are on
+the [quest alias search](quest-alias-search.md) page.
 
 ## Who reads aliases
 
