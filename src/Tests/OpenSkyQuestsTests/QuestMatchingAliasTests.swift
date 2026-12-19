@@ -16,16 +16,16 @@ import Testing
 @MainActor
 @Suite("Quest matching aliases")
 struct QuestMatchingAliasTests {
-    private let quest = FormID(0x0100)
-    private let chairBase: UInt32 = 0x0900
+    let quest = FormID(0x0100)
+    let chairBase: UInt32 = 0x0900
     private let tableBase: UInt32 = 0x0901
 
-    private func key(_ objectID: UInt32) -> ReferenceKey {
+    func key(_ objectID: UInt32) -> ReferenceKey {
         .plugin(name: "test.esm", objectID: objectID)
     }
 
     /// A REFR of `base` at `x`, linked to `link` when given.
-    private func reference(_ formID: UInt32, base: UInt32, x: Float, link: UInt32? = nil) throws
+    func reference(_ formID: UInt32, base: UInt32, x: Float, link: UInt32? = nil) throws
         -> RuntimeReferenceEntry
     {
         var name = Data()
@@ -48,7 +48,7 @@ struct QuestMatchingAliasTests {
         )
     }
 
-    private func search(
+    func search(
         _ entries: [RuntimeReferenceEntry],
         disabled: Set<ReferenceKey> = []
     ) -> QuestReferenceSearch {
@@ -64,11 +64,11 @@ struct QuestMatchingAliasTests {
         ) { disabled.contains($0) }
     }
 
-    private func isID(_ base: UInt32) -> Data {
+    func isID(_ base: UInt32) -> Data {
         DialogueFixture.condition(functionIndex: 72, comparisonValue: 1, parameter1: base)
     }
 
-    private func runtime(aliases: Data, search: QuestReferenceSearch) throws -> QuestRuntime {
+    func runtime(aliases: Data, search: QuestReferenceSearch) throws -> QuestRuntime {
         var runtime = try QuestRuntime(
             store: WorldStateStore(),
             quests: QuestFixture.store(QuestFixture.record(

@@ -255,10 +255,10 @@ nonisolated public enum QuestAliasFiller: Sendable {
         }
 
         /// Find Matching Reference: the loaded candidates, or the near alias's linked
-        /// children, that pass the match conditions. Without "In Loaded Area", a loaded
-        /// miss searches the persistent references outside it
-        /// (docs/engine/quest-alias-search.md). A miss fails a required alias only when every
-        /// step that applies has run.
+        /// children, that pass the match conditions. Without "In Loaded Area", the persistent
+        /// references outside it join the same list, and one the loaded area also holds is
+        /// listed twice (docs/engine/quest-alias-search.md). A miss fails a required alias
+        /// only when every step that applies has run.
         private mutating func fillMatching(_ alias: Quest.Alias, scope: QuestAliasSearchScope) {
             let loaded = loadedCandidates ?? scope.search.searchedReferences()
             loadedCandidates = loaded
@@ -266,21 +266,18 @@ nonisolated public enum QuestAliasFiller: Sendable {
                 skipped.note(.unresolvedReference)
                 return
             }
-            var found = chooseMatch(alias, from: candidates, scope: scope)
-            var searchedEverywhere = alias.flags.contains(.matchInLoadedArea)
-            if found == nil, !searchedEverywhere, let outside = scope.search.outsideLoadedArea() {
-                searchedEverywhere = true
-                let loadedIndex = scope.search.references
-                var outsideScope = scope
-                outsideScope.search = outside
-                let unloaded = matchCandidates(
-                    alias, in: outside, searched: outside.searchedReferences()
-                )?.filter { loadedIndex[$0] == nil }
-                found = chooseMatch(alias, from: unloaded ?? [], scope: outsideScope)
+            let match = scope.match(alias, quest: quest, filled: state)
+            var pooled = matches(of: match, in: candidates)
+            var outside: QuestReferenceSearch?
+            if !alias.flags.contains(.matchInLoadedArea) {
+                outside = scope.search.outsideLoadedArea()
             }
-            guard let found else {
+            if let outside {
+                pooled += outsideMatches(alias, scope: scope, outside: outside, loaded: Set(pooled))
+            }
+            guard let found = match.choose(from: pooled, outside: outside) else {
                 skipped.note(.noMatch)
-                if searchedEverywhere {
+                if outside != nil || alias.flags.contains(.matchInLoadedArea) {
                     note(unfilled: alias)
                 }
                 return
@@ -290,32 +287,51 @@ nonisolated public enum QuestAliasFiller: Sendable {
                 store(UInt32(bitPattern: forced), found)
             }
         }
-
-        /// The near alias's linked children, or `searched`, every searched reference of
-        /// `search`. Nil when the near alias is empty or names a near type other than 0,
-        /// "Linked Ref Child".
-        private func matchCandidates(
-            _ alias: Quest.Alias, in search: QuestReferenceSearch, searched: [ReferenceKey]
-        ) -> [ReferenceKey]? {
-            guard case .nearAlias = alias.fillType else { return searched }
-            guard
-                let near = alias.nearAlias, near >= 0, (alias.nearType ?? 0) == 0,
-                let parent = state.reference(forAlias: UInt32(near))
-            else { return nil }
-            return search.linkedChildren(of: parent)
-        }
-
-        private func chooseMatch(
-            _ alias: Quest.Alias, from candidates: [ReferenceKey], scope: QuestAliasSearchScope
-        ) -> ReferenceKey? {
-            let match = scope.match(alias, quest: quest, filled: state)
-            let held = state
-            return match.choose(from: match.matches(candidates) { held.holds($0) })
-        }
     }
 }
 
 nonisolated extension QuestAliasFiller.FillPass {
+    /// The matches outside the loaded area, in its order. A loaded reference keeps the
+    /// verdict its live state gave in `loaded`, so it is listed again only when it matched.
+    fileprivate func outsideMatches(
+        _ alias: Quest.Alias, scope: QuestAliasSearchScope,
+        outside: QuestReferenceSearch, loaded: Set<ReferenceKey>
+    ) -> [ReferenceKey] {
+        guard
+            let candidates = matchCandidates(
+                alias, in: outside, searched: outside.searchedReferences()
+            )
+        else { return [] }
+        let loadedIndex = scope.search.references
+        var outsideScope = scope
+        outsideScope.search = outside
+        let match = outsideScope.match(alias, quest: quest, filled: state)
+        let unloaded = Set(matches(of: match, in: candidates.filter { loadedIndex[$0] == nil }))
+        return candidates.filter { unloaded.contains($0) || loaded.contains($0) }
+    }
+
+    /// The near alias's linked children, or `searched`, every searched reference of
+    /// `search`. Nil when the near alias is empty or names a near type other than 0,
+    /// "Linked Ref Child".
+    fileprivate func matchCandidates(
+        _ alias: Quest.Alias, in search: QuestReferenceSearch, searched: [ReferenceKey]
+    ) -> [ReferenceKey]? {
+        guard case .nearAlias = alias.fillType else { return searched }
+        guard
+            let near = alias.nearAlias, near >= 0, (alias.nearType ?? 0) == 0,
+            let parent = state.reference(forAlias: UInt32(near))
+        else { return nil }
+        return search.linkedChildren(of: parent)
+    }
+
+    fileprivate func matches(
+        of match: QuestAliasMatch,
+        in candidates: [ReferenceKey]
+    ) -> [ReferenceKey] {
+        let held = state
+        return match.matches(candidates) { held.holds($0) }
+    }
+
     /// False, noted as no match, for a location the alias's reserved and cleared tests
     /// refuse.
     fileprivate mutating func admits(
