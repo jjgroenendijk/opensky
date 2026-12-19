@@ -10,6 +10,8 @@ nonisolated public final class FakeLoadingScreenPort: LoadingScreenPort {
     public var beginLoadCalls: [Double] = []
     public var beginFirstLoadCalls: [Double] = []
     public var cancelCallCount = 0
+    public var coverRunningWorldCallCount = 0
+    public var liftRunningWorldCoverCallCount = 0
     public var destinationKnownCalls: [(location: ResolvedFormID?, time: Double)] = []
     public var forceCalls: [(editorID: String, time: Double)] = []
     public var forceResult = false
@@ -60,6 +62,14 @@ nonisolated extension FakeLoadingScreenPort {
 
     public func cancel() {
         cancelCallCount += 1
+    }
+
+    public func coverRunningWorld() {
+        coverRunningWorldCallCount += 1
+    }
+
+    public func liftRunningWorldCover() {
+        liftRunningWorldCoverCallCount += 1
     }
 
     public func destinationKnown(location: ResolvedFormID?, at time: Double) {

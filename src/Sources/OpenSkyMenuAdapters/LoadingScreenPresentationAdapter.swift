@@ -115,7 +115,8 @@ extension LoadingScreenPresentationAdapter {
                 try renderer.setLoadingScene(coverScene(frame, renderer: renderer))
             } else {
                 state.mist = nil
-                try renderer.setLoadingCover(frame?.drawsObject == true ? [] : nil)
+                let dark = LoadingCoverSceneBuilder(game: game, state: state).darkScene
+                try renderer.setLoadingScene(frame?.drawsObject == true ? dark : nil)
             }
         } catch {
             LoadingScreenLog.logger
