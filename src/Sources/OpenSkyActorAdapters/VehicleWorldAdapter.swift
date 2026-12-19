@@ -188,6 +188,11 @@ extension VehicleWorldAdapter: VehicleWorld {
 }
 
 extension VehicleWorldAdapter: PapyrusActorAIBridge {
+    public func placeScriptMoved(_ actor: ReferenceKey, at transform: ReferenceTransformOverride) {
+        game.streamer.stopActor(actor)
+        game.streamer.placeStandingActor(actor, at: transform)
+    }
+
     public func evaluatePackage(_ actor: ReferenceKey) {
         RiderReads(host: self).evaluatePackage(actor)
     }

@@ -1,6 +1,7 @@
 import Foundation
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface
+public import OpenSkyWorldState
 
 /// What the actor AI natives reach. The app answers it.
 public protocol PapyrusActorAIBridge: AnyObject {
@@ -20,4 +21,6 @@ public protocol PapyrusActorAIBridge: AnyObject {
     func playIdle(editorID: String, on actor: ReferenceKey, with target: ReferenceKey) -> Bool
     /// True while the actor plays either half of a paired kill move.
     func isInKillMove(_ actor: ReferenceKey) -> Bool
+    /// Ends the actor's held walk and draws it at the transform a script wrote.
+    func placeScriptMoved(_ actor: ReferenceKey, at transform: ReferenceTransformOverride)
 }
