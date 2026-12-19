@@ -47,6 +47,7 @@ public protocol RuntimeStateWorldHost: AnyObject, SendableMetatype {
     var scripts: any ScriptPort { get }
     var streamer: any CellStreamerPort { get }
     var sessionRecords: (any SessionRecordsPort)? { get }
+    var storyWorld: any StoryWorldPort { get }
     var worldState: any WorldStateStorePort { get }
 }
 

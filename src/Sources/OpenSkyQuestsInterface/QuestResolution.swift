@@ -62,7 +62,7 @@ nonisolated public struct QuestResolution: Sendable {
 
     /// True when the session has recorded runtime state for `id`, as opposed to
     /// the quest still reading straight from plugin data.
-    func hasRuntimeState(_ id: FormID) -> Bool {
+    public func hasRuntimeState(_ id: FormID) -> Bool {
         guard let key = defaults.key(for: id) else { return false }
         return overrides[key] != nil
     }

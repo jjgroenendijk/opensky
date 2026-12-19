@@ -17,7 +17,7 @@ public import OpenSkyFormatsESM
 public import OpenSkyGameData
 public import OpenSkyMenusInterface
 public import OpenSkyQuests
-public import OpenSkyQuestsInterface
+import OpenSkyQuestsInterface
 import OpenSkyRendering
 import OpenSkyRuntimeState
 public import OpenSkyScriptingInterface
@@ -95,10 +95,6 @@ public final class StoryWorldAdapter {
         frames.sceneCast
     }
 
-    var sessionStartLists: [PluginQuestList] {
-        frames.sessionStartLists
-    }
-
     /// Its start-up stage moves the player to the opening, so it runs last.
     /// False when the quest is missing or did not start.
     @discardableResult
@@ -110,9 +106,10 @@ public final class StoryWorldAdapter {
         quests.skipOpeningQuest(side: side)
     }
 
-    /// Starts every listed quest, then attaches scripts once and runs the start-up stages.
-    public func runSessionStart(lists: [PluginQuestList]) {
-        quests.runSessionStart(lists: lists)
+    /// Starts every start-game quest, then attaches scripts once and runs the start-up
+    /// stages. A new game and each load run it.
+    public func runSessionStart() {
+        quests.runSessionStart()
     }
 
     /// `KILL`. The murder is settled first, so the crime status can say whether
@@ -130,7 +127,7 @@ public final class StoryWorldAdapter {
         quests.questFailed(quest)
     }
 
-    /// A new game starts the same listed quests again over the cleared state, and its
+    /// A new game starts the start-game quests again over the cleared state, and its
     /// actors start at their packages' places.
     public func rerunSessionStart() {
         StoryEvents(host: self).rerunSessionStart()
@@ -257,10 +254,10 @@ final class StoryQuestStarts {
         }
     }
 
-    /// Starts every listed quest, then attaches scripts once and runs the start-up stages.
-    func runSessionStart(lists: [PluginQuestList]) {
+    /// Starts every start-game quest, then attaches scripts once and runs the start-up stages.
+    func runSessionStart() {
         deferredStarts = []
-        storyManager.runSessionStart(lists: lists)
+        storyManager.runSessionStart()
         let started = deferredStarts ?? []
         deferredStarts = nil
         game.scripts.bridge?.attachRunningQuestScripts()
@@ -371,7 +368,6 @@ final class StoryFrameSteps {
     let state: StoryPartState
     let now: () -> Date
     let events: StoryLocationEvents
-    var sessionStartLists: [PluginQuestList] = []
 
     init(hosts: any StoryWorldHosts, state: StoryPartState, now: @escaping () -> Date) {
         self.hosts = hosts
@@ -418,7 +414,7 @@ extension StoryWorldAdapter {
         func rerunSessionStart() {
             let game = host.game
             host.storyManager.social.reset()
-            host.runSessionStart(lists: host.sessionStartLists)
+            host.runSessionStart()
             game.packages.placeActorsAtPackagePlaces()
         }
 

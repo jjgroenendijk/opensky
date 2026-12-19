@@ -13,7 +13,7 @@ nonisolated public final class FakeStoryManagerPort: StoryManagerPort {
     public var firedCounts: [FourCC: Int] = [:]
     public var recentEvents: [StoryEventData] = []
     public var recentRejections: [StoryRejectedQuest] = []
-    public var runSessionStartCalls: [[PluginQuestList]] = []
+    public var runSessionStartCallCount = 0
     public var runSessionStartResult: SessionStartReport?
     public var social: SocialEventCoordinator = FakeSocialEventPort()
 
@@ -28,8 +28,8 @@ nonisolated extension FakeStoryManagerPort {
     }
 
     @discardableResult
-    public func runSessionStart(lists: [PluginQuestList]) -> SessionStartReport {
-        runSessionStartCalls.append(lists)
+    public func runSessionStart() -> SessionStartReport {
+        runSessionStartCallCount += 1
         guard let runSessionStartResult else {
             preconditionFailure("FakeStoryManagerPort.runSessionStart has no result")
         }

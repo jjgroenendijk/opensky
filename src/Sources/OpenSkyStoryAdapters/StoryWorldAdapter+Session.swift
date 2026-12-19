@@ -44,12 +44,6 @@ extension StoryWorldAdapter {
     ) {
         quests.fillStoryNatives(&story, &session)
     }
-
-    /// Runs each plugin's start-game-enabled quests, once the session has started.
-    public func runSessionStartLists() {
-        guard !sessionStartLists.isEmpty else { return }
-        runSessionStart(lists: sessionStartLists)
-    }
 }
 
 extension StoryFrameSteps {
@@ -67,11 +61,6 @@ extension StoryFrameSteps {
             state.voiceTimer = SceneVoiceTimer(
                 locator: locator, read: { try files.contents(forPath: $0) }
             )
-        }
-        if let files = provider.scriptFileSystem {
-            sessionStartLists = provider.storyData.plugins.map {
-                PluginQuestList.load(plugin: $0.name, masters: $0.masters, files: files)
-            }
         }
         gameSession.worldTick.register(.story) { [weak self] _ in
             self?.state.voiceTimer?.drain()

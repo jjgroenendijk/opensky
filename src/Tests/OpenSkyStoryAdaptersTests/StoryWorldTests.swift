@@ -123,11 +123,10 @@ struct StoryWorldTests {
         #expect(host.fakeStoryManager.fireCalls.map(\.actor1) == [Self.actor, Self.actor])
     }
 
-    @Test func aSessionStartRunsTheListsWithNoQuestStarted() {
+    @Test func aSessionStartRunsTheStartGamePass() {
         host.fakeStoryManager.runSessionStartResult = SessionStartReport()
-        adapter.runSessionStart(lists: [])
-        adapter.runSessionStartLists()
-        #expect(host.fakeStoryManager.runSessionStartCalls.count == 1)
+        adapter.runSessionStart()
+        #expect(host.fakeStoryManager.runSessionStartCallCount == 1)
     }
 
     @Test func aNewGameAsksForItsActorsAtTheirPackagePlaces() {

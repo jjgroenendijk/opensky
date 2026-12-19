@@ -116,11 +116,14 @@ extension RuntimeStateWorldAdapter {
     }
 
     public func loadSession(slot: String) async throws {
-        try await sessionLoad.loadSession(slot: slot)
+        try await loadSession(slot: slot, checksLoadOrder: true)
     }
 
+    /// The start-game pass then starts the quests the save lacks, such as those of a plugin
+    /// added since, and those whose start failed (docs/engine/story-manager.md#start-game-pass).
     public func loadSession(slot: String, checksLoadOrder: Bool) async throws {
         try await sessionLoad.loadSession(slot: slot, checksLoadOrder: checksLoadOrder)
+        game.storyWorld.runSessionStart()
     }
 
     public func addLiveSeams(to context: inout ConditionContext) {

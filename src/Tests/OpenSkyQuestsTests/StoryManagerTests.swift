@@ -1,6 +1,5 @@
 // The story-manager walk over a synthetic tree: Root, a KILL event node, a quest
-// node with two quests, and a fallback quest node after it. Plus the `.seq`
-// session-start pass.
+// node with two quests, and a fallback quest node after it.
 
 import Foundation
 @testable import OpenSkyConditions
@@ -156,63 +155,6 @@ struct StoryManagerTests {
         let story = try Self.story()
         #expect(story.events == ["KILL"])
         #expect(story.roots(forEvent: "KILL").map(\.record.editorID) == ["KillEvent"])
-    }
-
-    // MARK: - Session start
-
-    static func list(_ ids: [UInt32]) throws -> PluginQuestList {
-        let data = ids.reduce(Data()) { data, id in
-            data + withUnsafeBytes(of: id.littleEndian) { unsafe Data($0) }
-        }
-        let list = Result { () throws(StartGameQuestListError) in
-            try StartGameQuestList(data: data)
-        }
-        return PluginQuestList(plugin: "Test.esm", masters: [], list: list)
-    }
-
-    /// The pass starts a listed quest once; a second pass finds its state and starts nothing.
-    @Test func theSessionStartPassRunsOnce() throws {
-        let runtime = try QuestRuntime(store: WorldStateStore(), quests: Self.quests())
-        let lists = try [Self.list([0x0101, 0x0999])]
-            + [PluginQuestList(plugin: "Missing.esp", masters: ["Test.esm"], list: nil)]
-        let first = runtime.runSessionStart(lists: lists, starter: nil)
-        #expect(first.entries.map(\.outcome) == [.started, .notInQuestStore])
-        #expect(first.missingLists == ["Missing.esp"])
-        #expect(try runtime.state(of: Self.second).isRunning)
-        let second = runtime.runSessionStart(lists: lists, starter: nil)
-        #expect(second.entries.map(\.outcome) == [.alreadyHasState, .notInQuestStore])
-        #expect(second.startedCount == 0)
-    }
-
-    /// A list that writes its plugin's own quest under a master's index, as
-    /// `HearthFires.seq` does, still starts that quest.
-    @Test func aListedQuestFallsBackToTheListsOwnPlugin() throws {
-        let quests = try QuestStore(plugins: [
-            (name: "Base.esm", file: ESMFixture.plugin(records: [])),
-            (
-                name: "Test.esm",
-                file: ESMFixture.plugin(
-                    masters: ["Base.esm", "Patch.esm"],
-                    records: [QuestFixture.record(
-                        formID: 0x0200_0100,
-                        fields: QuestFixture.editorID("OwnQuest") + QuestFixture.general()
-                    )]
-                )
-            )
-        ])
-        let runtime = QuestRuntime(store: WorldStateStore(), quests: quests)
-        let data = withUnsafeBytes(of: UInt32(0x0100_0100).littleEndian) { unsafe Data($0) }
-        let list = PluginQuestList(
-            plugin: "Test.esm",
-            masters: ["Base.esm", "Patch.esm"],
-            list: Result { () throws(StartGameQuestListError) in
-                try StartGameQuestList(data: data)
-            }
-        )
-        let report = runtime.runSessionStart(lists: [list], starter: nil)
-        #expect(report.entries.map(\.outcome) == [.started])
-        #expect(report.entries.first?.quest == ResolvedFormID(plugin: "Test.esm", objectID: 0x100))
-        #expect(report.entries.first?.editorID == "OwnQuest")
     }
 
     private final class QuestWorld: StoryManagerWorld, SocialEventWorld {
