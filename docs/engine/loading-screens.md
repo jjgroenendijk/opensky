@@ -46,7 +46,11 @@ gantt
 3. The screen holds for at least 1.5 seconds from that point, a minimum OpenSky chose. Then it
    closes, and the black fade overlay stays: it holds black for 1.5 seconds after the load
    ends, then fades in over 1.0 second, and closes. So the view is clear 2.5 seconds after the
-   load ends. Player input is dropped until the overlay closes.
+   load ends. Player input is dropped until the overlay closes. The world stays paused only
+   while the screen shows. The black hold and the fade in are the fade overlay, not the
+   Loading Menu, so the world and its scripts run again under them. A script fade that starts
+   there, such as the opening ride's `Game.FadeOutGame` from black, keeps the view black,
+   because both covers draw and the view is at least as dark as either.
 4. A transition that fails keeps the old scene, so the cover lifts at once.
 
 A fast travel works like a door. The view goes dark at once, because the destination's

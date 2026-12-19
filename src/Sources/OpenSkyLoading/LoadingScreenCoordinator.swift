@@ -74,6 +74,9 @@ public final class LoadingScreenCoordinator {
     private var tipScreens: [ResolvedRecord<LoadScreen>] = []
     private var fadeOut: FadeOut?
     private var loadInFlight = false
+    /// The Loading Menu pauses the world only while the screen shows. The black hold and
+    /// the fade in after it are the fade overlay, under which the world runs again.
+    private var pausesWorld = false
     /// Pointer motion while the button is held, applied at the next tick.
     private var pendingDrag = SIMD2<Float>.zero
     private var stick = SIMD2<Float>.zero
@@ -95,7 +98,7 @@ public final class LoadingScreenCoordinator {
         guard isEnabled, forced == nil, session == nil, waitingSince == nil else { return }
         waitingSince = time
         fadeOut = FadeOut(start: time + max(0, fadeWait), seconds: fadeSeconds)
-        world?.setLoadingPaused(true)
+        pauseWorld()
         presentFadeOut(at: time)
     }
 
@@ -210,6 +213,9 @@ public final class LoadingScreenCoordinator {
             finish()
             return
         }
+        if phase != .showing, forced == nil {
+            resumeWorld()
+        }
         world?.presentLoadingCover(frame(session, at: time, phase: phase))
     }
 
@@ -273,7 +279,7 @@ public final class LoadingScreenCoordinator {
         pendingDrag = .zero
         shownCount += 1
         text = next.screen.flatMap { world?.loadingText(of: $0) }
-        world?.setLoadingPaused(true)
+        pauseWorld()
         tick(time: next.startedAt)
     }
 
@@ -284,6 +290,18 @@ public final class LoadingScreenCoordinator {
         tipScreens = []
         stick = .zero
         world?.presentLoadingCover(nil)
+        resumeWorld()
+    }
+
+    private func pauseWorld() {
+        guard !pausesWorld else { return }
+        pausesWorld = true
+        world?.setLoadingPaused(true)
+    }
+
+    private func resumeWorld() {
+        guard pausesWorld else { return }
+        pausesWorld = false
         world?.setLoadingPaused(false)
     }
 
