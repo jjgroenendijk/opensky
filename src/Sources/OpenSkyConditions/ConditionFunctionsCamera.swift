@@ -45,7 +45,7 @@ nonisolated extension CameraConditionResolution: ConditionResolution {}
 
 nonisolated extension ConditionContext {
     public var camera: CameraConditionResolution {
-        get { self[resolution: CameraConditionResolution.self] }
+        _read { yield self[resolution: CameraConditionResolution.self] }
         set { self[resolution: CameraConditionResolution.self] = newValue }
     }
 }

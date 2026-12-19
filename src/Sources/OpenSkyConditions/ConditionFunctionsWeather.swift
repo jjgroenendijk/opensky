@@ -21,7 +21,7 @@ nonisolated public struct WeatherConditionResolution: ConditionResolution, Senda
 
 nonisolated extension ConditionContext {
     public var weather: WeatherConditionResolution {
-        get { self[resolution: WeatherConditionResolution.self] }
+        _read { yield self[resolution: WeatherConditionResolution.self] }
         set { self[resolution: WeatherConditionResolution.self] = newValue }
     }
 }

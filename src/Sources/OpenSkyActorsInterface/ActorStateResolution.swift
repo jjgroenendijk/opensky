@@ -205,7 +205,7 @@ nonisolated extension ConditionContext {
     /// context with no world running, which makes every actor function a
     /// reason-tagged false rather than a convincing zero.
     public var actors: ActorStateResolution {
-        get { self[resolution: ActorStateResolution.self] }
+        _read { yield self[resolution: ActorStateResolution.self] }
         set {
             self[resolution: ActorStateResolution.self] = newValue
             combatTargetResolver = newValue

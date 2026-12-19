@@ -111,7 +111,7 @@ nonisolated extension ConditionContext {
     /// Empty when no crime runtime is wired, so `GetCrimeGold` is a
     /// reason-tagged false rather than an actor who owes nothing.
     public var crime: CrimeConditionResolution {
-        get { self[resolution: CrimeConditionResolution.self] }
+        _read { yield self[resolution: CrimeConditionResolution.self] }
         set { self[resolution: CrimeConditionResolution.self] = newValue }
     }
 }

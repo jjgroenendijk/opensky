@@ -124,7 +124,7 @@ nonisolated extension ConditionContext {
     /// from `quests` because the two answer different questions and a caller
     /// may legitimately have one and not the other.
     public var aliases: QuestAliasResolution {
-        get { self[resolution: QuestAliasResolution.self] }
+        _read { yield self[resolution: QuestAliasResolution.self] }
         set {
             self[resolution: QuestAliasResolution.self] = newValue
             aliasResolver = newValue

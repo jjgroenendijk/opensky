@@ -11,7 +11,7 @@ public import OpenSkyWorldInterface
 
 nonisolated extension ConditionContext {
     public var packages: PackageConditionResolution {
-        get { self[resolution: PackageConditionResolution.self] }
+        _read { yield self[resolution: PackageConditionResolution.self] }
         set { self[resolution: PackageConditionResolution.self] = newValue }
     }
 }
