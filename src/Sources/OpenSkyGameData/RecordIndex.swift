@@ -60,9 +60,12 @@ nonisolated public struct RecordIndex: Sendable {
     private let canonicalPluginNames: [String: String]
     private let pluginPriorities: [String: Int]
 
+    /// `placedTypes` also indexes those types inside cell children groups, where placed
+    /// references such as `REFR` and `ACHR` live. Each plugin's cells are walked whole.
     public init(
         plugins: [(name: String, file: ESMFile)],
-        recordTypes: Set<FourCC>
+        recordTypes: Set<FourCC>,
+        placedTypes: Set<FourCC> = []
     ) {
         canonicalPluginNames = Dictionary(
             plugins.map { ($0.name.lowercased(), $0.name) },
@@ -94,6 +97,9 @@ nonisolated public struct RecordIndex: Sendable {
 
         for plugin in plugins {
             add(pluginName: plugin.name, file: plugin.file, recordTypes: recordTypes)
+            if !placedTypes.isEmpty {
+                addPlaced(pluginName: plugin.name, file: plugin.file, types: placedTypes)
+            }
         }
     }
 
@@ -200,24 +206,56 @@ nonisolated public struct RecordIndex: Sendable {
         for group in file.topGroups {
             guard let type = group.recordType, recordTypes.contains(type) else { continue }
             for record in records(in: group) where !record.isDeleted && record.type == type {
-                do {
-                    _ = try record.fields()
-                } catch {
-                    skippedRecords.note(type, error: error)
-                    continue
-                }
-                guard let resolved = resolver.resolve(FormID(record.formID)) else { continue }
-                collectedRecordCounts[type, default: 0] += 1
-                let canonical = canonicalize(resolved)
-                let entry = IndexedRecord(
-                    record: record,
-                    sourcePlugin: pluginName,
-                    localized: localized
-                )
-                candidates[canonical, default: []].append(entry)
-                records[canonical] = entry
+                insert(record, pluginName: pluginName, resolver: resolver, localized: localized)
             }
         }
+    }
+
+    private mutating func addPlaced(pluginName: String, file: ESMFile, types: Set<FourCC>) {
+        guard let resolver = resolvers[pluginName.lowercased()] else { return }
+        let localized = file.isLocalized
+        let cellGroups = file.topGroups
+            .filter { $0.recordType == "CELL" || $0.recordType == "WRLD" }
+        for group in cellGroups {
+            var found: [ESMRecord] = []
+            Self.collect(types, in: group, into: &found)
+            for record in found {
+                insert(record, pluginName: pluginName, resolver: resolver, localized: localized)
+            }
+        }
+    }
+
+    private static func collect(
+        _ types: Set<FourCC>, in group: ESMGroup, into found: inout [ESMRecord]
+    ) {
+        guard let children = attempt({ try group.children() }) else { return }
+        for child in children {
+            switch child {
+            case let .record(record):
+                if types.contains(record.type), !record.isDeleted {
+                    found.append(record)
+                }
+            case let .group(nested):
+                collect(types, in: nested, into: &found)
+            }
+        }
+    }
+
+    private mutating func insert(
+        _ record: ESMRecord, pluginName: String, resolver: FormIDResolver, localized: Bool
+    ) {
+        do {
+            _ = try record.fields()
+        } catch {
+            skippedRecords.note(record.type, error: error)
+            return
+        }
+        guard let resolved = resolver.resolve(FormID(record.formID)) else { return }
+        collectedRecordCounts[record.type, default: 0] += 1
+        let canonical = canonicalize(resolved)
+        let entry = IndexedRecord(record: record, sourcePlugin: pluginName, localized: localized)
+        candidates[canonical, default: []].append(entry)
+        records[canonical] = entry
     }
 
     /// A top group's records, and the interior cells two block levels down. Cell children

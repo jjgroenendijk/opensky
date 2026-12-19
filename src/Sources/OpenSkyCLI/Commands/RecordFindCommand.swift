@@ -23,7 +23,8 @@ enum RecordFindCommand {
         let index = RecordIndex(
             plugins: loadOrder.files,
             recordTypes: RecordDecoders.decodedTypes.subtracting(RecordCommand.unindexedTypes)
-                .union([type])
+                .union([type]),
+            placedTypes: RecordCommand.unindexedTypes.intersection([type])
         )
         let ids = index.orderedRecordIDs(of: [type])
         var matched = 0
