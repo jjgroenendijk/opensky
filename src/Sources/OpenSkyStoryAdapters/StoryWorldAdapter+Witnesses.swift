@@ -204,6 +204,7 @@ extension StoryWorldAdapter {
             let persistent = locations
                 .map { RuntimeReferenceIndex(persistent: $0.persistentPlacements) }
             let worlds = locations.map(StoryWorldAdapter.persistentWorlds(of:)) ?? [:]
+            let searchedOutside = SearchedOutside()
             runtime.referenceSearch = { [weak owner] in
                 var search = owner?.questReferenceSearch()
                 search?.persistent = persistent
@@ -213,6 +214,7 @@ extension StoryWorldAdapter {
                         residentWorldspace: owner?.socialSearch.game.streamer.residentWorldspace,
                         persistentWorlds: worlds
                     )
+                    limited.searchedOutside = searchedOutside.keys(of: limited)
                     search = limited
                 }
                 search?.isDestroyed = { StoryWorldAdapter.isDestroyed($0, in: store) }
