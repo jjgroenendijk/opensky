@@ -1,9 +1,11 @@
 import Foundation
 import OpenSkyFormatsCore
 
-/// One step of the world data load, in the order the launcher lists them.
+/// One step from Play to the game window, in the order the launcher lists them: the
+/// world data load, then the session start on the main thread.
 nonisolated public enum WorldLoadStage: String, CaseIterable, Sendable {
     case archives
+    case assetCache
     case masterFile
     case loadOrder
     case settings
@@ -20,10 +22,15 @@ nonisolated public enum WorldLoadStage: String, CaseIterable, Sendable {
     case quests
     case idlesAndEffects
     case menusAndMessages
+    case navmeshRoutes
+    case worldSession
+    case renderer
+    case gameSystems
 
     public var title: String {
         switch self {
         case .archives: "Archives"
+        case .assetCache: "Asset cache"
         case .masterFile: "Skyrim.esm"
         case .loadOrder: "Load order"
         case .settings: "Game settings"
@@ -40,7 +47,16 @@ nonisolated public enum WorldLoadStage: String, CaseIterable, Sendable {
         case .quests: "Quests and stories"
         case .idlesAndEffects: "Idles and effects"
         case .menusAndMessages: "Menus and messages"
+        case .navmeshRoutes: "Navmesh routes"
+        case .worldSession: "World session"
+        case .renderer: "Renderer setup"
+        case .gameSystems: "Game systems"
         }
+    }
+
+    /// A step on the main thread: the launcher cannot redraw until it ends.
+    public var runsOnMainThread: Bool {
+        self == .renderer || self == .gameSystems
     }
 }
 

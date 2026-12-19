@@ -8,6 +8,7 @@ import OpenSkyAgentAdapters
 import OpenSkyAgentControl
 import OpenSkyGameData
 import OpenSkyLaunch
+import OpenSkyLoading
 import OpenSkyMenuAdapters
 import OpenSkyReference
 import OpenSkyWorld
@@ -110,6 +111,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
 
     private func makeGameWindow(atTitleScreen: Bool) -> NSWindow {
         let game = makeGame()
+        game.sessionStart.report = { [weak self] in self?.showSessionStep($0) }
         game.startsAtTitleScreen = atTitleScreen
         game.newGame = pendingStart == .normal
             ? nil : LaunchPreferences.savedNewGame(at: pendingStart)
@@ -117,6 +119,28 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         pendingStart = .normal
         pendingContinueSlot = nil
         return AppWindows.makePlay(game: game)
+    }
+
+    /// The timeline keeps the session start steps for the timing inspector. The launcher
+    /// cannot draw them one by one: the window shows nothing new until the main thread is free.
+    private func showSessionStep(_ event: WorldLoadEvent) {
+        guard let launcher, launcherWindow?.isVisible == true else { return }
+        let (timeline, elapsed) = worldLoader.record(event)
+        launcher.showLoad(timeline, elapsed: elapsed)
+    }
+
+    private static let launcherDrawDelaySeconds = 0.03
+
+    /// Marks the main-thread steps as running and gives the launcher one run loop turn to
+    /// draw them, so the panel names what the coming wait is for.
+    private func showSessionStart(then start: @escaping @MainActor () -> Void) {
+        for stage in WorldLoadStage.allCases where stage.runsOnMainThread {
+            showSessionStep(WorldLoadEvent(stage: stage, kind: .started))
+        }
+        // A timer fires only after the run loop has waited, and it draws before it waits.
+        Timer.scheduledTimer(withTimeInterval: Self.launcherDrawDelaySeconds, repeats: false) { _ in
+            MainActor.assumeIsolated { start() }
+        }
     }
 
     private func makeGame() -> GameViewController {
@@ -261,8 +285,11 @@ extension AppDelegate: LauncherActions {
                 self?.launcher?.showLoad(timeline, elapsed: elapsed)
             },
             completion: { [weak self] in
-                self?.launcher?.endLoad()
-                finish()
+                // The panel stays up through the session start, which the window opens with.
+                self?.showSessionStart {
+                    finish()
+                    self?.launcher?.endLoad()
+                }
             }
         )
     }

@@ -14,6 +14,7 @@ final class WorldLoader {
         loadTask != nil
     }
 
+    private var startedAt: ContinuousClock.Instant?
     private var loadTask: Task<Void, Never>?
     private var watchTask: Task<Void, Never>?
     private var generation = 0
@@ -29,21 +30,35 @@ final class WorldLoader {
         generation += 1
         let current = generation
         let start = ContinuousClock.now
+        startedAt = start
         timeline = WorldLoadTimeline()
         elapsed = .zero
         let (events, continuation) = AsyncStream.makeStream(of: WorldLoadEvent.self)
         let progress = WorldLoadProgress { continuation.yield($0) }
-        watchTask = Task { [weak self] in
-            await self?.watch(events, start: start, generation: current, onUpdate: onUpdate)
+        let watcher = Task { [weak self] in
+            guard let self else { return }
+            await watch(events, start: start, generation: current, onUpdate: onUpdate)
         }
+        watchTask = watcher
         loadTask = Task { [weak self] in
             let result = try? await work(progress)
             continuation.finish()
+            // The panel shows every finished stage before the main thread blocks in the session
+            // start.
+            await watcher.value
             guard let self, generation == current, let result else { return }
             elapsed = ContinuousClock.now - start
             loadTask = nil
             completion(result)
         }
+    }
+
+    /// A step the main thread runs after the data load, such as the session start. The
+    /// elapsed time still counts from Play.
+    func record(_ event: WorldLoadEvent) -> (timeline: WorldLoadTimeline, elapsed: Duration) {
+        timeline.apply(event)
+        let elapsed = startedAt.map { ContinuousClock.now - $0 } ?? .zero
+        return (timeline, elapsed)
     }
 
     func cancel() {

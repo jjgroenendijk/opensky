@@ -85,8 +85,12 @@ controller crashes AppKit with an index error when the controller first lays out
 
 Play first loads the world data off the main actor. While it runs, the launch page shows a
 load panel instead of the Play button: a progress bar, the stages that run now, one row per
-stage with its time, and Cancel. The game window opens when the load ends. A settings
-change reloads the same way, and the new game view replaces the old one after the load.
+stage with its time, and Cancel. The panel stays up through the session start, which opens
+the game window. The session start has two steps, renderer setup and game systems. They run on
+the main thread, so the window cannot redraw while they run. The panel marks both as running
+before they start, and fills in their times when they end. `game state load` shows each step's
+time. A settings change reloads the same way, and the new game view replaces the old one
+after the load.
 
 Closing the game window, or `Game > Return to Launcher`, ends the game and shows the launcher
 again. Closing the launcher quits the app. The launcher hides while the game window is open,

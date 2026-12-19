@@ -103,33 +103,32 @@ nonisolated extension CellProviderIndexes {
             )
         }
         // The route map reads every plugin's NAVI record, beside the stores below.
-        async let navmeshRoutes = built.placedRecords.navmeshRoutes()
+        async let navmeshRoutes = progress.measure(.navmeshRoutes) {
+            built.placedRecords.navmeshRoutes()
+        }
         let audio = try progress
             .measure(.weatherAndSound) { AudioStores(loadOrder: context.loadOrder) }
         let inventory = try progress.measure(.items) {
             inventoryBaselines(context, magic.enchantments, fileSystem, localizationLanguage)
         }
-        let crafting = try progress.measure(.crafting) {
-            CraftingCatalog(
-                recipes: RecipeStore(plugins: plugins),
-                itemPlugin: built.formIDResolver,
-                loadOrder: context.loadOrder
-            )
+        let crafting = try progress.measure(.crafting) { craftingCatalog(context, built) }
+        let (routes, stores) = try await (navmeshRoutes, records)
+        return try progress.measure(.worldSession) {
+            CellProviderIndexes(
+                runner: built.runner,
+                placedRecords: built.placedRecords,
+                navmeshRoutes: routes,
+                scriptFileSystem: fileSystem,
+                scriptFormIDResolver: built.formIDResolver,
+                magicItemPluginName: FormIDResolver.loadOrderSpaceName,
+                tuning: tuning,
+                magic: magic,
+                audio: audio,
+                inventoryBaselines: inventory,
+                craftingCatalog: crafting,
+                records: stores
+            ).makeSession()
         }
-        return try await CellProviderIndexes(
-            runner: built.runner,
-            placedRecords: built.placedRecords,
-            navmeshRoutes: navmeshRoutes,
-            scriptFileSystem: fileSystem,
-            scriptFormIDResolver: built.formIDResolver,
-            magicItemPluginName: FormIDResolver.loadOrderSpaceName,
-            tuning: tuning,
-            magic: magic,
-            audio: audio,
-            inventoryBaselines: inventory,
-            craftingCatalog: crafting,
-            records: records
-        ).makeSession()
     }
 
     /// The runner and the builder values the main actor keeps.
@@ -150,6 +149,16 @@ nonisolated extension CellProviderIndexes {
         let decodesInParallel: Bool
         /// Times the streamer's builds by asset phase, for the benchmark's arrivals.
         let loadPhases: LoadPhaseRecorder?
+    }
+
+    fileprivate static func craftingCatalog(
+        _ context: LoadContext, _ built: BuiltRunner
+    ) -> CraftingCatalog {
+        CraftingCatalog(
+            recipes: RecipeStore(plugins: context.plugins),
+            itemPlugin: built.formIDResolver,
+            loadOrder: context.loadOrder
+        )
     }
 
     /// Item names resolve through the string tables while the index is built.

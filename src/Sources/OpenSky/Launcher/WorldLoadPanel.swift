@@ -1,5 +1,5 @@
-// The launcher's view of a running world load: a progress bar, the stages
-// that run now, one row per stage with its time, and a Cancel button.
+// The launcher's view of everything from Play to the game window: a progress bar, the
+// stages that run now, one row per stage with its time, and a Cancel button.
 
 import AppKit
 import OpenSkyCells
