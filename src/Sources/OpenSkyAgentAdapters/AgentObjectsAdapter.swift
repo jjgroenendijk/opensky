@@ -158,6 +158,16 @@ extension AgentObjectsAdapter {
         ]
     }
 
+    /// Runs `debug translate` and `debug angle`; nil for any other command.
+    func scriptedMove(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON? {
+        switch command {
+        case let .translate(reference, position, speed):
+            try translate(reference, to: position, speed: speed)
+        case let .angle(reference, degrees): try setAngle(reference, degrees: degrees)
+        default: nil
+        }
+    }
+
     /// Starts a `TranslateTo` move that keeps the reference's rotation.
     func translate(
         _ reference: String, to position: SIMD3<Float>, speed: Float
@@ -168,6 +178,22 @@ extension AgentObjectsAdapter {
         }
         let started = bridge.translate(key, to: position, speed: speed)
         return ["started": .bool(started), "translations": translationsJSON()]
+    }
+
+    /// Turns a resident reference as `SetAngle` does.
+    func setAngle(_ reference: String, degrees: SIMD3<Float>) throws(AgentFailure) -> AgentJSON {
+        let key = try hub.resolveReference(reference).key
+        guard let bridge = game.scripts.bridge else {
+            throw AgentFailure(.notReady, "no scripts are loaded")
+        }
+        let radians = SIMD3(degrees.indices.map { MatrixMath.radians(fromDegrees: degrees[$0]) })
+        guard let rotation = bridge.setAngle(key, to: radians) else {
+            throw AgentFailure(.notReady, "\(reference) is not in a loaded cell")
+        }
+        return [
+            "rotationDegrees":
+                .init(SIMD3(rotation.indices.map { MatrixMath.degrees(fromRadians: rotation[$0]) }))
+        ]
     }
 
     /// Every running or waiting scripted move, in key order.

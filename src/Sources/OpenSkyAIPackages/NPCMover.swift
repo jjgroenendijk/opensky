@@ -35,6 +35,10 @@ public struct NPCMover {
     public internal(set) var tilt = GroundTilt()
     /// False until the first tilt, which applies at once.
     var hasTilted = false
+    /// Seconds the tilt keeps updating: moving or turning sets it to `GroundTilt.holdSeconds`.
+    var tiltHoldSeconds: Float = 0
+    /// The forward vector the last tilt update saw, to tell a turn.
+    var tiltForward: SIMD2<Float>?
     public var gait: LocomotionGait = .walk
     public var state: NPCMovementState = .moving
     public var repathCount = 0
@@ -164,7 +168,7 @@ public struct NPCMover {
         } else {
             glide(toward: waypoint, distance: step.speed * max(frameTime, 0))
         }
-        updateTilt()
+        updateTilt(frameTime: frameTime, world: world)
         emissions.landing = controller.takeLanding()
         emissions.drive = WalkReads(owner: self).walkingDrive()
         collectCellHandoff(world: world, into: &emissions)
@@ -196,26 +200,6 @@ public struct NPCMover {
         lastStep = WalkStep(owner: self, waypoint: waypoint).walk(
             controller: &controller, pace: pace, water: water, world: world
         )
-    }
-
-    /// Leans a tilting race toward the ground under it: at once when placed, then part of
-    /// the way each step.
-    mutating func updateTilt() {
-        let speeds = movementSpeeds
-        guard
-            speeds.tiltsFrontBack || speeds.tiltsLeftRight,
-            let normal = controller.groundNormal
-        else { return }
-        let target = GroundTilt.target(
-            normal: normal, yaw: yaw, frontBack: speeds.tiltsFrontBack,
-            leftRight: speeds.tiltsLeftRight
-        )
-        if hasTilted {
-            tilt.approach(target)
-        } else {
-            tilt = target
-            hasTilted = true
-        }
     }
 
     private mutating func advancePastReachedWaypoints() {

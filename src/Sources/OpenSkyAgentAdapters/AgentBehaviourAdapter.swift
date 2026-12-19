@@ -227,6 +227,7 @@ struct AgentPackageReadout {
             "moverCommands": (mover?.commands?.text).map(AgentJSON.string) ?? .null,
             "moverStep": (mover?.lastStep?.text).map(AgentJSON.string) ?? .null,
             "moverSteering": (mover?.steering?.text).map(AgentJSON.string) ?? .null,
+            "angles": anglesReadout(key),
             "movement": movementReadout(key),
             "vehicle": vehicleReadout(key),
             "vehicleLinks": .array(
@@ -249,6 +250,16 @@ struct AgentPackageReadout {
                 (game.idleWorld.idles.idleSnapshot(for: key).report?.trace ?? [])
                     .map { .string(IdleReadout.traceLine($0)) }
             )
+        ]
+    }
+
+    /// An actor's heading and ground tilt in degrees (docs/engine/actor-tilt.md).
+    func anglesReadout(_ key: ReferenceKey) -> AgentJSON {
+        guard let rotation = game.streamer.npcTransform(for: key)?.rotation else { return .null }
+        let degrees = SIMD3(rotation.indices.map { MatrixMath.degrees(fromRadians: rotation[$0]) })
+        return [
+            "heading": .init(degrees.z), "tiltPitch": .init(degrees.x),
+            "tiltRoll": .init(degrees.y)
         ]
     }
 

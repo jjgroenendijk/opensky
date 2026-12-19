@@ -58,6 +58,8 @@ nonisolated public final class FakePapyrusWorldStateBridgePort: PapyrusWorldStat
     public var lockStateResult: ReferenceLockState?
     public var checkLocationCalls: [ReferenceKey] = []
     public var restoreTranslationsCalls: [[ReferenceKey: SavedTranslation]] = []
+    public var setAngleCalls: [(key: ReferenceKey, rotation: SIMD3<Float>)] = []
+    public var setAngleResult: SIMD3<Float>?
     public var translateCalls: [TranslateCall] = []
     public var translateResult = false
     public var savedTranslationsCallCount = 0

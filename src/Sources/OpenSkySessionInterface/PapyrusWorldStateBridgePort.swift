@@ -51,6 +51,11 @@ public protocol PapyrusWorldStateBridgePort: AnyObject {
     func lockState(for key: ReferenceKey) -> ReferenceLockState?
     func checkLocation(afterDeathOf victim: ReferenceKey)
     func restoreTranslations(_ saved: [ReferenceKey: SavedTranslation])
+    /// Turns a resident reference as `SetAngle` does, and answers the angles written.
+    @discardableResult func setAngle(
+        _ key: ReferenceKey,
+        to rotation: SIMD3<Float>
+    ) -> SIMD3<Float>?
     @discardableResult func translate(
         _ key: ReferenceKey,
         to position: SIMD3<Float>,

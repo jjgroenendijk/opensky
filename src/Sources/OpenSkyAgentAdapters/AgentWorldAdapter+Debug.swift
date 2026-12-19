@@ -77,17 +77,17 @@ extension AgentWorldAdapter {
         case let .beastForm(name): try actors.forceBeastForm(name)
         case let .eyes(reference, textureSet): try actors.setEyes(reference, textureSet: textureSet)
         case let .link(link, linked): try actors.setRagdollLink(link, linked: linked)
-        case .knock, .knockdown, .translate, .seatedLook, .camera: try motionDebug(command)
+        case .knock, .knockdown, .translate, .angle, .seatedLook, .camera: try motionDebug(command)
         default: throw AgentFailure(.invalidArgument, "not an actor debug command")
         }
     }
 
     /// The commands that push an actor or move a reference.
     private func motionDebug(_ command: AgentDebugCommand) throws(AgentFailure) -> AgentJSON {
-        guard case let .translate(reference, position, speed) = command else {
-            return try motion.knockDebug(command)
+        if let moved = try objects.scriptedMove(command) {
+            return moved
         }
-        return try objects.translate(reference, to: position, speed: speed)
+        return try motion.knockDebug(command)
     }
 
     private func done(_ value: AgentJSON) -> AgentHandling {
@@ -127,7 +127,7 @@ extension AgentWorldAdapter {
             case .setQuestStage, .world:
                 return try owner.done(owner.scriptedChange(command))
             case .kill, .resurrect, .decapitate, .flight, .drunk, .seatedLook, .camera, .avoidance,
-                 .knock, .knockdown, .perk, .beastForm, .eyes, .link, .paired, .translate:
+                 .knock, .knockdown, .perk, .beastForm, .eyes, .link, .paired, .translate, .angle:
                 return try owner.done(owner.actorDebug(command))
             case .overlay, .channel, .shadows, .fade, .cartMode, .playBink, .skipBink, .titles,
                  .loadScreen, .sound, .settings:
