@@ -30,7 +30,8 @@ nonisolated public struct BSAArchive: Sendable {
     }
 
     public struct Entry: Sendable {
-        let folder: String
+        /// Lowercase, with backslash separators, as `path` begins.
+        public let folder: String
         let name: String
         /// Full lowercase path with backslash separators, as the game refers to files.
         public var path: String {

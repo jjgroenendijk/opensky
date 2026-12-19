@@ -161,9 +161,10 @@ nonisolated public final class VirtualFileSystem: GameFileSource {
         for name in looseFileNames(inDirectory: normalized) {
             paths.insert(prefix + name.lowercased())
         }
-        for entry in archiveEntries() where entry.path.hasPrefix(prefix) {
-            let remainder = entry.path.dropFirst(prefix.count)
-            if !remainder.contains("\\") {
+        // The folder test skips building the path of every other entry.
+        for index in 0 ..< archiveCount {
+            guard let archive = openedArchive(at: index) else { continue }
+            for entry in archive.entries where entry.folder == normalized {
                 paths.insert(entry.path)
             }
         }
