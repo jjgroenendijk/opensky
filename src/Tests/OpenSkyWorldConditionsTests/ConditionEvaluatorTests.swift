@@ -229,21 +229,28 @@ struct ConditionEvaluatorTests {
         #expect(try !single.evaluate([boolean(false, isOr: true)]).isTrue)
     }
 
-    @Test func evaluatesEveryConditionWithoutShortCircuiting() throws {
-        // The first condition already decides the list, but the tally must
-        // still see all three: coverage evidence is the point of the tally.
+    /// The game stops a list at its first false AND block, so the later blocks never run.
+    @Test func stopsAtTheFirstFalseAndBlock() throws {
         var evaluator = try evaluator()
         let conditions = try [boolean(false), boolean(true), boolean(true)]
         #expect(!evaluator.evaluate(conditions).isTrue)
-        #expect(evaluator.tally.conditionsEvaluated == 3)
-        #expect(evaluator.tally.listsEvaluated == 1)
+        #expect(evaluator.tally.conditionsEvaluated == 1)
+        // An OR block runs to its end: its first condition alone does not decide it.
+        var orBlock = try self.evaluator()
+        #expect(try !orBlock.evaluate([boolean(false, isOr: true), boolean(false), boolean(true)])
+            .isTrue)
+        #expect(orBlock.tally.conditionsEvaluated == 2)
     }
 
+    /// Failures come from every condition that ran; an OR block runs all of its own.
     @Test func collectsFailuresFromEveryUnevaluatableCondition() throws {
         var evaluator = try evaluator()
         let conditions = try [
             boolean(true),
-            ConditionEvaluatorFixture.comparing(functionIndex: 9999, 0, 1),
+            ConditionEvaluatorFixture.condition(
+                operatorBits: 0, flags: 0x01, comparisonValue: Float(1).bitPattern,
+                functionIndex: 9999
+            ),
             ConditionEvaluatorFixture.comparing(functionIndex: 8888, 0, 1)
         ]
         let outcome = evaluator.evaluate(conditions)
@@ -302,13 +309,12 @@ struct ConditionEvaluatorTests {
         #expect(day.isConclusive)
         #expect(morning.tally.isClean)
 
-        // Before 06:00 the first block fails, so the whole run is false even
-        // though the OR block still passes.
+        // Before 06:00 the first block fails, so the run is false and stops there.
         var night = try ConditionEvaluator(context: ConditionContext(
             globals: ConditionEvaluatorFixture.standardGlobals(), clock: GameClock(hour: 3)
         ).using(.standard))
         #expect(!night.evaluate(list).isTrue)
         #expect(night.tally.isClean)
-        #expect(night.tally.conditionsEvaluated == 3)
+        #expect(night.tally.conditionsEvaluated == 1)
     }
 }

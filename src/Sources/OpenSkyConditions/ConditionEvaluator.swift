@@ -153,8 +153,8 @@ nonisolated public struct ConditionRandom: Equatable, Sendable {
 }
 
 /// Evaluates CTDA conditions against a `ConditionContext`. Mutating, because the
-/// tally and the random stream advance. It never short-circuits, so the tally covers
-/// the whole list.
+/// tally and the random stream advance. A list stops at its first false AND block, as
+/// the game's does, so the tally covers only the conditions that ran.
 nonisolated public struct ConditionEvaluator: Sendable {
     /// One call for the evaluator's whole life: each condition swaps in its own record,
     /// so the large context is never copied per condition.
@@ -198,26 +198,21 @@ nonisolated public struct ConditionEvaluator: Sendable {
     /// An empty run is true, which is what an unconditioned record means.
     public mutating func evaluate(_ conditions: [Condition]) -> ConditionOutcome {
         tally.noteList()
-        guard !conditions.isEmpty else { return .true }
-
         var failures: [ConditionFailure] = []
-        var result = true
         var block = false
-        for condition in conditions {
+        for (index, condition) in conditions.enumerated() {
             let outcome = evaluate(condition)
             failures.append(contentsOf: outcome.failures)
             block = block || outcome.isTrue
-            if !condition.flags.contains(.or) {
-                result = result && block
-                block = false
+            // A trailing OR flag has no following operator, so the last block ends
+            // with the list rather than dangling.
+            guard !condition.flags.contains(.or) || index == conditions.count - 1 else {
+                continue
             }
+            guard block else { return ConditionOutcome(isTrue: false, failures: failures) }
+            block = false
         }
-        // A trailing OR flag has no following operator, so the last block ends
-        // with the list rather than dangling.
-        if conditions[conditions.count - 1].flags.contains(.or) {
-            result = result && block
-        }
-        return ConditionOutcome(isTrue: result, failures: failures)
+        return ConditionOutcome(isTrue: true, failures: failures)
     }
 
     /// Convenience over a decoded `ConditionList`.
