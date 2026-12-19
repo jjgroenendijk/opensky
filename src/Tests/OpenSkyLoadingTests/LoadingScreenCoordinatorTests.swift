@@ -1,6 +1,6 @@
 // A door transition covers the view at once, shows the picked screen for the
-// minimum time after the destination is ready, then fades and resumes the
-// world. A fast travel picks once the destination is known and holds until the
+// minimum time after the destination is ready, resumes the world under the
+// black hold, then fades. A fast travel picks once the destination is known and holds until the
 // area is in. A forced screen holds until released. A drag and the stick turn
 // and zoom the object by frame time.
 
@@ -87,12 +87,13 @@ struct LoadingScreenCoordinatorTests {
         #expect(world.frames.last??.drawsObject == false)
         #expect(world.frames.last??.opacity == 1)
         #expect(loading.isCovering)
+        #expect(world.paused == [true, false], "the world runs under the black hold")
         loading.tick(
             time: 10.2 + LoadingScreenSession.minimumSeconds + LoadingScreenSession.blackHoldSeconds
                 + LoadingScreenSession.fadeSeconds
         )
         #expect(world.frames.last == .some(nil))
-        #expect(world.paused.last == false)
+        #expect(world.paused == [true, false])
         #expect(!loading.isCovering)
     }
 
