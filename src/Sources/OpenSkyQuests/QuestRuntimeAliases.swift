@@ -160,6 +160,7 @@ extension QuestRuntime {
     /// - Returns: true when a table was actually removed.
     @discardableResult
     public func clearAliases(key: ReferenceKey) -> Bool {
+        aliasFills.forget(key)
         let old = store.component(QuestAliasState.self, for: key)
         let cleared = store.reset(.questAliases, for: key)
         if let old, let quest = quests.quest(key: key) {
@@ -207,6 +208,15 @@ extension QuestRuntime {
                     state: existing, skipped: QuestAliasTally(), unfilledRequired: []
                 )
             }
+            let current = try owner.state(of: quest.formID)
+            switch owner.aliasFills.outcome(of: key, state: current, store: store) {
+            case .success:
+                return QuestAliasFillResult(
+                    state: .empty, skipped: QuestAliasTally(), unfilledRequired: []
+                )
+            case let .failure(error): throw error
+            case nil: break
+            }
             let scope = owner.referenceSearch?().map { found in
                 let search = owner.withSavedState(found)
                 return QuestAliasSearchScope(
@@ -224,12 +234,16 @@ extension QuestRuntime {
                 running: owner.runningAliasTables()
             )
             guard result.canStartQuest else {
-                throw QuestError.aliasFillFailed(
+                let error = QuestError.aliasFillFailed(
                     quest: quest.formID, aliases: result.unfilledRequired
                 )
+                owner.aliasFills.record(key, state: current, store: store, failure: error)
+                throw error
             }
             let filled = owner.creating(result)
-            if !filled.state.isEmpty {
+            if filled.state.isEmpty {
+                owner.aliasFills.record(key, state: current, store: store, failure: nil)
+            } else {
                 store.set(filled.state, for: key)
                 owner.reportAliasData(of: quest, old: .empty, new: filled.state)
             }
