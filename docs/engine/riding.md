@@ -9,7 +9,7 @@ tags: [engine, player, animation]
 
 The player mounts a horse or a tamed dragon with the use key. While mounted, the movement keys
 drive the horse, and the use key dismounts. A dragon flies, and the rider gives it orders instead
-([dragon flight](dragon-flight.md#riding)). A cart rider, which the player does not
+([dragon flight](dragon-riding.md)). A cart rider, which the player does not
 steer, is in [vehicles](vehicles.md).
 
 ## Who can be mounted

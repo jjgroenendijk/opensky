@@ -1,5 +1,5 @@
 // The instant entry: the activate tree runs once and its idle seats the actor at once
-// (docs/engine/furniture.md#instant-entry).
+// (docs/engine/furniture-instant-entry.md).
 
 import Foundation
 @testable import OpenSkyActorPresentation

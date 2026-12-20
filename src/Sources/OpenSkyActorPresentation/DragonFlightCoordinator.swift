@@ -197,7 +197,7 @@ public final class DragonFlightCoordinator {
 
     /// A flyer whose 3D has just been attached, not in the air, with a Sit package on a
     /// loaded perch takes the instant entry and starts on the perch
-    /// (docs/engine/furniture.md#instant-entry).
+    /// (docs/engine/furniture-instant-entry.md).
     private func enterPerchInstantly(
         _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
     ) {

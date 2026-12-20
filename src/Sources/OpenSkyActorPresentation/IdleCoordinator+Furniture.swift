@@ -16,7 +16,7 @@ extension IdleCoordinator {
     /// How long an actor reads `GetSitting` 4 after it gets up when no exit idle plays.
     static let standUpSeconds: Float = 1
 
-    /// The instant entry (docs/engine/furniture.md#instant-entry): the `ActionActivate`
+    /// The instant entry (docs/engine/furniture-instant-entry.md): the `ActionActivate`
     /// tree runs while `IsEnteringInteractionQuick` reads 1, and its idle seats the actor at
     /// once. Without an idle the actor is out of the furniture again, and this is false.
     public func enterFurnitureInstantly(_ actor: ReferenceKey, use: FurnitureUse) -> Bool {
