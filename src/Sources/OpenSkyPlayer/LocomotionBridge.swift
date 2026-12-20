@@ -322,8 +322,10 @@ nonisolated public final class LocomotionBridge {
         state: LocomotionStepState
     ) -> (displacement: SIMD2<Float>, source: LocomotionMotionSource) {
         // `isExtracted`, not a speed threshold: whether the clip carries travel is a
-        // property of the file, not of this step's root movement.
-        if let rootMotion, rootMotion.isExtracted {
+        // property of the file, not of this step's root movement. In the air the wanted
+        // velocity is the input at the ground speed, whatever the jump clip carries.
+        let airborne = !state.isGrounded && gait != .swim
+        if let rootMotion, rootMotion.isExtracted, !airborne {
             let local = SIMD2<Float>(rootMotion.translation.x, rootMotion.translation.y)
             // Root travel is in the character's own frame; the character faces
             // the level camera yaw, so it rotates by the same angle the input

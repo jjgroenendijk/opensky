@@ -8,7 +8,7 @@ import OpenSkyRenderCore
 import simd
 
 nonisolated extension WalkController {
-    /// Gravity while rising after a jump is 1; these scale it in the other phases.
+    /// Gravity on supported ground and while rising is 1; these scale it otherwise.
     static let fallingGravityScale: Float = 1.35
     static let groundedGravityScale: Float = 4
     static let terrainContactTolerance: Float = 0.05
@@ -28,7 +28,7 @@ nonisolated extension WalkController {
 
     func gravityScale(wasGrounded: Bool) -> Float {
         if wasGrounded {
-            return Self.groundedGravityScale
+            return isGroundedByProbe ? Self.groundedGravityScale : 1
         }
         return verticalVelocity > 0 ? 1 : Self.fallingGravityScale
     }
@@ -52,15 +52,21 @@ nonisolated extension WalkController {
             groundMaterial = support.material
             return
         }
+        if holdWedged(dt: dt) {
+            return
+        }
         let wasGrounded = isGrounded
         verticalVelocity -= gravityScale(wasGrounded: wasGrounded) * Self.gravity * dt
+        let fall = verticalVelocity * dt
         let result = world.collider.move(
             from: feetPosition,
-            displacement: SIMD3<Float>(0, 0, verticalVelocity * dt + slopeDrop),
+            displacement: SIMD3<Float>(0, 0, fall + slopeDrop),
             query: world.collisionQuery
         )
+        let achieved = result.position.z - feetPosition.z - slopeDrop
         feetPosition = result.position
         hasUnresolvedPenetration = hasUnresolvedPenetration || result.hasUnresolvedPenetration
+        stopFall(requested: fall, achieved: achieved, dt: dt)
         var ground = walkableGround(result.contacts)
         let hitCeiling = result.contacts.contains { $0.normal.z < -0.1 }
         if ground != nil, verticalVelocity <= 0 {
@@ -71,8 +77,14 @@ nonisolated extension WalkController {
         if let terrain = touchTerrain(world) {
             ground = terrain
         }
+        isGroundedByProbe = false
         if ground == nil, wasGrounded, verticalVelocity <= 0 {
             ground = probeGround(world)
+            isGroundedByProbe = ground != nil
+            if ground == nil {
+                // A fall off a ledge starts from rest.
+                verticalVelocity = 0
+            }
         }
         land(on: ground)
     }
@@ -141,13 +153,18 @@ nonisolated extension WalkController {
             found = GroundContact(normal: terrain.normal, material: terrain.material)
             foundHeight = terrain.height
         }
-        let sweep = world.collider.move(
-            from: feetPosition,
-            displacement: SIMD3<Float>(0, 0, -Self.groundProbeDepth),
-            query: world.collisionQuery
-        )
-        if let mesh = walkableGround(sweep.contacts), sweep.position.z > foundHeight {
-            found = mesh
+        // The whole capsule first; then a thin one down the body's axis, because the
+        // capsule's round bottom stops on a ledge's edge that the ground below clears.
+        let axis = PlayerCapsule(radius: 1, height: capsule.height, eyeHeight: capsule.eyeHeight)
+        for collider in [world.collider, CapsuleWorldCollider(capsule: axis)] {
+            let sweep = collider.move(
+                from: feetPosition,
+                displacement: SIMD3<Float>(0, 0, -Self.groundProbeDepth),
+                query: world.collisionQuery
+            )
+            if let mesh = walkableGround(sweep.contacts), sweep.position.z > foundHeight {
+                return mesh
+            }
         }
         return found
     }
