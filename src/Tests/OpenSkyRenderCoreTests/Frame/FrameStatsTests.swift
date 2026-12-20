@@ -99,4 +99,17 @@ struct FrameStatsTests {
         #expect(first.totalNS == 1_000_000)
         #expect(inbox.take().totalNS == 0)
     }
+
+    /// A span no frame can take, from feedback without real timestamps, is not counted,
+    /// so a long run cannot wrap the sums.
+    @Test func aSpanLongerThanAnyFrameIsDropped() {
+        let stats = FrameStats()
+        let start = stats.beginFrame()
+        stats.gpuSpans.record(start: 1, end: 1 + GPUSpanInbox.longestSpanSeconds + 1)
+        stats.gpuSpans.record(start: 1, end: 2e10)
+        stats.gpuSpans.record(start: 1, end: 1.002)
+        stats.endFrame(cpuStartNS: start)
+        let lastGPUMS = stats.lastGPUMS ?? 0
+        #expect(abs(lastGPUMS - 2) < 0.001)
+    }
 }
