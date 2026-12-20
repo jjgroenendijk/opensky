@@ -7,7 +7,7 @@ tags: [tool, build, concurrency, swift]
 
 # Swift toolchain and language mode
 
-OpenSky builds with Apple Swift 6.4.2 (Xcode 27.2), locally and in CI, and every Xcode build
+OpenSky builds with Apple Swift 6.4.4 (Xcode 27.3), locally and in CI, and every Xcode build
 configuration is in Swift 6 language mode. Both facts are checked by `tools/lint/swift-baseline.sh`,
 reachable as `tools/lint/swift-baseline.sh`, so neither can regress silently.
 
@@ -15,7 +15,7 @@ reachable as `tools/lint/swift-baseline.sh`, so neither can regress silently.
 
 `tools/lint/swift-baseline.sh` fails, naming what it found, when either half slips:
 
-* The compiler reported by `swiftc --version` is not Apple Swift 6.4.2. Each Swift release
+* The compiler reported by `swiftc --version` is not Apple Swift 6.4.4. Each Swift release
   accepts code that another one rejects. So a newer local compiler passes code that fails in
   CI, and an older one fails code that passes there. The check wants the same version, not a
   minimum, so 6.4.1 and 6.4.3 both fail. A version without a patch number matches the same
@@ -115,5 +115,6 @@ ships and every configuration moves to it together.
 
 An Xcode update can remove the Metal Toolchain. Run `make bootstrap` again after one, or the
 shader step fails. The runner image can name a release candidate under the final path:
-`Xcode_27.2.app` there is build 27B48, while the local release is 27B52. Both report Apple
-Swift 6.4.2, so the version gate still compares like with like.
+there `Xcode_27.3.app` links to `Xcode_27.3_Release_Candidate.app`. Compare its build number
+in the image's readme with `xcodebuild -version`; for Xcode 27.3 both are 27C47, and both
+report Apple Swift 6.4.4.
