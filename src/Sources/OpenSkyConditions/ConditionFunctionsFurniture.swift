@@ -46,14 +46,25 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
 /// Which actors use furniture now. An actor with no entry is not sitting.
 nonisolated public struct FurnitureConditionResolution: ConditionResolution {
     public var uses: [ReferenceKey: FurnitureUse] = [:]
+    /// Furniture a sit step recorded for an actor that does not use it yet.
+    public var records: [ReferenceKey: FurnitureUse] = [:]
     /// False in a context with no furniture seam, so every function fails honestly.
     public var isAvailable = false
 
     public static let empty = FurnitureConditionResolution()
 
-    public init(uses: [ReferenceKey: FurnitureUse] = [:], isAvailable: Bool = false) {
+    public init(
+        uses: [ReferenceKey: FurnitureUse] = [:], records: [ReferenceKey: FurnitureUse] = [:],
+        isAvailable: Bool = false
+    ) {
         self.uses = uses
+        self.records = records
         self.isAvailable = isAvailable
+    }
+
+    /// The furniture the actor uses, or else the one its sit step recorded.
+    public func recorded(_ actor: ReferenceKey) -> FurnitureUse? {
+        uses[actor] ?? records[actor]
     }
 }
 
@@ -210,7 +221,7 @@ nonisolated extension ConditionFunctions {
         ) -> Result<ReferenceKey?, ConditionFailure> {
             let furniture = call.context.furniture
             guard furniture.isAvailable else { return .failure(.unavailableData(.furniture)) }
-            return call.referenceKey().map { furniture.uses[$0]?.furniture }
+            return call.referenceKey().map { furniture.recorded($0)?.furniture }
         }
 
         private static func registerFurniture(
@@ -231,7 +242,14 @@ nonisolated extension ConditionFunctions {
                     guard furniture.isAvailable
                     else { return .failure(.unavailableData(.furniture)) }
                     let snapshot = call
-                    return call.referenceKey().map { value(furniture.uses[$0], snapshot) }
+                    // These read the recorded furniture at any sit state.
+                    let readsRecord = [613, 614].contains(index)
+                    return call.referenceKey().map { actor in
+                        value(
+                            readsRecord ? furniture.recorded(actor) : furniture.uses[actor],
+                            snapshot
+                        )
+                    }
                 })
         }
     }

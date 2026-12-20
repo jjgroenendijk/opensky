@@ -103,6 +103,12 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
     func leavePerch(_ actor: ReferenceKey) {
         leftPerches.append(actor)
     }
+
+    var recordedPerches: [ReferenceKey?] = []
+
+    func recordPerch(_: ReferenceKey, on perch: DragonPerch?) {
+        recordedPerches.append(perch?.reference)
+    }
 }
 
 @MainActor
@@ -246,6 +252,24 @@ struct DragonFlightCoordinatorTests {
         flight.tick(deltaTime: 1.0 / 30)
         #expect(world.leftPerches == [Self.dragon])
         #expect(flight.phase(of: Self.dragon) == .takingOff)
+    }
+
+    /// The sit step records its perch once, and the record goes with the package or
+    /// with the dragon's 3D.
+    @Test func aDragonRecordsThePerchItsSitPackageHeadsFor() {
+        let (flight, world) = setUp { $0.packageFlight = .perch(Self.tower.reference) }
+        world.perches = [Self.tower]
+        world.entersInstantly = false
+        tick(flight, seconds: 1)
+        #expect(world.recordedPerches == [Self.tower.reference])
+        world.candidates[0].packageFlight = .point(SIMD3(5000, 0, 0))
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.recordedPerches == [Self.tower.reference, nil])
+        world.candidates[0].packageFlight = .perch(Self.tower.reference)
+        flight.tick(deltaTime: 1.0 / 30)
+        world.candidates = []
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.recordedPerches == [Self.tower.reference, nil, Self.tower.reference, nil])
     }
 
     /// Without an idle for the entry, or for a dragon already loaded, it flies there.

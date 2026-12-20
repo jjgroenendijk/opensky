@@ -177,7 +177,13 @@ extension IdleCoordinator {
     /// Who sits where, for every condition context: `GetSitting` in a quest, a topic, or
     /// `Actor.GetSitState`, not only in the idle trees.
     public var furnitureResolution: FurnitureConditionResolution {
-        FurnitureConditionResolution(uses: furnitureUses, isAvailable: true)
+        FurnitureConditionResolution(
+            uses: furnitureUses, records: furnitureRecords, isAvailable: true
+        )
+    }
+
+    public func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?) {
+        furnitureRecords[actor] = use
     }
 
     /// xEdit's furniture animation enum: 1 sit.

@@ -141,13 +141,21 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
     }
 
     public func enterPerchInstantly(_ actor: ReferenceKey, on perch: DragonPerch) -> Bool {
+        game.idleWorld.idles.enterFurnitureInstantly(actor, use: use(of: perch, .loading))
+    }
+
+    public func recordPerch(_ actor: ReferenceKey, on perch: DragonPerch?) {
+        game.idleWorld.idles.recordFurniture(actor, use: perch.map { use(of: $0, .notSitting) })
+    }
+
+    private func use(of perch: DragonPerch, _ sitState: FurnitureUse.SitState) -> FurnitureUse {
         let formID = game.streamer.referenceEntry(key: perch.reference)?.formID
         let seat = game.streamer.residentInteractions
             .first { $0.reference == formID }?.seats.first { $0.rules.isPerch }
-        return game.idleWorld.idles.enterFurnitureInstantly(actor, use: FurnitureUse(
-            sitState: .loading, animationType: UInt32(seat?.animationType ?? 0), entry: 0,
+        return FurnitureUse(
+            sitState: sitState, animationType: UInt32(seat?.animationType ?? 0), entry: 0,
             furniture: perch.reference
-        ))
+        )
     }
 
     public func leavePerch(_ actor: ReferenceKey) {

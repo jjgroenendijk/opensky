@@ -70,4 +70,14 @@ struct IdleInstantEntryTests {
         #expect(!IdleCoordinator(world: nil, data: nil)
             .enterFurnitureInstantly(Self.dragon, use: Self.use))
     }
+
+    /// A recorded furniture reaches every condition context, and a seat wins over it.
+    @Test func aRecordedFurnitureReachesTheConditionsUntilItIsCleared() {
+        let idles = IdleCoordinator(world: nil, data: nil)
+        idles.recordFurniture(Self.dragon, use: Self.use)
+        #expect(idles.furnitureResolution.recorded(Self.dragon)?.furniture == Self.perch)
+        #expect(idles.furnitureResolution.uses[Self.dragon] == nil)
+        idles.recordFurniture(Self.dragon, use: nil)
+        #expect(idles.furnitureResolution.recorded(Self.dragon) == nil)
+    }
 }
