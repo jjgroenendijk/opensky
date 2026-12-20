@@ -78,7 +78,7 @@ reads it with `Apparatus.GetQuality` (<https://ck.uesp.net/wiki/Apparatus_Script
 returns the `QUAL` number. `Apparatus.SetQuality` changes the base form's quality, so a
 later `GetQuality` returns the new number.
 
-Observed in the five masters (`Skyrim.esm`, `Update.esm`, `Dawnguard.esm`,
+In the five masters (`Skyrim.esm`, `Update.esm`, `Dawnguard.esm`,
 `HearthFires.esm`, `Dragonborn.esm`): 377 KEYM, 17 SLGM, and 45 APPA, all decoded. The
 unread fields are `MODT` (391) and `VMAD` (5); no field was malformed. Examples:
 `SoulGemBlack` holds no soul and has grand capacity, `SoulGemPettyFilled` holds a petty

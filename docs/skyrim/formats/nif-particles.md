@@ -228,7 +228,7 @@ Each layout follows the modifier header. `bool` is one byte.
 | `BSPSysInheritVelocityModifier` | inherit object Ptr, float32 chance, multiplier, variation |
 | `BSPSysSubTexModifier` | float32 start frame, start frame fudge, end frame, loop start frame, loop start frame fudge, frame count, frame count fudge |
 
-Values seen on the install: gravity uses both force types and every one names an object.
+Vanilla values: gravity uses both force types and every one names an object.
 Drag percentages are 0.02 to 0.1 on the x, y, or z axis. Drag ranges are `FLT_MAX`, so the
 drag applies everywhere. Inherit chances are 50 to 100,
 multipliers 0.05 to 1. The rotation modifiers sampled set random axis, with axis (1, 0, 0).

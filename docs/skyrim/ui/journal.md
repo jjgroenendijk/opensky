@@ -55,9 +55,7 @@ On vanilla `Skyrim.esm`, exactly one table answers per field:
 This follows the general rule: short names in `.strings`, long text in `.dlstrings`
 ([strings](../formats/strings.md)). A plugin that is not localized has its text inline.
 
-## The measured page contract
-
-Measured by driving the movie's page.
+## The page contract
 
 The page is `/QuestJournalFader/Menu_mc/QuestsFader/Page_mc`, class `QuestsPage`:
 
@@ -158,8 +156,8 @@ row.
 ## Alias text
 
 Journal text has placeholders that name one of the quest's aliases. The game replaces each
-with the name of whatever fills the alias. The form is measured: `<Alias=QuestNameLocation>`
-appears verbatim in the resolved vanilla strings. The Creation Kit documents the same family
+with the name of whatever fills the alias. `<Alias=QuestNameLocation>` appears verbatim in
+the vanilla strings. The Creation Kit documents the same family
 under [text replacement](https://ck.uesp.net/wiki/Text_Replacement): `<Alias=AliasName>` is
 "the name of the object filling the alias".
 

@@ -167,7 +167,7 @@ duration, so it has no taper.
 
 ## Hit notices
 
-When the player's spell lands on a named actor, observed in the game:
+When the player's spell lands on a named actor:
 
 - A level-capped effect (Calm, Fear, Frenzy, Rally, Banish, Command Summoned, Disarm,
   Reanimate) that meets a target above its level shows `sMagicEffectResisted`, filled with the

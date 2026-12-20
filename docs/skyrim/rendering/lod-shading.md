@@ -69,7 +69,7 @@ The Creation Kit brightens terrain LOD textures when it builds them, and the gam
 in the type 18 shader with the noise texture. Object LOD textures are not brightened. The xLODGen
 author (sheson) describes the same rule.
 
-Measured on the user's install, LOD brightness over `LAND` brightness, mean over all cells:
+LOD brightness over `LAND` brightness, mean over all cells:
 
 | Worldspace | Built from | Ratio |
 | --- | --- | --- |

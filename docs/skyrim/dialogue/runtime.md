@@ -116,7 +116,7 @@ and its topic. Its own conditions, flags, result scripts, and topic links still 
 target can share again; the chain stops at a missing `INFO` or a loop. Said-state stays on the
 `INFO` that was chosen, not on the target.
 
-Observed in `Skyrim.esm`: 3,411 `INFO` records have a `DNAM`, and none has responses of its own.
+In `Skyrim.esm`, 3,411 `INFO` records have a `DNAM`, and none has responses of its own.
 Every target is in a miscellaneous-category topic with subtype `IDAT`, and none shares again.
 Of the 3,901 voice file names built from the targets, 3,894 exist in the archives for at least
 one voice type.
@@ -194,7 +194,7 @@ usually `TIF__<formID>`, with two underscores, because most `INFO` records have 
 
 ## Condition functions
 
-Three functions came from the measured demand list. Indices are stored numbers. The Creation Kit
+Indices are stored numbers. The Creation Kit
 adds 4096.
 
 | Stored | Creation Kit | Name | Conditions in `Skyrim.esm` `INFO` records |

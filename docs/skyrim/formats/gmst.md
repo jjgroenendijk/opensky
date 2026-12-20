@@ -73,8 +73,8 @@ The unused settings, with one reason each:
 | Ground flight | `fMoveFlyRunMult` | A flier's speed as a multiple of its ground gaits. Every vanilla flier has its own flying movement type, such as `Dragon_Flying_MT` |
 | Swim jump | `fJumpSwimmingMult` | A swimmer at the surface (submersion under 0.7) jumps `fJumpHeightMin` × scale × 2 high, which ends swimming ([swimming depth](../physics/ground-and-water-contact.md#swimming-depth)) |
 | Ingredient uses | `iIngredientAlchemyUses`, `iIngredientWortcraftUses` | The install adds 0 uses per brew and 0 per bite, so the count never teaches an effect |
-| Never read | `fConcussionTimer`, `sSeasonWinter`, `sArmorWeightHeavy` | The game holds them, but no code path reads them, as observed. Some sit in name tables (armour weights, seasons, spell and projectile types) that nothing reads |
-| Preload only | `sImpactParticleWoodDefault` | The game loads the model once at start and never places it, as observed |
+| Never read | `fConcussionTimer`, `sSeasonWinter`, `sArmorWeightHeavy` | The game holds them, but no code path reads them. Some sit in name tables (armour weights, seasons, spell and projectile types) that nothing reads |
+| Preload only | `sImpactParticleWoodDefault` | The game loads the model once at start and never places it |
 
 The rules of single settings that have no page of their own are on the
 [game setting rules](../scripting/game-setting-rules.md) page.

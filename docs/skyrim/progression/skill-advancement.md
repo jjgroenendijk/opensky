@@ -129,7 +129,7 @@ at the limit gains nothing and carries nothing.
 Rested, Well Rested, Lover's Comfort, and the Guardian Stones are not numbers in the game.
 Each is a spell whose magic effect has a "perk to apply" (`MGEF DATA`). While the effect is
 active, its holder owns that perk. The perk changes the experience of each use through the
-`Mod Skill Use` entry point (22), observed in the install:
+`Mod Skill Use` entry point (22):
 
 | Spell | Perk | Function | Value |
 | --- | --- | --- | --- |

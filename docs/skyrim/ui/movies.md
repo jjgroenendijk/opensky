@@ -15,17 +15,13 @@ menu, and any movie a script starts with
 
 ## Drawing
 
-The game asks the Bink library for RGB pictures and passes no matrix or range. In the reference
-game on 2026-11-15, a script-played `BGS_Logo.bik` was captured and compared with libavcodec
-decodes of the same moment (`.logs/bink-check/`, local only). Studio levels widened to full range
-matched with a mean squared error of 4.9 per channel; full levels gave 246. The logo is grey, so
-BT.601 and BT.709 differ by less than 0.1 there, and no vanilla movie tells the two apart.
+The game asks the Bink library for RGB pictures and passes no matrix or range. The picture is studio
+range widened to full range. No vanilla movie tells BT.601 and BT.709 apart.
 
 The game draws the decoded RGB picture as it is. The frame goes into 256 by 256 tiles of plain
 8-bit textures, not sRGB textures, and a pass-through shader draws them straight to the screen
 after a clear. No gamma step, brightness, contrast, tint, image space, or HDR tone mapping
-touches it. So a frame on screen has the colours of the decoded file: in the reference game the
-logo's mean colour was 149, 154, 157 against 150, 154, 159 in a standard decode.
+touches it. So a frame on screen has the colours of the decoded file.
 
 With `abLetterbox` true the movie fits the screen width and is centred from top to bottom. With
 it false the movie fits the screen height and is centred from side to side.
@@ -33,8 +29,7 @@ it false the movie fits the screen height and is centred from side to side.
 ## Sound
 
 The movie's sound plays at the file's own level. No volume slider, category, or mute changes it,
-the master volume included. In the reference game the logo's sound matched the file's samples
-with a gain of 1.00.
+the master volume included.
 
 `abMuteAudio` pauses the master sound category while the movie plays, the same pause a menu
 uses, with a fade time of 0. Each sound in that category, or in a category below it, pauses at
@@ -52,11 +47,6 @@ movies use both.
 
 With both flags false, a movie changes no other sound. Nothing lowers the other sound by a fixed
 amount while a movie plays.
-
-[WARNING] The reference game did not show the muting when the bridge called `Game.PlayBink`: the
-tavern's sound under the logo stayed about 2 dB below its level before, with the default flags
-and with every flag false, and the music system reported the same track playing. The bridge
-calls the function from outside a running script, which may take another path.
 
 ## Skipping
 

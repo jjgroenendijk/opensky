@@ -11,7 +11,7 @@ tags: [engine, settings, graphics, launcher]
 ## Where the options come from
 
 The list is every key that the install's `Low.ini`, `Medium.ini`, `High.ini`, and `Ultra.ini`
-set, read from the install root of Skyrim SE 1.6.1170 on 2026-10-09: 35 keys, in the
+set: 35 keys, in the
 sections `Display`, `TerrainManager`, `LOD`, `Grass`, `General`, `ImageSpace`, and `Decals`.
 The key meanings follow the UESP wiki's Skyrim INI settings pages.
 

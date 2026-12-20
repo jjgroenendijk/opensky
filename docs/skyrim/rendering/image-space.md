@@ -27,7 +27,7 @@ the current place: saturation, brightness, contrast, tint, and fade. The record 
 ## HDR tone mapping
 
 The game tone maps and grades the colour values it stores, with no sRGB step. Its shaders work in
-gamma space. The behaviour below was checked with capture pairs against the reference game.
+gamma space.
 
 - **Measure.** The game takes a plain mean, not a log mean, of every pixel's luminance with
   the weights (0.2125, 0.7154, 0.0721), in stored values
@@ -85,10 +85,9 @@ target only in precision: its main target is a float format. By default that is 
 which the Ultra preset turns on, it is 16-bit float RGBA. No scene shader applies a gamma power;
 the only power is in the tone mapping.
 
-The main menu smoke stacks many cards of very low alpha. Each card moves the stored value by
-less than one step of an 8-bit target, so a gamma-space mix into 8 bits rounds every step away:
-the region below the logo read 0 out of 255, where the reference game reads 18. In a float
-target the steps add up.
+The main menu smoke stacks many cards of very low alpha. Each card moves the stored value by less
+than one step of an 8-bit target, so a gamma-space mix into 8 bits rounds every step away. In a
+float target the steps add up.
 
 ## Combining modifiers
 

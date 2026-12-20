@@ -125,7 +125,7 @@ node.
 A destructible mesh holds one `BSDamageStage` per stage. A reference at a damage stage draws
 only the `BSDamageStage` nodes whose minimum to maximum range holds that stage. A reference no
 hit has damaged is at stage 0. The file sets the hidden flag on every stage node, and the stage
-the reference is at draws anyway. In the reference game, an undamaged
+the reference is at draws anyway. For example, an undamaged
 `StockadeBarricade01Activator` shows its `DamageStage0` node, and each 32 points of damage show
 the next one.
 
@@ -279,13 +279,10 @@ follow U, as in `BSTriShape`. All vanilla legacy shapes are static.
 ## What the game draws
 
 - A placed reference's transform replaces the root's own translation, rotation, and scale. A
-  model attached to an actor bone, such as a weapon or an anim object in a hand, keeps it. Source:
-  observed data. In
+  model attached to an actor bone, such as a weapon or an anim object in a hand, keeps it. In
   `Dungeons\Nordic\SmHalls\NorHallSm1wayEndCap01.nif` the root `BSFadeNode` turns 180
   degrees about Z. Its `STAT OBND` (y from -128 to 14) fits the geometry only without that
-  turn, and only then does the cap close the corridor in `Pinewatch02`. 20 of 23 sampled
-  architecture meshes with a turned root agree; a few clutter meshes, such as road signs,
-  fit their `OBND` better with the turn.
+  turn, and only then does the cap close the corridor in `Pinewatch02`.
 - A shape or node named `EditorMarker` is not drawn, with its subtree. Vanilla marker meshes
   name their visible box this way, for example
   `Furniture\CounterLeanMarker.nif`, `Furniture\ChairInvisibleSingle.nif`, and
@@ -296,13 +293,12 @@ follow U, as in `BSTriShape`. All vanilla legacy shapes are static.
 - A shape or node with the `NiAVObject` hidden flag (flags bit 0) is not drawn, with its
   subtree. Particle emitter source meshes set it, for
   example `SPLASHeMIT:0` in `Effects\FXCreekFlatLong01.nif` (flags `0xF`).
-- A shape with no shader property is not drawn. Source:
-  observed data. `DLC01\Effects\FXDLC1SCWallMist.nif` holds `Col:0`, a 5,200 by 1,800 unit
-  slab with no shader. Drawn, it stands as a solid untextured wall inside the Soul Cairn's
-  mist effect. The install holds 7,916 such shapes.
-  6,001 are unnamed water planes under the `WATER` node of terrain LOD, which the water
-  pipeline draws. The named ones are helpers, such as water `CurrentPlane:0`, particle
-  emitter sources (`emitFireBall:0`), and `OrderedAlphaBound`.
+- A shape with no shader property is not drawn. `DLC01\Effects\FXDLC1SCWallMist.nif` holds `Col:0`,
+  a 5,200 by 1,800 unit slab with no shader. Drawn, it stands as a solid untextured wall inside the
+  Soul Cairn's mist effect. The install holds 7,916 such shapes. 6,001 are unnamed water planes
+  under the `WATER` node of terrain LOD, which the water pipeline draws. The named ones are helpers,
+  such as water `CurrentPlane:0`, particle emitter sources (`emitFireBall:0`), and
+  `OrderedAlphaBound`.
 
 ## Camera animation
 

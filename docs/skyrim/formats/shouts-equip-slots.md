@@ -116,5 +116,5 @@ resolves.
 
 ## Vanilla counts
 
-Measured on this machine's active load order: 117 SHOU, 107 WOOP, 33 LVSP, 2 DUAL, and 7 EQUP
+In the active load order of the five masters: 117 SHOU, 107 WOOP, 33 LVSP, 2 DUAL, and 7 EQUP
 records. There are 351 `SNAM` entries in total. Every DUAL `DATA` is 24 bytes.

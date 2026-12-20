@@ -48,7 +48,7 @@ test list (`racesex_menu.swf`, `FaceChanges`), which names the callbacks the gam
 
 The type ranges come from the chargen TRI of the race and sex's default face part.
 
-Type 0 is the base shape. Measured on the install:
+Type 0 is the base shape:
 
 | Chargen TRI | Nose | Eyes | Lips |
 | --- | --- | --- | --- |
@@ -107,8 +107,7 @@ only "Finished?" ([Done](race-menu-done.md)).
 
 Each `NAM9` slider picks one of two targets of the head part's chargen TRI
 ([TRI](../formats/tri.md)) by its sign, with the absolute value as the weight. The order
-starts from the xEdit and UESP field lists for `NPC_ NAM9`. A real-data probe then checked
-it against baked FaceGen heads (below):
+starts from the xEdit and UESP field lists for `NPC_ NAM9`. The baked FaceGen heads agree with it:
 
 | Index | Negative | Positive |
 | --- | --- | --- |
@@ -146,8 +145,6 @@ stores 63. 127 is the neutral grey of the skin shader's overlay blend, so a laye
 strength 0 leaves the body texture as it is.
 
 ## The race menu movie
-
-Its calls were measured on the real movie.
 
 | Game calls | Values |
 | --- | --- |
@@ -206,9 +203,8 @@ key handler moves between categories only on a gamepad, with the triggers. The a
 ### Where a click lands
 
 The drawn arrows are not the click areas. Each side of the category bar has an invisible click
-area, and the movie changes the category on a click inside it. Observed in the reference game on
-2026-11-15, at 1280 x 720 with the Body category open, clicking along the bar at y = 38 through
-the bridge (reference game):
+area, and the movie changes the category on a click inside it. Along the bar, at y = 38 on the
+1280 x 720 stage:
 
 | Stage x | What a click does |
 | --- | --- |

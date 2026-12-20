@@ -34,11 +34,10 @@ actor whose race has flag `0x1000000`, use a proxy controller instead
 [process levels](../ai/ai-process-levels.md) have no 3D, so they have no collision shape; their
 package moves are simple moves.
 
-otherwise. Vanilla always takes the second path, and that is measured: none of the 2,654 HKX files
+otherwise. Vanilla always takes the second path: none of the 2,654 HKX files
 under `meshes\actors\character\` contains an `hkaAnimatedReferenceFrame`, and every
 `hkaSplineCompressedAnimation` in the movement clips leaves `m_extractedMotion` null. Skyrim's
-movement clips animate in place, and the engine supplies the travel. Driving `mt_behavior.hkx` for
-three seconds of walking moves the root bone 0.04 units in total. That is jitter, not movement.
+movement clips animate in place, and the engine supplies the travel.
 
 ## Gaits, jump, and swim
 

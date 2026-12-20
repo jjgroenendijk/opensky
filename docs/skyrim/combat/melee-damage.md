@@ -77,7 +77,7 @@ applied = ((base + weaponBonus) * attackBonus * skill * sneak * (1 - armour) * p
 
 A weapon's `critical` is its `CRDT` damage through the Calculate Critical Damage entry point. A
 fist has no `CRDT`, so an unarmed critical adds `base * fCombatUnarmedCritDamageMult` (1 in the
-install), as observed in the game. When the player lands a critical hit on a living actor,
+install). When the player lands a critical hit on a living actor,
 melee or arrow, the HUD shows `sCriticalStrike` and the actor's name: "Critical Strike on Bandit".
 The game also plays the `UISneakAttack` sound with it.
 

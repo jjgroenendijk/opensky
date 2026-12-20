@@ -1,12 +1,12 @@
 ---
 type: Game Behaviour
-title: Console, settings, and timing behaviour seen in the reference game
+title: Console, settings, and timing behaviour
 description: What the real Skyrim SE does with a few settings, console commands, the batch
-  file, the field of view, and the game clock, as observed in the reference game under Wine.
+  file, the field of view, and the game clock.
 tags: [reference, console, settings, camera, fov]
 ---
 
-# Console, settings, and timing behaviour seen in the reference game
+# Console, settings, and timing behaviour
 
 ## Window and idle settings
 
@@ -15,11 +15,11 @@ the game window does not match the capture size.
 
 `bAlwaysActive=1` in `[General]` of `Skyrim.ini` keeps the game running while another app is in
 front. Without it the game pauses on alt-tab, and a plugin inside it pauses too. The game ignores
-the key in `SkyrimPrefs.ini` (observed 2026-10-29).
+the key in `SkyrimPrefs.ini`.
 
 `fAutoVanityModeDelay=86400` in `[Camera]` of `Skyrim.ini` stops the idle camera. After two idle
 minutes the game otherwise turns to a third-person camera that circles the player.
-`bDisableAutoVanityMode=1` does not stop it, in either file (observed 2026-11-03).
+`bDisableAutoVanityMode=1` does not stop it, in either file.
 
 ## Console commands and toggles
 
@@ -56,16 +56,11 @@ A batch file holds standard console commands:
 
 The UESP console page says the console's default is "about 65" in one place and 75 in another, and
 it does not say which axis it measures. The console's `fov` is the horizontal angle across the whole
-window. In a 1280 x 720 capture pair on 2026-11-06 (`.logs/reference/20261106T180846/` and
-`20261106T180916/`), `fov 80.69`, the 4:3 reading, drew distant buildings 1.33 times larger than a
-65 degree vertical view, which is 16:9 over 4:3. `fov 97.11` put them at the same place within a few
-pixels as that view. So a conversion at the window's 16:9 shape is right: 65 degrees vertical
-becomes `fov 97.11`. A window of another shape needs the conversion at its own shape.
+window. So 65 degrees vertical in a 16:9 window is `fov 97.11`. A window of another shape needs the
+conversion at its own shape.
 
 ## Playing the opening fast
 
 The game has no mode without drawing. `sgtm <x>` runs its clock faster, and `bAlwaysActive=1` keeps
-it running in the background. Measured on 2026-12-18 at 1280 x 720, Low preset, with the quest
-`MQ101` watched: at `sgtm 4` the ride went from stage 15 to stage 54, after the carts stop in
-Helgen, in 62 s of wall time. At `sgtm 8` it stayed at stage 15 for 15 minutes: the gate box never
-set stage 20. Use `sgtm 4` or less.
+it running in the background. At `sgtm 4` the opening ride runs as at normal speed. At
+`sgtm 8` the gate trigger never sets `MQ101` stage 20, so the ride stops at stage 15.

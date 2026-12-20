@@ -70,7 +70,7 @@ stays.
 Example: Lake Ilinalta uses `RiverWaterFlow`, with near -1400, far 2000, and shallow colour
 38, 39, 24 of 255. `SkyrimClear` has the day water multiplier 0.686, 0.929, 0.839. A rock 600
 units away gets `f = 2000 / 3400 = 0.59`. Past 2000 units everything is the fog colour 26, 36,
-20. The reference game shows 27, 37, 21 at the far shore.
+20.
 
 The lighting does not change under water: the sun scale, the ambient light, and the volumetric
 light have no under-water rule. The game keeps the same water type under the surface: it does

@@ -94,9 +94,8 @@ The game follows these rules:
 
 `MUSSpecialSuccess` has the flags "Plays One Selection", "Abrupt Transition", and "Ducks Current
 Track", priority 1, and a ducking of 60 dB. The menu that opens on a skill increase plays the UI
-sound `UILevelUp`, not music. In the reference game the level-up music is heard within 1.5 s
-after the level-up menu opens, while the menu is still up. The level-up menu pauses the world,
-so the music system keeps running while a menu pauses the world.
+sound `UILevelUp`, not music. The level-up music starts while the level-up menu is still open:
+the music system keeps running while a menu pauses the world.
 
 ```mermaid
 sequenceDiagram
@@ -127,13 +126,6 @@ keywords play no part:
 The hold capitals use their own marker types (36 to 52), so Whiterun, Solitude, Falkreath, and
 the others play the generic music. A marker without a name is discovered quietly. Combat music
 blocks it. `MUSDiscoveryHighHrothgar` is not picked by this rule.
-
-The
-reference game agreed on 2026-11-06: after `tmm 0`, the bridge's `marker` line moved the player
-to each marker, and its `music` state showed Town for Riverwood, Rorikstead, Ivarstead, and
-Dragon Bridge (type 2); Dungeon for Bleak Falls Barrow (7), Mzinchaleft (8), and Embershard
-Mine (15); and Generic for the capitals, Fort Greymoor (6), Pinewatch (30), and High Hrothgar
-(`.logs/issue-1793-discovery*.txt`, local only).
 
 ## Playlists
 
@@ -166,10 +158,9 @@ What happens at the end of a track:
 
 ## Finding the shipped file
 
-On the shipped install, a music track's name is not a file that exists. This is observed, not
-documented: all 242 distinct `MUST` `ANAM` and `BNAM` names in `Skyrim.esm` end in `.wav`, but all
-269 archive entries under `music\` are `.xwm`. Vanilla `SNDR` sounds are the other way: they really
-are `.wav`, and need no rule.
+On the shipped install, a music track's name is not a file that exists. All 242 distinct `MUST`
+`ANAM` and `BNAM` names in `Skyrim.esm` end in `.wav`, but all 269 archive entries under `music\`
+are `.xwm`. Vanilla `SNDR` sounds are the other way: they really are `.wav`, and need no rule.
 
 ## Crossfades
 

@@ -2,7 +2,7 @@
 type: Game Behaviour
 title: Dragon landing and take-off
 description: How a flying dragon's landing path, approach clip, and tween bring it onto a perch or
-  the ground, and how it takes off, with Alduin's Helgen landing as observed.
+  the ground, and how it takes off.
 tags: [game, actors, animation, ai]
 ---
 
@@ -242,49 +242,3 @@ straight up. The `ActionHoverStop` children are `HoverStop`, then
 `HoverStopVertical`. Then the game runs the action and sets the tween target to the dragon's
 own position and heading. The clip's root motion moves the dragon,
 and the first curve starts when the next path does. A take-off from a perch works the same way.
-
-## Alduin's landing at Helgen, as observed
-
-The reference game, sampled every frame while `MQ101` brings Alduin (`00032DB7`) to the tower
-perch at (16643, -81299, 9143), heading 4.72 radians:
-
-| Stretch | What was seen |
-| --- | --- |
-| Start | Enabled in the air, 3,800 units above the ground. `TargetSpeed` 7,400; the speed grows from 900 to 2,000 in about 2 s on a fixed heading |
-| Path | `TargetSpeed` 2,000. The heading turns at up to about 0.8 radians per second, then holds. The dragon flies one straight slanted line, `MoveDirZ` -0.4, at 1,730 to 2,000 units per second. `DistToGoal` counts down from 7,060 |
-| End of path | 2,050 units above the perch and 60 units to its side, with `DistToGoal` 2.6 |
-| After the fly stop | Straight down onto the perch at the same 1,730 units per second, 1.3 s. The heading turns evenly from 4.78 to 4.72, about 0.007 radians a frame. `Pitch` rises from 71 to 89 |
-| On the perch | The position holds for 16.5 s. `Speed` reads 0 after 1.3 s. `IsOnGround` stays false |
-| Take-off | He leaves straight along his heading, west, climbing slowly: a take-off from the perch |
-| Later | A new path writes `TweenSpeed` 1,534 and ends in the air near (13677, −83052, 11201), over the keep. It is another goal, not a second try at the tower |
-
-`MQ101Alduin` is in `DragonAlwaysCombatLandsList`, and his Sit package records the tower perch.
-`DragonPerchTower` has the sit flag in `MNAM`, so `IsFurnitureAnimType` 1 reads 1 and every
-child of `FlyStopRootDragon` but `FlyStopPerchRoot` drops out
-([dragon flight](dragon-flight.md#landings)). The candidates are only `FlyStopPerchTowerDefault`
-and `FlyStopPerchTowerVertical` (gated by `GetIsID` `DragonPerchTower` on the Target). The `MHDT`
-square under the perch holds 9,344, 201 above it.
-The tower top holds 9,728 in the squares from 253 to 508 units east and 238 to 621 units south
-of the perch, and in one square of cell (3, −21) south-west of it. The keep around holds 9,216 to
-9,472, and the ground about 8,320 to 8,704. With Alduin's flight radius of 400 (`H` = 512), and
-`TweenEntryDirection` 0 picking the straight clip, the first candidate fails at its end point:
-
-| Candidate | Approach point | End point | Highest sample | Needs | Result |
-| --- | --- | --- | --- | --- | --- |
-| `FlyStopPerchTowerDefault`, straight (0, 2,048, −2,048) | (18691, −81315, 11191) | (17443, −81305, 9943) | 9,728 at (16930, −81817) | 10,128 | fails |
-| `FlyStopPerchTowerVertical` (0, 0, −2,048) | (16643, −81299, 11191) | (16643, −81299, 9943) | 9,728 at (16899, −81811) | 10,128 | last, kept untested |
-
-So he drops straight onto the perch with the tower clip, and its perch state seats him. The
-vertical clip has a flat speed of 0, which is why the first landing wrote `TweenSpeed` 0. Seated,
-his Sit step succeeds, and the Shout step of `dunCGAlduinShoutTower01` (Just Headtrack) runs
-while he stays on the perch. The next package makes him take off.
-
-The vertical candidate would fail too: it passes only from `r` = 588. The cells' own `MHDT` and
-the worldspace's coarse grid both give at least 9,728 near the tower, so the result is the same
-whichever cells are held. With only the coarse grid, the highest sample is 9,984. The straight
-clip would pass with the landing point 192 or more units higher, or for a landing heading from
-about 1.31 to 4.36 radians. A Left90 approach (end point (16649, −80499, 9943), highest 9,344)
-and a 180 approach (end point (15843, −81293, 9943), highest 8,704) would pass on every point;
-a Right90 approach fails on the 9,728 square in cell (3, −21).
-
-`HasTweenSpeed` read false through the whole flight.

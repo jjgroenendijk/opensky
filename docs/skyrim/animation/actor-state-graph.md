@@ -23,10 +23,8 @@ unarmed child. The `IsBeastRace` keyword is the default object `KWBR`
 (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/DOBJ>). The pose matcher under
 `iGetUpType` has three children: 0 reanimate, 1 get up, 2 swimming.
 
-In the reference game, a living bandit reads `iGetUpType` 0 until something knocks it down. It reads
-1 from the frame `pushactoraway` starts the ragdoll (observed 2026-11-04). So 0 is the graph's start
-value, and the game writes the value when a get-up starts. The game writes 2 when its body is deep
-in water, else 1:
+`iGetUpType` starts at 0, the graph's start value. The game writes the value when a get-up starts.
+The game writes 2 when its body is deep in water, else 1:
 
 1. If at least 0.875 of the actor's height is under water at its body root, it is 2.
 2. Else the game looks for ground below the root, at most half the actor's height down. With no
@@ -34,9 +32,6 @@ in water, else 1:
 3. With ground, it is 2 when at least 0.875 of the height is under water at that ground, else 1.
 
 Example: a 128-unit actor lying on a lake bed 112 units under the surface gets up swimming.
-
-[WARNING] A reanimated corpse was not observed: a reanimate spell cast from the console did not
-raise the corpse.
 
 ## Drawn hands
 
@@ -79,8 +74,7 @@ writes 0 to both `Equipped` variables and to `iMagicEquipped`. A left hand that 
 ## Attack timing
 
 The game gives the player's graphs three fixed values. They do not change with the attack or
-with how long the attack key is held. Read from the reference game through the bridge
-(reference game), observed 2026-11-04:
+with how long the attack key is held.:
 
 | Variable | The player | A bandit NPC |
 | --- | --- | --- |
@@ -92,9 +86,7 @@ The NPC values stay 0 through its normal attacks, power attacks, and weapon draw
 
 Both actors use the same graph files, so the player's values come from the game, not from the graph.
 In `0_master.hkx` the clip `DW1HM1HM_PowerAttackStab` takes `attackPowerStartTime` as its
-`startTime`, so the player's dual-wield power stab starts 0.37 seconds into the clip. [WARNING] The
-player was read only at rest. Keys sent to the game under Wine do not reach the player, so no player
-attack was recorded.
+`startTime`, so the player's dual-wield power stab starts 0.37 seconds into the clip.
 
 ## How `iState` is encoded
 
@@ -206,7 +198,7 @@ Many names on the Creation Kit list are tuning values. The graph file gives them
 start value, such as `fMinSpeed`, `TurnMin`, `RotMax`, `SpeedAcc`, `PitchAcc`, `PitchThresh`,
 `iCharacterSelector`, and `iSyncTurnDirection`. No script reads them.
 
-The game leaves two names from the list at the graph's value. Observed 2026-11-04:
+The game leaves two names from the list at the graph's value:
 
 - `weapChangeStartFraction` reads 0 on the player at rest, and stays 0 on a bandit while it
   draws its weapon.

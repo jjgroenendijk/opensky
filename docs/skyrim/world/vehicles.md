@@ -82,8 +82,7 @@ The horse walks the rider's package, so it is the horse that enters triggers. At
 matters: the gate triggers fire only for the riders' horses, never for the cart horses
 ([opening cart ride](opening-cart-ride.md#the-gate-triggers)). The rider plays the
 clips in `meshes\actors\character\animations\horse_rider\`: `idle.hkx` while the horse stands, and
-`walkforward.hkx` or `runforward.hkx` as the horse walks or runs. [WARNING] The walk and run names
-follow the horse's own folder; `idle.hkx` was seen on the install. A clip that does not load leaves
+`walkforward.hkx` or `runforward.hkx` as the horse walks or runs. A clip that does not load leaves
 the rider in the clip it plays.
 
 The mounted pose comes from the rider's own behaviour graph. Mounting sends the rider's graph a

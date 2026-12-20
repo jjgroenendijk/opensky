@@ -13,10 +13,10 @@ use key reaches it through the shared [interaction](interaction.md#activation) p
 
 ## Load doors
 
-A door with `XTEL` names where it leads instead of its own `FULL`, as observed in the game:
-the crosshair over Breezehome's front door reads "Open Breezehome". The name is the far
-door's interior cell `FULL`, or for an exterior the `FULL` of the worldspace that holds it,
-such as "Whiterun". A door whose destination has no name keeps its own name.
+A door with `XTEL` names where it leads instead of its own `FULL`: for example, the crosshair over
+Breezehome's front door reads "Open Breezehome". The name is the far door's interior cell `FULL`, or
+for an exterior the `FULL` of the worldspace that holds it, such as "Whiterun". A door whose
+destination has no name keeps its own name.
 
 ## The load door fade
 

@@ -235,7 +235,7 @@ per-effect formula, so enchantments ([enchantments](enchantments.md)) use it too
 
 ## Vanilla counts
 
-Measured on this machine's active load order:
+In the active load order of the five masters:
 
 - MGEF: 1,812 records, 1,731 unique. No malformed fields.
 - SPEL and SCRL: 1,560 spells and 109 scrolls. Every `SPIT` is 36 bytes. 333 set the

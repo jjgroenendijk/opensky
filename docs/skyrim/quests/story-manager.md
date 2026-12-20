@@ -243,11 +243,3 @@ The install has 443 such quests, 299 of them in `Skyrim.esm`. None has an `ENAM`
 
 The game keeps the time of the last start per quest per node. The reset wait and "do all before
 repeating" read the time.
-
-## Observed on the install
-
-`Skyrim.esm` has event nodes for 24 codes: `ADCR`, `ADIA`, `AFAV`, `AHEL`, `AIPL`, `ARRT`, `ASSU`,
-`BRIB`, `CAST`, `CHRR`, `CLOC`, `CRFT`, `DEAD`, `ESJA`, `FLAT`, `INTM`, `JAIL`, `KILL`, `LEVL`,
-`LOCK`, `NVPE`, `REMP`, `SCPT`, and `SKIL`. Firing `ESJA` (escape jail) with the player as `R1`
-starts `EscapeJailAchievementQuest` and `EscapeJailQuest`, with no condition failing. `SKIL` starts
-`WISkillIncrease02`.

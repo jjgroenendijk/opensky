@@ -14,8 +14,8 @@ game opens it from the main menu.
 
 `Interface\creationclubmenu.swf` holds one clip, `/CreationClub_mc`, with the class
 `CreationClubMenu`. It does not call the game through GameDelegate. Its constructor makes
-an empty object, `codeObj`, and the game fills that object with functions. Measured on
-the install, the movie calls these:
+an empty object, `codeObj`, and the game fills that object with functions. The movie calls
+these:
 
 | Group | Calls |
 | --- | --- |

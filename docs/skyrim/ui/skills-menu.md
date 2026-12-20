@@ -45,8 +45,6 @@ under the level-up pick.
 
 ### levelupmenu.swf
 
-Observed in the install's movie:
-
 - `InitExtensions` adds the press listeners of `HealthButton`, `MagickaButton`, and
   `StaminaButton` under `/LevelUpMenu_mc`.
 - A pressed button calls `GameDelegate.call("addHealth")`, `addMagicka`, or `addStamina`

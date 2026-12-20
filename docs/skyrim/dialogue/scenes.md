@@ -119,14 +119,8 @@ The Creation Kit's [Scenes Tab](https://ck.uesp.net/wiki/Scenes_Tab) page gives 
 a choice: "End when all actions are complete" (the default) or "End on conditions". The
 [Category:Scenes](https://ck.uesp.net/wiki/Category:Scenes) page says either one ends the phase.
 
-Two observations support "End on conditions":
-
-- The data: in `Skyrim.esm`, 1,133 phases have completion conditions and an action that ends
-  in them. 738 of those add `IsSceneActionComplete` to the conditions, which would do nothing if
-  a finished action already ended the phase.
-- The reference game: scenes such as `IvarsteadSSScene` and `MorthalInitialScene` stay in their
-  first phase while its condition (`GetVMQuestVariable ::pGo_var`, `GetDistance`) is false,
-  although that phase's actions are done at once.
+A phase with completion conditions ends on them, not when its actions are done. In `Skyrim.esm`,
+738 phases add `IsSceneActionComplete` to their conditions, which would do nothing otherwise.
 
 Conditions are checked with the player as subject, no target, and the scene's quest as the
 alias quest. Several phases can pass in one tick.
@@ -298,31 +292,10 @@ and 0x02 for phase end.
 
 ## Scenes far from the player
 
-The game starts a scene whose actors are not loaded, and plays it. This was observed in the
-Windows reference game through the bridge plugin's scene readout
-([reference game](../ui/reference-game.md)):
+The game starts a scene whose actors are not loaded, and plays it. A scene that waits on a
+completion condition waits the same way while its actors are unloaded.
 
-- During the opening cart ride, far-away scenes such as `IvarsteadSSScene`,
-  `DialogueRiftenSS02Scene`, and `MorthalInitialScene` play while every actor is unloaded. Each
-  waits in its first phase on a completion condition, as above.
-- `WindhelmIntroScene`, started with `StartScene` from Riverwood, ran its 2.5 s timer and five
-  lines with both speakers unloaded, then ended. It did the same after a save made during the
-  scene was loaded.
-
-A line whose speaker has no loaded body ends at once. Read again on 2026-11-04 (1.7.104), with
-the bridge's `processLevel` readout: from Riverwood, `WindhelmIntroScene` ran its 2.5 s timer,
-then all five lines in about 0.5 s, twice. Both speakers were at process level 3, the lowest.
+A line whose speaker has no loaded body ends at once.
 
 A far-away [conversation scene](conversation-scenes.md) does not play. It waits before its first
-phase until both partners have a loaded body. `WindhelmOengulHermirScene3`,
-`RiftenGrandPlazaScene30`, `RiftenBeggarSnilfScene`, and `CWDialogueSoldiers02Scene` stayed in
-phase 0 for 45 s in the reference game, with enabled actors at process level 3 and no actor in
-another scene. Each of their quests has the event `ADIA`. The quests of `WindhelmIntroScene`,
-`IvarsteadSSScene`, and `MorthalInitialScene`, which did play, have no event.
-
-## Observed on the install
-
-In a new game in the Riften market at 06:00, after 4 hours of rest, the plaza scenes took
-turns over 160 seconds: `RiftenGrandPlazaScene40` waited about 20 seconds for its pair and
-played its lines, and `RiftenGrandPlazaScene05` and `03` ended while they waited. None waited
-longer than a walk across the market.
+phase until both partners have a loaded body.
