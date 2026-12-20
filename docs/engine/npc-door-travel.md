@@ -92,6 +92,13 @@ The same steps serve every load door, so an actor in a loaded interior whose pla
 or in another interior, leaves the same way. The player's distance, sight, and following play no
 part, and the actor does not wait for the player.
 
+An NPC going through a load door never takes the player with it, a leader or an escort included.
+The player crosses only by their own use of the door, an automatic door, or a script. The pull
+works only the other way: when the player uses a door, the player's followers are placed at the
+far side. The 150 units and the 0.5 s fade of an NPC's automatic door are its own path; the
+player's 350 and 700 unit distances do not apply to it
+([automatic doors](doors.md#automatic-doors)).
+
 ## In OpenSky
 
 - The "in cell" point follows the order above over the cell's persistent references, for a loaded

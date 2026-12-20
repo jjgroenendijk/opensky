@@ -42,33 +42,66 @@ fade at the use key.
 
 ## Automatic doors
 
-A `DOOR` with `FNAM` bit 0x02 ("Automatic") opens when the player walks into it, not with the
-use key. The Creation Kit wiki page "Door" (<https://ck.uesp.net/wiki/Door>) says it is
-activated when the player enters its space. OpenSky takes that space as the base's `OBND` box
-at the reference's position, rotation, and scale. A door without bounds is left out. The door
-fires once when the feet enter the box, and again only after they leave it. In `Skyrim.esm` the
-automatic doors are the `AutoLoadDoor01` family, invisible load doors at the mouth of some caves.
+A `DOOR` with `FNAM` bit 0x02 ("Automatic") opens when the player walks near it, not with the
+use key. In `Skyrim.esm` the automatic doors are the `AutoLoadDoor01` family (DOOR 00031897,
+model `AutoLoadMarker01.nif`), invisible load doors at the mouth of some caves and in front of
+some entrances.
 
-Three game settings from the install tune them. No source says how the game applies them, so
-each use is OpenSky's reading:
+When the door's model loads, the game starts a distance check. Each frame it measures the 3D
+distance from the player's position to the door's position. It uses no box. Two game settings
+in `Skyrim.esm` set the distances: `fAutoDoorActivateDistance` (350) and
+`fAutoDoorDisplayDistance` (700). An event fires only when the distance crosses one of them:
 
-- `fAutoDoorActivateDistance`: the door opens only while the feet are inside its box and within
-  this distance of the door's reference.
-- `fAutoDoorDisplayDistance`: when the crosshair is on nothing else, the HUD names the nearest
-  automatic door within this distance, as `sTo` ("To") and the destination, such as
-  "To Skyrim". The crosshair never picks one directly.
-- `fTeleportDoorActivateDelayTimer` (0.6 s in `Skyrim.esm`) does nothing in the game. The
-  game program never reads its value, so it times no teleport, fade, or second use of a door.
-  OpenSky does not read it either.
+- "enter" when the last distance was above the threshold and the new one is at or below it;
+- "leave" when the last distance was at or below it and the new one is above it.
 
-The game starts the fade of an automatic door at once, over 0.5 s, and the player sets it off
-by distance, at 350 units from the door. After that fade the door is used, and the move is
-queued at once, with no second fade. An NPC uses an automatic door at 250 units and fades
-out within 150 units of it. A loaded NPC that goes through any door fades its body out over
-0.5 s, then moves. An NPC that is not loaded moves at once. A door with
+Nothing fires on the first frame after the model loads, so a player who arrives already within
+350 units is not sent back. The player must go out past 350 and come back in.
+
+```mermaid
+flowchart TD
+    A[Distance crosses a threshold] --> B{Door, not Inaccessible?}
+    B -- no --> X[Nothing]
+    B -- yes --> M{Player mounted?}
+    M -- yes --> N[Show sNotAllowedToUseAutoDoorsWhileonHorse]
+    M -- no --> C{Already fading to a door, or moving between cells?}
+    C -- yes --> X
+    C -- no --> L{Activate free, or fighting locked?}
+    L -- no --> X
+    L -- yes --> E{Which crossing}
+    E -- in past 700 --> F[HUD shows To and the destination]
+    E -- in past 350 --> G[Mist screen, fade out over 0.5 s, use the door, clear the To line]
+    E -- out past 700 or 350 --> H[Clear the To line]
+```
+
+- The door must not carry the Inaccessible flag (record flag 0x100).
+- The player's model must be loaded.
+- While Activate is locked, an automatic door still works if the fighting group is locked too.
+  This is the only exemption from the Activate lock
+  ([player controls](papyrus-script-state.md#player-controls)).
+- The "To" line is built from `sTo` ("To") and the destination name, such as "To Skyrim". One
+  language setting puts the name first. It is a HUD line of its own: the crosshair plays no part.
+- The fade is an INI value, 0.5 s. After it the door is used, and the move is queued at once,
+  with no second fade.
+- `fTeleportDoorActivateDelayTimer` (0.6 s in `Skyrim.esm`) does nothing in the game. The game
+  program never reads its value, so it times no teleport, fade, or second use of a door. OpenSky
+  does not read it either.
+
+In MQ101 the player enters Helgen Keep through two automatic doors, 00025FAE and 00025FB2, in
+front of the visible keep doors. The quest locks Activate and fighting until the player is inside,
+so the visible doors cannot be used. Both automatic doors have the enable parent 000F8214
+(`dunCGPostMajorClutterMarker`) with the opposite flag, so they go away when the marker is enabled
+after the quest.
+
+An NPC uses an automatic door at 250 units and fades out within 150 units of it, on its own path
+([NPC door travel](npc-door-travel.md#at-the-door)). A loaded NPC that goes through any door
+fades its body out over 0.5 s, then moves. An NPC that is not loaded moves at once. A door with
 the `FNAM` "Minimal Use" flag (0x08) is left out of an NPC's path when another way exists. The
 open sound of a normal load door starts as it is used and plays over the fade, so most of an
 open animation is hidden by the black. Most automatic doors have no model and so no animation.
+
+OpenSky shows the "To" line in the activation prompt, after the crosshair target: a target under
+the crosshair hides it. The game shows both.
 
 The game refuses a door to a rider with `sNotAllowedToUseAutoDoorsWhileonHorse`. OpenSky refuses
 every door while the player sits on a mount, and posts that message ([riding](riding.md)).

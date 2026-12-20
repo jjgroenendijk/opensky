@@ -123,6 +123,18 @@ that argument a locked Activate does nothing and shows nothing. A locked move, a
 menu, look, or camera input never shows the message. The locked state is saved, and a new game
 clears it.
 
+The Activate lock stops the player's use key before the game looks for a target, for every kind
+of object: doors, load doors, actors, furniture, containers, and items, and the hold that grabs
+an object. No object type, door type, or flag is exempt. While Activate is locked, the crosshair
+finds no target, so no name, verb, or button shows. These do not read the lock and still work: a
+script's `Activate` call, an NPC using a door, `MoveTo`, and an automatic door while the fighting
+group is locked too ([automatic doors](doors.md#automatic-doors)). Becoming a vampire lord locks
+Activate, and leaving that form unlocks it; the werewolf form uses the same switch.
+
+The movement lock does not block the use key or any activation. With only movement locked, the
+player still opens doors, uses load doors, talks, sits, loots, and picks up items. The Creation Kit
+wiki page "DisablePlayerControls" says otherwise.
+
 The press, a held repeat, and the release of Activate each try to show the message. A duplicate
 check drops copies: it remembers the last 8 notices it showed, each with its text and the time it
 showed. A notice whose text showed less than 5 s ago is dropped, with no text and no sound. The

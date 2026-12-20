@@ -109,7 +109,9 @@ compared as a key. A tag the session cannot name never matches.
 
 `Activate` records an activation and nothing else. It never casts the interaction ray. The activator
 is argument 0, or the player when the argument is missing, `None`, or a handle with no world
-identity. It returns false only when the recursion cap refused it.
+identity. It returns false only when the recursion cap refused it. In the game a script's
+`Activate` does not read the player's Activate control lock: a script can activate a door for the
+player while the controls are locked. Whether a load door then also moves the player is not known.
 
 `GlobalVariable` writes round short and long globals on every write
 ([global variables](global-variables.md)). `GetValueInt` truncates toward zero and saturates
