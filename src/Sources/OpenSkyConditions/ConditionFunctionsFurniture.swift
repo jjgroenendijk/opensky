@@ -19,6 +19,11 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
         case readyToSit = 2
         case sitting = 3
         case readyToStand = 4
+
+        /// `GetSitting` never answers 1: a sit idle that still loads reads as getting ready.
+        public var getSittingValue: UInt32 {
+            self == .loading ? SitState.readyToSit.rawValue : rawValue
+        }
     }
 
     public var sitState: SitState
@@ -121,7 +126,7 @@ nonisolated extension ConditionFunctions {
     nonisolated public enum ConditionFunctionsFurniture {
         public static func installFurniture(_ registry: inout ConditionFunctionRegistry) {
             registerFurniture(&registry, index: 159, name: "GetSitting") { use, _ in
-                Float(use?.sitState.rawValue ?? 0)
+                Float(use?.sitState.getSittingValue ?? 0)
             }
             registerFurniture(&registry, index: 613, name: "IsFurnitureAnimType") { use, call in
                 ConditionFunctions.isTrue(use?.animationType == call.condition.parameter1.rawValue)
