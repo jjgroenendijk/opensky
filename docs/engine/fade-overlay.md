@@ -28,7 +28,7 @@ below. Each of these fades is black and fades out to fully opaque.
 | Case | When it opens | Fade out | Then | Fade in |
 | --- | --- | --- | --- | --- |
 | Load door | The door's "Open" event | 0.01 s hold, then 0.4 s | The move and the load | 1.5 s hold after the load, then 1.0 s |
-| Automatic door | Contact | 0.5 s, no hold | The move and the load | As after a load door |
+| Automatic door | The player comes within 350 units, after a mist screen opens | 0.5 s, no hold | The move and the load | As after a load door |
 | Any other load, such as a script move | The load starts | None: fully black at once | The load | As after a load door |
 | Sleep | The player accepts the hours | 0.7 s, no hold | The hours pass | 0.7 s when the menu closes, no hold |
 | Wait | Never | | | |
