@@ -1,5 +1,5 @@
 // A held menu direction repeats on the game's timing, whichever device holds it.
-// See docs/engine/as2-input.md#keys-the-game-sends.
+// See docs/skyrim/ui/as2-input.md#keys-the-game-sends.
 
 public import OpenSkyMenusInterface
 

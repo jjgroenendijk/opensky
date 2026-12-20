@@ -1,7 +1,7 @@
 // A decapitated actor draws as two pieces of one look. The body keeps what is below the
 // cut and wears the race's neck stump. The head keeps the face, hair, and helmet, and
 // wears the head's gore cap. Both come from the race's `DNAM` armour
-// (docs/engine/ragdoll.md#decapitation).
+// (docs/skyrim/physics/ragdoll.md#decapitation).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -89,14 +89,14 @@ nonisolated extension ResolvedActorVisual {
 
 nonisolated extension ActorVisualResolver {
     /// The race armour addons are matched against: its `RNAM` armour race, which replaces
-    /// the race itself, or the race (docs/engine/actor-resolution.md).
+    /// the race itself, or the race (docs/skyrim/actors/actor-resolution.md).
     public func armourRace(of race: FormID) -> FormID {
         races[race.rawValue]?.details.armorRace ?? race
     }
 
     /// The race's decapitation armour (`RACE DNAM`) for one sex, when the game would cut
     /// with it: no fallback to the other sex, and one armature must fit the race's armour
-    /// race and have a model for the sex (docs/engine/idle-runtime.md#playback).
+    /// race and have a model for the sex (docs/skyrim/animation/idle-runtime.md#playback).
     public func decapitationArmour(race raceID: FormID?, female: Bool) -> Armor? {
         guard
             let raceID, let race = races[raceID.rawValue],

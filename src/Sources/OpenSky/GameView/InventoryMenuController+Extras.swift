@@ -1,6 +1,6 @@
 // The inventory menu's favourites, hotkeys, quantity slider, item card, and turning
 // preview. R drops and Space marks a favourite, because the menu has no F binding.
-// See docs/engine/inventory-menu.md.
+// See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 import OpenSkyCells

@@ -1,6 +1,6 @@
 // The world side of the vendor domain: the `VendorWorld` port and the shell
 // that reads it for `VendorCore`.
-// See docs/engine/vendor-factions.md and docs/engine/coordinators.md.
+// See docs/skyrim/items/vendor-factions.md and docs/opensky/core/coordinators.md.
 
 public import OpenSkyFactionsInterface
 public import OpenSkyFormatsESM
@@ -59,7 +59,7 @@ public final class VendorCoordinator {
     }
 
     /// `GetOffersServicesNow`: the first vendor faction that trades now has a
-    /// buy and sell list. See docs/engine/vendor-factions.md#offers-services.
+    /// buy and sell list. See docs/skyrim/items/vendor-factions.md#offers-services.
     public func offersServices(_ actor: ReferenceKey) -> Bool {
         guard let trading = trading(actor), trading.refusal == nil else { return false }
         return trading.vendor.listKeywords != nil

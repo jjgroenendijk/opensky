@@ -1,6 +1,6 @@
 // The terrain as collision for the physics steps. The game builds each cell's land into
 // its collision; OpenSky builds the quads under a query on demand. See
-// docs/engine/collision-world.md.
+// docs/skyrim/physics/collision-world.md.
 
 public import OpenSkyFormatsCore
 import OpenSkyFormatsESM

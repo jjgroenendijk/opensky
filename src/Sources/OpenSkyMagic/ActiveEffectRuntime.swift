@@ -1,7 +1,7 @@
 // Active-effect accounting: applies a magic item's effects, stores the timed ones, and
 // ticks them on the regeneration step, writing through `WorldStateStore.set`. Nothing
 // throws: an unresolved EFID, an unimplemented archetype or a false condition is a tally
-// entry, and the other effects still apply. See docs/engine/magic.md.
+// entry, and the other effects still apply. See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 public import OpenSkyActorsInterface

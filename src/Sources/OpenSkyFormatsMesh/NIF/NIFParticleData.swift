@@ -1,7 +1,7 @@
 // NiPSysData and BSStripPSysData. Under BS202 the per-particle arrays have no
 // length on disk, because the simulation allocates them. So only capacity,
 // presence flags, and atlas offsets are kept.
-// Layout: docs/formats/nif-particles.md.
+// Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -67,7 +67,8 @@ nonisolated struct NIFParticleData: Sendable {
         var offsets: [SIMD4<Float>] = []
         offsets.reserveCapacity(subtextureCount)
         for _ in 0 ..< subtextureCount {
-            // Stored as u, width, v, height (docs/formats/nif-particles.md#nipsysdata-atlas).
+            // Stored as u, width, v, height
+            // (docs/skyrim/formats/nif-particles.md#nipsysdata-atlas).
             let stored = try SIMD4(
                 reader.readFloat32(), reader.readFloat32(),
                 reader.readFloat32(), reader.readFloat32()

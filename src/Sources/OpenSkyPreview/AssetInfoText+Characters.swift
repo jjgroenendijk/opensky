@@ -1,6 +1,6 @@
 // Asset Browser text for character data: the nodes of a body-part record
 // checked against its skeleton, and the census of a Havok tagfile.
-// See docs/formats/body-parts.md and docs/formats/hkt-tagfile.md.
+// See docs/skyrim/formats/body-parts.md and docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 

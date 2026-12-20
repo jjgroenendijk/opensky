@@ -1,5 +1,5 @@
 // Alias display names: set on entering an alias with ALDN or flag 0x4000, kept by the first
-// quest, and removed on leaving only under flag 0x20000 (docs/engine/quest-flags.md).
+// quest, and removed on leaving only under flag 0x20000 (docs/skyrim/quests/flags.md).
 
 import Foundation
 import OpenSkyEngineTesting

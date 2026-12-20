@@ -28,7 +28,7 @@ nonisolated public final class SoundRecordStore {
     /// The categories the default objects give a rule, such as the menu pause.
     public let categoryRoles: [SoundCategoryRole: FormID]
     /// Lowercased `SNDR` and `SOUN` editor IDs, the names the game plays sounds by
-    /// (docs/formats/sound.md#soun). A descriptor keeps a name a marker shares.
+    /// (docs/skyrim/formats/sound.md#soun). A descriptor keeps a name a marker shares.
     let soundNames: [String: FormID]
     public let skippedRecords: SkippedRecords
 
@@ -169,7 +169,7 @@ nonisolated public final class SoundRecordStore {
 
 nonisolated extension SoundRecordStore {
     /// The audio menu rows: each category with the show-in-menu flag, in load order
-    /// (docs/formats/sound.md#snct). `text` resolves a `FULL`.
+    /// (docs/skyrim/formats/sound.md#snct). `text` resolves a `FULL`.
     public func audioMenuCategories(text: (LString?) -> String?) -> [AudioMenuCategory] {
         categoryOrder.compactMap { id in
             guard

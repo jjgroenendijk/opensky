@@ -1,5 +1,5 @@
 // Follower command mode: the agree and refuse rules, and the walk-then-act state
-// machine (docs/engine/follower-commands.md).
+// machine (docs/skyrim/ai/follower-commands.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore

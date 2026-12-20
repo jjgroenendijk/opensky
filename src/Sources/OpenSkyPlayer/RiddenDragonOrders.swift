@@ -1,7 +1,7 @@
 // What the rider asks of a ridden dragon: lock or switch a target, attack it, and land.
 // The rider does not steer; the dragon circles and breathes through its graph (UESP
 // "Skyrim:Dragon Riding"). Pure; the mount coordinator is the shell.
-// See docs/engine/dragon-riding.md.
+// See docs/skyrim/world/dragon-riding.md.
 
 import Foundation
 public import OpenSkyFormatsESM

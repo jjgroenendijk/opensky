@@ -1,7 +1,7 @@
 // `PapyrusWorldActorBridge` conformance. Values go through `ActorValueRuntime`,
 // deaths through `RagdollRuntime.noteZeroHealth(of:killer:)`, and fights through
 // `CombatLoopRuntime`, like the player's. Collaborators are closures, so wiring
-// order does not matter. See docs/engine/papyrus-actor-natives.md.
+// order does not matter. See docs/opensky/scripting/papyrus-actor-natives.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -106,7 +106,7 @@ extension PapyrusWorldStateBridge.ActorValueCalls {
             if write == .modify, value > 0 {
                 bridge.ports.presenter?.postWorldNotice(.dragonSoulAbsorbed(souls: Int(souls)))
             }
-            // Once per rise, whatever the number of souls (docs/engine/statistics.md).
+            // Once per rise, whatever the number of souls (docs/skyrim/progression/statistics.md).
             if souls > before ?? souls {
                 bridge.worldState.incrementMiscStat("Dragon Souls Collected")
             }

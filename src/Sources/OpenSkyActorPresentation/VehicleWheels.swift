@@ -1,5 +1,5 @@
 // Where a towed cart's wheels touch the ground, and how the cart rests on them.
-// See docs/engine/vehicles.md.
+// See docs/skyrim/world/vehicles.md.
 
 public import OpenSkyFormatsMesh
 public import OpenSkyWorldInterface

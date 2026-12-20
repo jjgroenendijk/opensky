@@ -1,6 +1,6 @@
 // The static shapes near each body, found once per step instead of once per
 // substep. A substep keeps only the shapes its current bounds overlap, which is
-// exactly what a fresh query returns. See docs/engine/dynamic-bodies.md.
+// exactly what a fresh query returns. See docs/skyrim/physics/dynamic-bodies.md.
 
 import OpenSkyFormatsCore
 import simd

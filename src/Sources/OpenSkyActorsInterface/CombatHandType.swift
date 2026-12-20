@@ -3,7 +3,7 @@
 // `0_master.hkx`'s `MT_LeftHandOverride`, and the `1hm_behavior.hkx` conditions all
 // agree. It matches WEAP DNAM only for 0-8: the graph has spell 9, shield 10,
 // torch 11 and crossbow 12. `init(weapon:)` converts.
-// See docs/engine/combat-graph-names.md.
+// See docs/skyrim/combat/graph-names.md.
 
 import Foundation
 public import OpenSkyBehavior
@@ -73,7 +73,7 @@ nonisolated public enum CombatHandType: Int32, Equatable, Sendable, CaseIterable
 
     /// Whether a right hand that held this and now holds `new` is put away at once and not
     /// drawn again: a physical weapon replaced by fists, a staff, a spell, or a torch
-    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     public func isPutAway(byRight new: Self) -> Bool {
         switch self {
         case .sword, .dagger, .axe, .mace, .greatsword, .battleaxe, .bow, .shield, .crossbow:

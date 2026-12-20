@@ -1,6 +1,6 @@
 // Script constraints on loose bodies: a pin, such as a hanging key held to its peg, a
 // link to another loose body, and a link to a ragdoll bone
-// (docs/engine/ragdoll-solver.md, "Script links").
+// (docs/skyrim/physics/ragdoll-solver.md, "Script links").
 
 import OpenSkyFormatsESM
 

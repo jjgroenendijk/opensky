@@ -1,6 +1,6 @@
 // WRLD fields beyond the core `Worldspace` decode: map data and offsets,
 // bounds, LOD water, large references, and raw height and offset tables.
-// Layout and sources: docs/formats/world-records.md.
+// Layout and sources: docs/skyrim/formats/world-records.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -37,7 +37,7 @@ nonisolated public struct WorldspaceMapOffset: Equatable, Sendable {
 
     /// `(p - pivot) × scale + pivot + offset`, with the pivot's Z at 0. A scale of 0 or 1
     /// adds only the offset; a negative scale mirrors
-    /// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+    /// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
     public func onParentMap(_ point: SIMD3<Float>, pivot: SIMD2<Float>) -> SIMD3<Float> {
         guard scale.isFinite, scale != 0, scale != 1 else { return point + offset }
         let centre = SIMD3(pivot, 0)

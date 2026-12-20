@@ -1,6 +1,6 @@
 // The start-game pass over synthetic quests: it starts each "Start Game Enabled" quest with
 // no story manager event, leaves a quest stopped when its aliases do not fill, and tries it
-// again in the next pass (docs/engine/story-manager.md#start-game-pass).
+// again in the next pass (docs/skyrim/quests/story-manager.md#start-game-pass).
 
 import Foundation
 import OpenSkyEngineTesting

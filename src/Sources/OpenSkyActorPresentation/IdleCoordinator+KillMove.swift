@@ -1,5 +1,5 @@
 // Kill moves: an attack whose idle tree picks a paired idle plays it on the attacker and
-// its target. See docs/engine/paired-animations.md#kill-moves.
+// its target. See docs/skyrim/animation/paired-animations.md#kill-moves.
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

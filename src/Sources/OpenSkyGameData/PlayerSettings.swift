@@ -1,6 +1,6 @@
 // The player settings OpenSky owns: one typed definition per row of the vanilla
 // Gameplay, Display, and Audio pages, plus OpenSky's own rows. The row lists were
-// measured from quest_journal.swf. See docs/engine/settings.md.
+// measured from quest_journal.swf. See docs/opensky/core/settings.md.
 
 import Foundation
 

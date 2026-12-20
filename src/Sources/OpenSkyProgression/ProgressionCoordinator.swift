@@ -1,7 +1,7 @@
 // The shell of skill advancement and character leveling: owns both runtimes,
 // receives every skill use, and runs the two player-facing spends, the
-// attribute pick and the perk point. See docs/engine/coordinators.md,
-// docs/engine/skill-advancement.md and docs/engine/character-leveling.md.
+// attribute pick and the perk point. See docs/opensky/core/coordinators.md,
+// docs/skyrim/progression/skill-advancement.md and docs/skyrim/progression/character-leveling.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyConditions

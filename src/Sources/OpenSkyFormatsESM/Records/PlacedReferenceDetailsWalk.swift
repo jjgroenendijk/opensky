@@ -1,5 +1,5 @@
 // The field walk behind `PlacedReferenceDetails`. Patrol and room fields are
-// groups, so the walk keeps file order. Sources: docs/formats/placed-references.md.
+// groups, so the walk keeps file order. Sources: docs/skyrim/formats/placed-references.md.
 
 import Foundation
 import OpenSkyFormatsCore

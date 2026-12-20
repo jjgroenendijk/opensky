@@ -1,6 +1,6 @@
 // The player's race menu face in the scene: the head is assembled from parts,
 // each part's chargen TRI carries the slider morphs, and the tint layers build
-// the face tint the face part overlays. See docs/engine/race-menu.md.
+// the face tint the face part overlays. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 import OpenSkyActorPresentation

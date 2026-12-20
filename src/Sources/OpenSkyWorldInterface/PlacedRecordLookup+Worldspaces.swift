@@ -1,5 +1,5 @@
 // Worldspace parents and door owners for quest marker routes
-// (docs/formats/quest-records.md#objective-targets).
+// (docs/skyrim/formats/quest-records.md#objective-targets).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

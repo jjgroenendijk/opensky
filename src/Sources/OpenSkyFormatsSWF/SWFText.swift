@@ -1,6 +1,6 @@
 // DefineText (11) and DefineText2 (33): static text with TEXTRECORDs that set
 // font, color, and pen, then place glyphs with explicit advances. DefineText2
-// uses RGBA colors. Layout and sources: docs/formats/swf-text.md.
+// uses RGBA colors. Layout and sources: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 

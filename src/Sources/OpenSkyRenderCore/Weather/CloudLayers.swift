@@ -1,6 +1,6 @@
 // The weather's cloud layers at one hour: texture, tint, and opacity per layer, the drift
 // speed per layer index, and the drift offset the frame keeps.
-// Field layout: docs/formats/weather.md. How the layers draw: docs/engine/weather.md.
+// Field layout: docs/skyrim/formats/weather.md. How the layers draw: docs/skyrim/sky/weather.md.
 
 public import OpenSkyFormatsESM
 import simd
@@ -30,7 +30,7 @@ nonisolated public struct ResolvedCloudLayer: Equatable, Sendable {
     }
 
     /// Texture units per second: a tenth of `fWeatherCloudSpeedMax` times `raw / 127 - 1`,
-    /// so 127 is still (docs/engine/weather.md#clouds).
+    /// so 127 is still (docs/skyrim/sky/weather.md#clouds).
     public static func speed(_ raw: UInt8?, speedMax: Float) -> Float {
         guard let raw else { return 0 }
         return 0.1 * speedMax * (Float(raw) / 127 - 1)
@@ -79,7 +79,7 @@ nonisolated public struct ResolvedCloudLayer: Equatable, Sendable {
 
     /// One layer per index, as the game draws them: a layer both weathers have mixes
     /// their colour and alpha and cross-fades the texture; a layer one weather has fades
-    /// with that weather's share (docs/engine/weather.md#clouds).
+    /// with that weather's share (docs/skyrim/sky/weather.md#clouds).
     static func blend(
         _ lhs: [ResolvedCloudLayer], _ rhs: [ResolvedCloudLayer], _ time: Float
     ) -> [ResolvedCloudLayer] {

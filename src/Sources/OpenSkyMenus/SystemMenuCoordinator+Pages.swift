@@ -1,7 +1,7 @@
 // The sub-pages of the system menu: Settings, Controls, Save, Load, Quit, Help, and
 // Installed Content.
 // Each page has its own model; this routes events to it and carries out what it
-// returns. With the movie up, the movie runs each page (docs/engine/system-menu.md).
+// returns. With the movie up, the movie runs each page (docs/skyrim/ui/system-menu.md).
 
 import Foundation
 import OpenSkyFormatsCore

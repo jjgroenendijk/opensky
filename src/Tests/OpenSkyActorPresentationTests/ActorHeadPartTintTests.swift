@@ -1,5 +1,5 @@
 // An assembled head hands each part its hair colour, the skin tone, and its solid
-// tint flag. See docs/engine/head-part-assembly.md.
+// tint flag. See docs/skyrim/actors/head-part-assembly.md.
 
 import Foundation
 @testable import OpenSkyActorPresentation

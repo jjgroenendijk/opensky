@@ -1,5 +1,5 @@
 // App side of `ClothCoordinator`: the loaded capes, and where each one's actor stands and
-// how it is posed this frame (docs/engine/cape-cloth.md).
+// how it is posed this frame (docs/skyrim/actors/cape-cloth.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

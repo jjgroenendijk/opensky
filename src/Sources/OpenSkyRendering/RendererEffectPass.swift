@@ -1,5 +1,5 @@
 // Effect models join the scene's draw lists; membranes re-draw their target's
-// meshes after the alpha-tested pass. See docs/rendering/visual-effects.md.
+// meshes after the alpha-tested pass. See docs/opensky/rendering/visual-effects.md.
 
 public import Metal
 import OpenSkyFormatsCore
@@ -181,7 +181,7 @@ nonisolated extension DrawGroup {
     }
 
     /// The first blood or decal shape of a weapon's groups depth first, or all of them when
-    /// it has none (docs/formats/effect-shaders.md).
+    /// it has none (docs/skyrim/formats/effect-shaders.md).
     static func bloodGeometry(of groups: [DrawGroup]) -> [DrawGroup] {
         let marked = groups.filter { $0.isWeaponBlood || $0.material.drawState.decal }
         let first = marked.min {

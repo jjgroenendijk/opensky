@@ -1,7 +1,7 @@
 // The shell of the faction domain: owns the membership and relationship
 // runtimes, seeds an actor from its `SNAM` run, and answers hostility toward
 // the player. The rules live in `FactionRuntime` and `HostilityDerivation`.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyFactionsInterface
@@ -125,7 +125,7 @@ public final class FactionCoordinator {
     }
 
     /// The game keeps each pair's reaction once it is worked out, until a reset clears it
-    /// (docs/engine/hostility.md#memberships-at-runtime). Here a write of any membership,
+    /// (docs/opensky/ai/hostility.md#memberships-at-runtime). Here a write of any membership,
     /// relationship, or hostility, a load, or a change of the reaction or crime rules clears
     /// every pair.
     private func pairAnswer(

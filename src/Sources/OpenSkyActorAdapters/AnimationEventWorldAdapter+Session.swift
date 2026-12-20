@@ -1,5 +1,5 @@
 // `AnimationEventWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import Foundation
 import OpenSkyActorPresentation
@@ -44,7 +44,7 @@ struct PlayerAnimationEventStep {
             let names = locomotion.graphEvents.drain(locomotion.animationEventConsumer)
             // A kill move's victim half sends `2_KillActor`, which the graph raises as
             // `KillActor`; the other actor of the pair is the killer
-            // (docs/engine/paired-animations.md#the-player-as-the-victim).
+            // (docs/skyrim/animation/paired-animations.md#the-player-as-the-victim).
             for name in names
                 where name.caseInsensitiveCompare(IdleCore.killEvent) == .orderedSame
             {

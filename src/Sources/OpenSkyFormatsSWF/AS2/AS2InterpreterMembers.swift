@@ -1,7 +1,7 @@
 // Member reads and writes: the prototype-chain walk, `addProperty` accessors,
 // the compiler's `__get__name`/`__set__name` convention, and the fall-through
 // to `AS2Host`. The Flash extensions are observed, not specified.
-// Spec: ECMA-262 3rd ed. section 8.6.2. See docs/engine/as2-runtime.md.
+// Spec: ECMA-262 3rd ed. section 8.6.2. See docs/skyrim/ui/as2-runtime.md.
 
 import Foundation
 

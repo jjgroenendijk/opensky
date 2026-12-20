@@ -1,6 +1,6 @@
 // The parametric blend of `hkbBlenderGenerator` (flag 0x10): each child's `m_weight` is
 // its place along `m_blendParameter`, and only the two children around the parameter
-// play (docs/engine/behavior-clips.md#parametric-blend).
+// play (docs/skyrim/animation/behavior-clips.md#parametric-blend).
 
 import Foundation
 

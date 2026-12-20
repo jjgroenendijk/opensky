@@ -1,5 +1,5 @@
 // A skinned shape's bound is its bones' own spheres placed by the posed bones, as the game
-// builds it (docs/rendering/actor-culling.md), so a seat idle that moves the body carries
+// builds it (docs/skyrim/rendering/actor-culling.md), so a seat idle that moves the body carries
 // the bound with it.
 
 @testable import OpenSkyFormatsCore
@@ -9,7 +9,8 @@ import Testing
 
 @Suite(.tags(.parser))
 struct SkinningPaletteBoundTests {
-    /// `NPC COM` of the cart seat A idle, in the rider's root frame (docs/engine/vehicles.md).
+    /// `NPC COM` of the cart seat A idle, in the rider's root frame
+    /// (docs/skyrim/world/vehicles.md).
     private static let seat = SIMD3<Float>(-33.5, -199.6, 138.8)
 
     /// Two bones at the root in the bind pose; the second sits 60 units up its own axis.

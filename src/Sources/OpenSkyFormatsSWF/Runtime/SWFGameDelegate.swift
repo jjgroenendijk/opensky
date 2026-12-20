@@ -2,7 +2,7 @@
 // vanilla movies ship and call. Movie to engine: `ExternalInterface.call` reaches
 // a registered Swift handler; an unknown name is a logged no-op. Engine to movie:
 // `receiveCall` invokes a registered callback. Observed, not specified:
-// docs/engine/as2-game-delegate.md.
+// docs/skyrim/ui/as2-game-delegate.md.
 
 import Foundation
 

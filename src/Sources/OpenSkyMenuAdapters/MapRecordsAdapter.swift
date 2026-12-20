@@ -26,7 +26,7 @@ extension MapRecordsAdapter {
     static let defaultMapWorldspace = "Tamriel"
 
     /// The top parent of the worldspace the player stands in, or indoors of the one they
-    /// last stood in outside (docs/engine/world-map.md#world-map).
+    /// last stood in outside (docs/skyrim/ui/world-map.md#world-map).
     public var mapWorldspace: Worldspace? {
         guard let records else { return nil }
         let streamer = game.streamer

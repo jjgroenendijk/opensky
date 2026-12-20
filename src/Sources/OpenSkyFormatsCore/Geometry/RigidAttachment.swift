@@ -1,7 +1,7 @@
 // Rigid bone attachment: a scene bakes placement transforms at build time, but
 // a drawn weapon must follow the hand each frame. So the weapon becomes a
 // skinned mesh with one bone named after the attachment node, and the actor's
-// pose moves it. The math is in docs/engine/actor-resolution.md.
+// pose moves it. The math is in docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 public import simd

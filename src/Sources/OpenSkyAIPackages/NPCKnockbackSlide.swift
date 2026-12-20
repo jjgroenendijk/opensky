@@ -1,6 +1,6 @@
 // A standing actor that a trap or `PushActorAway` knocked back. It slides on its own
 // capsule, with the player's knockback rule, until the push fades
-// (docs/engine/traps.md#impulses-and-pushback).
+// (docs/skyrim/physics/traps.md#impulses-and-pushback).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

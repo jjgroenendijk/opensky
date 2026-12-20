@@ -2,7 +2,7 @@
 // horizontal source (graph root travel if extracted, else gait speed); the controller
 // owns vertical motion. No vanilla locomotion clip has extracted motion, so vanilla
 // uses gait speed; the branch keys on `BehaviorRootMotion.isExtracted`, not a speed
-// threshold. See docs/engine/walk-mode.md.
+// threshold. See docs/skyrim/world/walk-mode.md.
 
 public import OpenSkyBehavior
 public import OpenSkyCombatInterface
@@ -65,7 +65,7 @@ nonisolated public final class LocomotionBridge {
     public var footIk = true
     /// False while the player carries more than its carry weight: run and sprint walk.
     public var isRunAllowed = true
-    /// True while the player holds an item too heavy to run with (docs/engine/grab.md).
+    /// True while the player holds an item too heavy to run with (docs/skyrim/physics/grab.md).
     public var isCarryingHeavyItem = false
     /// What combat, magic, and the camera report this frame, for the actor-state
     /// graph inputs (ActorStateGraphCore.swift).
@@ -152,7 +152,7 @@ nonisolated public final class LocomotionBridge {
     ///
     /// A zero-length step is a total no-op — no variable write, no event, no
     /// graph update, no latch consumed — because a paused frame must advance
-    /// nothing and fire nothing (docs/engine/menu-mode.md).
+    /// nothing and fire nothing (docs/skyrim/ui/menu-mode.md).
     public func plan(_ state: LocomotionStepState) -> LocomotionStepPlan {
         guard state.dt > 0 else {
             status.lastPlan = .still

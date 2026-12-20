@@ -1,7 +1,7 @@
 // The shell of the crime domain: owns the bounty reporter, ownership, guard
 // response, and the crime and faction state. It is the
 // reporter's `CrimeWorld`. The rules live in `CrimeCore`, `CrimeRuntime`, and
-// `GuardResponseState`. See docs/engine/coordinators.md and docs/engine/crime.md.
+// `GuardResponseState`. See docs/opensky/core/coordinators.md and docs/skyrim/crime/bounty.md.
 
 public import OpenSkyConditions
 public import OpenSkyCrimeInterface
@@ -239,7 +239,7 @@ public final class CrimeCoordinator {
     }
 
     /// A death is murder when the player struck the victim first. A one-hit
-    /// kill is murder only (docs/engine/crime.md), so its assault is taken back.
+    /// kill is murder only (docs/skyrim/crime/bounty.md), so its assault is taken back.
     public func reportMurder(of victim: ReferenceKey) {
         guard
             victim != .player,

@@ -1,6 +1,6 @@
 // The menu scene: unlit effect meshes that a menu draws with its own camera, in
 // place of the world. The skills menu's perk sky is one. See
-// docs/rendering/menu-scene.md.
+// docs/opensky/rendering/menu-scene.md.
 
 @preconcurrency @unsafe public import Metal
 import OpenSkyFormatsCore

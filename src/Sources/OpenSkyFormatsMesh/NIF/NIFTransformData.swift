@@ -1,5 +1,5 @@
 // `NiTransformData` keyframes: the rotation, translation, and scale keys of one
-// animated transform. Layout: docs/formats/nif.md#camera-animation.
+// animated transform. Layout: docs/skyrim/formats/nif.md#camera-animation.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Shared inventory subrecords (OBND, KSIZ/KWDA, value and weight DATA) and the
 // MISC and BOOK families, over synthetic InventoryFixture records.
-// Layout: docs/formats/item-records.md.
+// Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore
@@ -22,7 +22,7 @@ struct InventorySubrecordTests {
         #expect(!bounds.isEmpty)
     }
 
-    /// The box from (-10, -20, 0) to (10, 20, 30) of docs/formats/records.md.
+    /// The box from (-10, -20, 0) to (10, 20, 30) of docs/skyrim/formats/records.md.
     @Test func objectBoundsRadiiAreHalfTheDiagonals() {
         let bounds = ObjectBounds(minimum: SIMD3(-10, -20, 0), maximum: SIMD3(10, 20, 30))
         #expect(abs(bounds.radius3D - 26.926) < 0.01)

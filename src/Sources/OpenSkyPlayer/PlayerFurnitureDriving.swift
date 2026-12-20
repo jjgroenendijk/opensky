@@ -1,5 +1,5 @@
 // The furniture the player sits in. While seated, a move key gets the player up,
-// as in the game (docs/engine/furniture.md).
+// as in the game (docs/skyrim/world/furniture.md).
 
 /// The session asks it to stand the player up; the app answers it.
 @MainActor

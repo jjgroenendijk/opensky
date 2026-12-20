@@ -1,5 +1,5 @@
 // Starts and stops a frame profile recording of the running game, and reads its state
-// (docs/tools/frame-profiler.md). The settings page and `game debug profile` both use it.
+// (docs/opensky/tools/frame-profiler.md). The settings page and `game debug profile` both use it.
 
 public import Foundation
 public import OpenSkyAgentControl

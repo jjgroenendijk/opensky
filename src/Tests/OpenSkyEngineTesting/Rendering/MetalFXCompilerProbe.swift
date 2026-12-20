@@ -1,5 +1,5 @@
 // MetalFX builds a temporal scaler through the Neural Engine compiler, a system
-// service that can stop answering (docs/tools/environment.md). The probe fails the
+// service that can stop answering (docs/opensky/tools/environment.md). The probe fails the
 // MetalFX tests at once then, instead of letting each wait out its allowance.
 
 import Metal

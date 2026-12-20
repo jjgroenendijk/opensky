@@ -1,6 +1,6 @@
 // The flattened model of one branch of a NIF. An AMMO model holds the quiver under
 // the node `ArrowQuiver` and the arrow on the string beside it; a worn quiver draws
-// only the branch. See docs/engine/actor-resolution.md.
+// only the branch. See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 public import OpenSkyFormatsCore

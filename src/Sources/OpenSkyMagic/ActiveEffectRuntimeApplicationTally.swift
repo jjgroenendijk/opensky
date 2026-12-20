@@ -1,5 +1,5 @@
 // What one magic item's application did to one target, which the player's
-// "resisted" notices read. See docs/engine/magic.md#hit-notices.
+// "resisted" notices read. See docs/skyrim/magic/active-effects.md#hit-notices.
 
 extension ActiveEffectRuntime {
     /// Entries that acted, entries the target refused, and whether a refusal was a level cap.

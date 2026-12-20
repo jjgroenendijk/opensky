@@ -1,6 +1,6 @@
 // The session half of an arrest: clock, placement, streamer and guard state.
 // The Papyrus bridge reaches it here; the game controller implements it.
-// See docs/engine/guard-response.md.
+// See docs/skyrim/crime/guard-response.md.
 
 import Foundation
 public import OpenSkyFormatsESM

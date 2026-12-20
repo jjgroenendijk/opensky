@@ -177,7 +177,7 @@ struct CombatLoopWeaponDrawTests {
     }
 
     /// A weapons-unequipped package sheathes a drawn weapon while the fight is ignored, and a
-    /// fight it does not ignore draws the weapon again (docs/formats/packages.md#flags).
+    /// fight it does not ignore draws the weapon again (docs/skyrim/formats/packages.md#flags).
     @Test func aWeaponsUnequippedPackagePutsTheWeaponAway() {
         let (runtime, world) = Fixture.session()
         Fixture.engage(runtime, world)

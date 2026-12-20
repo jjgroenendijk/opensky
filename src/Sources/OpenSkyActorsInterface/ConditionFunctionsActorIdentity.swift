@@ -1,7 +1,7 @@
 // Actor identity and activity condition functions, from xEdit wbDefinitionsTES5.pas:
 // 70 GetIsSex, 130 GetPCIsRace, 131 GetPCIsSex, 286 IsSneaking, 289 IsInCombat,
 // 430 GetHealthPercentage, and the gait and record-flag reads below. Dialogue tests them most.
-// See docs/engine/condition-functions.md#actors.
+// See docs/skyrim/scripting/condition-functions.md#actors.
 
 import Foundation
 public import OpenSkyConditions

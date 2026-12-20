@@ -127,11 +127,11 @@ public protocol QuestAccess {
     func isTracked(_ id: FormID) -> Bool
 
     /// The journal's "Miscellaneous" row: one switch for the targets of every misc
-    /// quest, on for a new game (docs/engine/quest-tracking.md#the-misc-switch).
+    /// quest, on for a new game (docs/skyrim/quests/tracking.md#the-misc-switch).
     var showsMiscObjectives: Bool { get }
 
     /// Puts a start request for a stopped quest in the queue, or adds `stage` or
-    /// `objective` to the request that already waits (docs/engine/quest-state.md).
+    /// `objective` to the request that already waits (docs/skyrim/quests/state.md).
     @discardableResult
     func queueStart(_ id: FormID, stage: UInt16?, objective: UInt16?) throws -> QuestRuntimeState
 

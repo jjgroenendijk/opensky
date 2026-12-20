@@ -1,5 +1,5 @@
 // When the player last left each cell, so a cell can reset on the next visit. The rule
-// is the CK wiki "Cell Reset" page; see docs/engine/cell-reset.md.
+// is the CK wiki "Cell Reset" page; see docs/skyrim/world/cell-reset.md.
 
 public import OpenSkyGameData
 

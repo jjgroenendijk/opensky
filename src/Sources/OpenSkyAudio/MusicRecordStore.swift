@@ -1,5 +1,5 @@
 // MUSC and MUST records, and MUSC -> MUST expansion. Track filenames become
-// VFS keys, so callers skip the path rules (docs/formats/music.md).
+// VFS keys, so callers skip the path rules (docs/skyrim/formats/music.md).
 
 public import Foundation
 import OpenSkyFormatsCore

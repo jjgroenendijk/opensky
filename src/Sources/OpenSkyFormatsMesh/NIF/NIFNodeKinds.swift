@@ -1,6 +1,6 @@
 // `NiNode` subclasses that append fields: add-on nodes (`BSValueNode`), range
 // nodes for destruction stages, and master particle systems. Each draws its
-// children like a plain node. Layout: docs/formats/nif.md#node-subclasses.
+// children like a plain node. Layout: docs/skyrim/formats/nif.md#node-subclasses.
 
 public import Foundation
 public import OpenSkyFormatsCore

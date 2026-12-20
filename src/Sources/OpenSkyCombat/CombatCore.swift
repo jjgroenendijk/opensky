@@ -1,6 +1,6 @@
 // The combat decisions as pure functions: what the player holds, which arrow
 // a shot takes, which spells an actor may cast. `CombatCoordinator` is the
-// shell that reads the world. See docs/engine/coordinators.md.
+// shell that reads the world. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
@@ -180,7 +180,7 @@ nonisolated public enum CombatCore {
     }
 
     /// Nil unless the spell is a hostile, deliverable, hand-cast spell aimed
-    /// at someone else (docs/engine/ai-spell-use.md).
+    /// at someone else (docs/skyrim/ai/ai-spell-use.md).
     static func spellOption(_ candidate: CombatSpellCandidate) -> CombatSpellOption? {
         guard
             candidate.isSpell,
@@ -193,7 +193,7 @@ nonisolated public enum CombatCore {
     }
 
     /// Nil unless the spell is a deliverable, hand-cast heal the caster aims at itself
-    /// (docs/engine/combat-behavior.md#game-settings).
+    /// (docs/skyrim/combat/behavior.md#game-settings).
     static func healOption(_ candidate: CombatSpellCandidate) -> CombatSpellOption? {
         guard
             candidate.isSpell,

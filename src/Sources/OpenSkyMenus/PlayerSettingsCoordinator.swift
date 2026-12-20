@@ -1,6 +1,6 @@
 // Connects the settings store to the systems that read each value. The store
 // owns every value; this pushes a value to its system when it changes, and once
-// when a world attaches. See docs/engine/settings.md.
+// when a world attaches. See docs/opensky/core/settings.md.
 
 import Foundation
 public import OpenSkyFormatsCore

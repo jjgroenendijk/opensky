@@ -1,6 +1,6 @@
 // An animated object mesh: each mesh below a node the Havok rig names is skinned
 // to that node, so the object's behaviour graph moves it. The rest stays still.
-// See docs/engine/object-animation.md.
+// See docs/skyrim/animation/object-animation.md.
 
 import Foundation
 public import OpenSkyFormatsCore

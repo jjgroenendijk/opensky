@@ -1,7 +1,7 @@
 // Restoration experience from healing. UESP "Skyrim:Leveling": Restoration gives "1 base XP
 // damage healed by healing spells" and "1 base XP per Magicka used on non-healing spells".
 // The effect runtime notes the health it restored; the coordinator reports it.
-// See docs/engine/skill-advancement.md.
+// See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 import OpenSkyActorsInterface

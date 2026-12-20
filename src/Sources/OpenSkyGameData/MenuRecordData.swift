@@ -308,7 +308,7 @@ nonisolated extension MenuRecordData {
 nonisolated extension MenuRecordData {
     /// The worldspace the world map shows for the exterior worldspace `exterior`: its parent's
     /// parent up to the top one, or `fallback` without one or when the top has fixed
-    /// dimensions (docs/engine/world-map.md#world-map).
+    /// dimensions (docs/skyrim/ui/world-map.md#world-map).
     public func worldMapWorldspace(for exterior: String?, fallback: String) -> Worldspace? {
         let byID = Dictionary(worldspaces.values.map { ($0.formID.rawValue, $0) }) { _, new in new }
         guard var world = exterior.flatMap({ worldspaces[$0] })

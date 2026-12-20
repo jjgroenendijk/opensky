@@ -1,5 +1,5 @@
 // Decoders for the global data tables import needs: misc stats, player location,
-// global variables, created objects, and weather. Layouts: docs/formats/ess.md#global-data.
+// global variables, created objects, and weather. Layouts: docs/skyrim/formats/ess.md.
 
 public import Foundation
 

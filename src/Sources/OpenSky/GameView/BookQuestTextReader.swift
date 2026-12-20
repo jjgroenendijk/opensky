@@ -1,5 +1,5 @@
 // A book's quest text tokens, filled in from the quest a quest alias bound to the book.
-// See docs/engine/books.md#the-text-the-movie-gets.
+// See docs/skyrim/ui/books.md#the-text-the-movie-gets.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

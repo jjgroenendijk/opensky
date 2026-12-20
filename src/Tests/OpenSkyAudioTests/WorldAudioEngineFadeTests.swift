@@ -1,5 +1,5 @@
 // Deterministic coverage for the per-source gain ramps a music crossfade is
-// built from (docs/engine/audio.md). Ramps advance from explicit deltas, never
+// built from (docs/opensky/audio/audio.md). Ramps advance from explicit deltas, never
 // a wall clock, so these tests need no sleeping and no output device. Shared
 // offline fixtures live in WorldAudioEngineNonPositionalTests.swift.
 

@@ -1,5 +1,5 @@
 // Where a named bone of an animation event's source is, for `SoundPlayAt`
-// (docs/engine/animation-events.md).
+// (docs/skyrim/animation/animation-events.md).
 
 import Foundation
 import OpenSkyActorPresentation

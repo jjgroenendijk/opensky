@@ -1,5 +1,5 @@
 // Reads and writes of `ScriptedReferenceState`, the flags and links a script set on a
-// form that no other runtime holds. See docs/engine/papyrus-script-state.md.
+// form that no other runtime holds. See docs/skyrim/scripting/papyrus-script-state.md.
 
 import Foundation
 public import OpenSkyFormatsESM

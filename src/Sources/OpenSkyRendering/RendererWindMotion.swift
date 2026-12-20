@@ -1,7 +1,7 @@
 // Motion vectors for vertices the wind moves: tree sway, leaf flutter, and grass bend. The
 // scene and grass passes record each such draw; the motion pass draws them again with this
 // frame's and last frame's wind. Without it a leaf carries the camera's motion only, and the
-// temporal path treats its new place as new detail. See docs/rendering/upscaling.md.
+// temporal path treats its new place as new detail. See docs/opensky/rendering/upscaling.md.
 
 import Metal
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The change form envelope on the write side, and the reference encoder: the inverse of
 // `ESSReferenceChange`. The change flags follow from the fields that are present.
-// See docs/formats/ess-change-forms.md.
+// See docs/skyrim/formats/ess-change-forms.md.
 
 public import Foundation
 

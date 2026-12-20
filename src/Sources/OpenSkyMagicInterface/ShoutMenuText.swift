@@ -1,5 +1,5 @@
 // The magic menu's shout texts: spending a dragon soul on a word, and the refusals.
-// See docs/engine/shouts.md#magic-menu.
+// See docs/skyrim/magic/shouts.md#magic-menu.
 
 public import OpenSkyGameData
 

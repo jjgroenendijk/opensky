@@ -1,6 +1,6 @@
 // Region/climate weather selection over a WeatherStore. Selection follows xEdit
 // REGN semantics (RDAT weather area priority + override flag) with the
-// worldspace CLMT (WRLD CNAM) as fallback; see docs/engine/weather.md.
+// worldspace CLMT (WRLD CNAM) as fallback; see docs/skyrim/sky/weather.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -14,7 +14,7 @@ import simd
 /// without a running renderer.
 nonisolated public enum WeatherSelection: Sendable {
     /// Candidate pool for `worldspace` from the cell's XCLR regions (xEdit REGN
-    /// semantics, docs/engine/weather.md). The highest RDAT priority region wins.
+    /// semantics, docs/skyrim/sky/weather.md). The highest RDAT priority region wins.
     /// Its RDWT list is the base pool; the climate list is appended unless the
     /// weather area's Override flag is set. No region -> the WRLD CNAM climate.
     /// A nil `globals` keeps every authored climate chance.
@@ -49,7 +49,7 @@ nonisolated public enum WeatherSelection: Sendable {
     /// The worldspace climate's WLST entries as weighted candidates. A resolved
     /// GLOB replaces the static chance; an unresolved one keeps it. No spec says
     /// what the game does here, so this is OpenSky's choice
-    /// (docs/formats/weather.md).
+    /// (docs/skyrim/formats/weather.md).
     public static func climateCandidates(
         worldspace: UInt32?,
         store: WeatherStore,

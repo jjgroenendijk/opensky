@@ -1,4 +1,4 @@
-// The gaits of a ridden horse, read from the horse's movement types (docs/engine/riding.md).
+// The gaits of a ridden horse, read from the horse's movement types (docs/skyrim/world/riding.md).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

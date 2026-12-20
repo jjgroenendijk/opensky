@@ -1,6 +1,6 @@
 // A gamepad outside menus: the control map's gamepad column fires the gameplay
 // actions, the left stick moves, and the right stick turns the view
-// (docs/engine/as2-input.md, "Gamepads in the world").
+// (docs/skyrim/ui/as2-input.md, "Gamepads in the world").
 
 import Foundation
 public import OpenSkyMenusInterface
@@ -92,7 +92,7 @@ nonisolated public struct GamepadGameplayInput: Sendable {
     }
 
     /// Radians a second the view turns, x to the right and y up. A stick held all the way
-    /// speeds the turn up over about a second (docs/engine/as2-input.md).
+    /// speeds the turn up over about a second (docs/skyrim/ui/as2-input.md).
     public mutating func lookRate(
         _ look: SIMD2<Float>, dt: Float, sensitivity: Float
     ) -> SIMD2<Float> {

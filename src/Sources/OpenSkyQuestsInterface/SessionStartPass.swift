@@ -1,4 +1,5 @@
-// What the start-game pass did with each quest (docs/engine/story-manager.md#start-game-pass).
+// What the start-game pass did with each quest
+// (docs/skyrim/quests/story-manager.md#start-game-pass).
 
 import Foundation
 public import OpenSkyFormatsESM

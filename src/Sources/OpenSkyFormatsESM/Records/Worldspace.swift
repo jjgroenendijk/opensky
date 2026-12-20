@@ -1,6 +1,6 @@
 // WRLD record decoded into engine types: editor ID, name, parent link, flags,
 // and the DNAM default land and water heights. Exterior cells follow in the
-// world children group. Layout: docs/formats/world-records.md.
+// world children group. Layout: docs/skyrim/formats/world-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

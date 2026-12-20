@@ -1,5 +1,5 @@
 // Plays the in-place gait clip that matches each NPC mover's drive. The mover
-// owns the capsule; this only picks the clip. See docs/engine/coordinators.md.
+// owns the capsule; this only picks the clip. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

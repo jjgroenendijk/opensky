@@ -1,5 +1,5 @@
 // Which key fires which game action. Defaults come from the install's
-// controlmap.txt (docs/formats/controlmap.md), then OpenSky's own overrides for a
+// controlmap.txt (docs/skyrim/formats/controlmap.md), then OpenSky's own overrides for a
 // Mac keyboard, then the player's remaps from the settings store.
 
 import Foundation

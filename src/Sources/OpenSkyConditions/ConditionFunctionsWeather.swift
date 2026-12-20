@@ -1,6 +1,6 @@
 // Weather condition functions. They read the weather the sky is moving toward,
 // which the world fills from the weather runtime.
-// See docs/engine/condition-functions.md#weather.
+// See docs/skyrim/scripting/condition-functions.md#weather.
 
 import Foundation
 public import OpenSkyFormatsESM

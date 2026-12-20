@@ -1,5 +1,5 @@
 // Cell reset: a cell the player left long enough ago returns to its plugin state when
-// the player enters it again (CK wiki "Cell Reset"). See docs/engine/cell-reset.md.
+// the player enters it again (CK wiki "Cell Reset"). See docs/skyrim/world/cell-reset.md.
 
 import OpenSkyActorsInterface
 public import OpenSkyCells

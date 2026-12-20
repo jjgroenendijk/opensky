@@ -1,5 +1,5 @@
 // The item card beside the inventory list: what the selected item is and does.
-// See docs/engine/inventory-menu.md.
+// See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 

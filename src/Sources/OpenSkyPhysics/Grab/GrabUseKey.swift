@@ -1,5 +1,5 @@
 // The Activate key of a grab: a tap on a grabbable object activates it, a hold starts the
-// grab, and a second press and release lets go. See docs/engine/grab.md.
+// grab, and a second press and release lets go. See docs/skyrim/physics/grab.md.
 
 nonisolated public struct GrabUseKey: Equatable, Sendable {
     public enum Phase: Equatable, Sendable {

@@ -1,6 +1,6 @@
 // One effect mesh ready for the menu scene: its node tree, its sequences by name,
 // and a GPU mesh and textures per shape. `draws` poses it for one frame.
-// See docs/rendering/menu-scene.md.
+// See docs/opensky/rendering/menu-scene.md.
 
 @preconcurrency @unsafe public import Metal
 import OpenSkyFormatsCore

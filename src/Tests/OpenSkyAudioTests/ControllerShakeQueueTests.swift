@@ -1,5 +1,6 @@
 // `Game.ShakeController` entries: they stack per motor, the strongest wins, and each runs
-// out by the frame time (docs/engine/papyrus-world-reads.md#usinggamepad-and-shakecontroller).
+// out by the frame time
+// (docs/skyrim/scripting/papyrus-world-reads.md#usinggamepad-and-shakecontroller).
 
 import OpenSkyAudio
 import Testing

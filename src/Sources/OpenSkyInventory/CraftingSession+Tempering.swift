@@ -1,6 +1,6 @@
 // Tempering at a grindstone or armor table. A recipe's created object names the
 // item it improves; a temper uses up the parts and raises one held copy to the best
-// quality the skill reaches. See docs/engine/crafting.md.
+// quality the skill reaches. See docs/skyrim/items/crafting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

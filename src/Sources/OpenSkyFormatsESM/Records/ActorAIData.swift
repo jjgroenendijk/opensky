@@ -1,7 +1,7 @@
 // NPC_ AIDT: when an actor starts a fight, how long it stays in one, and whom
 // it helps. Factions say how two actors regard each other; Aggression decides
 // whether that becomes combat, so `ActorReactionResolver` reads both.
-// Layout from UESP and xEdit `wbAIDT`: docs/formats/actors.md.
+// Layout from UESP and xEdit `wbAIDT`: docs/skyrim/formats/actors.md.
 
 import Foundation
 import OpenSkyFormatsCore

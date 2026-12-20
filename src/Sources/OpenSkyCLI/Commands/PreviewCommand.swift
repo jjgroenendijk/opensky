@@ -1,6 +1,6 @@
 // `preview`: one record, reference, cell, or mesh rendered offscreen. Each view writes
 // a PNG and a JSON report; report.json lists them. A blank view exits 1.
-// Pipeline: docs/tools/preview-render.md.
+// Pipeline: docs/opensky/tools/preview-render.md.
 
 import Foundation
 import Metal

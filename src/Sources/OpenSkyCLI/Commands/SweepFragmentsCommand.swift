@@ -1,5 +1,5 @@
 // `openskycli sweep fragments`: runs every script fragment headless, one at a time, and
-// ranks the problems they meet (docs/tools/headless-sweeps.md, "Fragment sweep").
+// ranks the problems they meet (docs/opensky/tools/headless-sweeps.md, "Fragment sweep").
 
 import Foundation
 import OpenSkyCLIArguments

@@ -165,7 +165,7 @@ struct RagdollSelfCollisionRealDataTests {
     }
 
     /// The animation rig, which is the skeleton whose bone names the ragdoll
-    /// bodies are resolved against (docs/formats/hka-skeleton.md).
+    /// bodies are resolved against (docs/skyrim/formats/hka-skeleton.md).
     private static func rig(vfs: VirtualFileSystem) throws -> HKASkeleton {
         let file = try HKXFile(data: vfs.contents(forPath: skeletonRig))
         let skeletons = try HKASkeleton.skeletons(in: file)

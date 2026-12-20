@@ -1,6 +1,6 @@
 #!/bin/sh
 # Module-graph check for The Modular Architecture (issue #636,
-# docs/decisions/modular-architecture.md). Reads the package graph from
+# docs/opensky/decisions/modular-architecture.md). Reads the package graph from
 # `swift package dump-package`, so it needs no build. Every rule is a gate.
 set -eu
 # shellcheck source=tools/checks-lib.sh
@@ -269,7 +269,7 @@ if failures:
     print("[FAIL] module graph breaks The Modular Architecture:", file=sys.stderr)
     for line in failures:
         print(f"  {line}", file=sys.stderr)
-    print("See docs/decisions/modular-architecture.md.", file=sys.stderr)
+    print("See docs/opensky/decisions/modular-architecture.md.", file=sys.stderr)
     raise SystemExit(1)
 print(f"[ OK ] module graph follows TMA ({len(names)} targets, {imports} imports)")
 PY

@@ -1,6 +1,6 @@
 // When a kill cam plays: a killing blow by the player on the last hostile
 // actor nearby, rolled against fKillCamBaseOdds. The arrow test predicts the
-// kill before the arrow lands. See docs/engine/kill-cam.md#when-it-plays.
+// kill before the arrow lands. See docs/skyrim/camera/kill-cam.md#when-it-plays.
 
 import Foundation
 public import OpenSkyConditions

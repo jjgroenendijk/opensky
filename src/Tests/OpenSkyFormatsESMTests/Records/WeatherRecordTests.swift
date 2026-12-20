@@ -1,6 +1,6 @@
 // WTHR decoder coverage over synthetic field bytes only (never extracted game
 // files, AGENTS.md "Legal & IP boundary"). Layout sources: UESP WTHR + xEdit
-// dev-4.1.5 wbDefinitionsTES5.pas; see docs/formats/records.md.
+// dev-4.1.5 wbDefinitionsTES5.pas; see docs/skyrim/formats/records.md.
 
 import Foundation
 import OpenSkyFormatsCore

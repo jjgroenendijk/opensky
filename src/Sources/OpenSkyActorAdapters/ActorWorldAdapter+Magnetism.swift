@@ -1,5 +1,5 @@
 // What melee magnetism turns with: the object under the crosshair, out to the rule's
-// 750 units. docs/engine/combat-assist.md#in-opensky.
+// 750 units. docs/opensky/combat/assist.md#in-opensky.
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

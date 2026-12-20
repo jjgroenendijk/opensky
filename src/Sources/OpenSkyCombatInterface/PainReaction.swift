@@ -1,6 +1,6 @@
 // The pain reaction: the player's screen flashes with the `GetHit` image-space modifier and
 // the controller's right motor rumbles; an NPC says a Hit line instead. Each actor reacts
-// at most once per `fPainDelay`. See docs/engine/hit-reactions.md#pain-reaction.
+// at most once per `fPainDelay`. See docs/skyrim/combat/hit-reactions.md#pain-reaction.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -47,7 +47,7 @@ nonisolated public struct PainSettings: Equatable, Sendable {
 }
 
 /// A "HitShader" text key in a model's controller sequence starts `GetHit` on the
-/// reference that plays it (docs/rendering/image-space.md#blur-effects).
+/// reference that plays it (docs/skyrim/rendering/image-space.md#blur-effects).
 nonisolated public enum HitShaderKey {
     /// The key matches on its first 15 characters, in any case.
     public static func matches(_ textKey: String) -> Bool {

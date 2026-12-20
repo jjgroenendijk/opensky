@@ -1,5 +1,5 @@
 // The skills menu's questions: the engine shows each one as a message box over the menu.
-// See docs/engine/skills-menu.md#the-two-questions.
+// See docs/skyrim/ui/skills-menu.md#the-two-questions.
 
 import Foundation
 import OpenSkyGameData

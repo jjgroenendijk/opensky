@@ -46,7 +46,7 @@ static float2 skySunDiscAndGlow(float3 ray, constant FrameUniforms &frame)
 }
 
 // The weights of the horizon, sky-lower, and sky-upper colours on the rings of the game's
-// dome, out of 255, by elevation in degrees (docs/engine/celestial-sky.md).
+// dome, out of 255, by elevation in degrees (docs/skyrim/sky/celestial-sky.md).
 constant float skyRingElevations[13] = {0.0,   2.09,  3.58,  5.63, 9.67,  14.51, 18.0,
                                         19.39, 26.84, 34.92, 47.0, 59.06, 73.9};
 constant float3 skyRingWeights[14] = {float3(255, 0, 0),   float3(255, 0, 0),   float3(238, 18, 0),

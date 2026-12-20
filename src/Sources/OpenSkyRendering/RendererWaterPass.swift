@@ -1,7 +1,7 @@
 // Water surfaces: cell planes and placed water meshes. Water renders after opaque and
 // cutout geometry with read-only depth and a straight-alpha blend. To see how deep the
 // water is, the scene encoder ends, its depth is copied, and a second encoder draws the
-// water over the same targets (docs/rendering/water.md). Soft effects read the same copy.
+// water over the same targets (docs/skyrim/rendering/water.md). Soft effects read the same copy.
 
 public import Metal
 import OpenSkyRenderCore

@@ -1,6 +1,6 @@
 // The MetalFX temporal upscaler's pipelines and targets. The scene renders into the
 // input targets at the render scale; the scaler writes the output at the display size.
-// See docs/rendering/upscaling.md.
+// See docs/opensky/rendering/upscaling.md.
 
 public import Metal
 public import MetalFX

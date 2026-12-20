@@ -1,5 +1,5 @@
 // Placed acoustic spaces: an `ASPC` reference with an `XPRM` box. While the player's body
-// is inside one, its ambience and reverb apply (docs/formats/acoustic-space.md).
+// is inside one, its ambience and reverb apply (docs/skyrim/formats/acoustic-space.md).
 
 import Foundation
 import OpenSkyCells
@@ -21,7 +21,7 @@ struct AcousticSpaceBox {
 
 /// Which box is current. Entering a box makes it current, so the box entered last wins
 /// an overlap. Leaving the current box leaves no box current, even inside another one
-/// (docs/formats/acoustic-space.md#placed-acoustic-spaces).
+/// (docs/skyrim/formats/acoustic-space.md#placed-acoustic-spaces).
 struct AcousticSpaceOccupancy {
     private(set) var inside: [FormID] = []
     private(set) var current: AcousticSpaceBox?

@@ -1,7 +1,7 @@
 // Flies every loaded dragon nobody rides: it follows the fight's air, perch, and ground
 // stages, a forced take-off or landing, and the landings Dragonrend, injury, and death
 // ask for. The rules live in `DragonFlightRules`; the player's ridden dragon flies in its
-// mount drive. See docs/engine/dragon-flight.md.
+// mount drive. See docs/skyrim/world/dragon-flight.md.
 
 import Foundation
 public import OpenSkyBehavior
@@ -182,7 +182,7 @@ public final class DragonFlightCoordinator {
     }
 
     /// The sit step records its perch on every pass, so the landing tree reads it
-    /// (docs/engine/dragon-flight.md#landings).
+    /// (docs/skyrim/world/dragon-flight.md#landings).
     private func recordPerch(
         _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
     ) {
@@ -197,7 +197,7 @@ public final class DragonFlightCoordinator {
 
     /// A flyer whose 3D has just been attached, not in the air, with a Sit package on a
     /// loaded perch takes the instant entry and starts on the perch
-    /// (docs/engine/furniture-instant-entry.md).
+    /// (docs/skyrim/world/furniture-instant-entry.md).
     private func enterPerchInstantly(
         _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
     ) {
@@ -290,7 +290,7 @@ public final class DragonFlightCoordinator {
     }
 
     /// The first take-off clip whose way is clear, or else the last. A clip with no flat
-    /// travel climbs in place (docs/engine/dragon-landing.md#take-off).
+    /// travel climbs in place (docs/skyrim/world/dragon-landing.md#take-off).
     private func takeOffClip(
         for candidate: DragonFlightCandidate, stopsHover: Bool, world: any DragonFlightWorld
     ) -> DragonLandingClip? {

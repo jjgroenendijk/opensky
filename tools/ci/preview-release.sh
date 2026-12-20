@@ -1,5 +1,5 @@
 #!/bin/sh
-# Plans and publishes the nightly preview release (docs/tools/releases.md).
+# Plans and publishes the nightly preview release (docs/opensky/tools/releases.md).
 # `plan` prints GitHub step outputs: publish=true|false, tag, sha, and the
 # previous preview tag. It takes the newest main commit whose Lint check passed,
 # because a later push cancels the run on an older one. Only the head commit of a

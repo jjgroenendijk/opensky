@@ -1,7 +1,7 @@
 // Transitions in flight: the `hkbStateMachineTransitionInfo` flag map, the
 // `hkbBlendingTransitionEffect` crossfade, and its blend curve. The flag map
-// comes from open sources (`docs/decisions/havok-behavior-scope.md`) and was
-// checked against the install (`docs/engine/behavior-state-machines.md`). Bits
+// comes from open sources (`docs/opensky/decisions/havok-behavior-scope.md`) and was
+// checked against the install (`docs/skyrim/animation/behavior-state-machines.md`). Bits
 // the player graph never sets are named but not acted on.
 
 import Foundation
@@ -49,7 +49,7 @@ nonisolated enum BehaviorTransitionEffectFlag: Sendable {
 }
 
 /// `hkbBlendCurveUtils::BlendCurve`, from a clean-room read of the game
-/// (docs/engine/behavior-clips.md#blending).
+/// (docs/skyrim/animation/behavior-clips.md#blending).
 nonisolated public enum BehaviorBlendCurve: Sendable {
     public static let smooth = 0
     public static let linear = 1

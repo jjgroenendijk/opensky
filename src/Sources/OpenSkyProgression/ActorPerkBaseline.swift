@@ -1,7 +1,7 @@
 // The perks an actor is authored with: the NPC_ `PRKR` run through the template
 // chain. Record-side; `PerkRuntime` is the store side. A RACE has no perk run, and
 // the ACBS "Use spelllist (both spells and perks)" flag (UESP) drives inheritance,
-// so one `resolveSpells` walk serves both. See docs/engine/perks.md.
+// so one `resolveSpells` walk serves both. See docs/skyrim/progression/perks.md.
 
 import Foundation
 import OpenSkyFormatsCore

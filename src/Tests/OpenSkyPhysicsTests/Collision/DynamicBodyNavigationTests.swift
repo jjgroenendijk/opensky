@@ -1,5 +1,5 @@
 // A loose body of an obstacle reference carries its navmesh-cutting pieces with it
-// (docs/formats/navmesh.md#obstacle-references).
+// (docs/skyrim/formats/navmesh.md#obstacle-references).
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsCore

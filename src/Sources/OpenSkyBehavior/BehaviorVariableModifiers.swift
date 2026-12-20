@@ -1,6 +1,6 @@
 // Modifiers that compute variables rather than bones: activity flags, smoothing,
 // timers, vector maths, and the iState manager. Each reads its bound inputs and
-// writes its outputs back through `writeOutputs` (docs/engine/behavior-runtime.md).
+// writes its outputs back through `writeOutputs` (docs/skyrim/animation/behavior-runtime.md).
 
 import Foundation
 public import OpenSkyFormatsAnimation

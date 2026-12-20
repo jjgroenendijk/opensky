@@ -1,6 +1,6 @@
 // Parser-eye info text for the preview detail pane — the same summaries the
 // CLI nif/dds commands print, shaped as one string for the GUI and unit
-// tests (docs/tools/preview-gui.md). A parse that fails here reproduces a
+// tests (docs/opensky/tools/preview-render.md). A parse that fails here reproduces a
 // renderer skip exactly (same code paths).
 
 import Foundation

@@ -141,7 +141,7 @@ nonisolated public struct BinaryReader: Sendable {
 
     /// Zero-terminated string ("zstring"). Cursor ends past the terminator.
     /// Decodes under the engine-wide game-text policy unless told otherwise
-    /// (`GameText`, docs/decisions/string-decoding.md).
+    /// (`GameText`, docs/opensky/decisions/string-decoding.md).
     public mutating func readZString(_ decoding: TextDecoding = .gameText) throws -> String {
         let start = offset
         let bytes = try readZStringData()

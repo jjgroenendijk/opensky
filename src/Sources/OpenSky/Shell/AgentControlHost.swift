@@ -1,6 +1,6 @@
 // Runs the agent control server for the app's lifetime and points it at the
 // running game. The "Agent control" setting turns it on; the launch environment
-// can override it (docs/tools/agent-control.md).
+// can override it (docs/opensky/tools/agent-control.md).
 
 import AppKit
 import OpenSkyAgentControl

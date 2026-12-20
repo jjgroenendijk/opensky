@@ -1,7 +1,7 @@
 // Column-major, right-handed matrix helpers for the render pipeline.
 // Conventions match Metal clip space: z in [0, 1], camera looks down -z.
 // World space is Skyrim's Z-up right-handed basis at native units; see
-// docs/decisions/coordinates.md for the binding conventions.
+// docs/skyrim/world/coordinates.md for the binding conventions.
 
 public import simd
 
@@ -123,7 +123,7 @@ nonisolated public enum MatrixMath: Sendable {
 
     /// World transform of a placed reference (REFR): T * Rx(-x) * Ry(-y) * Rz(-z) * S.
     /// Bethesda angles turn clockwise seen from the positive axis end, so they are
-    /// negated; Z is innermost. Why this order: docs/decisions/coordinates.md.
+    /// negated; Z is innermost. Why this order: docs/skyrim/world/coordinates.md.
     public static func placement(
         position: SIMD3<Float>,
         rotation: SIMD3<Float>,
@@ -158,7 +158,7 @@ nonisolated public enum MatrixMath: Sendable {
 
     /// An actor's root as the game draws it: the heading `rotation.z` first, then the tilt
     /// pitch `rotation.x` about the body's own right axis, then the tilt roll `rotation.y`
-    /// about its own forward axis (docs/engine/actor-tilt.md#how-the-tilt-is-drawn).
+    /// about its own forward axis (docs/skyrim/actors/actor-tilt.md#how-the-tilt-is-drawn).
     public static func actorPlacement(
         position: SIMD3<Float>,
         rotation: SIMD3<Float>,

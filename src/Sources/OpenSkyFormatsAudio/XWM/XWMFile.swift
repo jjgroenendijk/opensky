@@ -1,7 +1,7 @@
 // xWMA container framing: the `fmt ` WAVEFORMATEX chunk, the `dpds` table of
 // cumulative decoded sizes, and the `data` payload. It never decodes WMA; the
 // decoder gets the codec parameters and the raw payload.
-// Layout and sources: docs/formats/xwm.md.
+// Layout and sources: docs/skyrim/formats/xwm.md.
 
 public import Foundation
 
@@ -28,7 +28,7 @@ nonisolated public struct XWMCodecParameters: Equatable, Sendable {
     /// `wBitsPerSample` of the *decoded* PCM, not of the encoded packets.
     public let bitsPerSample: Int
     /// The `cbSize` trailer of the `fmt ` chunk. Vanilla `.xwm` carries none;
-    /// see docs/formats/xwm.md for the decoder-side extradata policy.
+    /// see docs/skyrim/formats/xwm.md for the decoder-side extradata policy.
     public let extraData: Data
 
     /// Bytes one decoded PCM frame (one sample across all channels) occupies.

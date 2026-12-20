@@ -1,5 +1,5 @@
 // The `console` commands: run a line in the developer console and show or hide its
-// window. See docs/tools/game-console.md.
+// window. See docs/opensky/tools/game-console.md.
 
 import Foundation
 

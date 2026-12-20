@@ -1,5 +1,5 @@
 // An NPC under water loses breath and swims up at the documented point; an actor that comes
-// up after 4 s or more gasps (docs/engine/walk-mode.md#other-water-reactions).
+// up after 4 s or more gasps (docs/skyrim/world/walk-mode.md#other-water-reactions).
 
 @testable import OpenSkyActorAdapters
 import OpenSkyCombatInterface

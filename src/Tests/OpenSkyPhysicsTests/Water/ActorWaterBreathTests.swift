@@ -1,4 +1,4 @@
-// The swim-up threshold, and the breath and gasp timers (docs/engine/walk-mode.md).
+// The swim-up threshold, and the breath and gasp timers (docs/skyrim/world/walk-mode.md).
 
 import OpenSkyPhysics
 import Testing

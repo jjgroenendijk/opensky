@@ -1,5 +1,5 @@
 // Cell terrain: LAND -> patches -> base and layer textures -> packed weights ->
-// splat draw items (docs/rendering/scene-drawing.md). A bad patch or layer is
+// splat draw items (docs/opensky/rendering/scene-drawing.md). A bad patch or layer is
 // counted and skipped.
 
 import Foundation
@@ -57,7 +57,7 @@ nonisolated struct TerrainItemBuild {
 nonisolated extension CellSceneBuilder.CellTerrainBuilder {
     /// From LAND, else a flat plane at the WRLD DNAM height; nil if neither
     /// uploads. The south-west corner sits at (gridX*4096, gridY*4096)
-    /// (docs/decisions/coordinates.md).
+    /// (docs/skyrim/world/coordinates.md).
     nonisolated public func buildTerrain(
         found: FoundCell,
         worldspace: Worldspace?
@@ -153,7 +153,7 @@ nonisolated extension CellSceneBuilder.CellTerrainBuilder {
     }
 
     /// The cell's LAND, else the LAND of the same grid cell in the worldspace it takes its
-    /// land from: the city worlds draw Tamriel's ground (docs/formats/world-records.md).
+    /// land from: the city worlds draw Tamriel's ground (docs/skyrim/formats/world-records.md).
     nonisolated public func landRecord(in found: FoundCell, worldspace: Worldspace?) -> Land? {
         if let land = landRecord(in: found) {
             return land

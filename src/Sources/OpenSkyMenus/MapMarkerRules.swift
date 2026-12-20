@@ -1,6 +1,6 @@
 // Map marker discovery and the marker list the map shows. Pure: positions and
 // states in, changes out. Distances are the game settings measured from
-// Skyrim.esm (docs/engine/world-map.md).
+// Skyrim.esm (docs/skyrim/ui/world-map.md).
 
 import Foundation
 public import OpenSkyFormatsESM

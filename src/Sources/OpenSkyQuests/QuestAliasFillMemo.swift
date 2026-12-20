@@ -1,5 +1,5 @@
 // The fills that left a quest's alias table empty, or failed, in the quest's current run.
-// Aliases fill once, when the quest starts (docs/engine/quest-state.md#when-aliases-fill),
+// Aliases fill once, when the quest starts (docs/skyrim/quests/state.md#when-aliases-fill),
 // so a later step of the same run reads this result instead of searching again.
 
 import OpenSkyFormatsESM

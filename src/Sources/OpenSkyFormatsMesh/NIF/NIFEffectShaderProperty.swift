@@ -1,6 +1,6 @@
 // BSEffectShaderProperty: the material of glow, additive, and other unlit
 // effect shapes. Skyrim streams only; unlike BSLightingShaderProperty, no
-// shader type comes before the name. Layout: docs/formats/nif-materials.md.
+// shader type comes before the name. Layout: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -175,7 +175,7 @@ nonisolated extension NIFEffectShaderProperty {
                 falloffStartAngle, falloffStopAngle, falloffStartOpacity, falloffStopOpacity
             ) : nil,
             vertexColors: hasVertexColors,
-            // The game takes colour and alpha together; see docs/rendering/particles.md.
+            // The game takes colour and alpha together; see docs/skyrim/rendering/particles.md.
             vertexAlpha: hasVertexColors,
             softFalloffDepth: isSoftEffect ? softFalloffDepth : nil,
             lightingInfluence: isEffectLit ? Float(lightingInfluence) / 255 : nil,

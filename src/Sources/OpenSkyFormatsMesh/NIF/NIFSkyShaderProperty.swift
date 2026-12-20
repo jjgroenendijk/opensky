@@ -1,5 +1,5 @@
 // `BSSkyShaderProperty`: the material of a sky mesh, such as the cloud dome,
-// the stars, or a moon. Layout: docs/formats/nif-materials.md#sky-shader.
+// the stars, or a moon. Layout: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import OpenSkyFormatsCore

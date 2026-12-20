@@ -1,6 +1,6 @@
 // Turns an attack press and how long it is held into the graph event to raise:
 // a swing, a power attack, a bash, or a power bash. A pure value type over the
-// frame's intent; the runtime raises what it answers. See docs/engine/melee-combat.md.
+// frame's intent; the runtime raises what it answers. See docs/skyrim/combat/melee.md.
 
 import Foundation
 public import OpenSkyCombatInterface
@@ -58,7 +58,7 @@ nonisolated struct MeleeHold: Equatable, Sendable {
     /// The INI `fInitialPowerAttackDelay` default: a press held this long powers up.
     static let powerAttackDelay: Float = 0.3
     /// A press of the other hand this soon after the first makes a dual strike
-    /// (docs/engine/attack-input.md#merging-two-presses).
+    /// (docs/skyrim/combat/attack-input.md#merging-two-presses).
     static let dualPressWindow: Float = 0.05
 
     private(set) var heldSeconds: Float = 0

@@ -1,6 +1,6 @@
 // CELL record decoded into engine types: flags, exterior grid coordinates, and
 // display name, for interior and exterior cells. References live in the child
-// group after the record. Layout: docs/formats/world-records.md.
+// group after the record. Layout: docs/skyrim/formats/world-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -23,7 +23,7 @@ nonisolated public struct Cell: Sendable {
 
         static let interior = Flags(rawValue: 0x0001)
         public static let hasWater = Flags(rawValue: 0x0002)
-        /// Inside, "can fast travel from here"; outside, "can't" (docs/engine/world-map.md).
+        /// Inside, "can fast travel from here"; outside, "can't" (docs/skyrim/ui/world-map.md).
         public static let fastTravel = Flags(rawValue: 0x0004)
         static let noLODWater = Flags(rawValue: 0x0008)
         /// Trespass is no crime here: an inn or a shop.
@@ -242,7 +242,7 @@ nonisolated public struct Cell: Sendable {
         var reader = BinaryReader(data)
         let bits = try reader.readUInt32()
         // xEdit writes FLT_MAX as "Default": the worldspace height applies. The
-        // rest are CK-bug encodings far outside the world (docs/formats/water.md).
+        // rest are CK-bug encodings far outside the world (docs/skyrim/formats/water.md).
         return switch bits {
         case 0x7F7F_FFFF: nil
         case 0x4F7F_FFC9, 0xCF00_0000, 0xFF7F_FFFF: .noWater

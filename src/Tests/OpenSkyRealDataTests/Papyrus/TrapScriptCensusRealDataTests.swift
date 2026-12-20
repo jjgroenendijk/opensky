@@ -1,6 +1,6 @@
 // Env-gated native census over the trap and trigger scripts the install ships.
 // Every native they call is implemented or a traced stub, so a trap script never
-// stops on a missing native. See docs/engine/traps.md.
+// stops on a missing native. See docs/skyrim/physics/traps.md.
 
 import Foundation
 @testable import OpenSkyFormatsPEX

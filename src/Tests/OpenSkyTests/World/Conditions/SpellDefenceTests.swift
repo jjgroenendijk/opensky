@@ -1,6 +1,6 @@
 // The defences a landed spell meets before it reaches an actor: a held ward, spell
 // absorption, and a wall between the impact and a bystander.
-// See docs/engine/spell-delivery.md#defences.
+// See docs/skyrim/magic/spell-delivery.md#defences.
 
 import Foundation
 @testable import OpenSkyActors

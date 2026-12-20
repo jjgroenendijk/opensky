@@ -1,5 +1,5 @@
 // Graph names the locomotion bridge binds to, from the census of this install
-// (docs/formats/hkx-behavior.md), never memory, and the status of those bindings. An
+// (docs/skyrim/formats/hkx-behavior.md), never memory, and the status of those bindings. An
 // unresolved name is reported, not dropped.
 
 import Foundation

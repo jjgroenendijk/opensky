@@ -1,5 +1,5 @@
 // How long a line said by a reference that is not an actor lasts
-// (docs/engine/dialogue-speech-timers.md).
+// (docs/skyrim/dialogue/speech-timers.md).
 
 import Foundation
 import OpenSkyDialogueInterface

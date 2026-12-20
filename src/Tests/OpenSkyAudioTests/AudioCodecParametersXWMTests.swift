@@ -1,5 +1,5 @@
 // The xWMA-to-decoder bridge owns the extradata policy the container parser
-// declines (docs/formats/xwm.md): empty container extradata is replaced with
+// declines (docs/skyrim/formats/xwm.md): empty container extradata is replaced with
 // ffmpeg's synthesized six-byte WMAv2 block (byte 4 = 31), explicit extradata
 // passes through untouched.
 

@@ -1,7 +1,7 @@
 // The inventory condition functions: 47 `GetItemCount` (ptInventoryObject), 48 `GetGold`,
 // 182 `GetEquipped`, and 659 `EPTemperingItemIsEnchanted`, from xEdit dev-4.1.6
 // Core/wbDefinitionsTES5.pas.
-// Recipes use them. See docs/engine/condition-functions.md.
+// Recipes use them. See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,6 +1,6 @@
 // Streaming grid manager: camera position -> desired NxN exterior grid, diffed against
 // what the caller has loaded. Pure math, so mapping, diffing and hysteresis are
-// unit-testable. See docs/engine/cell-streaming.md.
+// unit-testable. See docs/skyrim/world/cell-streaming.md.
 
 public import OpenSkyFormatsCore
 import OpenSkyRenderCore
@@ -20,7 +20,7 @@ nonisolated public struct CellGridDiff: Equatable, Sendable {
 /// in-flight load reappears in `loads` without a retry API.
 nonisolated public struct CellGridManager: Sendable {
     /// The rings of the default `uGridsToLoad` 5; the app passes the INI's value
-    /// (docs/engine/cell-streaming.md).
+    /// (docs/skyrim/world/cell-streaming.md).
     public static let defaultRadius: Int32 = 2
 
     /// How far inside a crossed border the camera must be before the grid re-centers, so
@@ -29,7 +29,7 @@ nonisolated public struct CellGridManager: Sendable {
     static let hysteresisMargin: Float = 128
 
     /// One exterior cell edge, world units. Shares `TerrainMeshBuilder`'s
-    /// constant (docs/decisions/coordinates.md) instead of redefining it.
+    /// constant (docs/skyrim/world/coordinates.md) instead of redefining it.
     private static let cellSize = TerrainMeshBuilder.cellSize
 
     /// Rings around center; 0 = just the center cell, `defaultRadius` = 5x5.
@@ -50,7 +50,7 @@ nonisolated public struct CellGridManager: Sendable {
 
     /// Maps a world position to its exterior cell coordinate by floor
     /// division, never truncation -- a camera at X=-1 belongs to cell -1,
-    /// not cell 0 (docs/decisions/coordinates.md: cell (x,y) covers world
+    /// not cell 0 (docs/skyrim/world/coordinates.md: cell (x,y) covers world
     /// X in [x*4096, (x+1)*4096), same for Y).
     public static func cellCoordinate(for position: SIMD3<Float>) -> CellCoordinate {
         CellCoordinate(

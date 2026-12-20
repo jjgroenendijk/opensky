@@ -1,6 +1,6 @@
 // The audio engine, the three world directors, and the audio picker
 // state. Rules live in `AudioLabCore`; the app answers `AudioWorld`
-// (docs/engine/coordinators.md).
+// (docs/opensky/core/coordinators.md).
 
 import Foundation
 public import OpenSkyActorPresentation

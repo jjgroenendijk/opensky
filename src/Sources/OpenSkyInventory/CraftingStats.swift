@@ -1,5 +1,5 @@
 // Which crafting stat one craft, temper, or brew raises. See
-// docs/engine/statistics.md, Crafting.
+// docs/skyrim/progression/statistics.md, Crafting.
 
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface

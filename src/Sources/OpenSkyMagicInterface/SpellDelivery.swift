@@ -1,5 +1,5 @@
 // Delivery values: https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/MGEF
-// (docs/engine/spell-delivery.md).
+// (docs/skyrim/magic/spell-delivery.md).
 
 public import OpenSkyFormatsESM
 

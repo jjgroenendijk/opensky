@@ -1,5 +1,5 @@
 // The quest node rules of the story manager: the reset wait and "do all before
-// repeating" (docs/engine/story-manager.md#reset-wait).
+// repeating" (docs/skyrim/quests/story-manager.md#reset-wait).
 
 import Foundation
 @testable import OpenSkyConditions

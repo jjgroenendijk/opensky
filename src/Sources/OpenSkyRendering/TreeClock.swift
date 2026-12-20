@@ -1,4 +1,4 @@
-// The clock that moves tree leaves and bones. See docs/rendering/trees.md#bones.
+// The clock that moves tree leaves and bones. See docs/skyrim/world/trees.md#bones.
 
 /// Trees move only on frames that leave them a time budget, so on a long frame they stand
 /// still and never make the time up: they can lag, but never run fast.

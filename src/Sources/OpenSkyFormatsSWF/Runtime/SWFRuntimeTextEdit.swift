@@ -1,7 +1,7 @@
 // `TextField.getLineIndexAtPoint`, `replaceText`, and `length`, which the book movie uses
 // to cut one page out of the whole text: it finds the first character of the lines at the
 // page's top and bottom, then removes the text before and after them.
-// See docs/engine/as2-display-runtime.md#text.
+// See docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 

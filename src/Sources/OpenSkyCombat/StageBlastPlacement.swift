@@ -1,6 +1,6 @@
 // Where a destruction stage's explosion goes off: the centre of the reference's bounds,
 // moved by a random amount within the bound radius.
-// See docs/engine/papyrus-destruction.md#in-the-game.
+// See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
 
 import Foundation
 import simd

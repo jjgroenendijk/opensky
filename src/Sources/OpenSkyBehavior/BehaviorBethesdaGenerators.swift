@@ -1,6 +1,6 @@
 // Bethesda's wrapper generators: the per-bone switch, the cyclic blend crossfade,
 // and the offset animation. Each runs its default child and then layers its own
-// part on top (docs/engine/behavior-runtime.md).
+// part on top (docs/skyrim/animation/behavior-runtime.md).
 
 import Foundation
 public import OpenSkyFormatsAnimation
@@ -50,7 +50,8 @@ nonisolated extension BehaviorGraphInstance.Generators {
     /// `BSCyclicBlendTransitionGenerator`: runs its blender with `m_fBlendParameter` as
     /// the blender's parameter. `m_EventToFreezeBlendValue` holds the parameter until
     /// `m_EventToCrossBlend` crossfades from the held pose to the live blend, over
-    /// `m_fTransitionDuration` with `m_eBlendCurve` (docs/engine/behavior-runtime.md#generators).
+    /// `m_fTransitionDuration` with `m_eBlendCurve`
+    /// (docs/skyrim/animation/behavior-runtime.md#generators).
     func evaluateCyclicBlend(
         _ cyclic: BSCyclicBlendTransitionGenerator,
         _ visit: BehaviorVisit,

@@ -2,7 +2,7 @@
 // list of music types over it, and owns the non-positional sources that play them.
 // Separate from `WorldAudioSoundDirector`, because music sources have their own
 // lifetime rules. Failures degrade to silence with a reason.
-// See docs/engine/music.md.
+// See docs/skyrim/audio/music.md.
 
 public import Foundation
 public import OpenSkyAudio

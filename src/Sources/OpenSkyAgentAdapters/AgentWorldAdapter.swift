@@ -1,5 +1,5 @@
 // App side of agent control: answers the router from the game view, its
-// coordinators, and the streamer (docs/tools/agent-control.md).
+// coordinators, and the streamer (docs/opensky/tools/agent-control.md).
 
 public import Foundation
 import MetalKit

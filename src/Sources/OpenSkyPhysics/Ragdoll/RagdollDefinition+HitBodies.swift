@@ -1,6 +1,6 @@
 // A living actor's hit bodies follow its animated bones (keyframed), so other characters
 // collide with them where the animation holds them
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

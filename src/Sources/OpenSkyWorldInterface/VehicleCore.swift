@@ -116,7 +116,7 @@ nonisolated public struct VehicleTowMotion: Equatable, Sendable {
 
 /// How a wheel lifts its axle as it rolls. Its collision hull is a polygon, so the axle
 /// drops a little between corners, and the hull's centre sits a little off the hinge, so
-/// the axle rises and falls once a turn. See docs/engine/cart-tow-rig.md.
+/// the axle rises and falls once a turn. See docs/skyrim/world/cart-tow-rig.md.
 nonisolated public struct VehicleWheelBump: Equatable, Sendable {
     public let radius: Float
     /// The model-frame y and z of the hull's centre, from the hinge.

@@ -7,7 +7,7 @@ import OpenSkyWorldState
 nonisolated extension ConditionFunctions {
     /// The reference parameter 1 names: an alias fill under `useAliases`, else a FormID.
     /// A null parameter 1 names the other reference of the run-on.
-    /// See docs/engine/conditions.md#the-other-reference.
+    /// See docs/skyrim/scripting/conditions.md#the-other-reference.
     public static func parameterReference(_ call: ConditionCall) -> ReferenceKey? {
         guard let parameter = call.parameter1, parameter.rawValue != 0 else {
             return call.otherReference()

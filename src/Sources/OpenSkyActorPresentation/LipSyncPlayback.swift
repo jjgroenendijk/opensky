@@ -43,7 +43,7 @@ nonisolated private struct LipSyncCut: Sendable {
 
 /// Plays a line's lip track on the frame-time clock, as the game does: the track starts
 /// at 0 when the line starts, each frame adds its frame time, and nothing reads the audio
-/// back. See docs/engine/lip-sync.md#the-games-lip-clock.
+/// back. See docs/skyrim/animation/lip-sync.md.
 nonisolated public final class LipSyncPlayback: RenderAnimation {
     nonisolated private struct State {
         var session: LipSyncSession?
@@ -107,7 +107,7 @@ nonisolated public final class LipSyncPlayback: RenderAnimation {
     }
 
     /// Puts the running track at `trackTime` at animation time `time`, so the mouth follows
-    /// the voice's own clock (docs/engine/lip-sync.md#the-games-lip-clock).
+    /// the voice's own clock (docs/skyrim/animation/lip-sync.md).
     public func follow(trackTime: Float, at time: Float) {
         guard trackTime.isFinite, time.isFinite, trackTime >= 0 else { return }
         state.withLock { $0.session?.startAnimationTime = time - trackTime }
@@ -141,7 +141,7 @@ nonisolated public final class LipSyncPlayback: RenderAnimation {
     }
 
     /// Cuts the line at `time`: the track goes, and the face blends back to rest over
-    /// `cutBlend`. See docs/engine/lip-sync.md#what-stops-a-line.
+    /// `cutBlend`. See docs/skyrim/animation/lip-sync.md#what-stops-a-line.
     public func cut(at time: Float) {
         let started = state.withLock { state -> Bool in
             guard state.session != nil else { return false }

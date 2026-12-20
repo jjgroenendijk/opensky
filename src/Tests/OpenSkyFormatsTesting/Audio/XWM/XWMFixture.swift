@@ -1,5 +1,5 @@
 // Synthetic xWMA builder for the `.xwm` framing tests. Payload bytes are
-// counters, not audio. Layout: docs/formats/xwm.md.
+// counters, not audio. Layout: docs/skyrim/formats/xwm.md.
 
 public import Foundation
 

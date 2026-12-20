@@ -29,7 +29,7 @@ nonisolated public struct QuestAliasNaming: Sendable {
     public var player: AliasFill?
     public var pronouns = GameSettingTexts<PronounText>.vanilla
     /// What a quest's `<Global=...>` tag shows for the global with this editor ID. Nil
-    /// for a global the quest does not list (docs/engine/journal.md#text-replacement).
+    /// for a global the quest does not list (docs/skyrim/ui/journal.md#text-replacement).
     public var global: @Sendable (FormID, String) -> Float? = { _, _ in nil }
     /// Whether the global with this editor ID is a float, which prints two decimals.
     public var globalIsFloat: @Sendable (String) -> Bool = { _ in false }

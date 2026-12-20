@@ -1,7 +1,7 @@
 // Model cache keyed by normalized mesh path: parse and upload a NIF once, share the
 // `RenderModel`. Failures are typed, so a scene build skips one reference. Confined to
 // the streamer's one serial build queue, so it needs no lock; main only gets finished
-// `CellScene` values. See docs/engine/cell-streaming.md.
+// `CellScene` values. See docs/skyrim/world/cell-streaming.md.
 
 import Foundation
 public import Metal

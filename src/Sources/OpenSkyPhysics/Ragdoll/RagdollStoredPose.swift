@@ -1,5 +1,6 @@
 // The ragdoll pose a placed actor stores in `XRGD` and `XRGB`, laid over the animated
-// skeleton. Format: docs/formats/placed-references.md#how-the-game-uses-the-reference-extras.
+// skeleton. Format:
+// docs/skyrim/formats/placed-references.md#how-the-game-uses-the-reference-extras.
 
 import OpenSkyFormatsCore
 public import simd

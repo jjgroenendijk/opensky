@@ -1,7 +1,7 @@
 // `PapyrusWorldMagicBridge` conformance: spell natives meet active effects, the
 // spellbook, and the cast loop. Collaborators are closures. The active-effect
 // one is mutating, because the session owns that struct by value.
-// See docs/engine/papyrus-spell-natives.md and docs/engine/spellcasting.md.
+// See docs/skyrim/scripting/papyrus-spell-natives.md and docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -49,7 +49,8 @@ extension PapyrusWorldStateBridge.SpellEffects {
         else {
             return false
         }
-        // `AddSpell` shows no contracted notice, also for a disease (docs/engine/diseases.md).
+        // `AddSpell` shows no contracted notice, also for a disease
+        // (docs/skyrim/magic/diseases.md).
         return caster.spellbookAccess.learn(spell, on: holder)
     }
 
@@ -60,7 +61,7 @@ extension PapyrusWorldStateBridge.SpellEffects {
     }
 
     /// Gives `actor` the disease. The player also gets the notice and the "Diseases
-    /// Contracted" statistic. False when `actor` already has it. See docs/engine/diseases.md.
+    /// Contracted" statistic. False when `actor` already has it. See docs/skyrim/magic/diseases.md.
     @discardableResult
     public func contractDisease(_ spell: ReferenceKey, on actor: ReferenceKey) -> Bool {
         guard

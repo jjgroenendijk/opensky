@@ -2,7 +2,7 @@
 // chain rather than merging with it. ARMA DNAM priority orders worn parts and
 // does not hide them (Orcish boots at 10 draw over the cuirass at 5), so parts
 // sort by priority and the BOD2 slot mask does the hiding. A bad equipped FormID
-// is a reason-tagged skip. See docs/engine/actor-resolution.md.
+// is a reason-tagged skip. See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -12,7 +12,7 @@ public import OpenSkyGameData
 public import OpenSkyWorldInterface
 
 /// Skeleton nodes a rigid attachment can hang from, observed with
-/// `openskycli skeleton`. See docs/engine/actor-resolution.md.
+/// `openskycli skeleton`. See docs/skyrim/actors/actor-resolution.md.
 nonisolated public enum ActorAttachmentBone: Sendable {
     /// The drawn right-hand weapon node, under `NPC R Hand [RHnd]`.
     public static let drawnWeapon = "Weapon"
@@ -158,7 +158,7 @@ nonisolated struct ActorOutfitResolver: Sendable {
     }
 
     /// The player's weapon shows its `WNAM` static's model instead of `MODL`, in both views
-    /// (docs/formats/item-records.md#weap).
+    /// (docs/skyrim/formats/item-records.md#weap).
     func wornEquipment(
         _ equipped: [FormID],
         _ leftHand: LeftHandHold?,

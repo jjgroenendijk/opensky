@@ -92,7 +92,7 @@ nonisolated public struct PapyrusScriptEvent: Equatable, Sendable {
 
 /// Per-tick ceiling for one 1/30 s step. 32 events drain a ten-script cell attach in
 /// one step. The instructions are shared by every script, like the game's
-/// `fUpdateBudgetMS`; docs/engine/papyrus-vm.md explains the default.
+/// `fUpdateBudgetMS`; docs/skyrim/scripting/papyrus-vm.md explains the default.
 nonisolated public struct PapyrusTickBudget: Equatable, Sendable {
     public var events: Int
     public var instructions: Int

@@ -36,7 +36,7 @@ struct ProjectileRealDataTests {
         // band the member is bounded by one while `speed` runs to the
         // thousands, which is a dimensionless scale and not an acceleration in
         // units per second squared. If this ever goes red, the reading in
-        // `Projectile.swift` and docs/engine/archery.md has to be revisited
+        // `Projectile.swift` and docs/skyrim/combat/archery.md has to be revisited
         // before the flight model is trusted again.
         let gravities = arrows.map(\.gravityFactor)
         #expect(gravities.allSatisfy { $0 >= 0 && $0 <= 1 })

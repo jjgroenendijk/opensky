@@ -1,7 +1,7 @@
 // Inventory and equipment controls: grant an item, show who owns the
 // reference under the crosshair, and show what an actor wears. Taking, trading
 // and dropping have their own readouts. One snapshot value, so the readout comes
-// from a single observation. See docs/engine/inventory-equipment.md.
+// from a single observation. See docs/skyrim/items/inventory-equipment.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

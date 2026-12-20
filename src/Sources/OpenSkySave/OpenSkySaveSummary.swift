@@ -1,5 +1,5 @@
 // The `SUMM` and `THMB` chunks: what the save and load list shows for one file,
-// readable without decoding the world. See docs/formats/opensky-save.md.
+// readable without decoding the world. See docs/skyrim/saves/backups.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

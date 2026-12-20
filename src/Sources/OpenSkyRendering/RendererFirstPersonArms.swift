@@ -1,7 +1,7 @@
 // The renderer's half of the first-person arms, held outside the scene so a swap keeps
 // them. The arms sit closer than the capsule radius, so they are drawn last into a
 // compressed depth range `[0, FirstPersonCamera.depthSlice]`. That keeps
-// self-occlusion without a second pass or depth clear (docs/engine/first-person.md).
+// self-occlusion without a second pass or depth clear (docs/skyrim/camera/first-person.md).
 
 import Metal
 import OpenSkyFormatsCore

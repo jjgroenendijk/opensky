@@ -1,6 +1,6 @@
 // interface\controls\pc\controlmap.txt: input contexts of user events, each with
 // its keyboard, mouse, and gamepad inputs and its remap flags. The file's own
-// header comment names the columns. Layout: docs/formats/controlmap.md.
+// header comment names the columns. Layout: docs/skyrim/formats/controlmap.md.
 
 public import Foundation
 

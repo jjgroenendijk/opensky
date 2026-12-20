@@ -1,6 +1,6 @@
 // Trap natives that change the world: `PlaceAtMe`, `ApplyHavokImpulse`,
 // `PushActorAway`, and the pushback and stagger of `ProcessTrapHit`. The app answers
-// through `PapyrusTrapWorldBridge`. See docs/engine/traps.md.
+// through `PapyrusTrapWorldBridge`. See docs/skyrim/physics/traps.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -61,7 +61,7 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
     }
 
     /// `Actor PlaceActorAtMe(ActorBase akActorToPlace, int aiLevelMod = 4, EncounterZone
-    /// akZone = None)`. The level modifier and zone are not read (docs/engine/traps.md).
+    /// akZone = None)`. The level modifier and zone are not read (docs/skyrim/physics/traps.md).
     private static func installPlaceActorAtMe(into registry: inout PapyrusNativeRegistry) {
         scriptState("ObjectReference", "PlaceActorAtMe", into: &registry) { call, bridge, key in
             guard
@@ -101,7 +101,7 @@ extension PapyrusNativeFunctions.TrapWorldNatives {
 
     /// A trap hit names no attacker of its own, so the cause stored on the trap
     /// (`akTrap`) by `SetActorCause` counts as the attacker
-    /// (docs/engine/papyrus-world-reads.md#setactorcause).
+    /// (docs/skyrim/scripting/papyrus-world-reads.md#setactorcause).
     static func blameCause(
         _ call: PapyrusNativeCall, world: any PapyrusWorldBridge, actor: ReferenceKey,
         damage: Float

@@ -1,5 +1,5 @@
 // The table after the plugin lists that says where each body section starts and how
-// many entries it holds. See docs/formats/ess.md#file-location-table.
+// many entries it holds. See docs/skyrim/formats/ess.md#file-location-table.
 
 import Foundation
 

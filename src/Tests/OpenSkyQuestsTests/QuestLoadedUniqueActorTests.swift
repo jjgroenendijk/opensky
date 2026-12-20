@@ -1,5 +1,5 @@
 // A unique-actor alias whose base has no persistent reference
-// (docs/engine/quest-state.md).
+// (docs/skyrim/quests/state.md).
 
 import Foundation
 import OpenSkyConditions

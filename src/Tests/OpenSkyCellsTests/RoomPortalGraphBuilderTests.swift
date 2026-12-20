@@ -1,5 +1,5 @@
 // The main room of a linked group and the lighting each room shows. See
-// docs/formats/placed-references.md#room-lighting.
+// docs/skyrim/formats/placed-references.md#room-lighting.
 
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsESM

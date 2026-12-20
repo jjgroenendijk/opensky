@@ -2,7 +2,7 @@
 // the session, and the nonisolated hops the natives call. `actorState(for:)`
 // returns one observation, so related reads cannot straddle a write. Mutations
 // return the state afterwards; the bridge routes deaths through
-// `RagdollRuntime.noteZeroHealth`. See docs/engine/papyrus-actor-natives.md.
+// `RagdollRuntime.noteZeroHealth`. See docs/opensky/scripting/papyrus-actor-natives.md.
 
 import Foundation
 public import OpenSkyActorsInterface

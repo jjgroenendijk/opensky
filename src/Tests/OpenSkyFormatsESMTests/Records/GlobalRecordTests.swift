@@ -1,6 +1,6 @@
 // GLOB decoder coverage over synthetic field bytes only. Layout source: UESP
 // "Skyrim Mod:Mod File Format/GLOB" and xEdit `wbRecord(GLOB, ...)`; see
-// docs/formats/records.md.
+// docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

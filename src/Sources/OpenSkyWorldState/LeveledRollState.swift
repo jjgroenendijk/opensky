@@ -1,6 +1,6 @@
 // The player level a placed actor's or container's leveled lists roll at. The
 // cell freezes it when it first loads, and a cell reset rolls again. See
-// docs/engine/leveled-lists.md.
+// docs/skyrim/items/leveled-lists.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

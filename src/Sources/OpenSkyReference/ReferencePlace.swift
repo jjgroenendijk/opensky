@@ -1,5 +1,5 @@
 // Where the reference game's player stands beyond the cell: the location and the map
-// marker the bridge moved them to. See docs/tools/reference-sky-music.md.
+// marker the bridge moved them to. See docs/opensky/tools/reference-sky-music.md.
 
 /// The player's location. The game keeps no editor IDs for locations, so `editorID` is
 /// often empty; the keywords name its type, such as `LocTypeTown`.

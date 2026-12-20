@@ -1,7 +1,7 @@
 // The convex collider a dynamic body gives the solver. `radial` is a segment with a
 // radius (sphere or capsule); `hull` is points and face planes (box or convex
 // vertices). A triangle-soup body falls back to its box. Both answer `contactSamples`
-// and `penetration`. See docs/engine/dynamic-bodies.md.
+// and `penetration`. See docs/skyrim/physics/dynamic-bodies.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsMesh

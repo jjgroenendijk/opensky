@@ -1,6 +1,6 @@
 // Synthetic payloads for the whole-block decoders: extra data, node kinds,
 // controllers, interpolators, legacy geometry, and the sky shader. Layouts follow
-// nif.xml; see docs/formats/nif.md. No game bytes are fixtures.
+// nif.xml; see docs/skyrim/formats/nif.md. No game bytes are fixtures.
 
 public import Foundation
 import simd

@@ -1,4 +1,4 @@
-// See docs/engine/detection-events.md.
+// See docs/skyrim/ai/detection-events.md.
 
 /// The last sound event of one actor.
 nonisolated public struct DetectionSoundEvent: Equatable, Sendable {

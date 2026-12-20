@@ -1,4 +1,4 @@
-// The `.seq` start-game quest list over synthetic bytes. Layout: docs/formats/seq.md.
+// The `.seq` start-game quest list over synthetic bytes. Layout: docs/skyrim/formats/seq.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

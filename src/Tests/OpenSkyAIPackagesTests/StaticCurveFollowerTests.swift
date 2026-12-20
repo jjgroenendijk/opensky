@@ -1,5 +1,5 @@
 // The steering of a static-pathing walker along its curve
-// (docs/engine/static-pathing-patrols.md#following-the-curve).
+// (docs/skyrim/ai/static-pathing-patrols.md#following-the-curve).
 
 @testable import OpenSkyAIPackages
 import simd

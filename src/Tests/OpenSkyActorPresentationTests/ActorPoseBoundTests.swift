@@ -1,5 +1,5 @@
 // An actor's culling sphere merges its skinned meshes' posed bone spheres, placed by each
-// mesh's own transform (docs/rendering/actor-culling.md). A prop keeps the build's bounds.
+// mesh's own transform (docs/skyrim/rendering/actor-culling.md). A prop keeps the build's bounds.
 // Needs a Metal device.
 
 import Metal

@@ -1,5 +1,5 @@
 // A swing that would kill the actor in front can play a paired kill move instead.
-// See docs/engine/paired-animations.md#kill-moves.
+// See docs/skyrim/animation/paired-animations.md#kill-moves.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

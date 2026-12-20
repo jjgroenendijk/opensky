@@ -1,5 +1,5 @@
 // A search that does not reach its goal keeps a path to the triangle nearest the goal,
-// and uses it when it ends close enough (docs/engine/navigation.md#search).
+// and uses it when it ends close enough (docs/skyrim/ai/navigation.md#search).
 
 import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

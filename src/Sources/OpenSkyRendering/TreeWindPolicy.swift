@@ -1,4 +1,5 @@
-// The game's leaf motion distances and bone wind (docs/rendering/trees.md#the-games-tree-motion).
+// The game's leaf motion distances and bone wind
+// (docs/skyrim/world/trees.md#the-games-tree-motion).
 
 nonisolated public enum TreeWindPolicy {
     /// Camera distance where leaves start to slow down, and where they stand still.

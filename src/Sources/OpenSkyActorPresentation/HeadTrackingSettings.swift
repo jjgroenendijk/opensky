@@ -1,6 +1,6 @@
 // The game settings behind head tracking: turn speed, dead zones, limits, and the
 // idle look-around. Vanilla values are the Creation Kit wiki's "Category:Settings"
-// table; the units are OpenSky's reading. See docs/engine/head-tracking.md.
+// table; the units are OpenSky's reading. See docs/skyrim/animation/head-tracking.md.
 
 import Foundation
 public import OpenSkyGameData

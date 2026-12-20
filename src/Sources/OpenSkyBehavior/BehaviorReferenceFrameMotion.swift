@@ -1,6 +1,6 @@
 // Clip travel read from `hkaDefaultAnimatedReferenceFrame`: samples spread evenly
 // over the clip, each a position and a heading about `m_up`
-// (docs/formats/hka-animation.md).
+// (docs/skyrim/formats/hka-animation.md).
 
 import Foundation
 import OpenSkyFormatsAnimation

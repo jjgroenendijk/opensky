@@ -1,6 +1,6 @@
 // The part of an actor's change data after its animation part, for an actor with no AI
 // process. It holds the life state, the killer, and the actor values.
-// See docs/formats/ess-change-forms.md#actor-data-after-the-animation-part.
+// See docs/skyrim/formats/ess-change-forms.md#actor-data-after-the-animation-part.
 
 import Foundation
 

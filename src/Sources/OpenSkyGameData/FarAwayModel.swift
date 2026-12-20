@@ -1,5 +1,5 @@
 // An actor's far-away model: an `ARMO` it wears while the camera is far.
-// See docs/formats/actors.md, the `NPC_` fields.
+// See docs/skyrim/formats/actors.md, the `NPC_` fields.
 
 public import OpenSkyFormatsESM
 
@@ -32,7 +32,7 @@ nonisolated public struct FarAwayModel: Equatable, Sendable {
 }
 
 nonisolated extension ActorTemplateResolver {
-    /// `ANAM` and its distance, through `useTraits` (docs/engine/actor-resolution.md).
+    /// `ANAM` and its distance, through `useTraits` (docs/skyrim/actors/actor-resolution.md).
     public func resolveFarAwayModel(base: FormID) throws -> FarAwayModel? {
         let (npcs, _) = try resolveChain(base: base)
         return resolveField(in: npcs, flag: .useTraits) {

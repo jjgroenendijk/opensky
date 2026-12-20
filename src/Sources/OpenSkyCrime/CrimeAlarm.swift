@@ -1,6 +1,6 @@
 // The alarm a seen crime raises: who hears it, the hostility test, and the Alarm
 // package's decide step. Values in, values out; `CrimeCoordinator+Alarm` reads the
-// world and carries out the result. See docs/engine/crime-reports.md#the-alarm.
+// world and carries out the result. See docs/skyrim/crime/reports.md#the-alarm.
 
 public import OpenSkyCrimeInterface
 public import OpenSkyFormatsESM

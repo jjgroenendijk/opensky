@@ -1,8 +1,8 @@
 // What an equippable item occupies: biped slots for worn armor (`BodySlots`,
 // from BOD2/BODT) and hands for a weapon or shield. A conflict is an overlap in either.
 // Hands come from the weapon's ETYP link through EQUP (`EquipSlotTable`), not
-// from the animation type. See docs/formats/shouts-equip-slots.md,
-// docs/engine/inventory-equipment.md, and docs/engine/inventory-state.md.
+// from the animation type. See docs/skyrim/formats/shouts-equip-slots.md,
+// docs/skyrim/items/inventory-equipment.md, and docs/skyrim/items/inventory-state.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -206,7 +206,7 @@ nonisolated public struct EquipmentCatalog: Sendable {
     }
 
     /// A carried light is a torch: it takes the left hand
-    /// (docs/engine/actor-state-graph.md#drawn-hands).
+    /// (docs/skyrim/animation/actor-state-graph.md#drawn-hands).
     private static func lightItems(
         in loadOrder: LoadOrderPlugins, skipped: inout SkippedRecords
     ) -> [UInt32: EquippableItem] {

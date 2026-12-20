@@ -1,6 +1,6 @@
 // Another actor's footsteps: past their sound's output model range they start no
 // voice, and they resolve against their own armatures' set and their own ground.
-// See docs/engine/actor-graphs.md.
+// See docs/skyrim/animation/actor-graphs.md.
 
 import Foundation
 @testable import OpenSkyAudio

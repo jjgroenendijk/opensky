@@ -2,7 +2,7 @@
 // and routes keyboard input here. The row list is `InventoryMenuModel`, the
 // vanilla movie is `InventoryMenuMovieBridge`, and every action calls the same
 // `InventoryCoordinator` method the Items readout calls.
-// See docs/engine/inventory-menu.md.
+// See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 import OpenSkyCells

@@ -1,6 +1,6 @@
 // The graph-event drain for the footstep director: clip-trigger events are
 // handed over once, the queue is bounded, and reset or pause leaves nothing to
-// replay. See docs/engine/walk-mode.md.
+// replay. See docs/skyrim/world/walk-mode.md.
 
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting

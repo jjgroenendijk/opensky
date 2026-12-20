@@ -1,6 +1,6 @@
 // App side of `PlayerCoordinator` and `FaceMorphCoordinator`: answers their
 // ports from the live renderer, the inventory, and the dialogue menu. The rules
-// live in the coordinators (docs/engine/coordinators.md).
+// live in the coordinators (docs/opensky/core/coordinators.md).
 
 public import OpenSkyActorPresentation
 import OpenSkyActors

@@ -75,7 +75,7 @@ extension RagdollDeathsAdapter {
         }
     }
 
-    /// The death item rolls at the actor's own level (docs/engine/leveled-lists.md).
+    /// The death item rolls at the actor's own level (docs/skyrim/items/leveled-lists.md).
     private func grantDeathItem(to key: ReferenceKey) {
         guard
             let values = game.actorValues.runtime,
@@ -121,7 +121,7 @@ extension RagdollDeathsAdapter {
     }
 
     /// The race's open loot sound plays at the corpse, its close one at the player
-    /// (docs/engine/actor-sounds.md#loot-sounds).
+    /// (docs/skyrim/audio/actor-sounds.md#loot-sounds).
     public func playLootSound(of key: ReferenceKey, closing: Bool) {
         guard
             let sound = Self.lootSound(of: game.effectsWorld.race(of: key), closing: closing),

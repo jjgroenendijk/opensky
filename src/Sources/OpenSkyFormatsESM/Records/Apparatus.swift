@@ -1,5 +1,5 @@
 // APPA alchemical apparatus: the shared carryable fields, value/weight DATA,
-// quality, and description. Layout and sources: docs/formats/item-records.md.
+// quality, and description. Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The world map's LOD build: the whole map world at the locked levels, off the main thread
-// beside the cell builds (docs/engine/world-map.md#world-map).
+// beside the cell builds (docs/skyrim/ui/world-map.md#world-map).
 
 import Dispatch
 import OpenSkyRenderResources

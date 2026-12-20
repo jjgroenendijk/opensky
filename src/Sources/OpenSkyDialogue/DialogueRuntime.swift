@@ -1,7 +1,7 @@
 // Dialogue selection: what a speaker has to say right now. It sits beside
 // `WorldStateStore` rather than in it, because the store knows nothing about
 // records. Inside a topic the first INFO in file order whose conditions pass wins,
-// unless it starts a Random stack. The selection rules are in docs/engine/dialogue.md.
+// unless it starts a Random stack. The selection rules are in docs/skyrim/dialogue/runtime.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -180,7 +180,7 @@ public struct DialogueRuntime: DialogueAccess {
     /// Walks one topic's responses in file order. The first passing response that is
     /// not Random wins when no Random one passed before it; otherwise it only ends the
     /// run. Passing Random responses are collected up to a Random End, and one is
-    /// picked. Later entries are `.notReached`. See docs/engine/dialogue.md.
+    /// picked. Later entries are `.notReached`. See docs/skyrim/dialogue/runtime.md.
     private func consider(
         topic: DialogueTopic,
         speaker: ReferenceKey,

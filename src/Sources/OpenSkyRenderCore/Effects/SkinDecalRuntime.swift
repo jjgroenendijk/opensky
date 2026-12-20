@@ -1,5 +1,6 @@
 // Decals on actors: each one is kept in the frame of the bone nearest the hit, so it moves
-// with that limb. The game's skin decal options set the limits. See docs/rendering/decals.md.
+// with that limb. The game's skin decal options set the limits. See
+// docs/skyrim/rendering/decals.md.
 
 import Foundation
 public import OpenSkyFormatsESM

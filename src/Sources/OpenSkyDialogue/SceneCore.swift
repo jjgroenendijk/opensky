@@ -9,7 +9,7 @@ public enum SceneCore {
     static let assumedCharacters = 20
 
     /// Seconds the responses take, one text each: characters x `fAIDefaultSpeechMult`,
-    /// with no lower or upper limit (docs/engine/scenes.md#line-length).
+    /// with no lower or upper limit (docs/skyrim/dialogue/scenes.md#line-length).
     public static func lineDuration(
         texts: [String?], speech: SpeechTimerSettings = .vanilla
     ) -> Float {

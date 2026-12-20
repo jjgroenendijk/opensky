@@ -1,5 +1,5 @@
 // DUAL record: the art a dual-cast spell uses in place of the effect's own.
-// Layout and sources: docs/formats/shouts-equip-slots.md.
+// Layout and sources: docs/skyrim/formats/shouts-equip-slots.md.
 
 import Foundation
 public import OpenSkyFormatsCore

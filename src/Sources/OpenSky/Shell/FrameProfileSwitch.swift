@@ -1,5 +1,6 @@
 // The "Record frame profile" setting starts and stops a frame profile recording of the
-// running game, and starts one when a game begins with it on (docs/tools/frame-profiler.md).
+// running game, and starts one when a game begins with it on
+// (docs/opensky/tools/frame-profiler.md).
 
 import AppKit
 import OpenSkyAgentAdapters

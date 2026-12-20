@@ -3,7 +3,7 @@
 // transition too. An interior uses its room's `INAM` or its `CELL` `XCIM`. A camera
 // under water keeps that look and takes only the depth of field of the water's `WATR`
 // `INAM`. Pure.
-// See docs/formats/image-spaces.md, section "Resolution".
+// See docs/skyrim/formats/image-spaces.md, section "Resolution".
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -106,7 +106,7 @@ nonisolated public enum BaselineImageSpaceResolver {
     }
 
     /// Under water the baseline keeps its look and takes the depth of field of the water's
-    /// `INAM`; a water without one blurs nothing (docs/rendering/water.md#under-the-water).
+    /// `INAM`; a water without one blurs nothing (docs/skyrim/rendering/water.md#under-the-water).
     public static func underWater(
         _ baseline: BaselineImageSpace, water: ResolvedImageSpace?
     ) -> BaselineImageSpace {

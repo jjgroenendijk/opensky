@@ -1,6 +1,6 @@
 // `swf action-sweep`: decode the action side of every vanilla
 // `interface\*.swf` and print the inventory that
-// `docs/decisions/swf-as2-census.md` cites. Tallying is in `SWFActionInventory`.
+// `docs/opensky/decisions/swf-as2-census.md` cites. Tallying is in `SWFActionInventory`.
 
 import Foundation
 import OpenSkyCLIArguments

@@ -1,6 +1,6 @@
 // The lockpicking menu's two meshes from the install: parsed off the main actor, then
 // given GPU buffers and textures on the first frame after. Kept while the session runs.
-// See docs/engine/locks.md.
+// See docs/skyrim/world/locks.md.
 
 import Foundation
 @preconcurrency @unsafe public import Metal

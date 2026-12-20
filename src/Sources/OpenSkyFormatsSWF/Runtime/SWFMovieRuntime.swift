@@ -1,7 +1,7 @@
 // One running movie: the decoded movie, one `AS2Runtime` and so one `_global`,
 // the mutable display tree, and an explicit tick. Bring-up runs every
 // DoInitAction, then the root's frame-1 control tags, then its frame-1 DoAction
-// blocks. Nothing reads a clock (docs/rendering/swf-layer.md).
+// blocks. Nothing reads a clock (docs/opensky/ui/swf-layer.md).
 
 import Foundation
 

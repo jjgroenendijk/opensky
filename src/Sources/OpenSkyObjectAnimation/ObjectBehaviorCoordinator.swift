@@ -1,7 +1,7 @@
 // Runs the behaviour graph of each resident animated object: a trap, a door, a
 // lever. Papyrus raises graph events by name and waits for the events a graph
 // fires. The graph rules live in `BehaviorGraphInstance`.
-// See docs/engine/object-animation.md.
+// See docs/skyrim/animation/object-animation.md.
 
 import Foundation
 import OpenSkyActorPresentation

@@ -1,6 +1,6 @@
 // `SetStage` and `Start` are latent: they return once the fragments of the stage they
 // set have run (<https://ck.uesp.net/wiki/SetCurrentStageID_-_Quest>).
-// See docs/engine/papyrus-quests.md.
+// See docs/skyrim/scripting/papyrus-quests.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // The head tracking coordinator: which target each actor's head turns to, the hand-over
 // to the default target, the script switch, and the look along a path.
-// See docs/engine/head-tracking.md.
+// See docs/skyrim/animation/head-tracking.md.
 
 @testable import OpenSkyActorPresentation
 @testable import OpenSkyBehavior

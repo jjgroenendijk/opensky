@@ -1,7 +1,7 @@
 // The magic half of the native-to-world seam. `spellState(for:)` returns one
 // observation, so related reads cannot straddle a write. Learning goes through
 // `SpellbookRuntime`, dispelling through `ActiveEffectRuntime`, and
-// `Spell.Cast` through `CasterRuntime`. See docs/engine/papyrus-spell-natives.md.
+// `Spell.Cast` through `CasterRuntime`. See docs/skyrim/scripting/papyrus-spell-natives.md.
 
 import Foundation
 public import OpenSkyFormatsESM

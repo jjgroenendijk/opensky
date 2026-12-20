@@ -1,5 +1,5 @@
-// Owned perks per actor for `HasPerk`. See docs/engine/perks.md and
-// docs/engine/condition-functions.md.
+// Owned perks per actor for `HasPerk`. See docs/skyrim/progression/perks.md and
+// docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

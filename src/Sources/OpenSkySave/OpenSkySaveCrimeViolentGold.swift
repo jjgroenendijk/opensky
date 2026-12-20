@@ -1,7 +1,7 @@
 // The CRVG chunk: the violent part of each `CRIM` row's bounty. `CRIM` still writes the
 // total, so an older build restores the right bounty; non-violent gold is the
 // remainder. Only rows with a violent part are written, so a theft-only session
-// writes no chunk. See docs/formats/opensky-save-actor-chunks.md.
+// writes no chunk. See docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyCrimeInterface

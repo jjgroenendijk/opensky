@@ -1,5 +1,5 @@
 // Papyrus table values: one typed variable as the save stores it.
-// See docs/formats/ess-papyrus.md#variables.
+// See docs/skyrim/formats/ess-papyrus.md.
 
 import Foundation
 

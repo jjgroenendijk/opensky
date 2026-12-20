@@ -3,7 +3,7 @@
 // Vanilla often authors one discount twice (`Flames` 24 with `DestructionNovice00`
 // charges 12), so the SPIT halving applies only when that perk has no `Mod Spell Cost`.
 // The spell condition tab runs on the spell, through its effects' keywords.
-// See docs/engine/perks.md and docs/engine/spellcasting.md.
+// See docs/skyrim/progression/perks.md and docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyActorsInterface

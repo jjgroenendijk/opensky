@@ -1,5 +1,5 @@
 // The block loop of an actor with a combat style: block, block attack, and bashes, rolled
-// about four times a second (docs/engine/combat-blocking.md). Only `fCombatBashReach` is a
+// about four times a second (docs/skyrim/combat/blocking.md). Only `fCombatBashReach` is a
 // game setting in `Skyrim.esm`; the other numbers are the game's built-in values.
 
 import Foundation

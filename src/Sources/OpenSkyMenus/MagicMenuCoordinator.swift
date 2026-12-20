@@ -1,5 +1,5 @@
 // The magic menu: the player's known spells and powers by kind. Accept readies the
-// selected spell in the right hand, R in the left. See docs/engine/magic.md#magic-menu.
+// selected spell in the right hand, R in the left. See docs/skyrim/ui/magic-menu.md#magic-menu.
 
 import Foundation
 public import OpenSkyMagicInterface

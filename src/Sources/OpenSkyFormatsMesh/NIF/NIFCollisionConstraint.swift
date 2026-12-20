@@ -1,7 +1,7 @@
 // Engine-facing Havok constraint values. A constraint joins two rigid bodies;
 // a character ragdoll is a graph of them. Pivots are in engine units, axes are
 // unit length, angles are radians. Layout from nif.xml:
-// docs/formats/nif-collision.md.
+// docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import simd

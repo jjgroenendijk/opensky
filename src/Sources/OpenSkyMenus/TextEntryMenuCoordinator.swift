@@ -1,5 +1,5 @@
 // A one-line name field. Typed characters arrive from the game view; Enter accepts and
-// Esc cancels. See docs/engine/text-entry.md.
+// Esc cancels. See docs/skyrim/ui/text-entry.md.
 
 import Foundation
 import OpenSkyFormatsSWF

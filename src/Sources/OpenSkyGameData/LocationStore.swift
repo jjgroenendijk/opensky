@@ -22,7 +22,7 @@ nonisolated public struct LocationStore: Sendable {
     /// falls back to its one persistent placed actor.
     public let uniqueActorReferences: [ReferenceKey: ReferenceKey]
     /// Each unique actor reference's editor location, from the same lists
-    /// (docs/formats/locations.md#editor-location).
+    /// (docs/skyrim/formats/locations.md#editor-location).
     public let editorLocations: [ReferenceKey: ResolvedFormID]
     /// The location ref types each reference is listed under, over every location.
     private let referenceTypes: [ReferenceKey: Set<ReferenceKey>]
@@ -51,7 +51,7 @@ nonisolated public struct LocationStore: Sendable {
     /// Every persistent placed reference of the load order, loaded or not, which an
     /// alias search outside the loaded area reads.
     public let persistentPlacements: [PersistentPlacement]
-    /// Each worldspace's own `XLCN` location (docs/formats/locations.md#cell-link).
+    /// Each worldspace's own `XLCN` location (docs/skyrim/formats/locations.md#cell-link).
     public let worldspaceLocations: [ResolvedFormID: ResolvedFormID]
     /// The cells an alias search walks in each worldspace.
     public let worldspaceCellRanges: WorldspaceCellRanges

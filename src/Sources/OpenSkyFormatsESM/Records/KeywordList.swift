@@ -1,6 +1,6 @@
 // KSIZ + KWDA keyword array. KSIZ is advisory: the real length is
 // `KWDA.count / 4`, and a different KSIZ is kept as `declaredCount` only.
-// Layout and sources: docs/formats/keywords.md.
+// Layout and sources: docs/skyrim/formats/keywords.md.
 
 import Foundation
 import OpenSkyFormatsCore

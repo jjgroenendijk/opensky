@@ -1,6 +1,6 @@
 // What an item in a casting slot gives while it is there: each effect's equip ability,
 // and on a readied enchanted weapon the main effect's enchant shader and art. See
-// docs/formats/magic-records.md#mgef-data.
+// docs/skyrim/formats/magic-records.md#mgef-data.
 
 import Foundation
 import OpenSkyFormatsESM

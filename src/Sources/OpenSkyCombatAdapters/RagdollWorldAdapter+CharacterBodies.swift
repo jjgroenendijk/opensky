@@ -1,6 +1,6 @@
 // The other characters the player's walk meets: each actor's controller as a wall, and the
 // keyframed hit bodies of a race with `DATA` flag `0x40000`, such as a dragon's wings
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 public import OpenSkyAIPackages
 import OpenSkyCombat

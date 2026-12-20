@@ -1,5 +1,5 @@
 // When a native call returns, as the Creation Kit wiki labels each one.
-// See docs/engine/papyrus-vm.md#native-timing.
+// See docs/skyrim/scripting/papyrus-vm.md#native-timing.
 
 import Foundation
 import OpenSkyScriptingInterface

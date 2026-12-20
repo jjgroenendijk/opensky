@@ -1,5 +1,5 @@
 // Hands the leveled-list changes scripts made to the shared roller: the entries
-// `AddForm` added and the global values `LVLG` reads (docs/engine/leveled-lists.md).
+// `AddForm` added and the global values `LVLG` reads (docs/skyrim/items/leveled-lists.md).
 
 import Foundation
 import OpenSkyFormatsESM

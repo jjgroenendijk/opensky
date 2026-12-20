@@ -1,7 +1,7 @@
 // The actor-state variables the engine shares with the player's behavior graphs: the
 // inputs it writes each step, the outputs the graph publishes, and the `iState_*`
 // constants that encode `iState`. Names and directions come from the install's
-// character graphs, not memory (docs/engine/actor-state-graph.md).
+// character graphs, not memory (docs/skyrim/animation/actor-state-graph.md).
 
 import Foundation
 import OpenSkyWorldInterface

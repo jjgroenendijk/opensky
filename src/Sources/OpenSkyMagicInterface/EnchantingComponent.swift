@@ -1,6 +1,6 @@
 // The player's enchanting state: the base enchantments disenchanting taught, and every
 // enchantment made at an arcane enchanter, which no plugin holds. An item copy names a
-// made enchantment by its id. See docs/engine/enchanting.md.
+// made enchantment by its id. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

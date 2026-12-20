@@ -1,5 +1,5 @@
 // Combat music: the battle music type joins the priority list while combat music is
-// wanted. See docs/engine/music.md#combat-music.
+// wanted. See docs/skyrim/audio/music.md#combat-music.
 
 import OpenSkyAudio
 public import OpenSkyWorldInterface

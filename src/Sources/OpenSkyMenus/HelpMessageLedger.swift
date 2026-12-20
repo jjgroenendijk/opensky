@@ -1,6 +1,6 @@
 // `Message.ShowAsHelpMessage` bookkeeping. Per the Creation Kit wiki the event
 // "both identifies and ends the help message": once it happens, the message does
-// not show again until `ResetHelpMessage`. See docs/engine/messages.md#help-messages.
+// not show again until `ResetHelpMessage`. See docs/skyrim/ui/messages.md#help-messages.
 
 import Foundation
 public import OpenSkyScriptingInterface

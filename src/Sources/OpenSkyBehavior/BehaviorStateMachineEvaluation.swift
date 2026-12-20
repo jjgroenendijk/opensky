@@ -3,7 +3,7 @@
 // `FLAG_DELAY_STATE_CHANGE` (14 of 3,769 vanilla transitions) is tallied. Order:
 // highest `m_priority`, state transitions before wildcards, then array order. That
 // tie-break is ours, and a global wildcard below another state comes after both
-// (docs/engine/behavior-state-machines.md).
+// (docs/skyrim/animation/behavior-state-machines.md).
 
 import Foundation
 public import OpenSkyFormatsAnimation

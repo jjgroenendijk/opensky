@@ -3,7 +3,7 @@
 // close enough to swing. No clock: the block roll draws from a `ConditionRandom`
 // seeded from the `ReferenceKey`. It asks the NPC mover for movement through
 // `CombatMovementCommand` rather than writing positions.
-// See docs/engine/combat-behavior.md.
+// See docs/skyrim/combat/behavior.md.
 
 import Foundation
 public import OpenSkyCombatInterface
@@ -401,7 +401,7 @@ nonisolated extension CombatBehaviorMachine {
 
 nonisolated extension CombatBehaviorMachine {
     /// The one place a swing and a cast are chosen between
-    /// (docs/engine/combat-behavior.md). Out of weapon reach, cast on the ranged roll;
+    /// (docs/skyrim/combat/behavior.md). Out of weapon reach, cast on the ranged roll;
     /// in reach, cast with probability `castChance`. Uses the seeded block-roll RNG.
     mutating func startAttackOrCast(
         _ inputs: CombatBehaviorInputs

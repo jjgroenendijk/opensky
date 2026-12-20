@@ -1,5 +1,5 @@
 // The target nodes a particle array on an effect takes
-// (docs/formats/art-objects.md#particle-arrays).
+// (docs/skyrim/formats/art-objects.md#particle-arrays).
 
 import Foundation
 @testable import OpenSkyEffects

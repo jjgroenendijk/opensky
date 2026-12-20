@@ -1,6 +1,6 @@
 // The detection value, as pure arithmetic. The shape is UESP "Skyrim:Sneak",
 // "Remaining Undetected", and CK wiki "Category:Detection", with constants from
-// `DetectionSettings`. See docs/engine/detection.md.
+// `DetectionSettings`. See docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyPerceptionInterface

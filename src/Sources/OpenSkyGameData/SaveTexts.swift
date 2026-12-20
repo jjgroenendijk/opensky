@@ -1,5 +1,5 @@
 // The words of the save and load pages and their progress lines, from the `sSave*`,
-// `sMenuDisplay*`, and related string settings. See docs/engine/system-menu.md.
+// `sMenuDisplay*`, and related string settings. See docs/skyrim/ui/system-menu.md.
 
 /// Why a save or a load did not happen, as the game words it.
 nonisolated public enum SaveFailure: Error, Equatable, Sendable {

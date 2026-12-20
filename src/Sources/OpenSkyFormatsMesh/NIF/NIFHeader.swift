@@ -1,6 +1,6 @@
 // NIF header: version, Bethesda stream header, block type table, per-block
 // types and sizes, strings, and groups. The size array lets the container
-// walk blocks it cannot decode. Layout: docs/formats/nif.md.
+// walk blocks it cannot decode. Layout: docs/skyrim/formats/nif.md.
 
 import Foundation
 public import OpenSkyFormatsCore

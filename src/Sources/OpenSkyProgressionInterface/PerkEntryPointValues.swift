@@ -9,7 +9,7 @@ public import OpenSkyFormatsESM
 /// the target, or a base form such as the weapon or the spell.
 ///
 /// The caller binds what it knows. A tab whose subject stays unbound is skipped and
-/// counted (docs/engine/perks.md).
+/// counted (docs/skyrim/progression/perks.md).
 nonisolated public struct PerkEvaluationSubjects: Equatable, Sendable {
     private var references: [PerkConditionSubject: ReferenceKey]
     public private(set) var forms: [PerkConditionSubject: ConditionFormSubject] = [:]

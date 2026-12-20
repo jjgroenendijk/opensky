@@ -1,5 +1,5 @@
 // A text file a menu shows, such as the credits, read and decoded off the main
-// actor (docs/decisions/concurrency.md).
+// actor (docs/opensky/decisions/concurrency.md).
 
 import Foundation
 import OpenSkyFormatsCore

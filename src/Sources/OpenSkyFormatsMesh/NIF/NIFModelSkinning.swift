@@ -1,6 +1,6 @@
 // Bind-pose skin decode into `MeshSkinning`. SSE has two bone-index spaces: the
 // top-level vertex stream uses skin-instance indices, and each partition uses
-// indices into its own bone palette. Details: docs/formats/nif-skinning.md.
+// indices into its own bone palette. Details: docs/skyrim/formats/nif-skinning.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -348,7 +348,7 @@ nonisolated private struct InfluenceAccumulator {
             let vertexWeights: SIMD4<Float>
             // The two index spaces can disagree; trust the one that carries
             // weight. Some vanilla vertices have zero weight in the global
-            // stream only (docs/formats/nif-skinning.md).
+            // stream only (docs/skyrim/formats/nif-skinning.md).
             let globalIsEmpty = hasGlobalInfluences
                 && Self.isEmpty(arrays.boneWeights[global])
             if hasGlobalInfluences, !(globalIsEmpty && hasLocalInfluences) {

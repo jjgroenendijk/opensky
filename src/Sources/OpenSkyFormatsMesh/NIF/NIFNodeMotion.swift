@@ -1,5 +1,5 @@
 // The turn rules of the node controllers: an axis that faces a direction, a path's
-// follow and bank, and a lag bone's trail (docs/formats/nif-controllers.md).
+// follow and bank, and a lag bone's trail (docs/skyrim/formats/nif-controllers.md).
 
 import Foundation
 import simd
@@ -51,7 +51,7 @@ nonisolated enum NIFPathOrientation {
 
 nonisolated public enum NIFLagBoneMotion {
     /// One step of a lag bone from last frame's transform toward `goal`, its rest under the
-    /// moving parent. Rates are fractions per second (docs/formats/nif-controllers.md).
+    /// moving parent. Rates are fractions per second (docs/skyrim/formats/nif-controllers.md).
     public static func step(
         _ current: NIFNodeTransform, toward goal: NIFNodeTransform, _ lag: NIFLagBone,
         deltaTime: Float

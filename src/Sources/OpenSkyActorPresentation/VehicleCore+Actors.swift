@@ -1,5 +1,5 @@
 // Which linked references are actors, and how they are drawn: heading first, then the
-// actor's own tilt (docs/engine/actor-tilt.md).
+// actor's own tilt (docs/skyrim/actors/actor-tilt.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -9,7 +9,7 @@ public import simd
 
 nonisolated extension VehicleCore {
     /// A rider and a horse that carries or tows are actors, drawn heading first
-    /// (docs/engine/actor-tilt.md#how-the-tilt-is-drawn). A cart is not.
+    /// (docs/skyrim/actors/actor-tilt.md#how-the-tilt-is-drawn). A cart is not.
     public func isActor(_ key: ReferenceKey) -> Bool {
         if let link = links[key] {
             switch link.seat {
@@ -43,7 +43,7 @@ nonisolated extension VehicleCore {
 
     /// A rider on a saddle bone. The player's body takes the mount's tilt; an NPC rider keeps
     /// its own, which is level, and takes only the mount's heading
-    /// (docs/engine/actor-tilt.md#riders-and-passengers).
+    /// (docs/skyrim/actors/actor-tilt.md#riders-and-passengers).
     static func saddled(_ rider: ReferenceKey, carrier: float4x4, bone: SIMD3<Float>) -> float4x4 {
         let seat = carrier * MatrixMath.translation(bone)
         guard rider != .player else { return seat }

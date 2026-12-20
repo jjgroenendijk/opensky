@@ -1,6 +1,6 @@
 // A rider step: the player's graph follows the mount. The mount's own bridge moves the
 // mount (PlayerMountDrive.swift); this one only tells the rider's graph how the mount
-// moves, so `0_master.hkx` picks the riding clips. See docs/engine/riding.md.
+// moves, so `0_master.hkx` picks the riding clips. See docs/skyrim/world/riding.md.
 
 import OpenSkyBehavior
 import OpenSkyPhysics

@@ -1,5 +1,5 @@
 // The visual links of the abilities a race grants, such as a glow or a lasting
-// membrane. See docs/rendering/visual-effects.md.
+// membrane. See docs/opensky/rendering/visual-effects.md.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

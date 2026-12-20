@@ -1,5 +1,5 @@
 // The game's fog clamp for cell and lighting template fog
-// (docs/engine/sky-modes.md#fog-distances).
+// (docs/skyrim/sky/modes.md#fog-distances).
 
 @testable import OpenSkyRenderCore
 import Testing

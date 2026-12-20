@@ -1,5 +1,5 @@
 // The aggro radius: an actor that is not hostile warns a stranger near it and attacks
-// one that comes nearer or stays. docs/engine/aggro-radius.md.
+// one that comes nearer or stays. docs/skyrim/ai/aggro-radius.md.
 
 import Foundation
 import OpenSkyActorsInterface

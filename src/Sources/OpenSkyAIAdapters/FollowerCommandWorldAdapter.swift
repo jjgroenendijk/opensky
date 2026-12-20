@@ -1,6 +1,6 @@
 // App side of `FollowerCommandCoordinator`: the favour state, the use key and the pause
 // key in command mode, and the follower's walk and act. The rules live in the
-// coordinator (docs/engine/follower-commands.md).
+// coordinator (docs/skyrim/ai/follower-commands.md).
 
 import OpenSkyActorsInterface
 public import OpenSkyAIPackages

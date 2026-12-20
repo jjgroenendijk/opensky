@@ -1,6 +1,6 @@
 // The camera move of the Tween menu: the view widens by 10 degrees and turns a little
 // toward the highlighted entry, then eases back on close. Behaviour described from a
-// clean-room read of the game; see docs/engine/tween-menu.md#camera.
+// clean-room read of the game; see docs/skyrim/ui/tween-menu.md#camera.
 
 import OpenSkyMenusInterface
 public import OpenSkyRenderCore

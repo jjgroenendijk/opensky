@@ -1,6 +1,6 @@
 // Where the perk sky puts each star and line, and where its camera stands. All
 // positions are in the space of `intperkskydome.nif`: the ring of `Point00` to
-// `Point17` lies flat around the origin, and +Z is up. See docs/engine/perk-sky.md.
+// `Point17` lies flat around the origin, and +Z is up. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 import OpenSkyProgressionInterface

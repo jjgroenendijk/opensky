@@ -1,6 +1,6 @@
 // The first-person turn to the speaker when a conversation starts, and the look limits
 // while it lasts. Angles follow `FreeFlyCamera`: yaw is the heading of the forward
-// vector, and a positive pitch looks up. See docs/engine/dialogue-camera.md.
+// vector, and a positive pitch looks up. See docs/skyrim/camera/dialogue.md.
 
 import OpenSkyRenderCore
 import simd

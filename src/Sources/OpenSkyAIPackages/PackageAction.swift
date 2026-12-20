@@ -1,5 +1,5 @@
 // What a procedure asks the world to do besides walking, and what the world
-// answers. See docs/engine/package-schedules.md, "Procedure machines".
+// answers. See docs/skyrim/ai/package-schedules.md, "Procedure machines".
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

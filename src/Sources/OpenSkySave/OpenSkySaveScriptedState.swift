@@ -1,5 +1,5 @@
 // SCRS chunk: flags, values, and form links scripts set on a form, and the forms a
-// script added to a list. Layout: docs/formats/opensky-save-world-chunks.md.
+// script added to a list. Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

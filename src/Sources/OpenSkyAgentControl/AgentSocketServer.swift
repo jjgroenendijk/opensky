@@ -1,5 +1,5 @@
 // The app end of the control socket. Non-blocking: the host polls it on the
-// main actor, so no thread or queue is involved (docs/decisions/concurrency.md).
+// main actor, so no thread or queue is involved (docs/opensky/decisions/concurrency.md).
 
 import Darwin
 public import Foundation

@@ -13,7 +13,7 @@ description: Decides which third-party sources about Skyrim internals OpenSky ma
 
 Copyright protects code and its structure, not facts or behaviour. So OpenSky may learn what
 the game does from any source, but must never take code or structure that came from the game
-binary. `docs/decisions/clean-room-sources.md` gives the legal reasons.
+binary. `docs/opensky/decisions/clean-room-sources.md` gives the legal reasons.
 
 Two terms:
 
@@ -39,7 +39,7 @@ record signatures, and Papyrus function names are fine to use.
 | --- | --- | --- |
 | UESP and Creation Kit wikis | 1 | `consulting-uesp-wikis` skill |
 | xEdit `wbDefinitionsTES5.pas`, NifTools `nif.xml`, BSArch notes | 1 | Format specs |
-| HKX2Library, DSMapStudio HKX2, hkxparse (MIT) | 1 | `docs/decisions/havok-behavior-scope.md` |
+| HKX2Library, DSMapStudio HKX2, hkxparse (MIT) | 1 | `docs/opensky/decisions/havok-behavior-scope.md` |
 | OpenMW | 1 | Morrowind engine; its rules may differ from Skyrim |
 | SKSE docs and `.psc` script files | 1 | The script interface we must match |
 | SKSE co-save (`.skse`) format | 1 | SKSE's own format, read so existing saves load |
@@ -112,7 +112,7 @@ decompiled code and addresses.
 
 `reference/bridge/` is an SKSE plugin that runs inside the Windows reference game, so it
 must call CommonLibSSE-NG's API by name. The owner approved this
-(`docs/decisions/reference-bridge.md`). Inside that folder you may read CommonLibSSE-NG's
+(`docs/opensky/decisions/reference-bridge.md`). Inside that folder you may read CommonLibSSE-NG's
 public headers and call its API. Copy no code from it or from SKSE. Nothing from that
 folder enters OpenSky's Swift code except the bridge's JSON state, which holds interop
 facts such as the player's position and the hour.

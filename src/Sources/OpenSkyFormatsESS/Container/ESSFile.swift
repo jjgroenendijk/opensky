@@ -1,6 +1,6 @@
 // A whole `.ess`: header, screenshot, and the body after decompression. Sections are
 // read where the file location table says they start, after each offset is checked
-// against the body. See docs/formats/ess.md.
+// against the body. See docs/skyrim/formats/ess.md.
 
 public import Foundation
 import OpenSkyFormatsCore

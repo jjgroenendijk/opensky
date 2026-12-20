@@ -1,5 +1,5 @@
 // `render`: build one exterior cell scene from the install and render it
-// offscreen to a PNG — the app's launch path (docs/engine/cell-scene.md)
+// offscreen to a PNG — the app's launch path (docs/skyrim/world/cell-scene.md)
 // minus the window, using Renderer.renderOffscreen for a deterministic
 // frame. Output goes wherever --out points; engine output (our pixels), not
 // extracted game data.

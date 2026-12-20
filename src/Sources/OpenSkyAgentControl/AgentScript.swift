@@ -1,6 +1,6 @@
 // `openskycli game run` scripts: one request per line, as JSON, with an
 // optional `expect` object checked against the reply's result, and an optional
-// `until` check that repeats the request (docs/tools/game-commands.md#scripts).
+// `until` check that repeats the request (docs/opensky/tools/game-commands.md#scripts).
 
 import Foundation
 

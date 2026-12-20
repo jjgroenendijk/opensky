@@ -337,7 +337,7 @@ nonisolated public struct ConditionCall: Sendable {
     }
 
     /// The reference a null parameter 1 stands for: the other side of the run-on.
-    /// See docs/engine/conditions.md#the-other-reference.
+    /// See docs/skyrim/scripting/conditions.md#the-other-reference.
     public func otherReference() -> ReferenceKey? {
         let flags = condition.flags
         guard !flags.contains(.useAliases), !flags.contains(.usePackData) else { return nil }

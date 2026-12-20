@@ -2,7 +2,7 @@
 // and blow, landed through the player's own hit path. Engaged means living, not the
 // player or its ally, and hostile or pushed in. Nearest first, cut at
 // `maximumEngagedActors` (the mover's crowd cap); the cut is counted. Allies take what
-// is left of the cap. See docs/engine/combat-behavior.md.
+// is left of the cap. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -98,7 +98,7 @@ extension CombatLoopRuntime {
                 holdStill(actor.key, world: world)
             }
             // An actor whose package ignores combat still enters it, and keeps its
-            // behaviour; only the drive waits (docs/engine/package-schedules.md).
+            // behaviour; only the drive waits (docs/skyrim/ai/package-schedules.md).
             let joining = CombatFightJoining(owner: owner)
             joining.watchAggroRadii(actors, hostility: &hostility, world: world)
             joining.recruitAssistants(among: actors, hostility: &hostility, world: world)
@@ -229,7 +229,7 @@ extension CombatLoopRuntime {
 
         /// The target is picked again at once when it is no longer valid, else 1 second after
         /// the last pick, or 3 seconds after a pick that changed it
-        /// (docs/engine/combat.md#npc-foes).
+        /// (docs/skyrim/combat/loop.md#npc-foes).
         fileprivate func repick(
             _ key: ReferenceKey, picked: MeleeTarget, choices: TargetChoices, player: MeleeAttacker
         ) -> MeleeTarget {

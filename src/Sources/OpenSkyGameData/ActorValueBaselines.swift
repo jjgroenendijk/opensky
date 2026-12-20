@@ -1,6 +1,6 @@
 // What an actor's values are before anything at runtime touched them. Never
 // saved: derived from plugin data, so a reset restores what the records say.
-// See docs/engine/actor-values.md.
+// See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -71,7 +71,7 @@ nonisolated public struct ActorValueBaseline: Equatable, Sendable {
     public var actorKeywords: [FormID] = []
     /// The race's injured health share, 0 to 1: below it `GetIsInjured` is 1.
     public var injuredHealthPercent: Float = 0
-    /// The race skips `fCombatHealthRegenRateMult` (docs/engine/actor-value-store.md).
+    /// The race skips `fCombatHealthRegenRateMult` (docs/skyrim/progression/actor-value-store.md).
     public var regeneratesHealthInCombat = false
     /// The race's unarmed reach in world units, before scale. Nil without a race.
     public var unarmedReach: Float?
@@ -142,7 +142,7 @@ nonisolated public struct ActorValueBaselineResolver: Sendable {
     /// Every playable vanilla race authors the same level-1 attributes, so the
     /// player's baseline is that triple until character generation exists to
     /// pick a race. Probed rather than remembered — see
-    /// docs/engine/actor-value-store.md for the records this number came from.
+    /// docs/skyrim/progression/actor-value-store.md for the records this number came from.
     public static let vanillaPlayerStartingValues = ActorValues(repeating: 100)
 
     /// The non-primary baselines a subject with no records behind it reads: the

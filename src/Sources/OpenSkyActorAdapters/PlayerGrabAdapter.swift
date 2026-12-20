@@ -1,5 +1,5 @@
 // The player's grab in the running world: Activate held on a loose object or a dead body
-// holds it on a spring ahead of the camera (docs/engine/grab.md).
+// holds it on a spring ahead of the camera (docs/skyrim/physics/grab.md).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

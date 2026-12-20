@@ -1,6 +1,6 @@
 // Synthetic payloads for the particle force modifiers and the collision blocks
 // beside the rigid body path. Layouts follow nif.xml; see
-// docs/formats/nif-particles.md and docs/formats/nif-collision.md.
+// docs/skyrim/formats/nif-particles.md and docs/skyrim/formats/nif-collision.md.
 
 public import Foundation
 import simd

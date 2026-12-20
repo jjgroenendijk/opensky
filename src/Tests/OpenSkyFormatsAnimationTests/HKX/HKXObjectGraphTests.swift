@@ -3,7 +3,7 @@
 // Covers the three operations every class decoder shares: pointer resolution
 // through local and global fixups, hkArray element location, and in-place
 // cstring reads, plus the rule that an unresolvable field yields nil and a
-// recorded reason rather than a trap. Byte map: docs/formats/hkx-behavior.md.
+// recorded reason rather than a trap. Byte map: docs/skyrim/formats/hkx-behavior.md.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

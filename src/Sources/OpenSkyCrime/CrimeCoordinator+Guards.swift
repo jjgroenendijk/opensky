@@ -2,7 +2,7 @@
 // against walk up and open the arrest conversation or, past the
 // attack-on-sight line, turn hostile. The decisions are `GuardResponseState`
 // and `CrimeResponsePolicy`; this file gathers what they read and runs what
-// they return. See docs/engine/guard-response.md.
+// they return. See docs/skyrim/crime/guard-response.md.
 
 public import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface

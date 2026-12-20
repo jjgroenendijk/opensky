@@ -1,5 +1,5 @@
 // Builds the interpolated frame after the temporal scaler and shows it before the real
-// frame, half a real frame earlier. See docs/rendering/frame-interpolation.md.
+// frame, half a real frame earlier. See docs/opensky/rendering/frame-interpolation.md.
 
 public import Metal
 import MetalFX
@@ -86,7 +86,8 @@ extension Renderer {
         interpolator.depthTexture = sceneDepth
         interpolator.motionTexture = motion
         interpolator.outputTexture = interpolation.frame
-        // The same motion and jitter conventions as the scaler (docs/rendering/upscaling.md).
+        // The same motion and jitter conventions as the scaler
+        // (docs/opensky/rendering/upscaling.md).
         interpolator.motionVectorScaleX = Float(input.x)
         interpolator.motionVectorScaleY = Float(input.y)
         interpolator.jitterOffsetX = frame.jitter.x

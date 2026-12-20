@@ -67,7 +67,7 @@ nonisolated extension NIFEffectScene {
         private mutating func appendShape(_ block: NIFBlock, parent: Int?) throws {
             guard let shape = try file.triShape(of: block) else { return }
             let node = append(shape.object, parent: parent, billboard: nil)
-            // The game draws no shape without a shader property (docs/formats/nif.md).
+            // The game draws no shape without a shader property (docs/skyrim/formats/nif.md).
             guard
                 shape.skinRef < 0, shape.shaderPropertyRef >= 0,
                 !shape.positions.isEmpty, !shape.indices.isEmpty

@@ -1,5 +1,5 @@
 // The Diagnostics page's frame profile group: the same switch as the Settings page,
-// the newest recording, and its folder (docs/tools/frame-profiler.md).
+// the newest recording, and its folder (docs/opensky/tools/frame-profiler.md).
 
 import AppKit
 import OpenSkyAgentAdapters

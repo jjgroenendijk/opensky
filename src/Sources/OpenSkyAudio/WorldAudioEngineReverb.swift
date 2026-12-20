@@ -2,7 +2,7 @@
 // environment node, and each curve-attenuated source's distance gain. A 3D
 // source with a curve sits at the reference distance in its true direction, so
 // the node's own attenuation stays neutral and the curve alone sets loudness.
-// See docs/formats/sound-output-reverb.md.
+// See docs/skyrim/formats/sound-output-reverb.md.
 
 import AVFAudio
 import Foundation

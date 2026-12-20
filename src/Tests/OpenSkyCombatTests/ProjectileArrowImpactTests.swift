@@ -1,5 +1,5 @@
 // An arrow plays its bow's impact data set, with that impact's hazard and the arrow's
-// flight direction (docs/engine/footstep.md).
+// flight direction (docs/skyrim/formats/footstep.md).
 
 @testable import OpenSkyAudio
 @testable import OpenSkyCombat

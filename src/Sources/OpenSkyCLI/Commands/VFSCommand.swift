@@ -1,6 +1,6 @@
 // `vfs ls` / `vfs cat`: list and extract resources through the engine VFS —
 // same resolution the renderer sees (loose over archives, archive priority).
-// ls enumerates archives only (docs/formats/vfs.md); cat resolves loose
+// ls enumerates archives only (docs/skyrim/formats/vfs.md); cat resolves loose
 // files too. Extraction writes wherever the user points --out: their own
 // data, their disk — nothing lands in the repo (AGENTS.md Legal & IP).
 

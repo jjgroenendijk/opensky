@@ -1,7 +1,7 @@
 // Event dispatch: handler members (`clip.onPress`, used by CLIK), CLIPACTIONS
 // handlers, and broadcaster listeners (`Key`, `Mouse`, `Stage`, `Selection`).
 // Vanilla movies use CLIPACTIONS almost only for `construct`.
-// Spec: SWF v19 chapter 3, PlaceObject2. See docs/formats/swf-actions.md.
+// Spec: SWF v19 chapter 3, PlaceObject2. See docs/skyrim/formats/swf-actions.md.
 
 import Foundation
 

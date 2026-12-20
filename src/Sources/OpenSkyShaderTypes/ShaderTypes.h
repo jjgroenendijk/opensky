@@ -56,7 +56,7 @@ typedef NS_ENUM(EnumBackingType, BufferIndex)
     BufferIndexPreviousBoneMatrices = 19,
     /// This frame's and last frame's model matrix per instance (MotionInstance).
     BufferIndexMotionInstances = 20,
-    /// Mesh-shader grass (docs/rendering/mesh-shader-grass.md): GrassMeshUniforms.
+    /// Mesh-shader grass (docs/opensky/world/mesh-shader-grass.md): GrassMeshUniforms.
     BufferIndexGrassMeshUniforms = 21,
     /// The group mesh's MeshletBounds array.
     BufferIndexMeshlets = 22,
@@ -134,7 +134,7 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
     /// The image-based lens flare, rgb, its compute passes wrote.
     TextureIndexPostImageFlare = 32,
     /// The volumetric light summed along each view ray, a 3D grid over the screen
-    /// (docs/rendering/post-effects.md#volumetric-light).
+    /// (docs/skyrim/rendering/post-effects.md#volumetric-light).
     TextureIndexPostVolumetricLight = 33,
     /// The quarter-size bloom the bloom passes blurred, rgb.
     TextureIndexPostBloom = 34,
@@ -185,7 +185,7 @@ typedef NS_ENUM(EnumBackingType, TextureIndex)
 
 /// LAND splat: ATXT layer numbers run 0-7 (UESP LAND), so 8 additional layers
 /// above the BTXT base is the format maximum. Vanilla data peaks around 6 per
-/// quadrant (docs/formats/land.md Verification), so no real data is dropped.
+/// quadrant (docs/skyrim/formats/land.md Verification), so no real data is dropped.
 typedef NS_ENUM(EnumBackingType, TerrainConstant)
 {
     TerrainConstantMaxLayers = 8,
@@ -268,7 +268,7 @@ typedef NS_ENUM(EnumBackingType, EffectFlag)
 };
 
 /// Lit-mesh shading terms: DrawUniforms.materialFlags says which a material has,
-/// FrameUniforms.shadingTerms which the frame allows. docs/rendering/surface-shading.md.
+/// FrameUniforms.shadingTerms which the frame allows. docs/skyrim/rendering/surface-shading.md.
 typedef NS_ENUM(EnumBackingType, ShadingTerm)
 {
     ShadingTermFaceTint = 1 << 0,
@@ -352,7 +352,7 @@ typedef NS_ENUM(EnumBackingType, RenderLayerBit)
 };
 
 // Static-mesh path. World space is Skyrim Z-up
-// right-handed at native units (docs/decisions/coordinates.md); view +
+// right-handed at native units (docs/skyrim/world/coordinates.md); view +
 // projection fold into viewProjectionMatrix.
 typedef struct
 {
@@ -500,14 +500,14 @@ typedef struct
     /// rgb single-pass colour, or x the overlay's normal dampener; a noise tile in units.
     vector_float4 projectedColor;
     /// Tree leaves: x 1 on the tree's clock, y unused, z leaf amplitude, w leaf frequency.
-    /// A w above 0 marks the vertex alpha as the leaf's wind weight (docs/rendering/trees.md).
+    /// A w above 0 marks the vertex alpha as the leaf's wind weight (docs/skyrim/world/trees.md).
     vector_float4 windMotion;
     /// Skinned tree bones: x front, y back, z side amplitude in radians, w 1 when they move.
     vector_float4 treeBoneAmplitude;
     /// Skinned tree bones: x front, y back, z side frequency, w unused.
     vector_float4 treeBoneFrequency;
     /// A rigid shape below an NiBillboardNode: xyz the node's position in the shape's
-    /// frame, w its BillboardMode plus 1, or 0 for none (docs/rendering/scene-drawing.md).
+    /// frame, w its BillboardMode plus 1, or 0 for none (docs/opensky/rendering/scene-drawing.md).
     vector_float4 billboardPivot;
     /// The billboard node's rest rotation in the shape's frame, a quaternion (xyz, w).
     vector_float4 billboardRotation;
@@ -544,7 +544,7 @@ typedef struct
     vector_float4 grassParameters;
 } InstanceTransform;
 
-/// Terrain splat path (docs/rendering/scene-drawing.md): one draw per quadrant blends the
+/// Terrain splat path (docs/opensky/rendering/scene-drawing.md): one draw per quadrant blends the
 /// BTXT base with up to TerrainConstantMaxLayers ATXT diffuses by per-vertex
 /// VTXT weights. Shares the DrawUniforms ring (both fit one 256-byte slot).
 typedef struct

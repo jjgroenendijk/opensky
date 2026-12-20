@@ -1,5 +1,5 @@
 // Which scene geometry the ray-traced shadows test against, and when the acceleration
-// structures change. See docs/rendering/ray-traced-shadows.md.
+// structures change. See docs/opensky/rendering/ray-traced-shadows.md.
 
 /// What the plan needs to know about one draw group.
 nonisolated public struct RayTracingCaster: Equatable, Sendable {

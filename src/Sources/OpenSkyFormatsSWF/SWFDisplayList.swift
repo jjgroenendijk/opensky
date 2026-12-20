@@ -1,5 +1,5 @@
 // Display-list tags: PlaceObject 1-3, RemoveObject 1-2, SetBackgroundColor.
-// Layout and sources: docs/formats/swf-display-list.md.
+// Layout and sources: docs/skyrim/formats/swf-display-list.md.
 
 import Foundation
 import OpenSkyFormatsCore

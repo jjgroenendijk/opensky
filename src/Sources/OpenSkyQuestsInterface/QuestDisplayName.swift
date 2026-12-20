@@ -1,5 +1,5 @@
 // The display name a quest alias gives a reference: a MESG, the quest, and the quest's
-// run. The text is built when the name is shown (docs/engine/journal.md#display-names).
+// run. The text is built when the name is shown (docs/skyrim/ui/journal.md#display-names).
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState

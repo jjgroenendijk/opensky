@@ -1,5 +1,5 @@
 // The emotion value of a speaker: when the game rolls a new one, and how it falls
-// back after the line. Pure rules. See docs/engine/face-morphs.md#emotion-while-speaking.
+// back after the line. Pure rules. See docs/skyrim/actors/face-morphs.md#emotion-while-speaking.
 
 import Foundation
 

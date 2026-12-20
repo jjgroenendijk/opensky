@@ -1,5 +1,5 @@
 // Which shader type, flag, and texture slot turn on each lit-surface term. The
-// rules follow NifSkope's open renderer: docs/formats/nif-materials.md.
+// rules follow NifSkope's open renderer: docs/skyrim/formats/nif-materials.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The one place that answers "what is this quest's state now?". A runtime state
 // wins, then the plugin baseline; nil means no such quest. A build thread can
-// read it from a snapshot. See docs/engine/quest-state.md.
+// read it from a snapshot. See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyConditions

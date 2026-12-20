@@ -1,6 +1,6 @@
 // Weapon blood: a weapon model holds blood shapes whose effect shader sets the
 // Weapon_Blood flag. They stay hidden until the weapon hits a bleeding actor, then
-// draw blended at the blood's strength (docs/rendering/visual-effects.md).
+// draw blended at the blood's strength (docs/opensky/rendering/visual-effects.md).
 
 import Metal
 

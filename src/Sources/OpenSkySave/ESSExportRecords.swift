@@ -1,5 +1,5 @@
 // The port an `.ess` export reads the installed plugins through. The app answers it
-// from its game data; tests pass a fake. See docs/engine/ess-export.md.
+// from its game data; tests pass a fake. See docs/opensky/saves/ess-export.md.
 
 public import Foundation
 public import OpenSkyFormatsESM

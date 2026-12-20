@@ -62,7 +62,7 @@ nonisolated struct ActorSkinTextureReads: Sendable {
 
     /// The armature's own skin texture set, or nil when it names none: the entry of its
     /// swap list (`NAM2`/`NAM3`) the wearer's weight picks, else `NAM0`/`NAM1`
-    /// (docs/formats/armor.md#skin-texture).
+    /// (docs/skyrim/formats/armor.md#skin-texture).
     func ownSkinTextures(
         of armatureID: FormID, female: Bool
     ) -> ModelSurfaceOverride.SkinTextures? {

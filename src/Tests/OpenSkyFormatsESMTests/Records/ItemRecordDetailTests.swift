@@ -1,5 +1,5 @@
 // The xEdit-named fields of item records that no game system reads yet.
-// Synthetic records only. Layout: docs/formats/item-records.md.
+// Synthetic records only. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

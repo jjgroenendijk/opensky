@@ -1,4 +1,4 @@
-// `reference`: the Windows game in its Wine prefix (docs/tools/reference-game.md). Every
+// `reference`: the Windows game in its Wine prefix (docs/opensky/tools/reference-game.md). Every
 // write lands in that prefix or in `.logs/`; the install OpenSky reads is only read.
 
 import Foundation

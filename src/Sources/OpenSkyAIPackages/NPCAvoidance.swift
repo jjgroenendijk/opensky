@@ -1,5 +1,5 @@
 // Other actors' bodies as solid shapes for a walker
-// (docs/engine/opening-cart-ride.md#tullius-at-the-gate).
+// (docs/skyrim/world/opening-cart-ride.md#tullius-at-the-gate).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

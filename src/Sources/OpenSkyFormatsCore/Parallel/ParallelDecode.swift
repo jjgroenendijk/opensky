@@ -1,5 +1,5 @@
 // The fan-out a cell build uses to decode assets and records on every core before its
-// serial code asks for them (docs/decisions/concurrency.md). Work only turns values into
+// serial code asks for them (docs/opensky/decisions/concurrency.md). Work only turns values into
 // values; the caller writes the results into its caches on the build thread.
 
 import Foundation

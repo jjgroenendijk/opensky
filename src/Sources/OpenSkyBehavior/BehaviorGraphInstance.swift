@@ -228,7 +228,7 @@ nonisolated public final class BehaviorGraphInstance {
     public private(set) var synchronizedMark: BehaviorSynchronizedMark?
     var synchronizedMarkThisUpdate: BehaviorSynchronizedMark?
     /// Set by the world until every actor of a pair is in place: synchronized clips keep
-    /// their first pose (docs/engine/paired-animations.md#reaching-the-mark).
+    /// their first pose (docs/skyrim/animation/paired-animations.md#reaching-the-mark).
     public var holdsSynchronizedClips = false
 
     /// What the update in progress raised that this graph declares no event for.

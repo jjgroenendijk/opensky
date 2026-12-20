@@ -1,5 +1,5 @@
 // `openskycli game ...`: drives the running app over its agent control socket
-// (docs/tools/agent-control.md). Each call prints one JSON object; `--text`
+// (docs/opensky/tools/agent-control.md). Each call prints one JSON object; `--text`
 // prints `path: value` lines instead. Words parse against the running app's own
 // command list, so a CLI from another build drives it.
 

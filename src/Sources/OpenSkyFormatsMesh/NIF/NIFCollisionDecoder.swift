@@ -1,7 +1,7 @@
 // Decodes collision graphs rooted at bhkCollisionObject blocks. MOPP code is
 // skipped in favor of its child shape. A malformed root is recorded in
 // `failures` and never discards its decoded siblings.
-// Reference: NifTools nif.xml. Layout documented in docs/formats/nif-collision.md.
+// Reference: NifTools nif.xml. Layout documented in docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

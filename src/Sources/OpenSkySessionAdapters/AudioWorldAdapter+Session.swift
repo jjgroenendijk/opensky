@@ -1,5 +1,5 @@
 // `AudioWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import OpenSkyActorPresentation
 import OpenSkyAudio
@@ -41,7 +41,7 @@ extension AudioWorldAdapter {
         streamer.events.onInteractionAnimation = { sounds.interactionAnimation($0) }
         streamer.events.onAmbienceContextChanged = { sounds.ambience($0) }
         streamer.events.isAcousticSpaceBase = { sounds.isAcousticSpace($0) }
-        // The lights with a sound, gathered per cell (docs/formats/lighting.md).
+        // The lights with a sound, gathered per cell (docs/skyrim/formats/lighting.md).
         streamer.events.onCellAttached.register(.audio) { [weak self] attachment in
             guard let self, let location = attachment.scene.location else { return }
             CellLights(owner: self).attach(location, references: attachment.scene.references)
@@ -70,7 +70,8 @@ extension AudioWorldAdapter {
         }
     }
 
-    /// The live projectiles whose `PROJ` has a sound in flight (docs/formats/projectiles.md).
+    /// The live projectiles whose `PROJ` has a sound in flight
+    /// (docs/skyrim/formats/projectiles.md).
     func projectileSoundSources() -> [ProjectileSoundSource] {
         let records = game.effects.records
         let plugin = game.combat.explosions.itemPlugin

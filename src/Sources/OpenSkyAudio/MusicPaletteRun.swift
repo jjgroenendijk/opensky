@@ -1,6 +1,6 @@
 // One palette as the game plays it: up to three layers at the same time, each picking
 // its children at random without an immediate repeat, all fading at FLTV - DNAM and
-// ending at FLTV (docs/engine/music.md#palettes).
+// ending at FLTV (docs/skyrim/audio/music.md#palettes).
 
 import Foundation
 import OpenSkyFormatsCore

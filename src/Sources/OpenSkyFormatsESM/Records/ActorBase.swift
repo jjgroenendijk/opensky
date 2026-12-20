@@ -1,7 +1,7 @@
 // NPC_ record decoded into engine types: appearance, ACBS and CNAM stat inputs,
 // the SPLO spells, PRKR perks, and SNAM factions; `ActorBaseDetails` has the rest. ACBS
 // carries the gender flag and the template flags that drive inheritance.
-// Layout: docs/formats/actors.md.
+// Layout: docs/skyrim/formats/actors.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -280,7 +280,7 @@ nonisolated public struct ActorBase: Sendable {
         }
     }
 
-    /// ACBS, 24 bytes (docs/formats/actors.md). 20 bytes is the floor; the two
+    /// ACBS, 24 bytes (docs/skyrim/formats/actors.md). 20 bytes is the floor; the two
     /// words past the template flags are read only when present, so a truncated
     /// subrecord loses a field, not the record.
     private static func decodeACBS(

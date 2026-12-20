@@ -1,7 +1,7 @@
 // The QUST tail of a VMAD field: the stage fragment table and the per-alias
 // script sections. Stage fragments compile into one "QF_<editorID>_<formID>"
 // script, and only this table says which stage and log entry each
-// "Fragment_<n>" belongs to. Layout and sources: docs/formats/vmad.md.
+// "Fragment_<n>" belongs to. Layout and sources: docs/skyrim/formats/vmad.md.
 
 import Foundation
 

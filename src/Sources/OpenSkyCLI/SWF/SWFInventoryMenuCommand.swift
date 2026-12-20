@@ -1,6 +1,6 @@
 // `menu inventory`: drive `inventorymenu.swf` through
 // `InventoryMenuMovieBridge` with a real inventory. A CLI gate because the
-// real-data XCTest host is unreliable here (docs/tools/environment.md).
+// real-data XCTest host is unreliable here (docs/opensky/tools/environment.md).
 
 import Foundation
 import OpenSkyCLIArguments

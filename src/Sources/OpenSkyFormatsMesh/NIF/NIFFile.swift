@@ -1,6 +1,6 @@
 // NIF container walk: slices each block by the header's size array and reads
 // the footer roots. It decodes no block, so unknown block types can always be
-// skipped. Layout: docs/formats/nif.md.
+// skipped. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -59,7 +59,7 @@ nonisolated public struct NIFFile: Sendable {
 }
 
 // Which subtrees the particle walk drops: hidden objects and editor markers, as the mesh
-// walk does. See docs/formats/nif-particles.md#from-scene-graph-to-particle-system.
+// walk does. See docs/opensky/rendering/nif-particles.md#from-scene-graph-to-particle-system.
 
 /// Decides whether an object and its children are never drawn. One value serves one
 /// file; it finds the animated names on the first hidden object only.

@@ -2,7 +2,7 @@
 // anything touched them. Maximums are not stored; they are re-derived from RACE,
 // CLAS, and NPC_ records, so a changed load order applies. Base writes are
 // offsets for the same reason. Every value is finite and not negative, enforced
-// in `init`. See docs/engine/actor-value-store.md.
+// in `init`. See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 import OpenSkyFormatsESM

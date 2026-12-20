@@ -1,6 +1,6 @@
 // The parameters of the gravity, drag, rotation, spawn, sub-texture, and
 // inherit velocity modifiers. Positions and axes are in the particle system's
-// own space. Semantics and their sources: docs/formats/nif-particles.md.
+// own space. Semantics and their sources: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 public import simd

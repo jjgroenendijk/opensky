@@ -1,6 +1,6 @@
 // The race menu rules: which rows show, how the keys move between them, and the
 // limited mode scripts open. Each row's values are in RaceMenuModel+Values.swift.
-// See docs/engine/race-menu.md.
+// See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 public import OpenSkyActorsInterface
@@ -176,7 +176,7 @@ nonisolated public struct RaceMenuModel: Equatable, Sendable {
     }
 
     /// One layer per race tint mask: the `TIND` colour at the strength of the preset of that
-    /// colour (docs/engine/race-menu.md#opening-the-menu). A layer at strength 0 paints
+    /// colour (docs/skyrim/ui/race-menu.md#opening-the-menu). A layer at strength 0 paints
     /// nothing, so it is left out and the menu shows that mask as unused.
     static func defaultTints(_ options: RaceMenuOptions) -> [PlayerTintLayer] {
         options.tintMasks.compactMap { mask in

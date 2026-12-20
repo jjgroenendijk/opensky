@@ -1,6 +1,6 @@
 // The casting hands' sounds and art: each frame compares every hand with the last and
 // asks the app to start or stop what the spell's costliest effect names. The rules live
-// in `CastingCueRule` and `SpellReleaseLatch`. See docs/engine/spellcasting.md.
+// in `CastingCueRule` and `SpellReleaseLatch`. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyFormatsESM

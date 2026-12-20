@@ -1,7 +1,7 @@
 // Item copies as a world-state component: per item, the copies that differ from the
 // record, each with its temper level, trapped soul, enchantment charge, and made
 // enchantment. Copies beyond the list are plain. What a copy holds belongs to it, so a
-// move takes it along: the plainest copies leave first. See docs/engine/item-copies.md.
+// move takes it along: the plainest copies leave first. See docs/skyrim/items/item-copies.md.
 
 import Foundation
 public import OpenSkyFormatsESM

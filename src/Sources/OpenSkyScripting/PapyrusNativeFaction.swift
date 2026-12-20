@@ -1,7 +1,7 @@
 // The faction and relationship Papyrus natives. A call that cannot be answered
 // fails with a reason, and the interpreter returns the declared default.
 // `AddToFaction` is not native in `Actor.pex`; it is registered as that same body.
-// The natives left out, and why, are in docs/engine/papyrus-actor-natives.md.
+// The natives left out, and why, are in docs/opensky/scripting/papyrus-actor-natives.md.
 
 import Foundation
 import OpenSkyFormatsESM

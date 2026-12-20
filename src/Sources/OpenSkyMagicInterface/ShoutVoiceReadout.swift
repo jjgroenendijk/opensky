@@ -21,7 +21,7 @@ nonisolated public struct NPCVoiceCastReadout: Equatable, Sendable {
     }
 }
 
-/// The graph bools a voice cast reads and writes (docs/engine/shouts.md#an-npc-shout).
+/// The graph bools a voice cast reads and writes (docs/skyrim/magic/shouts.md#an-npc-shout).
 nonisolated public enum NPCVoiceGraphNames: Sendable {
     /// Set to start a voice cast.
     public static let wantCastVoice = "bWantCastVoice"

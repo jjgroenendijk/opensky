@@ -1,6 +1,6 @@
 // The casting hands' behaviour graph events: each frame compares every hand with the
 // last and raises the start, ready, and release events on the caster's graph. An NPC's
-// graph also gets its `bWantCast` flags. See docs/engine/casting-graph.md.
+// graph also gets its `bWantCast` flags. See docs/skyrim/magic/casting-graph.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -10,7 +10,7 @@ import OpenSkyMagicInterface
 extension MagicCoordinator.CastingCueTracker {
     /// Raises the start events of the casts that began last step. The player's single
     /// start waits while the other hand may still join it, as the game holds the first
-    /// press (docs/engine/casting-graph.md, A dual cast).
+    /// press (docs/skyrim/magic/casting-graph.md, A dual cast).
     func raisePendingStarts() {
         let pending = coordinator.castingState.pendingStarts
         coordinator.castingState.pendingStarts = []

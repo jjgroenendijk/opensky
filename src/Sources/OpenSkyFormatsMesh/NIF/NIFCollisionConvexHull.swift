@@ -1,6 +1,6 @@
 // Derived triangle connectivity for bhkConvexVerticesShape. NIF supplies a
 // point cloud + half-space planes, not indexed faces; compute once per decoded
-// model so every placed REFR shares it. See docs/formats/nif-collision.md.
+// model so every placed REFR shares it. See docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import simd

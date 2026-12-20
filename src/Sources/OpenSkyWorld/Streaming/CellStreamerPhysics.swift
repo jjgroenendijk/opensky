@@ -1,6 +1,6 @@
 // Dynamic rigid bodies follow residency: each frame a new or rebuilt cell hands over its
 // placements and a gone cell drops its bodies. Reconciling means coverage, door and
-// rebuild changes all work without knowing physics. See docs/engine/dynamic-bodies.md.
+// rebuild changes all work without knowing physics. See docs/skyrim/physics/dynamic-bodies.md.
 
 import OpenSkyCells
 import OpenSkyFormatsCore

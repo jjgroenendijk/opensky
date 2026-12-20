@@ -1,4 +1,4 @@
-// Where an NPC's arrow, bolt, or staff shot starts. See docs/formats/item-records.md, the
+// Where an NPC's arrow, bolt, or staff shot starts. See docs/skyrim/formats/item-records.md, the
 // paragraph on launch nodes.
 
 public import OpenSkyActorsInterface

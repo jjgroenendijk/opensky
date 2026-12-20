@@ -1,5 +1,5 @@
 // A quest start that a script asked for. The game queues it, so the quest passes
-// through these phases over two frames or more. See docs/engine/quest-state.md,
+// through these phases over two frames or more. See docs/skyrim/quests/state.md,
 // "Starting a quest".
 
 import Foundation

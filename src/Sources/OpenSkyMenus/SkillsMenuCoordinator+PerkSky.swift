@@ -1,6 +1,6 @@
 // The perk sky behind the skills menu: the dome, every tree's stars and lines, and
 // the camera, rebuilt each frame as a menu scene. The world stays hidden under an
-// empty loading cover. See docs/engine/perk-sky.md.
+// empty loading cover. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 import OpenSkyFormatsCore

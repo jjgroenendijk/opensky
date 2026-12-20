@@ -1,4 +1,4 @@
-// The LTEX SNAM powers a terrain quadrant gives the land shader (docs/formats/land.md#ltex).
+// The LTEX SNAM powers a terrain quadrant gives the land shader (docs/skyrim/formats/land.md#ltex).
 
 import OpenSkyRendering
 import Testing

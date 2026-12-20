@@ -1,5 +1,5 @@
 // What one actor's combat strength is made of: its hand weapons, readied spells, unarmed
-// damage, armour, and health (docs/engine/combat-strength.md#one-actors-strength).
+// damage, armour, and health (docs/skyrim/combat/strength.md#one-actors-strength).
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

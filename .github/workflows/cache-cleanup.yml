@@ -1,7 +1,7 @@
 name: Cache cleanup
 
 # Only main and open pull requests can restore a cache, so every other entry goes and
-# leaves room for theirs (docs/tools/ci.md). A pull request's last CI run can save after
+# leaves room for theirs (docs/opensky/tools/ci.md). A pull request's last CI run can save after
 # the pull request closed, so a daily sweep removes what the closing sweep missed.
 # pull_request_target gives a token that may delete a fork's caches too. The job checks
 # out nothing, so no fork code runs.

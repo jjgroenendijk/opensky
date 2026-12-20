@@ -1,5 +1,5 @@
 // How close a fighter turns toward its aim point before it counts as facing it
-// (docs/formats/actors.md#other-race-fields-in-the-game, aim angle tolerance).
+// (docs/skyrim/formats/actors.md#other-race-fields-in-the-game, aim angle tolerance).
 
 nonisolated public enum CombatAimTolerance {
     /// `fCombatAngleTolerance`, in degrees.

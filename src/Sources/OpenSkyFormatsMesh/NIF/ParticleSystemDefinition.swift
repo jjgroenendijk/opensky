@@ -1,6 +1,6 @@
 // Engine-facing particle-system values, decoupled from disk layout: capacity,
 // emitter shapes, modifiers with key parameters, and the resolved shader and
-// alpha blocks. See docs/formats/nif-particles.md.
+// alpha blocks. See docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 public import simd
@@ -255,7 +255,7 @@ nonisolated public struct ParticleModifier: Equatable, Sendable {
 }
 
 /// `BSPSysSimpleColorModifier`: three colours over a particle's life, plus an alpha
-/// fade in and out. Layout and meaning: docs/formats/nif-particles.md.
+/// fade in and out. Layout and meaning: docs/skyrim/formats/nif-particles.md.
 nonisolated public struct ParticleColourRamp: Equatable, Sendable {
     public let fadeIn: Float
     public let fadeOut: Float

@@ -1,5 +1,5 @@
 // Camera path and field of view keys, and the alpha test and float extra data
-// sequence channels, over synthetic blocks (docs/formats/nif-controllers.md).
+// sequence channels, over synthetic blocks (docs/skyrim/formats/nif-controllers.md).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

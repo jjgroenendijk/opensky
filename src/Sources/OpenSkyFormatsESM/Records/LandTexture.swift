@@ -1,5 +1,5 @@
 // LTEX landscape texture: names the TXST that holds the texture paths.
-// Layout and sources: docs/formats/land.md.
+// Layout and sources: docs/skyrim/formats/land.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -68,7 +68,7 @@ nonisolated public struct LandTexture: Sendable {
 }
 
 nonisolated extension LandTexture {
-    /// A LAND layer with a null LTEX draws this LTEX (docs/formats/land.md).
+    /// A LAND layer with a null LTEX draws this LTEX (docs/skyrim/formats/land.md).
     public static let nullFallbackEditorID = "LDirt02"
 
     /// Keys textures by raw FormID, with the null FormID keyed to the fallback.

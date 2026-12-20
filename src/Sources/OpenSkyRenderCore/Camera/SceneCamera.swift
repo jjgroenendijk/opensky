@@ -67,7 +67,7 @@ nonisolated public struct SceneCamera: Sendable {
         let center = (bounds.min + bounds.max) * 0.5
         let radius = simd_length(bounds.max - bounds.min) * 0.5
         let fitDistance = radius / sinf(fovYRadians * 0.5) * 1.1
-        // 64 units ~ 0.9 m (docs/decisions/coordinates.md scale) — clears the
+        // 64 units ~ 0.9 m (docs/skyrim/world/coordinates.md scale) — clears the
         // 10-unit near plane with room to spare.
         let distance = max(distance ?? fitDistance, 64)
         return SceneCamera(

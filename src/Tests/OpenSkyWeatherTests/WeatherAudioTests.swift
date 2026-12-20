@@ -1,4 +1,4 @@
-// docs/engine/weather-events.md: the weather sound mix, the thunder roll, the lightning flash,
+// docs/skyrim/sky/weather-events.md: the weather sound mix, the thunder roll, the lightning flash,
 // and when a weather's visual effect shows.
 
 @testable import OpenSkyFormatsESM

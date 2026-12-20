@@ -1,6 +1,6 @@
 // One NPC blow, landed through the player's own hit path: the pinned 15.4 damage
 // formula, the health write, the hit spell, the script event, and, on the player, the
-// skill uses, the block recoil, and the hit reaction. See docs/engine/combat-behavior.md.
+// skill uses, the block recoil, and the hit reaction. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -161,7 +161,7 @@ struct CombatNPCBlowLanding {
     }
 
     /// A bash deals the bash damage of the attacker's shield, or else its weapon, instead
-    /// of the weapon's own (docs/engine/combat-blocking.md#bash).
+    /// of the weapon's own (docs/skyrim/combat/blocking.md#bash).
     private func bashing(
         _ weapon: MeleeWeaponProfile, blow: CombatBlow, strike: WeaponStrike
     ) -> MeleeWeaponProfile {

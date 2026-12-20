@@ -1,7 +1,7 @@
 // CPU tessellation of decoded shapes into twip-space triangles, cached per
 // character. Curves are flattened, then each fill's edges are swept in bands.
 // FillStyle0 edges enter reversed, so every boundary has one orientation.
-// Fill rules and strokes: docs/formats/swf-shapes.md.
+// Fill rules and strokes: docs/skyrim/formats/swf-shapes.md.
 
 import Foundation
 import simd

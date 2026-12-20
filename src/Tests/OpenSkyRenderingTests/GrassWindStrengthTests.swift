@@ -1,4 +1,4 @@
-// The game's grass wind strength (docs/engine/grass.md).
+// The game's grass wind strength (docs/skyrim/world/grass.md).
 
 import OpenSkyRendering
 import Testing

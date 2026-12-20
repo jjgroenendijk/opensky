@@ -1,5 +1,5 @@
 // Synthetic subrecord payloads for the inventory record tests, built from the
-// published layouts. Layout: docs/formats/item-records.md.
+// published layouts. Layout: docs/skyrim/formats/item-records.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsESM

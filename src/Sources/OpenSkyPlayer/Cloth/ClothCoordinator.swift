@@ -1,5 +1,5 @@
 // Steps every loaded cape once per world tick, after the actor graphs, so the pins follow
-// this frame's pose (docs/engine/cape-cloth.md).
+// this frame's pose (docs/skyrim/actors/cape-cloth.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

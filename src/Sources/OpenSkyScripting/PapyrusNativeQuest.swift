@@ -3,7 +3,7 @@
 // owns the stage and objective rules. Both the native and the `Quest.psc`
 // wrapper names are registered, because either can arrive.
 //
-// Documented in docs/engine/papyrus-quests.md, with the natives left out on purpose.
+// Documented in docs/skyrim/scripting/papyrus-quests.md, with the natives left out on purpose.
 
 import Foundation
 import OpenSkyConditions
@@ -21,7 +21,7 @@ extension PapyrusNativeFunctions.QuestNatives {
         installQuestObjectives(into: &registry)
         installQuestObjectiveReads(into: &registry)
         // `bool UpdateCurrentInstanceGlobal(GlobalVariable)` refreshes the quest's own
-        // copy of a text global (docs/engine/journal.md#text-replacement).
+        // copy of a text global (docs/skyrim/ui/journal.md#text-replacement).
         registerMutation(&registry, ["UpdateCurrentInstanceGlobal"]) { call, world, key in
             guard let global = objectArgument(call, at: 0).flatMap(world.referenceKey(for:))
             else { return failure(call, "UpdateCurrentInstanceGlobal needs a global") }

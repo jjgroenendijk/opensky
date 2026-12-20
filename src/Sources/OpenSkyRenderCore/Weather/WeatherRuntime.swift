@@ -1,6 +1,6 @@
 // Weather value types: time-of-day blends, the resolved sky/fog/ambient snapshot,
 // wind, the WTHR/CLMT/REGN index, and selection. Selection follows xEdit REGN rules
-// with the WRLD CNAM climate as fallback (docs/engine/weather.md). `WeatherSystem` holds state.
+// with the WRLD CNAM climate as fallback (docs/skyrim/sky/weather.md). `WeatherSystem` holds state.
 
 import Foundation
 public import OpenSkyFormatsESM

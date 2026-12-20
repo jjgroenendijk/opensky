@@ -1,6 +1,6 @@
 // A playing scene as a world-state component, keyed by the SCEN record's
 // `ReferenceKey`. A stopped scene has no component: "not playing" is the
-// baseline. See docs/engine/scenes.md.
+// baseline. See docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 public import OpenSkyWorldState

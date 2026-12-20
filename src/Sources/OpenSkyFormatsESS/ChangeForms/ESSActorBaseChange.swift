@@ -1,6 +1,6 @@
 // `NPC_` change data, the actor base: base data, factions, spells, name, skills, class,
 // race, face, and sex. The player's base is `00000007`.
-// See docs/formats/ess-change-forms.md#actor-bases.
+// See docs/skyrim/formats/ess-change-forms.md.
 
 public import Foundation
 

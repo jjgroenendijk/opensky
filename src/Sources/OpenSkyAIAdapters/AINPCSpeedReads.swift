@@ -1,5 +1,5 @@
 // The speeds an NPC moves at this step: its movement type, then its speed multiplier, worn
-// armour, drawn weapon, and race rates. See docs/engine/navigation.md#npc-path-following.
+// armour, drawn weapon, and race rates. See docs/skyrim/ai/navigation.md#npc-path-following.
 
 import OpenSkyActorsInterface
 import OpenSkyFormatsESM

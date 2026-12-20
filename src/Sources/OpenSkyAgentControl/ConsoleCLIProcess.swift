@@ -1,6 +1,6 @@
 // Runs `openskycli` as a child process for the console. The pipe is read without
 // blocking on each poll, so no thread or callback is involved
-// (docs/decisions/concurrency.md).
+// (docs/opensky/decisions/concurrency.md).
 
 import Darwin
 public import Foundation

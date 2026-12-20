@@ -1,7 +1,7 @@
 // A carried light burns down only in the player's hand. Its time starts full each time its
 // model goes on the hand (equip, a swim's end, a load), drops by the frame time in the player's
 // update, and at 0 the light is put away
-// and one is removed, with no message. See docs/formats/lighting.md.
+// and one is removed, with no message. See docs/skyrim/formats/lighting.md.
 
 public import OpenSkyFormatsESM
 

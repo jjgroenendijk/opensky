@@ -1,6 +1,6 @@
 #!/bin/sh
 # Build the index store, then fail on unused code or an adapter that uses another
-# (docs/decisions/code-health-automation.md), or on a port with one conformer and no
+# (docs/opensky/decisions/code-health-automation.md), or on a port with one conformer and no
 # test fake, a member chain through four objects, a public declaration no other module
 # uses, a cycle between types in different files, or a type that uses more than 40 others.
 set -eu

@@ -1,6 +1,6 @@
 // View-frustum vs world AABB culling. Planes per Gribb and Hartmann (2001), from the
 // rows of view-projection because OpenSky uses column vectors
-// (docs/decisions/coordinates.md). Metal clip z is [0, 1], so near is row2 alone and
+// (docs/skyrim/world/coordinates.md). Metal clip z is [0, 1], so near is row2 alone and
 // far is row3 - row2, checked against `MatrixMath.perspective`.
 
 public import OpenSkyFormatsCore

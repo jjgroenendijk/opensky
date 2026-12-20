@@ -1,5 +1,5 @@
 // The health a spell takes from the actor it lands on, read before it lands, for the
-// kill cam's release check (docs/engine/kill-cam.md#bow-and-spell-kill-cams-in-the-game).
+// kill cam's release check (docs/skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game).
 
 import Foundation
 import OpenSkyFormatsESM

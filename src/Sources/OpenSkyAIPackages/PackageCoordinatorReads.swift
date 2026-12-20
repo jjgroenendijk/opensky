@@ -134,10 +134,10 @@ extension PackageProcedureMachine {
 
     /// A walking Travel with a radius is done once the actor stands in its area: within
     /// the radius across and 100 units up or down, wherever its path would end
-    /// (docs/engine/package-schedules.md#travel-arrival).
+    /// (docs/skyrim/ai/package-schedules.md#travel-arrival).
     /// A patrol point is reached within the patrol radius plus 50 across and 180 up or
     /// down, so a walker blocked just short of it goes on
-    /// (docs/engine/navigation.md#blocked-walks).
+    /// (docs/skyrim/ai/navigation.md#blocked-walks).
     func hasReachedArea(_ feet: SIMD3<Float>) -> Bool {
         // A static-pathing patrol is done only when its walk reaches the last marker.
         if kind == .patrol, setup.staticPathing {

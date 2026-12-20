@@ -1,5 +1,5 @@
 // The node a reference hangs from when it names an attach parent (`REFR XATR`). See
-// docs/formats/placed-references.md#attached-references.
+// docs/skyrim/formats/placed-references.md#attached-references.
 
 import Foundation
 

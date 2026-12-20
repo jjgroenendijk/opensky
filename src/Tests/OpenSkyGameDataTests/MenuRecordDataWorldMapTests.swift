@@ -1,5 +1,5 @@
 // Which worldspace the world map shows: the top parent of the place outside, or the
-// fallback (docs/engine/world-map.md#world-map).
+// fallback (docs/skyrim/ui/world-map.md#world-map).
 
 import Foundation
 @testable import OpenSkyFormatsESM

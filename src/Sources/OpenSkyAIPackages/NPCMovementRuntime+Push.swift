@@ -1,5 +1,5 @@
 // Each walker pushes the characters it touches, by the character controller's push rule
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

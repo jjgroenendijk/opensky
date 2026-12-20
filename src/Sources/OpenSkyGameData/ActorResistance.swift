@@ -1,6 +1,6 @@
 // An actor's resistance as a fraction. The player's cap is 85%. Resist Magic
 // applies first, then the fire, frost, or shock resistance. The cap is a constant
-// because no game setting holds it. Sources are in docs/engine/actor-values.md.
+// because no game setting holds it. Sources are in docs/skyrim/progression/actor-values.md.
 
 import Foundation
 

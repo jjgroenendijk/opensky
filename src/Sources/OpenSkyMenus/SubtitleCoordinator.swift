@@ -1,6 +1,6 @@
 // Which spoken lines become text on screen, and when a line goes away. The
 // player's two subtitle settings decide; the HUD movie draws the text.
-// See docs/engine/settings.md.
+// See docs/opensky/core/settings.md.
 
 import Foundation
 public import OpenSkyMenusInterface

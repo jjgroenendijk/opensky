@@ -1,4 +1,4 @@
-// Which actors a cell's lock list names (docs/engine/locks.md#cell-lock-lists).
+// Which actors a cell's lock list names (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import Foundation
 @testable import OpenSkyFormatsCore

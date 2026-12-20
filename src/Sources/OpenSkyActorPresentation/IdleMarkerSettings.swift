@@ -1,5 +1,5 @@
 // The idle settings: how near an idle marker counts as there, and the pause between
-// two idles. See docs/engine/idle-runtime.md.
+// two idles. See docs/skyrim/animation/idle-runtime.md.
 
 public import OpenSkyGameData
 

@@ -1,6 +1,6 @@
 // The lightning bolt a `BSProceduralLightningController` builds on the empty shape below
 // its node. The fields are nif.xml's; how the bolt grows from them is on
-// docs/rendering/particles.md#lightning.
+// docs/skyrim/rendering/particles.md#lightning.
 
 import Foundation
 import OpenSkyFormatsCore

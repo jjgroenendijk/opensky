@@ -1,6 +1,6 @@
 // The xEdit-named fields of list, sound, header, and package records that no
 // game system reads yet, and the skip tally of every decoder that walks fields.
-// Synthetic records only. Layout: docs/formats/records.md.
+// Synthetic records only. Layout: docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

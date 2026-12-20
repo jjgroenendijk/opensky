@@ -2,7 +2,7 @@
 // `PapyrusActorState` share this lookup rule: a primary's current value comes
 // from the typed triple, every vanilla index from its stored entry or the record
 // baseline, and an index outside the table answers nil.
-// See docs/engine/actor-values.md.
+// See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 import OpenSkyFormatsESM

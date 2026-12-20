@@ -1,5 +1,5 @@
 // EQLK chunk: the worn items scripts locked on with prevent removal. Merged into the
-// `RDLT` deltas by key. Layout: docs/formats/opensky-save.md.
+// `RDLT` deltas by key. Layout: docs/skyrim/saves/backups.md.
 
 import Foundation
 import OpenSkyFormatsCore

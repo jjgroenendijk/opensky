@@ -12,7 +12,7 @@ extension PapyrusNativeFunctions.UtilityNatives {
 
     private static func installWaits(into registry: inout PapyrusNativeRegistry) {
         // `WaitMenuMode` also counts time spent in a menu, `Wait` does not
-        // (docs/engine/main-menu.md#title-timing).
+        // (docs/skyrim/ui/main-menu.md#title-timing).
         for (name, countsMenus) in [("Wait", false), ("WaitMenuMode", true)] {
             registry.register(PapyrusNativeFunction(
                 scriptName: "Utility",

@@ -1,5 +1,5 @@
 // Billboard nodes turn by their nif.xml mode, and the node animator turns them in a
-// mesh so their children follow (docs/formats/nif-sequences.md#billboard-nodes).
+// mesh so their children follow (docs/skyrim/formats/nif-sequences.md#billboard-nodes).
 
 import Foundation
 import OpenSkyFormatsCore

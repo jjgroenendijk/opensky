@@ -1,6 +1,6 @@
 // LCTN location and LCRT location reference type. Packed arrays are sized
 // from payload bytes; a partial last element is dropped and counted.
-// Layout and sources: docs/formats/locations.md.
+// Layout and sources: docs/skyrim/formats/locations.md.
 
 import Foundation
 public import OpenSkyFormatsCore

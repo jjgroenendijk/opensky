@@ -1,5 +1,5 @@
 // The names of crime kinds, from the `sCrimeType*` string settings, and the bounty
-// notices from `sAddCrimeGold` and `sRemoveCrimeGold`. See docs/engine/crime.md.
+// notices from `sAddCrimeGold` and `sRemoveCrimeGold`. See docs/skyrim/crime/bounty.md.
 
 public import OpenSkyGameData
 

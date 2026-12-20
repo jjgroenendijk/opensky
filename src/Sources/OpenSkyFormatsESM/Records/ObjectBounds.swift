@@ -1,6 +1,6 @@
 // OBND bounding box: six int16 in the order X1 Y1 Z1 X2 Y2 Z2, minimum corner
 // then maximum, relative to the record origin. Shared by most base records.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

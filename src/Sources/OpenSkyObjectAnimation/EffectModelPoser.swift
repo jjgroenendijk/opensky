@@ -1,6 +1,6 @@
 // Poses each effect model whose nodes move: by its own controllers, such as the lag bone
 // of a magic beam, and by its effect graph. Each such effect draws a node-skinned copy
-// from a pool per model. See docs/rendering/visual-effects.md#posed-effect-models.
+// from a pool per model. See docs/opensky/rendering/visual-effects.md#posed-effect-models.
 
 import Foundation
 import OpenSkyActorPresentation

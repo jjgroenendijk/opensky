@@ -1,5 +1,5 @@
 // The object half of the tagfile item stream: objects, values, and struct columns.
-// Layout: docs/formats/hkt-tagfile.md.
+// Layout: docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 import OpenSkyFormatsCore

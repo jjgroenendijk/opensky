@@ -2,7 +2,7 @@
 // per hostile actor (`CombatBehaviorMachine`), combat state derived from who is
 // engaged (`CombatLoopState`), reactions, transient bounds
 // (`CombatTransientLimits`), and the combat-music edge. All world access goes
-// through `CombatLoopWorld`. See docs/engine/combat.md.
+// through `CombatLoopWorld`. See docs/skyrim/combat/loop.md.
 
 import Foundation
 public import OpenSkyActorsInterface

@@ -1,4 +1,4 @@
-// The arcane enchanter's half of the crafting menu. See docs/engine/enchanting.md.
+// The arcane enchanter's half of the crafting menu. See docs/skyrim/items/enchanting.md.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

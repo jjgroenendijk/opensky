@@ -1,5 +1,5 @@
 // Automatic doors react to the player's distance crossing `fAutoDoorDisplayDistance` and
-// `fAutoDoorActivateDistance` (docs/engine/doors.md#automatic-doors).
+// `fAutoDoorActivateDistance` (docs/skyrim/world/doors.md#automatic-doors).
 
 import Foundation
 import OpenSkyCells

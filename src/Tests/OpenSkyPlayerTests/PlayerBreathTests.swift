@@ -47,7 +47,7 @@ struct PlayerBreathTests {
         #expect(PlayerLocomotionReadout.breathLine(breath).contains("above water"))
     }
 
-    /// The loss uses the whole-number base health (docs/engine/walk-mode.md#drowning).
+    /// The loss uses the whole-number base health (docs/skyrim/world/walk-mode.md#drowning).
     @Test func drowningUsesTheWholeNumberBaseHealth() {
         var breath = PlayerBreath()
         _ = breath.advance(seconds: 20, submerged: true, keepsBreath: false, baseHealth: 100.9)

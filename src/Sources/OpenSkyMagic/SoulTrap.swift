@@ -1,7 +1,7 @@
 // Which soul a dying actor has, and which carried gem it fills. Pure. UESP
 // "Skyrim:Souls": "All NPCs, Dremora, and ghosts have Black souls", and every other
 // creature's soul follows its level; "Skyrim:Soul Trap (effect)": "Souls will always
-// fill the smallest empty Soul Gem that can accommodate it". See docs/engine/soul-trap.md.
+// fill the smallest empty Soul Gem that can accommodate it". See docs/skyrim/magic/soul-trap.md.
 
 import Foundation
 public import OpenSkyFormatsESM

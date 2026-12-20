@@ -1,7 +1,7 @@
 // Generator evaluation: a depth-first walk from the root generator, children in
 // declared order. A node reached twice is evaluated twice, because both parents want
 // its pose. A class without semantics passes its child's or the reference pose and adds
-// a `BehaviorTally` entry (docs/engine/behavior-runtime.md). State machines continue
+// a `BehaviorTally` entry (docs/skyrim/animation/behavior-runtime.md). State machines continue
 // in `BehaviorStateMachineEvaluation.swift`.
 
 import Foundation

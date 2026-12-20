@@ -1,7 +1,7 @@
 // libswresample wrapper that normalizes whatever an ffmpeg decoder emits into interleaved
 // 32-bit float at the source sample rate. Owning this in its own class keeps the SwrContext
 // lifetime a single, obvious pair: allocated in init, released in deinit, never elsewhere.
-// See docs/decisions/ffmpeg-audio.md.
+// See docs/opensky/decisions/ffmpeg-audio.md.
 
 import CFFmpeg
 import Foundation

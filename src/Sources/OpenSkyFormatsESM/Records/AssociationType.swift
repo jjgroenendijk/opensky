@@ -1,6 +1,6 @@
 // ASTP association types: the gendered titles of a RELA pair and a family
 // flag. The titles are plain zstrings, not lstrings.
-// Layout and sources: docs/formats/relationships.md.
+// Layout and sources: docs/skyrim/formats/relationships.md.
 
 import Foundation
 public import OpenSkyFormatsCore

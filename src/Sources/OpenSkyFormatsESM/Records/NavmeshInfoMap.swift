@@ -1,7 +1,7 @@
 // NAVI record, the navmesh info map: one per plugin, listing every NAVM, where it
 // lives, and which navmeshes link to which. It resolves links across navmeshes
 // without walking every cell first.
-// Layout documented in docs/formats/navmesh.md.
+// Layout documented in docs/skyrim/formats/navmesh.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -19,7 +19,7 @@ nonisolated public struct NavmeshInfo: Sendable {
         /// The navmesh is an island: reachable only through its edge links.
         public static let isIsland = Flags(rawValue: 1 << 5)
         /// The navmesh holds a road marker: a navmesh search stops here and joins the
-        /// `NVPP` paths (docs/formats/navmesh.md#how-the-game-uses-an-entry).
+        /// `NVPP` paths (docs/skyrim/formats/navmesh.md#how-the-game-uses-an-entry).
         public static let roadMarker = Flags(rawValue: 1 << 6)
     }
 
@@ -174,7 +174,7 @@ nonisolated public struct NavmeshInfoMap: Sendable {
 }
 
 /// `NAVI` `NVPP`: the navmeshes of each precomputed path, and the road marker number of
-/// each road-marker navmesh (docs/formats/navmesh.md#navi).
+/// each road-marker navmesh (docs/skyrim/formats/navmesh.md#navi).
 nonisolated public struct NavmeshPreferredPathing: Equatable, Sendable {
     public let paths: [[FormID]]
     public let roadMarkers: [FormID: UInt32]

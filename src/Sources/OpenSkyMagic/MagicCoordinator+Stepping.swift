@@ -13,7 +13,7 @@ import OpenSkyWorldState
 
 extension MagicCoordinator.FrameStep {
     /// A press while the hands are away only draws them, so it casts nothing, and the
-    /// hand stays still until the button is let go (docs/engine/attack-input.md).
+    /// hand stays still until the button is let go (docs/skyrim/combat/attack-input.md).
     /// Unknown draw state, as in a test without melee, never holds a press.
     func holdingSheathedPresses(_ intent: CastingIntent, weaponsDrawn: Bool?) -> CastingIntent {
         var held = intent

@@ -1,5 +1,5 @@
 // Stat records and stat-side template resolution. Layout:
-// docs/formats/actors.md.
+// docs/skyrim/formats/actors.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

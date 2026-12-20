@@ -1,6 +1,6 @@
 // Lingering hazards: a `HAZD` placed in a cell or spawned at runtime, hitting every
 // actor in its radius once per target interval. Pure: placements and actor capsules
-// in, hits out. See docs/engine/traps.md and docs/formats/hazards.md.
+// in, hits out. See docs/skyrim/physics/traps.md and docs/skyrim/formats/hazards.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -52,7 +52,7 @@ nonisolated public struct HazardRuntime: Equatable, Sendable {
 
     /// Whether a launch may place `spec` at `position`. A projectile's copy too near one of
     /// the same creator's, or a concentration spell's within the minimum interval, is not
-    /// made. See docs/formats/hazards.md.
+    /// made. See docs/skyrim/formats/hazards.md.
     public func admits(
         _ spec: HazardSpec, at position: SIMD3<Float>, launch: HazardLaunch,
         settings: HazardLaunchSettings

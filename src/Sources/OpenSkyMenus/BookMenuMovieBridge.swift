@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\book.swf`. `BookMenu.onLoad` registers
 // `SetBookText(text, isNote)`, `TurnPage(delta)`, and `PrepForClose` with GameDelegate.
-// The movie lays out the pages itself. See docs/engine/books.md.
+// The movie lays out the pages itself. See docs/skyrim/ui/books.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

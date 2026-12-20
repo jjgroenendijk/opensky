@@ -29,7 +29,7 @@ struct WorldspaceParentTests {
         return try Worldspace(record: record, localized: false)
     }
 
-    /// docs/formats/world-records.md, from xEdit's TES5 definitions.
+    /// docs/skyrim/formats/world-records.md, from xEdit's TES5 definitions.
     @Test func parentFlagBitsMatchTheDocumentedList() {
         let documented: [(Worldspace.ParentFlags, UInt16)] = [
             (.useLandData, 0x01), (.useLODData, 0x02), (.useMapData, 0x04),

@@ -1,6 +1,6 @@
 // A perk effect whose function picks something instead of computing a number: a spell
 // to cast, a text, or an activation button. UESP "Function Types" 08 to 0B and 0F.
-// See docs/engine/perks.md.
+// See docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

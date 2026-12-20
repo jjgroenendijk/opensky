@@ -1,5 +1,5 @@
 // The four AI process levels: which one an actor is in, how often each updates, and the
-// time budget a frame gives the slower ones. Pure. See docs/engine/ai-process-levels.md.
+// time budget a frame gives the slower ones. Pure. See docs/skyrim/ai/ai-process-levels.md.
 
 import Foundation
 

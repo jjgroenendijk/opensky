@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\inventorymenu.swf`. It has no AppKit
 // and no renderer, so the CLI builds it and tests drive it with synthetic AS2.
 // The row list it shows is InventoryMenuModel.swift. Every path below was read
-// back with `openskycli swf action-run`; see docs/engine/inventory-menu.md.
+// back with `openskycli swf action-run`; see docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

@@ -1,5 +1,5 @@
 // Creates the placement-sparse textures that stream their levels. The texture has no
-// memory until the frame maps tiles to it. See docs/rendering/texture-streaming.md.
+// memory until the frame maps tiles to it. See docs/opensky/rendering/texture-streaming.md.
 
 public import Metal
 public import OpenSkyAssetCache

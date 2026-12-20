@@ -78,7 +78,7 @@ public final class SceneVoiceTimer {
         _ = loader.drain()
     }
 
-    /// The xWMA packet table's playing time (docs/formats/fuz.md).
+    /// The xWMA packet table's playing time (docs/skyrim/formats/fuz.md).
     nonisolated public static func seconds(fuzData: Data) throws -> Float {
         let audio = try FUZFile(data: fuzData).audio()
         guard let seconds = audio.declaredDuration else {

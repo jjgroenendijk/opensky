@@ -1,4 +1,4 @@
-// Skin blocks and the bind-pose flatten. Layout: docs/formats/nif.md.
+// Skin blocks and the bind-pose flatten. Layout: docs/skyrim/formats/nif.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The 3D book of the book menu: a skinned model drawn in front of the paused world, its
 // own lights, and four page targets the book movie is drawn into, one page a frame.
-// See docs/engine/books.md#the-3d-book.
+// See docs/skyrim/ui/books.md#the-3d-book.
 
 @preconcurrency @unsafe public import Metal
 import MetalKit

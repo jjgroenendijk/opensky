@@ -2,7 +2,7 @@
 // highest detection value of any hostile observer drains it; it refills after a
 // wait. At 0 the target is detected (`CombatTargetTrack`).
 // CK wiki "Stealth Points" (<https://ck.uesp.net/wiki/Stealth_Points>). See
-// docs/engine/detection.md.
+// docs/skyrim/ai/detection.md.
 
 public import OpenSkyGameData
 

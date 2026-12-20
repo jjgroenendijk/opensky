@@ -1,6 +1,6 @@
 // Builds the chargen face of several vanilla NPCs from NAM9 and NAMA and compares
 // it with the baked FaceGen face. Each slider must fit worse with its sign flipped. Confirms the
-// order and sign in docs/engine/race-menu.md.
+// order and sign in docs/skyrim/ui/race-menu.md.
 
 import Foundation
 @testable import OpenSkyActorPresentation

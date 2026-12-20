@@ -1,5 +1,5 @@
 // The casting graph events: which start event a spell gets, and what a hand raises as
-// it charges, readies, and releases. See docs/engine/casting-graph.md.
+// it charges, readies, and releases. See docs/skyrim/magic/casting-graph.md.
 
 @testable import OpenSkyFormatsESM
 @testable import OpenSkyMagic

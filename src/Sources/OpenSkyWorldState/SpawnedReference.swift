@@ -2,7 +2,7 @@
 // places. A spawn is a `WorldStateComponent`, so the store journals it, the
 // save writes it, and the streamer rebuilds its cell like any other mutation.
 // The component carries its own cell because `ReferenceStateDelta.cell` is
-// overwritten by each later write. See docs/engine/reference-identity.md.
+// overwritten by each later write. See docs/opensky/core/reference-identity.md.
 
 import Foundation
 public import OpenSkyFormatsESM

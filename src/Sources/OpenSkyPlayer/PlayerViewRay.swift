@@ -1,4 +1,4 @@
-// The ray the crosshair picks along. See docs/engine/interaction.md, "Picking a target".
+// The ray the crosshair picks along. See docs/skyrim/world/interaction.md, "Picking a target".
 
 public import OpenSkyRenderCore
 public import OpenSkyWorldInterface

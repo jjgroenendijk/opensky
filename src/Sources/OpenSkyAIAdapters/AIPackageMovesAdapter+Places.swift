@@ -75,7 +75,7 @@ extension AIPackageMovesAdapter {
         }
 
         /// The cell's marker point. A walker outside an interior cell heads for it through
-        /// load doors (docs/engine/npc-door-travel.md).
+        /// load doors (docs/skyrim/ai/npc-door-travel.md).
         func cellPoint(of cell: FormID, actor: ReferenceKey) -> SIMD3<Float>? {
             let cache = owner.cellPoints
             guard let lookup = game.streamer.placedRecords else { return nil }

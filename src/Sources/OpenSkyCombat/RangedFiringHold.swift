@@ -1,4 +1,4 @@
-// A drawn shot waits until the shooter faces its target (docs/formats/race-data.md, the aim
+// A drawn shot waits until the shooter faces its target (docs/skyrim/formats/race-data.md, the aim
 // angle tolerance).
 
 import Foundation

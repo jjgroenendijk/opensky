@@ -1,5 +1,5 @@
 // Bone levels of detail: `BSBoneLODExtraData` names bones with camera distances, and
-// `NiBSBoneLODController` groups nodes per level. Layout: docs/formats/nif-extra-data.md.
+// `NiBSBoneLODController` groups nodes per level. Layout: docs/skyrim/formats/nif-extra-data.md.
 
 import Foundation
 

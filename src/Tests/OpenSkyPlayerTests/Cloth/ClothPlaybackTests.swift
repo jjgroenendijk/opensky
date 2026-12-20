@@ -1,6 +1,6 @@
 // A cape shape read back from its GPU buffers moves as cloth: the first frame sets it up,
 // and the next one lets a free vertex fall and writes the move as a position delta.
-// See docs/engine/cape-cloth.md.
+// See docs/skyrim/actors/cape-cloth.md.
 
 import Metal
 import OpenSkyFormatsCore

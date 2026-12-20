@@ -1,0 +1,77 @@
+---
+type: Game Behaviour
+title: Character shapes
+description: The collision shape the game builds for a character from its skeleton's bound.
+tags: [engine, physics, actors, collision]
+---
+
+# Character shapes
+
+The game builds a character's collision shape from the `BBX` bound of its skeleton model, a
+`BSBound` extra data block on the root ([NIF extra data](../formats/nif-extra-data.md)). The bound
+is a centre and a half size on each axis, times the actor's scale. The bounds below were read
+from the install.
+
+| Skeleton | Centre | Half size |
+| --- | --- | --- |
+| Human | (0, 0, 64) | (22, 14, 64) |
+| Vampire lord | (0, 0, 72.5) | (22, 14, 72.5) |
+| Horse | (0, 0, 84.52) | (31.82, 103.29, 84.52) |
+
+Without a bound, the game uses a half size of 25 on every axis. A model flagged to use the
+default gets (23, 17.5, 64).
+
+The controller shape is not the only collision a character has. When the controller of a living
+actor is built, the collision bodies of its skeleton, its hit bodies, are made animation-driven
+(keyframed): they follow the animated bones. A dead actor's bodies are made dynamic, which is its
+ragdoll. Race `DATA` flag `0x40000` puts the hit bodies on the solid layer `L_BIPED_NO_CC`, which
+other characters' controllers collide with
+([character contacts](character-contacts.md)).
+
+## Upright bodies
+
+When the height half size, hz, is at least both horizontal half sizes, the shape is an upright
+capsule. Its radius is r = (hx + hy) / 2, and its segment runs ±(hz − r) about the centre. A
+human gets r = 18 and a height of 128. The player uses the human skeleton, so the same capsule.
+The game also builds an eight-sided prism with a pointed bottom of the same size, but it always
+selects the capsule. Only a debug console command switches to the prism.
+
+A skeleton with no bound gets the game's half size of 25 on every axis, so an upright capsule of
+radius 25 and height 50.
+
+The bound is scaled by the reference scale times the actor's height
+([actor resolution](../actors/actor-resolution.md#height)).
+
+## Long bodies
+
+When a horizontal half size is larger than hz, the long axis is the larger of x and y. The radius
+is r = min(other horizontal half size, hz). When r is less than 0.75 × max(other, hz), as for the
+horse, the game builds three capsules:
+
+- A body capsule along the long axis, of radius r, raised to z = (max − r) + max.
+- Two short end capsules of radius max − r, about 8 units inside the ends of the body segment.
+  They reach the ground.
+
+A horse gets a body capsule of radius 31.82, from 71.47 units behind its centre to 71.47 in front,
+at a height of 137.22 above its feet. So it spans heights 105.4 to 169.0. Its end capsules have
+radius 52.7 and are centred 63.47 units in front of and behind its centre, 51.7 to 53.7 units up.
+They reach about 1 unit below the feet.
+
+A long body has no upright capsule. The three capsules are the whole shape:
+
+- The end spheres are what touches the ground, slopes, and steps. Below a height of 105, only
+  they touch anything. A horse's legs have no collision.
+- The step rule for a long body probes from the tip of the end nearer the contact
+  ([steps](ground-and-water-contact.md#steps)).
+- All three capsules turn with the actor's heading.
+- A race with Tilt Front/Back pitches the whole shape with the ground, by at most 47 degrees,
+  and Tilt Left/Right also rolls it ([walkable slopes](ground-and-water-contact.md#walkable-slopes)).
+  The lean comes from four probes at the end-sphere centres, 63.47 units ahead, behind, left,
+  and right of a horse's centre. Each probe's height comes from a step or stair contact near
+  it, or else from a ray that starts 31 units above the probe and looks 175 units down
+  ([actor tilt](../actors/actor-tilt.md#the-ground-height-for-a-long-body)).
+- An end that touches another character turns the long body away from it for a short time
+  ([touching other characters](character-contacts.md)).
+
+An upright body's capsule does not turn or tilt, except during a paired animation that tilts
+the body ([actor tilt](../actors/actor-tilt.md#when-the-tilt-is-reset)).

@@ -14,7 +14,7 @@ struct ActiveEffectPerksTests {
     private static let linked: UInt32 = 0x30
     private static let unlinked: UInt32 = 0x31
     private static let perk: UInt32 = 0x800
-    /// The word of MGEF DATA that holds "Perk to Apply" (docs/formats/magic-records.md).
+    /// The word of MGEF DATA that holds "Perk to Apply" (docs/skyrim/formats/magic-records.md).
     private static let perkWord = 34
 
     private static func effectData(perk: UInt32) -> Data {

@@ -1,6 +1,6 @@
 // Walks one plugin's WRLD tree to a cell, resolves each REFR's base, and emits
 // an instancing-ready RenderScene. A missing worldspace or cell throws; a bad
-// record or asset is counted and skipped. Walk and skips: docs/engine/cell-scene.md.
+// record or asset is counted and skipped. Walk and skips: docs/skyrim/world/cell-scene.md.
 
 import Foundation
 import Metal
@@ -129,7 +129,7 @@ nonisolated public final class CellSceneBuilder {
         func build(
             worldspaceEditorID: String, gridX: Int32, gridY: Int32, state: WorldStateSnapshot
         ) throws -> CellScene {
-            // The touched keys drive unload eviction (docs/engine/cell-streaming.md).
+            // The touched keys drive unload eviction (docs/skyrim/world/cell-streaming.md).
             owner.assembler.resetTouchedAssets()
             let source = try owner.modelIndex.exteriorBuildSource(
                 worldspaceEditorID: worldspaceEditorID, gridX: gridX, gridY: gridY

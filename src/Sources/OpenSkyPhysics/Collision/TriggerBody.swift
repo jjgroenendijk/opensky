@@ -1,5 +1,5 @@
 // An actor's own character body for the trigger test: a human's upright capsule, or the
-// three capsules of a long body such as a horse. See docs/engine/trigger-volumes.md.
+// three capsules of a long body such as a horse. See docs/skyrim/physics/trigger-volumes.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

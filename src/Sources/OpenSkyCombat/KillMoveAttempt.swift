@@ -1,5 +1,5 @@
 // The kill rule a swing's kill move tests: `ShouldAttackKill`.
-// See docs/engine/paired-animations.md#kill-moves.
+// See docs/skyrim/animation/paired-animations.md#kill-moves.
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

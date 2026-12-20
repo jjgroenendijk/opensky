@@ -1,6 +1,6 @@
 // Plays a chosen CAMS sequence: one stage per shot, each held between its min
 // and max time, the eye placed by the shot's camera mesh relative to its anchor
-// actor. Rules and their sources: docs/engine/kill-cam.md#playing-a-shot.
+// actor. Rules and their sources: docs/skyrim/camera/kill-cam.md#playing-a-shot.
 
 import Foundation
 public import OpenSkyFormatsESM

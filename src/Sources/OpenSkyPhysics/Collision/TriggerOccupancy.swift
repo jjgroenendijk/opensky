@@ -1,5 +1,5 @@
 // Who stands in each trigger volume, and the enter and leave events each volume still has
-// to send. See docs/engine/trigger-volumes.md#the-games-test.
+// to send. See docs/skyrim/physics/trigger-volumes.md#the-games-test.
 
 public import OpenSkyFormatsESM
 

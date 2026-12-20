@@ -17,7 +17,7 @@ import simd
 
 extension CellStreamer.BuildSteps {
     /// How many of the next requested cells a build warms up
-    /// (docs/engine/cell-streaming.md#warm-up).
+    /// (docs/skyrim/world/cell-streaming.md#warm-up).
     static let warmUpCellCount = 2
 
     /// Pushes the current exterior center cell's XCLR regions to the weather

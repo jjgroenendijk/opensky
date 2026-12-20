@@ -1,7 +1,7 @@
 // BSTriShape: Skyrim SE static geometry, SSE variant (BS stream 100). Vertex
 // records are BSVertexDataSSE: positions are always full floats, UVs are
 // halfs, and normals and tangents are normalized bytes, remapped as
-// (byte / 255) * 2 - 1 like NifSkope. Layout from nif.xml: docs/formats/nif.md.
+// (byte / 255) * 2 - 1 like NifSkope. Layout from nif.xml: docs/skyrim/formats/nif.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

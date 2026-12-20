@@ -3,7 +3,7 @@ import OpenSkyWeather
 import OpenSkyWorldInterface
 import Testing
 
-/// docs/rendering/water.md#rain-and-wading: the rain ripples start 0.2 after the fade-in
+/// docs/skyrim/rendering/water.md#rain-and-wading: the rain ripples start 0.2 after the fade-in
 /// begin and are whole at the end of the change.
 struct RainRippleStrengthTests {
     @Test func theRipplesStartPastTheFadeInBegin() {

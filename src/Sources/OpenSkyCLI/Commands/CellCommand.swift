@@ -1,7 +1,7 @@
 // `cell`: summarize one cell without touching Metal. The cell comes from
 // the whole load order: the last plugin that has the cell wins its record, and
 // every plugin adds, overrides, or deletes references by load-order FormID
-// (docs/engine/cell-scene.md#load-order). Defaults to the first-render cell.
+// (docs/skyrim/world/cell-scene.md#load-order). Defaults to the first-render cell.
 
 import Foundation
 import OpenSkyCells

@@ -292,7 +292,7 @@ struct CombatCoordinatorTests {
 struct CombatCriticalStatTests {
     private static let target = ReferenceKey.generated(1)
 
-    /// docs/engine/statistics.md, Critical hits: a living target only.
+    /// docs/skyrim/progression/statistics.md, Critical hits: a living target only.
     @Test func aSneakAttackOnALivingTargetCountsItsStats() {
         let world = FakeCoordinatorWorld()
         world.perkEntriesOwned = [.modSneakAttackMult]

@@ -1,5 +1,5 @@
 // What a dual cast changes on a landed spell, and the MGEF flags a landing reads.
-// Rules: docs/engine/spellcasting.md#dual-casting, docs/formats/magic-records.md.
+// Rules: docs/skyrim/magic/spellcasting.md#dual-casting, docs/skyrim/formats/magic-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

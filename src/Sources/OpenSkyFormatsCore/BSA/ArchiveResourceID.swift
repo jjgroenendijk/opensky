@@ -1,6 +1,6 @@
 // The 12-byte ID the game gives every archive file, and that model texture lists
 // (`MODT`) name: file stem hash, packed extension, folder hash.
-// Layout and example: docs/formats/bsa.md#resource-ids.
+// Layout and example: docs/skyrim/formats/bsa.md#resource-ids.
 
 nonisolated public struct ArchiveResourceID: Hashable, Sendable {
     public let file: UInt32

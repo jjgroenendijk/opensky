@@ -310,7 +310,7 @@ nonisolated extension CellSceneBuilder.CellCollisionBuilder {
 
     /// Places every model-bearing reference, routing each body to the immutable set
     /// or the dynamic world. `NIFRigidBodyDynamics.isSimulated` (a simulated motion
-    /// system and positive mass) decides (docs/formats/nif-collision.md). A body
+    /// system and positive mass) decides (docs/skyrim/formats/nif-collision.md). A body
     /// with no runtime key or no convex volume stays static.
     nonisolated public func buildCollisionProducts(
         placements: [CellCollisionPlacement],

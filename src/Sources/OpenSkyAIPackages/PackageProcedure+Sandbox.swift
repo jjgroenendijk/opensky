@@ -1,6 +1,6 @@
 // The sandbox procedure: one timed activity after another inside the package's area,
 // and meals at the game's meal times. Creation Kit wiki "Sandbox (Procedure)";
-// docs/engine/sandbox.md.
+// docs/skyrim/ai/sandbox.md.
 
 import OpenSkyConditions
 public import OpenSkyWorldInterface

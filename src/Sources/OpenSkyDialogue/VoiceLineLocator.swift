@@ -2,7 +2,7 @@
 // its recording, walking the records for the strings `VoiceFilePath` needs.
 // Quest lookup uses `ReferenceKey`, because a topic may belong to a quest in a
 // master. A miss gives a wrong path, which `DialogueVoice` reports.
-// See docs/formats/fuz.md and docs/engine/audio-decoding.md.
+// See docs/skyrim/formats/fuz.md and docs/skyrim/audio/audio-decoding.md.
 
 import Foundation
 public import OpenSkyFormatsESM

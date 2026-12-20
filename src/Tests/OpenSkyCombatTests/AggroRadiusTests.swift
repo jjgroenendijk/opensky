@@ -1,5 +1,5 @@
 // The aggro radius: the zones, the warn timer, and the loop turning a warned actor
-// hostile (docs/engine/aggro-radius.md).
+// hostile (docs/skyrim/ai/aggro-radius.md).
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

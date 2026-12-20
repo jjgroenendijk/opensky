@@ -1,6 +1,6 @@
 // WOOP word of power. FULL is the dragon-alphabet spelling ("B4"), TNAM the
 // translation. An empty TNAM is normal vanilla data.
-// Layout and sources: docs/formats/shouts-equip-slots.md.
+// Layout and sources: docs/skyrim/formats/shouts-equip-slots.md.
 
 import Foundation
 public import OpenSkyFormatsCore

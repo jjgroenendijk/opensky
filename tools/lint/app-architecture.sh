@@ -1,6 +1,6 @@
 #!/bin/sh
 # Ports and adapters for the app layer: adapter modules, narrow hosts of ports and
-# values, and small types (docs/decisions/ports-and-adapters.md). A self-check runs
+# values, and small types (docs/opensky/decisions/ports-and-adapters.md). A self-check runs
 # each rule on a synthetic violation first, which must fail.
 set -eu
 # shellcheck source=tools/checks-lib.sh
@@ -223,6 +223,6 @@ sources = {
 problems = check(sources)
 if problems:
     print("\n".join(problems))
-    sys.exit(f"[ERROR] {len(problems)} app-architecture violations (docs/decisions/ports-and-adapters.md)")
+    sys.exit(f"[ERROR] {len(problems)} app-architecture violations (docs/opensky/decisions/ports-and-adapters.md)")
 print("[ OK ] app architecture: adapters in packages, narrow hosts of ports, small types")
 PY

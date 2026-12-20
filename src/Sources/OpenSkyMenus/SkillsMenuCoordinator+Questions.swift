@@ -1,5 +1,5 @@
 // The perk, legendary, and level-up questions are the engine's own message boxes over
-// the menu, not part of the movie. See docs/engine/skills-menu.md#the-two-questions.
+// the menu, not part of the movie. See docs/skyrim/ui/skills-menu.md#the-two-questions.
 
 import Foundation
 

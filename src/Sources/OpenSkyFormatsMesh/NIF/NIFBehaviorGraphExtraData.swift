@@ -1,5 +1,5 @@
 // `BSBehaviorGraphExtraData`: names the Havok behaviour project that animates an
-// object mesh, such as a trap or a door. Layout: docs/formats/nif.md.
+// object mesh, such as a trap or a door. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // A concentration spell whose caster's graph raises spell-fire events waits for the
 // event before it starts, and the cost is checked there. See
-// docs/engine/spellcasting.md#casting-cues.
+// docs/skyrim/magic/spellcasting.md#casting-cues.
 
 import Foundation
 @testable import OpenSkyActors

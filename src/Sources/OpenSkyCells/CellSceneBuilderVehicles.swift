@@ -1,5 +1,5 @@
 // Carts in a cell build: a towed cart whose mesh has wheel nodes draws its own
-// node-skinned copy, so its wheels can turn. See docs/engine/vehicles.md.
+// node-skinned copy, so its wheels can turn. See docs/skyrim/world/vehicles.md.
 
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation

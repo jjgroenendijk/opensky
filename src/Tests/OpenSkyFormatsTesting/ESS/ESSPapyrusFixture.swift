@@ -1,5 +1,5 @@
 // A synthetic Papyrus global data table (type 1001), built in code with an interned
-// string table. Layout: docs/formats/ess-papyrus.md.
+// string table. Layout: docs/skyrim/formats/ess-papyrus.md.
 
 public import Foundation
 import OpenSkyFormatsCore

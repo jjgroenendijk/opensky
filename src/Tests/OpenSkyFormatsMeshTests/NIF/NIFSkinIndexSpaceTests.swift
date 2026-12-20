@@ -1,6 +1,6 @@
 // SSE skin index spaces: the BSVertexDataSSE stream holds skin-instance
 // bone indices, and a partition's Bone Indices are palette-local.
-// Layout: docs/formats/nif.md.
+// Layout: docs/skyrim/formats/nif.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

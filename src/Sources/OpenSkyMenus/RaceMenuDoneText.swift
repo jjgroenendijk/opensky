@@ -1,4 +1,4 @@
-// The race menu's Done questions, from string settings. See docs/engine/race-menu.md.
+// The race menu's Done questions, from string settings. See docs/skyrim/ui/race-menu.md.
 
 public import OpenSkyGameData
 

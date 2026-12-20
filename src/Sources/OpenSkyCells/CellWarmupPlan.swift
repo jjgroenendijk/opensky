@@ -1,6 +1,6 @@
 // The files a cell's models will load, worked out from records before any mesh is
 // read: the model, its MODT textures, its addon nodes' models and textures, and its
-// MODS texture sets (docs/formats/records.md#model-texture-hashes).
+// MODS texture sets (docs/skyrim/formats/records.md#model-texture-hashes).
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

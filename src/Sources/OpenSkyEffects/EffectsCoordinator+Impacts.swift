@@ -1,6 +1,6 @@
 // What an impact leaves behind: its IPCT model at the contact point and its decal
 // on the struck surface. Footsteps, melee hits, and projectile hits come here
-// after their sound. See docs/rendering/decals.md.
+// after their sound. See docs/skyrim/rendering/decals.md.
 
 import Foundation
 public import OpenSkyAudio
@@ -178,7 +178,7 @@ nonisolated extension Impact {
 
     /// The axis the model's up turns to: 1 against the projectile's travel, 2 the travel
     /// mirrored about the surface, any other value the surface normal. Without the travel,
-    /// 1 and 2 stand upright (docs/formats/footstep.md).
+    /// 1 and 2 stand upright (docs/skyrim/formats/footstep.md).
     func modelAxis(normal: SIMD3<Float>, travel: SIMD3<Float>?) -> SIMD3<Float>? {
         let unit = travel.flatMap { simd_length_squared($0) > 1e-8 ? simd_normalize($0) : nil }
         switch effect?.orientation {

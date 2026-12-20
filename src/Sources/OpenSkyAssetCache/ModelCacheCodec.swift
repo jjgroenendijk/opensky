@@ -1,6 +1,6 @@
 // A flattened model as cache bytes. The payload starts with a small layout block, then
 // each mesh's vertices and indices ready for a GPU buffer, then the whole model: every
-// mesh's arrays, skin streams, and materials. See docs/engine/fast-mesh-loading.md.
+// mesh's arrays, skin streams, and materials. See docs/opensky/core/fast-mesh-loading.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

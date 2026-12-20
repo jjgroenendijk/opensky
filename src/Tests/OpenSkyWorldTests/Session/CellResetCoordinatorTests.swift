@@ -147,7 +147,7 @@ struct CellResetCoordinatorTests {
     // MARK: - Fixtures
 
     /// A leveled roll freezes its level once, and a reset clears it so the next attach
-    /// freezes the level of that moment (docs/engine/leveled-lists.md).
+    /// freezes the level of that moment (docs/skyrim/items/leveled-lists.md).
     @Test func aLeveledRollStaysFrozenUntilTheCellResets() throws {
         var now = 1000.0
         let reset = coordinator { now }

@@ -1,6 +1,6 @@
 // The number under the crosshair's prompt for a loose weapon or armour piece, with its
 // label from `sHUDDamage` or `sHUDArmorRating`. The movie formats the two values.
-// See docs/rendering/hud.md#crosshair-item-stat.
+// See docs/skyrim/ui/hud.md#crosshair-item-stat.
 
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface

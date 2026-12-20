@@ -1,7 +1,7 @@
 // DDS texture container: magic, DDS_HEADER, optional DXT10 header, then the
 // mip chain. Reads 2D BC1-BC5/BC7, 32-bit RGB, 24-bit RGB, and 8-bit luminance, and
 // cubemaps and volumes when the caller asks; arrays throw `unsupported`.
-// Layout: docs/formats/dds.md.
+// Layout: docs/skyrim/formats/dds.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

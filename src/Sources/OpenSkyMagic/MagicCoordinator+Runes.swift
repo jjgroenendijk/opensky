@@ -1,6 +1,6 @@
 // Target-location casts and runes: the cast lands where the caster aims, or waits there
 // as a rune until a hostile actor comes near. The rules live in `RuneCore`.
-// See docs/engine/spell-delivery.md.
+// See docs/skyrim/magic/spell-delivery.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

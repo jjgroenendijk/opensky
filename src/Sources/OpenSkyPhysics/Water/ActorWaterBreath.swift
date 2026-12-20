@@ -1,5 +1,5 @@
 // One actor's breath under water, when an NPC swims up for air, and when an actor gasps as it
-// comes up. See docs/engine/walk-mode.md#other-water-reactions.
+// comes up. See docs/skyrim/world/walk-mode.md#other-water-reactions.
 
 import Foundation
 

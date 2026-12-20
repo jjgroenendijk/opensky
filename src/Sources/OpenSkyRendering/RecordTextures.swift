@@ -1,6 +1,6 @@
 // Textures a record names by path, such as the WATR noise maps (`NAM2`-`NAM4`) and the
 // SPGD particle textures. They load off the main actor; the frame drains them and keeps
-// the GPU copies (docs/rendering/water.md#surface).
+// the GPU copies (docs/opensky/rendering/water.md#surface).
 
 import Foundation
 public import Metal

@@ -1,6 +1,6 @@
 // ExportAssets (56): characters exported under linkage names, which
 // `registerClass` and `attachMovie` use. Imports are in SWFImportAssets.swift.
-// Layout and sources: docs/formats/swf-display-list.md.
+// Layout and sources: docs/skyrim/formats/swf-display-list.md.
 
 import Foundation
 import OpenSkyFormatsCore

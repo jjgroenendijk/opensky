@@ -1,7 +1,7 @@
 // The crime numbers that come from game settings, not from a faction's `CRVA`: the
 // default prices a "Use Defaults" faction charges, the jail sentence, how far an
 // alarm reaches a guard, and the trespass grace period. Defaults are the CK wiki's
-// Category:Settings values. See docs/engine/crime.md and docs/engine/jail.md.
+// Category:Settings values. See docs/skyrim/crime/bounty.md and docs/skyrim/crime/jail.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

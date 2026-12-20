@@ -1,5 +1,5 @@
 // Synthetic `.fuz` builder for the voice-container tests. Lip bytes are
-// counters; the audio comes from `XWMFixture`. Layout: docs/formats/fuz.md.
+// counters; the audio comes from `XWMFixture`. Layout: docs/skyrim/formats/fuz.md.
 
 public import Foundation
 

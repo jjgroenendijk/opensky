@@ -1,6 +1,6 @@
 // Call and construction opcodes. All four call opcodes pop the callee, then
 // the argument count, then the arguments, first argument on top.
-// Spec: SWF v19 chapter 5. See docs/formats/swf-actions.md.
+// Spec: SWF v19 chapter 5. See docs/skyrim/formats/swf-actions.md.
 
 import Foundation
 

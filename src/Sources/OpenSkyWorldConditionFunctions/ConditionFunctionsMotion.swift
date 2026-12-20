@@ -2,7 +2,7 @@
 // 6 GetPos, 25 IsMoving, 99 GetHeadingAngle, 446 GetVelocity, 584 GetRelativeAngle, 589
 // GetMovementDirection, 620-623 and 683-684 the pathing reads, 639 GetWithinDistance,
 // 680 GetActivatorHeight, 704 IsPathing, 720 GetTargetHeight.
-// See docs/engine/condition-functions-world.md#motion.
+// See docs/skyrim/scripting/condition-functions-world.md#motion.
 
 import Foundation
 public import OpenSkyConditions

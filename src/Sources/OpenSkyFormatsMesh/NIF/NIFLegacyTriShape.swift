@@ -1,6 +1,6 @@
 // `NiTriShape` and `BSLODTriShape`, the older geometry some Skyrim meshes still
 // use, with the `NiTriShapeData` that holds their vertices. The flatten turns them
-// into the same `NIFTriShape` a `BSTriShape` gives. Layout: docs/formats/nif.md#nitrishape.
+// into the same `NIFTriShape` a `BSTriShape` gives. Layout: docs/skyrim/formats/nif.md#nitrishape.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -59,7 +59,7 @@ nonisolated public struct NIFTriShapeData: Sendable {
         let hasNormals = try reader.readUInt8() != 0
         normals = try Self.vectors(&reader, count: count, present: hasNormals)
         let hasTangents = hasNormals && flags & 0x1000 != 0
-        // As in BSTriShape, the bitangents follow U (docs/formats/nif.md#nitrishape).
+        // As in BSTriShape, the bitangents follow U (docs/skyrim/formats/nif.md#nitrishape).
         tangents = try Self.vectors(&reader, count: count, present: hasTangents)
         bitangents = try Self.vectors(&reader, count: count, present: hasTangents)
         boundingSphere = try reader.readVector4()

@@ -32,7 +32,7 @@ nonisolated public struct QuestReferenceSearch: Sendable {
     public var isLocationCleared: @MainActor @Sendable (ResolvedFormID) -> Bool = { _ in false }
     /// Whether a reference stands in a cell the search walks: in an interior, or inside its
     /// worldspace's cell range
-    /// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+    /// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
     public var isInSearchedCells: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in true }
     /// The same test for a reference outside the loaded area.
     public var isInSearchedCellsOutside: @MainActor @Sendable (ReferenceKey) -> Bool = { _ in

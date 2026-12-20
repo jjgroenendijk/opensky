@@ -1,6 +1,6 @@
 // The file channel to the OpenSkyBridge plugin inside the Windows game. OpenSky drops
 // command batches into `OpenSkyBridge/commands/`; the plugin runs them and rewrites
-// `OpenSkyBridge/state.json` four times a second (docs/tools/reference-game.md).
+// `OpenSkyBridge/state.json` four times a second (docs/opensky/tools/reference-game.md).
 
 public import Foundation
 import OpenSkyFormatsCore

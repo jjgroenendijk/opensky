@@ -1,5 +1,5 @@
 // The package side of a bump: a reacting actor is held out of its package and picks it
-// again when the reaction ends (docs/engine/bump-reactions.md).
+// again when the reaction ends (docs/skyrim/combat/bump-reactions.md).
 
 import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

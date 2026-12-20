@@ -1,5 +1,6 @@
 // Which ATKD attack an NPC starts: a weighted pick over its attack list, and the cone a
-// target must be inside. Rules: docs/engine/attack-data.md ("The AI's pick", "The hit cone").
+// target must be inside. Rules: docs/skyrim/combat/attack-data.md ("The AI's pick", "The hit
+// cone").
 
 import Foundation
 public import OpenSkyFormatsESM

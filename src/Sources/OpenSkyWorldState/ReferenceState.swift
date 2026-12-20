@@ -1,7 +1,7 @@
 // Plugin baseline plus runtime delta, resolved. The read side of
 // `WorldStateStore`: the baseline is re-derived from the record on every ask,
 // so a delta cannot go stale against a reloaded plugin.
-// See docs/engine/runtime-state.md.
+// See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -22,7 +22,8 @@ nonisolated public struct ReferenceState: Equatable, Sendable {
         !overriddenKinds.isEmpty
     }
 
-    /// `XACT` 0x08 (docs/formats/placed-references.md#how-the-game-uses-the-reference-extras).
+    /// `XACT` 0x08
+    /// (docs/skyrim/formats/placed-references.md#how-the-game-uses-the-reference-extras).
     static let invertsOpenFlag: UInt32 = 0x08
 
     /// The plugin baseline for `entry`, re-derived from its decoded record.

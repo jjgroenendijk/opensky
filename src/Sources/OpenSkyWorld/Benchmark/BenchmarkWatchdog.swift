@@ -1,5 +1,5 @@
 // Ends a launched tour that stopped moving, such as when the Mac sleeps and the
-// frame loop stops, so a hidden run cannot wait forever (docs/tools/benchmark.md).
+// frame loop stops, so a hidden run cannot wait forever (docs/opensky/tools/benchmark.md).
 
 nonisolated public struct BenchmarkWatchdog: Sendable {
     public static let checkIntervalSeconds = 10.0

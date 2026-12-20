@@ -9,8 +9,8 @@ description: Writes and moves Swift code under src/Sources in OpenSky - which fo
 
 # Writing engine code
 
-The module list, the layers, and the import rules are in `docs/tools/modules.md`.
-`docs/tools/swift-toolchain.md` explains the isolation patterns. Most rules below name the
+The module list, the layers, and the import rules are in `docs/opensky/tools/modules.md`.
+`docs/opensky/tools/swift-toolchain.md` explains the isolation patterns. Most rules below name the
 gate that checks them; the rest are what no gate can see.
 
 ## Folder layout
@@ -30,7 +30,7 @@ gate that checks them; the rest are what no gate can see.
   and its `OpenSkyFormatsTesting` folder follow the same layout.
 - `OpenSkyWorld/`: `Benchmark/`, `Session/`, and `Streaming/`. Every other world domain is its
   own flat module, such as `OpenSkyPlayer/` or `OpenSkyCells/`
-  (`docs/tools/modules.md#world-domains`).
+  (`docs/opensky/tools/modules.md#world-domains`).
 - A package module never imports a module above it; behaviour that needs a higher layer goes
   in an extension file up there (gate: `tools/lint/module-graph.sh`).
 - An extension file is named `Type+Feature.swift`, for example
@@ -68,7 +68,7 @@ gate that checks them; the rest are what no gate can see.
 - Every file that uses a module writes its own `import`. New modules and their dependencies
   go in `src/Package.swift`, never in the project file.
 - `any X`, `internal` imports, and `unsafe` marks: the compiler enforces them (gate:
-  `tools/lint/language-rules.sh`, `docs/decisions/language-rules.md`). Metal needs
+  `tools/lint/language-rules.sh`, `docs/opensky/decisions/language-rules.md`). Metal needs
   `@preconcurrency @unsafe import`.
 - No `try?` except on `removeItem` and `close`: a failure the game survives goes through
   `attempt { try call() }`, any other throws a typed error (gate: `tools/lint/error-handling.sh`).

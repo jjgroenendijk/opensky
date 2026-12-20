@@ -1,5 +1,5 @@
 // The game's range gate before a melee attack: the distance now below the reach plus the
-// attack travel, the two radii, and 512 (docs/engine/attack-data.md#the-ais-pick).
+// attack travel, the two radii, and 512 (docs/skyrim/combat/attack-data.md#the-ais-pick).
 
 @testable import OpenSkyCombat
 import OpenSkyFormatsAnimation

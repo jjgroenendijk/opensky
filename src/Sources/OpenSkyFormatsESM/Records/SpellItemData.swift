@@ -1,7 +1,7 @@
 // SPIT, the 36-byte casting header of SPEL and SCRL, with its flag and type
 // vocabulary. Casting type and delivery reuse the MGEF enums; SCRL adds its
 // own casting value 3, which is why `MagicEffectCastingType` has `.scroll`.
-// Layout and sources: docs/formats/magic-records.md.
+// Layout and sources: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

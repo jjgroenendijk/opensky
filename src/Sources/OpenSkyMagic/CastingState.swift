@@ -2,7 +2,7 @@
 // type over a clock. No casting graph is driven yet, so the charge is timed by
 // SPIT. UESP's Magic Overview gives the two shapes: concentration, and charge
 // then release (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>).
-// See docs/engine/spellcasting.md.
+// See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

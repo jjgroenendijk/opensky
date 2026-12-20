@@ -2,7 +2,7 @@
 // SFX, the readout force-trigger, and resolve failures. Ambience-bed behavior
 // lives in WorldAudioDirectorAmbienceTests. Fixtures come from
 // WorldAudioDirectorFixture — synthetic plugins and a stubbed file loader, no
-// real audio device and no VFS. See docs/engine/world-sfx.md.
+// real audio device and no VFS. See docs/skyrim/audio/world-sfx.md.
 
 @testable import OpenSkyAudio
 import OpenSkyFeaturesTesting

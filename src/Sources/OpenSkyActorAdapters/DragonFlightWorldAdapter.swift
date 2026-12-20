@@ -1,6 +1,6 @@
 // App side of `DragonFlightCoordinator`: which loaded actors fly and how they fight,
 // and the streamer hold, graph inputs, and impacts a flight needs. The rules live in
-// `DragonFlightRules` (docs/engine/dragon-flight.md).
+// `DragonFlightRules` (docs/skyrim/world/dragon-flight.md).
 
 public import OpenSkyActorPresentation
 import OpenSkyActors

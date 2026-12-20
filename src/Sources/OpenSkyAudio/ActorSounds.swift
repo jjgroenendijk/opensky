@@ -1,5 +1,5 @@
 // An actor's sound types (NPC_ CSDT): the one its graph's `enum_` event asks for, and the
-// conscious loop a living creature keeps playing. See docs/engine/actor-sounds.md.
+// conscious loop a living creature keeps playing. See docs/skyrim/audio/actor-sounds.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

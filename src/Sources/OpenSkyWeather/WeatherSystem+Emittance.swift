@@ -1,5 +1,5 @@
 // The `Effect Lighting` colour a region's weather gives to references whose `XEMI`
-// names the region (docs/formats/nif-materials.md#effect-shapes).
+// names the region (docs/skyrim/formats/nif-materials.md#effect-shapes).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -43,7 +43,7 @@ nonisolated extension WeatherSystem {
 
     /// How far each sky static shows: `(1 - t) × old + t × new` at transition fraction `t`,
     /// where a weather counts 1 when its `TNAM` lists the base
-    /// (docs/engine/weather-events.md#sky-statics).
+    /// (docs/skyrim/sky/weather-events.md#sky-statics).
     public func skyStaticFade(of base: FormID) -> Float {
         let listed = { (id: FormID?) -> Float in
             id.flatMap { self.store.weather($0) }?.sky.skyStatics.contains(base) == true ? 1 : 0

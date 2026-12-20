@@ -3,7 +3,7 @@
 // `MarkerData` as `[name, icon, undiscovered]` per marker, and calls `CreateMarkers`
 // until it has built them all, 10 per call. Each frame `MarkerData` is
 // `[shown, x, y, rotation]` per marker on a 0 to 1 stage, and `RefreshMarkers` places
-// them. See docs/engine/world-map.md#map-movie.
+// them. See docs/skyrim/ui/world-map.md#map-movie.
 
 import Foundation
 import OpenSkyFormatsSWF

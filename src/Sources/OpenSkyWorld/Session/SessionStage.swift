@@ -1,6 +1,6 @@
 // The first stage of a session: the loaded world, the streamer over it, and the frame
 // session. An adapter built over it registers its frame steps and session events as it
-// is built (docs/decisions/session-scope.md).
+// is built (docs/opensky/decisions/session-scope.md).
 
 public import OpenSkyCells
 

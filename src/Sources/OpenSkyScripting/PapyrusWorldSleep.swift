@@ -1,6 +1,6 @@
 // `RegisterForSleep`, `OnSleepStart(afSleepStartTime, afDesiredSleepEndTime)`, and
 // `OnSleepStop(abInterrupted)`. Only the instance that registered hears them (Creation
-// Kit wiki "RegisterForSleep - Form"). See docs/engine/papyrus-registrations.md#sleep.
+// Kit wiki "RegisterForSleep - Form"). See docs/skyrim/scripting/papyrus-registrations.md#sleep.
 
 import Foundation
 import OpenSkyScriptingInterface

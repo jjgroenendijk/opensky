@@ -1,6 +1,6 @@
 // The game's character light: white light on every lit shape of an actor, from a fixed
 // facing direction and a fill from below, scaled by the scene's luminance
-// (docs/rendering/surface-shading.md#character-light).
+// (docs/skyrim/rendering/surface-shading.md#character-light).
 
 import OpenSkyRenderCore
 

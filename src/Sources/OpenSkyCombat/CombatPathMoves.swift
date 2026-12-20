@@ -1,6 +1,6 @@
 // The moves of a styled NPC beside its close-range loop: the surround and distant circle
 // after a failed advance, and an archer's strafe. Each runs on its own clock, so a strafe
-// keeps going through the draw. See docs/engine/combat-movement.md.
+// keeps going through the draw. See docs/skyrim/combat/movement.md.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -42,7 +42,7 @@ nonisolated struct CombatPathMoves: Equatable, Sendable {
         lastRefusal = reached ? nil : clock
     }
 
-    /// A failed path is asked again only after this wait (docs/engine/combat-approach.md).
+    /// A failed path is asked again only after this wait (docs/skyrim/combat/approach.md).
     static let pathRetrySeconds: Float = 1
 
     var asksAdvancePath: Bool {

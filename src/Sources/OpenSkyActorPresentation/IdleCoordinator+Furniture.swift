@@ -1,7 +1,7 @@
 // Furniture entry and exit idles, and dependent animated objects. An actor that sits plays
 // the idle the `ActionActivate` tree picks for its marker and holds it. A dependent
 // takes its owner's idle events, as the chopping block's executioner and guard take
-// the prisoner's. See docs/engine/idle-runtime.md.
+// the prisoner's. See docs/skyrim/animation/idle-runtime.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsAnimation
@@ -16,7 +16,7 @@ extension IdleCoordinator {
     /// How long an actor reads `GetSitting` 4 after it gets up when no exit idle plays.
     static let standUpSeconds: Float = 1
 
-    /// The instant entry (docs/engine/furniture-instant-entry.md): the `ActionActivate`
+    /// The instant entry (docs/skyrim/world/furniture-instant-entry.md): the `ActionActivate`
     /// tree runs while `IsEnteringInteractionQuick` reads 1, and its idle seats the actor at
     /// once. Without an idle the actor is out of the furniture again, and this is false.
     public func enterFurnitureInstantly(_ actor: ReferenceKey, use: FurnitureUse) -> Bool {

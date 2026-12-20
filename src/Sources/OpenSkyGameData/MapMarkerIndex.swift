@@ -1,5 +1,5 @@
 // Map markers per worldspace, read from the persistent references of each
-// WRLD. A later plugin's copy of a marker wins. See docs/formats/placed-references.md.
+// WRLD. A later plugin's copy of a marker wins. See docs/skyrim/formats/placed-references.md.
 
 import Foundation
 import OpenSkyFormatsCore

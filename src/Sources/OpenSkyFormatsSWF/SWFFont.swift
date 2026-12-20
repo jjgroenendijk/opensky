@@ -1,6 +1,6 @@
 // Decoded SWF font values: DefineFont2/3 glyph tables plus the companion tags
 // (73, 74, 88). The on-disk packing lives in SWFFontParser.
-// Layout and sources: docs/formats/swf-text.md.
+// Layout and sources: docs/skyrim/formats/swf-text.md.
 
 public import Foundation
 

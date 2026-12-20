@@ -1,5 +1,5 @@
 // The animation events that make a held weapon sound: draw, sheathe, swing, and the end of
-// an attack, which stops the attack loop. See docs/formats/item-records.md (WEAP).
+// an attack, which stops the attack loop. See docs/skyrim/formats/item-records.md (WEAP).
 
 public import OpenSkyFormatsESM
 

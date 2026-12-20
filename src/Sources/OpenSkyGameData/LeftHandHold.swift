@@ -1,6 +1,6 @@
 // The one-handed weapon an actor holds in its left hand. The item is also in the
 // equipped set, so every reader of worn items still sees it. See
-// docs/engine/inventory-state.md#the-left-hand.
+// docs/skyrim/items/inventory-state.md#the-left-hand.
 
 public import OpenSkyFormatsESM
 

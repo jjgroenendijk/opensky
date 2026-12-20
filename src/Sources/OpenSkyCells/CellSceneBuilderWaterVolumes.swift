@@ -1,5 +1,5 @@
 // The water boxes of one cell: its own water, placed water activators, and the
-// boxes of current planes. See docs/engine/water-physics.md.
+// boxes of current planes. See docs/skyrim/physics/water-physics.md.
 
 import Foundation
 import OpenSkyFormatsCore

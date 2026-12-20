@@ -1,6 +1,6 @@
 // NPC against NPC: an actor fights another actor it attacks on sight once it detects it,
 // and fights back an actor that fights it. The player's side is chosen as before. See
-// docs/engine/combat.md#npc-foes.
+// docs/skyrim/combat/loop.md#npc-foes.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface
@@ -12,7 +12,7 @@ import simd
 
 extension CombatFightJoining {
     /// After each detection pass the next comes a random 1 to 2 seconds later
-    /// (docs/engine/combat.md#npc-foes). The game waits 2.5 to 5 seconds in a complex
+    /// (docs/skyrim/combat/loop.md#npc-foes). The game waits 2.5 to 5 seconds in a complex
     /// scene; OpenSky has no such test yet.
     static let foeScanSeconds: ClosedRange<Float> = 1 ... 2
     /// How far apart two NPCs may be to count as foes. An OpenSky value: the distance at

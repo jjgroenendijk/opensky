@@ -1,5 +1,5 @@
 // Sneak trains while a crouched target stays hidden near an observer. UESP
-// "Skyrim:Leveling". See docs/engine/detection.md.
+// "Skyrim:Leveling". See docs/skyrim/ai/detection.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyPerceptionInterface

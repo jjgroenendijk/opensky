@@ -1,7 +1,7 @@
 // The renderer half of kill cams and camera shake. A cinematic pose outranks
 // the dialogue camera; a shake adds on top of either. Both use the dialogue
 // camera's saved player pose, so simulation never sees them.
-// See docs/engine/kill-cam.md.
+// See docs/skyrim/camera/kill-cam.md.
 
 import OpenSkyCamera
 import OpenSkyPhysics

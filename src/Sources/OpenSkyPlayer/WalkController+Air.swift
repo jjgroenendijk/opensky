@@ -1,6 +1,6 @@
 // In the air: the share of control a character keeps, the speed its contacts take away,
 // and the rule that stands a wedged character on the ground.
-// See docs/engine/walk-mode.md and docs/engine/ground-and-water-contact.md.
+// See docs/skyrim/world/walk-mode.md and docs/skyrim/physics/ground-and-water-contact.md.
 
 import OpenSkyPhysics
 import OpenSkyWorldInterface

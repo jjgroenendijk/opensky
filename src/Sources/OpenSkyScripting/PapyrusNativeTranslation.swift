@@ -1,6 +1,7 @@
 // `TranslateTo`, `SplineTranslateTo`, and `StopTranslation`
 // (<https://ck.uesp.net/wiki/TranslateTo_-_ObjectReference>). Angles are degrees and the
-// rotation cap degrees per second, as the wiki states. See docs/engine/papyrus-translation.md.
+// rotation cap degrees per second, as the wiki states. See
+// docs/skyrim/scripting/papyrus-translation.md.
 
 import Foundation
 import OpenSkyScriptingInterface

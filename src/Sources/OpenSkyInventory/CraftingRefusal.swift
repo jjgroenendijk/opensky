@@ -1,5 +1,5 @@
 // The notices of a recipe the player cannot make or an item they cannot improve. The
-// texts are string settings. See docs/engine/crafting.md#refused-crafts.
+// texts are string settings. See docs/skyrim/items/crafting.md#refused-crafts.
 
 public import OpenSkyGameData
 public import OpenSkyInventoryInterface

@@ -1,7 +1,7 @@
 public import OpenSkyFormatsCore
 
 /// Which exterior cells draw in full detail and which wait for their distant ring,
-/// for `state frame` (docs/engine/cell-streaming.md, "Distant LOD and coverage").
+/// for `state frame` (docs/skyrim/world/cell-streaming.md, "Distant LOD and coverage").
 nonisolated public struct CellCoverageReadout: Equatable, Sendable {
     /// The grid's center cell.
     public var center: CellCoordinate
@@ -18,7 +18,7 @@ nonisolated public struct CellCoverageReadout: Equatable, Sendable {
     /// Rings swapped in since the session started.
     public var ringSwaps: Int
     /// The cell whose visibility data filtered the last ring asked for; nil when it drew
-    /// every block (docs/engine/distant-lod.md#visibility-data).
+    /// every block (docs/skyrim/world/distant-lod.md#visibility-data).
     public var lodVisibilityCell: CellCoordinate?
     /// The distant LOD blocks of the ring on screen.
     public var distantLODBlocks = 0

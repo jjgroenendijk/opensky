@@ -1,6 +1,6 @@
 // The cells a quest alias search walks: `floor(NAM0 / 4096)` up to, but not including,
 // `floor(NAM9 / 4096)`, joined over every plugin
-// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
 import OpenSkyFormatsCore

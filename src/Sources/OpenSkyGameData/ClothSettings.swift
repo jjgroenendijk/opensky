@@ -1,4 +1,4 @@
-// The setting that names the cloth object of the cape armour. See docs/engine/cape-cloth.md.
+// The setting that names the cloth object of the cape armour. See docs/skyrim/actors/cape-cloth.md.
 
 import Foundation
 

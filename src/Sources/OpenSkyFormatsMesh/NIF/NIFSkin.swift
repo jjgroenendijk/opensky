@@ -1,6 +1,6 @@
 // Skin blocks: the skin instance links a shape to NiSkinData bind transforms
 // and NiSkinPartition geometry. Every count is checked against the block size
-// before reading. Layout: docs/formats/nif-skinning.md.
+// before reading. Layout: docs/skyrim/formats/nif-skinning.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -159,7 +159,7 @@ nonisolated struct NIFSkinPartition: Sendable {
         /// SSE "Global VB" byte (nif.xml SkinPartition). Set on creature
         /// meshes whose top-level stream stores skin-instance bone indices
         /// directly; clear when indices are partition-palette-local.
-        /// Semantics probed on SabreCat.nif — see docs/formats/nif-skinning.md.
+        /// Semantics probed on SabreCat.nif — see docs/skyrim/formats/nif-skinning.md.
         let usesGlobalVertexBuffer: Bool
     }
 

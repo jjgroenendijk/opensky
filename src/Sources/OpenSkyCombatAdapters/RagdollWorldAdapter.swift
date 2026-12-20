@@ -1,7 +1,7 @@
 // App side of `RagdollCoordinator`: steps it from the renderer's frame hooks and
 // answers `RagdollSessionWorld` from the streamer, the render scene, and the
 // other session systems. The rules live in the coordinator
-// (docs/engine/coordinators.md).
+// (docs/opensky/core/coordinators.md).
 
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface

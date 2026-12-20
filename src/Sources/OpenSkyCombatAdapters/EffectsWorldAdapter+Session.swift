@@ -1,5 +1,5 @@
 // `EffectsWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 public import Foundation
 import OpenSkyActorPresentation
@@ -53,7 +53,7 @@ extension EffectsFrameStep {
             state.cameraPosition = position
             let now = now()
             let renderer = gameSession.renderer
-            // Only the full sky takes the weather's image space (docs/engine/sky-modes.md).
+            // Only the full sky takes the weather's image space (docs/skyrim/sky/modes.md).
             let map = gameSession.showsWorldMapSky
             let sky = map ? nil : streamer?.skyScene
             gameSession.sky.skyMode = sky?.skyMode ?? .full

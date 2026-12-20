@@ -1,5 +1,5 @@
 // The two transform structs Havok embeds in physics and mapping classes.
-// Byte map: docs/formats/hkx-physics.md.
+// Byte map: docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 public import simd

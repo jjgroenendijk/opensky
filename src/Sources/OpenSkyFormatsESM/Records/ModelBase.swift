@@ -1,7 +1,7 @@
 // One decoder for the base records that are a named model (MSTT, TREE, FLOR,
 // FURN, ACTI, TACT, CONT, DOOR, and the carryable items), plus their sound
 // links. A DOOR's teleport data lives on the placed REFR, not here.
-// Layout and sources: docs/formats/world-records.md.
+// Layout and sources: docs/skyrim/formats/world-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -24,7 +24,7 @@ nonisolated public struct ModelBase: Sendable {
 
     /// Sound links of an activator, door, or container, grouped by meaning.
     /// Each targets a SNDR. Field names differ per record: CONT closes with
-    /// QNAM, not ANAM. Table: docs/formats/world-records.md.
+    /// QNAM, not ANAM. Table: docs/skyrim/formats/world-records.md.
     public struct Sounds: Equatable, Sendable {
         /// One-shot on use-key activation. DOOR.SNAM, ACTI.VNAM, CONT.SNAM.
         public let activation: FormID?
@@ -79,10 +79,10 @@ nonisolated public struct ModelBase: Sendable {
     /// The record header flags. FURN keeps Must Exit To Talk and Child Can Use here.
     public let headerFlags: UInt32
     /// Header flag "Obstacle": the reference cuts the navmesh
-    /// (docs/formats/navmesh.md#obstacle-references).
+    /// (docs/skyrim/formats/navmesh.md#obstacle-references).
     public static let navmeshObstacleFlag: UInt32 = 0x0200_0000
     /// A water activator with `FNAM` bit 0x4 gets the rain ripple mesh
-    /// (docs/rendering/water.md#rain-and-wading).
+    /// (docs/skyrim/rendering/water.md#rain-and-wading).
     public var showsRainRipples: Bool {
         recordType == "ACTI" && details.waterType != nil && (details.flags ?? 0) & 0x4 != 0
     }
@@ -95,7 +95,7 @@ nonisolated public struct ModelBase: Sendable {
     public let produce: HarvestProduce?
     /// TACT VNAM, a VTYP.
     public let voiceType: FormID?
-    /// CONT DATA flags byte (docs/formats/item-records.md#cont-contents).
+    /// CONT DATA flags byte (docs/skyrim/formats/item-records.md#cont-contents).
     public let containerFlags: UInt8?
     /// CONT flag 0x01: open and close sounds play even when the model animates.
     public var containerAllowsSoundsWithAnimation: Bool {
@@ -269,7 +269,7 @@ nonisolated public struct ModelBase: Sendable {
 
 nonisolated extension ModelBase {
     /// This armour with its `TNAM` template's ground models, as the game copies them at
-    /// load (docs/formats/armor.md).
+    /// load (docs/skyrim/formats/armor.md).
     public func inheritingModels(from template: ModelBase) -> ModelBase {
         var base = self
         base.details.model = template.details.model

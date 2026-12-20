@@ -1,5 +1,5 @@
 // One engaged actor's step: its machine's inputs, its swing or cast, and where the blow
-// lands. See docs/engine/combat-behavior.md.
+// lands. See docs/skyrim/combat/behavior.md.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -329,7 +329,7 @@ extension CombatLoopRuntime.BehaviorStrikes {
 
     /// A swing that starts a little out of reach closes in through its wind-up, so the
     /// kill move is asked again at each step until the target is in reach
-    /// (docs/engine/paired-animations.md#kill-moves).
+    /// (docs/skyrim/animation/paired-animations.md#kill-moves).
     func closesInToKill(
         _ swing: NPCSwing, by actor: CombatActorObservation, at target: MeleeTarget,
         world: any CombatLoopWorld

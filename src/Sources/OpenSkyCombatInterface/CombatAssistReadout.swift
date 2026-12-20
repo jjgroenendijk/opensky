@@ -1,5 +1,5 @@
 // What `state assist` shows of the combat helper rules: attack tracking, projectile
-// auto-aim, danger avoidance, and hit reactions. docs/engine/combat-assist.md.
+// auto-aim, danger avoidance, and hit reactions. docs/skyrim/combat/assist.md.
 
 public import OpenSkyFormatsESM
 import simd

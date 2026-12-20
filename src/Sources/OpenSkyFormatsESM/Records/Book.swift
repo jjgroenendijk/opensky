@@ -1,7 +1,7 @@
 // BOOK record. The DATA "teaches" word is a skill index or a SPEL FormID,
 // chosen by a flag, so it decodes into an enum and keeps the raw word.
 // Book text resolves through `.dlstrings`.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Which actor the camera is too close to: a sphere swept from the pivot to the eye against
 // each actor's collision capsules, and a sphere at the eye against the player's own capsule
-// (docs/engine/actor-camera-fade.md#which-actor-fades).
+// (docs/skyrim/camera/actor-camera-fade.md#which-actor-fades).
 
 import simd
 

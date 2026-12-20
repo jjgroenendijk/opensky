@@ -1,5 +1,5 @@
 // `reference`: the Windows game under Wine, run beside OpenSky to compare
-// the two (docs/tools/reference-game.md). Writes go to the reference prefix and `.logs/`.
+// the two (docs/opensky/tools/reference-game.md). Writes go to the reference prefix and `.logs/`.
 
 public import ArgumentParser
 

@@ -165,7 +165,7 @@ extension Renderer {
         }
         color.pixelFormat = view.colorPixelFormat
         // The content fragments read the target and blend in gamma values
-        // (docs/rendering/swf-layer.md#the-shader). The mask fragment outputs zero,
+        // (docs/opensky/ui/swf-layer.md#the-shader). The mask fragment outputs zero,
         // which leaves the target untouched under the premultiplied over blend.
         guard !blendsInShader else {
             return try compiler.makeRenderPipelineState(descriptor: descriptor)

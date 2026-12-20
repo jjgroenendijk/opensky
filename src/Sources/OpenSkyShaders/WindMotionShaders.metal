@@ -1,8 +1,8 @@
 #include "GrassWind.h"
 #include "TreeWind.h"
 
-// Motion of wind-moved vertices for the temporal path (docs/rendering/upscaling.md): a tree or
-// a grass blade is drawn again with this frame's and last frame's wind, so its leaves carry
+// Motion of wind-moved vertices for the temporal path (docs/opensky/rendering/upscaling.md): a tree
+// or a grass blade is drawn again with this frame's and last frame's wind, so its leaves carry
 // their own motion instead of the camera's. Motion is last frame's texture coordinate minus
 // this frame's, both without the jitter. Alpha-tested like the scene, so a cut-out texel keeps
 // the motion of the surface behind it.

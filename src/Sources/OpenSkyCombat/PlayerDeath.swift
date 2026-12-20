@@ -1,6 +1,6 @@
 // The player at zero health: an essential player kneels in bleedout, any other player
 // dies, and `fPlayerDeathReloadTime` later the newest save loads. The order of the
-// message and the load is OpenSky's reading (docs/engine/ragdoll.md#player-death).
+// message and the load is OpenSky's reading (docs/skyrim/physics/ragdoll.md#player-death).
 
 public import OpenSkyCombatInterface
 public import OpenSkyGameData

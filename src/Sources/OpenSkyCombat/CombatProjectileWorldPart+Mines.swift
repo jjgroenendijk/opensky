@@ -1,5 +1,5 @@
 // What a mine and an explosive shot read from the combat world: who can set a mine off,
-// the player's roll, and the shooter's skill. See docs/engine/explosions.md#mines.
+// the player's roll, and the shooter's skill. See docs/skyrim/combat/explosions.md#mines.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

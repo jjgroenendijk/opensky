@@ -1,6 +1,6 @@
 // The quest changes the HUD announces: a quest's first shown objective starts it, a new
 // objective is shown, and a quest completes or fails. It compares quest states between
-// frames. See docs/engine/journal.md#hud-notices.
+// frames. See docs/skyrim/ui/journal.md#hud-notices.
 
 import Foundation
 public import OpenSkyFormatsESM

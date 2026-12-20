@@ -1,5 +1,5 @@
 // The auto-aim window, the pick, and the largest turn of a launched projectile
-// (docs/engine/combat-assist.md#projectile-auto-aim).
+// (docs/skyrim/combat/assist.md#projectile-auto-aim).
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM

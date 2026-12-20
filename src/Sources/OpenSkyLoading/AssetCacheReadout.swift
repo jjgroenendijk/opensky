@@ -57,7 +57,7 @@ nonisolated public enum AssetCacheReadout {
     }
 
     /// The measured gain of caching `kind`, archive and cache on one disk
-    /// (docs/engine/asset-cache.md, "Where the cache helps").
+    /// (docs/opensky/core/asset-cache.md, "Where the cache helps").
     static func kindGain(_ kind: AssetCacheKind) -> String {
         switch kind {
         case .texture: "Measured: 5x faster warm, 2x faster cold"

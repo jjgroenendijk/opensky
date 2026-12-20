@@ -1,6 +1,6 @@
 // The HDR tone-mapping stage's CPU half: two channels follow the measured scene
 // luminance at rates from the `IMGS` speed and strength, and their ratio is the
-// exposure. See docs/rendering/image-space.md#hdr-tone-mapping.
+// exposure. See docs/skyrim/rendering/image-space.md#hdr-tone-mapping.
 
 import Foundation
 
@@ -70,7 +70,7 @@ nonisolated public struct EyeAdaptation: Equatable, Sendable {
 
 /// One eye per screen quarter, as the game adapts: top left, top right, bottom left,
 /// bottom right. The shader blends the four across the screen
-/// (docs/rendering/image-space.md#hdr-tone-mapping).
+/// (docs/skyrim/rendering/image-space.md#hdr-tone-mapping).
 nonisolated public struct EyeAdaptationQuarters: Equatable, Sendable {
     public static let count = 4
 

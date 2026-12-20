@@ -1,6 +1,6 @@
 // The local map's image pass: after the scene, its colour is copied and drawn back as
 // grey shading with edge lines, cut by the fog and a corner vignette. See
-// docs/engine/local-map.md.
+// docs/skyrim/ui/local-map.md.
 
 import Metal
 import OpenSkyRenderCore

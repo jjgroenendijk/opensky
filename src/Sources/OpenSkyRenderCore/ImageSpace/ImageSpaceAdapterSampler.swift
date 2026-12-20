@@ -1,5 +1,5 @@
 // Samples `IMAD` envelopes at a time: clamped at the ends, linear between keys.
-// See docs/formats/image-spaces.md, section "Sampling".
+// See docs/skyrim/formats/image-spaces.md, section "Sampling".
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -63,7 +63,7 @@ nonisolated extension ImageSpaceAdapter {
 
     /// A modifier that is not animatable keeps the first key of each curve and runs until
     /// something removes it; an animatable one reads its curves at elapsed / duration
-    /// (docs/rendering/image-space.md#blur-effects).
+    /// (docs/skyrim/rendering/image-space.md#blur-effects).
     public var isAnimatable: Bool {
         header?.isAnimatable ?? true
     }
@@ -107,7 +107,7 @@ nonisolated extension ImageSpaceAdapter {
     }
 
     /// A use-target blur centres on its target, and without one on the screen centre
-    /// (docs/rendering/image-space.md).
+    /// (docs/skyrim/rendering/image-space.md).
     static func radialBlurCentre(_ header: ImageSpaceAdapterHeader) -> SIMD2<Float> {
         header.radialBlurUsesTarget ? SIMD2(0.5, 0.5) : header.radialBlurCenter
     }

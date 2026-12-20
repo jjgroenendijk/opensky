@@ -1,6 +1,6 @@
 // The item stream of a Havok binary tagfile. Every number is a varint whose low
 // bit is the sign. A struct array stores one column per member.
-// Layout: docs/formats/hkt-tagfile.md.
+// Layout: docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 import OpenSkyFormatsCore

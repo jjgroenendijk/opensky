@@ -1,6 +1,6 @@
 // Each hand's attack loop: a styled NPC with a weapon in each hand rolls per hand, a
 // left-hand roll swings the left hand, and a dual-wield pick swings both.
-// Rules: docs/engine/combat-blocking.md ("Loops that run together").
+// Rules: docs/skyrim/combat/blocking.md ("Loops that run together").
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

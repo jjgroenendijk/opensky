@@ -1,7 +1,7 @@
 // The book menu's 3D book: the model a book's inventory art names, posed by the model's
 // own behaviour graph on the menu's wall clock and placed in front of the camera. The
 // page shapes take the page targets as their colour textures.
-// See docs/engine/books.md#the-3d-book.
+// See docs/skyrim/ui/books.md#the-3d-book.
 
 import Foundation
 @preconcurrency @unsafe public import Metal

@@ -1,5 +1,5 @@
 // Which open menus blur the world behind them with the `IMID` image space modifier.
-// See docs/engine/tween-menu.md#blur.
+// See docs/skyrim/ui/tween-menu.md#blur.
 
 public import OpenSkyMenusInterface
 

@@ -2,7 +2,7 @@
 // motion vectors of their own, so MetalFX would blend their old look into the frame as a
 // trail. Each particle draws again into the mask with its cover, the held-out stencil bit
 // marks the surfaces, and the scaler trusts this frame where the mask is high.
-// See docs/rendering/upscaling.md.
+// See docs/opensky/rendering/upscaling.md.
 
 import Metal
 import OpenSkyRenderCore

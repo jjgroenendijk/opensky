@@ -1,6 +1,6 @@
 // The volumetric light grid: the light summed along the view ray through each screen
 // column, in slices even in `depth ^ range`, as the game builds it before the composite
-// reads it per pixel (docs/rendering/post-effects.md#volumetric-light).
+// reads it per pixel (docs/skyrim/rendering/post-effects.md#volumetric-light).
 
 import Metal
 import OpenSkyRenderCore

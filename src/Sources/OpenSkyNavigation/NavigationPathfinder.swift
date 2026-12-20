@@ -225,7 +225,7 @@ nonisolated extension RuntimeNavigationGraph {
         }
 
         /// The cost of one step: the flat distance between the two triangle centres, times
-        /// the factors of docs/engine/navigation.md#search. Nil when an open door refuses it.
+        /// the factors of docs/skyrim/ai/navigation.md#search. Nil when an open door refuses it.
         private static func transitionCost(
             _ transition: NavigationTransition,
             from source: NavigationTriangleID,
@@ -478,7 +478,7 @@ nonisolated extension RuntimeNavigationGraph {
     }
 }
 
-/// The factors of the path cost (docs/engine/navigation.md#search).
+/// The factors of the path cost (docs/skyrim/ai/navigation.md#search).
 nonisolated enum NavigationCost {
     /// `fPreferredTriangleMultiplier`: a step into a preferred triangle.
     static let preferredFactor: Float = 0.01

@@ -1,5 +1,5 @@
 // Harvest and crafting actions of the inventory domain. The rules live in
-// `WorldItemRuntime+Harvest` and `CraftingSession`. See docs/engine/crafting.md.
+// `WorldItemRuntime+Harvest` and `CraftingSession`. See docs/skyrim/items/crafting.md.
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

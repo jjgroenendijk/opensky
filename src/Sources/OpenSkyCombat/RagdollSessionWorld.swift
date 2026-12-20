@@ -1,6 +1,6 @@
 // The world side of death and ragdoll: what `RagdollCoordinator` reads from and
 // does to the running session. The app answers it; a test passes a fake.
-// See docs/engine/ragdoll.md and docs/engine/coordinators.md.
+// See docs/skyrim/physics/ragdoll.md and docs/opensky/core/coordinators.md.
 
 public import OpenSkyCombatInterface
 public import OpenSkyFormatsAnimation
@@ -53,7 +53,7 @@ nonisolated public struct RagdollActorPose: Sendable {
 
 /// What a placed actor's record says about its death: header flag `0x200`, and the
 /// `XRGD`/`XRGB` pose it lies in
-/// (docs/formats/placed-references.md#how-the-game-uses-the-reference-extras).
+/// (docs/skyrim/formats/placed-references.md#how-the-game-uses-the-reference-extras).
 nonisolated public struct PlacedDeath: Equatable, Sendable {
     public let startsDead: Bool
     public let pose: RagdollStoredPose?

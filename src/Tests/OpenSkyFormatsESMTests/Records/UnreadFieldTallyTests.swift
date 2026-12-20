@@ -1,6 +1,6 @@
 // The skip tallies of the record decoders that walk fields in a loop, and the
 // xEdit-named fields they read. Synthetic records only.
-// Layout: docs/formats/records.md.
+// Layout: docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

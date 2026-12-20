@@ -1,7 +1,7 @@
 // `OnOpen`, `OnClose`, `OnLockStateChanged`, and `OnContainerChanged` for a picked-up
 // reference, from the world-state journal (<https://ck.uesp.net/wiki/OnOpen_-_ObjectReference>,
 // <https://ck.uesp.net/wiki/OnContainerChanged_-_ObjectReference>). See
-// docs/engine/papyrus-world.md.
+// docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 import OpenSkyFormatsESM

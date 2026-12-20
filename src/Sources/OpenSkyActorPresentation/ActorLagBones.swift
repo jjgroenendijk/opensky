@@ -1,6 +1,6 @@
 // Lag bones of a creature skeleton: `BSLagBoneController` nodes outside the Havok rig.
 // Each trails its rest under the rig bone above it, as the game's lag rule moves it
-// (docs/formats/nif-controllers.md#node-controller-rules).
+// (docs/skyrim/formats/nif-controllers.md#node-controller-rules).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh

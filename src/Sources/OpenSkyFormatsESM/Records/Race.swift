@@ -1,7 +1,7 @@
 // RACE record: the appearance fields that skin an actor and the DATA fields
 // that author its actor values. `RaceDetails` holds every other field.
 // The skeleton ANAM sits in the block after the first MNAM/FNAM marker, so ANAM
-// is keyed off the most recent marker (docs/formats/actors.md).
+// is keyed off the most recent marker (docs/skyrim/formats/actors.md).
 // Reference: UESP "Skyrim Mod:Mod File Format/RACE"; slot bits: nif.xml.
 
 import Foundation
@@ -113,7 +113,7 @@ nonisolated public struct Race: Sendable {
         public static let neverOpensDoors = Flags(rawValue: 0x0010_0000)
         /// The actor's paths avoid roads.
         public static let avoidsRoads = Flags(rawValue: 0x8000_0000)
-        /// A sneaking player may pickpocket the actor (docs/engine/pickpocket.md).
+        /// A sneaking player may pickpocket the actor (docs/skyrim/crime/pickpocket.md).
         public static let allowsPickpocket = Flags(rawValue: 0x0080_0000)
         /// Health regenerates at the full rate in combat: trolls and the werewolf.
         public static let regeneratesHealthInCombat = Flags(rawValue: 0x0008_0000)
@@ -317,7 +317,7 @@ nonisolated public struct Race: Sendable {
 
 nonisolated extension Race {
     /// The default head parts (`HEAD`) under the male FaceGen head data. An NPC gets one for
-    /// each head part type it lacks (docs/formats/head-parts.md).
+    /// each head part type it lacks (docs/skyrim/formats/head-parts.md).
     public var maleHeadParts: [FormID] {
         details.headData.male.headParts.compactMap(\.part)
     }

@@ -1,7 +1,7 @@
 // The image-based lens flare, in compute between the scene copy and the composite:
 // the frame's brightest pixels go down to two narrow targets, each is blurred into
 // streaks, and their sum is what the composite adds to the frame
-// (docs/rendering/game-screen-effects.md#image-based-lens-flare).
+// (docs/skyrim/rendering/game-screen-effects.md#image-based-lens-flare).
 
 import Metal
 import OpenSkyRenderCore

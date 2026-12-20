@@ -1,5 +1,5 @@
 // Which ATKD attack an NPC's swing starts, chosen when the swing starts. The rules live
-// in `NPCAttackPick`; see docs/engine/attack-data.md ("The AI's pick").
+// in `NPCAttackPick`; see docs/skyrim/combat/attack-data.md ("The AI's pick").
 
 import Foundation
 import OpenSkyActorsInterface

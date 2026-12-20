@@ -1,7 +1,7 @@
 // Runs the vanilla `Interface\dialoguemenu.swf` through the AS2 names we measured.
 // It has no AppKit, so the CLI builds it and tests use synthetic AS2.
 // An unimplemented host call is a logged no-op plus a tally entry.
-// The measured contract is in docs/engine/dialogue-menu.md.
+// The measured contract is in docs/skyrim/ui/dialogue-menu.md.
 
 import Foundation
 public import OpenSkyFormatsSWF
@@ -56,7 +56,7 @@ nonisolated public enum DialogueMenuMovieBridge: Sendable {
 
     /// Entry points the movie publishes that OpenSky does not drive, listed so
     /// an unimplemented host API is an accounted no-op
-    /// (`docs/decisions/swf-as2-scope.md`). `OnVoiceReady`, `SkipText`,
+    /// (`docs/opensky/decisions/swf-as2-scope.md`). `OnVoiceReady`, `SkipText`,
     /// `SetAllowProgress` and `StartProgressTimer` belong to line timing;
     /// responses advance on input instead. `AdjustForPALSD` is a TV layout.
     public static let deferredEntryPoints = [

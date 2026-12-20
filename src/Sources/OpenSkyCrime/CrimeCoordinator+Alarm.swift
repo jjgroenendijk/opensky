@@ -1,6 +1,6 @@
 // Carries out the alarm: it reads each hearer from the world, runs the rules in
 // `CrimeAlarmRules`, and moves, speaks, and fights for the result.
-// See docs/engine/crime-reports.md#the-alarm.
+// See docs/skyrim/crime/reports.md#the-alarm.
 
 public import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface

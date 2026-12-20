@@ -1,6 +1,6 @@
 // Bink movie decode through libavcodec: video packets to `MoviePicture`, audio
 // packets to interleaved Float PCM. `BinkMovie` frames the packets; the codec setup
-// follows docs/formats/bink.md.
+// follows docs/skyrim/formats/bink.md.
 
 import CFFmpeg
 public import Foundation

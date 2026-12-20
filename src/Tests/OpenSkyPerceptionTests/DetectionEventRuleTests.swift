@@ -1,5 +1,5 @@
 // The sound event rule: how far an event reaches, its sound-only value, and what the
-// runtime does with it. docs/engine/detection-events.md.
+// runtime does with it. docs/skyrim/ai/detection-events.md.
 
 import OpenSkyFeaturesTesting
 @testable import OpenSkyFormatsESM

@@ -1,4 +1,4 @@
-// A placed light whose `XEMI` names a region (docs/engine/distant-lod.md#window-glow).
+// A placed light whose `XEMI` names a region (docs/skyrim/world/distant-lod.md#window-glow).
 
 import OpenSkyRenderCore
 import simd

@@ -1,5 +1,5 @@
 // A made enchantment as the runtime reads it: the profile of the item copy that carries
-// it, built from its base records. See docs/engine/enchanting.md.
+// it, built from its base records. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 public import OpenSkyConditions

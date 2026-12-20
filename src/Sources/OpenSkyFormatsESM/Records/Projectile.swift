@@ -1,7 +1,7 @@
 // PROJ record: the flight half of an arrow. AMMO holds the gameplay half.
 // It decodes the DATA members flight and its visuals read, and accepts a DATA of
 // 16 bytes or more. `gravityFactor` scales world gravity; it is not an acceleration.
-// Layout documented in docs/formats/projectiles.md.
+// Layout documented in docs/skyrim/formats/projectiles.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -92,7 +92,7 @@ nonisolated public struct Projectile: Equatable, Sendable {
     public let muzzleFlashLight: FormID?
     /// DATA +0x2C — seconds the muzzle flash model and light show.
     public let muzzleFlashDuration: Float
-    /// DATA +0x30 — seconds a beam takes to fade out (docs/engine/lightning-beams.md).
+    /// DATA +0x30 — seconds a beam takes to fade out (docs/skyrim/magic/lightning-beams.md).
     public let fadeDuration: Float
     /// DATA +0x50 — seconds between the launches of a held beam.
     public let relaunchInterval: Float

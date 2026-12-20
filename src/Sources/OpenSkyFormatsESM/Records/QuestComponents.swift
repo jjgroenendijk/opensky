@@ -35,7 +35,7 @@ nonisolated extension Quest {
         public static let startUpStage = StageFlags(rawValue: 1 << 1)
         /// Setting this stage stops the quest.
         public static let shutDownStage = StageFlags(rawValue: 1 << 2)
-        /// The next stop keeps the run's instance data (docs/engine/quest-flags.md#stage-flags).
+        /// The next stop keeps the run's instance data (docs/skyrim/quests/flags.md#stage-flags).
         public static let keepsInstanceData = StageFlags(rawValue: 1 << 3)
     }
 
@@ -47,7 +47,7 @@ nonisolated extension Quest {
         /// CNAM, the journal paragraph. Localized plugins hold a string ID.
         public var text: LString?
         /// NAM0, a QUST this entry starts when it completes its own quest
-        /// (docs/engine/quest-flags.md#next-quest).
+        /// (docs/skyrim/quests/flags.md#next-quest).
         public var nextQuest: FormID?
         /// SCHR, SCTX, and QNAM left by older Creation Kit versions; xEdit
         /// marks them unused. Raw bytes, in file order.
@@ -301,11 +301,11 @@ nonisolated extension Quest {
         /// Ref. A reference the alias creates is disabled as soon as it exists.
         public static let createdDisabled = AliasFlags(rawValue: 1 << 15)
         /// Ref. A reference that enters gets a display name bound to the run, even without
-        /// `ALDN` (docs/engine/quest-flags.md#alias-flags).
+        /// `ALDN` (docs/skyrim/quests/flags.md#alias-flags).
         public static let usesStoredText = AliasFlags(rawValue: 1 << 14)
         /// Ref. A reference that leaves loses the alias's `ALDN` display name.
         public static let clearsNameWhenRemoved = AliasFlags(rawValue: 1 << 17)
-        /// Loc. A cleared location may fill the alias (docs/engine/quest-flags.md).
+        /// Loc. A cleared location may fill the alias (docs/skyrim/quests/flags.md).
         public static let allowCleared = AliasFlags(rawValue: 1 << 16)
     }
 

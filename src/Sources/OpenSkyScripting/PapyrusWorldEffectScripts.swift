@@ -2,7 +2,7 @@
 // on an actor. `OnEffectStart` follows `OnInit`; `OnEffectFinish` is the last event
 // before the instance retires (<https://ck.uesp.net/wiki/OnEffectStart_-_ActiveMagicEffect>,
 // <https://ck.uesp.net/wiki/OnEffectFinish_-_ActiveMagicEffect>).
-// See docs/engine/papyrus-magic-effects.md.
+// See docs/opensky/scripting/papyrus-magic-effects.md.
 
 import Foundation
 import OpenSkyFormatsCore

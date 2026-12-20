@@ -1,7 +1,7 @@
 // The `hkbBindable` leaf classes: the variable binding set, and two bone-list
 // classes. A binding maps a member path such as "m_blendParameter" to a graph
 // variable index, so writing a variable rewrites a node field.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

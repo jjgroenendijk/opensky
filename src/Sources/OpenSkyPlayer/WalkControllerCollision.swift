@@ -107,7 +107,7 @@ nonisolated extension WalkController {
 
     /// A tread ahead that the step rule lets the feet climb onto: one up to the step height,
     /// or one of a stair material up to `stairReach`
-    /// (docs/engine/ground-and-water-contact.md#steps).
+    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     func stepSupport(
         from start: SIMD3<Float>,
         displacement: SIMD3<Float>,

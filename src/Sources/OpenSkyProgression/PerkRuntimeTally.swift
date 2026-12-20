@@ -1,6 +1,6 @@
 // What the perk runtime did and declined to do, as counters. An unimplemented
 // entry point returns the value it was handed, and these counters show it.
-// See docs/engine/perks.md.
+// See docs/skyrim/progression/perks.md.
 
 import Foundation
 import OpenSkyFormatsESM

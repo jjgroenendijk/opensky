@@ -1,5 +1,6 @@
 // A unique NPC who likes the player enough lets a crime it saw pass. Values in, a
-// yes or no out. See docs/formats/placed-references.md (XFVC) and docs/engine/crime.md.
+// yes or no out. See docs/skyrim/formats/placed-references.md (XFVC) and
+// docs/skyrim/crime/bounty.md.
 
 public import OpenSkyFormatsESM
 

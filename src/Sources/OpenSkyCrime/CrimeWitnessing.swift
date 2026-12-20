@@ -2,7 +2,7 @@
 // `.detected`, so detection is not recomputed. A protocol, so crime tests run
 // without a perception pass. An animal is a witness the criminal must kill, but it has
 // no crime faction, so it raises no alarm and adds no bounty.
-// See docs/engine/crime-reports.md#witnesses and docs/engine/detection.md.
+// See docs/skyrim/crime/reports.md#witnesses and docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyFormatsESM

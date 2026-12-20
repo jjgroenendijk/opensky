@@ -1,5 +1,5 @@
 // Crime ledgers per actor for `GetCrimeGold` and its two halves. See
-// docs/engine/crime.md and docs/engine/condition-functions.md.
+// docs/skyrim/crime/bounty.md and docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

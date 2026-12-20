@@ -1,6 +1,6 @@
 // Focus shadows, the game's `[Display] iNumFocusShadow`: one small sun-shadow map
 // fitted around each of the actors nearest the camera, so their own shadows stay sharp
-// where the cascades are coarse. docs/rendering/shadows.md.
+// where the cascades are coarse. docs/skyrim/rendering/shadows.md.
 
 public import OpenSkyFormatsCore
 public import simd
@@ -23,7 +23,7 @@ nonisolated public struct FocusShadowPick: Equatable, Sendable {
     public let size: Int
 }
 
-/// docs/rendering/shadows.md#focus-shadows has the game's rules.
+/// docs/skyrim/rendering/shadows.md#focus-shadows has the game's rules.
 nonisolated public enum FocusShadowMath {
     /// Actors farther than this from the camera get no focus shadow.
     public static let range: Float = 450

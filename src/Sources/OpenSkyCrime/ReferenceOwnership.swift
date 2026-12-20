@@ -2,7 +2,7 @@
 // decides only whether taking a thing would be a crime. First match wins: the
 // reference's `XOWN`, then the cell's, then unowned. An `XOWN` link with a FACT
 // record is a faction owner, anything else an actor owner. An absent `XRNK`
-// reads as rank 0. See docs/engine/crime.md.
+// reads as rank 0. See docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

@@ -1,5 +1,5 @@
 // One cape on one actor: the shape the cloth moves, the bone it hangs from, and the delta
-// stream that carries the cloth to the draw (docs/engine/cape-cloth.md). The world steps it
+// stream that carries the cloth to the draw (docs/skyrim/actors/cape-cloth.md). The world steps it
 // through `ClothCoordinator`; as a scene animation it only lives and unloads with the actor.
 
 import Foundation

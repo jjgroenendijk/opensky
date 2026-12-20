@@ -1,6 +1,6 @@
 // Session-stable identity for object references. `FormID` is file-relative and
 // `ResolvedFormID` keeps the MAST spelling, so neither is a safe key. Rules:
-// docs/formats/formid.md and docs/engine/reference-identity.md.
+// docs/skyrim/formats/formid.md and docs/opensky/core/reference-identity.md.
 
 import Foundation
 
@@ -21,7 +21,7 @@ nonisolated public enum ReferenceKey: Hashable, Sendable {
 
     /// The player. `.generated(0)` is reserved by the allocator, so it never
     /// collides and needs no plugin. It is an identity only: nothing draws it.
-    /// See docs/engine/reference-identity.md.
+    /// See docs/opensky/core/reference-identity.md.
     public static let player = ReferenceKey.generated(0)
 
     /// `PlayerRef`, the player's placed reference in `Skyrim.esm` (UESP "Skyrim Mod:FormIDs").

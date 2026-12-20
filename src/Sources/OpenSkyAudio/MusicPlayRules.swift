@@ -1,5 +1,5 @@
 // The game's rules for switching, ducking, stopping, and looping music
-// (docs/engine/music.md#the-games-music-list).
+// (docs/skyrim/audio/music.md#the-games-music-list).
 
 import Foundation
 

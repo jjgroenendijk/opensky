@@ -1,5 +1,5 @@
 // How hard the player's walk pushes a body, by its mass and collision layer, as the
-// game scales its character's contact push. See docs/engine/dynamic-bodies.md.
+// game scales its character's contact push. See docs/skyrim/physics/dynamic-bodies.md.
 
 import OpenSkyFormatsMesh
 

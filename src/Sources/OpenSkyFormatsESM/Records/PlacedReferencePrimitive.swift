@@ -1,5 +1,5 @@
 // XPRM primitive volume decode for REFR, in its own file for the type-body
-// limit. Layout and sources: docs/formats/placed-references.md.
+// limit. Layout and sources: docs/skyrim/formats/placed-references.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -20,7 +20,7 @@ nonisolated extension PlacedReference {
         let color: SIMD3<Float>
         /// Fourth `wbFloatRGBA` member, named "Alpha" by xEdit and left
         /// unknown by UESP. Preserved verbatim rather than interpreted; see
-        /// the flagged uncertainty in docs/formats/placed-references.md.
+        /// the flagged uncertainty in docs/skyrim/formats/placed-references.md.
         let unknown: Float
         /// Volume shape. `halfExtents` reads as a box's half-size for `.box`
         /// and `.portalBox`, and as a radius triple for `.sphere`.
@@ -39,7 +39,7 @@ nonisolated extension PlacedReference {
 
     /// Decodes the XPRM payload. A length other than 32 or a type outside 0...4
     /// throws, because a guessed volume would have the wrong size or shape.
-    /// Only that one reference is lost. Layout: docs/formats/placed-references.md.
+    /// Only that one reference is lost. Layout: docs/skyrim/formats/placed-references.md.
     nonisolated static func decodePrimitive(
         _ field: ESMField,
         reference: FormID

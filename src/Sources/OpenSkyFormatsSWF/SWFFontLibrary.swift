@@ -1,6 +1,6 @@
 // Resolves a fontconfig alias to a decoded font from the fontlib movies. A
 // `map` font name matches an export name, then an internal font name, then
-// both without case. Observed GFx behavior: docs/formats/swf-text.md.
+// both without case. Observed GFx behavior: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -95,7 +95,7 @@ extension EffectsEffectPlacementAdapter {
     public func effectBones(of actor: ReferenceKey) -> [String: float4x4] {
         if actor == .player {
             // In first person the hand art hangs on the arms' magic nodes, which share the
-            // body's names (docs/engine/spellcasting.md#hand-art-and-casting-light).
+            // body's names (docs/skyrim/magic/spellcasting.md#hand-art-and-casting-light).
             if
                 game.renderer?.areFirstPersonArmsVisible == true,
                 let arms = game.gameSession?.playerFirstPersonRig,

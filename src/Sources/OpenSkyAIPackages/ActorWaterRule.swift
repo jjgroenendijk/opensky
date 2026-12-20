@@ -1,5 +1,5 @@
 // Which water triangles an actor's path may enter, from its race's walk, swim, and fly flags,
-// its package, and its fight (docs/engine/navigation.md#search).
+// its package, and its fight (docs/skyrim/ai/navigation.md#search).
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

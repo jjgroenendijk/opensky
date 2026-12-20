@@ -1,5 +1,5 @@
 // The movement type an actor's graph state names, which sets its speeds
-// (docs/engine/actor-state-graph.md#how-the-game-picks-istate).
+// (docs/skyrim/animation/actor-state-graph.md#how-the-game-picks-istate).
 
 import OpenSkyBehavior
 public import OpenSkyFormatsESM

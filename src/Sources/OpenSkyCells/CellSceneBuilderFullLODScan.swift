@@ -1,5 +1,5 @@
 // Finds the exterior cells that hold a temporary Is Full LOD reference, in any plugin, from
-// record headers alone (docs/engine/distant-lod.md#is-full-lod-references).
+// record headers alone (docs/skyrim/world/distant-lod.md#is-full-lod-references).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

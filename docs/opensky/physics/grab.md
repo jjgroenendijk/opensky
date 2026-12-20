@@ -1,0 +1,20 @@
+---
+type: Subsystem
+title: Grab
+description: How OpenSky grabs, holds, and drops a loose object or a body.
+tags: [engine, physics, havok, player, input]
+---
+
+# Grab
+
+The game's rules are on [the Skyrim page](../../skyrim/physics/grab.md).
+
+- The "Grab objects" setting on the launcher's settings page turns the grab on or off.
+- A tap of Activate on a grabbable object activates it as before. Only a hold of 0.2 seconds
+  grabs.
+- A loose object is held by its body. A dead actor is held by the ragdoll body nearest to the
+  grabbed point.
+- `openskycli game debug grab <ref>` turns the view to a reference and grabs it, and
+  `state grab` shows the hold ([game commands](../tools/game-commands.md)). The hold point is
+  ahead of the view, so without the turn a reference off the crosshair is past the stretch
+  limit at once. The hold lasts until `debug grab` with no reference or a press of Activate.

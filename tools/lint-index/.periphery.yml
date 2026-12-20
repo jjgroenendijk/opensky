@@ -1,6 +1,6 @@
 # Periphery unused-code scan (make lint-index). Paths resolve against the repo root.
 # tools/lint-index/unused-code.sh passes --index-store-path, because the index tree is a
-# make variable. Why each setting: docs/decisions/code-health-automation.md.
+# make variable. Why each setting: docs/opensky/decisions/code-health-automation.md.
 project: src/OpenSky.xcworkspace
 schemes:
   - OpenSky

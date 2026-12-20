@@ -1,6 +1,6 @@
 // RELA relationship: a directed pair of NPC_ bases, their rank, a secret flag,
 // and an optional ASTP link. Links and raw values only.
-// Layout and sources: docs/formats/relationships.md.
+// Layout and sources: docs/skyrim/formats/relationships.md.
 
 import Foundation
 public import OpenSkyFormatsCore

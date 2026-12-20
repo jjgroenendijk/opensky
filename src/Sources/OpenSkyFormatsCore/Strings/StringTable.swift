@@ -1,7 +1,7 @@
 // Skyrim SE localized string table reader. A plugin with the TES4 localized
 // flag (0x80) stores a uint32 string ID where a zstring would sit, and the text
 // lives in Strings/<plugin>_<language>.{strings,dlstrings,ilstrings}.
-// Layout and sources: docs/formats/strings.md.
+// Layout and sources: docs/skyrim/formats/strings.md.
 
 public import Foundation
 

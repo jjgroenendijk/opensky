@@ -1,4 +1,4 @@
-// Which worn pieces the armour skill roll counts. See docs/formats/race-data.md.
+// Which worn pieces the armour skill roll counts. See docs/skyrim/formats/race-data.md.
 
 public import OpenSkyFormatsESM
 

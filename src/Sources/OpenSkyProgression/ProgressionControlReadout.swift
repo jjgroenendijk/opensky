@@ -1,5 +1,5 @@
 // Progression readout lines, formatted in the engine target so a unit test can
-// check them without a window. See docs/engine/character-leveling.md.
+// check them without a window. See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 import OpenSkyActorsInterface

@@ -1,5 +1,5 @@
 // Actors fade out when the camera comes close to them, so the camera never shows the
-// inside of a body (docs/engine/actor-camera-fade.md).
+// inside of a body (docs/skyrim/camera/actor-camera-fade.md).
 
 import simd
 

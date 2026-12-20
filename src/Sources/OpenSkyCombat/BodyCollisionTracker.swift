@@ -1,5 +1,5 @@
 // Finds loose bodies that hit something: a sudden loss of speed between two steps. The
-// sound comes from both materials (docs/engine/impulses.md#collision-sounds).
+// sound comes from both materials (docs/skyrim/physics/impulses.md).
 
 public import OpenSkyCombatInterface
 import OpenSkyFormatsCore

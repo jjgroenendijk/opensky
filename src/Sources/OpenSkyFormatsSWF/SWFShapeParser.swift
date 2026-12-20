@@ -1,6 +1,6 @@
 // Bit-level decoding of SWF shape structures: RECT, MATRIX, GRADIENT, style
 // arrays, and shape records. GRADIENT and the bits after the style arrays are
-// byte-aligned, as observed encoders do. See docs/formats/swf-shapes.md.
+// byte-aligned, as observed encoders do. See docs/skyrim/formats/swf-shapes.md.
 
 import Foundation
 

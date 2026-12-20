@@ -3,7 +3,7 @@
 // particleSystems(), both BS stream 83 + 100 NiParticleSystem layouts, NiPSysData
 // capacity/flags, every emitter shape, modifier identification incl. unknown ->
 // .unsupported, and defensive rejection of truncated + out-of-range input.
-// Layouts per NifTools nif.xml; docs/formats/nif-particles.md.
+// Layouts per NifTools nif.xml; docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

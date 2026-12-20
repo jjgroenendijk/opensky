@@ -1,7 +1,7 @@
 // The camera condition functions that CPTH camera paths test: 391 `IsPC1stPerson`,
 // 407 `GetVATSValue`, 515 to 518 `GetVATS...AreaFree`, and 522 and 523
 // `GetVATS...TargetVisible`, from xEdit dev-4.1.6 Core/wbDefinitionsTES5.pas.
-// They read the shot being chosen, not a reference. See docs/formats/camera-records.md.
+// They read the shot being chosen, not a reference. See docs/skyrim/formats/camera-records.md.
 
 import Foundation
 public import OpenSkyFormatsESM

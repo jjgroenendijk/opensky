@@ -3,7 +3,7 @@
 //   buy = round(value * buy modifier * factor); sell = round(value * sell modifier / factor)
 // Caps: sell at most value * fBarterSellMax, buy at least value * fMinBuyMult. Every
 // setting comes from the load order's GMSTs, with the engine defaults only when missing.
-// See docs/engine/barter.md.
+// See docs/skyrim/items/barter.md.
 
 import Foundation
 import OpenSkyFormatsESM

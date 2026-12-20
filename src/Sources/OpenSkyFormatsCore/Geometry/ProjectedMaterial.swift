@@ -1,6 +1,6 @@
 // A static's directional material: a `MATO` laid over the faces that point along its
-// projection vector, such as snow on the tops of rocks. docs/formats/environment-shading.md
-// has the record fields; docs/rendering/surface-shading.md the shading.
+// projection vector, such as snow on the tops of rocks. docs/skyrim/formats/environment-shading.md
+// has the record fields; docs/skyrim/rendering/surface-shading.md the shading.
 
 import Foundation
 import simd

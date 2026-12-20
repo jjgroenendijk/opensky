@@ -1,7 +1,7 @@
 // Branch scoping of the topics a conversation opens with. A top-level branch
 // offers its starting topic; a blocking branch whose starting topic answers is
 // the only topic; an exclusive branch the speaker entered acts as blocking.
-// Sources and the vanilla counts: docs/engine/dialogue.md.
+// Sources and the vanilla counts: docs/skyrim/dialogue/runtime.md.
 
 import Foundation
 import OpenSkyConditions

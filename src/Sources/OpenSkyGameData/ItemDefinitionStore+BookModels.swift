@@ -1,5 +1,5 @@
 // The 3D model of each book: the `STAT` its `INAM` names. Only those statics decode.
-// See docs/engine/books.md#the-model.
+// See docs/skyrim/ui/books.md#the-model.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

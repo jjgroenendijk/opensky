@@ -1,5 +1,5 @@
 // The soul sizes a soul gem names, from the `sSoulLevelName*` string settings and `sNone`, and
-// its "Filled with %s Soul" line from `sSoulLevel`. See docs/formats/item-records.md.
+// its "Filled with %s Soul" line from `sSoulLevel`. See docs/skyrim/formats/item-records.md.
 
 public import OpenSkyFormatsESM
 

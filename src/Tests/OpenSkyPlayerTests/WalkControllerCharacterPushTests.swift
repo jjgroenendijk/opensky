@@ -1,5 +1,5 @@
 // A push on the player's controller lasts 0.01 s and is replaced only by a larger one
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 @testable import OpenSkyPhysics
 @testable import OpenSkyPlayer

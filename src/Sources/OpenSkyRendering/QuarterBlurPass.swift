@@ -1,6 +1,6 @@
 // A quarter-size copy of the scene, blurred across and then down in compute. The bloom
-// (docs/rendering/image-space-chain.md#bloom), the depth of field
-// (docs/rendering/post-effects.md#the-games-blur), and the full-screen blur each own one.
+// (docs/skyrim/rendering/image-space-chain.md#bloom), the depth of field
+// (docs/skyrim/rendering/post-effects.md#the-games-blur), and the full-screen blur each own one.
 
 import Metal
 import OpenSkyRenderResources

@@ -1,5 +1,5 @@
 // The answers `FactionCoordinator` keeps per ordered actor pair, and when they expire.
-// See docs/engine/hostility.md#memberships-at-runtime.
+// See docs/opensky/ai/hostility.md#memberships-at-runtime.
 
 import OpenSkyActorsInterface
 public import OpenSkyFactionsInterface

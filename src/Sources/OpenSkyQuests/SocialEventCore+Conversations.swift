@@ -1,5 +1,5 @@
 // `ADIA`: the social timer, the partner search, and the walk to the partner once a
-// quest answers with a scene. docs/engine/random-conversations.md.
+// quest answers with a scene. docs/skyrim/dialogue/random-conversations.md.
 
 import Foundation
 import OpenSkyFormatsCore

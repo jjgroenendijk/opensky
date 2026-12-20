@@ -2,7 +2,7 @@
 // "use all", special loot, and the leveled-actor difficulty step. Pure: the
 // random source is a seeded value, so the same request gives the same answer.
 // Rules: UESP "Skyrim:Leveled Lists", <https://ck.uesp.net/wiki/LeveledItem>,
-// <https://ck.uesp.net/wiki/LeveledCharacter>. See docs/engine/leveled-lists.md.
+// <https://ck.uesp.net/wiki/LeveledCharacter>. See docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 public import OpenSkyFormatsCore

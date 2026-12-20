@@ -1,6 +1,6 @@
 // Failure modes of the Skyrim save (`.ess`) readers. No `BinaryReaderError` escapes:
 // running out of bytes is `truncated(context:)`, naming the structure. See
-// docs/formats/ess.md.
+// docs/skyrim/formats/ess.md.
 
 import Foundation
 

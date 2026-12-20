@@ -1,5 +1,5 @@
 #!/bin/sh
-# Rule 5 of docs/decisions/ports-and-adapters.md over every adapter module: no magic
+# Rule 5 of docs/opensky/decisions/ports-and-adapters.md over every adapter module: no magic
 # numbers and a complexity of at most 6. syntax-rules.sh checks rule 9.
 set -eu
 # shellcheck source=tools/checks-lib.sh
@@ -33,7 +33,7 @@ swiftlint=${SWIFTLINT:-swiftlint}
 modules=$(git ls-files 'src/Sources/*Adapters/*.swift' | cut -d/ -f1-3 | sort -u)
 [ -n "$modules" ] || { echo "[ OK ] no adapter module to lint"; exit 0; }
 if ! printf '%s\n' "$modules" | xargs "$swiftlint" lint --strict --quiet --config "$config"; then
-  echo "[ERROR] an adapter holds a magic number or a complex function (docs/decisions/ports-and-adapters.md, rule 5)" >&2
+  echo "[ERROR] an adapter holds a magic number or a complex function (docs/opensky/decisions/ports-and-adapters.md, rule 5)" >&2
   exit 1
 fi
 echo "[ OK ] adapter rules: no magic numbers, complexity at most 6"

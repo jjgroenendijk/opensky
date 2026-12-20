@@ -1,7 +1,7 @@
 // Cast input: held buttons become begin and release edges. A spell or staff in the right
 // hand takes the attack button, one in the left the block button, like `ArcheryIntent`; an
 // empty hand leaves its button to melee. Held levels, because casting is a hold
-// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/engine/spellcasting.md.
+// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyGameData

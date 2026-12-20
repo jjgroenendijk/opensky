@@ -1,5 +1,5 @@
 // Which walkers are off the ground this frame, for the actor splash rule
-// (docs/engine/walk-mode.md).
+// (docs/skyrim/world/walk-mode.md).
 
 public import OpenSkyFormatsESM
 import OpenSkyPlayer

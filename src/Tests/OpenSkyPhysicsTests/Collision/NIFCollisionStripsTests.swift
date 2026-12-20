@@ -1,7 +1,7 @@
 // The triangle-collection half of the bhk decode tests, split out of
 // NIFCollisionTests.swift to keep both inside the strict type-body limit.
 // Synthetic in-code payloads only; layouts: NifTools nif.xml and
-// docs/formats/nif-collision.md.
+// docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

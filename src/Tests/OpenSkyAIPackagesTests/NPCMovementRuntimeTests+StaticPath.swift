@@ -1,5 +1,5 @@
 // A static-pathing walk: full collision, no new path, and no give-up
-// (docs/engine/static-pathing-patrols.md).
+// (docs/skyrim/ai/static-pathing-patrols.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM
@@ -29,7 +29,7 @@ extension NPCMovementRuntimeTests {
     }
 
     /// A wall stops a static-pathing walk. It plans no new path and does not give up: it
-    /// pushes on until the way is free (docs/engine/static-pathing-patrols.md).
+    /// pushes on until the way is free (docs/skyrim/ai/static-pathing-patrols.md).
     @Test
     func aStaticPathWalkPushesAgainstAWallWithoutARepath() throws {
         var start = Self.start(actor: actor, path: .straight(to: SIMD3(100, 0, 0)))

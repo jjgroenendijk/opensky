@@ -1,6 +1,6 @@
 // REFR and ACHR fields that no runtime reads yet: rooms and portals, ragdoll
 // pose, water currents, activate parents, patrol data, and editor links.
-// Layout and sources: docs/formats/placed-references.md.
+// Layout and sources: docs/skyrim/formats/placed-references.md.
 
 public import Foundation
 

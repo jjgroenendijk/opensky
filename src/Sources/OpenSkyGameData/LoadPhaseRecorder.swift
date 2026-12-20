@@ -1,6 +1,6 @@
 // Splits cell-load time into the asset phases a benchmark reports. Each phase
 // counts only its own time: a mesh load that reads an archive gives that read
-// to `.archive`. See docs/tools/benchmark.md.
+// to `.archive`. See docs/opensky/tools/benchmark.md.
 
 public import Foundation
 import Synchronization

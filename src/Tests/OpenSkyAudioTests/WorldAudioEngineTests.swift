@@ -1,5 +1,5 @@
 // Deterministic offline-render coverage for the world audio graph
-// (docs/engine/audio.md): channel balance for a known source/listener pose,
+// (docs/opensky/audio/audio.md): channel balance for a known source/listener pose,
 // distance attenuation, the documented gain product, the FIFO source budget and
 // the cell-unload purge. Uses AVAudioEngine manual offline rendering — no
 // output device, no playback, no decode-queue timing.

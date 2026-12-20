@@ -2,7 +2,7 @@
 # Where builds go, for make and for a script run on its own. Sourced, never run.
 # Every checkout's build tree sits in the main checkout's hidden .cache/Build, on
 # the data volume, and every tree shares one compilation cache store and one set
-# of SDK modules (docs/tools/build-system.md). CI sets the variables itself.
+# of SDK modules (docs/opensky/tools/build-system.md). CI sets the variables itself.
 opensky_root="$(git rev-parse --show-toplevel)"
 opensky_shared="$(dirname "$(git -C "$opensky_root" rev-parse --path-format=absolute --git-common-dir)")"
 : "${OPENSKY_DERIVED_DATA:=$opensky_shared/.cache/Build/$(basename "$opensky_root")}"

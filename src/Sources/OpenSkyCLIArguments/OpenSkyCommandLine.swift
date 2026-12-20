@@ -1,5 +1,5 @@
 // The `openskycli` command line, declared with swift-argument-parser
-// (docs/decisions/swift-argument-parser.md). This module only parses; the CLI
+// (docs/opensky/decisions/swift-argument-parser.md). This module only parses; the CLI
 // target runs each parsed command. It keeps the nonisolated default because
 // the parser's property wrappers do not build in a main-actor module.
 

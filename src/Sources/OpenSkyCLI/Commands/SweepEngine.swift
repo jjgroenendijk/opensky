@@ -1,6 +1,6 @@
 // The headless engine the sweeps run on: the load order's quests and scripts behind the
 // Papyrus world runtime, with no cell loaded and no frame drawn
-// (docs/tools/headless-sweeps.md).
+// (docs/opensky/tools/headless-sweeps.md).
 
 import Foundation
 import OpenSkyConditions

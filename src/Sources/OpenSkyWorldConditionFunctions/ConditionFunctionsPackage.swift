@@ -2,7 +2,7 @@
 // GetIsCurrentPackage, 325 GetWithinPackageLocation, 611 IsNullPackageData, 612
 // GetNumericPackageData, 49 GetSleeping, 503 GetAllowWorldInteractions,
 // 143 GetCurrentAIProcedure.
-// See docs/engine/condition-functions-world.md#packages.
+// See docs/skyrim/scripting/condition-functions-world.md#packages.
 
 import Foundation
 public import OpenSkyConditions

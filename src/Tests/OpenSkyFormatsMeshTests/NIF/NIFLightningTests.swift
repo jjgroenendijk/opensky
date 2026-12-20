@@ -1,6 +1,6 @@
 // A lightning controller's bolt: the hidden shape below its node gives the place and the
 // effect shader, and a sequence or the controller's own interpolators give the tracks.
-// See docs/rendering/particles.md#lightning.
+// See docs/skyrim/rendering/particles.md#lightning.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

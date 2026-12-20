@@ -1,7 +1,7 @@
 // The menu a crafting station opens: its recipes, split into those the player can make
 // now and the rest. At an alchemy lab it lists the carried ingredients instead, to
 // choose and brew. The rules stay in the inventory feature.
-// See docs/engine/crafting.md#crafting-menu.
+// See docs/opensky/ui/crafting-menu.md#crafting-menu.
 
 import Foundation
 public import OpenSkyFormatsESM

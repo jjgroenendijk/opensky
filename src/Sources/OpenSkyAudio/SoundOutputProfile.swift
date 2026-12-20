@@ -1,6 +1,6 @@
 // What a sound's `SOPM` output model asks of playback: 3D or flat routing, a
 // distance curve, and a reverb send. Pure values over the decoded record.
-// See docs/formats/sound-output-reverb.md, section "Output models".
+// See docs/skyrim/formats/sound-output-reverb.md, section "Output models".
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -99,7 +99,7 @@ nonisolated public struct OutputModelProfile: Equatable, Sendable {
 
 /// A `SOPM` `ONAM` speaker matrix played on two speakers. The centre and the four
 /// surrounds fold into the front pair at -3 dB each; the LFE is dropped
-/// (docs/formats/sound-output-reverb.md#output-model-mapping).
+/// (docs/skyrim/formats/sound-output-reverb.md#output-model-mapping).
 nonisolated public struct SpeakerFold: Equatable, Sendable {
     /// The louder ear's level, 0...1.
     public let gain: Float

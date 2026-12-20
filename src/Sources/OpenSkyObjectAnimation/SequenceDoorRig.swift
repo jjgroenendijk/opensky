@@ -1,6 +1,6 @@
 // A door whose mesh moves its leaves with `Open` and `Close` controller sequences
 // instead of a behaviour graph. Each leaf node is a root bone at its model-frame
-// transform, as a cart wheel is. See docs/engine/object-animation.md#sequence-doors.
+// transform, as a cart wheel is. See docs/skyrim/animation/object-animation.md#sequence-doors.
 
 import Foundation
 import OpenSkyBehavior

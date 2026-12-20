@@ -1,6 +1,6 @@
 // How an arrow ends its flight: it sticks in a material that holds arrows and bounces
 // off any other, a shield's deflection bounces it, a bolt sits less deep, and an actor
-// shows at most three. See docs/engine/projectiles.md#pick-up-bounce-and-stick-in-the-game.
+// shows at most three. See docs/skyrim/combat/projectiles.md#pick-up-bounce-and-stick-in-the-game.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

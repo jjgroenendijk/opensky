@@ -1,8 +1,9 @@
 #include "ShaderCommon.h"
 
-// The game's blurred copy for the depth of field (docs/rendering/post-effects.md#the-games-blur):
-// the quarter-size copy blurred across, then down, with a 5-tap Gaussian. Where the stored
-// depth steps, the result moves back toward the unblurred centre by up to a half.
+// The game's blurred copy for the depth of field
+// (docs/skyrim/rendering/post-effects.md#the-games-blur): the quarter-size copy blurred across,
+// then down, with a 5-tap Gaussian. Where the stored depth steps, the result moves back toward the
+// unblurred centre by up to a half.
 
 constant float focusWeights[3] = {0.38774, 0.24477, 0.06136};
 

@@ -1,7 +1,7 @@
 // 36 `MenuMode` and 358 `IsPlayerMovingIntoNewSpace`, from xEdit wbDefinitionsTES5.pas.
 // `MenuMode` parameter 0 asks about any menu; OpenSky knows no code for one menu type.
 // The player moves into a new space while a loading screen shows (Creation Kit wiki).
-// See docs/engine/condition-functions-world.md#interface-and-player.
+// See docs/skyrim/scripting/condition-functions-world.md#interface-and-player.
 
 import Foundation
 import OpenSkyFormatsESM

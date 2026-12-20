@@ -1,5 +1,5 @@
 // `BSPSysArrayEmitter` and the `AttachT` techniques. Rules:
-// docs/formats/art-objects.md#particle-arrays.
+// docs/skyrim/formats/art-objects.md#particle-arrays.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

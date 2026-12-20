@@ -6,7 +6,7 @@
 
 #include "ShaderTypes.h"
 
-/// One water surface. Colors and shading decode from WATR DNAM (docs/formats/water.md).
+/// One water surface. Colors and shading decode from WATR DNAM (docs/skyrim/formats/water.md).
 typedef struct
 {
     matrix_float4x4 modelMatrix;

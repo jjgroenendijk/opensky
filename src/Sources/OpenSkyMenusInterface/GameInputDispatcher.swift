@@ -1,6 +1,6 @@
 // Logical game actions and the one place they turn into game input. The
 // keyboard and the agent control server both call it, so the game cannot tell
-// a key press from an injected one (docs/tools/agent-control.md).
+// a key press from an injected one (docs/opensky/tools/agent-control.md).
 
 import OpenSkyRendering
 public import OpenSkyScriptingInterface

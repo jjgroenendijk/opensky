@@ -1,6 +1,6 @@
 // JPEG-family bitmap tags (6 + 8, 21, 35, 90), decoded with ImageIO. The spec
 // quirks (old bad prefix, split JPEGTables, PNG or GIF payloads from SWF 8)
-// are in docs/formats/swf-shapes.md.
+// are in docs/skyrim/formats/swf-shapes.md.
 
 import CoreGraphics
 public import Foundation

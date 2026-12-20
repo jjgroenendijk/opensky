@@ -1,6 +1,6 @@
 // Every player setting with its default and range. Vanilla rows keep the menu
 // order measured with `openskycli menu system`; a row no engine system reads
-// yet is marked not applied. See docs/engine/settings.md.
+// yet is marked not applied. See docs/opensky/core/settings.md.
 
 import Foundation
 
@@ -286,12 +286,12 @@ nonisolated extension PlayerSettingID {
     /// Draws grass with object and mesh shaders that cull meshlets on the GPU.
     public static let meshShaderGrass = Self("rendering.meshShaderGrass")
     public static let fullScreen = Self("window.fullScreen")
-    /// The app opens the `openskycli game` socket at start (docs/tools/agent-control.md).
+    /// The app opens the `openskycli game` socket at start (docs/opensky/tools/agent-control.md).
     public static let agentControl = Self("developer.agentControl")
-    /// The console key shows the developer console window (docs/tools/game-console.md).
+    /// The console key shows the developer console window (docs/opensky/tools/game-console.md).
     public static let developerConsole = Self("developer.console")
     /// Records each frame's stage times to SQLite while a game runs
-    /// (docs/tools/frame-profiler.md).
+    /// (docs/opensky/tools/frame-profiler.md).
     public static let frameProfiler = Self("developer.frameProfiler")
     /// Actors blink on their own.
     public static let characterBlinking = Self("characters.blinking")
@@ -301,13 +301,13 @@ nonisolated extension PlayerSettingID {
     public static let characterDialogueExpressions = Self("characters.dialogueExpressions")
     /// Actors turn their heads toward what they look at.
     public static let characterHeadTracking = Self("characters.headTracking")
-    /// The Vampire Lord's cape moves as cloth (docs/engine/cape-cloth.md).
+    /// The Vampire Lord's cape moves as cloth (docs/skyrim/actors/cape-cloth.md).
     public static let characterCapeCloth = Self("characters.capeCloth")
     /// Traps, doors, and levers play their behaviour graph animations.
     public static let objectAnimation = Self("world.objectAnimation")
     /// The player and package actors sit in chairs and lie in beds.
     public static let furniture = Self("world.furniture")
-    /// Holding Activate on a loose object or a dead body picks it up (docs/engine/grab.md).
+    /// Holding Activate on a loose object or a dead body picks it up (docs/skyrim/physics/grab.md).
     public static let playerGrab = Self("world.playerGrab")
     /// On foot, the view turns a little with the object under the crosshair.
     public static let meleeMagnetism = Self("world.meleeMagnetism")

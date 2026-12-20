@@ -1,7 +1,7 @@
 // PTMR chunk coverage for the OpenSky save container: pending timers round-trip,
 // bytes stay deterministic, an empty list writes no chunk, an absent chunk
 // means no timer, corrupt payloads throw, and an unknown chunk after PTMR is
-// skipped (docs/formats/opensky-save-world-chunks.md).
+// skipped (docs/opensky/formats/save-world-chunks.md).
 
 import Foundation
 import OpenSkyFormatsCore

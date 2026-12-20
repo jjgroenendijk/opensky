@@ -52,7 +52,7 @@ nonisolated public struct HazardSpec: Equatable, Sendable {
     }
 
     /// The spec a launch places: its area and duration win when the flags ask for them and
-    /// they are above 0. See docs/formats/hazards.md.
+    /// they are above 0. See docs/skyrim/formats/hazards.md.
     public func launched(_ launch: HazardLaunch) -> HazardSpec {
         var spec = self
         if inheritsRadius, launch.area > 0, launch.area.isFinite {

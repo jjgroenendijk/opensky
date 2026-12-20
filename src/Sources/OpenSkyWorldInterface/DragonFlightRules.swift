@@ -1,6 +1,6 @@
 // The rules of a dragon's flight: the take-off, the circle around a centre, the hover,
 // and the landing. Pure; `DragonFlightCoordinator` and the player's mount drive are the
-// shells. See docs/engine/dragon-flight.md.
+// shells. See docs/skyrim/world/dragon-flight.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -272,7 +272,7 @@ nonisolated private struct Flight {
     var events: [DragonFlightEvent] = []
 
     /// A landing path stays one radius above the stored maximum heights around it
-    /// (docs/engine/dragon-landing.md#path-to-the-approach-point).
+    /// (docs/skyrim/world/dragon-landing.md#path-to-the-approach-point).
     func raisedAboveMaxHeights(_ point: SIMD3<Float>) -> SIMD3<Float> {
         guard let maxHeight, state.landingPoint != nil else { return point }
         let clearance = DragonLandingClearance(radius: settings.flightRadius, maxHeight: maxHeight)

@@ -1,6 +1,6 @@
 // COBJ constructible object: one crafting recipe. It names the items it uses,
 // the conditions that gate it, the workbench keyword, and what it makes.
-// It is not an inventory item. Layout and sources: docs/formats/recipes.md.
+// It is not an inventory item. Layout and sources: docs/skyrim/formats/recipes.md.
 
 import Foundation
 public import OpenSkyFormatsCore

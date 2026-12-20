@@ -1,6 +1,6 @@
 // What a landed arrow does after its damage: how deep it sits, how long it stays in
 // an actor, and whether the target keeps it. A satellite of `ProjectileRuntime`, which
-// is at its body-length cap. See docs/engine/projectiles.md, "After the impact".
+// is at its body-length cap. See docs/skyrim/combat/projectiles.md, "After the impact".
 
 import Foundation
 public import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // The tab bits of the vanilla item movies. A category row with a `flag` of 0 draws
-// as a divider. See docs/engine/inventory-menu.md#list-data.
+// as a divider. See docs/skyrim/ui/inventory-menu.md#list-data.
 
 nonisolated extension InventoryMenuModel {
     /// The movie's bit for the tab at `index`.

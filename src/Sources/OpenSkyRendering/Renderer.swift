@@ -30,7 +30,7 @@ public final class Renderer: NSObject {
         )
             + 0xFF) & -0x100
 
-    /// Near/far at Skyrim scale per docs/decisions/coordinates.md: near 10
+    /// Near/far at Skyrim scale per docs/skyrim/world/coordinates.md: near 10
     /// units (~14 cm; below ~1 unit destroys depth precision), far 16 cells.
     public let device: any MTLDevice
     public let commandQueue: any MTL4CommandQueue
@@ -354,7 +354,8 @@ public final class Renderer: NSObject {
     /// Set by a benchmark or a frame profile to time each render pass on the GPU; nil in
     /// normal play.
     public var passTimer: GPUPassTimer?
-    /// Times the stages of each live frame while a recording runs (docs/tools/frame-profiler.md).
+    /// Times the stages of each live frame while a recording runs
+    /// (docs/opensky/tools/frame-profiler.md).
     public let profiler = FrameProfiler()
     /// The recording turned pass timing on, so its stop turns it off.
     var profileOwnsPassTimer = false

@@ -1,6 +1,6 @@
 // App side of the AI coordinators: packages, the AI & Navigation readout, NPC
 // gait clips, and perception. It wires them into the frame loop and answers
-// their ports from the session systems. See docs/engine/coordinators.md.
+// their ports from the session systems. See docs/opensky/core/coordinators.md.
 
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface

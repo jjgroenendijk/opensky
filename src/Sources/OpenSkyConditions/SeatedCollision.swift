@@ -1,5 +1,5 @@
 // How sitting in furniture or riding a vehicle changes an actor's collision, and how
-// getting up undoes it. See docs/engine/furniture.md#sitting-down-and-standing-up.
+// getting up undoes it. See docs/skyrim/world/furniture.md#sitting-down-and-standing-up.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The actor the camera comes too close to fades out, as in the game, so the view never
-// shows the inside of a body (docs/engine/actor-camera-fade.md).
+// shows the inside of a body (docs/skyrim/camera/actor-camera-fade.md).
 
 public import OpenSkyRenderCore
 import simd

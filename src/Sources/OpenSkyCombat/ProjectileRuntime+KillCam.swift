@@ -1,5 +1,5 @@
 // A player's shot that passes the kill cam's release check turns toward its target.
-// See docs/engine/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
+// See docs/skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
 
 import Foundation
 import OpenSkyCombatInterface

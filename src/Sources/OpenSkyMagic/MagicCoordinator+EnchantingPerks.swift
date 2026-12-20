@@ -1,6 +1,6 @@
 // The perk entry points a new enchantment runs through: its power, its base cost, and the
 // soul's charge, each with the base bound to the enchantment tab and the item to the item
-// tab. See docs/engine/enchanting.md.
+// tab. See docs/skyrim/items/enchanting.md.
 
 import Foundation
 import OpenSkyConditions

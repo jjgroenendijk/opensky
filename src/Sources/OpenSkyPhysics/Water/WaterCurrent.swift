@@ -1,5 +1,5 @@
 // One water current and the list a water box carries. Rules from the game's
-// behaviour; see docs/engine/water-physics.md#current-lists.
+// behaviour; see docs/skyrim/physics/water-physics.md#current-lists.
 
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh

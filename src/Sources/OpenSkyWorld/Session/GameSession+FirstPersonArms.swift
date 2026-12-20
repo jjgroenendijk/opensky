@@ -32,7 +32,7 @@ extension GameSession.RigSteps {
     /// Puts the first-person eye where the game reads it: the arms rig's `Camera1st` on the
     /// body's root, so a clip that moves the bone moves the view. On foot the eye trails the
     /// body on its spring. A seat clip that leaves the bone at rest keeps the eye on the
-    /// clip's head (docs/engine/first-person.md#anchoring-the-rig).
+    /// clip's head (docs/skyrim/camera/first-person.md#anchoring-the-rig).
     public func placeFirstPersonEye() {
         session.freeFlyCamera.roll = 0
         guard session.movementMode == .walk else {

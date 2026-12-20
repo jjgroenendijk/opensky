@@ -3,7 +3,7 @@
 //
 // Reference: UESP "Skyrim Mod:Archive File Format"
 //   https://en.uesp.net/wiki/Skyrim_Mod:Archive_File_Format
-// Layout documented in docs/formats/bsa.md.
+// Layout documented in docs/skyrim/formats/bsa.md.
 
 public import Foundation
 
@@ -205,7 +205,7 @@ nonisolated public struct BSAArchive: Sendable {
         entriesByPath[key].map { entries[$0] }
     }
 
-    /// The resource ID of each entry, in entry order (docs/formats/bsa.md#resource-ids).
+    /// The resource ID of each entry, in entry order (docs/skyrim/formats/bsa.md#resource-ids).
     public func resourceIDs() -> [ArchiveResourceID] {
         var folder: String?
         var folderHash: UInt32 = 0

@@ -8,7 +8,7 @@ public import OpenSkyGameData
 nonisolated public struct DirectGPULoading: Equatable, Sendable {
     public var isEnabled: Bool
     public var textures: Bool
-    /// Off by default (docs/engine/fast-mesh-loading.md).
+    /// Off by default (docs/opensky/core/fast-mesh-loading.md).
     public var meshes: Bool
     /// Internal disks only by default: from an external disk it saves no time.
     public var allDisks: Bool

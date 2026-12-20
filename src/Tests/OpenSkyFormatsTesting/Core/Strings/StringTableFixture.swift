@@ -1,7 +1,7 @@
 // Synthetic string table builder shared by StringTable tests. Fixtures are
 // built in code — never extracted game files (AGENTS.md "Legal & IP boundary").
 // Layout follows UESP "Skyrim Mod:String Table File Format";
-// see docs/formats/strings.md.
+// see docs/skyrim/formats/strings.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsCore

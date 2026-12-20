@@ -2,7 +2,7 @@
 
 #include "ShaderCommon.h"
 
-// The game's leaf motion (docs/rendering/trees.md#leaves): a leaf vertex moves out along
+// The game's leaf motion (docs/skyrim/world/trees.md#leaves): a leaf vertex moves out along
 // its own normal, by its vertex alpha, with a slow swell of the tree's amplitude and two
 // fast waves of the leaf frequency. The weather's wind plays no part.
 
@@ -61,7 +61,7 @@ static inline float3 treeWindOffset(
         frame.cameraPosition);
 }
 
-// The game's bone motion (docs/rendering/trees.md#bones): each bone of a skinned tree turns
+// The game's bone motion (docs/skyrim/world/trees.md#bones): each bone of a skinned tree turns
 // about its own pivot, across a fixed wind along world +Y and about the vertical.
 
 static inline float treeBoneGust(float u)

@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\sleepwaitmenu.swf`. The movie owns the
 // hours slider and its keys; it calls `OK([hours])` or `Cancel`. The engine sets the
-// date line and the question through `/SleepWaitMenu_mc`. See docs/engine/sleep-wait.md.
+// date line and the question through `/SleepWaitMenu_mc`. See docs/skyrim/world/sleep-wait.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

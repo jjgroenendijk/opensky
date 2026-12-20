@@ -1,6 +1,6 @@
 // Where one console line goes: a game command the app answers itself, a classic
 // Skyrim console command turned into one, a console word such as `clear`, or a run
-// of the bundled `openskycli`. See docs/tools/game-console.md.
+// of the bundled `openskycli`. See docs/opensky/tools/game-console.md.
 
 import Foundation
 

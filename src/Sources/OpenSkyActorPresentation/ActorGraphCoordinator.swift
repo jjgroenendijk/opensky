@@ -1,6 +1,6 @@
 // Runs the behaviour graph of each loaded NPC and creature, as the player's runs. The
 // race names the graph project; one decode per project is shared by every actor of
-// it. The rules live in `ActorGraphCore`. See docs/engine/actor-graphs.md.
+// it. The rules live in `ActorGraphCore`. See docs/skyrim/animation/actor-graphs.md.
 
 import Foundation
 public import OpenSkyBehavior
@@ -65,7 +65,7 @@ public protocol ActorGraphWorld: AnyObject {
     /// Moves a standing actor by its graph's root motion. A walking actor ignores it.
     func applyRootMotion(_ step: ActorRootMotionStep, to actor: ReferenceKey)
     /// An actor whose 3D loaded but whose graph project failed: it runs the embedded
-    /// weapon check (docs/formats/item-records.md).
+    /// weapon check (docs/skyrim/formats/item-records.md).
     func actorLoadedWithoutGraph(_ actor: ReferenceKey, hasNode: (String) -> Bool)
 }
 

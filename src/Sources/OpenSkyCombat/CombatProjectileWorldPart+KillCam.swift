@@ -1,5 +1,6 @@
 // The release check of a bow, crossbow, or spell kill cam: the facts of the player's shot,
-// read from the combat world. See docs/engine/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
+// read from the combat world. See
+// docs/skyrim/camera/kill-cam.md#bow-and-spell-kill-cams-in-the-game.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

@@ -1,6 +1,6 @@
 // The machine's side of the block loop: a pass every 0.25 s while spacing, a raised guard
 // that bashes and drops by its rules, and the per-gap block roll of an actor without a
-// style. See docs/engine/combat-blocking.md.
+// style. See docs/skyrim/combat/blocking.md.
 
 import Foundation
 import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // The behaviour project an effect art model names, decoded off the main actor and
-// shared by every effect that draws the model. See docs/engine/effect-graphs.md.
+// shared by every effect that draws the model. See docs/skyrim/animation/effect-graphs.md.
 
 import Foundation
 import OpenSkyBehavior

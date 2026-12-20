@@ -1,5 +1,5 @@
 // The door a random door leads to: its saved link, else a free random door in one
-// of its destinations. See docs/engine/random-doors.md.
+// of its destinations. See docs/skyrim/world/random-doors.md.
 
 import Foundation
 import OpenSkyFormatsCore

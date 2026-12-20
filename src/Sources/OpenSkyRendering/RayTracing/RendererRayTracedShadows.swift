@@ -1,6 +1,6 @@
 // Ray-traced sun shadows on GPUs with hardware ray tracing: the frame builds the
 // acceleration structures when the scene changes, and the static-mesh and terrain
-// pipelines trace one ray to the sun per pixel. See docs/rendering/ray-traced-shadows.md.
+// pipelines trace one ray to the sun per pixel. See docs/opensky/rendering/ray-traced-shadows.md.
 
 public import Metal
 import MetalKit

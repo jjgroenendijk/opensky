@@ -1,6 +1,6 @@
 // How far a hit knocks its target back, how hard an explosion or a projectile pushes a
 // body, and how much a fast heavy body hurts. Values in, values out
-// (docs/engine/impulses.md).
+// (docs/skyrim/physics/impulses.md).
 
 import Foundation
 public import OpenSkyCombatInterface
@@ -229,7 +229,7 @@ nonisolated public enum GameplayImpulse {
 
     /// The push a cone gives a body it overlaps: along the line from the cone's launch point
     /// to the contact point, with a random turn. `force.spin` is three values in -1...1.
-    /// See docs/engine/spell-delivery.md#cones-and-walls.
+    /// See docs/skyrim/magic/spell-delivery.md#cones-and-walls.
     public static func cone(
         force cone: (impact: Float, spin: SIMD3<Float>),
         line: (launch: SIMD3<Float>, contact: SIMD3<Float>),

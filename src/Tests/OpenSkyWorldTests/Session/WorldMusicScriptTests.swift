@@ -1,4 +1,4 @@
-// The scripted music stack (docs/engine/music.md): `MusicType.Add` plays over the
+// The scripted music stack (docs/skyrim/audio/music.md): `MusicType.Add` plays over the
 // cell's music, and `Remove` returns to the next scripted type or to the cell.
 
 @testable import OpenSkyAudio
@@ -42,7 +42,7 @@ struct WorldMusicScriptTests {
     }
 
     /// An interface sound name that names a music type adds it to the stack, matched
-    /// without case (docs/formats/sound.md#soun).
+    /// without case (docs/skyrim/formats/sound.md#soun).
     @Test func anInterfaceNameAddsTheMusicTypeOfThatName() throws {
         let engine = try MusicDirectorFixture.makeRunningEngine()
         let director = MusicDirectorFixture.makeDirector(

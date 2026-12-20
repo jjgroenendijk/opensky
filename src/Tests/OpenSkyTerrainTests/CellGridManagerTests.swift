@@ -28,7 +28,7 @@ struct CellGridManagerTests {
     @Test
     func negativePositionUsesFloorNotTruncation() {
         // X=-1 must land in cell -1, not cell 0 (truncation toward zero would
-        // give 0 -- docs/decisions/coordinates.md is explicit about this).
+        // give 0 -- docs/skyrim/world/coordinates.md is explicit about this).
         let coordinate = CellGridManager.cellCoordinate(for: SIMD3<Float>(-1, -1, 0))
         #expect(coordinate == CellCoordinate(x: -1, y: -1))
     }

@@ -1,5 +1,5 @@
 // Builds the upscaler's render pipelines, which the upscale resources and the reactive mask
-// pipelines both use. See docs/rendering/upscaling.md.
+// pipelines both use. See docs/opensky/rendering/upscaling.md.
 
 import Metal
 import OpenSkyRenderResources

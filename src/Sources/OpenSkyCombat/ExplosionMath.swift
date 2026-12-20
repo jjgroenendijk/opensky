@@ -1,6 +1,6 @@
 // The pure parts of an explosion: damage falloff over the radius, the strength
 // an image-space modifier plays at, and the copies a debris spawn makes. See
-// docs/formats/explosions.md, section "Runtime".
+// docs/skyrim/formats/explosions.md, section "Runtime".
 
 import Foundation
 public import OpenSkyCombatInterface
@@ -147,7 +147,7 @@ nonisolated public enum DebrisSelection {
 }
 
 /// Whether a blast reaches an actor: a clear line from just off its centre.
-/// See docs/engine/explosions.md#damage.
+/// See docs/skyrim/combat/explosions.md#damage.
 nonisolated public enum ExplosionSight {
     /// The line starts this far from the centre, along the blast's direction.
     static let startOffset: Float = 24

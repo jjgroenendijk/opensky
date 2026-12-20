@@ -1,7 +1,7 @@
 // Trespass as the game runs it: a warning when someone first sees the player where
 // the owner did not invite them, and a bounty once the grace period ends with the
 // player still seen there (UESP "Skyrim:Crime": one warning, then a bounty after
-// 30 seconds). An Off Limits cell skips the warning. See docs/engine/crime.md.
+// 30 seconds). An Off Limits cell skips the warning. See docs/skyrim/crime/bounty.md.
 
 public import OpenSkyCrimeInterface
 import OpenSkyGameData

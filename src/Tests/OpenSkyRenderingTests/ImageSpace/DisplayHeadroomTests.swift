@@ -1,5 +1,5 @@
 // The HDR display option: the headroom it uses and the lift of a pixel past white
-// (docs/rendering/image-space.md#hdr-display).
+// (docs/opensky/rendering/image-space.md#hdr-display).
 
 @testable import OpenSkyRendering
 import Testing

@@ -1,6 +1,6 @@
 // How the static clip lookup moves through state machines: a machine starts in
 // its start state, a clip's own triggers lead on to the next state, and an actor
-// that sits in a state takes an event there first. See docs/engine/idle-runtime.md.
+// that sits in a state takes an event there first. See docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 import OpenSkyFormatsAnimation

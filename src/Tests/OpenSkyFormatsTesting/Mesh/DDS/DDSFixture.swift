@@ -1,7 +1,7 @@
 // Synthetic DDS byte builder shared by DDS parser tests. Fixtures are built
 // in code — never extracted game files (AGENTS.md "Legal & IP boundary").
 // Layout follows the Microsoft DDS programming guide (DDS_HEADER,
-// DDS_PIXELFORMAT, DDS_HEADER_DXT10); see docs/formats/dds.md.
+// DDS_PIXELFORMAT, DDS_HEADER_DXT10); see docs/skyrim/formats/dds.md.
 
 public import Foundation
 @testable public import OpenSkyFormatsMesh

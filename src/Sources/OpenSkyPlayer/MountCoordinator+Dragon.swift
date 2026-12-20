@@ -1,6 +1,6 @@
 // A ridden dragon: the rider does not steer it, but locks or switches a target, orders
 // the attack, and orders the landing. The orders live in `RiddenDragonOrders`; the
-// flight in the mount drive. See docs/engine/dragon-riding.md.
+// flight in the mount drive. See docs/skyrim/world/dragon-riding.md.
 
 import Foundation
 import OpenSkyRenderCore

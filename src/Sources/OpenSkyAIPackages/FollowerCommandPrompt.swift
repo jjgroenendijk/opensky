@@ -1,6 +1,6 @@
 // The crosshair's words in follower command mode, as observed in the game: a living
 // actor reads Attack, an open unowned container Take All, and an empty spot the
-// follower can reach Wait There. See docs/engine/follower-commands.md#crosshair.
+// follower can reach Wait There. See docs/skyrim/ai/follower-commands.md#crosshair.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

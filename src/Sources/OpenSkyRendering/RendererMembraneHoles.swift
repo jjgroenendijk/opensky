@@ -4,7 +4,7 @@ import OpenSkyShaderTypes
 
 /// The targets whose own meshes a membrane's holes texture cuts this frame. Each distinct
 /// texture takes one of `slotCount` slots; the mesh shader reads the slot and the reference
-/// from the instance (docs/formats/effect-shaders.md, holes).
+/// from the instance (docs/skyrim/formats/effect-shaders.md, holes).
 nonisolated struct MembraneHolesFrame {
     static let slotCount = 4
 

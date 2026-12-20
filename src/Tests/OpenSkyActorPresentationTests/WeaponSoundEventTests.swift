@@ -1,4 +1,4 @@
-// Which WEAP sound each weapon animation event plays (docs/formats/item-records.md, WEAP).
+// Which WEAP sound each weapon animation event plays (docs/skyrim/formats/item-records.md, WEAP).
 
 import Foundation
 import OpenSkyActorPresentation

@@ -72,7 +72,7 @@ nonisolated public struct DoorTransitionBuildResult: Sendable {
     public let result: Result<DoorTransition, any Error>
 }
 
-/// The world map's LOD of one worldspace (docs/engine/world-map.md#world-map).
+/// The world map's LOD of one worldspace (docs/skyrim/ui/world-map.md#world-map).
 nonisolated public struct MapLODBuildResult: Sendable {
     public let worldspaceEditorID: String
     public let result: Result<DistantLODScene?, any Error>

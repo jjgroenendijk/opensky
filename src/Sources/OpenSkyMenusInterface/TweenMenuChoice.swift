@@ -1,5 +1,5 @@
 // The four entries of the Tween menu, numbered as `tweenmenu.swf` numbers them in its
-// `HighlightMenu` and `OpenHighlightedMenu` calls. See docs/engine/tween-menu.md.
+// `HighlightMenu` and `OpenHighlightedMenu` calls. See docs/skyrim/ui/tween-menu.md.
 
 /// A Tween menu entry, with the movie's number as its raw value.
 nonisolated public enum TweenMenuChoice: Int, CaseIterable, Sendable {

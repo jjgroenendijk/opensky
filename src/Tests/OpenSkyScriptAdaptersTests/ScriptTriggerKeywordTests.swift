@@ -1,5 +1,5 @@
 // A trigger volume whose activator names a keyword lets only an actor with that keyword
-// set it off; one without a keyword lets everyone (docs/engine/world-records.md).
+// set it off; one without a keyword lets everyone (docs/skyrim/physics/trigger-volumes.md).
 
 import Foundation
 import OpenSkyFormatsCore

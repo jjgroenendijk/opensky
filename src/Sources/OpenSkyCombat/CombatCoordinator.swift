@@ -1,6 +1,6 @@
 // The shell of the combat domain: owns the melee, archery and combat-loop
 // runtimes and steps them each frame. The parts over `CombatShared` answer the
-// runtimes; the decisions live in `CombatCore`. See docs/engine/coordinators.md.
+// runtimes; the decisions live in `CombatCore`. See docs/opensky/core/coordinators.md.
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

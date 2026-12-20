@@ -1,5 +1,5 @@
 // Which landing or take-off clip a dragon uses: the first whose way stays above the stored
-// maximum heights, or else the last, untested (docs/engine/dragon-landing.md).
+// maximum heights, or else the last, untested (docs/skyrim/world/dragon-landing.md).
 
 import Foundation
 import simd
@@ -29,7 +29,7 @@ nonisolated public struct DragonLandingClearance {
     }
 
     /// The take-off clip whose way from `start` to its end is clear. A hover stop cuts back
-    /// one radius only (docs/engine/dragon-landing.md#take-off).
+    /// one radius only (docs/skyrim/world/dragon-landing.md#take-off).
     public func takeOff(
         _ candidates: [DragonLandingClip], from start: SIMD3<Float>, yaw: Float,
         hoverStop: Bool

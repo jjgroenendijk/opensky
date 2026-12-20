@@ -1,7 +1,7 @@
 // The synthetic spline-animation packfile the clip tests use: one linear
 // translation track, an identity rotation, and static scale. Shared because
 // the behavior clip tests need a real decoded clip.
-// Byte map: docs/formats/hka-animation.md.
+// Byte map: docs/skyrim/formats/hka-animation.md.
 
 public import Foundation
 

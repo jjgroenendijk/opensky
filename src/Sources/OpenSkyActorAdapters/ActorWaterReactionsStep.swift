@@ -1,5 +1,5 @@
 // Every actor's breath under water, the NPC swim-up for air, and the leave-water gasp
-// (docs/engine/walk-mode.md#other-water-reactions). The player's own breath and drowning stay
+// (docs/skyrim/world/walk-mode.md#other-water-reactions). The player's own breath and drowning stay
 // in `PlayerBreath`; this step only times the player's gasp.
 
 import OpenSkyCombatInterface

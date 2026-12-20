@@ -1,7 +1,7 @@
 // What a cone does to the objects its sphere overlaps, besides actors: it pushes loose
 // bodies, casts its spell on activators, flora, furniture, doors, and containers, sends
 // `OnHit` to trigger volumes on every step, and detonates runes.
-// See docs/engine/spell-delivery.md#cones-and-walls.
+// See docs/skyrim/magic/spell-delivery.md#cones-and-walls.
 
 import Foundation
 import OpenSkyCombatInterface

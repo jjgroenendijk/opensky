@@ -1,5 +1,5 @@
 // The records the race menu offers choices from: the playable head parts, the form
-// lists that name their races, and the colours. See docs/engine/race-menu.md.
+// lists that name their races, and the colours. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The race menu's controls in the vanilla order: seven categories, each control with
 // its `sRSM` label. Which `NAM9` slider and `TINP` type each control edits is listed in
-// docs/engine/race-menu.md.
+// docs/skyrim/ui/race-menu.md.
 
 import Foundation
 public import OpenSkyFormatsESM

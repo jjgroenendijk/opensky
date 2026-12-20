@@ -1,5 +1,5 @@
 // Finds the Papyrus natives and condition functions a file registers, and judges each body:
-// shallow when it does no work but answer a constant (docs/tools/gaps.md, "Shallow handlers").
+// shallow when it does no work but answer a constant (docs/opensky/tools/gaps.md, "Shallow handlers").
 
 import SwiftSyntax
 

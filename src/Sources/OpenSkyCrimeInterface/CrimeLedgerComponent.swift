@@ -2,7 +2,7 @@
 // faction, and how many crimes of each kind. Keyed by crime faction, because
 // each hold and group tracks bounties separately
 // (<https://en.uesp.net/wiki/Skyrim:Crime>). Counts move even without a
-// witness. Dropped once empty. See docs/engine/bounty-ledger.md.
+// witness. Dropped once empty. See docs/skyrim/crime/bounty-ledger.md.
 
 import Foundation
 public import OpenSkyFormatsESM

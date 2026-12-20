@@ -1,6 +1,7 @@
 // One "Add Activate Choice" effect of the Activate entry point: a button the use key
 // offers on a target, and the perk fragment it runs. CK wiki "Perk Fragments" and
-// "Perk Entry Point". Layout: docs/formats/perks.md. Rules: docs/engine/perks.md.
+// "Perk Entry Point". Layout: docs/skyrim/formats/perks.md. Rules:
+// docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyFormatsESM

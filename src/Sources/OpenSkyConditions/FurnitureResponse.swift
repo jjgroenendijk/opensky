@@ -1,5 +1,5 @@
 // What the furniture lines of the response files ask for, and how each changes an
-// actor's sit state. See docs/engine/furniture.md#sitting-down-and-standing-up.
+// actor's sit state. See docs/skyrim/world/furniture.md#sitting-down-and-standing-up.
 
 import Foundation
 

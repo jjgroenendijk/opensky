@@ -1,6 +1,6 @@
 // What a headless run over real content needs from the runtime: the fallbacks it met, by
 // name, a bounded drain of the event queue, and a quest stage's fragments queued on their
-// own (docs/tools/headless-sweeps.md).
+// own (docs/opensky/tools/headless-sweeps.md).
 
 import Foundation
 import OpenSkyFormatsCore

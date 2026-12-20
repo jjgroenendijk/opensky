@@ -1,5 +1,5 @@
 // The two PKDT flags that make an owner unlock its doors: one at the package's start, one
-// when the package changes. See docs/engine/crime.md#opened-by-the-owner.
+// when the package changes. See docs/skyrim/crime/bounty.md#opened-by-the-owner.
 
 import Foundation
 @testable import OpenSkyAIPackages

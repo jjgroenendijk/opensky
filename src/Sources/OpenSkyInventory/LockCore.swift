@@ -1,5 +1,5 @@
 // Lock rules with no state of their own: what a press on a locked target does, and
-// what its prompt says. See docs/engine/locks.md.
+// what its prompt says. See docs/skyrim/world/locks.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface
@@ -40,7 +40,7 @@ nonisolated public enum LockCore {
 
     /// The level a leveled lock shows (`XLOC` flag 0x04): the authored level plus the
     /// encounter level times the whole part of `fLeveledLockMult`, at most 99
-    /// (docs/engine/locks.md#leveled-locks).
+    /// (docs/skyrim/world/locks.md#leveled-locks).
     public static func leveledLevel(
         authored: UInt8, encounterLevel: Int, levelMultiplier: Float = 1.5
     ) -> UInt8 {

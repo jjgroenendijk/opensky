@@ -1,5 +1,5 @@
 // Line reader shared by the two `meshes\animationdata` text files.
-// Layout: docs/formats/animation-data.md.
+// Layout: docs/skyrim/formats/animation-data.md.
 
 import Foundation
 

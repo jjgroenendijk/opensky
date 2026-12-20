@@ -1,6 +1,6 @@
 // Camera blocks for `NIFCameraTrack` tests: an `NiCamera`, its
 // `NiTransformController`, `NiTransformInterpolator`, and `NiTransformData`.
-// Layouts follow nif.xml; see docs/formats/nif.md#camera-animation.
+// Layouts follow nif.xml; see docs/skyrim/formats/nif.md#camera-animation.
 
 public import Foundation
 public import simd

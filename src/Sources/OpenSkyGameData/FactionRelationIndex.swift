@@ -1,6 +1,6 @@
 // Every FACT interfaction relation in the load order, flattened into one lookup.
 // The hostility derivation asks for pairs every frame, so the relation lists are
-// walked once here. See docs/engine/hostility.md.
+// walked once here. See docs/skyrim/ai/hostility.md.
 
 import Foundation
 public import OpenSkyFormatsESM

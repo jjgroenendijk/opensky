@@ -1,6 +1,6 @@
 // Global `Game` and `Debug` natives the app answers through `PapyrusGameNatives`:
 // saving, quitting, fades, screen blood, the title menu, god mode, and the grabbed
-// reference. See docs/engine/papyrus-world.md#session-natives.
+// reference. See docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // Deterministic coverage for the non-positional (music) playback path:
 // category-submix routing, stereo material, and the budget/purge exemptions
-// (docs/engine/audio.md). Offline manual rendering only — no output device, no
+// (docs/opensky/audio/audio.md). Offline manual rendering only — no output device, no
 // decode-queue timing. Gain ramps are covered by WorldAudioEngineFadeTests.
 
 import AVFAudio

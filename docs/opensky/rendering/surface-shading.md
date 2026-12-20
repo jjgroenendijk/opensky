@@ -1,0 +1,146 @@
+---
+type: Subsystem
+title: Surface shading
+description: How the lit static and skinned mesh shader applies normal maps, specular, glow, soft,
+  rim and back light, face tints, reflections, parallax, and tint colours, and where the model
+  comes from.
+tags: [rendering, metal, shading, material, engine]
+---
+
+# Surface shading
+
+The game's rules are on [the Skyrim page](../../skyrim/rendering/surface-shading.md).
+
+The lit mesh fragment (`staticMeshFragment`) shades every static, skinned, and FaceGen mesh.
+Which terms a material has comes from its NIF shader flags and texture slots
+([NIF materials](nif-materials.md), "Lit-surface terms").
+
+Reference: NifSkope's open GLSL shaders `sk_default.frag`, `sk_msn.frag`, and
+`sk_multilayer.frag` (<https://github.com/niftools/nifskope>, `res/shaders`), with the flag
+rules in `src/gl/glproperty.cpp`. OpenSky follows their formulas.
+
+## Normals
+
+The vertex layout has no tangents. The fragment builds the tangent frame from screen-space
+derivatives of the world position and the texture coordinate (a cotangent frame). The
+tangent follows +u and the bitangent +v, so mirrored UVs work without a sign bit.
+OpenSky takes normal-map red along +u and green along +v, as the probe on the Skyrim page found. The
+vertex shader passes the model-to-world rotation, including the blended bone rotation of a skinned
+mesh, so the fragment can turn a model-space normal into world space. OpenSky builds smooth vertex
+normals from the triangles for a model-space shape, so the shadow offset and the lighting without
+the normal map have a real normal.
+
+## Lights
+
+Each light, the sun and up to 7 point lights, adds the terms below. A draw takes the point
+lights whose sphere reaches the sphere around its instances' bounds, as the game tests them. Each
+point light's colour is times its distance
+fade ([lighting](lighting.md)), and its falloff is `1 - saturate(d / r)^2`.
+
+| Term | Per light | Scaled by |
+| --- | --- | --- |
+| Diffuse | `colour * max(N.L, 0)` | Albedo |
+| Specular | `colour * pow(max(N.H, 0), glossiness)` | Specular colour times strength, times the normal alpha or the slot 7 specular map |
+| Back light | `colour * max(-N.L, 0)` | Albedo times the slot 7 back light map |
+| Rim light | `colour * pow(1 - saturate(N.V), LE2) * saturate(-L.V)` | Albedo times the slot 2 light mask |
+| Soft light | `colour * (f(saturate((N.L + LE1) / (1 + LE1))) - f(saturate(N.L)))`, `f(x) = x^2 (3 - 2x)` | Albedo times the slot 2 light mask |
+| Hair specular | `colour * pow(sqrt(1 - (T.H)^2), glossiness)` replaces the specular row | As specular |
+| Sparkle | `colour * step(0.5, sum * z * pow(R.L', w)) * saturate(N.H')`, below | Added to the specular, times the normal alpha |
+
+LE1 and LE2 are the two lighting effect floats of the shader property. T is the strand
+direction of an anisotropic hair shape, along +v of the texture (Kajiya-Kay model). A hair
+soft-lighting shape caps the summed direct diffuse light at 1, because `nif.xml` says the
+flag keeps hair "from going too bright under lights".
+The "Snow and ice sparkle" switch turns the sparkle term off too.
+
+Ambient is the six-axis directional ambient (`DALC`). Under a weather it is used alone. In an
+interior the single ambient colour is added while "Base ambient light" is on. Capture pairs
+against the reference game give this split: outdoors the ground is about 1.5 times too bright
+with the single colour, and an inn is far too dark without it.
+
+## Directional materials
+
+OpenSky draws the overlay inside the shape, with the same cut. It does the same as the game for the
+specular of a snow shape, by the snow mask: the sun's specular goes, and the point lights' specular
+stays, without the shape's specular colour and mask.
+
+## Albedo
+
+The albedo starts as diffuse times vertex colour. Then, in this order:
+
+1. Multi-layer parallax mixes in the slot 6 inner layer, seen through a refracted view ray.
+   The outer layer wins where the view is grazing or the diffuse alpha is high.
+2. FaceGen: the slot 3 detail map, then the slot 6 face tint, overlay-blend over the albedo,
+   and the result doubles where a detail map is used. These steps run in gamma space.
+3. The environment cube map adds its reflection, times the environment scale and the slot 5
+   mask (or the normal alpha without a mask). With SLSF2 bit 15 (`EnvMap_Light_Fade`) it
+   adds to the albedo, so the light scales it. Without the bit it adds to the lit colour.
+4. A hair tint colour multiplies the albedo. A skin tint colour (shader type 5) overlays
+   it in gamma space instead, the same blend as the face tint.
+
+The skin tint is the actor's `QNAM` colour, or the NIF's own tint colour without one.
+NifSkope multiplies it, but a multiply darkens the body far below the head: Ralof's
+`QNAM` is (0.78, 0.69, 0.66), which multiplies the body by about 0.5 in linear space,
+while the overlaid face tint brightens the head. The game shows no seam at the neck, so
+OpenSky blends the body like the face. This is a match to observed output, not a
+confirmed game formula.
+
+Distant terrain and object LOD shade by their own rules ([LOD shading](lod-shading.md)).
+
+Parallax (type 3) shifts the texture coordinate before any sampling:
+`uv += V.xy * (height * 0.08 - 0.04)`, with V the view direction in the tangent frame.
+
+Skyrim cube maps are DirectX cubes, Y up and left-handed. The world is Z up and
+right-handed, so the lookup swaps Y and Z.
+
+## Gamma
+
+OpenSky samples sRGB textures into linear values, so a
+colour that the game multiplies in gamma space must be made linear first. Vertex colours,
+which hold baked ambient occlusion and the hair colour, and the hair tint colour are
+raised to the power 2.2 while "Vertex colours in gamma space" is on. The terrain's `LAND`
+vertex colours and the grass tint follow the same switch, and so does the base ambient
+switch for terrain, grass, and decals. Without that, a vertex
+colour of 0.5 darkens a surface to 0.5 of its linear value instead of about 0.22, and baked
+shading looks washed out and grey.
+OpenSky does the same sum as the game, then raises it to the power 2.2 before it multiplies the
+linear albedo. For a product, that gives exactly the game's colour. A mesh with specular light does
+the whole sum in gamma space and makes the result linear at the end. Fog mixes in gamma space, with
+the gamma fog colour. The sky, cloud, sun, and moon colours are made linear before they are drawn.
+
+A capture pair on 2026-11-06 showed why: OpenSky's sky at noon was (121, 170, 193) where the
+game's was (53, 99, 116), which is the game's colour encoded as sRGB a second time.
+
+## Output clamp
+
+OpenSky does both for lit meshes and terrain. The scale applies to the gamma value, so in linear
+terms it is `(1/1.2)^2.2`. Water takes the scale and the clamp too, and grass the clamp after its
+own scale. Effect shapes and the sky are not clamped.
+
+## Grass
+
+OpenSky applies the frame fog and then the clamp at 1 to grass.
+
+## Refraction
+
+A refraction shape, such as the heat haze over a fire, shows the scene behind it. After the
+blended shapes, the scene pass ends, its colour is copied, and a second encoder draws each
+refraction shape as that copy, sampled at an offset. The water pass splits the same way for
+its depth copy. The offset is the slot 0 normal map's red and green, times the refraction
+strength, times a tenth of the screen, times the vertex and material alpha. A fire
+refraction shape scrolls the normal map half a texture per second. The reach and the scroll
+rate are OpenSky choices: the game's formula is not documented. A refraction shape casts no
+sun shadow.
+
+## Settings
+
+The launcher's Graphics page has one switch per term group under "Surface shading". The
+switches write the `rendering.shading.*` player settings. A frame applies them as a mask over
+each material's terms, so turning a term off costs no rebuild. Two switches act on effect shapes
+and particles instead: "Soft effect edges" and "Scene light on effects"
+([effect shapes](nif-materials.md#effect-shapes)). "Glow and emissive colour" also
+switches the external emittance of effects.
+
+## Commands
+
+- `openskycli game state frame` shows the character light switch under `postEffects.characterLight`.

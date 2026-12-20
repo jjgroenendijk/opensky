@@ -1,4 +1,4 @@
-// What `state alarm` shows of the session's alarms. See docs/engine/crime-reports.md#the-alarm.
+// What `state alarm` shows of the session's alarms. See docs/skyrim/crime/reports.md#the-alarm.
 
 public import OpenSkyFormatsESM
 
@@ -44,7 +44,7 @@ nonisolated public struct CrimeAlarmReadout: Sendable {
     /// The player's trespass state in the cell they stand in.
     public var trespass = Trespass()
 
-    /// See docs/engine/crime.md#who-may-be-in-a-private-cell.
+    /// See docs/opensky/crime/bounty.md#who-may-be-in-a-private-cell.
     nonisolated public struct Trespass: Equatable, Sendable {
         public var isTrespassing = false
         public var isWarnedToLeave = false

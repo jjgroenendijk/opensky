@@ -1,5 +1,5 @@
 // The default objects some misc stats read: the bunny faction and the two globals
-// that say the player is a vampire or a werewolf. See docs/engine/statistics.md.
+// that say the player is a vampire or a werewolf. See docs/skyrim/progression/statistics.md.
 
 public import OpenSkyFormatsESM
 

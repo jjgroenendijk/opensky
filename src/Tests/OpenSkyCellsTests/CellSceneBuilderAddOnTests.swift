@@ -1,5 +1,5 @@
 // The world load reads every ADDN once and loads the always-loaded add-on models
-// (docs/formats/visual-effects.md#addn). Synthetic fixtures only.
+// (docs/skyrim/formats/visual-effects.md#addn). Synthetic fixtures only.
 
 import Foundation
 @testable import OpenSkyCells

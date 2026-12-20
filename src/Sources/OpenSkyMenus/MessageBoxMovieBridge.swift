@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\messagebox.swf`. The movie registers
 // `setMessageText`, `setButtons`, `setIsVertical`, and `setIsCancellable`, and
 // calls `buttonPress([index])` when a button is clicked or the box is cancelled.
-// See docs/engine/messages.md#message-boxes.
+// See docs/skyrim/ui/messages.md#message-boxes.
 
 import Foundation
 import OpenSkyFormatsSWF

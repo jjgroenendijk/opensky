@@ -1,5 +1,5 @@
 // What a cast loop declined to do, counted rather than swallowed. A plain value the
-// readout and tests read. See docs/engine/spellcasting.md.
+// readout and tests read. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 public import OpenSkyFormatsESM

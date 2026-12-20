@@ -1,7 +1,7 @@
 // WEAP record decoded into engine types: weapons and the unarmed pseudo-weapon.
 // DATA holds the inventory numbers, DNAM the combat numbers. CRDT is 16 bytes
 // classic and 24 in SSE, so its size picks the layout. INAM names the swing
-// impact set and BIDS the shield-bash set. Layout: docs/formats/item-records.md.
+// impact set and BIDS the shield-bash set. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -112,7 +112,7 @@ nonisolated public struct Weapon: Sendable {
     public internal(set) var details: WeaponDetails
 
     /// The nodes a shooter with no AI process, such as a trap, launches this weapon's
-    /// projectile from, in the order it looks for them (docs/formats/item-records.md).
+    /// projectile from, in the order it looks for them (docs/skyrim/formats/item-records.md).
     public var launchNodeNames: [String] {
         if let node = embeddedNode {
             return [node, "##ProjectileNode"]
@@ -296,7 +296,7 @@ nonisolated public struct Weapon: Sendable {
 }
 
 /// WEAP fields beyond what combat reads. xEdit dev-4.1.6 names each one;
-/// docs/formats/item-records.md.
+/// docs/skyrim/formats/item-records.md.
 nonisolated public struct WeaponDetails: Equatable, Sendable {
     /// MOD3 group — the model shown while aiming through a scope.
     var scopeModel: ModelData?
@@ -361,7 +361,7 @@ nonisolated extension Weapon {
 nonisolated extension Weapon {
     /// This weapon after its `CNAM` template overwrites it, as the game does at load. The
     /// name, enchantment and its charge, value, and `NNAM` node stay this weapon's own
-    /// (docs/formats/item-records.md#weap).
+    /// (docs/skyrim/formats/item-records.md#weap).
     public func inheriting(from template: Weapon) -> Weapon {
         var weapon = self
         weapon.fields.modelPath = template.fields.modelPath

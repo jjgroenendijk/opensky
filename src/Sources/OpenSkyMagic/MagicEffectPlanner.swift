@@ -2,7 +2,7 @@
 // runtime does. Pure. Each archetype's rule is `MagicArchetypeRule`, from
 // <https://ck.uesp.net/wiki/Magic_Effect>. The Detrimental flag sets direction.
 // No Magnitude and No Duration are ignored, as the wiki says they change only
-// the editor. See docs/engine/magic.md and docs/engine/magic-archetypes.md.
+// the editor. See docs/skyrim/magic/active-effects.md and docs/skyrim/magic/archetypes.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -45,7 +45,8 @@ nonisolated public struct MagicEffectApplication: Equatable, Sendable {
     }
 
     /// Whether the magnitude moves the value when the effect lands: no duration, even
-    /// with a taper still to come, as Firebolt's hit does (docs/engine/magic.md#tapering).
+    /// with a taper still to come, as Firebolt's hit does
+    /// (docs/skyrim/magic/active-effects.md#tapering).
     public var hitsAtOnce: Bool {
         mode != .constant && duration <= 0
     }

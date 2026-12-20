@@ -2,7 +2,7 @@
 // per-level points, the bleedout ratio, and what a trainer of the class teaches.
 // Named `CharacterClass` because `Class` reads badly at every use site.
 // Reference: UESP "Skyrim Mod:Mod File Format/CLAS".
-// Layout documented in docs/formats/actors.md.
+// Layout documented in docs/skyrim/formats/actors.md.
 
 import Foundation
 public import OpenSkyFormatsCore

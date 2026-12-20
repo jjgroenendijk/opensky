@@ -1,7 +1,7 @@
 // The faction and relationship condition functions. `GetFactionRelation` counts
 // 0 Neutral, 1 Enemy, 2 Ally, 3 Friend, which is not the `XNAM` order, so the
 // mapping is written case by case. Indices, return values, and the functions
-// left out are in docs/engine/condition-functions.md.
+// left out are in docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

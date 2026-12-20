@@ -46,7 +46,7 @@ extension RagdollRemainsAdapter {
 
     /// The head part of the race's `BPTD`: part type 1, or a part marked severable. Nil
     /// when the race gives no decapitation armour for the actor's sex, as the game then
-    /// cuts nothing (docs/engine/idle-runtime.md#playback).
+    /// cuts nothing (docs/skyrim/animation/idle-runtime.md#playback).
     public func severableNode(of key: ReferenceKey) -> String? {
         let armour = key == .player
             ? game.gameSession?.playerBody?.assembly.visual.decapitationArmour

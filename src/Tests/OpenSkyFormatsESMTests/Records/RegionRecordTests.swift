@@ -1,5 +1,5 @@
 // REGN decoder coverage over synthetic field bytes only. Layout source:
-// UESP "Skyrim Mod:Mod File Format/REGN"; see docs/formats/records.md.
+// UESP "Skyrim Mod:Mod File Format/REGN"; see docs/skyrim/formats/records.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -130,7 +130,7 @@ struct RegionRecordTests {
         #expect(second.chance == 1.0)
     }
 
-    /// The RDSA condition bits docs/formats/weather.md lists.
+    /// The RDSA condition bits docs/skyrim/formats/weather.md lists.
     @Test func soundConditionBitsMatchTheDocumentedList() {
         let documented: [(Region.SoundConditions, UInt32)] = [
             (.pleasant, 0x01), (.cloudy, 0x02), (.rainy, 0x04), (.snowy, 0x08)

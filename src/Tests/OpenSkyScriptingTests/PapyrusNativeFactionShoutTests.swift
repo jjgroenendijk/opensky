@@ -97,7 +97,7 @@ struct PapyrusNativeFactionShoutTests {
             == .returned(.boolean(false)))
     }
 
-    /// docs/engine/statistics.md, Shouts: the stats a one-word shout's word raises.
+    /// docs/skyrim/progression/statistics.md, Shouts: the stats a one-word shout's word raises.
     @Test func teachingAndUnlockingAShoutsOnlyWordCountsTheShout() throws {
         let fixture = try Fixture.make()
         let menus = FakeMenuBridge()

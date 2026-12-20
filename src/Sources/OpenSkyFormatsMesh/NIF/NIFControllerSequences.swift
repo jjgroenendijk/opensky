@@ -1,6 +1,6 @@
 // `NiControllerSequence` blocks: which interpolators a controller manager's
 // sequence feeds to each controller. Only the parts an emitter controller needs
-// are kept. Layout: docs/formats/nif-particles.md#controller-manager-sequences.
+// are kept. Layout: docs/skyrim/formats/nif-particles.md#controller-manager-sequences.
 
 import Foundation
 import OpenSkyFormatsCore

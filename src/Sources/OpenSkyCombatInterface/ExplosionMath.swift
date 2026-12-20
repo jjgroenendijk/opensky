@@ -5,7 +5,7 @@ import OpenSkyGameData
 public import simd
 
 /// One debris copy. A physics piece falls to the ground below it and fades out at the
-/// end; a particle piece stays where it spawned. See docs/formats/explosions.md#debr.
+/// end; a particle piece stays where it spawned. See docs/skyrim/formats/explosions.md#debr.
 nonisolated public struct DebrisPiece: Equatable, Sendable {
     public let path: String
     public var position: SIMD3<Float>

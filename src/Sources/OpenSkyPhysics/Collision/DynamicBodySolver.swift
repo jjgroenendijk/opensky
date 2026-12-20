@@ -2,7 +2,7 @@
 // gravity and damping, then substeps short enough to stop tunneling. Each substep
 // integrates, solves contacts with sequential impulses, and pushes penetration out of
 // positions (a velocity bias never lets a body sleep). Quiet bodies sleep. Fixed order
-// and iteration counts make it bit-deterministic. See docs/engine/dynamic-bodies.md.
+// and iteration counts make it bit-deterministic. See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
 import simd

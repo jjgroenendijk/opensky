@@ -1,5 +1,5 @@
 // What the movie player plays: a request, a clock, and a source of decoded pictures.
-// The Bink source decodes off the main actor. See docs/engine/movies.md.
+// The Bink source decodes off the main actor. See docs/skyrim/ui/movies.md.
 
 public import Foundation
 public import OpenSkyAudio

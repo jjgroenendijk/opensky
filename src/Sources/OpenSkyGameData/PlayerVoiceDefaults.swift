@@ -1,5 +1,5 @@
 // The player's voice type: the "Player Voice (Male)" and "Player Voice (Female)" Default
-// Objects, `PVMA` and `PVFA`. See docs/formats/actors.md#other-race-fields-in-the-game.
+// Objects, `PVMA` and `PVFA`. See docs/skyrim/formats/actors.md#other-race-fields-in-the-game.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

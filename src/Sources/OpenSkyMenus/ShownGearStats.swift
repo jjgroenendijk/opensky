@@ -1,5 +1,5 @@
 // The player's own weapon damage and armour rating, after skill and perks, which the
-// item card and the barter bar show. See docs/engine/barter.md#the-item-card.
+// item card and the barter bar show. See docs/skyrim/items/barter.md#the-item-card.
 
 public import OpenSkyFormatsESM
 import OpenSkyInventoryInterface

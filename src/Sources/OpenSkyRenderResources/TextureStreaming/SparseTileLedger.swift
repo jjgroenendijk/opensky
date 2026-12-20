@@ -1,6 +1,6 @@
 // Which heap of the tile pool gives the next tiles, and which nearly empty heap to drain.
 // Tiles come from the fullest heap first, so the emptiest heaps lose their tiles and can be
-// freed. See docs/rendering/texture-streaming.md.
+// freed. See docs/opensky/rendering/texture-streaming.md.
 
 /// One tile in one heap of the pool.
 nonisolated public struct SparseTile: Hashable, Sendable {

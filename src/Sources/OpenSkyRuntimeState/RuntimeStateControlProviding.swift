@@ -1,6 +1,6 @@
 // The runtime state snapshot. A reader takes one `RuntimeStateSnapshot` per refresh
 // and calls one mutation per action; it never sees `WorldStateStore` or `CellStreamer`.
-// See docs/engine/runtime-state.md.
+// See docs/opensky/saves/runtime-state.md.
 
 import simd
 

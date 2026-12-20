@@ -1,6 +1,6 @@
 // The game settings behind the automatic face: blinks and eye drift by emotion.
 // Vanilla values are the Creation Kit wiki's "Category:Settings" table. See
-// docs/engine/face-morphs.md.
+// docs/skyrim/actors/face-morphs.md.
 
 import Foundation
 import OpenSkyFormatsESM

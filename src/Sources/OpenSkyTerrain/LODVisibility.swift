@@ -1,6 +1,6 @@
 // A cell's visibility data (`TVDT`): one bit per node of the world's distant LOD tree. The
 // player's cell and its 8 neighbours decide which LOD blocks draw. See
-// docs/engine/distant-lod.md#visibility-data.
+// docs/skyrim/world/distant-lod.md#visibility-data.
 
 public import Foundation
 public import OpenSkyFormatsCore

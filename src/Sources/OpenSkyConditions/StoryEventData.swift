@@ -1,6 +1,6 @@
 // The data a story-manager event carries, which the Event Data run-on (7) and
 // `GetEventData` (576) read. Member codes are xEdit dev-4.1.6
-// `wbEventMemberEnum`; docs/engine/story-manager.md has the event table.
+// `wbEventMemberEnum`; docs/skyrim/quests/story-manager.md has the event table.
 
 import Foundation
 public import OpenSkyFormatsCore

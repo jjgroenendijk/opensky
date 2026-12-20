@@ -1,6 +1,6 @@
 // Explosions that break a destructible projectile in flight, such as a spit with one
 // 0 percent stage that bursts. A satellite of `ProjectileRuntime`.
-// See docs/engine/papyrus-destruction.md, section "Projectiles".
+// See docs/skyrim/scripting/papyrus-destruction.md, section "Projectiles".
 
 import Foundation
 import OpenSkyCombatInterface

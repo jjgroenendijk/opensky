@@ -1,5 +1,5 @@
 // A ridden mount's start-combat gate (race flags 2 `0x10`) and the enemies a ridden
-// dragon may fight on its own. See docs/engine/aggro-radius.md.
+// dragon may fight on its own. See docs/skyrim/ai/aggro-radius.md.
 
 import OpenSkyActorsInterface
 public import OpenSkyFormatsESM

@@ -6,7 +6,7 @@ nonisolated private let recoveredFailureLog = EngineLogger(
 )
 
 /// Runs a call whose failure the caller survives. On failure it logs the error with the
-/// call site and returns nil, so no error is lost (`docs/decisions/error-handling.md`).
+/// call site and returns nil, so no error is lost (`docs/opensky/decisions/error-handling.md`).
 @discardableResult
 nonisolated public func attempt<T>(
     file: StaticString = #fileID,

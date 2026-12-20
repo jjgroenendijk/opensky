@@ -15,7 +15,7 @@ nonisolated public struct PlayerCapsule: Equatable, Sendable {
     }
 
     /// The human skeleton's bound, half size (22, 14, 64), gives radius (22 + 14) / 2.
-    /// See docs/engine/character-shapes.md.
+    /// See docs/skyrim/physics/character-shapes.md.
     public static let standard = PlayerCapsule(radius: 18, height: 128, eyeHeight: 112)
 
     /// Halfway up the capsule.

@@ -1,5 +1,5 @@
 // Where the player stood just before they last moved from outside into an interior. The
-// world map puts the player marker there indoors (docs/engine/world-map.md#the-player-marker).
+// world map puts the player marker there indoors (docs/skyrim/ui/world-map.md#the-player-marker).
 
 public import OpenSkyWorldState
 

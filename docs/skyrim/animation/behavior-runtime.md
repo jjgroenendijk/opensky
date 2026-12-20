@@ -1,0 +1,180 @@
+---
+type: Game Behaviour
+title: Behavior graph runtime
+description: What a Havok Behavior graph does when it runs - variables, events, bindings, generators, modifiers, pose matching, mirrored clips, and clip travel.
+tags: [engine, animation, havok, hkx, behavior, locomotion]
+---
+
+# Behavior graph runtime
+
+A behavior graph is Havok's animation state machine. The decoded objects are on the
+[HKX behavior graph objects](../formats/hkx-behavior.md) and
+[HKX behavior nodes](../formats/hkx-behavior-nodes.md) pages. The game runs them: variables,
+events, bindings, clips, blends, and state machines.
+
+Related pages:
+
+- [Behavior state machines](behavior-state-machines.md): states, transitions, conditions,
+  and crossfades.
+- [Behavior clips and blending](behavior-clips.md): clip time, triggers, synchronization,
+  pose blending, and behavior references.
+- [Locomotion graph](locomotion-graph.md): the variables and events the player's movement
+  writes.
+- [First person](../camera/first-person.md): the second graph that drives the arms.
+
+## Variables
+
+Variables are seeded from `hkbBehaviorGraphData`: the type from `m_variableInfos`, the name from
+`m_stringData.m_variableNames`, and the start value from `m_variableInitialValues`. Bool, int, and
+real use the word list. A real is its float bit pattern stored in an `i32`. Vector and quaternion
+use the quad list.
+
+## Events
+
+Events are also positional: index, name, and flags.
+
+A name, of an event or a variable, matches without case. The game shows this: the vanilla
+`trapbase` script raises `loop` and `reset` on the swinging blade graph, which declares `Loop` and
+`Reset`, and the blade swings.
+
+## Bindings
+
+A `hkbVariableBindingSet` maps a member path on a node to a variable index. Writing a graph variable
+changes a node field. The binding at `m_indexOfBindingToEnable` becomes the node's enable flag.
+
+Bindings are copied only into nodes in the active-node list; a node that is not active gets
+nothing. The copies happen once per graph update before the nodes update, when a node activates,
+before each node's generate step (with output bindings copied back after it, in reverse), and
+before and after a modifier's activate, update, and deactivate. A binding is skipped when:
+
+- its member path did not resolve;
+- its variable index, mapped through the graph's and the character's variable maps, is -1;
+- its direction does not match: input bindings are only copied in, output bindings only out, and
+  pointer variables are input only;
+- it is a bool with a bit index other than -1 and the member is not an 8-, 16-, or 32-bit integer.
+  So an enable flag such as `m_enable` (an `hkBool`) bound with a bit index gets nothing.
+
+When an enable binding changes a bool enable member, the graph rebuilds its active-node list.
+
+Member paths in the vanilla files have no `m_` prefix: `blendParameter`, `startStateId`,
+`selectedGeneratorIndex`, `isActive`, `weight`, `fBlendParameter`, `currentStateId`,
+`fOffsetVariable`.
+
+Bindings also run the other way. A member that a modifier computes, such as
+`BSIsActiveModifier.bIsActive0` or `BSInterpValueModifier.result`, is copied back to its bound
+variable after the modifier runs. A bit-addressed binding sets or clears one bit. Without this,
+a graph's own state flags never change.
+
+A binding of type 1 reads a character property instead of a graph variable. The index names
+a property in the graph's own list, and the value comes from the character file by that name
+([character data](../formats/hkx-behavior.md#hkbcharacterdata-and-hkbcharacterstringdata)).
+Most vanilla ones bind a blender child's or a bone switch's bone weights. A referenced graph
+reads the same character's properties.
+
+The enable binding applies only to modifiers. A disabled modifier leaves the pose as it is
+and writes no bound outputs.
+
+## Generators
+
+| Class | What it does |
+| --- | --- |
+| `hkbClipGenerator` | Plays a clip ([clips](behavior-clips.md)) |
+| `hkbBlenderGenerator` | Weighted or parametric blend of its children, masked per bone and optionally synced ([blending](behavior-clips.md)) |
+| `hkbManualSelectorGenerator` | Runs the child at `selectedGeneratorIndex`. Out of range gives the reference pose |
+| `hkbModifierGenerator` | Runs its child, then its modifier over the result |
+| `hkbPoseMatchingGenerator` | Its blender, with weights it sets itself ([pose matching](#pose-matching)) |
+| `hkbStateMachine` | See [state machines](behavior-state-machines.md) |
+| `BSiStateTaggingGenerator` | Runs its default generator, and reports `m_iStateToSetAs` as the graph's `iState` tag. The highest `m_iPriority` wins ([actor state graph](actor-state-graph.md#drunk-actors)) |
+| `BSBoneSwitchGenerator` | Default generator, with each child's pose replacing it on the bones its bone weights cover |
+| `BSCyclicBlendTransitionGenerator` | Its blender, with `m_fBlendParameter` as the blender's parameter. `m_EventToFreezeBlendValue` holds the parameter. `m_EventToCrossBlend`, only while held or blending, frees it and crossfades from a copy of the held blender, which keeps running at the held parameter, over `m_fTransitionDuration` with `m_eBlendCurve`. A repeat during the crossfade mirrors its progress: elapsed `e` becomes `d - e` |
+| `BSOffsetAnimationGenerator` | Default generator plus the additive offset clip at weight 1. `f` is where `m_fOffsetVariable` sits in the offset range, clamped, and 0 for an empty range. The clip plays at `D/(n-1) + (D - D/(n-1)) f` for duration `D` and `n` frames, and is sampled again only when that time reaches another frame and `f` changed. An offset clip that is not additive adds nothing |
+| `hkbReferencePoseGenerator` | The reference pose |
+| `BSSynchronizedClipGenerator` | The wrapped clip, phase-synchronized. Marker alignment is counted |
+| `hkbBehaviorReferenceGenerator` | Runs another behavior file ([behavior references](behavior-clips.md)) |
+
+## Pose matching
+
+`hkbPoseMatchingGenerator` picks the child whose start pose is closest to the live pose. The
+get-up after a ragdoll uses it to choose between getting up from the back and from the front.
+
+- Three bones, `m_rootBoneIndex`, `m_otherBoneIndex`, and `m_anotherBoneIndex`, span a frame:
+  the first axis points from root to other, and the third is the normal of the plane with
+  another. The indices are ragdoll bones. A ragdoll bone maps to the rig bone of the same name
+  without its `Ragdoll_` prefix.
+- Each child is sampled once at its start time, which gives its signature. The error of a child
+  is `1 - |dot(live, signature)|`, and the lowest error is best. The first update picks the
+  best at once.
+- After that, the best child must stay best for `(1 - e) m_minSwitchTimeNoError +
+  e m_minSwitchTimeFullError`, and the pelvis must move at `m_minSpeedToSwitch` or faster.
+- The current child's weight rises by `m_blendSpeed` per second to 1, and the others fall to 0.
+  While matching, the children stay at their start. `m_startPlayingEventId` lets them play, and
+  `m_startMatchingEventId` matches again and restarts the current clip.
+
+## Mirrored clips
+
+A clip with flag 4 plays mirrored. The character file's `hkbMirroredSkeletonInfo` names each
+bone's partner and the mirror axis; `defaultmale.hkx` has the axis (1, 0, 0). With `A` the 180
+degree turn about the axis and `M` the model-space reference rotations, the frame change of bone
+`b` is `I(b) = conj(M_b) A M_partner(b)`, snapped to the nearest of the 24 axis-aligned
+rotations when the dot is 0.9 or more. `I(-1)` is `A`.
+
+The sample of bone `k` goes to `b = partner(k)`: the rotation becomes
+`I(parent(b)) q conj(I(b))` (`conj(I(parent(b)))` on the right for an additive clip), the
+translation `-I(parent(b)) t`, and the scale stays. Root travel is mirrored with `I(-1)`.
+
+## Clip travel
+
+A clip whose `m_extractedMotion` is an `hkaDefaultAnimatedReferenceFrame` travels by that frame:
+samples spread evenly over its duration, each a position and a heading about `m_up`, linear
+between samples. A user-controlled clip sits at `m_cropStartAmountLocalTime` plus
+`m_userControlledTimeFraction` of the cropped length; the fraction is clamped to 0 to 1, and
+speed, time step, and looping do not apply. A playback speed between -0.001 and 0.001 becomes
+0.001, or -0.001 when it is 0 or less.
+
+## Modifiers
+
+Event and timer modifiers:
+
+- `hkbModifierList`: its children, in order.
+- `hkbEventDrivenModifier`: `m_activateEventId`, `m_deactivateEventId`, and `m_activeByDefault`
+  turn the wrapped modifier on and off.
+- `hkbTimerModifier` raises `m_alarmEvent` once after `m_alarmTimeSeconds`. `BSTimerModifier`
+  does the same, and again every alarm period when `resetAlarm` is set.
+- `BSEventOnDeactivateModifier`: raises its event on deactivation.
+- `BSEventEveryNEventsModifier`: counts `m_eventToCheckFor` and raises `m_eventToSend` every N.
+- `BSEventOnFalseToTrueModifier`: each enabled slot raises its event when its bool rises.
+- `hkbEventsFromRangeModifier`: the bands run from `m_lowerBound` through each `m_upperBound`.
+  Mode 0 raises the band's event on entry, mode 1 on every update inside it.
+
+Variable modifiers, which write their outputs back through the bindings:
+
+- `hkbEvaluateExpressionModifier` runs each statement in order. `var = expr` assigns a variable.
+  `event if cond` raises an event by event mode: 0 once, 1 every update the condition holds,
+  2 when it turns true, 3 every update after it first held. The grammar has numbers, variables,
+
+- `hkbEvaluateExpressionModifier` runs each statement in order. `var = expr` assigns a variable.
+  `event if cond` raises an event by event mode: 0 once, 1 every update the condition holds,
+  2 when it turns true, 3 every update after it first held. The grammar has numbers, variables,
+  `+ - * / %`, comparisons, `&& || !`, and a set of built-in functions.
+  A statement whose text does not parse, or that names an undeclared variable, does nothing that
+  update, and the other statements still run. The game compiles each statement
+  once, and a statement that fails gives no result. One vanilla statement assigns the undeclared
+  `State`, so it never writes anything in the game either.
+- `BSIsActiveModifier`, `BSInterpValueModifier`, `hkbDampingModifier`, `BSSpeedSamplerModifier`,
+  `BSDecomposeVectorModifier`, `BSGetTimeStepModifier`, `hkbTransformVectorModifier`,
+  `BSIStateManagerModifier`, and `BSModifyOnceModifier`.
+
+Bone modifiers work in model space: Havok's +Y forward, +X right, +Z up.
+
+- `hkbTwistModifier` and `hkbRotateCharacterModifier`; the second turns the root motion.
+- `BSLookAtModifier` turns the head bones, then the eye bones, towards the target, limited per
+  bone and eased by the on and off gains. `BSDirectAtModifier` spreads a heading and pitch over
+  its bone chain.
+
+- `hkbFootIkModifier` moves each ankle by the difference between the probed ground and
+  `m_originalGroundHeightMS`, with a two-bone solve from hip to ankle.
+- `BSLimbIKModifier` bends a chain back from geometry the ground probe reports.
+- `BSTweenerModifier` and `BSPassByTargetTriggerModifier` read world positions from the
+  character context.
+- `hkbKeyframeBonesModifier`, `hkbGetUpModifier`, and `hkbFootIkControlsModifier` only hand
+  data to physics.

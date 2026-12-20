@@ -1,7 +1,7 @@
 // The one door every crime hook goes through. `CrimeRuntime` decides what a crime
 // costs; this decides what the crime was, using `CrimeWorld` for cells, owners and
 // values. A hook reports in one call and tests use a fake world. A class, because
-// several hooks share one reporter and its witness source. See docs/engine/crime.md.
+// several hooks share one reporter and its witness source. See docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyConditions

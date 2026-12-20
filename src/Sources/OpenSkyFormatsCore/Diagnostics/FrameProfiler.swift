@@ -1,5 +1,5 @@
 // Times named stages of each frame while a recording runs, and hands the frames to a
-// sink in batches (docs/tools/frame-profiler.md). Off, each call is one branch.
+// sink in batches (docs/opensky/tools/frame-profiler.md). Off, each call is one branch.
 
 import Darwin
 

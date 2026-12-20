@@ -1,0 +1,96 @@
+---
+type: Subsystem
+title: Behavior clips and blending
+description: "How OpenSky samples and loads clips, writes weapAdj, orders pose mixes, and joins referenced behaviour files."
+tags: [engine, animation, havok, hkx, behavior]
+---
+
+# Behavior clips and blending
+
+The game's rules are on [the Skyrim page](../../skyrim/animation/behavior-clips.md).
+
+## Clips
+
+Sampling goes through the spline animation decoder, behind a clip interface, so the runtime does
+not care who loads the bytes.
+
+Clips load lazily. Nothing loads with the project. A clip loads when its generator becomes active,
+with a use count per list entry, and the clip activates again once the load is done; a pending
+load is checked on every update. A file that is in no archive and not loose marks the clip
+unavailable, and it is not tried again. On deactivation, a pending load is cancelled and a loaded
+clip is released.
+
+## Body-weight layer
+
+The engine writes `weapAdj`: the actor's weight divided by 100. The range 0 to 1 is OpenSky's
+reading of the expression, which crosses over at 0.5, the default weight of 50. No source states
+it. `openskycli game state actors` shows all three values under `graph.bodyWeight`.
+
+A probe compared the two add orders on these clips on 2026-10-28. It added each clip at full
+weight to the first frame of `mt_idle.hkx`. Then it measured how far the left arm's change differs
+from the mirrored right arm's change. Neither order was clearly more symmetric, and on the
+reference pose both orders gave the same result. So OpenSky keeps `base * change`, the bone's own
+frame.
+
+The table's distances are for the first frame of `mt_idle.hkx`. On the character graph's standing
+pose the layers move the hands less, because the arm hangs differently and the elbow turn takes
+back part of the forearm's move. A run of the Nord graph standing still, measured in the model
+frame, gave these moves from weight 0 to weight 100:
+
+| Bone | Outward move |
+| --- | --- |
+| Left forearm | 3.8 units |
+| Left hand | 1.5 units |
+| Right hand | 2.7 units |
+
+The gap between the hands grew from 40.5 to 44.9 units. The graph set `bodyMorphWeight` to 1 at
+weight 0 and `bodyMorphMuscular` to 1 at weight 100, as the expression gives.
+
+## Behavior references
+
+A reference is resolved by name. The engine reads the file from the archives. A test uses a table
+built in code. The referenced file becomes its own instance over its own decode, with the parent's
+skeleton and clip source. It has its own variables, events, and node state, like Havok's
+`hkbBehaviorGraph`.
+
+The two instances are joined only by names:
+
+- Variables pass from parent to child before every child update, for every name both declare. A
+  name only the child declares keeps its own value: that is the sub-behavior's private state.
+- Each variable the child writes in its update, or as its reference stops, passes back up to the
+  parent when the parent declares it. So `IsEquipping`, written in `weapequip.hkx`, reaches the
+  engine.
+- A read by name the parent does not declare is answered by the first running child that does,
+  such as `bIsSynced` or `IsAttackReady`. An event the parent does not declare is queued when a
+  referenced file declares it, and passes down by name. The file counts whether its graph has run
+  yet or not: `crossbowAttackStart` is declared only in `1hm_behavior.hkx`, and it is a known
+  event before the player first draws a weapon.
+- The child's synchronized mark and paired clips are the parent's too, so `state paired` and the
+  partner's move see a kill move that plays in `1hm_behavior.hkx`.
+- Events pass both ways, once in each direction. The parent's active set is raised on the child
+  before its update. What the child's own nodes raised during its update is raised on the parent,
+  and seen on the parent's next update. The pull reads the child's waiting queue, not the active
+  set its update returned, and the push skips names just pulled from that child.
+- The child's active states are added after the parent's, so the published state path runs through
+  the reference.
+- A reference reached twice in one parent update runs once. Otherwise its clock would advance twice
+  and run fast.
+- The same holds for any node inside one graph. `mt_behavior.hkx` uses one locomotion machine in
+  three places: the body and the two carry-arm layers. Each update runs that machine once, and the
+  other parents reuse its pose. Run once per parent, the walk played three times too fast and fired
+  each `FootLeft` and `FootRight` three times as often. A held cyclic-blend copy is the exception:
+  it runs the live blender's nodes again on its own states.
+- A reference that is no longer reached deactivates its child, as any Havok node does. The next
+  reach enters every machine of the child at its start state. `1hm_behavior.hkx` needs this: its
+  readied machine picks the bow or the sword stance from `iLeftHandType` only as it enters.
+- A child that references one of its own parents is refused by name. Mod data can contain cycles.
+  Refusing by name, not by depth, keeps a legal deep nesting working.
+The event rule matters. The active set already holds everything the parent pushed in on the previous
+update. Raising it back made every crossing event bounce between the graphs forever. The vanilla
+player graph re-fired `moveStart` and `IdleStop` on all 120 steps of a walked second, which filled
+the bounded event queue and pushed the real footstep tags out.
+
+Lookup uses the file name alone, ignoring case, in the folder the root file came from. So the
+first-person set under `meshes\actors\character\_1stperson\behaviors\` and the third-person set
+stay apart without either being named. A name no source can supply counts one
+`unresolvedBehaviorReference`.

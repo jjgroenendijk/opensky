@@ -1,7 +1,7 @@
 // The level a leveled list rolls against: the player level, clamped by the
 // encounter zone of the place it is asked from, then scaled by a placed leveled
 // actor's difficulty (<https://ck.uesp.net/wiki/Encounter_Zone>,
-// <https://ck.uesp.net/wiki/LeveledCharacter>). See docs/engine/leveled-lists.md.
+// <https://ck.uesp.net/wiki/LeveledCharacter>). See docs/skyrim/items/leveled-lists.md.
 
 import Foundation
 import OpenSkyFormatsESM

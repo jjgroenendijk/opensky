@@ -1,6 +1,6 @@
 // Field readers the typed block decoders share: string-table names, sized
 // strings, ref lists, and the `NiTimeController` part every controller starts
-// with. Layout: docs/formats/nif.md.
+// with. Layout: docs/skyrim/formats/nif.md.
 
 import Foundation
 public import OpenSkyFormatsCore

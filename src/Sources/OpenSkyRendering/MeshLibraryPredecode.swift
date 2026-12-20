@@ -1,5 +1,5 @@
 // Decodes a cell build's uncached meshes on every core before the serial loads
-// ask for them (docs/decisions/concurrency.md). Workers read, look up, and parse;
+// ask for them (docs/opensky/decisions/concurrency.md). Workers read, look up, and parse;
 // the cache writes and the GPU buffer upload stay serial in `loadModel`.
 
 import Foundation

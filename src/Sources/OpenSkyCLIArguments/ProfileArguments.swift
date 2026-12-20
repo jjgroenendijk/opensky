@@ -1,5 +1,5 @@
 // `profile`: record a frame profile of a fixed start in the live app, and read the
-// recordings it wrote (docs/tools/frame-profiler.md).
+// recordings it wrote (docs/opensky/tools/frame-profiler.md).
 
 public import ArgumentParser
 

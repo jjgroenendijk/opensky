@@ -2,7 +2,7 @@
 // check it without a device:
 //     palette[i] = rootParentToSkin * currentBone[i] * skinToBone[i]
 // With the bind transform as current bone the factors cancel. Details:
-// docs/formats/nif-skinning.md.
+// docs/skyrim/formats/nif-skinning.md.
 
 public import simd
 

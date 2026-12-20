@@ -1,5 +1,5 @@
 // Decoded views of the trap records: a `HAZD` hazard and a `PHZD` placed hazard.
-// See docs/formats/hazards.md and docs/engine/traps.md.
+// See docs/skyrim/formats/hazards.md and docs/skyrim/physics/traps.md.
 
 import Foundation
 import OpenSkyFormatsCore

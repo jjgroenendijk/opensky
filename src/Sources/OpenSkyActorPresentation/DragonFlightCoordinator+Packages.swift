@@ -1,5 +1,5 @@
 // A dragon out of a fight flies where its package sends it: round a point, or onto
-// the perch of a sit package. See docs/engine/dragon-flight.md.
+// the perch of a sit package. See docs/skyrim/world/dragon-flight.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyWorldInterface

@@ -1,5 +1,5 @@
 // Which hand an NPC with a weapon in each hand strikes with. The order is ours; see
-// docs/engine/melee-combat.md#the-left-hand.
+// docs/skyrim/combat/melee.md#the-left-hand.
 
 public import OpenSkyCombatInterface
 

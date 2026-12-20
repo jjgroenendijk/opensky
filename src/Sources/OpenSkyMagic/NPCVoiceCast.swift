@@ -1,7 +1,7 @@
 // An NPC's shout as a voice cast: the graph hears `bWantCastVoice`, the actor speaks its
 // voice power lines at `fShoutTime1` and `fShoutTime2`, the word's spell fires on the
 // graph's `Voice_SpellFire_Event`, and the cast ends when the graph's `IsShouting` is
-// false or after `fShoutTimeout`. See docs/engine/shouts.md#an-npc-shout.
+// false or after `fShoutTimeout`. See docs/skyrim/magic/shouts.md#an-npc-shout.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

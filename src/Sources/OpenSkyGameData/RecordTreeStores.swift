@@ -1,6 +1,6 @@
 // The record families stored as parent and previous-sibling trees: idles,
 // camera paths, and story-manager nodes. Each store builds its tree once.
-// See docs/formats/idle.md, camera-records.md, and story-manager.md.
+// See docs/skyrim/formats/idle.md, camera-records.md, and story-manager.md.
 
 import Foundation
 public import OpenSkyFormatsCore

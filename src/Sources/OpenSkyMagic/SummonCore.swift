@@ -1,7 +1,7 @@
 // Summoned and reanimated actors as pure rules: how many one caster commands, and which
 // one goes when a new one passes the limit. CK wiki "Magic Effect": Summon Creature
 // "Summons the specified creature, placing them under the caster's control"; Reanimate
-// "If the target is dead, reanimate them". See docs/engine/magic-archetypes.md.
+// "If the target is dead, reanimate them". See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 import OpenSkyFormatsESM

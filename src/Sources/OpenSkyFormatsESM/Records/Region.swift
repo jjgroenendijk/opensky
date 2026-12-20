@@ -1,6 +1,6 @@
 // REGN record. Each data area opens with an RDAT header. OpenSky decodes the
 // weather area (RDAT 3, RDWT), the map area (RDAT 4, RDMP), and the sound area
-// (RDAT 7, RDSA). Layout from UESP and xEdit: docs/formats/weather.md.
+// (RDAT 7, RDSA). Layout from UESP and xEdit: docs/skyrim/formats/weather.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

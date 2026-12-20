@@ -1,5 +1,5 @@
 // An arrow that strikes a destructible object damages it through the combat world.
-// See docs/engine/papyrus-destruction.md#in-the-game.
+// See docs/skyrim/scripting/papyrus-destruction.md#in-the-game.
 
 import OpenSkyFormatsESM
 

@@ -1,5 +1,5 @@
 // The audio menu's category rows and the `[AudioMenu]` slots of SkyrimPrefs.ini that hold
-// their values. Rules: docs/formats/sound.md#menu-values-and-audiomenu.
+// their values. Rules: docs/skyrim/formats/sound.md#menu-values-and-audiomenu.
 
 import Foundation
 

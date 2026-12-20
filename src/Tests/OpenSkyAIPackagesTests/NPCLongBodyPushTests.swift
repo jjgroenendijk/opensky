@@ -1,6 +1,6 @@
 // A walking horse that pushes another horse at its rear turns that rear away, and the
 // contact is the point on the touched body nearest the pusher
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM

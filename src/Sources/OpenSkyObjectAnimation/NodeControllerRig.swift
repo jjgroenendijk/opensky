@@ -1,7 +1,7 @@
 // A placed mesh whose node controllers play on their own clock, such as a forge's
 // bellows or a moth on a path, or whose billboard nodes turn to the camera. Each moved
 // node is a root bone at its model-frame transform, as a sequence door's leaf is.
-// See docs/engine/object-animation.md#node-controllers.
+// See docs/skyrim/animation/object-animation.md#node-controllers.
 
 import Foundation
 import OpenSkyActorPresentation

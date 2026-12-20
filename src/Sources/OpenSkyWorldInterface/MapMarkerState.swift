@@ -1,6 +1,6 @@
 // Runtime state of map markers. The marker record's
 // flags give the start state; a script or the player changes it, and saves keep
-// it. See docs/engine/world-map.md.
+// it. See docs/skyrim/ui/world-map.md.
 
 import Foundation
 public import OpenSkyFormatsESM

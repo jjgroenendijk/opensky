@@ -1,6 +1,6 @@
 // The renderer's half of the 3D book: the page pass before the scene pass, and the book
 // drawn after the first-person arms, in the front of the depth range, so the world never
-// cuts into it. See docs/engine/books.md#the-3d-book.
+// cuts into it. See docs/skyrim/ui/books.md#the-3d-book.
 
 @preconcurrency @unsafe public import Metal
 import OpenSkyFormatsCore

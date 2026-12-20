@@ -1,6 +1,6 @@
 // Runs the behaviour graph an effect's art model or a worn armour addon names, and passes
 // the actor's animation events on to it. A hand or shout effect waits for the actor's
-// release event this way. See docs/engine/effect-graphs.md.
+// release event this way. See docs/skyrim/animation/effect-graphs.md.
 
 import Foundation
 import OpenSkyActorPresentation

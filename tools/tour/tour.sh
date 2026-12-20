@@ -1,6 +1,6 @@
 #!/bin/sh
 # Replay the recorded tour in the Release app already built, hidden and muted, and keep
-# its state reads (docs/tools/acceptance-record.md, Tour check).
+# its state reads (docs/opensky/tools/acceptance-record.md, Tour check).
 #
 # Usage: tools/tour/tour.sh record|check
 #   record  the run becomes the reference, in the main checkout's .logs/tour-record/

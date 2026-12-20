@@ -155,7 +155,7 @@ struct AgentActorDetails {
     let game: any AgentActorReadoutHost
 
     /// The update band at the camera distance, and the band movement and perception use
-    /// (docs/engine/update-bands.md).
+    /// (docs/opensky/core/update-bands.md).
     func bands(of key: ReferenceKey, distance: Float) -> AgentJSON {
         [
             "distance": .string(UpdateBands.standard.band(atDistance: distance).name),
@@ -188,7 +188,7 @@ struct AgentActorDetails {
     }
 
     /// The `LVLN` hops of an actor's template chain, the entry each rolled, and the
-    /// encounter level and difficulty the roll read (docs/engine/leveled-lists.md).
+    /// encounter level and difficulty the roll read (docs/skyrim/items/leveled-lists.md).
     func leveledState(of key: ReferenceKey, base: FormID?) -> AgentJSON {
         guard
             let base, let templates = game.actorValues.runtime?.baselines.resolver?.templates

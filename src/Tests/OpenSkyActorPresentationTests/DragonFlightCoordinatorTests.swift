@@ -283,7 +283,7 @@ struct DragonFlightCoordinatorTests {
     }
 
     /// A hasty landing on a perch does not seat the dragon: it is on the ground, and the
-    /// package takes it up again to land once more (docs/engine/dragon-flight.md).
+    /// package takes it up again to land once more (docs/skyrim/world/dragon-flight.md).
     @Test func aHastyLandingOnAPerchTakesOffAgain() {
         let (flight, world) = setUp { $0.packageFlight = .point(SIMD3(3000, 0, 0)) }
         world.perches = [Self.tower]

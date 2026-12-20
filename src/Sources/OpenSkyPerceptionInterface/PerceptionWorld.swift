@@ -2,7 +2,7 @@
 // pass runs against a fake world with no renderer or game data. Observer and
 // target are different types because a detection pair is not symmetric: one
 // side has a facing and a perception skill, the other a gait and a crouch.
-// See docs/engine/detection.md.
+// See docs/skyrim/ai/detection.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

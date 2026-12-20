@@ -1,5 +1,5 @@
 // Member-value tests for the ragdoll and shape classes. Each test writes distinct
-// values at the offsets in docs/formats/hkx-physics.md and reads them back. All
+// values at the offsets in docs/skyrim/formats/hkx-physics.md and reads them back. All
 // values are invented.
 
 import Foundation

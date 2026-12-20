@@ -1,6 +1,7 @@
 // Scripts on an inventory item's base record. An item in a container has no reference,
 // so its scripts run on the base form's key: `OnEquipped`, `OnUnequipped`, and `OnRead`
-// (<https://ck.uesp.net/wiki/OnEquipped_-_ObjectReference>). See docs/engine/papyrus-world.md.
+// (<https://ck.uesp.net/wiki/OnEquipped_-_ObjectReference>). See
+// docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 import OpenSkyFormatsCore

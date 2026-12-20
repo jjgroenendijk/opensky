@@ -1,5 +1,5 @@
 // Joining the two halves of a navmesh search through the precomputed `NVPP` paths
-// between road-marker navmeshes (docs/formats/navmesh.md#how-the-game-uses-an-entry).
+// between road-marker navmeshes (docs/skyrim/formats/navmesh.md#how-the-game-uses-an-entry).
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface

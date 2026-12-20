@@ -1,7 +1,7 @@
 // The shell of the dialogue domain: owns the dialogue index, the open
 // conversation's selection and follow-up, and the speaker the focus holds. The
 // menu model and the movie stay in the app, because they live in
-// `OpenSkyMenus`. See docs/engine/coordinators.md and docs/engine/dialogue.md.
+// `OpenSkyMenus`. See docs/opensky/core/coordinators.md and docs/skyrim/dialogue/runtime.md.
 
 import OpenSkyConditions
 public import OpenSkyDialogueInterface

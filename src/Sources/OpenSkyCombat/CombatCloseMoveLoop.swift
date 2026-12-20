@@ -1,6 +1,6 @@
 // The movement loop of a melee actor in reach: each pass rolls circle and fall back,
 // then back off, and runs the move that starts until it ends.
-// See docs/formats/combat-style.md#close-range-movement.
+// See docs/skyrim/formats/combat-style.md#close-range-movement.
 
 import Foundation
 import OpenSkyCombatInterface

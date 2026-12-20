@@ -1,6 +1,6 @@
 // The powered-ragdoll motor: during the hand-off blend it pulls each bone body
 // back towards the pose the animation held. It acts on velocity, not with a
-// Havok constraint motor, so it is an approximation. See docs/engine/ragdoll.md.
+// Havok constraint motor, so it is an approximation. See docs/skyrim/physics/ragdoll.md.
 
 public import OpenSkyFormatsAnimation
 import OpenSkyFormatsMesh

@@ -1,6 +1,6 @@
 // Which two actors play a paired animation, such as a kill move or a feed, and when the
 // pair ends. Pure rules; `IdleCoordinator+Paired.swift` runs them.
-// See docs/engine/paired-animations.md.
+// See docs/skyrim/animation/paired-animations.md.
 
 import Foundation
 import OpenSkyBehavior
@@ -55,7 +55,7 @@ nonisolated public enum PairedAnimationCore {
 
 nonisolated extension PairedAnimationCore {
     /// The partner `seconds` after the pair started, on its way from `start` to `mark`.
-    /// The move is linear in time (docs/engine/paired-animations.md#reaching-the-mark).
+    /// The move is linear in time (docs/skyrim/animation/paired-animations.md#reaching-the-mark).
     static func approach(
         from start: PairedActorPose, to mark: PairedActorPose, after seconds: Float,
         _ synchronized: BehaviorSynchronizedMark

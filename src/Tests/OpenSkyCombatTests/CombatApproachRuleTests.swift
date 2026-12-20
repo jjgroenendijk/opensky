@@ -1,4 +1,4 @@
-// The pace of a fighter's approach by distance band (docs/engine/combat-approach.md).
+// The pace of a fighter's approach by distance band (docs/skyrim/combat/approach.md).
 
 import OpenSkyCombatInterface
 import Testing

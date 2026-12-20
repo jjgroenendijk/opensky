@@ -1,6 +1,6 @@
 // The lockpicking overlay as a 2D `UIScene`: the pick's arc as dots, the pick,
 // the keyhole turning with the lock, and health and pick counts. With the 3D lock
-// shown, only the bars and text stay, below it. See docs/engine/locks.md.
+// shown, only the bars and text stay, below it. See docs/skyrim/world/locks.md.
 
 import Foundation
 import OpenSkyInventoryInterface

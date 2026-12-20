@@ -1,5 +1,5 @@
 // A walker of a race with flags 2 `0x1` steers round moving actors by velocity obstacles,
-// and stands to wait when no heading is clear. See docs/engine/velocity-obstacles.md.
+// and stands to wait when no heading is clear. See docs/skyrim/ai/velocity-obstacles.md.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

@@ -13,7 +13,7 @@ using namespace metal;
 
 // The game shades in gamma space: weather, cell, and light colours are gamma values.
 // A lit pixel is gamma albedo times gamma light, so the linear result is
-// linear albedo times the light made linear (docs/rendering/surface-shading.md#gamma).
+// linear albedo times the light made linear (docs/skyrim/rendering/surface-shading.md#gamma).
 static inline float3 toGamma(float3 linearColour)
 {
     return pow(max(linearColour, 0.0), 1.0 / 2.2);
@@ -25,7 +25,7 @@ static inline float3 toLinear(float3 gamma)
 }
 
 // The game mixes a translucent surface with the colour behind it as stored, gamma-space
-// values (docs/rendering/image-space.md#blending). The target holds linear colour, so a
+// values (docs/skyrim/rendering/image-space.md#blending). The target holds linear colour, so a
 // translucent pipeline reads the colour behind and mixes after the 1/2.2 power.
 static inline float4 gammaBlend(float4 source, float4 behind)
 {
@@ -34,7 +34,7 @@ static inline float4 gammaBlend(float4 source, float4 behind)
 }
 
 // The game's rule: the mean of the six colours, plus each normal part times half of the
-// pair's second colour less its first, in file order (docs/rendering/surface-shading.md).
+// pair's second colour less its first, in file order (docs/skyrim/rendering/surface-shading.md).
 static inline float3 directionalAmbient(float3 normal, constant FrameUniforms &frame)
 {
     float3 positiveX = frame.directionalAmbientPositiveX;
@@ -49,7 +49,8 @@ static inline float3 directionalAmbient(float3 normal, constant FrameUniforms &f
 }
 
 // The game shades in gamma space, so a vertex colour multiplies a gamma value. Raising
-// it to 2.2 gives the same product on the linear samples (docs/rendering/surface-shading.md).
+// it to 2.2 gives the same product on the linear samples
+// (docs/skyrim/rendering/surface-shading.md).
 static inline float3 linearVertexColour(float3 colour, constant FrameUniforms &frame)
 {
     bool gamma = (frame.shadingTerms & uint(ShadingTermVertexColorGamma)) != 0;
@@ -61,7 +62,7 @@ static inline float3 baseAmbient(constant FrameUniforms &frame)
     return (frame.shadingTerms & uint(ShadingTermBaseAmbient)) != 0 ? frame.ambientColor : 0.0;
 }
 
-// The shadow lights' views (docs/rendering/shadows.md#point-light-shadows). Cube face order
+// The shadow lights' views (docs/skyrim/rendering/shadows.md#point-light-shadows). Cube face order
 // and axes match PointShadowMath.swift: +X, -X, +Y, -Y with Z up, then +Z, -Z with Y up;
 // right = cross(forward, up). A spot's view and cone match PointShadowShape.swift.
 struct PointShadows
@@ -234,7 +235,7 @@ static inline float3 pointLighting(
     return sum;
 }
 
-// Ray-traced sun shadows (docs/rendering/ray-traced-shadows.md). Both constants are
+// Ray-traced sun shadows (docs/opensky/rendering/ray-traced-shadows.md). Both constants are
 // optional, so every pipeline that does not define them compiles as before.
 constant bool rayTracedShadowsValue [[function_constant(FunctionConstantRayTracedShadows)]];
 constant bool rayTracedShadows =
@@ -322,7 +323,7 @@ static inline float cascadeShadowFactor(
 }
 
 // The focus shadows: sharp maps around the actors nearest the camera
-// (docs/rendering/shadows.md). 1.0 where no focus map covers the point.
+// (docs/skyrim/rendering/shadows.md). 1.0 where no focus map covers the point.
 static inline float focusShadowFactor(
     float3 worldPosition,
     constant FrameUniforms &frame,
@@ -382,7 +383,7 @@ static inline float2 fogAtDistance(float distanceToCamera, constant FrameUniform
 }
 
 // The game fogs an opaque pixel by its linear depth, and a blended shape by the length of
-// its clip-space position, which grows toward the screen edges (docs/engine/weather.md#fog).
+// its clip-space position, which grows toward the screen edges (docs/skyrim/sky/weather.md#fog).
 static inline float2 fogAt(float3 worldPosition, constant FrameUniforms &frame)
 {
     return fogAtDistance(dot(worldPosition - frame.cameraPosition, frame.cameraForward), frame);
@@ -413,7 +414,8 @@ applyBlendedFog(float3 color, float3 worldPosition, constant FrameUniforms &fram
 }
 
 // The game's lighting shader ends by scaling the fogged colour by 1/1.2 in its gamma values
-// and clamping each channel to 1, before any frame-wide step (docs/rendering/surface-shading.md).
+// and clamping each channel to 1, before any frame-wide step
+// (docs/skyrim/rendering/surface-shading.md).
 constant float litOutputScale = 0.8333333;
 
 static inline float3 clampLitOutput(float3 color)

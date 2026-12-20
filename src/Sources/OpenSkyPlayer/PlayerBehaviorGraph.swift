@@ -1,7 +1,7 @@
 // Loads the player's behavior graph from the install. `0_master.hkx` is the entry all
 // three vanilla character files name. Nothing caches globally: one call is one instance
 // over one decode, so a first-person graph can run beside it.
-// See docs/engine/behavior-runtime.md.
+// See docs/skyrim/animation/behavior-runtime.md.
 
 import Foundation
 public import OpenSkyBehavior
@@ -88,7 +88,7 @@ nonisolated public struct PlayerBehaviorGraph {
         )
         // `0_master.hkx` is a shell: the locomotion states live in the behavior
         // files it references by name, so without this the graph can only reach
-        // its jump branch (docs/engine/behavior-clips.md, "Behavior references").
+        // its jump branch (docs/skyrim/animation/behavior-clips.md, "Behavior references").
         instance.references = references
         instance.characterProperties = files.characterProperties
         instance.speedSamples = files.speedSamples

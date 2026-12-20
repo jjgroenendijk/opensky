@@ -1,6 +1,6 @@
 // The game's loading screen scene: a fixed camera, the model at the origin, three
 // lights, and a mist. It is drawn apart from the world, in its own space. The
-// values and the order of each step: docs/engine/loading-screens.md#the-games-scene.
+// values and the order of each step: docs/skyrim/ui/loading-screens.md#the-games-scene.
 
 import OpenSkyFormatsESM
 public import OpenSkyRenderCore
@@ -79,7 +79,7 @@ nonisolated public enum LoadingScreenScene {
 
     /// The game builds a turn from three angles as a NIF matrix, which acts on row
     /// vectors, so for column vectors each angle turns the other way
-    /// (docs/formats/nif-extra-data.md).
+    /// (docs/skyrim/formats/nif-extra-data.md).
     static func eulerRotation(_ radians: SIMD3<Float>) -> simd_quatf {
         simd_quatf(angle: -radians.z, axis: SIMD3(0, 0, 1))
             * simd_quatf(angle: -radians.y, axis: SIMD3(0, 1, 0))

@@ -1,5 +1,5 @@
 // AVIF perk-tree section: the repeated node group of a skill's AVIF record.
-// Layout and sources: docs/formats/actor-value-information.md.
+// Layout and sources: docs/skyrim/formats/actor-value-information.md.
 
 import Foundation
 import OpenSkyFormatsCore

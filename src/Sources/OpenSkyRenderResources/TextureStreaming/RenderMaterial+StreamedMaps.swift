@@ -1,5 +1,5 @@
 // The maps of a material that texture streaming measures, each with the UV density its
-// shader samples it at. See docs/rendering/texture-streaming.md.
+// shader samples it at. See docs/opensky/rendering/texture-streaming.md.
 
 public import Metal
 import OpenSkyShaderTypes

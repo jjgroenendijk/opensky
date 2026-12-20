@@ -43,8 +43,8 @@ fresh session starts from `gh`, not from a doc.
    session is working on it.
 3. Read the issue body. Its acceptance gate is what "done" means.
 
-To find gaps no issue names yet, run `make rank-gaps` (`docs/tools/gaps.md`). It ranks what the
-install's data uses and the engine does not do, such as unbound Papyrus natives or perk entry
+To find gaps no issue names yet, run `make rank-gaps` (`docs/opensky/tools/gaps.md`). It ranks what
+the install's data uses and the engine does not do, such as unbound Papyrus natives or perk entry
 points no code reads, with how much of each area is done.
 
 ## Writing an issue body
@@ -55,7 +55,7 @@ wrong location misleads the agent that picks the issue up, so that agent finds t
 code itself.
 
 - Keep: the goal and its reason; an acceptance gate written as observable behavior; spec
-  and format references (`docs/formats/` pages, UESP, xEdit); game behavior, with a link to
+  and format references (`docs/skyrim/formats/` pages, UESP, xEdit); game behavior, with a link to
   the `docs/` page and section that holds it (a GitHub URL on `main`), the one path an issue
   names; legal notes;
   links to other issues and milestones; measurements, with the numbers and how they were
@@ -131,6 +131,6 @@ list nobody runs, and the session that knew the change is gone.
   that record: `gh pr list --state merged --milestone "M4 - walkable world"` shows how it
   was built.
 - The closing PR carries the acceptance record in the format of
-  `docs/tools/acceptance-record.md`.
+  `docs/opensky/tools/acceptance-record.md`.
 - Record the outcome in the closing PR, not in the milestone description, then close the
   milestone. Project history lives in git, merged PRs, and closed issues, never in `docs/`.

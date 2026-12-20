@@ -14,7 +14,7 @@ extension PackageCoordinator {
     }
 
     /// A sandbox with Allow Conversation sets the running package's random conversation
-    /// flag, 0x02 (docs/engine/random-conversations.md#package-interrupt-flags).
+    /// flag, 0x02 (docs/skyrim/dialogue/random-conversations.md#package-interrupt-flags).
     public func allowsSandboxConversation(_ actor: ReferenceKey) -> Bool {
         SandboxRules(host: self).allowsSandboxConversation(actor)
     }

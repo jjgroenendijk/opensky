@@ -1,6 +1,6 @@
 // Byte and bit decoding of the SWF font tags (48, 75, 73, 74, 88). Glyph shapes
 // are found through the OffsetTable, so per-glyph padding does not matter.
-// Layout and alignment rule: docs/formats/swf-text.md.
+// Layout and alignment rule: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 import OpenSkyFormatsCore

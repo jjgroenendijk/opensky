@@ -1,6 +1,6 @@
 // A swimmer: the same capsule against the same ground as a walker, moved by its pitch and
 // held at the swim submersion instead of pulled down by gravity. See
-// docs/engine/ground-and-water-contact.md#water.
+// docs/skyrim/physics/ground-and-water-contact.md#water.
 
 import OpenSkyPhysics
 import simd

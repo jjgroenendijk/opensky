@@ -1,5 +1,5 @@
 // What an actor holds and wears, as the equipment condition functions read it.
-// See docs/engine/condition-functions-world.md#equipment.
+// See docs/skyrim/scripting/condition-functions-world.md#equipment.
 
 import Foundation
 public import OpenSkyFormatsESM

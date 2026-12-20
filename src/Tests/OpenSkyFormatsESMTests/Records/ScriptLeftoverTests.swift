@@ -1,6 +1,6 @@
 // Script fields of INFO, QUST, and MGEF: the leftovers older Creation Kit versions
 // wrote, kept raw, and the scripts a magic effect runs. Synthetic records only.
-// Layout: docs/formats/dialogue.md, quest-records.md, magic-records.md.
+// Layout: docs/skyrim/formats/dialogue.md, quest-records.md, magic-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

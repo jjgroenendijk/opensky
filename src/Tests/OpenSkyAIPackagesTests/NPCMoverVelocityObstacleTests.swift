@@ -1,5 +1,5 @@
 // Walkers of a race with flags 2 `0x1`: they steer round each other, wait when no heading
-// is clear, and are failed after waiting a second. Rules: docs/engine/velocity-obstacles.md.
+// is clear, and are failed after waiting a second. Rules: docs/skyrim/ai/velocity-obstacles.md.
 
 @testable import OpenSkyAIPackages
 @testable import OpenSkyFormatsESM

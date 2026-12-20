@@ -1,5 +1,5 @@
 // The HUD notices a script's item and spell changes show the player, from the
-// `sAddItemtoInventory` and related string settings. See docs/engine/papyrus-runtime.md.
+// `sAddItemtoInventory` and related string settings. See docs/skyrim/items/inventory-state.md.
 
 nonisolated public struct ItemNoticeTexts: Equatable, Sendable {
     public var added = "added"

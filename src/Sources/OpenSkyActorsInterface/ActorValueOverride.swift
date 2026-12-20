@@ -3,7 +3,7 @@
 // load order still moves the value, and the session's change rides on top. The save
 // skips `temporary`, and a primary's damage lives in its current value instead.
 // `storing(_:baseline:)` is the one place an absolute base becomes an offset.
-// See docs/engine/actor-value-store.md.
+// See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 

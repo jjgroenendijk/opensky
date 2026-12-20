@@ -1,5 +1,5 @@
 // Session rules a script switches for the player. Kept on the player's delta so the
-// save carries them in the `PRUL` chunk. See docs/engine/papyrus-session-natives.md.
+// save carries them in the `PRUL` chunk. See docs/skyrim/scripting/papyrus-session-natives.md.
 
 import OpenSkyFormatsESM
 

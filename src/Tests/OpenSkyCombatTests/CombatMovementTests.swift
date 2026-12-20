@@ -1,6 +1,6 @@
 // The moves of a styled NPC beside its close-range loop: places around the target, the
 // reposition, the surround and distant circle after a failed advance, and the archer
-// strafe. Rules: docs/engine/combat-movement.md.
+// strafe. Rules: docs/skyrim/combat/movement.md.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

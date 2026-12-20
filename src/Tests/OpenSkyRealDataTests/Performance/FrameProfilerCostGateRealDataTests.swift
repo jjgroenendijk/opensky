@@ -1,5 +1,5 @@
 // The frame profiler's cost while it records, measured on optimised code
-// (docs/tools/frame-profiler.md#cost).
+// (docs/opensky/tools/frame-profiler.md#cost).
 
 import OpenSkyFormatsCore
 import OpenSkyTagsTesting

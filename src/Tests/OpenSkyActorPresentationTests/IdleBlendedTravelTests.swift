@@ -1,5 +1,5 @@
 // A blend's root travel: each clip's travel read where its own speed has taken it by the
-// time the slowest clip ends (docs/engine/dragon-landing.md#approach-clips).
+// time the slowest clip ends (docs/skyrim/world/dragon-landing.md#approach-clips).
 
 import Foundation
 @testable import OpenSkyActorPresentation

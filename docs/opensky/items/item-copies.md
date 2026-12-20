@@ -1,0 +1,55 @@
+---
+type: Subsystem
+title: Item copies
+description: How one copy of an item differs from its record - temper level, trapped soul, enchantment
+  charge, and a made enchantment - and how a move carries it.
+tags: [engine, inventory, crafting, enchanting, soul-gems]
+---
+
+# Item copies
+
+The game's custom names and poisons are on [the Skyrim page](../../skyrim/items/item-copies.md).
+
+An inventory counts items by base form ID. Some facts belong to one copy, not to the record:
+
+| Fact | Set by | Read by |
+| --- | --- | --- |
+| Temper level | [Crafting](crafting.md) at a grindstone or workbench | Weapon damage, armour rating, price |
+| Trapped soul | [Soul trap](../magic/soul-trap.md) | Recharging and enchanting |
+| Enchantment charge | A hit with an enchanted weapon | [Item enchantments](../magic/item-enchantments.md) |
+| Made enchantment | [Enchanting](enchanting.md) | Item enchantments |
+| Custom name | The enchanter's name field | The inventory rows and the item card |
+| Poison and doses | [Alchemy](../../skyrim/items/alchemy.md#poison-on-a-weapon) | A landed weapon hit |
+| Chosen mark | A menu row action | The order below |
+
+OpenSky keeps them per owner in one
+component, apart from the counts: per item, a list of the copies that differ from the record.
+Every copy past that list is plain. A reader takes only as many copies as the owner holds, so
+a take or a drop needs no change to the list.
+
+## Order
+
+The list is kept best first: the chosen copy, then higher temper, then a made enchantment, then a
+bigger soul. Charge, name, and poison do not count, and copies that tie keep their order. So a hit
+that spends charge does not move the equipped role to another copy of the same weapon. The order
+decides two things:
+
+- An equip wears the best copy, because the equipped set names a base item, not a copy.
+- A move takes the plainest copies first, so the owner keeps the best one.
+
+## Moves
+
+Every move carries the copies it moves: a take, a drop into the world and the pick-up again, a
+container, a gift, a trade, and a confiscation. A dropped Legendary sword is still Legendary
+when picked up again, and a filled soul gem left in a chest is still filled.
+
+The save keeps the levels in `TMPR` and the whole copy in `ICPY`
+([save chunks](../formats/save-actor-chunks.md)).
+
+## Names and poisons
+
+OpenSky keeps both on the copy. The inventory, its favourites tab, and the container and barter
+lists show one row per kind of copy, best first, with the copy's name and value. The best copy's
+row holds the equipped mark. An action on a row acts on that row's copy: OpenSky marks the copy
+chosen, so an equip wears it, and a move takes that copy first. The mark leaves the copy when it
+moves.

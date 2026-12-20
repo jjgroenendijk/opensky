@@ -1,5 +1,5 @@
 // Lock natives of the `ObjectReference` family. They read and write the same
-// `ReferenceLockState` the use-key gate checks. See docs/engine/locks.md.
+// `ReferenceLockState` the use-key gate checks. See docs/skyrim/world/locks.md.
 
 import Foundation
 import OpenSkyFormatsESM

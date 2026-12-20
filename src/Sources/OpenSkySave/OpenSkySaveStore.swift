@@ -1,6 +1,6 @@
 // Named save slots over the encoder, decoder and atomic writer: a name becomes a URL,
 // names that escape the saves directory are refused, and failures are typed. Not
-// main-actor bound, so the CLI can use it. See docs/formats/opensky-save.md.
+// main-actor bound, so the CLI can use it. See docs/skyrim/saves/backups.md.
 
 public import Foundation
 import OpenSkyFormatsCore

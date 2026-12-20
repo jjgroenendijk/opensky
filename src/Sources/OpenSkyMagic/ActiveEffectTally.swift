@@ -1,6 +1,6 @@
 // What the active-effect runtime did and did not do. Every declined path counts
 // here, like `ConditionTally`, so a sweep can assert on the gaps.
-// See docs/engine/magic.md.
+// See docs/skyrim/magic/active-effects.md.
 
 import Foundation
 

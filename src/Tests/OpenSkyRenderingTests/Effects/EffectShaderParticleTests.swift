@@ -1,5 +1,5 @@
 // Effect shader particles: the birth curve, the emitter blocks, the global density, the
-// blend modes, and the holes slots (docs/formats/effect-shaders.md).
+// blend modes, and the holes slots (docs/skyrim/formats/effect-shaders.md).
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The player's chosen race, sex, name, and face. It starts as the vanilla `Player`
 // record (NPC_ 00000007) and the race menu changes it. Kept on the player's delta,
-// so the save carries it. See docs/engine/race-menu.md.
+// so the save carries it. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 public import OpenSkyFormatsESM

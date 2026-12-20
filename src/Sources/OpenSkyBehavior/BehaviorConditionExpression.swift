@@ -3,7 +3,7 @@
 // example `(iWantBlock == 0) || (iLeftHandType == 7)`: `||`, `&&`, comparisons,
 // `!`, numbers, variables, and parentheses. A bare variable is true when
 // non-zero. An undeclared name fails evaluation
-// (`docs/engine/behavior-state-machines.md`).
+// (`docs/skyrim/animation/behavior-state-machines.md`).
 
 import Foundation
 

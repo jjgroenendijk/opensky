@@ -1,7 +1,7 @@
 // App side of visual and audio effects: hands the load-order effect records
 // to the image-space resolve, the explosion runtime, and the effects
 // coordinator; routes spell hits; and steps debris and effects each frame.
-// The rules live in the coordinators (docs/rendering/visual-effects.md).
+// The rules live in the coordinators (docs/opensky/rendering/visual-effects.md).
 
 public import Foundation
 import OpenSkyActorPresentation
@@ -180,7 +180,7 @@ struct EffectsSpellHits {
     }
 
     /// A hostile spell's push on a body it kills: the sum of its magnitudes as the
-    /// damage, from where it landed. OpenSky's reading (docs/engine/ragdoll.md).
+    /// damage, from where it landed. OpenSky's reading (docs/skyrim/physics/ragdoll.md).
     private func noteSpellHit(_ hit: SpellHit) {
         guard hit.payload.isHostile else { return }
         let damage = hit.payload.entries.reduce(0) { $0 + max($1.magnitude, 0) }

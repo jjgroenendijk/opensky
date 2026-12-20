@@ -7,7 +7,7 @@ grouping from 0 to about 1. The report prints the modularity of the module parti
 the Louvain groups, and for each module its number of groups and the share of its types in
 its largest group. For each type over the fan-out limit it also prints member groups, each a
 candidate for its own type. Fails nothing.
-Usage: design-groups.py <DataStore> <repo>. See docs/decisions/design-metrics.md.
+Usage: design-groups.py <DataStore> <repo>. See docs/opensky/decisions/design-metrics.md.
 """
 
 import collections

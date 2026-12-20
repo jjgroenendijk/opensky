@@ -1,5 +1,5 @@
 // Placed references live in cell children groups, which a plain index skips; `placedTypes`
-// walks them (docs/formats/placed-references.md).
+// walks them (docs/skyrim/formats/placed-references.md).
 
 import Foundation
 @testable import OpenSkyFormatsCore

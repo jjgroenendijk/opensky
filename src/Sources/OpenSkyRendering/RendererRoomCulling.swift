@@ -1,5 +1,5 @@
 // Finds the interior rooms the camera sees each frame, for both culling paths.
-// See docs/rendering/room-portal-culling.md.
+// See docs/opensky/rendering/room-portal-culling.md.
 
 public import OpenSkyRenderCore
 import simd

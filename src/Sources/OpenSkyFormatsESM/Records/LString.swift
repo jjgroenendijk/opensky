@@ -1,6 +1,6 @@
 // "lstring" text: a localized plugin stores a uint32 string ID, any other
 // plugin an inline zstring. The TES4 localized flag decides, so it is passed
-// in. See docs/formats/strings.md.
+// in. See docs/skyrim/formats/strings.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -2,7 +2,7 @@
 // clock or `NSEvent`, so tests and the app run the same code. Coordinates are
 // stage pixels and become twips inside. Pointer events go to the hit object's
 // handler members and `Mouse`; key events go to `Key`, where CLIK listens.
-// See docs/engine/as2-input.md.
+// See docs/skyrim/ui/as2-input.md.
 
 import Foundation
 import simd

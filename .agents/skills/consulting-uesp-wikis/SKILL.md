@@ -13,7 +13,7 @@ description: Looks up the Creation Kit wiki (ck.uesp.net) and the UESP wiki (en.
 
 Two wikis are mirrored as Markdown in `.cache/` of the main checkout, which every worktree
 shares. Read pages there. Do not fetch `ck.uesp.net` or `en.uesp.net` pages: the sites answer
-scripts with HTTP 403 or a Cloudflare page (`docs/tools/environment.md`), and the mirrors already
+scripts with HTTP 403 or a Cloudflare page (`docs/opensky/tools/environment.md`), and the mirrors already
 hold every page the tool keeps.
 
 | Mirror | Wiki | Holds | Sync |
@@ -84,7 +84,7 @@ a page that is not mirrored, such as an image or a talk page, points at the live
 Fix it in the tool, never in the mirror file. A sync overwrites the file, and the same fault is
 usually on other pages too. The sync code is the uv project `tools/wiki-mirror/`; each wiki's
 settings are in `sites.py`, and the conversion steps and their reasons are in
-`docs/tools/offline-wikis.md`.
+`docs/opensky/tools/offline-wikis.md`.
 
 1. Find the cause in the stored HTML under `.sync/pages/` and fix the converter.
 2. Run `make sync-wiki ARGS='--site ck'` and `make sync-wiki ARGS='--site uesp'`. Each converts

@@ -1,7 +1,7 @@
 // One-record text dump shared by the CLI `record` command and the preview
 // GUI detail pane: header line, engine-decoded view (for the record types
 // OpenSky decodes), and the raw field list capped for readability. One impl
-// so both tools show the same decode (docs/tools/preview-gui.md).
+// so both tools show the same decode (docs/opensky/tools/preview-render.md).
 
 import Foundation
 import OpenSkyFormatsCore

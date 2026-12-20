@@ -2,7 +2,7 @@
 // graph's `arrowRelease`. Each frame: `acceptFrame(_:)` raises, fixed steps advance the
 // graph, `handleGraphEvents(_:)` reacts. A refused draw costs one ignored event. Only the
 // hold time is measured, because UESP's draw damage depends on it.
-// See docs/engine/archery.md.
+// See docs/skyrim/combat/archery.md.
 
 import Foundation
 import OpenSkyActorsInterface

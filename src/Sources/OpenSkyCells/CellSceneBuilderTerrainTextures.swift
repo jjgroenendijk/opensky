@@ -14,7 +14,7 @@ import simd
 nonisolated extension CellSceneBuilder.CellTerrainTextures {
     /// A broken LTEX -> TXST chain drops the layer and its weight lane, so the
     /// rest stay aligned. Layers past `TerrainConstant.maxLayers` also drop
-    /// (docs/formats/land.md).
+    /// (docs/skyrim/formats/land.md).
     nonisolated private func resolveTerrainLayers(
         _ layers: [TerrainMeshBuilder.Layer]
     ) -> ResolvedTerrainLayers {
@@ -68,7 +68,7 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
     }
 
     /// LTEX TNAM -> TXST TX00 and TX01, normalized like NIF materials. Nil on any
-    /// broken link or a missing diffuse (docs/engine/terrain.md).
+    /// broken link or a missing diffuse (docs/skyrim/world/terrain.md).
     nonisolated func terrainTextureKeys(for ltexID: FormID) -> TerrainTextureKeys? {
         if let cached = owner.caches.terrainTextureKeyCache[ltexID.rawValue] {
             return cached
@@ -78,7 +78,7 @@ nonisolated extension CellSceneBuilder.CellTerrainTextures {
         return keys
     }
 
-    /// A null LTEX resolves to the default ground texture (docs/formats/land.md).
+    /// A null LTEX resolves to the default ground texture (docs/skyrim/formats/land.md).
     nonisolated private func uncachedTerrainTextureKeys(for ltexID: FormID) -> TerrainTextureKeys? {
         guard
             let ltex = owner.terrainBuilder.grass

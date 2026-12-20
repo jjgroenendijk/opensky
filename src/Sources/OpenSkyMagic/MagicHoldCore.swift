@@ -1,7 +1,7 @@
 // The world archetypes that hold something while their spell is held: Detect Life's
 // paint, a Telekinesis or Grab Actor hold, and a Guide trail. Pure rules over values.
 // Quotes are from the Creation Kit wiki's Magic Effect page
-// (<https://ck.uesp.net/wiki/Magic_Effect>). See docs/engine/magic-archetypes.md.
+// (<https://ck.uesp.net/wiki/Magic_Effect>). See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 public import OpenSkyFormatsESM

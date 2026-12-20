@@ -3,7 +3,7 @@
 // tab runs against its `PerkConditionSubject`, and an unbound subject is skipped
 // and counted; the rest go to `PerkEntryPointEvaluator`. The context's `perks`
 // seam is rebuilt from world state, so `HasPerk` chains work.
-// See docs/engine/perks.md.
+// See docs/skyrim/progression/perks.md.
 
 import Foundation
 import OpenSkyConditions

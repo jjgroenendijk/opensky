@@ -1,4 +1,4 @@
-// How a particle's spin angle advances. See docs/formats/nif-particles.md, "Rotation".
+// How a particle's spin angle advances. See docs/skyrim/formats/nif-particles.md, "Rotation".
 
 /// The game's wrap of a spin angle, in radians.
 nonisolated enum ParticleSpin {

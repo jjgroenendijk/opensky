@@ -1,6 +1,6 @@
 // The game's `[Display] fMeshLODLevel1FadeDist` and `fMeshLODLevel2FadeDist`: past the
 // first a `BSLODTriShape` draws its coarsest level, and inside the second its finest.
-// Trees have their own pair (docs/rendering/game-world-effects.md#mesh-detail-levels).
+// Trees have their own pair (docs/skyrim/rendering/game-world-effects.md#mesh-detail-levels).
 
 import simd
 

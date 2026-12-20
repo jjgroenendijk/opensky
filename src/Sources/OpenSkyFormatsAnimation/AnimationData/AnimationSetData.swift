@@ -1,6 +1,6 @@
 // The animation sets of `meshes\animationsetdatasinglefile.txt`: per project, which
 // attack clips each set of hand types plays.
-// Layout: docs/formats/animation-data.md#animation-set-data.
+// Layout: docs/skyrim/formats/animation-data.md#animation-set-data.
 
 import Foundation
 

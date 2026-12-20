@@ -1,6 +1,6 @@
 // The system menu: opening it pushes the engine's menu stack, which pauses the
 // world sim and routes keys here. The vanilla movie is an optional
-// presentation over `SystemMenuModel`. See docs/engine/system-menu.md.
+// presentation over `SystemMenuModel`. See docs/skyrim/ui/system-menu.md.
 
 import Foundation
 import OpenSkyFormatsCore

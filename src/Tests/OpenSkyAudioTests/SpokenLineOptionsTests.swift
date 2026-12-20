@@ -1,4 +1,4 @@
-// How an INFO's response flags voice its line (docs/engine/dialogue.md, response flags).
+// How an INFO's response flags voice its line (docs/skyrim/dialogue/runtime.md, response flags).
 
 @testable import OpenSkyAudio
 import OpenSkyFormatsESM

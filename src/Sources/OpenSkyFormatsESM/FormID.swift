@@ -1,6 +1,6 @@
 // FormID: the top byte indexes the owning plugin's master list, the low 24
 // bits name the object. A raw FormID is file-relative, so cross-plugin work
-// uses `ResolvedFormID`. Rules: docs/formats/formid.md.
+// uses `ResolvedFormID`. Rules: docs/skyrim/formats/formid.md.
 
 import Foundation
 

@@ -1,6 +1,6 @@
 // INGR ingredient. Same effect list as ALCH, but with the usual 8-byte
 // value/weight DATA and an 8-byte ENIT. Which effects are discovered is save
-// state. Layout and sources: docs/formats/item-records.md.
+// state. Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

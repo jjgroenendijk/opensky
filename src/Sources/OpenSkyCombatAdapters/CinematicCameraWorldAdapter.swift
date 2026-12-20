@@ -1,6 +1,6 @@
 // App side of `CinematicCameraCoordinator`: actor anchors, camera tracks from
 // the install, the renderer's override pose and time scale, and the kill that
-// starts a kill cam. The rules live in the coordinator. See docs/engine/kill-cam.md.
+// starts a kill cam. The rules live in the coordinator. See docs/skyrim/camera/kill-cam.md.
 
 public import Foundation
 import OpenSkyActorsInterface

@@ -1,6 +1,6 @@
 // Fixed-step player movement: capsule pose, gravity, terrain grounding, static
 // mesh collide-and-slide, slope limit, and bounded step response.
-// See docs/engine/ground-and-water-contact.md.
+// See docs/skyrim/physics/ground-and-water-contact.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

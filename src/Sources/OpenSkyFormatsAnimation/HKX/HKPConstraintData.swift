@@ -1,6 +1,6 @@
 // The ragdoll joint data classes and their motor. Each is a list of constraint
 // atoms, each atom starting with its `uint16` type. Offsets from HKX2Library
-// (MIT). Byte map: docs/formats/hkx-physics.md.
+// (MIT). Byte map: docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 

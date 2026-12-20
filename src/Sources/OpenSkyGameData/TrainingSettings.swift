@@ -1,5 +1,5 @@
 // What a trainer charges, how often the player may train per level, and the
-// refusal notices. UESP "Skyrim:Trainers". See docs/engine/training.md.
+// refusal notices. UESP "Skyrim:Trainers". See docs/skyrim/progression/training.md.
 
 import Foundation
 

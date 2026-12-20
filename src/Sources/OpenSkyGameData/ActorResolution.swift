@@ -1,7 +1,7 @@
 // Actor template-chain resolution: follow NPC_ TPLT links through NPC_ and LVLN
 // targets, then resolve each field group to the chain record that provides it,
 // driven by the ACBS template flags. A field delegates upward only while its
-// flag is set. See docs/engine/actor-resolution.md.
+// flag is set. See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -447,7 +447,7 @@ nonisolated public struct PlayerAppearanceOverride: Equatable, Sendable {
     /// The list stands even when empty: a race change that drops the actor's own face.
     public var replacesHeadParts = false
     public var hairColor: FormID?
-    /// NAM9 slider values and NAMA part choices; see docs/engine/race-menu.md.
+    /// NAM9 slider values and NAMA part choices; see docs/skyrim/ui/race-menu.md.
     public var faceMorphs: [Float] = []
     public var faceParts: [Int32] = []
     public var tints: [PlayerAppearanceTint] = []
@@ -528,7 +528,7 @@ nonisolated extension PlayerAppearanceOverride {
 
     /// The player's skin colour the race menu sets from the first skin tone layer:
     /// `C × v + 127.5 × (1 − v)`. A race with no skin tone mask gives grey 128, and a
-    /// face with no layer keeps the record's `QNAM` (docs/engine/race-menu.md#opening-the-menu).
+    /// face with no layer keeps the record's `QNAM` (docs/skyrim/ui/race-menu.md#opening-the-menu).
     public func skinToneLayerColour(masks: [RaceTintMask]) -> SIMD3<Float>? {
         let skinMasks = Set(
             masks.filter { $0.maskType == Self.skinToneMaskType }.compactMap(\.index)
@@ -548,7 +548,7 @@ nonisolated extension PlayerAppearanceOverride {
     }
 
     // The body colour an NPC stores as `QNAM`: 127 + (layer - 127) × strength. This
-    // fits all 2168 vanilla NPCs with a skin tone layer (docs/engine/race-menu.md).
+    // fits all 2168 vanilla NPCs with a skin tone layer (docs/skyrim/ui/race-menu.md).
 
     public static func bodySkinTone(layer: SIMD4<UInt8>, strength: Float) -> SIMD3<Float> {
         let colour = SIMD3(Float(layer.x), Float(layer.y), Float(layer.z))

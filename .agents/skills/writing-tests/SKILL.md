@@ -10,9 +10,9 @@ description: Writes and places tests and fixtures in OpenSky - which test target
 # Writing tests
 
 Each folder under `src/Tests/` builds one target, named like the folder, except
-`HostedTestSupport/`: a source folder that `OpenSkyTests` and `OpenSkyRealDataTests` both
-compile. `docs/tools/modules.md` lists them and the rules `src/Package.swift` enforces. How to
-run tests, and which plan to pick, is in the `testing-and-verifying` skill.
+`HostedTestSupport/`: a source folder that `OpenSkyTests` and `OpenSkyRealDataTests` both compile.
+`docs/opensky/tools/modules.md` lists them and the rules `src/Package.swift` enforces. How to run
+tests, and which plan to pick, is in the `testing-and-verifying` skill.
 
 Fixtures are synthetic and built in code, never an extracted game file (root `AGENTS.md`,
 Legal & IP boundary).
@@ -37,11 +37,11 @@ A suite that reads the real install goes in `OpenSkyRealDataTests` (gate:
 `HostedTestSupport/` are in [bundles.md](bundles.md).
 
 Inside a target, test folders use the subfolder names of the source they test: tests for
-`src/Sources/OpenSkyWorld/Streaming/CellStreamer.swift` live in `src/Tests/OpenSkyWorldTests/Streaming/`,
-and tests for app code live under `src/Tests/OpenSkyTests/App/`. Only cross-cutting folders are
-test-only: `Acceptance/` (end-to-end gates), `Fakes/`, and `Support/`. An acceptance suite
-is named for the behavior it checks, such as `CombatAcceptanceTests`, never for a milestone
-number.
+`src/Sources/OpenSkyWorld/Streaming/CellStreamer.swift` live in
+`src/Tests/OpenSkyWorldTests/Streaming/`, and tests for app code live under
+`src/Tests/OpenSkyTests/App/`. Only cross-cutting folders are test-only: `Acceptance/` (end-to-end
+gates), `Fakes/`, and `Support/`. An acceptance suite is named for the behavior it checks, such as
+`CombatAcceptanceTests`, never for a milestone number.
 
 A suite that builds a `Renderer` goes in a package test target too. It passes
 `shaderLibrary: ShaderLibraryFixture.library(device: device)` from `OpenSkyEngineTesting`, which

@@ -1,5 +1,6 @@
 // The cube map exterior water reflects when its worldspace names no cube map file, or the
-// file is missing. Two faces refresh per frame (docs/rendering/water.md#the-run-time-cube-map).
+// file is missing. Two faces refresh per frame
+// (docs/skyrim/rendering/water.md#the-run-time-cube-map).
 
 import Foundation
 @preconcurrency @unsafe import Metal

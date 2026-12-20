@@ -1,4 +1,4 @@
-// The shapes an `NiPSysMeshEmitter` births on. Layout: docs/formats/nif-particles.md.
+// The shapes an `NiPSysMeshEmitter` births on. Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

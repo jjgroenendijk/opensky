@@ -1,7 +1,7 @@
 // Drawing a reference physics is moving. The baked instance matrix stays, and the
 // rigid delta from built to live pose is applied at instance upload, so no cell
 // rebuilds and the draw group never changes. The skinned player body rebuilds its
-// groups instead. See docs/engine/dynamic-body-drawing.md.
+// groups instead. See docs/opensky/physics/dynamic-body-drawing.md.
 
 import OpenSkyFormatsCore
 import simd
@@ -34,7 +34,7 @@ extension Renderer {
     /// The instance as this frame draws it: baked, or moved when a body owns it. An
     /// identity check skips the map lookups, and a body at rest is absent from the map.
     /// A posed actor is culled by the sphere around its posed bones, so a body a seat idle
-    /// moves far from its root still draws (docs/rendering/actor-culling.md).
+    /// moves far from its root still draws (docs/skyrim/rendering/actor-culling.md).
     func drawn(_ instance: DrawInstance) -> DrawInstance {
         guard instance.referenceFormID != 0 else { return instance }
         let delta = instanceDeltas.isEmpty ? nil : instanceDeltas[instance.referenceFormID]

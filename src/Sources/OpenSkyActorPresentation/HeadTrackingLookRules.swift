@@ -1,5 +1,5 @@
 // Which look target wins, the script look-away cycle, and the point on its path a
-// walking actor looks at. See docs/engine/head-tracking.md.
+// walking actor looks at. See docs/skyrim/animation/head-tracking.md.
 
 public import OpenSkyFormatsESM
 import simd

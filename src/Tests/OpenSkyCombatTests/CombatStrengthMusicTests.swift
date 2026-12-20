@@ -1,5 +1,5 @@
 // Combat strength and battle music by the threat of the fight
-// (docs/engine/combat-strength.md).
+// (docs/skyrim/combat/strength.md).
 
 @testable import OpenSkyActorsInterface
 @testable import OpenSkyCombat

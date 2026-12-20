@@ -1,6 +1,6 @@
 // One event's pass over the story-manager tree. Branch and event nodes try
 // their children until one consumes the event; a quest node starts one quest,
-// or up to "num quests to run". Rules: docs/engine/story-manager.md.
+// or up to "num quests to run". Rules: docs/skyrim/quests/story-manager.md.
 
 import Foundation
 import OpenSkyConditions

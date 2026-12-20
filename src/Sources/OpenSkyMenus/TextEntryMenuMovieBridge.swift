@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\textentry.swf`. The movie only exports the
 // `TextEntryClip` symbol, so the engine attaches it, wires its buttons, and listens for
-// the `nameChange` event. See docs/engine/text-entry.md.
+// the `nameChange` event. See docs/skyrim/ui/text-entry.md.
 
 import Foundation
 import OpenSkyFormatsSWF

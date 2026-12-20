@@ -1,5 +1,5 @@
 // DefineMorphShape (46) and DefineMorphShape2 (84): a shape with a start and an end
-// form that a placement's ratio blends. Layout and sources: docs/formats/swf-shapes.md.
+// form that a placement's ratio blends. Layout and sources: docs/skyrim/formats/swf-shapes.md.
 
 import Foundation
 

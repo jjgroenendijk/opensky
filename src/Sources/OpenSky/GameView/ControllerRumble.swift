@@ -1,6 +1,6 @@
 // Rumbles every connected controller that has haptics, through Apple's Game Controller
 // and Core Haptics frameworks. The big motor plays on the left handle and the small one
-// on the right, as on a two-motor pad (docs/engine/shouts.md#rumble).
+// on the right, as on a two-motor pad (docs/skyrim/magic/shouts.md#rumble).
 
 import CoreHaptics
 import GameController

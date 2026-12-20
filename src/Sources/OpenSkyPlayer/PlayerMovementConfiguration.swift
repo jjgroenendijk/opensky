@@ -1,7 +1,7 @@
 // Controller tuning, resolved once at setup, so the fixed step never reads game data.
 // Each value names its source, so a readout can tell Skyrim.esm data from an OpenSky
 // fallback. Walk and run come from GMSTs; sneak, sprint and swim from MOVT records
-// (docs/formats/records.md).
+// (docs/skyrim/formats/records.md).
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData
@@ -61,7 +61,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     }
 
     /// An NPC walks at `NPC_Default_MT`'s forward walk, the player's travel walk, and keeps
-    /// the other gaits (docs/engine/navigation.md).
+    /// the other gaits (docs/skyrim/ai/navigation.md).
     public var forActors: PlayerMovementConfiguration {
         var actors = PlayerMovementConfiguration(
             walkSpeed: travelSpeed, runSpeed: runSpeed, stepHeight: stepHeight,
@@ -107,7 +107,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
     }
 
     /// The step height at scale 1, a fixed value in the game's program, not a setting
-    /// (docs/engine/ground-and-water-contact.md#steps).
+    /// (docs/skyrim/physics/ground-and-water-contact.md#steps).
     public static let gameStepHeight: Float = 31
 
     /// An upright body's step height: the game's height times its scale, or 0.75 of its

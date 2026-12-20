@@ -1,6 +1,6 @@
 // `TextField.scroll`, `maxscroll`, and `bottomScroll`. A multiline field that wraps and
 // does not size itself shows only the lines that fit its bounds, from `scroll` on.
-// See docs/engine/as2-display-runtime.md#text.
+// See docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 

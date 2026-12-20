@@ -3,7 +3,7 @@
 # NIFBlockTypes.handled lists it, so that list must hold exactly the type names
 # engine code names. It fails on a type name the code uses that the list lacks, and
 # on a listed name no code uses. Behaviour class names live in the animation
-# modules, so those are not scanned (docs/tools/gaps.md).
+# modules, so those are not scanned (docs/opensky/tools/gaps.md).
 set -eu
 # shellcheck source=tools/checks-lib.sh
 . "$(dirname "$0")/../checks-lib.sh"

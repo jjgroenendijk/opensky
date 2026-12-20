@@ -1,5 +1,5 @@
 // App side of `CellResetCoordinator`: answers its record questions from the load-order
-// stores and runs it around the scripts' cell attach (docs/engine/cell-reset.md).
+// stores and runs it around the scripts' cell attach (docs/skyrim/world/cell-reset.md).
 
 import OpenSkyCells
 import OpenSkyFormatsESM

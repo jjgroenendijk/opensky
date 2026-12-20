@@ -1,6 +1,6 @@
 // Engine pictures a movie loads by an `img://` URL, such as a save's screenshot.
 // A slot is a blank bitmap plus a rectangle shape filled with it; the renderer
-// writes the pixels later. See docs/rendering/swf-layer.md.
+// writes the pixels later. See docs/opensky/ui/swf-layer.md.
 
 import Foundation
 

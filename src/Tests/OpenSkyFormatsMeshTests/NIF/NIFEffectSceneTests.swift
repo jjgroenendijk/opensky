@@ -1,4 +1,4 @@
-// Effect scene walk over synthetic in-code files (NIFFixture); docs/formats/nif.md.
+// Effect scene walk over synthetic in-code files (NIFFixture); docs/skyrim/formats/nif.md.
 
 import Foundation
 import OpenSkyFormatsCore

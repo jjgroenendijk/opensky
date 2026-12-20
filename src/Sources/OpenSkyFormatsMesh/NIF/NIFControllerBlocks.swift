@@ -1,6 +1,6 @@
 // Controller blocks beyond the transform and emitter controllers: shader and
 // alpha property animation, lag bones, procedural lightning, bone LOD, and the
-// controller manager with its object palette. Layout: docs/formats/nif-controllers.md.
+// controller manager with its object palette. Layout: docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 import OpenSkyFormatsCore

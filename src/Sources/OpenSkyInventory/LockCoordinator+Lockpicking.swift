@@ -1,5 +1,5 @@
 // Running and ending a lockpicking session: a broken pick leaves the inventory, skill
-// use is reported, and an opened lock unlocks. See docs/engine/locks.md.
+// use is reported, and an opened lock unlocks. See docs/skyrim/world/locks.md.
 
 import Foundation
 import OpenSkyFormatsCore

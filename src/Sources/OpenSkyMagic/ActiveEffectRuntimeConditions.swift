@@ -2,7 +2,7 @@
 // effect's spell-side conditions are checked every second while an actor has the
 // effect" (<https://ck.uesp.net/wiki/Magic_Effect>). A failing check suspends the
 // effect: it gives its slot back and pays nothing until the check passes again.
-// See docs/engine/magic.md#conditions.
+// See docs/skyrim/magic/active-effects.md#conditions.
 
 import Foundation
 import OpenSkyFormatsESM

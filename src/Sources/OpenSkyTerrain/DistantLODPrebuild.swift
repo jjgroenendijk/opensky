@@ -1,6 +1,6 @@
 // The first distant ring, built beside the near grid at session start. It uses
 // its own mesh and texture libraries, so it never touches the caches the cell
-// build queue owns (docs/engine/distant-lod.md, "Start").
+// build queue owns (docs/skyrim/world/distant-lod.md, "Start").
 
 import Foundation
 public import Metal

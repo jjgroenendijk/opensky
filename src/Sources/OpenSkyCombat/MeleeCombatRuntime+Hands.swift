@@ -1,6 +1,6 @@
 // The left hand's and both hands' strikes: which button a press came from, when two
 // presses make one dual strike, and which weapons the strike lands with.
-// See docs/engine/melee-combat.md#the-left-hand.
+// See docs/skyrim/combat/melee.md#the-left-hand.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

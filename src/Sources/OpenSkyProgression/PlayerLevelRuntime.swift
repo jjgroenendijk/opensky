@@ -2,7 +2,7 @@
 // and perk points, all written through `ActorValueRuntime` and `PerkRuntime`.
 // Nothing throws; an unowed pick is a refused answer. Experience banks at once, and
 // the level it buys applies when the skills menu opens, as `GetLevel` documents
-// (<https://ck.uesp.net/wiki/GetLevel_-_Actor>). See docs/engine/character-leveling.md.
+// (<https://ck.uesp.net/wiki/GetLevel_-_Actor>). See docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 public import OpenSkyActorsInterface

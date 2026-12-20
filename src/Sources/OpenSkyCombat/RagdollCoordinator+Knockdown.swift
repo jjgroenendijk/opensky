@@ -1,6 +1,6 @@
 // A living actor knocked down: its ragdoll falls, it lies until it is still or its time is
 // out, then it stands where its pelvis lies and the ragdoll pose fades into the get-up
-// clip (docs/engine/ragdoll.md#knockdown).
+// clip (docs/skyrim/physics/ragdoll.md#knockdown).
 
 import OpenSkyCombatInterface
 public import OpenSkyFormatsESM

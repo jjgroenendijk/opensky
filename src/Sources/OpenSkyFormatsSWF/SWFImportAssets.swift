@@ -1,7 +1,7 @@
 // ImportAssets (57) and ImportAssets2 (71): characters borrowed from another
 // movie by name. Vanilla movies import their fonts from the fontlib movies, so
 // an edit text's FontID often names a character the movie never defines.
-// Layout and sources: docs/formats/swf-display-list.md.
+// Layout and sources: docs/skyrim/formats/swf-display-list.md.
 
 import Foundation
 import OpenSkyFormatsCore

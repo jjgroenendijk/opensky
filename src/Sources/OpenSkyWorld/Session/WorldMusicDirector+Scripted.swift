@@ -1,5 +1,5 @@
 // Scripts' music: `MusicType.Add` and `Remove` put music types in the game's priority
-// list over the cell's music. See docs/engine/music.md#scripted-music.
+// list over the cell's music. See docs/skyrim/audio/music.md#scripted-music.
 
 import Foundation
 import OpenSkyAudio
@@ -25,7 +25,7 @@ extension WorldMusicDirector {
 
     /// An interface sound name that is no sound but names a `MUSC`, matched without case:
     /// the type joins the list as `MusicType.Add` does. False when no music type has that
-    /// name or it cannot play. See docs/formats/sound.md#soun.
+    /// name or it cannot play. See docs/skyrim/formats/sound.md#soun.
     @discardableResult
     public func addInterfaceMusic(named name: String) -> Bool {
         let match = musicStore?.musicTypes.values

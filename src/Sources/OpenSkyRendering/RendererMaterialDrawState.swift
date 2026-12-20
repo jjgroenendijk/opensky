@@ -1,6 +1,6 @@
 // A material's own depth test, depth write, and decal bias, from its shader flags.
 // The scene lists set them per group while the frame honours them
-// (docs/formats/nif-materials.md, "Draw state").
+// (docs/skyrim/formats/nif-materials.md, "Draw state").
 
 @preconcurrency @unsafe import Metal
 import OpenSkyFormatsCore

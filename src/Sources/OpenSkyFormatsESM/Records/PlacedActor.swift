@@ -1,5 +1,5 @@
 // ACHR placed actor: one NPC_ base at a world position, shaped like REFR.
-// Layout and sources: docs/formats/actors.md.
+// Layout and sources: docs/skyrim/formats/actors.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -10,7 +10,7 @@ nonisolated public struct PlacedActor: Sendable {
     /// NAME — the NPC_ base actor this reference places.
     public let base: FormID
     /// `DATA`, with the X and Y angles set to 0: the game never draws an actor's placed X and
-    /// Y, and its runtime X and Y hold the ground tilt (docs/engine/actor-tilt.md).
+    /// Y, and its runtime X and Y hold the ground tilt (docs/skyrim/actors/actor-tilt.md).
     public let placement: PlacedReference.Placement
     /// XSCL — uniform scale, defaulting to 1 when the field is absent.
     public let scale: Float

@@ -250,7 +250,7 @@ extension NPCMover {
 
         /// A static path ends when the walker's centre reaches the line through its last
         /// point, across the last stretch: the stretch's unit direction, or nil for any
-        /// other waypoint (docs/engine/static-pathing-patrols.md#when-the-patrol-ends).
+        /// other waypoint (docs/skyrim/ai/static-pathing-patrols.md#when-the-patrol-ends).
         func staticEndLine(at waypoint: SIMD3<Float>) -> SIMD2<Float>? {
             let points = owner.path.waypoints
             guard

@@ -1,5 +1,5 @@
 // The situations that pick an override package list, the warnings guards give, and
-// the script package slot. See docs/engine/package-schedules.md, "Package lists".
+// the script package slot. See docs/skyrim/ai/package-schedules.md, "Package lists".
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

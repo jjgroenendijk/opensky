@@ -82,7 +82,7 @@ public final class GameSession: RenderFrameDriver {
     }
 
     public var walkController: WalkController
-    /// Behavior-graph locomotion bridge (docs/engine/walk-mode.md).
+    /// Behavior-graph locomotion bridge (docs/skyrim/world/walk-mode.md).
     public var locomotion: LocomotionBridge
     /// Returns a cell the player left long ago to its plugin state; nil until wired.
     public var cellReset: CellResetCoordinator?

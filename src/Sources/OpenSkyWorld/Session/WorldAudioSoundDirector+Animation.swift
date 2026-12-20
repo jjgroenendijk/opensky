@@ -1,6 +1,6 @@
 // Sounds a clip annotation names by `SNDR` or `SOUN` editor ID (`SoundPlay.<editor ID>`). A looping
 // descriptor keeps playing until the same source sends `SoundStop` for it.
-// See docs/engine/animation-events.md.
+// See docs/skyrim/animation/animation-events.md.
 
 import Foundation
 import OpenSkyAudio

@@ -1,5 +1,5 @@
 // `openskycli sweep quests`: starts every quest the game starts on its own, headless, and
-// ranks what stops them (docs/tools/headless-sweeps.md, "Quest sweep").
+// ranks what stops them (docs/opensky/tools/headless-sweeps.md, "Quest sweep").
 
 import Foundation
 import OpenSkyCLIArguments

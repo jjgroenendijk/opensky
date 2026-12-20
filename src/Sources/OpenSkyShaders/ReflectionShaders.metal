@@ -1,6 +1,6 @@
 // Screen-space reflection of lit surfaces: a ray from each shiny pixel steps across the
 // screen, takes the lit scene where it hits, and blends with last frame
-// (docs/rendering/game-screen-effects.md#screen-space-reflections).
+// (docs/skyrim/rendering/game-screen-effects.md#screen-space-reflections).
 
 #include "ShaderCommon.h"
 #include "PostEffects.h"

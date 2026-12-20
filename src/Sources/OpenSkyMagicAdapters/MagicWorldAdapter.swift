@@ -1,6 +1,6 @@
 // App side of `MagicCoordinator`: builds its runtimes from the provider, steps
 // them from the renderer's frame hooks, and answers `MagicWorld` from the
-// session systems. The rules live in the coordinator (docs/engine/coordinators.md).
+// session systems. The rules live in the coordinator (docs/opensky/core/coordinators.md).
 
 import OpenSkyActorsInterface
 import OpenSkyBehavior

@@ -1,7 +1,7 @@
 // Synthetic byte builders for NIF particle-system parser tests. Fixtures are
 // built in code — never extracted game files (AGENTS.md "Legal & IP boundary").
 // Layouts follow NifTools nif.xml (NiParticleSystem, NiPSysData, NiPSysEmitter
-// and concrete emitter/modifier blocks); see docs/formats/nif-particles.md.
+// and concrete emitter/modifier blocks); see docs/skyrim/formats/nif-particles.md.
 
 public import Foundation
 import simd

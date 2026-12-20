@@ -1,5 +1,5 @@
 // The MGEF taper: the effect goes on after its duration, at a weight that falls
-// along a curve. See docs/engine/magic.md#tapering.
+// along a curve. See docs/skyrim/magic/active-effects.md#tapering.
 
 import Foundation
 

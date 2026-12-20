@@ -1,6 +1,6 @@
 // Connects the sound director to the load-order SOPM and REVB records. The
 // sound and acoustic-space stores hold raw links into the base plugin.
-// See docs/formats/sound-output-reverb.md.
+// See docs/skyrim/formats/sound-output-reverb.md.
 
 import OpenSkyAudio
 import OpenSkyFormatsESM

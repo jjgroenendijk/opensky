@@ -1,6 +1,6 @@
 // LVRL chunk: the player level each placed actor and container froze for its
 // leveled lists. Merged into the `RDLT` deltas by key. Layout:
-// docs/formats/opensky-save.md.
+// docs/skyrim/saves/backups.md.
 
 import Foundation
 import OpenSkyFormatsCore

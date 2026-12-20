@@ -1,0 +1,217 @@
+---
+type: Game Behaviour
+title: Interaction targeting
+description: How the use key picks a target along the view ray, what each record type offers, which
+  activations the game refuses, how plants are harvested, and how the HUD shows the target.
+tags: [engine, interaction, collision, streaming]
+---
+
+# Interaction targeting
+
+## What can be used
+
+The game's prompt shows the reference's display name: a quest alias name or a custom name when there
+is one, else the base `FULL` ([display names](../ui/journal.md#display-names)). A tempered item adds
+its quality word.
+
+| Base | Action |
+| --- | --- |
+| `DOOR` | Open |
+| `CONT` | Search. The use key opens the container menu on it |
+| `ACTI` | Activate. `RNAM` replaces the word |
+| `TREE` | Harvest |
+| `FLOR` | Harvest. `RNAM` replaces the word |
+| `TACT` | Talk |
+| `FURN` | Activate. A bench with `WBDT` also opens a [crafting](../items/crafting.md) session |
+| `MISC`, `WEAP`, `AMMO`, `ALCH`, `INGR`, `BOOK`, `KEYM`, `SLGM`, `APPA` | Take |
+
+An actor is not in this table: a living one is Talk, a dead one Search, which opens the container
+menu on its inventory ([ragdoll](../physics/ragdoll.md#looting-a-corpse)). How the cast finds an
+actor is under [actors](#actors).
+
+Not usable: `MSTT`, an `ACTI` with "ignore object interaction", an automatic `DOOR`, and a `FURN`
+whose marker flags turn off activation. The fields are on the
+[world records](../formats/world-records.md) page.
+
+## Picking a target
+
+### In the game
+
+The game finds the target with one sphere cast along the camera's view direction. The sphere has
+a radius of 16 units. The cast starts at the first-person eye point. In third person, the game
+adds only the sideways and the upward part of the over-the-shoulder camera offset, not the zoom
+distance, so zooming out does not shorten the reach. The cast skips the player's own body.
+
+| Reach | Cast length | Activate limit |
+| --- | --- | --- |
+| Normal | 180 | 180 |
+| A telekinesis effect is active | the larger of 180 and the telekinesis range | 180 |
+| Commanding a follower | 800 | 800 |
+| The target's race is "extra large" (dragons, giants, mammoths) | as above | 500 |
+
+All values are in game units, and game settings control the 16, 180, and 500. The telekinesis
+range is 15 feet, at 22 units per foot, so 330 units; perks change it. A loose physics object
+past the activate limit but inside that range becomes the telekinesis target only, and the
+activate target is then none. Distance runs from the start point to the hit point.
+
+Only physics collision can be hit, so an object without collision is never picked. The cast has
+its own collision layer. The collision layer records in `Skyrim.esm` say which layers it meets:
+
+| Meets | Does not meet |
+| --- | --- |
+| static, animated static (door leaves), clutter, weapon, props, trees, terrain, ground, trigger, trap, debris, transparent, invisible wall, water, biped, dead ragdoll, character controller, projectile, spell | non-collidable, portal, acoustic space, critter, ward, biped without controller, avoid box, camera sphere, door detection |
+
+```mermaid
+flowchart TD
+    A[Sphere cast: every hit, sorted by distance] --> B[Exact test on up to 10 hit objects of each kind]
+    B --> C{Kind of body}
+    C -- clutter, weapon, some statics --> D[Ray against its collision shape]
+    C -- anything else --> E[Ray against its drawn 3D]
+    D --> F[Nearest exact hit]
+    E --> F
+    F --> G{Valid target?}
+    A --> H["Fuzzy test: hits not on static, terrain, ground, or portal layers"]
+    H --> I[Smallest side distance to the centre line, with a clear line of sight]
+    G -- no --> J[Fuzzy winner, if valid]
+    G -- yes --> K{Fuzzy winner differs?}
+    I --> K
+    I --> J
+    K -- same object --> L[Keep it, with the shorter distance]
+    K -- fuzzy is a carryable item, exact is not --> M[Fuzzy winner]
+    K -- otherwise --> N[Exact hit]
+```
+
+A hit body maps to its scene node, and the game walks up the node parents to the placed reference
+that owns them. So a hit on a moving door leaf targets the door. A hit is skipped when any node on
+that path is hidden, or when a perk's "Filter Activation" entry point refuses the object.
+
+The fuzzy test is on by default; a game setting turns it off. Its line-of-sight check runs for at
+most 5 candidates. It is how a door behind a wall's edge can still be targeted: the wall is the
+nearest exact hit, it is not valid, and the door wins through the fuzzy test when the line to its
+contact point is clear. Carryable items are weapons, armour, books, notes, scrolls, ingredients,
+potions, misc items, apparatus, ammunition, keys, soul gems, and lights marked carryable.
+
+Refused targets: an object with an empty display name, any static or static collection, and a
+light that cannot be carried. A moveable static is not refused here. Disabled and deleted
+references have no collision, so the cast cannot reach them. Dead actors are valid targets.
+
+#### Actors
+
+- The sphere cast meets an actor in two ways: its character controller body (layer
+  `L_CHARCONTROLLER`), or one of its ragdoll hit bodies (layer `L_BIPED`).
+- The exact test for an actor is a ray against its drawn model, not against a collision shape. The
+  pick walks the node tree and skips hidden nodes. Whether a skinned body is tested per triangle or
+  only by its bounds is not confirmed.
+- An actor hit that fails the exact test can still win the fuzzy test: one of its collision bodies
+  lies within 16 units of the centre line, and the line of sight is clear.
+- So a horse can be picked anywhere on its body: head, rump, or legs. `HorseRace` lacks race flag
+  `0x40000`, so its hit bodies are on `L_BIPED`, which the cast meets.
+- A race with flag `0x40000` puts its hit bodies on `L_BIPED_NO_CC`, which the cast does not meet.
+  Only its controller body can be picked. These are the dragons, the wisps, the ice wraiths, the
+  swarms, and the magic anomaly ([race data](../formats/race-data.md)).
+- The reach is the same as for any object: 180 units, or 500 for an "extra large" target race.
+
+The target is picked again in each player update, every frame, not only after the view moves.
+The "Filter Activation" test runs on each hit the pick considers. While a pausing menu is open
+the update is skipped, and the old target and prompt stay. The HUD hears only when the target or
+the telekinesis target changes.
+
+While the activate control is disabled, as by a script during the opening cart ride, the pick does
+not run. Each update clears it: no activate target, no telekinesis target, no position. The same
+happens when the camera is not in first or third person. So no prompt shows while activation is
+off.
+
+## Activation
+
+A bed is a `FURN` whose model has a sleep marker (animation type 2). Its prompt reads "Sleep",
+and using it opens the [rest menu](sleep-wait.md).
+
+### Activate parents
+
+A reference with `XAPR` children passes its activation on to them
+([Papyrus activation](../scripting/papyrus-activation.md)). Each child has a delay in seconds
+(Creation Kit wiki "Reference", <https://ck.uesp.net/wiki/Reference>). A child with a delay
+above 0 activates once that many seconds of world time have passed, so a menu pause holds it.
+A reference with `XAPD`
+"Parent Activate Only" can be activated only by its parent or a script. The use key on it shows
+`sRemoteActivation`, "This object is activated from somewhere else.", as the Creation Kit wiki
+[settings list](https://ck.uesp.net/wiki/Category:Settings) describes. An automatic door with the
+flag has no target.
+
+## Refused activations
+
+After the lock check, the game refuses a press with a notice. The checks, in order:
+
+| Case | Notice |
+| --- | --- |
+| Parent Activate Only | `sRemoteActivation` |
+| Talking to an unconscious actor (`SetUnconscious`) | name + `sNoTalkUnConscious` |
+| Talking to a calmed actor | `sActivateCreatureCalmed` for a creature, else name + `sActivateNPCCalmed` |
+| Talking to an actor that flees | name + `sNoTalkFleeing` |
+| Talking to an actor in a playing scene | `sSceneBlockingActorActivation` |
+| Furniture whose every seat another actor sits in | `sObjectInUse` |
+| Furniture whose every seat another actor walks to | `sFailedActivation` |
+| A crafting station or bed while the player is in combat | `sCombatCannotActivate` |
+| Furniture, when the player's race is a child race | `sNoChildUse` |
+
+A creature is an actor without the `ActorTypeNPC` keyword.
+
+## Locks
+
+A door or container with `XLOC` lock data checks the lock before the press goes on. A carried key
+unlocks it and the press goes on. A pickable lock opens the lockpicking menu instead; a "requires
+key" lock refuses. The prompt reads "Unlock" and the name gains the difficulty, such as "Chest
+(Adept)". See [locks](locks.md).
+
+## Harvesting
+
+Activating a `FLOR` or `TREE` reference gives its `PFIG` produce. A produce that names an `LVLI`
+gives the list's pick.
+
+Each harvest rolls the plant's `PFPC` chance for the season of the game date. The CK wiki says the
+produce is given "depending upon the harvest chance set for that season"
+([Flora](https://ck.uesp.net/wiki/Flora)). A failed roll gives nothing, and the plant still reads as
+harvested. The seasons follow the Tamriel months in [UESP
+Lore:Calendar](https://en.uesp.net/wiki/Lore:Calendar): spring is First Seed to Second Seed, summer
+is Midyear to Last Seed, fall is Hearthfire to Sun's Dusk, and winter is Evening Star to Sun's Dawn.
+Six vanilla plants, such as `ChickenNest`, have 0 in every season. They still give produce in the
+game, so a plant with no chance in any season always yields. Mod Ingredients Harvested ([perk entry
+points](../progression/perk-entry-points.md)) sets how many times a yield is granted.
+
+## Grow back
+
+A harvested plant grows back when its cell resets ([cell reset](cell-reset.md)): the
+player leaves the cell, stays away for `iHoursToRespawnCell` game hours, and comes back. The
+install has 240 hours, which is 10 game days.
+
+## HUD
+
+### In the game
+
+The prompt text is not rebuilt every frame. A "crosshair changed" mark is set by: a new activate
+or telekinesis target, the follower "Wait Here" display turning on or off, a door unlocked, an
+actor dying (with a kill move or not), an object grabbed or released or let go by telekinesis,
+the dialogue view closing, a HUD reset, and a few other player state changes. The next update
+rebuilds the text and clears the mark:
+
+```mermaid
+flowchart TD
+    A{Activation disabled?} -- yes --> B[Empty prompt]
+    A -- no --> C{Filter Activation refuses the target?}
+    C -- yes --> B
+    C -- no --> D[Target's action word, such as Ride]
+    D --> E{Set Activate Label gives text?}
+    E -- yes --> F[That text replaces the word]
+    E -- no --> G[Keep the word]
+    F --> H{Telekinesis target only?}
+    G --> H
+    H -- yes --> I[The name alone]
+    H -- no --> J[Word and name]
+```
+
+While activation is disabled the mark is set in every update, so the empty prompt is sent every
+frame. "Activate" perk entries do not change the prompt. They are worked out only when the player
+presses activate, to build the "What would you like to do?" choice. Adding a perk, or a perk
+condition changing, does not rebuild the prompt while the target stays the same. Only "Filter
+Activation", which runs in the pick, can: when it starts or stops refusing the object, the pick
+result changes.

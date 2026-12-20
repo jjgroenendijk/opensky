@@ -1,7 +1,7 @@
 // Narrowphase for dynamic rigid bodies against the static world: each contact is a
 // sample point plus a skin radius tested against the other surface. `recoveryDepth`
 // bounds how far behind a surface a contact is still believed. See
-// docs/engine/dynamic-narrowphase.md.
+// docs/opensky/physics/dynamic-narrowphase.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh

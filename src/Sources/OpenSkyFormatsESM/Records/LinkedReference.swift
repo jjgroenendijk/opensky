@@ -3,7 +3,7 @@ import OpenSkyFormatsCore
 
 /// One XLKR linked-reference entry. A null or absent keyword reads as
 /// `keyword == nil`. An 8-byte slot 0 is always read as a keyword, as in
-/// Skyrim.esm. Evidence: docs/formats/placed-references.md.
+/// Skyrim.esm. Evidence: docs/skyrim/formats/placed-references.md.
 nonisolated public struct LinkedReference: Equatable, Sendable {
     /// KYWD tagging the link (`LinkCarryStart`, `LinkCarryEnd`, ...).
     /// `nil` when the link carries no keyword.

@@ -1,5 +1,5 @@
 // A log entry's next quest, the quest's own copies of its text globals, and an alias
-// that creates its reference disabled (docs/engine/quest-flags.md).
+// that creates its reference disabled (docs/skyrim/quests/flags.md).
 
 import Foundation
 import OpenSkyEngineTesting

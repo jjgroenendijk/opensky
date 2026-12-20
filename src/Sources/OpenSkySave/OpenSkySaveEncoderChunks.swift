@@ -1,5 +1,5 @@
 // The order of the component chunks the encoder writes after `RDLT`. Layout:
-// docs/formats/opensky-save-world-chunks.md.
+// docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

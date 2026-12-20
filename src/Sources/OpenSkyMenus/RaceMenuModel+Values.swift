@@ -1,6 +1,6 @@
 // Each race menu row as a number: its range, its value now, and what a new value
 // does to the face. A choice row counts its options from 0; for a beard, scars,
-// complexion, war paint, and dirt, 0 is none. See docs/engine/race-menu.md.
+// complexion, war paint, and dirt, 0 is none. See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 import OpenSkyActorsInterface

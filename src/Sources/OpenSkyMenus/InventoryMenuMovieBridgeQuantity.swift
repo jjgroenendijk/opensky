@@ -1,7 +1,7 @@
 // The drop half of the inventory movie. The engine calls the movie's `DropItem`
 // callback; the movie opens `ItemCard.ShowQuantityMenu` for a stack above
 // `QUANTITY_MENU_COUNT_LIMIT` and answers with `ItemDrop(amount)`.
-// See docs/engine/inventory-menu.md#quantity.
+// See docs/skyrim/ui/inventory-menu.md#quantity.
 
 import Foundation
 public import OpenSkyFormatsSWF

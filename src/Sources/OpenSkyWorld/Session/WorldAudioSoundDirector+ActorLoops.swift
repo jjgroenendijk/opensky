@@ -1,6 +1,6 @@
 // Starts, moves, and stops the conscious loops of the actors near the listener, and plays
 // the sound type an actor's `enum_` event asks for. The plan is pure (`ActorLoopPlan`);
-// this file applies it. See docs/engine/actor-sounds.md.
+// this file applies it. See docs/skyrim/audio/actor-sounds.md.
 
 public import OpenSkyAudio
 public import OpenSkyFormatsESM

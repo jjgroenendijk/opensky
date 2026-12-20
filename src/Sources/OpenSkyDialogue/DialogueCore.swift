@@ -1,6 +1,6 @@
 // The pure rules of the dialogue domain: the speaker focus state machine and
-// the readout sentences. Values in, values out. See docs/engine/coordinators.md
-// and docs/engine/dialogue-camera.md.
+// the readout sentences. Values in, values out. See docs/opensky/core/coordinators.md
+// and docs/skyrim/camera/dialogue.md.
 
 public import OpenSkyDialogueInterface
 public import OpenSkyFormatsESM

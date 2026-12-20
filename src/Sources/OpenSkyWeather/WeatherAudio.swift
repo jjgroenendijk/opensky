@@ -1,5 +1,6 @@
-// Weather sounds, thunder, and the lightning flash (docs/engine/weather-events.md#weather-sounds,
-// docs/engine/weather-events.md#thunder-and-lightning).
+// Weather sounds, thunder, and the lightning flash
+// (docs/skyrim/sky/weather-events.md#weather-sounds,
+// docs/skyrim/sky/weather-events.md#thunder-and-lightning).
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -184,7 +185,7 @@ nonisolated public struct WeatherAudioState: Equatable, Sendable {
 
 /// Which weather `NNAM` effects show at transition `progress`, in the full sky only: the
 /// new one from its `DATA` byte 15 / 255, the old one until its byte 16 / 255
-/// (docs/engine/weather-events.md#weather-visual-effect).
+/// (docs/skyrim/sky/weather-events.md#weather-visual-effect).
 nonisolated public enum WeatherEffectPlan {
     public static func wanted(
         new: Weather?, old: Weather?, progress: Float, fullSky: Bool

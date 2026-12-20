@@ -1,7 +1,7 @@
 // App side of `LoadingScreenCoordinator`: door transitions, fast travel, and loads
 // start and end it, the renderer draws the cover object, the game's loading movie
 // draws the tip, and a menu entry pauses the world. The rules live in the
-// coordinator. See docs/engine/loading-screens.md.
+// coordinator. See docs/skyrim/ui/loading-screens.md.
 
 public import Foundation
 import OpenSkyCells

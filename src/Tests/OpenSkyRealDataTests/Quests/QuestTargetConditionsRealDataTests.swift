@@ -1,6 +1,6 @@
 // Quest target conditions on the real install. `MQ105Ustengrav` objective 20 has
 // two targets split on the stage of the quest its conditions name, so exactly one
-// shows at each stage. See docs/engine/world-map.md.
+// shows at each stage. See docs/skyrim/ui/world-map.md.
 
 import Foundation
 @testable import OpenSkyConditions

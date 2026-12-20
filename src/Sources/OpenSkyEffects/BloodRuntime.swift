@@ -1,6 +1,6 @@
 // The rules of blood that lasts: the splatters on the screen after the player is hit,
 // and the blood on a weapon after it hits. Pure, so a test can drive them
-// (docs/rendering/visual-effects.md#blood).
+// (docs/opensky/rendering/visual-effects.md#blood).
 
 public import OpenSkyFormatsCore
 public import OpenSkyRendering

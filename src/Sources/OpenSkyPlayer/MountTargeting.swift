@@ -1,6 +1,6 @@
 // Which actors a dragon rider can lock or switch to: the range of the lock and the
 // cone of the view Switch Target searches.
-// docs/engine/combat-assist.md#flying-mount-lock.
+// docs/skyrim/combat/assist.md#flying-mount-lock.
 
 import simd
 

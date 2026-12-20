@@ -1,5 +1,5 @@
 // Which weapons a race's combat AI may hold, and whether it holds two
-// (docs/engine/combat-equipment.md).
+// (docs/skyrim/combat/equipment.md).
 
 public import OpenSkyFormatsESM
 

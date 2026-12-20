@@ -1,5 +1,5 @@
 // Which shipped scripts are traps: every script named `trap*`, plus the triggers
-// and hazards the trap scripts extend or link to. See docs/engine/traps.md.
+// and hazards the trap scripts extend or link to. See docs/skyrim/physics/traps.md.
 
 nonisolated enum TrapScriptFamily {
     static let members: Set = [

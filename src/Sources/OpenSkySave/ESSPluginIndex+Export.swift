@@ -1,6 +1,6 @@
 // The installed plugins as an `ESSExportRecords`. The index for an export walks the
 // placed references the session changed, and loads the scripts its state names.
-// See docs/engine/ess-export.md.
+// See docs/opensky/saves/ess-export.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // A plugin reference the running game moved into another cell, as `MoveTo` does.
 // The place is the `transform` component; this one names the cell that draws it,
 // because a persistent exterior reference is drawn by the cell its plugin
-// position falls in. See docs/engine/reference-identity.md.
+// position falls in. See docs/opensky/core/reference-identity.md.
 
 import Foundation
 public import OpenSkyGameData

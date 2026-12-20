@@ -3,7 +3,7 @@
 // the state that holds it, and the nested machines then start in the wildcard's
 // target. The rule crosses a behavior reference: a wildcard in a referenced file
 // moves the machines of the file that refers to it.
-// Rule and evidence: docs/engine/behavior-state-machines.md.
+// Rule and evidence: docs/skyrim/animation/behavior-state-machines.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation

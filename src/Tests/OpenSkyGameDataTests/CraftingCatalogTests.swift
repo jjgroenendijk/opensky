@@ -120,7 +120,7 @@ extension CraftingCatalogTests {
     static let anyIngot: UInt32 = 0x20
     static let steel: UInt32 = 0x0005_ACE5
 
-    /// A `CNTO` that names a `FLST` takes any item of the list (`docs/formats/recipes.md`).
+    /// A `CNTO` that names a `FLST` takes any item of the list (`docs/skyrim/formats/recipes.md`).
     @Test func aFormListComponentTakesAnyItemOfTheList() throws {
         let file = try ESMFixture.plugin(records: [
             FormListFixture.recordBytes(formID: Self.anyIngot, entries: [Self.ingot, Self.steel]),

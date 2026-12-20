@@ -1,7 +1,7 @@
 // The verb the crosshair shows for a use-key target, from the `sTake`, `sSearch`, and
 // related string settings. A theft shows the red `sSteal` or `sStealFrom` verb, a
 // sneaking player sees `sPickpocket` on an actor, and an open door `sClose`.
-// See docs/engine/interaction.md.
+// See docs/skyrim/world/interaction.md.
 
 public import OpenSkyGameData
 public import OpenSkyWorldInterface

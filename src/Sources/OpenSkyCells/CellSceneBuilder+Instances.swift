@@ -140,7 +140,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
     }
 
     /// The rain ripple mesh, 5 units above the water activator `ref`, unturned and unscaled
-    /// (docs/rendering/water.md#rain-and-wading). Nil when the mesh fails to load.
+    /// (docs/skyrim/rendering/water.md#rain-and-wading). Nil when the mesh fails to load.
     nonisolated private func rainRipple(
         over ref: PlacedReference, counts: inout BuildCounts
     ) -> ResolvedInstance? {
@@ -225,7 +225,7 @@ nonisolated extension CellSceneBuilder.CellInstanceResolver {
     }
 
     /// An armour piece shows `MOD4` when its owner is a female NPC, else `MOD2`. A faction
-    /// owner gives `MOD2`, and an empty `MOD4` falls back to it (docs/formats/armor.md).
+    /// owner gives `MOD2`, and an empty `MOD4` falls back to it (docs/skyrim/formats/armor.md).
     nonisolated struct WorldModelPick {
         let owner: CellSceneBuilder
 

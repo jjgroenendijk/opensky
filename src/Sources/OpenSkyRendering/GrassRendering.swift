@@ -20,7 +20,7 @@ nonisolated public enum GrassRenderPolicy: Sendable {
     static let maximumWindScale: Float = 2
 
     /// The game's grass wind strength for a weather wind speed of 0 to 1
-    /// (docs/engine/grass.md): a breeze even in calm weather, at most 60.
+    /// (docs/skyrim/world/grass.md): a breeze even in calm weather, at most 60.
     public static func windStrength(speed: Float) -> Float {
         min(5 + 120 * max(speed, 0), 60)
     }

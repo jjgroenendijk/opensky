@@ -1,5 +1,5 @@
 // The weather's sounds over the director: one loop per mixed sound, thunder that rolls
-// only while quiet, and a stop for a sky mode change (docs/engine/weather-events.md).
+// only while quiet, and a stop for a sky mode change (docs/skyrim/sky/weather-events.md).
 
 @testable import OpenSkyAudio
 @testable import OpenSkyFormatsESM

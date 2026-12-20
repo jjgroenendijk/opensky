@@ -1,6 +1,6 @@
 // Settings-page and save-page texts the SE interface movies replace with their own.
 // `interface\quest_journal.swf` builds the settings, controls, and save pages from
-// `$` keys such as `$Actor Fade` and `$SAVE CORRUPT`. See docs/formats/gmst.md.
+// `$` keys such as `$Actor Fade` and `$SAVE CORRUPT`. See docs/skyrim/formats/gmst.md.
 
 nonisolated let movieLabelSettings = [
     "sLoadFromMainMenu",

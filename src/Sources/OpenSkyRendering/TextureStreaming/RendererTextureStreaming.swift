@@ -1,7 +1,7 @@
 // The frame half of texture streaming. At the start of each frame it maps tiles for
 // new and raised textures, copies their levels in, and unmaps levels it lowered a few
 // frames ago. Draws bind a view that starts at the resident level, so the sampler never
-// reads an unmapped level. See docs/rendering/texture-streaming.md.
+// reads an unmapped level. See docs/opensky/rendering/texture-streaming.md.
 
 public import Metal
 import OpenSkyAssetCache

@@ -1,6 +1,6 @@
 // The sound event an observer checks when it sees nothing of a target: how long one
 // lasts, how far it reaches, and its sound-only detection value.
-// See docs/engine/detection-events.md.
+// See docs/skyrim/ai/detection-events.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -33,7 +33,7 @@ nonisolated public enum DetectionEventRule: Sendable {
     /// Whether an observer checks a target's events: not a friend or an ally of the
     /// target, and the observer or the target fights, or the target is the player and
     /// the observer is aggressive: hostile or fighting
-    /// (docs/engine/detection-events.md#who-checks-an-event).
+    /// (docs/skyrim/ai/detection-events.md#who-checks-an-event).
     static func checks(observer: PerceptionObserver, target: PerceptionTarget) -> Bool {
         let isPlayer = target.key == .player
         guard !(isPlayer && observer.isFriendToPlayer) else { return false }

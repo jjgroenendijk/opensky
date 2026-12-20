@@ -1,6 +1,6 @@
 // DefineShape 1-4 decoding. Style arrays that change mid-shape are flattened
 // into one global fill and line style list, so a segment's style index is
-// stable. Layout and sources: docs/formats/swf-shapes.md.
+// stable. Layout and sources: docs/skyrim/formats/swf-shapes.md.
 
 import Foundation
 

@@ -1,7 +1,7 @@
 // FACT faction: relations, crime response, ranks, and vendor data, as links
 // and raw values. Variable-size structs decode by payload length, so an older
 // or longer struct loses fields instead of failing the record.
-// Layout and sources: docs/formats/factions.md.
+// Layout and sources: docs/skyrim/formats/factions.md.
 
 import Foundation
 public import OpenSkyFormatsCore

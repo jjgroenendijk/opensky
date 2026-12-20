@@ -2,7 +2,7 @@
 // No bisection, because a swing needs "whether", not the exact moment. The caller
 // passes actors only; the attacker is skipped by `ReferenceKey`; each target is hit
 // once per swing id. Every target reached is returned, so a sweep hits a crowd.
-// See docs/engine/melee-combat.md.
+// See docs/skyrim/combat/melee.md.
 
 public import OpenSkyFormatsESM
 import simd

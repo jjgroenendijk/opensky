@@ -3,7 +3,7 @@
 // on the System page's bring-up, because both drive the same placed
 // `QuestJournalBase`. Measured with `openskycli swf action-run --movie
 // quest_journal.swf`; the page shape and frame labels are in
-// docs/engine/journal.md.
+// docs/skyrim/ui/journal.md.
 
 import Foundation
 public import OpenSkyFormatsSWF

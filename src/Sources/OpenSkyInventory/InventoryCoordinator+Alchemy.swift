@@ -1,6 +1,6 @@
 // Alchemy: choose two or three carried ingredients at a lab, see what they make, and
 // brew it. Eating an ingredient teaches its first effect. The rules live in
-// `AlchemyRules`. See docs/engine/alchemy.md.
+// `AlchemyRules`. See docs/skyrim/items/alchemy.md.
 
 import OpenSkyConditions
 public import OpenSkyFormatsESM

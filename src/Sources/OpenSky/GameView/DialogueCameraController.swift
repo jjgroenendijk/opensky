@@ -1,7 +1,7 @@
 // The dialogue camera and its controls. A conversation turns the first-person view to the
 // speaker's head, and the race menu glides to its own framing of the player. The speaker
 // focus that holds the speaker still is a `DialogueCoordinator` call.
-// See docs/engine/dialogue-camera.md and docs/engine/race-menu.md#the-camera.
+// See docs/skyrim/camera/dialogue.md and docs/skyrim/ui/race-menu.md#the-camera.
 
 import Foundation
 import OpenSkyCamera

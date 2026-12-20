@@ -1,7 +1,7 @@
 // Pure crafting rules: which recipes a station offers and whether the player can
 // make one. Recipes are load-order wide; the inventory keys items by the raw
 // FormIDs of the item plugin, so links cross through `itemPlugin`.
-// See docs/engine/crafting.md.
+// See docs/skyrim/items/crafting.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -55,7 +55,7 @@ nonisolated public struct CraftingRecipe: Equatable, Sendable {
         public let item: FormID?
         public var count: Int32
         /// The items of a `FLST` component, any of which counts toward it
-        /// (`docs/formats/recipes.md`). Empty for a plain item.
+        /// (`docs/skyrim/formats/recipes.md`). Empty for a plain item.
         public var choices: [FormID]
 
         public init(item: FormID?, count: Int32, choices: [FormID] = []) {

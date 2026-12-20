@@ -1,6 +1,6 @@
 // The diffuse map of a generated terrain LOD block. Each texel blends the quadrant's
 // base texture and its layers by their VTXT opacity in linear light, as the near terrain
-// shader does, then multiplies the VCLR colour (docs/engine/distant-lod.md).
+// shader does, then multiplies the VCLR colour (docs/skyrim/world/distant-lod.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // Resolves the records a visual effect can be built from into one look: an
 // `RFCT` names an `ARTO` model and an `EFSH` membrane; an `EFSH`, `ARTO`, or
-// `ADDN` alone gives half of that. See docs/rendering/visual-effects.md.
+// `ADDN` alone gives half of that. See docs/opensky/rendering/visual-effects.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

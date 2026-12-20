@@ -1,5 +1,5 @@
 // The `.ess` header and screenshot: everything before the body, which a save list
-// reads without decompressing anything. See docs/formats/ess.md#header.
+// reads without decompressing anything. See docs/skyrim/formats/ess.md#header.
 
 public import Foundation
 

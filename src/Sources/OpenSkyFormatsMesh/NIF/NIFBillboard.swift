@@ -1,5 +1,5 @@
 // How an `NiBillboardNode` turns to the camera, by its nif.xml `BillboardMode`.
-// The modes and the axis each one turns: docs/formats/nif-sequences.md#billboard-nodes.
+// The modes and the axis each one turns: docs/skyrim/formats/nif-sequences.md#billboard-nodes.
 
 import Foundation
 public import simd

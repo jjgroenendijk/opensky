@@ -18,7 +18,7 @@ A docs page holds what the code cannot show. Everything else lives somewhere bet
 | Open work and plans | GitHub issues and milestones |
 | Where OpenSky differs from Skyrim | Its `gap` issue only. A page states what the game does |
 | Numbers that change with the next commit (counts, timings) | Nowhere. Measure them when needed |
-| Facts about this machine that will expire | `docs/tools/environment.md`, with the date observed |
+| Facts about this machine that will expire | `docs/opensky/tools/environment.md`, with the date observed |
 
 ## What belongs in a page
 
@@ -53,8 +53,8 @@ A diagram and the prose share the work; they do not repeat each other. When a di
 the states, events, steps, or branches, the prose does not walk through them again. The prose
 keeps what a diagram cannot show well: the formulas, the constants, the worked example, and
 why a rule exists. For example, an arrest page draws the states and the events between them,
-and its prose gives only the bounty values and one worked arrest. Use OpenSky's own names in
-the diagram.
+and its prose gives only the bounty values and one worked arrest. A diagram uses the names of
+its page's side: the game's names on a Skyrim page, OpenSky's names on an OpenSky page.
 
 ## Writing style
 
@@ -76,16 +76,30 @@ Good:
 The bad version gives history, repeats the code, lists tests, and gives a timing that will
 change. The good version gives facts and their source.
 
+## Two sides
+
+The docs have two sides. `docs/skyrim/` holds what the game does. `docs/opensky/` holds how
+OpenSky does it. Every page belongs to exactly one side, in one area: `docs/<side>/<area>/<topic>.md`.
+The two halves of one topic sit at matching paths, such as `skyrim/combat/blocking.md` and
+`opensky/combat/blocking.md`. [layout.md](layout.md) lists the areas and the page type of each.
+
+- A Skyrim page describes only the game: rules, formulas, constants, game settings, timings, a
+  worked example, and diagrams, in the game's own names. It names no OpenSky module, type, or
+  file (gate: `docs-sides.sh`).
+- An OpenSky page describes how OpenSky works and links to its Skyrim half.
+- A page that would mix both sides becomes two pages.
+- Values chosen without a source stay on the OpenSky side.
+
 ## Page shape
 
-`docs/formats/bsa.md` is a model page: a spec citation, byte layout tables, and what was
+`docs/skyrim/formats/bsa.md` is a model page: a spec citation, byte layout tables, and what was
 confirmed on the real install. Its frontmatter and opening look like this:
 
 ```markdown
 ---
 type: File Format
 title: BSA Archive
-description: On-disk layout of Skyrim SE .bsa archives and how OpenSky reads them.
+description: On-disk layout of Skyrim SE .bsa archives.
 ---
 
 # BSA archive
@@ -99,18 +113,18 @@ Reference: <spec link>. All integers are little-endian.
 Byte layout table, then what was confirmed on the real install.
 ```
 
-- Frontmatter needs `type`, `title`, and `description`. `tags` is optional. Do not add a
-  `timestamp`; git records dates.
-- Group pages by folder: `formats/`, `engine/`, `rendering/`, `decisions/`, `tools/`.
-- Inside `docs/`, link relative to the page: from `docs/engine/`, write
+- Frontmatter needs `type`, `title`, and `description`. `tags` is optional. The type follows
+  from the side and area ([layout.md](layout.md)). Do not add a `timestamp`; git records
+  dates.
+- Inside `docs/`, link relative to the page: from `docs/skyrim/combat/`, write
   `[BSA](../formats/bsa.md)`. Never start a link with `/`: GitHub reads it as the
   repository root, so the link breaks there. Outside `docs/`, use a repository path:
-  `docs/formats/bsa.md`.
+  `docs/skyrim/formats/bsa.md`.
 - Write a record or field signature in backticks: `` `NPC_ WNAM` ``. Without them,
   markdownlint reads the underscore as emphasis (rule MD037).
 
 ## Checks
 
 `make check` checks Markdown style (`make format-check`), links (`tools/lint/docs-links.sh`),
-and page length (`tools/lint/docs-length.sh`). Split a page over the limit by topic, or cut it;
-do not raise the limit.
+page length (`tools/lint/docs-length.sh`), and the two sides (`tools/lint/docs-sides.sh`). Split
+a page over the limit by topic, or cut it; do not raise the limit.

@@ -1,5 +1,5 @@
 // The game's hit reaction rule: the stagger magnitude, the roll, the large recoil of
-// a bash, and the block hit (docs/engine/hit-reactions.md).
+// a bash, and the block hit (docs/skyrim/combat/hit-reactions.md).
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

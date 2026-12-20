@@ -1,6 +1,6 @@
 // The measured AS2 contract of `Interface\levelupmenu.swf`: three buttons that call
 // the engine with `addMagicka`, `addHealth`, or `addStamina`. The engine model owns
-// the selection; see docs/engine/skills-menu.md.
+// the selection; see docs/skyrim/ui/skills-menu.md.
 
 import Foundation
 import OpenSkyFormatsSWF

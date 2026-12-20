@@ -1,7 +1,7 @@
 // The event queue one behavior graph instance owns. Events are declared by index
 // in `hkbBehaviorGraphData`. An event raised during an update lands in the next
 // update's queue, so two instances with the same inputs fire the same events in
-// the same order. See docs/engine/behavior-runtime.md.
+// the same order. See docs/skyrim/animation/behavior-runtime.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation

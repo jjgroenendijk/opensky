@@ -1,6 +1,6 @@
 // Turns a chosen IDLE into what to play: the clip its `ENAM` event reaches in
 // the behavior graph, or a clip named after the event, plus the ANIO prop the
-// graph loads for it. See docs/engine/idle-runtime.md.
+// graph loads for it. See docs/skyrim/animation/idle-runtime.md.
 
 import Foundation
 public import OpenSkyBehavior

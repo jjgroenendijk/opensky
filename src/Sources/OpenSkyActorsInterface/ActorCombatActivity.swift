@@ -47,9 +47,9 @@ nonisolated public enum WeaponDrawState: String, Equatable, Sendable, CaseIterab
 }
 
 /// An NPC's weapon over time. It draws when a fight or a search starts, and sheathes
-/// when that ends. See docs/engine/condition-functions-world.md#combat-actions.
+/// when that ends. See docs/skyrim/scripting/condition-functions-world.md#combat-actions.
 nonisolated public struct NPCWeaponDraw: Equatable, Sendable {
-    /// How long a draw or a sheathe lasts. OpenSky's choice (docs/engine/unverified-values.md).
+    /// How long a draw or a sheathe lasts. OpenSky's choice (docs/opensky/unverified-values.md).
     public static let transitionSeconds: Float = 0.5
     /// The longest a graph that still plays its equip clip holds the draw past
     /// `transitionSeconds`, so a graph stuck in it cannot stop the fight. OpenSky's choice.

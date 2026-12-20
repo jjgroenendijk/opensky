@@ -1,7 +1,7 @@
 // BSTriShape decode tests over synthetic in-code payloads (NIFFixture):
 // interleaved BSVertexDataSSE records, half-float UVs, packed-byte normals,
 // stride/data-size cross-checks. Layouts per NifTools nif.xml;
-// docs/formats/nif.md.
+// docs/skyrim/formats/nif.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // PlaceObject3 filters and blend mode on scene draws, without an offscreen pass: a drop
 // shadow or glow draws as tinted copies under the object, a blur as faded copies of it.
-// Rules and limits: docs/rendering/swf-layer.md#filters-and-blend-modes.
+// Rules and limits: docs/opensky/ui/swf-layer.md#filters-and-blend-modes.
 
 import Foundation
 import simd

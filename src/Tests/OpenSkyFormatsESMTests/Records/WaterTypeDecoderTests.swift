@@ -1,5 +1,5 @@
 // WATR decoder coverage over synthetic DNAM bytes only. Layout sources:
-// UESP WATR + xEdit dev-4.1.6; see docs/formats/water.md.
+// UESP WATR + xEdit dev-4.1.6; see docs/skyrim/formats/water.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -114,7 +114,7 @@ struct WaterTypeDecoderTests {
     }
 
     /// The cell's own type wins, then the worldspace's, then DefaultWater
-    /// (docs/formats/water.md#water-type).
+    /// (docs/skyrim/formats/water.md#water-type).
     @Test func aCellFallsBackToTheWorldspaceThenDefaultWater() {
         #expect(WaterType
             .cellWaterType(own: FormID(0x100), worldspace: FormID(0x200)) == FormID(0x100))

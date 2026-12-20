@@ -1,7 +1,7 @@
 // The part of the world the later archetypes reach: commanding, race changes, holding
 // bodies and actors, and the Guide path. Every member has a default that does
 // nothing, so a session without the seam leaves the effect counted and harmless.
-// See docs/engine/magic-archetypes.md.
+// See docs/skyrim/magic/archetypes.md.
 
 public import OpenSkyFormatsESM
 import simd

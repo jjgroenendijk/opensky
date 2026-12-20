@@ -1,5 +1,5 @@
 // The magic "Favorite" stats on the journal's Stats page: the spell, the school, and
-// the shout the player used most. See docs/engine/statistics.md, Favourites.
+// the shout the player used most. See docs/skyrim/progression/statistics.md, Favourites.
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

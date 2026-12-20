@@ -1,6 +1,6 @@
 // A commanded follower takes an item or empties a container or body. A take from an
 // owner is theft by the player, who gave the order (UESP "Skyrim:Followers", Morality).
-// See docs/engine/follower-commands.md.
+// See docs/skyrim/ai/follower-commands.md.
 
 import OpenSkyCrimeInterface
 import OpenSkyFormatsCore

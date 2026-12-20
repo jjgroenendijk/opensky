@@ -1,5 +1,5 @@
 // The facts of one combat detection dialogue pass, and the lines it asks for.
-// See docs/engine/combat-detection-dialogue.md.
+// See docs/skyrim/combat/detection-dialogue.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -125,7 +125,7 @@ nonisolated public struct FriendDeathWitness: Equatable, Sendable {
     public init() {}
 }
 
-/// docs/engine/combat-detection-dialogue.md#detectfrienddie.
+/// docs/skyrim/combat/detection-dialogue.md#detectfrienddie.
 nonisolated public enum FriendDeathRule {
     /// The topic subtype of the line a witness says about the victim.
     public static let subtype: FourCC = "DFDA"

@@ -1,5 +1,5 @@
 // A tree's leaf and bone values reach the shader as float4s
-// (docs/rendering/trees.md#the-games-tree-motion).
+// (docs/skyrim/world/trees.md#the-games-tree-motion).
 
 import Foundation
 @testable import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // Builds a `speeddatasinglefile.txt` in code: a count line, a name line per project,
-// then one binary block per project. Layout: docs/formats/speed-data.md.
+// then one binary block per project. Layout: docs/skyrim/formats/speed-data.md.
 
 public import Foundation
 

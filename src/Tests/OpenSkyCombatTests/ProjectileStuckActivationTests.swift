@@ -1,5 +1,5 @@
 // What using a stuck projectile does: the `PROJ` flags Can Be Disabled and Can Be
-// Picked Up. See docs/engine/projectiles.md, "Pick-up, bounce, and stick in the game".
+// Picked Up. See docs/skyrim/combat/projectiles.md, "Pick-up, bounce, and stick in the game".
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

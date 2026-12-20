@@ -1,0 +1,278 @@
+---
+type: Game Behaviour
+title: Dragon flight
+description: How a dragon takes off, circles, hovers, perches, and lands in the game, and how its behavior graph, effects, and conditions follow.
+tags: [game, animation, combat, player]
+---
+
+# Dragon flight
+
+A dragon flies in two cases. A dragon nobody rides flies when its fight is in the air stage
+([combat behaviour](../combat/behavior.md#flying-combat)). A dragon the player rides flies from the
+moment the rider is seated ([riding](riding.md)).
+
+## Phases
+
+The phases are the `GetFlyingState` values
+(<https://ck.uesp.net/wiki/GetFlyingState_-_Actor>):
+
+| Value | Phase | What the dragon does |
+| --- | --- | --- |
+| 0 | On the ground | Walks with its packages and mover |
+| 1 | Taking off | Climbs to its flight height; the speed grows to the cruise speed |
+| 2 | Cruising | Flies round a centre: the target in a fight, else where it took off |
+| 3 | Hovering | Stops in the air and turns to face a point |
+| 4 | Landing | Flies to a landing point and comes down |
+| 5 | Perched | Sits on a perch: a word wall, a tower, or a rock |
+
+`GetIsFlying` and `Actor.IsFlying` are 1 in phases 1 to 5. The CK wiki says the value becomes 0 when
+the landing animation on the ground completes. A perch has no navmesh, so a perched dragon still
+counts as flying.
+
+`SetAllowFlying(false)` and an interior keep a dragon on the ground. A dead dragon on the ground
+does not take off again.
+
+`GetIsInjured` is 1 when health is below the race's injured health share
+(<https://ck.uesp.net/wiki/GetIsInjured>). `DragonRace` sets it to 0.35.
+
+## Perches
+
+A perch is a piece of furniture with the `MNAM` flag `0x04000000`, such as `DragonPerchTower`
+(`0x01E595`), `DragonPerchRockL02` (`0x0AA934`), and the word wall perch `DragonPerchWordwall`
+(`0x01CC4A`). Its seat gives the feet and the facing.
+
+In the perch stage of a fight, the dragon lands on a perch that is within
+`fCombatLandingSearchDistance` (6,000) of the target and faces it within
+`fCombatPerchMaxTargetAngle` (75°). A perched dragon sits until the goal changes, then raises
+`TakeOff`.
+
+## Landings
+
+The game lands a dragon with the action `ActionFlyStop`. Its idle tree `FlyStopRootDragon`
+picks the graph event. The landing path builder does not take the first match: it collects every
+idle whose conditions pass, and keeps the first whose way stays above the stored maximum
+heights, or else the last
+([dragon landing](dragon-landing.md#candidates)). The children of `FlyStopRootDragon`, in order:
+
+| Child | Condition | Event |
+| --- | --- | --- |
+| `FlyStopPerchRoot` | `GetIsID` on the Target, joined with OR, for five perch furniture bases | None; its children `FlyStopPerchLakeDive`, `FlyStopPerchRockL02`, `FlyStopPerchAmp`, `FlyStopPerchTower`, `FlyStopPerchTowerAttack` |
+| `FlyStopCrashHasty` | `GetIsHastyLandRequest` == 1 | `FlyStopHasty` |
+| `FlyStopCrashHastyVertical` | `GetIsHastyLandRequest` == 1 | `FlyStopHastyVertical` |
+| `FlyStopCrash` | `GetIsCrashLandRequest` == 1 | `FlyStopCrash` |
+| `FlyStopInjured` | `GetIsInjured` == 1, and no hasty or crash request | `FlyStopInjured` |
+| `FlyStopInjuredSafe` | As `FlyStopInjured` | `FlyStopInjuredSafe` |
+| `FlyStopHastyAlways` | `IsInList` `DragonAlwaysCombatLandsList` == 1 | None; its children `FlyStopHastyAlwaysDefault` (`FlyStopHasty`), then `FlystopHastyAlwaysVertical` (`FlyStopHastyVertical`) |
+| `FlyStopDefault` | Not in `DragonAlwaysCombatLandsList`, not injured, and no hasty or crash request | `FlyStopDefault` |
+| `FlyStopDefaultSafe` | As `FlyStopDefault` | `FlyStopDefaultSafe` |
+
+The Target of these conditions is the furniture the dragon's sit step recorded, not the landing
+goal. Without a recorded furniture the Target is none, and every perch branch fails.
+
+Every child but `FlyStopPerchRoot` also tests `IsFurnitureAnimType` 1 == 0 on the dragon. That
+function reads the furniture the sit step recorded, also before the dragon sits
+([condition functions](../scripting/condition-functions.md)). A perch with the sit flag, such as
+`DragonPerchTower`, gives 1, so for a dragon whose Sit package targets it only the perch branch
+is left. Without a perch branch for that base, no candidate is left and the landing is refused.
+Under each perch idle the default child comes before the vertical one, so
+`FlyStopPerchTowerDefault` is tried before `FlyStopPerchTowerVertical`.
+
+`DragonAlwaysCombatLandsList` holds Alduin's quest dragons, such as `MQ101Alduin`,
+`MQ106Alduin`, `MQ206Alduin`, and `MQ304Alduin`.
+
+A landing request (hasty or crash) runs the fly stop at once, without a landing path.
+`GetIsHastyLandRequest` and `GetIsCrashLandRequest` are 1 for that dragon until it touches down.
+
+## Numbers
+
+| Number | Value | Source |
+| --- | --- | --- |
+| Cruise speed | 2,000 units/s | `Dragon_Flying_MT` forward walk speed (`MOVT` `SPED`) |
+| Turn rate in flight | π/2 rad/s | `Dragon_Flying_MT` rotate in place; `fFlyingActorDefaultTurningSpeed` agrees |
+| Turn rate in a hover | π/4 rad/s | `Dragon_Hovering_MT` rotate in place |
+| Take-off time | 5 s | Length of the clip `mttakeoff45.hkx` |
+| Arrival radius | 50 | `fAIMarkerDestinationRadius`; 25 without the setting |
+| Orbit distance | 4,000 | `fCombatOrbitDistance`; 6,000 without the setting |
+| Perch search distance | 6,000 | `fCombatLandingSearchDistance` |
+| Perch angle | 75° | `fCombatPerchMaxTargetAngle` |
+| Breath inhale | 1 s | Length of the clip `shout_flightinhale.hkx` |
+
+The dragon movement types have a 40-byte `SPED`, 10 floats ([records](../formats/records.md)).
+`Dragon_Flying_MT` runs at 7,400.
+
+## The behavior graph
+
+`dragonbehavior.hkx` was stepped offline, raising events one after another, to find which event
+moves it where:
+
+| Event | From | To |
+| --- | --- | --- |
+| `TakeOff` | `ST_Ground` or a perch idle | `ST_TakeOff`, then `ST_Flight` by itself after the clip |
+| `HoverStart` | `ST_Flight` | `ST_Hover` |
+| `HoverStop` | `ST_Hover` | `ST_Flight` |
+| `FlyStopDefault` | `ST_Flight` | `ST_Land`: the approach clip, then the touchdown, then `ST_Ground` |
+| `FlyStopHasty` | `ST_Flight` | The short touchdown |
+| `FlyStopCrash` | `ST_Flight` | The crash slide along the ground |
+| `FlyStopInjured` | `ST_Flight` | The injured touchdown |
+| `FlyStopPerchTower` | `ST_Flight` | The tower landing, then `ST_Perch_Tower_Idle` |
+| `FlyStopPerchRockL02` | `ST_Flight` | The rock landing, then its perch idle |
+| `shoutStart` | `ST_Flight` | The breath inhale |
+| `shoutRelease` | The inhale | The exhale; the spell fires on `Voice_SpellFire_Event` |
+
+In `ST_Perch_TowerAttack_SmashBite`, which `PerchTowerAttackSmashBite` enters from the tower-attack
+perch states, the graph raises `Open` as the state starts. The perch the dragon sits on hears it:
+at Helgen it is the tower wall `dunCGTowerHole01REF`, which collapses
+([furniture graphs](furniture.md#the-furniture-graph)).
+
+`FlyStartRequest` and `FlyStartRequestVertical` do not leave `ST_Ground`. `FlyStopDefault` does
+nothing in `ST_Hover`, so a landing from a hover first raises `HoverStop`. The approach clip runs
+for its own length, so `DistToGoal` does not time it. The landing order is set earlier, so
+`GetFlyingState` is 4 for the whole descent. From that point the landing cannot be called off:
+`TakeOff` in `ST_Land` does not stop the touchdown.
+
+## What the game gives the graph
+
+In the game the dragon's graph does the smoothing, the speed changes, and the banking. The game
+only writes targets and rates into the graph, every frame, for every actor. None of them is
+smoothed before it is written:
+
+| Variable | Value |
+| --- | --- |
+| `Speed` | The current speed in units/s; crossing 5 sends a start or stop notice |
+| `TargetSpeed` | The speed the AI wants, in units/s, not smoothed |
+| `Pitch`, `Roll` | The body's pitch and roll, in degrees |
+| `PitchDelta` | The pitch rate, in degrees/s |
+| `TurnDelta` | Minus the heading rate, in degrees/s, so positive turns left; crossing 1 sends a turn-left, turn-right, or turn-stop notice |
+| `Direction` | The heading of travel against the facing, 0 to 1 |
+| `TimeDelta` | The frame time |
+
+In every flight state except 0 (not flying) and 5, the game also writes `MovementDirection`, the
+unit vector of the current velocity. The program never writes `MoveDirZ`. The graph works it out
+from `MovementDirection`, and `FlightPitchBlendTarget` is the size of `MoveDirZ`.
+While its movement controller follows a landing, hover, or grab path, it writes `DistToGoal`, the
+units left on the path, with `HasTweenSpeed` true and `TweenSpeed` the path's speed. In every
+other case `HasTweenSpeed` is false.
+
+The graph then sets, from those values:
+
+- the target speed, `TargetSpeed` kept between 0 and a top speed that falls as
+  `|TurnDelta| + |PitchDelta|` grows; within 2,048 units of a landing it takes the tween speed;
+- the speed, moved toward the target by the graph's acceleration and deceleration, less a drag
+  of `0.5 × Speed² × Drag × 0.00001` per second; flap, glide, or feather follows from how the
+  speed compares with the target;
+- the bank, a blend of the bank clips by a smoothed `TurnDelta`; and the spine twist, by a
+  smoothed `PitchDelta` kept within ±25.
+
+So any frame-to-frame noise in `TurnDelta`, `PitchDelta`, `TargetSpeed`, or the direction of
+travel shows at once as jitter in the bank, the wing beats, and the twist. The graph's `Speed`,
+times the actor's scale, is the speed the dragon moves at when the graph sets `bSpeedSynced`.
+
+## The flight path
+
+A flying dragon follows a curve. The curve only steers it: it gives the wanted heading and pitch,
+and the body moves by its own speed along its own facing.
+
+The curve is one Bezier curve over all of its control points, at most 8:
+
+1. the dragon's position;
+2. a lead point, `2 × radius` ahead along its forward direction, so the curve leaves along the
+   heading. The radius is the race's flight radius times the actor's scale
+   ([race data](../formats/race-data.md));
+3. the next points of the path, up to the path's last point.
+
+The curve is measured at 256 even steps, and a distance along it is looked up in that table. Each
+frame the distance grows by speed times frame time. The chord of the curve at that distance gives
+the wanted heading, `atan2(x, y)`, and the wanted pitch, `-atan2(z, flat length)`, with roll 0.
+A new curve is built only when the dragon has flown the whole length of the old one, from where it
+is then, with the next points.
+
+The orientation turns toward the wanted one along the shortest arc by the fraction
+`min(speed / top speed, 1) × 9 × frame time`, at most 1. So it closes in at 9 per second at
+full speed. The turn rate is capped by the movement type's turn-in-place speed; only an actor
+without one uses `fFlyingActorDefaultTurningSpeed` in flight. In phases 1 to 4 the character
+controller flies; in phases 0 and 5 it walks, so a perched dragon stands on the perch's collision.
+
+A path's goal is raised to at least the highest ground or obstacle at the goal plus the radius.
+An orbit path puts its points on a circle round the centre.
+
+```mermaid
+flowchart TD
+    A[Sit package with perch furniture] --> R[Record the perch as the dragon's furniture]
+    R --> B{Low process and within fAIMarkerDestinationRadius?}
+    B -- yes --> P[Phase 5 at once]
+    B -- no --> Q{Cruising?}
+    Q -- no --> S[Ask for the stand-up package]
+    S --> Q
+    Q -- yes --> C[Land-at-furniture order: pick the landing clip from ActionFlyStop]
+    C --> D[Approach point = perch - clip travel, turned to the perch heading]
+    D --> E[Fly the curve to the approach point]
+    E --> F[Path flown: phase 4, run ActionFlyStop, set the tween target]
+    F --> G[Clip and tweener carry the dragon onto the perch]
+    G --> P2[FlightPerching: phase 5, idleChairSitting: sit state 3]
+```
+
+The landing path, the approach clips, the tween, and the take-off are in
+[dragon landing and take-off](dragon-landing.md).
+
+The clips set the phase with these events:
+
+| Event | `GetFlyingState` |
+| --- | --- |
+| `FlightTakeOff` | 1 |
+| `FlightCruising` | 2 |
+| `FlightHovering` | 3 |
+| `FlightLanding` | 4 |
+| `FlightPerching` | 5 |
+| `FlightLanded` | 0 |
+
+`FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
+
+The names come from the [actor response file](../formats/actor-responses.md), which has no line for
+`FlightLand`. `FlightAction` sets 6, the state of a grab. The game also sets the phase itself: 2
+when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when `ActionHoverStart` is
+refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its perch,
+such as on an Enable, or when a low-process Sit step is within `fAIMarkerDestinationRadius` of it.
+When a flyer's 3D attaches while it is not seated, the game sets 2 and runs `FlyStartCruise`
+([instant entry](furniture-instant-entry.md)). A high-process sit step sets no phase: cruising, it
+gives a land-at-furniture order; otherwise it asks for the stand-up package, except while the dragon
+lands or already runs that package.
+
+The stand-up package is the built-in "Get Up from Chair/Bed" package, given only in high
+processing; in lower processing the actor is forced out of its furniture at once. Its Target is
+the recorded furniture. For a dragon that can fly (`Injured` false, flying allowed, Health above
+0) and a perch or no Target, it orders a take-off in phases 0, 3, and 5, waits in phase 1, and
+ends in phase 2. A dragon that may not fly stays where it is, and the next Sit step asks again.
+Any other actor plays its exit through `ActionActivate`. A flyer at a perch never takes the
+ordinary furniture entry, at any distance.
+
+The Sit step of a package succeeds only on an update where the dragon is seated: sit state 3 on
+the furniture it recorded. Until then the Sit step goes on with the order or the stand-up
+package. So a dragon that touched down with a hasty or default clip never finishes the Sit
+step, and a Shout step after it in a Sequence never runs.
+
+A dragon sits on a perch only through its graph. Entering a perch state raises `FlightPerching`
+(phase 5) and `idleChairSitting`, whose chair enter sets sit state 3 at once, on the furniture the
+sit step recorded. That change from 0 to 3 links the perch's graph
+([furniture graphs](furniture.md#the-furniture-graph)). A hasty or default landing on a perch
+leaves sit state 0 and flying state 0: the dragon is not seated. The next update asks for the
+stand-up package, which makes a dragon that can fly take off. Cruising again, it gets a new
+land-at order, picks the same clip, and lands the same way. This repeats until the package
+changes or the instant entry ([furniture](furniture-instant-entry.md)) seats it.
+`EnterTowerAttackInstant` needs the instant entry.
+
+Entering phase 1 sets the roll to 0 and keeps the heading.
+
+## Clip events
+
+`DragonActorScript` registers for `DragonLandEffect`, `DragonTakeoffEffect`, the wing and tail
+attack events, and the crash landing start, and plays the camera shake and impacts itself. The
+game reads the events no script registers for:
+
+- `FlightLandingEffect`, on the wing beats of the approach clips: dust on the ground under the
+  dragon.
+
+- `FlightForcefulLandStart`, `FlightCrashLandStart`, and `FlightCrashLandEnd`: the touchdown. A
+  landing dragon ends its flight on the ground under it. On a perch these are ignored; the dragon
+  ends on the perch.
+
+A dragon that unloads in the air drops to the ground under it.

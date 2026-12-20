@@ -1,5 +1,5 @@
 // The sound an item makes when it is picked up or put down: its own `YNAM` or `ZNAM`, else
-// the Default Object for its kind (docs/formats/item-records.md#item-sounds).
+// the Default Object for its kind (docs/skyrim/formats/item-records.md#item-sounds).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

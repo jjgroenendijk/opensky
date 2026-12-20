@@ -1,7 +1,7 @@
 // Skill experience arithmetic from UESP "Skyrim:Leveling": what one use is worth,
 // what the next level costs, and what a level-up adds toward the character
 // level. The cost curve uses the level being left, as the wiki's worked example
-// does. Documented in docs/engine/skill-advancement.md.
+// does. Documented in docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 public import OpenSkyFormatsESM

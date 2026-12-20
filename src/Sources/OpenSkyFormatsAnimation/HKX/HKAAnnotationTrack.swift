@@ -2,7 +2,7 @@
 // runtime turns into an event. Footstep tags (`FootLeft`, `FootRight`) live
 // only here, in the animation file; the behavior graph's clip triggers are
 // empty for locomotion. Vanilla fills only the first track, so consumers merge
-// the tracks. Byte map: docs/formats/hka-animation.md.
+// the tracks. Byte map: docs/skyrim/formats/hka-animation.md.
 
 import Foundation
 

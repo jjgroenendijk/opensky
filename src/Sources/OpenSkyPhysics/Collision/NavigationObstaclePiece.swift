@@ -1,5 +1,5 @@
 // One collision body of an obstacle reference, which cuts the navmesh under it
-// (docs/formats/navmesh.md#obstacle-references).
+// (docs/skyrim/formats/navmesh.md#obstacle-references).
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // ALCH and INGR decoders plus the shared EFID/EFIT/CTDA effect run, over
-// synthetic InventoryFixture records. Layout: docs/formats/item-records.md.
+// synthetic InventoryFixture records. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -61,7 +61,7 @@ struct IngestibleRecordTests {
         }
     }
 
-    /// The ENIT flag bits docs/formats/item-records.md lists.
+    /// The ENIT flag bits docs/skyrim/formats/item-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Ingestible.Flags, UInt32)] = [
             (.noAutoCalc, 0x00001), (.food, 0x00002), (.medicine, 0x10000), (.poison, 0x20000)
@@ -149,7 +149,7 @@ struct IngredientRecordTests {
         #expect(ingredient.effects[0].magnitude == 0)
     }
 
-    /// The INGR ENIT flag bits docs/formats/item-records.md lists.
+    /// The INGR ENIT flag bits docs/skyrim/formats/item-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Ingredient.Flags, UInt32)] = [
             (.noAutoCalc, 0x001), (.food, 0x002), (.referencesPersist, 0x100)

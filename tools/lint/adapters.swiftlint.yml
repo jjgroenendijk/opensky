@@ -1,4 +1,4 @@
-# Rule 5 of docs/decisions/ports-and-adapters.md: an adapter holds no game rule.
+# Rule 5 of docs/opensky/decisions/ports-and-adapters.md: an adapter holds no game rule.
 # A number gets a name, or moves with its rule into the feature module.
 only_rules:
   - cyclomatic_complexity

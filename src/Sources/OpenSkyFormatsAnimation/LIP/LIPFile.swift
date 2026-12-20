@@ -1,6 +1,6 @@
 // Skyrim `.lip` payload: a 12-byte header, then a zero-run compressed body that
 // expands to a dense frame-by-frame grid of float32 curve values at 30 frames per
-// second. Layout and evidence: docs/formats/lip.md.
+// second. Layout and evidence: docs/skyrim/formats/lip.md.
 
 public import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The root transform rule: a placed model leaves its root's own transform out,
-// and a bone attachment keeps it. docs/formats/nif.md "Scene graph -> engine mesh".
+// and a bone attachment keeps it. docs/skyrim/formats/nif.md "Scene graph -> engine mesh".
 
 import Foundation
 @testable import OpenSkyFormatsCore

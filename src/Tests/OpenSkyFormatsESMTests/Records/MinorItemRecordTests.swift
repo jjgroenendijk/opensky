@@ -1,5 +1,5 @@
 // KEYM, SLGM, and APPA over synthetic InventoryFixture records.
-// Layout: docs/formats/item-records.md.
+// Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

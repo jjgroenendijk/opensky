@@ -1,7 +1,7 @@
 // Maps hkaSkeleton bones onto the NIF skeleton node names that skinning keys
 // on. The two rigs differ (helper nodes on each side), so the map is partial,
 // and every unmatched bone is reported with a reason, never dropped.
-// Observed vanilla counts: docs/formats/hka-skeleton.md.
+// Observed vanilla counts: docs/skyrim/formats/hka-skeleton.md.
 
 import Foundation
 

@@ -1,5 +1,5 @@
 // The flanking loop of a style with the flanking flag: the stalk, then the flank, chase,
-// flank distant, and watch choices. Rules: docs/engine/combat-movement.md#flanking.
+// flank distant, and watch choices. Rules: docs/skyrim/combat/movement.md#flanking.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

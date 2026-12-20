@@ -1,6 +1,6 @@
 // BSDynamicTriShape: a full BSTriShape payload, then a uint32 byte size and
 // one Vector4 per vertex. FaceGen bakes current positions there: xyz replaces
-// the inherited positions, w is runtime-only. Layout: docs/formats/nif.md.
+// the inherited positions, w is runtime-only. Layout: docs/skyrim/formats/nif.md.
 
 public import Foundation
 import OpenSkyFormatsCore

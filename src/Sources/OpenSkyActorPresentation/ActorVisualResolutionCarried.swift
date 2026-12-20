@@ -1,6 +1,6 @@
 // What an NPC wears with no runtime equipped set: its outfit, plus the weapon and
 // armour it picks from its carried items. A worn shield rides a hand node, because
-// its model is rigid and has no skin. See docs/engine/actor-resolution.md.
+// its model is rigid and has no skin. See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyFormatsCore

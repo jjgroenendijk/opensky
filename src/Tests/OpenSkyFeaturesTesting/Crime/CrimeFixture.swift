@@ -1,5 +1,5 @@
 // Synthetic crime factions, locations, and cells, built from `FactionFixture`
-// and docs/formats/factions.md. One plugin holds FACT, LCTN, and KYWD, because
+// and docs/skyrim/formats/factions.md. One plugin holds FACT, LCTN, and KYWD, because
 // the crime runtime joins them by `ReferenceKey`. The `CRVA` defaults match
 // UESP's bounty table (<https://en.uesp.net/wiki/Skyrim:Crime>), so a wrong
 // sum reads as a wrong bounty.
@@ -130,7 +130,7 @@ public enum CrimeFixture {
     }
 
     /// The `DOBJ` naming the guard faction under `GFAC`, laid out as a run of
-    /// four-character tag and FormID pairs (docs/formats/records.md).
+    /// four-character tag and FormID pairs (docs/skyrim/formats/records.md).
     public static func defaultObjectsRecord() -> Data {
         var defaults = Data("GFAC".utf8)
         defaults.appendUInt32(Factions.guards)

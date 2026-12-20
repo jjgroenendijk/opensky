@@ -29,13 +29,13 @@ nonisolated public struct MeleeWeaponProfile: Equatable, Sendable {
     /// WEAP DATA carry weight, which sets a power attack's stamina cost.
     public let weight: Float
     /// WEAP flags-2 `0x1000`: a struck actor does not react to the hit with hostility,
-    /// a crime, or a fight (docs/formats/item-records.md#weap).
+    /// a crime, or a fight (docs/skyrim/formats/item-records.md#weap).
     public var isNonHostile = false
     /// WEAP `BIDS`: the impact set a bash with this weapon plays, when no shield's applies
-    /// (docs/engine/melee-combat.md#impact-sound).
+    /// (docs/skyrim/combat/melee.md#impact-sound).
     public var bashImpactDataSet: FormID?
     /// WEAP `BAMT`: the material a blow blocked with this weapon strikes
-    /// (docs/engine/footstep.md#melee-impacts).
+    /// (docs/skyrim/formats/footstep.md#ipds).
     public var blockMaterial: FormID?
 
     public init(

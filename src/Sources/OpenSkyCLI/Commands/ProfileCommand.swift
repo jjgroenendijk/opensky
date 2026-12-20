@@ -1,5 +1,5 @@
 // `profile report` and `profile compare`: print the stages a frame profile recording spent
-// its main-thread and GPU time in (docs/tools/frame-profiler.md).
+// its main-thread and GPU time in (docs/opensky/tools/frame-profiler.md).
 
 import Foundation
 import OpenSkyCLIArguments

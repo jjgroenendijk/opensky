@@ -1,6 +1,6 @@
 // The script calls that are running or waiting at a save, in a form with no runtime
 // handle in it. The save writes them as `PCAL`.
-// docs/engine/papyrus-world.md#script-state-in-a-save.
+// docs/opensky/scripting/papyrus-world.md#script-state-in-a-save.
 
 public import OpenSkyFormatsESM
 

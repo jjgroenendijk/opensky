@@ -1,5 +1,5 @@
 // Bomb, collider, and recycle bound modifiers, and the modifier parameter
-// controllers, over synthetic particle systems (docs/formats/nif-particles.md).
+// controllers, over synthetic particle systems (docs/skyrim/formats/nif-particles.md).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

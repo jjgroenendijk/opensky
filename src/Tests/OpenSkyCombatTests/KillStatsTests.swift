@@ -1,4 +1,4 @@
-// The kill stats on the journal's Stats page (docs/engine/statistics.md, Combat).
+// The kill stats on the journal's Stats page (docs/skyrim/progression/statistics.md, Combat).
 
 import OpenSkyActorsInterface
 import OpenSkyCombat
@@ -35,7 +35,7 @@ struct KillStatsTests {
     }
 }
 
-/// docs/engine/statistics.md, Critical hits.
+/// docs/skyrim/progression/statistics.md, Critical hits.
 struct CriticalHitStatsTests {
     @Test func aCriticalDaggerSneakAttackCountsTwoBackstabs() {
         let stats = CriticalHitStats.stats(

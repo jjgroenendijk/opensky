@@ -1,6 +1,6 @@
 // How a seated player looks around in a cart: a yaw offset on top of the eye node, the look
 // pitch inside the node's frame, and the forced turn and level-out of the exit. See
-// docs/engine/vehicle-camera.md.
+// docs/skyrim/camera/vehicle-camera.md.
 
 import Foundation
 import OpenSkyFormatsCore

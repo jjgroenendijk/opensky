@@ -1,6 +1,6 @@
 // Natives the shipped trap and trigger scripts call, from the census over the
 // install. Ones the engine can answer are real; shakes and sounds are
-// traced stubs, so a trap script runs on instead of stopping. See docs/engine/traps.md.
+// traced stubs, so a trap script runs on instead of stopping. See docs/skyrim/physics/traps.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // RDMG chunk: the models destruction stages swapped in. Merged into the `RDLT` deltas
-// by key. Layout: docs/formats/opensky-save.md.
+// by key. Layout: docs/skyrim/saves/backups.md.
 
 import Foundation
 import OpenSkyFormatsCore

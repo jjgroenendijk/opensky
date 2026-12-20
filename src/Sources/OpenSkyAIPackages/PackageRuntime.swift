@@ -278,7 +278,7 @@ nonisolated public struct ActorPackageRuntime {
         var aliasStack: PackageAliasStack?
         var completing: FormID?
         /// The game day on which each "Once Per Day" package last ran
-        /// (docs/engine/package-schedules.md#when-to-pick-again).
+        /// (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
         var oncePerDayDays: [FormID: Int] = [:]
 
         func ranToday(at clock: GameClock) -> Set<FormID> {
@@ -317,7 +317,7 @@ nonisolated public struct ActorPackageRuntime {
 
 nonisolated extension ActorPackageRuntime {
     /// A loaded actor checks its package list again this many real seconds after its last
-    /// pick (docs/engine/package-schedules.md#when-to-pick-again).
+    /// pick (docs/skyrim/ai/package-schedules.md#when-to-pick-again).
     static let loadedPickSeconds: Float = 15
 
     /// The same for one actor, for a pass that spreads its actors over frames.

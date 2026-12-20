@@ -1,5 +1,5 @@
 // Composes race tint layers (skin tone, war paint, dirt) into a face tint picture
-// on the CPU. Each mask is one byte per pixel; see docs/engine/race-menu.md.
+// on the CPU. Each mask is one byte per pixel; see docs/skyrim/ui/race-menu.md.
 
 nonisolated public struct ChargenTintLayer: Equatable, Sendable {
     /// One coverage byte per pixel, the same size as the base picture.

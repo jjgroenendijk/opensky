@@ -2,7 +2,7 @@
 // No UI here. Each change is one `WorldStateStore` write: a take adds to the
 // inventory and deletes the reference (or resets a spawned one); a drop writes a
 // `ReferenceSpawnState`. Inventory arithmetic runs first, so a failure writes
-// nothing. See docs/engine/interaction.md.
+// nothing. See docs/skyrim/world/interaction.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

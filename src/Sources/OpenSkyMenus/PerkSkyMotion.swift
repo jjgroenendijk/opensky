@@ -1,5 +1,5 @@
 // How the perk sky camera moves over time: the turn around the ring, the move in to
-// a tree and back, and the opening rise. See docs/engine/perk-sky.md.
+// a tree and back, and the opening rise. See docs/skyrim/ui/perk-sky.md.
 
 import Foundation
 

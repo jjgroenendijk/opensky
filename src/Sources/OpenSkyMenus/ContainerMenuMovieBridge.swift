@@ -3,7 +3,7 @@
 // One bridge for both, because they share the `ItemMenu` class, components,
 // and list paths; only the engine calls differ, selected by
 // `ContainerMenuModel.Mode`. Every name was read off the installed movies with
-// `openskycli swf action-run` (docs/engine/barter.md).
+// `openskycli swf action-run` (docs/skyrim/items/barter.md).
 
 import Foundation
 public import OpenSkyFormatsSWF
@@ -57,7 +57,7 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     // MARK: - The barter contract
 
     /// Purse properties `BarterMenu` defines on its menu instance, read back off
-    /// the movie after bring-up (docs/engine/barter.md).
+    /// the movie after bring-up (docs/skyrim/items/barter.md).
     public static let playerGoldName = "iPlayerGold"
     public static let vendorGoldName = "iVendorGold"
     /// `BarterMenu.SetBarterMultipliers(afBuyMult, afSellMult)`, a method on the
@@ -82,7 +82,7 @@ nonisolated public enum ContainerMenuMovieBridge: Sendable {
     /// `GetRawDealWarningString` is the barter menu's "are you sure" text. Its
     /// only vanilla string is `sNotEnoughVendorGold` — the sell-for-less
     /// warning — and this engine refuses such a sale instead, so it answers the
-    /// empty string rather than being left unanswered (docs/engine/barter.md).
+    /// empty string rather than being left unanswered (docs/skyrim/items/barter.md).
     public static let emptyStringHostFunctions = ["GetRawDealWarningString"]
 
     /// The calls that reach an engine action, per mode. `ItemTransfer`,

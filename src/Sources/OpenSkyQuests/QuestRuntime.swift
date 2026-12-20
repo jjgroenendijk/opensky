@@ -2,7 +2,7 @@
 // `WorldStateStore.set(_:for:in:)`, so each write reaches the journal and the
 // save. A quest has no cell, so its writes never trigger a cell rebuild.
 // Each impossible request throws a `QuestError` and writes nothing, because a
-// silent no-op would hide a caller bug. See docs/engine/quest-state.md.
+// silent no-op would hide a caller bug. See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyConditions

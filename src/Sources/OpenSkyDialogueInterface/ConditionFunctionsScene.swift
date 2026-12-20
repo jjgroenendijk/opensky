@@ -1,6 +1,6 @@
 // Scene condition functions, from xEdit wbDefinitionsTES5.pas: 248 IsScenePlaying,
 // 550 IsSceneActionComplete, 590 IsInScene. Scenes test them to wait on each other.
-// See docs/engine/condition-functions.md#scenes.
+// See docs/skyrim/scripting/condition-functions.md#scenes.
 
 import Foundation
 public import OpenSkyConditions

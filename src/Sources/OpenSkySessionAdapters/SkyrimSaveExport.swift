@@ -1,6 +1,6 @@
 // Writes the session as a Skyrim `.ess` in the saves folder setting. Each export gets a
 // new file name, so a save the game wrote is never replaced. The mapping lives in
-// `ESSExporter`. See docs/engine/ess-export.md.
+// `ESSExporter`. See docs/opensky/saves/ess-export.md.
 
 public import Foundation
 import OpenSkyFormatsCore

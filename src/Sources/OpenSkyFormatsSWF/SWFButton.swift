@@ -1,6 +1,6 @@
 // DefineButton2 (34): a button character with per-state display records and
 // actions keyed on state transitions. The runtime runs it as a stopped clip with
-// one frame per state. Layout: docs/formats/swf-display-list.md, "Buttons".
+// one frame per state. Layout: docs/skyrim/formats/swf-display-list.md, "Buttons".
 
 import Foundation
 import OpenSkyFormatsCore

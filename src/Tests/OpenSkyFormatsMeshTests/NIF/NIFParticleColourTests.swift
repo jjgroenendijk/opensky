@@ -1,5 +1,5 @@
 // BSPSysSimpleColorModifier decode and its colour ramp, over synthetic in-code
-// payloads (NIFParticleFixture). Layout: docs/formats/nif-particles.md.
+// payloads (NIFParticleFixture). Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

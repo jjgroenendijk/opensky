@@ -1,6 +1,6 @@
 // How much health a landed arrow takes off. Base damage is the WEAP's plus the
 // AMMO's, and a partial draw scales it by UESP's approximate draw formula.
-// Documented in docs/engine/archery.md.
+// Documented in docs/skyrim/combat/archery.md.
 
 import Foundation
 public import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // The player's recent swim path, kept as points a follower can swim along where no
-// water navmesh leads to the player. See docs/engine/navigation.md.
+// water navmesh leads to the player. See docs/skyrim/ai/navigation.md.
 
 import simd
 

@@ -1,6 +1,6 @@
 // Where the sun, the moons, the stars, and the aurora are at one hour and day, and how
 // strongly each shows. Pure: the clock, the climate, the weathers, and the GMSTs go in.
-// The model and its sources: docs/engine/celestial-sky.md.
+// The model and its sources: docs/skyrim/sky/celestial-sky.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -240,7 +240,7 @@ nonisolated public struct CelestialSky: Equatable, Sendable {
 
 /// The sun's path: a triangle from the east horizon (+X) up to `fSunXExtreme` overhead
 /// and down to the west, `fSunYExtreme` north. By night it runs back east unseen.
-/// See docs/engine/celestial-sky.md#the-sun-path.
+/// See docs/skyrim/sky/celestial-sky.md#the-sun-path.
 nonisolated struct SunPath {
     let hour: Float
     /// Where the disc starts and ends its day run: the horizon hours widened by half the fade.

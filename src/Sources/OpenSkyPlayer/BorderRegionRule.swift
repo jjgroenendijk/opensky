@@ -1,5 +1,5 @@
 // The edge of the playable world: a border region's outline keeps the player inside.
-// See docs/engine/walk-mode.md#border-regions.
+// See docs/skyrim/world/walk-mode.md#border-regions.
 
 import simd
 

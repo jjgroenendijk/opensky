@@ -1,7 +1,7 @@
 name: Preview release
 
 # Publishes the newest main commit whose CI passed as a GitHub pre-release, once a night
-# and on demand (docs/tools/releases.md). The plan runs on Linux and skips the macOS build
+# and on demand (docs/opensky/tools/releases.md). The plan runs on Linux and skips the macOS build
 # when the last preview already holds that commit.
 on:
   schedule:

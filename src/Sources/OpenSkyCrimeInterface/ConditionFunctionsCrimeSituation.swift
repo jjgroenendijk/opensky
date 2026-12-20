@@ -2,7 +2,8 @@
 // GetAlarmed, 118 GetActorAggroRadiusViolated, 125 IsGuard, 144 GetTrespassWarningLevel, 145
 // IsTrespassing, 278
 // IsOwner, 314 IsActorAVictim, 497 CanPayCrimeGold, 499 GetDaysInJail, 656
-// GetArrestedState, 657 GetArrestingActor. See docs/engine/condition-functions-world.md#crime.
+// GetArrestedState, 657 GetArrestingActor. See
+// docs/skyrim/scripting/condition-functions-world.md#crime.
 
 import Foundation
 public import OpenSkyConditions

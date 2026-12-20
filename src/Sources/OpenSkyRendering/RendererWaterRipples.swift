@@ -1,5 +1,5 @@
 // Rings on the water: splashes and waders start rings, and rain adds its own
-// (docs/rendering/water.md).
+// (docs/skyrim/rendering/water.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

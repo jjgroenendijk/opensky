@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\loadingmenu.swf`, the loading screen's
 // tip and level meter. `/Menu_mc.FadeInMenu` asks `RequestLoadingText`, whose answer
 // goes to `SetLoadingText`; `SetLevelProgress(level, percent, show)` fills the meter.
-// See docs/engine/loading-screens.md#the-loading-movie.
+// See docs/skyrim/ui/loading-screens.md#the-loading-movie.
 
 import Foundation
 public import OpenSkyFormatsSWF

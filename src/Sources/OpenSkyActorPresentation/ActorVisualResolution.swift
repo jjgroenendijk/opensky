@@ -2,7 +2,7 @@
 // outfit model paths with body-slot masking, and FaceGen paths. Skin: NPC_ or
 // RACE WNAM -> ARMO -> ARMA; outfit: DOFT -> OTFT -> ARMO -> ARMA. A runtime
 // equipped set replaces DOFT. A broken chain throws; a missing optional part is
-// a reason-tagged skip. See docs/engine/actor-resolution.md.
+// a reason-tagged skip. See docs/skyrim/actors/actor-resolution.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -47,7 +47,7 @@ nonisolated extension ResolvedActorVisual {
 }
 
 /// FaceGen paths: the defining plugin's lowercased name, then the 8-hex object ID
-/// (docs/formats/actors.md).
+/// (docs/skyrim/formats/actors.md).
 nonisolated public enum FaceGenPaths: Sendable {
     public static func mesh(for id: ResolvedFormID) -> String {
         "meshes\\actors\\character\\facegendata\\facegeom\\"
@@ -90,7 +90,7 @@ nonisolated public struct ActorVisualResolver: Sendable {
     /// CSTY records, whose Equipment Score Mults pick a carried weapon.
     public var combatStyles: [UInt32: CombatStyle] = [:]
     /// The armour whose worn model hangs cloth on the actor: the default object "Verlet
-    /// Cape" (`DOBJ` `AIVC`), nil without Dawnguard (docs/engine/cape-cloth.md).
+    /// Cape" (`DOBJ` `AIVC`), nil without Dawnguard (docs/skyrim/actors/cape-cloth.md).
     public var verletCapeArmor: FormID?
     /// `sVerletCape`: the object of that model the cloth starts on.
     public var verletCapeNode = ClothSettings.vanilla.capeNode

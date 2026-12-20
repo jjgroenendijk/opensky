@@ -1,6 +1,6 @@
 // Minimal decoders for the font companion tags (73, 74, 88). OpenSky draws
 // glyphs with its own coverage path, so their hinting data is kept, not used.
-// Layout and sources: docs/formats/swf-text.md.
+// Layout and sources: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 import OpenSkyFormatsCore

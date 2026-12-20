@@ -86,7 +86,7 @@ extension GameSession.AudioSteps {
     }
 
     /// Steps the music on the wall clock while the world is paused, so the level-up
-    /// track starts in its menu. See docs/engine/music.md#special-music.
+    /// track starts in its menu. See docs/skyrim/audio/music.md#special-music.
     func updatePausedMusic(now: Double) {
         guard session.worldSimPaused else {
             session.audio.pausedMusicWallTime = nil

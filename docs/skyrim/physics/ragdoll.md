@@ -1,0 +1,150 @@
+---
+type: Game Behaviour
+title: Death and ragdoll
+description: How an actor at zero health dies and hands its skeleton to physics, how a corpse is looted, bleedout, decapitation, player death, and knockdown.
+tags: [engine, physics, havok, ragdoll, actors, animation, persistence]
+---
+
+# Death and ragdoll
+
+An actor whose health reaches zero raises the death events its behaviour graph declares. When
+the graph reaches its ragdoll hand-off, the skeleton's Havok bone bodies are created at the pose
+the animation holds.
+
+## Death and the hand-off
+
+Every name here came from the behavior census over the local install
+([behavior runtime](../animation/behavior-runtime.md)):
+
+| Direction | Names |
+| --- | --- |
+| Raised when health reaches zero | `bleedOutStart`, `DeathAnim` |
+| Watched for as the hand-off | `AddRagdollToWorld`, `NPCAddRagdollToWorld`, `Ragdoll`, `RagdollInstant` |
+
+The game keeps the pose of each bone of a corpse: it captures each body's pose from the live ragdoll
+in the same form as a placed reference's `XRGD` ([placed
+references](../formats/placed-references.md)).
+
+## Looting a corpse
+
+A living actor gets the Talk prompt; a dead one gets the Search prompt with its name, and the use
+key opens the container menu on its inventory, with the race's loot sounds ([actor
+sounds](../audio/actor-sounds.md#loot-sounds)). A dead actor is a Search target whatever its
+faction, so a dead enemy can be looted too. A body is no one's property, even in an owned inn or
+shop: the prompt is never the red Steal from, and what the player takes is not marked stolen (UESP,
+"Skyrim:Crime" and "Skyrim:Drelas' Cottage").
+
+## Ragdoll modifiers
+
+The game works the same way: only a bone with a rigid body gets physics, and the other bones follow
+it. A powered modifier's bone weights set how hard each body is pulled toward the animated pose;
+they never take a body out of the simulation (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+`0_master.hkx` has exactly one instance of the class, `DriveRagdollRB`, which blends over 0.5
+seconds. Havok drives the bones with constraint motors toward the pose the animation holds now.
+
+## Death effects
+
+The install's game settings drive what a death leaves besides the fall. The Creation Kit wiki
+lists their values but not their rules (<https://ck.uesp.net/wiki/Category:Settings>).
+
+| Setting | Value in `Skyrim.esm` |
+| --- | --- |
+| `fDeathForceDamageMin`, `...Max` | 1, 40 |
+| `fDeathForceForceMin`, `...Max` | 4, 12 |
+| `fDeathForceRanged...` | 1, 50; 10, 30 |
+| `fDeathForceSpellImpactMult` | 2 |
+| `iDeathDropWeaponChance` | 100 |
+| `iCombatDismemberPartChance` | 50 |
+| `iRemoveExcessDeadCount` | 15 |
+| `fRemoveExcessDeadTime` | 10 |
+
+## Decapitation
+
+Decapitation is the only dismemberment in Skyrim. The head is body part type 1
+(<https://ck.uesp.net/wiki/Skyrim_bodyparts_number>). In the game, a standing power attack can
+decapitate when the attacker has the Savage Strike (one-handed) or Devastating Blow (two-handed)
+perk (<https://en.uesp.net/wiki/Skyrim:One-handed>, <https://en.uesp.net/wiki/Skyrim:Two-handed>).
+The perk only lets a kill move play, and the kill move's clip raises the `Decapitate` animation
+event. That event is the only place the game cuts a head, so every cut follows the armour rule
+of that event ([idle runtime](../animation/idle-runtime.md#playback)). No code reads
+`iCombatDismemberPartChance`.
+
+The game equips the armour as a worn item and unequips the worn items whose slots it shares.
+
+The two pieces come from one look. The race's `DNAM` armour gives the gore. In `Skyrim.esm`,
+`NordRace` names `DecapitatedHead`, whose armatures cover slot 51 (`DecapitatedNeckAA`, the
+neck stump) and slot 50 (`DecapitatedHeadAA`, the cap on the cut head).
+
+Probed in the install: a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitions 230
+(154 triangles), 130 (1,466), and 143 (74). `DecapitatedNeck_1.nif` is all 51, and
+`DecapitatedHeadGoreHumanoidMale_1.nif` is all 150.
+
+The game throws the head at `fDecapInitialSpeed:Combat` (250) units per second, from the head's
+parent node toward the head, with a share of the direction from the killer, and lets it bleed for 5
+s. When the game restores the actor, it takes one decapitation armour off and puts the head back.
+
+## Bleedout
+
+An essential actor does not die. When its health falls below its bleedout threshold, or reaches
+zero, it kneels in bleedout instead (Creation Kit wiki [Class](https://ck.uesp.net/wiki/Class)).
+The threshold is in health points:
+
+- with `ACBS` flag `0x40000`: the signed `ACBS` bleedout override, a plain number of points;
+- otherwise: the class's bleedout default times the actor's permanent maximum Health. An NPC
+  with no class uses `fBleedoutDefault`, 0.20 by default; `Skyrim.esm` sets 0.15.
+
+Example: a class default of 0.1 and 300 maximum Health give a threshold of 30 points.
+
+A protected actor does the same, unless the player dealt the last blow. A kneeling actor
+leaves combat, and its scripts get `OnEnterBleedout()`. A script's
+`SetEssential` or `SetProtected` wins over the base flag. After `fEssentialDeathTime` seconds the
+actor stands up with full health (UESP "Skyrim:Essential NPCs" and "Skyrim:Protected NPCs").
+While it kneels, health comes back at `threshold / fBleedoutRate` points per second, so
+`fBleedoutRate` (15) is the seconds to refill to the threshold. The time left is
+`max(0, (threshold - health) / threshold * fBleedoutRate)`. The other settings are
+`fBleedoutMin` (5), `fBleedoutRecover` (0.05), and `fEssentialDeathTime` (20 seconds).
+Sources for the events: the Creation Kit wiki pages
+[OnEnterBleedout](https://ck.uesp.net/wiki/OnEnterBleedout_-_Actor) and
+[StartDeferredKill](https://ck.uesp.net/wiki/StartDeferredKill_-_Actor).
+
+`SetNoBleedoutRecovery(true)` keeps a kneeling actor down until a script clears it.
+
+`StartDeferredKill` holds the death of an actor at zero health. The actor stays alive until a
+script calls `EndDeferredKill`; the next zero-health frame after that kills it.
+
+When a teammate kneels,
+the HUD shows its name and `sEssentialCharacterDown`.
+
+## Player death
+
+At zero health an essential player kneels in bleedout with the rules above, and the HUD shows
+`sBleedingOutMessage`. Hits on the kneeling player are multiplied by
+`fCombatPlayerBleedoutHealthDamageMult`. Any other player dies: every control locks, the HUD shows
+`sMiscPlayerDeadMessage`, and `fPlayerDeathReloadTime` seconds later the newest save loads. With
+no save, a message box offers `sMiscPlayerDeadLoadOption` and `sMiscPlayerDeadMenuOption`.
+
+## Knockdown
+
+A living actor can fall as a ragdoll and get up again. The rules come from a clean-room read of the
+game's behaviour; the graph names come from the install's character graph. Every knockdown goes
+through one path: a melee or explosion knockdown ([impulses](impulses.md)),
+`PushActorAway`, a cloak knock such as Shield Charge
+([magic archetypes](../magic/archetypes.md#cloak-knock)), and a Grab Actor throw.
+`KnockAreaEffect` is not a knockdown: it staggers
+([papyrus session natives](../scripting/papyrus-session-natives.md)).
+
+- A race with the "No Knockdowns" flag (RACE 0x400000) staggers instead.
+- The death ragdoll starts at the animated pose, or wakes if the actor already lies. Every body
+  then gains `magnitude` Havok metres a second away from the source, times its share: the torso
+  and head all of it, the upper limbs 0.75, the lower limbs 0.5, and the hands and feet 0.25.
+  A negative magnitude pulls.
+- The graph takes `RagdollInstant`, which enters its `FullyRagdoll` state, and the movement
+  runtime holds the actor where it fell. A knocked-down actor does not fight.
+- It gets up when the faster of its pelvis and spine moves slower than 0.025 m²/s² in Havok units
+  (about 11 units a second), or after `fExplosionKnockStateExplodeDownTime` (15) seconds.
+- To get up, it stands over its pelvis, on its lowest body, and faces from its pelvis to its neck.
+  The graph takes `GetUpStart`, which enters `GetUpFromRagdoll`. Its `iGetUpType` pose matcher
+  picks 1 on land and 2 in water ([actor state graph](../animation/actor-state-graph.md)).
+- The ragdoll pose fades into the get-up clip over the `hkbGetUpModifier` duration, or over
+  1 second when the graph runs none. Then the ragdoll ends and the hold lets the actor go.
+- An actor that dies while down stays a corpse.

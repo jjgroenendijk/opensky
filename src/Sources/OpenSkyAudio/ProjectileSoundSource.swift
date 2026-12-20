@@ -1,5 +1,5 @@
 // The sound a projectile plays in flight, its `PROJ` `DATA` sound. See
-// docs/formats/projectiles.md.
+// docs/skyrim/formats/projectiles.md.
 
 public import OpenSkyFormatsESM
 import simd

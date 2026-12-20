@@ -6,7 +6,7 @@ under src/Sources. A cycle is a group of types where each one reaches every othe
 such uses. A cycle whose types sit in one file is allowed, such as a tree node and its
 parent, or an owner and its delegate. A type's nested types, and the type it is nested in,
 do not count as uses. With --gate it fails on any cycle; without, it reports and passes.
-Usage: type-cycles.py <DataStore> <repo> [--gate]. See docs/decisions/design-metrics.md.
+Usage: type-cycles.py <DataStore> <repo> [--gate]. See docs/opensky/decisions/design-metrics.md.
 """
 
 import collections

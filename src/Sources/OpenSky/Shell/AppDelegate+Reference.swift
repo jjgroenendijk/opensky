@@ -1,6 +1,6 @@
 // The Game menu's items for the Windows reference game. The launcher hides while the game
 // window is open, so these repeat the Reference Game page there; each result shows as the
-// game window's subtitle (docs/tools/reference-game.md).
+// game window's subtitle (docs/opensky/tools/reference-game.md).
 
 import AppKit
 import OpenSkyReference

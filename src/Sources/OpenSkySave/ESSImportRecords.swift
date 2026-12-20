@@ -1,5 +1,5 @@
 // The port an `.ess` import reads the installed plugins through. The app and the CLI
-// answer it from their game data; tests pass a fake. See docs/engine/ess-import.md.
+// answer it from their game data; tests pass a fake. See docs/skyrim/saves/ess-import.md.
 
 import Foundation
 public import OpenSkyFormatsESM

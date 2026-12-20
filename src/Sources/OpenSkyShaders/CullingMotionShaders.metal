@@ -1,6 +1,6 @@
 #include "ShaderCommon.h"
 
-// GPU frustum culling (docs/rendering/gpu-culling.md). The p-vertex test matches
+// GPU frustum culling (docs/opensky/rendering/gpu-culling.md). The p-vertex test matches
 // `Frustum.intersects`, so the CPU and GPU paths keep the same instances.
 static bool cullPlaneKeeps(float4 plane, float3 lower, float3 upper)
 {
@@ -103,7 +103,7 @@ kernel void cullInstances(
     output[instance.outputBase + slot] = transform;
 }
 
-// Temporal upscaling motion (docs/rendering/upscaling.md). Motion is last frame's
+// Temporal upscaling motion (docs/opensky/rendering/upscaling.md). Motion is last frame's
 // texture coordinate minus this frame's, both without the jitter.
 static float2 textureCoordinate(float4 clip)
 {

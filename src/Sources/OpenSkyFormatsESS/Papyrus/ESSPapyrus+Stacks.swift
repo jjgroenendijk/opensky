@@ -1,6 +1,6 @@
 // Active stack data, function messages, and suspended stacks, read only to count and
 // name them: OpenSky's VM cannot resume another VM's stacks. A layout UESP leaves open
-// stops the read without failing the table. See docs/formats/ess-papyrus.md#stacks.
+// stops the read without failing the table. See docs/skyrim/formats/ess-papyrus.md#stacks.
 
 import Foundation
 

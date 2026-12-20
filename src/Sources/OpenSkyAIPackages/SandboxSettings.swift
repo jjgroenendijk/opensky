@@ -1,6 +1,6 @@
 // The sandbox procedure's game settings: how long each activity lasts, when meals are,
 // and the shape of the search area. Formulas and defaults from the Creation Kit wiki
-// "Sandbox (Procedure)". See docs/engine/sandbox.md.
+// "Sandbox (Procedure)". See docs/skyrim/ai/sandbox.md.
 
 public import OpenSkyGameData
 

@@ -1,5 +1,5 @@
 // The game's wait counters: whole milliseconds, a day at most, 166 ms an update, and
-// thousandths of a game day (docs/engine/main-menu.md#title-timing).
+// thousandths of a game day (docs/skyrim/ui/main-menu.md#title-timing).
 
 import Foundation
 @testable import OpenSkyFormatsPEX

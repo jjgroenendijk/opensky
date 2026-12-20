@@ -1,7 +1,7 @@
 // Built-in objects: only what vanilla class registration needs. `MovieClip`,
 // `TextField`, and the other display classes are not here; a reference to one
 // is `undefined` and is tallied as a missing API.
-// Spec: ECMA-262 3rd ed. section 15. See docs/engine/as2-runtime.md.
+// Spec: ECMA-262 3rd ed. section 15. See docs/skyrim/ui/as2-runtime.md.
 
 import Foundation
 

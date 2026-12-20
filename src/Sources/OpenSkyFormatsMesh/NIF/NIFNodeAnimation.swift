@@ -1,7 +1,7 @@
 // The node tree of a mesh with the controllers that move nodes on their own clock:
 // transform keys, paths, look-at turns, and lag bones, and the bone LOD levels. A
 // controller that a manager's sequence feeds is left to the sequence.
-// Layout: docs/formats/nif-controllers.md.
+// Layout: docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 public import simd

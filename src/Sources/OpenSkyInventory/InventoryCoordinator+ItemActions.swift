@@ -107,7 +107,7 @@ extension InventoryCoordinator.ItemActions {
         }
     }
 
-    /// The item's pickup or putdown sound (docs/formats/item-records.md#item-sounds).
+    /// The item's pickup or putdown sound (docs/skyrim/formats/item-records.md#item-sounds).
     private func playSound(of item: FormID, _ event: ItemSoundEvent, at position: SIMD3<Float>) {
         guard
             let sound = coordinator.runtime?.inventory.baselines.items.sound(of: item, event)

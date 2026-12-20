@@ -1,6 +1,6 @@
 // The image-based lens flare: bright parts of the frame bleed into soft streaks along
 // the screen axes. Compute passes between the scene copy and the image-space composite
-// (docs/rendering/game-screen-effects.md#image-based-lens-flare).
+// (docs/skyrim/rendering/game-screen-effects.md#image-based-lens-flare).
 
 #include "ShaderCommon.h"
 #include "PostEffects.h"

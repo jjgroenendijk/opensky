@@ -1,4 +1,4 @@
-// The rumble buses become motor strengths each frame (docs/engine/sound-mix.md#rumble).
+// The rumble buses become motor strengths each frame (docs/skyrim/audio/sound-mix.md#rumble).
 
 import Foundation
 import OpenSkyAudio

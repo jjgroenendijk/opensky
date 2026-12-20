@@ -1,5 +1,5 @@
 // Plays the weather's sounds at their mix volume and its thunder strikes. Weather sounds
-// have no position (docs/engine/weather-events.md#weather-sounds).
+// have no position (docs/skyrim/sky/weather-events.md#weather-sounds).
 
 import OpenSkyAudio
 import OpenSkyFormatsCore

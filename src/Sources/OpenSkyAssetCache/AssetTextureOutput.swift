@@ -1,6 +1,6 @@
 // What asset optimisation writes for each texture: the shipped blocks, the smallest
 // ASTC format that meets a quality target, or a format forced per texture group.
-// docs/engine/asset-cache.md, "Texture quality", has the rules and measurements.
+// docs/opensky/core/asset-cache.md, "Texture quality", has the rules and measurements.
 
 import Foundation
 

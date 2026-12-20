@@ -1,6 +1,6 @@
 // The ragdoll containers of a skeleton file: the ragdoll instance, the mapper
 // between the ragdoll and the animation rig, and the physics system that holds
-// the bodies. Offsets from HKX2Library (MIT). Byte map: docs/formats/hkx-physics.md.
+// the bodies. Offsets from HKX2Library (MIT). Byte map: docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 

@@ -1,5 +1,5 @@
 // Social profiles per actor for the faction and relationship condition
-// functions. See docs/engine/hostility.md and docs/engine/condition-functions.md.
+// functions. See docs/skyrim/ai/hostility.md and docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions

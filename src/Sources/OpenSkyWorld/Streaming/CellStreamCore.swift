@@ -1,6 +1,6 @@
 // The pure decision half of CellStreamer: which slots are resident, in flight, void (no
 // CELL) or failed, so no slot is requested twice. A value type, tested without game data
-// or a GPU. See docs/engine/cell-streaming.md.
+// or a GPU. See docs/skyrim/world/cell-streaming.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyTerrain

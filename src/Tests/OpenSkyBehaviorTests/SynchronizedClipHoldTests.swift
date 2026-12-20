@@ -1,5 +1,5 @@
 // A held synchronized clip keeps its first pose and raises nothing; its time-0 events
-// fire on the first update after the hold (docs/engine/paired-animations.md).
+// fire on the first update after the hold (docs/skyrim/animation/paired-animations.md).
 
 @testable import OpenSkyBehavior
 import OpenSkyEngineTesting

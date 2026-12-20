@@ -1,5 +1,5 @@
 // A seated player, such as a cart passenger: the graph plays the seat idle and
-// nothing moves the body. See docs/engine/idle-runtime.md.
+// nothing moves the body. See docs/skyrim/animation/idle-runtime.md.
 
 import OpenSkyBehavior
 import OpenSkyWorldInterface

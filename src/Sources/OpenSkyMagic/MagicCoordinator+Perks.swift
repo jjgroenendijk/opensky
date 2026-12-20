@@ -1,7 +1,7 @@
 // The caster's and the target's perks on each effect a cast spell lands: Mod Spell
 // Magnitude, Mod Spell Duration, and Mod Incoming Spell Magnitude. A drunk potion
 // takes the first two.
-// See docs/engine/perk-entry-points.md.
+// See docs/skyrim/progression/perk-entry-points.md.
 
 import OpenSkyConditions
 import OpenSkyFormatsESM

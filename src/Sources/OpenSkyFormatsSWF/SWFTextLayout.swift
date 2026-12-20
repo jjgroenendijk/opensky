@@ -1,7 +1,7 @@
 // Twip-space glyph layout. DefineText uses its explicit pen offsets; edit text
 // lays out from font metrics, with optional wrap and alignment. The output does
 // not depend on the viewport. Advances are in glyph units, scaled by
-// `textHeightTwips / unitsPerEM`. See docs/formats/swf-text.md.
+// `textHeightTwips / unitsPerEM`. See docs/skyrim/formats/swf-text.md.
 
 import Foundation
 

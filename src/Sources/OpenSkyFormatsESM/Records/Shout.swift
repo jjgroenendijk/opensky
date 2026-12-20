@@ -1,7 +1,7 @@
 // SHOU shout: a name, a description, and SNAM entries that pair a WOOP word
 // with the SPEL it casts and its recovery time. Vanilla always has three
 // entries, but the decoder takes whatever count is present.
-// Layout and sources: docs/formats/shouts-equip-slots.md.
+// Layout and sources: docs/skyrim/formats/shouts-equip-slots.md.
 
 import Foundation
 public import OpenSkyFormatsCore

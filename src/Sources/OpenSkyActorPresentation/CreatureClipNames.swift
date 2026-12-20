@@ -1,7 +1,7 @@
 // Where a creature keeps its clips, and which file names stand for idle, walk, and run.
 // Creatures name these clips differently, so each is an ordered list of candidates.
 // The names come from a census of the install's archives, not from memory.
-// See docs/engine/actor-animation.md.
+// See docs/skyrim/animation/actor-animation.md.
 
 import OpenSkyPhysics
 

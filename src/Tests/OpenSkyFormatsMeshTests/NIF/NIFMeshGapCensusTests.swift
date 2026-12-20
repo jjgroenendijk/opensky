@@ -1,5 +1,5 @@
 // NIFMeshGapCensus: block types, shader types and flags, and failures over synthetic
-// meshes (docs/tools/gaps.md).
+// meshes (docs/opensky/tools/gaps.md).
 
 import Foundation
 import OpenSkyFormatsCore

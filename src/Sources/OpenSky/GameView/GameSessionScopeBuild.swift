@@ -1,6 +1,6 @@
 // The second stage of a session: every adapter and coordinator over the streamer and the
 // frame session. Each adapter registers its frame steps and session events as it is
-// built, and the phase enums order them (docs/decisions/session-md).
+// built, and the phase enums order them (docs/opensky/decisions/session-scope.md).
 
 import AppKit
 import Foundation
@@ -409,7 +409,7 @@ extension GameSessionScopeBuild {
         scope.streamer.update(
             cameraPosition: gameSession.dialogueCameraSteps.playerViewPosition,
             // While activation is disabled the game runs no pick and clears the target
-            // (docs/engine/interaction.md#in-the-game).
+            // (docs/skyrim/world/interaction.md#in-the-game).
             interactionRay: scope.playerControlLocks.disabled.contains(.activate) ? nil
                 : Self.interactionRay(of: gameSession, reach: scope.followerCommandWorld.pickReach),
             activate: activate,

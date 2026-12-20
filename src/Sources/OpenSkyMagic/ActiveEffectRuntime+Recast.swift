@@ -1,5 +1,5 @@
 // An enchantment's effect landing again on the target that still has it.
-// Rule: docs/formats/enchantments.md.
+// Rule: docs/skyrim/formats/enchantments.md.
 
 import OpenSkyGameData
 import OpenSkyMagicInterface

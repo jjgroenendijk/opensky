@@ -2,7 +2,7 @@
 # Installs SKSE and the Address Library into the reference copy of the game, then builds
 # the OpenSkyBridge plugin on this Mac and installs it there too. Homebrew holds the
 # compiler and linker; xwin writes the Windows SDK into the prefix. Nothing lands in the
-# repo (docs/tools/reference-game.md#the-bridge-plugin).
+# repo (docs/opensky/tools/reference-game.md#the-bridge-plugin).
 #
 # Usage: [SKSE=<archive>] [ADDRESS_LIBRARY=<archive>] reference/bridge/build.sh [PREFIX]
 #   SKSE             the SKSE64 archive for the game's version, downloaded from Nexus.

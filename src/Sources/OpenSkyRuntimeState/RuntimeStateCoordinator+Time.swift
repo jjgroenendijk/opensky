@@ -1,7 +1,7 @@
 // Game time and globals. With plugins loaded, a clock scrub writes the time
 // global, so it is journalled; `WorldStateStore` redirects it into the clock.
 // Without plugins it writes the clock directly. `TimeScale` is an ordinary
-// global (docs/engine/game-clock.md).
+// global (docs/skyrim/world/game-clock.md).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

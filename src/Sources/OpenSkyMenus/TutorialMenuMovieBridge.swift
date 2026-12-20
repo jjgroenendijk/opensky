@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\tutorialmenu.swf`, the help topic screen.
 // The engine writes `/Menu_mc/TitleText` and the `HelpText` text area, then calls
 // `ApplyButtonArt`, which asks `GetButtonFromUserEvent` for each `[Event]` tag.
-// The exit button calls `CloseMenu`. See docs/engine/messages.md#help-topics.
+// The exit button calls `CloseMenu`. See docs/skyrim/ui/messages.md#help-topics.
 
 import Foundation
 import OpenSkyFormatsSWF

@@ -1,5 +1,5 @@
 // The world map's LOD: the whole map world at one locked terrain level and one locked object
-// level, with no loaded cells cut out (docs/engine/world-map.md#world-map).
+// level, with no loaded cells cut out (docs/skyrim/ui/world-map.md#world-map).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh

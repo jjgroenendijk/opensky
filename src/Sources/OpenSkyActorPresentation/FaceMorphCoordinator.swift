@@ -1,5 +1,5 @@
 // The Face Morphs readout, and the automatic face of every loaded actor: blinking, eye
-// drift, and the emotion of the line a speaker says. See docs/engine/face-morphs.md.
+// drift, and the emotion of the line a speaker says. See docs/skyrim/actors/face-morphs.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

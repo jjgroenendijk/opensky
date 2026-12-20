@@ -2,7 +2,7 @@
 // velocity, then the skeleton blends to simulation over `m_durationToBlend`.
 // The pose writes back into the same bone-name matrix dictionary that
 // `SkinningPalette.posed(by:)` reads; unsimulated bones keep the animation.
-// See docs/engine/ragdoll.md.
+// See docs/skyrim/physics/ragdoll.md.
 
 import OpenSkyBehavior
 import OpenSkyFormatsCore

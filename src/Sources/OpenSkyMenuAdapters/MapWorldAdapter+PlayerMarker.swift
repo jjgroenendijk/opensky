@@ -1,5 +1,5 @@
 // The world map's player marker: the live position outside, the last place outside when
-// indoors, or the end of the route out (docs/engine/world-map.md#the-player-marker).
+// indoors, or the end of the route out (docs/skyrim/ui/world-map.md#the-player-marker).
 
 import OpenSkyFormatsESM
 import OpenSkyGameData

@@ -1,6 +1,6 @@
 // The trap state: trap triggers in the loaded cells with
 // their script states, the enable-parent chain of the selected one, and the live
-// hazards. Plain values, so the app assembles them. See docs/engine/traps.md.
+// hazards. Plain values, so the app assembles them. See docs/skyrim/physics/traps.md.
 
 public import OpenSkyFormatsESM
 

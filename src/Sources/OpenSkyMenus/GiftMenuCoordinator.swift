@@ -1,5 +1,5 @@
 // The gift menu `Actor.ShowGiftMenu` opens: the player gives items to an actor, or the
-// actor gives items to the player. See docs/engine/inventory-menu.md#gift-menu.
+// actor gives items to the player. See docs/skyrim/ui/inventory-menu.md#gift-menu.
 
 import Foundation
 public import OpenSkyFormatsESM

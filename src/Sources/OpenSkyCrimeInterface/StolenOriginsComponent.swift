@@ -1,7 +1,7 @@
 // What the player stole from each owning faction. A friend's favour later clears the
 // stolen flag on these: UESP "Skyrim:Crime" says when a friend lets you take things
 // from their home, "If you had previously stolen any of these items, they will also
-// have their stolen status removed". Keyed by the thief. See docs/engine/crime.md.
+// have their stolen status removed". Keyed by the thief. See docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyFormatsESM

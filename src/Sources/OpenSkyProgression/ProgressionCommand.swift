@@ -1,5 +1,5 @@
 // What the progression domain asks the app to do. The coordinator collects these
-// and the app runs them each frame (docs/engine/coordinators.md, Commands).
+// and the app runs them each frame (docs/opensky/core/coordinators.md, Commands).
 
 /// One change outside the progression domain.
 nonisolated public enum ProgressionCommand: Equatable, Sendable {

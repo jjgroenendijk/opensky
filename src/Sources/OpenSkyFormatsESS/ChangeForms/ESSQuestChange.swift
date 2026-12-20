@@ -1,5 +1,5 @@
 // `QUST` change data: runtime flags, script delay, stages, objectives, run data, and
-// instances. See docs/formats/ess-change-forms.md#quests.
+// instances. See docs/skyrim/formats/ess-change-forms.md.
 
 import Foundation
 

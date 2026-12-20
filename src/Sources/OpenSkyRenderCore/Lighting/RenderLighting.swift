@@ -68,14 +68,14 @@ nonisolated public struct RenderPointLight: Equatable, Sendable {
     /// The kind of shadow view, for a light that casts shadows.
     public var shadowShape = PointShadowShape.omni
     /// `LIGH` flag `0x2000`: lights only objects in its room and the rooms its portals
-    /// join (docs/formats/lighting.md).
+    /// join (docs/skyrim/formats/lighting.md).
     public var portalStrict = false
     /// False for a reference with header flag `0x20000`: the land takes no light from it.
     public var lightsLandscape = true
     /// A reference flagged "never fades" skips the distance fade.
     public var neverFades = false
     /// The region an `XEMI` names: its weather's effect lighting tints this light
-    /// (docs/engine/distant-lod.md#window-glow).
+    /// (docs/skyrim/world/distant-lod.md#window-glow).
     public var emittanceRegion: UInt32?
 
     public init(
@@ -140,7 +140,7 @@ nonisolated extension FogParameters {
 
     /// The game's two rules for the fog of `XCLL` and a lighting template: a far of 0 or less, or
     /// past the farthest, is the farthest; a near of 0 or less, or past the far, is far × 0.17.
-    /// NaN passes through (docs/engine/sky-modes.md#fog-distances).
+    /// NaN passes through (docs/skyrim/sky/modes.md#fog-distances).
     public static func cellDistances(near: Float, far: Float) -> (near: Float, far: Float) {
         let far = far <= 0 || far > farthestCellFog ? farthestCellFog : far
         let near = near <= 0 || near > far ? far * 0.17 : near

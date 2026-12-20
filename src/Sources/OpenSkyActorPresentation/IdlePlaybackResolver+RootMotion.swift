@@ -1,5 +1,5 @@
 // The root motion of an idle's clip, read from the project's animation data text
-// files. See docs/formats/animation-data.md.
+// files. See docs/skyrim/formats/animation-data.md.
 
 import Foundation
 import OpenSkyBehavior
@@ -30,7 +30,8 @@ nonisolated extension IdlePlaybackResolver {
 
     /// The root travel of every clip `event` blends, each weighted, mirrored clips with x
     /// negated. The blend lasts as long as its slowest clip, and each clip's travel is read
-    /// where its own speed has taken it by then (docs/engine/dragon-landing.md#approach-clips).
+    /// where its own speed has taken it by then
+    /// (docs/skyrim/world/dragon-landing.md#approach-clips).
     func blendedTravel(
         _ event: String, behaviorFile: String, project: String, variables: [String: Float]
     ) -> IdleClipTravel? {

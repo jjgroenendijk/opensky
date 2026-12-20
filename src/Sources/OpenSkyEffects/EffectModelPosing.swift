@@ -1,6 +1,6 @@
 // The port through which a higher layer poses effect models: a model whose nodes move,
 // by its own controllers or by its effect graph, draws as its own posed copy.
-// See docs/rendering/visual-effects.md#posed-effect-models.
+// See docs/opensky/rendering/visual-effects.md#posed-effect-models.
 
 public import OpenSkyRenderCore
 public import OpenSkyRendering

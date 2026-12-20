@@ -1,5 +1,5 @@
 // How moving bodies meet a character's capsule, as the game's character controller
-// handles a touching body by its layer and mass. See docs/engine/dynamic-bodies.md.
+// handles a touching body by its layer and mass. See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
 import OpenSkyFormatsMesh

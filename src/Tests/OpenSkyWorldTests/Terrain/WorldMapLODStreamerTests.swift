@@ -1,5 +1,5 @@
 // The world map's LOD in the streamer: asked for by world, drawn once its build arrives,
-// and dropped when the map closes (docs/engine/world-map.md#world-map).
+// and dropped when the map closes (docs/skyrim/ui/world-map.md#world-map).
 
 @testable import OpenSkyCells
 @testable import OpenSkyFormatsCore

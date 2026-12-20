@@ -2,7 +2,7 @@
 // `GetItemCount`, `EquipItem`, `UnequipItem`, `SetOutfit`, and the equipment reads. Each one names
 // its holder by
 // reference, so the player, a placed actor, and a container all work.
-// Rules: docs/engine/inventory-state.md, "Script item natives".
+// Rules: docs/skyrim/items/inventory-state.md, "Script item natives".
 
 import OpenSkyConditions
 import OpenSkyFormatsCore
@@ -267,7 +267,7 @@ extension InventoryCoordinator.ScriptItems {
     }
 
     /// `Actor.SetOutfit` with `abSleepOutfit`: stored, never worn, because the game
-    /// does not wear a sleep outfit (docs/engine/inventory-state.md).
+    /// does not wear a sleep outfit (docs/skyrim/items/inventory-state.md).
     public func scriptSetSleepOutfit(
         _ outfit: FormID, on key: ReferenceKey
     ) -> InventoryResult<Bool> {

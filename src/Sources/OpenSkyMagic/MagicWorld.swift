@@ -1,6 +1,6 @@
 // The world side of the magic domain: what `MagicCoordinator` reads from the
 // running session. The app answers it; a test passes a fake.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 import OpenSkyActorsInterface
 public import OpenSkyConditions

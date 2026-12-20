@@ -1,4 +1,5 @@
-// What a placed primitive's `XTRI` collision layer makes it (docs/engine/trigger-volumes.md).
+// What a placed primitive's `XTRI` collision layer makes it
+// (docs/skyrim/physics/trigger-volumes.md).
 
 import Foundation
 import OpenSkyFormatsCore

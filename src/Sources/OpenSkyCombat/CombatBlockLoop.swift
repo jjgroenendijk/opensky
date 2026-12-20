@@ -1,5 +1,5 @@
 // The block loop's state and its start and stop rules, as pure values: when a guard may
-// go up, how long it holds, and when it may drop. See docs/engine/combat-blocking.md.
+// go up, how long it holds, and when it may drop. See docs/skyrim/combat/blocking.md.
 
 import Foundation
 import OpenSkyCombatInterface

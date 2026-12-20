@@ -1,7 +1,7 @@
 #!/bin/sh
 # OpenSky vendored astcenc: ARM's ASTC encoder (Apache-2.0) as a static NEON library,
 # used by src/Sources/CASTCEncoder to encode textures at every ASTC block size and effort
-# level. See docs/decisions/astcenc.md.
+# level. See docs/opensky/decisions/astcenc.md.
 #
 # Invoked by `make bootstrap` and by `make bootstrap`. Idempotent: a matching build stamp
 # short-circuits the whole script. Set OPENSKY_ASTCENC_FORCE=1 to rebuild anyway.

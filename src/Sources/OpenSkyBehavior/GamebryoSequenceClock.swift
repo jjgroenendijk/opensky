@@ -1,5 +1,5 @@
 // Times the NIF sequences a graph's own mesh plays, so the text keys a sequence passes,
-// such as `end`, reach the graph as events. See docs/engine/effect-graphs.md.
+// such as `end`, reach the graph as events. See docs/skyrim/animation/effect-graphs.md.
 
 /// One NIF sequence as a graph's mesh plays it, in seconds from its start.
 nonisolated public struct GamebryoSequenceTiming: Equatable, Sendable {

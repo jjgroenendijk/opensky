@@ -1,7 +1,7 @@
 // Animated objects in a cell build: activators and doors whose mesh names a
 // behaviour project. The build decodes the set and poses the object's own
 // model through a buffer the main-actor coordinator fills.
-// See docs/engine/object-animation.md.
+// See docs/skyrim/animation/object-animation.md.
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior

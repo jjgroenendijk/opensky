@@ -1,5 +1,5 @@
 // The screen-space effects the image-space composite draws, chosen by the game's
-// graphics options. docs/rendering/post-effects.md has the effects and their values.
+// graphics options. docs/skyrim/rendering/post-effects.md has the effects and their values.
 
 import Foundation
 
@@ -22,7 +22,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
     public var indirectLight = false
     /// `[Display] bScreenSpaceReflectionEnabled`: shiny lit surfaces reflect the screen.
     public var reflections = false
-    /// The game's snow subsurface pass (docs/engine/terrain.md#snow-subsurface). The player
+    /// The game's snow subsurface pass (docs/skyrim/world/terrain.md#snow-subsurface). The player
     /// setting turns it on by default, as in the game.
     public var snowSubsurface = false
     /// `[Display] bToggleSparkles`: the snow sparkles the composite adds after the fog.
@@ -81,7 +81,7 @@ nonisolated public struct PostEffectSettings: Equatable, Sendable {
 }
 
 /// The volumetric light grid: screen columns across and down, and depth slices
-/// (docs/rendering/post-effects.md#volumetric-light).
+/// (docs/skyrim/rendering/post-effects.md#volumetric-light).
 nonisolated public struct VolumetricLightGrid: Equatable, Sendable, CustomStringConvertible {
     public let width: Int
     public let height: Int

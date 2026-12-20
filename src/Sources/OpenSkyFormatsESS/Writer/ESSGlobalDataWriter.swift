@@ -1,5 +1,5 @@
 // Global data tables on the write side, for the decoded tables.
-// See docs/formats/ess.md#global-data-tables and #writing.
+// See docs/skyrim/formats/ess.md#global-data-tables and #writing.
 
 import Foundation
 

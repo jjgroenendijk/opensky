@@ -1,5 +1,5 @@
 #!/bin/sh
-# Module size check (docs/tools/modules.md#module-size). Counts the Swift source lines
+# Module size check (docs/opensky/tools/modules.md#module-size). Counts the Swift source lines
 # of each folder under src/Sources/, without blank lines and comments, and prints them
 # sorted. Over WARN lines it warns; over LIMIT lines it fails, unless the module is on
 # module-size-exceptions.txt with an open issue that splits it.

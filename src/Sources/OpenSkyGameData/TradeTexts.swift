@@ -1,6 +1,6 @@
 // The refusals of a barter the player or the merchant cannot pay for, from the
 // `sItemTooExpensive` and `sNotEnoughVendorGold` string settings, and of giving away a
-// quest item (`sDropQuestItemWarning`). See docs/engine/barter.md.
+// quest item (`sDropQuestItemWarning`). See docs/skyrim/items/barter.md.
 
 nonisolated public struct TradeTexts: Equatable, Sendable {
     public var tooExpensive = "You do not have enough gold."

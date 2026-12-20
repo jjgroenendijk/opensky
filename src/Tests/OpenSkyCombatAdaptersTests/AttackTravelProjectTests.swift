@@ -1,5 +1,5 @@
 // A project's attack travel data loads from the set data file, its clip list, and its
-// motion table (docs/formats/animation-data.md#animation-set-data).
+// motion table (docs/skyrim/formats/animation-data.md#animation-set-data).
 
 import Foundation
 @testable import OpenSkyCombatAdapters

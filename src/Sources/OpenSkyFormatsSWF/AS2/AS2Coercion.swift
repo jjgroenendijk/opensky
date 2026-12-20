@@ -1,7 +1,7 @@
 // ActionScript 2 coercions on primitive values. `ToPrimitive` calls methods,
 // so it lives in `AS2InterpreterCoercion`. Two rules changed in SWF 7, so this
 // type carries `swfVersion`. Spec: ECMA-262 3rd ed. sections 9, 11.8.5, and
-// 11.9.3. See docs/engine/as2-runtime.md.
+// 11.9.3. See docs/skyrim/ui/as2-runtime.md.
 
 import Foundation
 

@@ -1,6 +1,6 @@
 // The wire protocol between `openskycli game` and the app: one JSON object per
 // line over a Unix domain socket. The app speaks first with a hello that names
-// the protocol version (docs/tools/agent-control.md).
+// the protocol version (docs/opensky/tools/agent-control.md).
 
 public import Foundation
 import OpenSkyFormatsCore

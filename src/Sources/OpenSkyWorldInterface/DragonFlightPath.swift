@@ -1,5 +1,5 @@
 // The curve a flying dragon follows, and the clip that ends a flight. Pure.
-// See docs/engine/dragon-flight.md#the-flight-path.
+// See docs/skyrim/world/dragon-flight.md#the-flight-path.
 
 import Foundation
 import simd
@@ -130,7 +130,7 @@ nonisolated public struct DragonLandingClip: Equatable, Sendable {
 
     /// Only a perch's own landing ends in a perch state of the graph, which seats the dragon;
     /// a hasty or default landing ends on the ground
-    /// (docs/engine/dragon-flight.md#the-flight-path).
+    /// (docs/skyrim/world/dragon-flight.md#the-flight-path).
     public var endsOnPerch: Bool {
         event.lowercased().hasPrefix("flystopperch")
     }

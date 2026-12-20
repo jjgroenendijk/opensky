@@ -1,6 +1,6 @@
 // The Havok motion type a script set with `SetMotionType`. A cell build reads it to
 // decide whether the reference's collision simulates or stays put
-// (docs/engine/traps.md#motion-type).
+// (docs/skyrim/physics/traps.md#motion-type).
 
 import Foundation
 

@@ -1,7 +1,7 @@
 #!/bin/sh
 # Compares the quick benchmark tour on the real install with and without the
 # optimised asset files, each after a page cache eviction
-# (docs/engine/asset-cache.md, "Measurements"). The tours read the optimised
+# (docs/opensky/core/asset-cache.md, "Measurements"). The tours read the optimised
 # files from the folder in the app's settings; build them first on the
 # launcher's Asset Optimisation page.
 #

@@ -1,5 +1,5 @@
 // The cell flag that allows or forbids fast travel, read the opposite way indoors and
-// outside (docs/engine/world-map.md#fast-travel). Synthetic fixtures only.
+// outside (docs/skyrim/ui/world-map.md#fast-travel). Synthetic fixtures only.
 
 import Foundation
 import OpenSkyCells

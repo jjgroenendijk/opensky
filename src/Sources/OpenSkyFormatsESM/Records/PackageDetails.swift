@@ -1,6 +1,6 @@
 // PACK members AI does not run yet: idle animations, the template procedure
 // tree, the template's data inputs, and the begin, end, and change events.
-// Layout from xEdit dev-4.1.6 `PACK`; docs/formats/packages.md.
+// Layout from xEdit dev-4.1.6 `PACK`; docs/skyrim/formats/packages.md.
 
 public import Foundation
 import OpenSkyFormatsCore

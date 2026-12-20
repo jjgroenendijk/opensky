@@ -1,7 +1,7 @@
 // ARMA record: how an ARMO piece shows on a body, per gender, plus the races
 // it applies to. MOD4/MOD5 first-person models are optional, so a missing one
 // means "not on the arms". A higher DNAM priority draws over a lower one; no
-// DNAM reads as 0. Layout and sources: docs/formats/armor.md.
+// DNAM reads as 0. Layout and sources: docs/skyrim/formats/armor.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -55,7 +55,7 @@ nonisolated public struct ArmorAddon: Sendable {
     /// fallback the third-person selection uses: an armature that declares only
     /// MOD4 shows it on both genders rather than showing nothing.
     /// The player's first-person model: male `MOD4`, else `MOD2`; female `MOD5`, else `MOD4`,
-    /// else `MOD3`, else `MOD2` (docs/engine/first-person.md#equipment).
+    /// else `MOD3`, else `MOD2` (docs/skyrim/camera/first-person.md#equipment).
     public func firstPersonModelPath(female: Bool) -> String? {
         female
             ? femaleFirstPersonModelPath ?? maleFirstPersonModelPath ?? femaleModelPath

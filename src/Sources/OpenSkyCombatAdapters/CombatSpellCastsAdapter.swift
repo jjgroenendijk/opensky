@@ -39,7 +39,7 @@ extension CombatSpellCastsAdapter {
     }
 
     /// Gives `key` the disease. The player also gets the notice and the statistic.
-    /// See docs/engine/diseases.md#contracting-it.
+    /// See docs/skyrim/magic/diseases.md#contracting-it.
     @discardableResult
     public func contractDisease(_ disease: ReferenceKey, on key: ReferenceKey) -> Bool {
         guard
@@ -149,7 +149,7 @@ extension CombatSpellCastsAdapter {
 
         /// The game's spell figure counts detrimental effects on `Health`: the full magnitude
         /// when `Health` is the effect's value, times the weight when it is the second one
-        /// (docs/engine/combat-strength.md#one-actors-strength).
+        /// (docs/skyrim/combat/strength.md#one-actors-strength).
         static func magnitudeSum(of spell: ResolvedSpell) -> Float {
             let health = ActorValueIdentity.index(named: "Health")
             return spell.effects.reduce(Float(0)) { sum, entry in
@@ -197,7 +197,7 @@ extension CombatSpellCastsAdapter {
 
         /// A held staff is an option while its charge is above one cast's cost
         /// (`fCombatInventoryResourceCurrentRequiredMult`, 1). Its cost is paid with
-        /// charge, so the magicka test does not apply (docs/engine/combat-equipment.md).
+        /// charge, so the magicka test does not apply (docs/skyrim/combat/equipment.md).
         func staffCandidate(
             of holder: ActorValueHolder, runtime: any CasterRuntimePort
         ) -> CombatSpellCandidate? {

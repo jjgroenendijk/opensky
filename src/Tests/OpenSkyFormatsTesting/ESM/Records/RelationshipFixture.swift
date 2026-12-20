@@ -1,6 +1,6 @@
 // Synthetic RELA and ASTP records for the relationship decoder and store
 // suites. Every layout is authored from the cited field spec
-// (docs/formats/relationships.md) and contains no bytes from the game install
+// (docs/skyrim/formats/relationships.md) and contains no bytes from the game install
 // (AGENTS.md "Legal & IP boundary").
 
 public import Foundation

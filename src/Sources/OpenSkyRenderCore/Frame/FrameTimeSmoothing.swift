@@ -1,5 +1,5 @@
 // The game's simulation frame time: whole milliseconds, then the mean of the last few
-// frames without the largest and the smallest. See docs/engine/main-menu.md#the-frame-time.
+// frames without the largest and the smallest. See docs/skyrim/ui/main-menu.md#the-frame-time.
 
 public import OpenSkyGameData
 public import QuartzCore

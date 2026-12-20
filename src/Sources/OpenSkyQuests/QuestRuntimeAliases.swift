@@ -1,7 +1,7 @@
 // The alias half of `QuestRuntime`: when a quest's alias table is filled,
 // cleared, and read. `QuestAliasFiller` derives the table at a start, and
 // `ForceRefTo` and `Clear` change one alias. Aliases fill when the quest starts and
-// clear when it stops (<https://ck.uesp.net/wiki/Alias>). See docs/engine/quest-state.md.
+// clear when it stops (<https://ck.uesp.net/wiki/Alias>). See docs/skyrim/quests/state.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -322,7 +322,7 @@ extension QuestRuntime.WorldEffects {
     }
 
     /// A journal entry that completes its quest queues the start of its next quest,
-    /// unless that quest runs (docs/engine/quest-flags.md#next-quest).
+    /// unless that quest runs (docs/skyrim/quests/flags.md#next-quest).
     func queueNextQuests(of stage: Quest.Stage, items: [Int], in quest: Quest) {
         let translation = owner.quests.translation(of: quest.formID)
         for item in items where stage.logEntries.indices.contains(item) {

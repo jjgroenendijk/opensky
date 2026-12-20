@@ -1,7 +1,7 @@
 import simd
 
 /// Picks which emitters of a shared `ADDN` master particle system emit this frame.
-/// See docs/formats/visual-effects.md#addn.
+/// See docs/skyrim/formats/visual-effects.md#addn.
 nonisolated public enum MasterParticleEmitters {
     /// The game keeps at most this many emitter positions active, from one shared pool.
     public static let activeLimit = 20

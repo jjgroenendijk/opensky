@@ -2,7 +2,7 @@
 // from the archive listing `openskycli audio voice-sweep` walks, paired with
 // the editor IDs its records carry. The rule was derived from that listing
 // rather than from a community description, so these are the pins that keep it
-// derived — see docs/formats/fuz.md for the evidence and the measured coverage.
+// derived — see docs/skyrim/formats/fuz.md for the evidence and the measured coverage.
 
 import Foundation
 @testable import OpenSkyDialogue

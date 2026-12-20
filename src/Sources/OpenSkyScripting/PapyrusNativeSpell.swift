@@ -2,7 +2,8 @@
 // counts over the vanilla scripts. `PapyrusNativeTimingTable` says which are latent.
 // A missing world or spellbook is a failure with a reason.
 //
-// Documented in docs/engine/papyrus-spell-natives.md, with the natives left out on purpose.
+// Documented in docs/skyrim/scripting/papyrus-spell-natives.md, with the natives left out on
+// purpose.
 
 import Foundation
 import OpenSkyFormatsESM

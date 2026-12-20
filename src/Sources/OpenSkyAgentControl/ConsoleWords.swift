@@ -1,5 +1,5 @@
 // Splits one typed console line into words, as a shell does: spaces separate words,
-// and single or double quotes keep spaces inside one word. See docs/tools/game-console.md.
+// and single or double quotes keep spaces inside one word. See docs/opensky/tools/game-console.md.
 
 import Foundation
 

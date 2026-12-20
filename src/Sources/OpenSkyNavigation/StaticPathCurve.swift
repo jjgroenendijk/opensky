@@ -1,5 +1,5 @@
 // The smoothed curve a static-pathing patrol walks through its markers, with no navmesh
-// (docs/engine/static-pathing-patrols.md#the-path).
+// (docs/skyrim/ai/static-pathing-patrols.md#the-path).
 
 import simd
 

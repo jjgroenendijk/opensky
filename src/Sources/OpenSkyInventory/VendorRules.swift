@@ -2,7 +2,7 @@
 // conditions, and what it trades, all per the Vendor tab
 // (<https://ck.uesp.net/wiki/Faction>). "Only Buys Stolen Goods" means "also buys
 // stolen goods" here: every fence faction on this install also authors a keyword
-// list. No list means no keyword gate. See docs/engine/vendor-factions.md.
+// list. No list means no keyword gate. See docs/skyrim/items/vendor-factions.md.
 
 import Foundation
 import OpenSkyFactionsInterface

@@ -1,6 +1,6 @@
 // interface\controls\pc\keyboard_english.txt: the name of each DirectInput key, such as
 // `L-Ctrl` or `Slash`. Menus use the name as the symbol of the key's button art.
-// Layout: docs/formats/controlmap.md.
+// Layout: docs/skyrim/formats/controlmap.md.
 
 public import Foundation
 

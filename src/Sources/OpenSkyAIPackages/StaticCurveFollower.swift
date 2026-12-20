@@ -1,6 +1,6 @@
 // How a static-pathing walker steers along its curve: the closest point, searched forward
 // only, a target ahead by the walker's distance from the curve, and a blend of the two
-// directions (docs/engine/static-pathing-patrols.md#following-the-curve).
+// directions (docs/skyrim/ai/static-pathing-patrols.md#following-the-curve).
 
 import simd
 

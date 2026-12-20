@@ -1,5 +1,5 @@
 // RACE DATA, all 164 bytes: skill boosts, size, biped slots, movement rates,
-// regen, and mount offsets. Layout and sources: docs/formats/actors.md.
+// regen, and mount offsets. Layout and sources: docs/skyrim/formats/actors.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -52,7 +52,7 @@ nonisolated public struct RaceProperties: Equatable, Sendable {
     /// Degrees: how close a turn must come to its bearing before the actor faces it.
     public let angularTolerance: Float
     /// The second flags word; optional in xEdit. What each bit does:
-    /// docs/formats/race-data.md.
+    /// docs/skyrim/formats/race-data.md.
     let flags2: Flags2?
     public let mountOffsets: MountOffsets?
 
@@ -116,7 +116,7 @@ nonisolated extension RaceProperties {
     }
 
     /// The slot whose cover keeps a severed head from being built and the race menu
-    /// takes off (docs/formats/race-data.md).
+    /// takes off (docs/skyrim/formats/race-data.md).
     public var headSlots: BodySlots? {
         Self.slots(ofBipedObject: headBipedObject)
     }
@@ -137,7 +137,7 @@ nonisolated extension RaceProperties {
     }
 }
 
-/// ATKD plus its ATKE event. What each value does: docs/engine/attack-data.md.
+/// ATKD plus its ATKE event. What each value does: docs/skyrim/combat/attack-data.md.
 nonisolated public struct RaceAttack: Equatable, Sendable {
     nonisolated public struct Flags: OptionSet, Equatable, Sendable {
         public let rawValue: UInt32

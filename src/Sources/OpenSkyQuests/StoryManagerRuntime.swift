@@ -1,6 +1,6 @@
 // The story-manager walk: an event fires, its SMEN nodes are walked in sibling
 // order, node conditions pass or fail against the event data, and quest nodes
-// start quests. Rules and sources: docs/engine/story-manager.md.
+// start quests. Rules and sources: docs/skyrim/quests/story-manager.md.
 
 import Foundation
 public import OpenSkyConditions

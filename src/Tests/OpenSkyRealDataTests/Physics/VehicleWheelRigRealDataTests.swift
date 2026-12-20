@@ -1,5 +1,5 @@
 // The prisoner carriage's wheels roll on their collision hulls, as in the game
-// (docs/engine/cart-tow-rig.md, "The cart's bodies").
+// (docs/skyrim/world/cart-tow-rig.md, "The cart's bodies").
 
 import Foundation
 @testable import OpenSkyActorPresentation

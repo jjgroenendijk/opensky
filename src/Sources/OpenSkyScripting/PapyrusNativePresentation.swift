@@ -1,7 +1,7 @@
 // The natives that show things to the player: `Debug.Notification`, the
 // `Message` script, and the camera calls on `Game`. Each goes through the
 // session's `PapyrusPresenting` port. Signatures are from the Creation Kit wiki.
-// See docs/engine/messages.md and docs/engine/kill-cam.md.
+// See docs/skyrim/ui/messages.md and docs/skyrim/camera/kill-cam.md.
 
 import Foundation
 import OpenSkyFormatsESM

@@ -2,7 +2,7 @@
 // stays behind. Frame time accumulates into `PhysicsStep.fixedTimeStep` steps,
 // so a trajectory is the same at 60 Hz and 120 Hz. Impacts resolve in
 // projectile-id order. World access goes through `ProjectileWorld`.
-// See docs/engine/projectiles.md.
+// See docs/skyrim/combat/projectiles.md.
 
 import Foundation
 public import OpenSkyCombatInterface

@@ -1,7 +1,7 @@
 // Maps a vanilla actor-value index (used by CTDA) or name (used by Papyrus) to
 // one actor value. The table is xEdit's `wbActorValueEnum` unchanged, with its
 // `Unknown NN` gaps, so no later index moves by one.
-// Documented in docs/engine/actor-value-names.md.
+// Documented in docs/skyrim/progression/actor-value-names.md.
 
 import Foundation
 
@@ -88,7 +88,7 @@ nonisolated public enum ActorValueIdentity: Sendable {
 
     /// Actor-value index of `One-Handed Skill Advance`, the first of the
     /// eighteen "Skill Advance" slots that hold skill experience, in skill
-    /// order. See docs/engine/actor-value-store.md.
+    /// order. See docs/skyrim/progression/actor-value-store.md.
     public static let firstSkillAdvanceIndex: Int32 = 114
 
     /// Actor-value index of `Carry Weight`, which a stamina level-up pick also
@@ -127,7 +127,7 @@ nonisolated public enum ActorValueIdentity: Sendable {
 
     /// What an actor reads for `index` when nothing authored a value, or nil
     /// outside the table. Zero except for skills and the multipliers below.
-    /// See docs/engine/actor-value-names.md.
+    /// See docs/skyrim/progression/actor-value-names.md.
     public static func defaultValue(at index: Int32) -> Float? {
         guard isVanilla(index: index) else { return nil }
         if let value = multiplierDefaults[index] {
@@ -159,7 +159,7 @@ nonisolated public enum ActorValueIdentity: Sendable {
 
     /// Older skill names that three vanilla AVIF editor IDs use, kept apart so
     /// `vanillaNames` stays a verbatim copy of `wbActorValueEnum`. Observed in
-    /// Skyrim.esm; see docs/engine/actor-value-names.md.
+    /// Skyrim.esm; see docs/skyrim/progression/actor-value-names.md.
     static let recordNameAliases: [String: String] = [
         "Marksman": "Archery",
         "Speechcraft": "Speech",
@@ -178,7 +178,7 @@ nonisolated public enum ActorValueIdentity: Sendable {
     }
 
     /// Script names that differ from the table's spelling, from the Creation Kit wiki's
-    /// "Actor Value" list. See docs/engine/actor-value-names.md.
+    /// "Actor Value" list. See docs/skyrim/progression/actor-value-names.md.
     static let scriptNames: [String: String] = [
         "Marksman": "Archery", "Speechcraft": "Speech", "CritChance": "Critical Chance",
         "FireResist": "Resist Fire", "ElectricResist": "Resist Shock",

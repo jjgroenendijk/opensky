@@ -1,6 +1,6 @@
 // The runtime's places around a target: two styled fighters book arcs that do not
 // overlap, and a failed advance path leads to the surround.
-// Rules: docs/engine/combat-movement.md.
+// Rules: docs/skyrim/combat/movement.md.
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

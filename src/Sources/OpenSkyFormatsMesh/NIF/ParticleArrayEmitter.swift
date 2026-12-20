@@ -1,5 +1,5 @@
 // `BSPSysArrayEmitter`: a particle is born on the line from a source node to its parent.
-// Rules: docs/formats/art-objects.md#particle-arrays.
+// Rules: docs/skyrim/formats/art-objects.md#particle-arrays.
 
 import Foundation
 import OpenSkyFormatsCore

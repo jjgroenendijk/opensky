@@ -1,5 +1,5 @@
 // Open doors and obstacle references over the navmesh: which triangles each one flags,
-// and what a step onto them costs. See docs/formats/navmesh.md#the-cut.
+// and what a step onto them costs. See docs/skyrim/formats/navmesh.md#the-cut.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -138,7 +138,7 @@ nonisolated extension RuntimeNavigationGraph {
 
     /// What a step onto `node` adds for the doors and obstacle references over it, or nil
     /// when one refuses it. An obstacle reference goes through the door check by its own
-    /// reference and costs 1 (docs/engine/navigation.md#search).
+    /// reference and costs 1 (docs/skyrim/ai/navigation.md#search).
     func obstacleCost(entering node: NavigationTriangleID, query: NavigationPathQuery) -> Float? {
         let blocked = obstacles.blocked[node] ?? []
         let list = obstacles.byTriangle[node] ?? []

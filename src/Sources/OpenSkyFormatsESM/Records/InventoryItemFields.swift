@@ -1,6 +1,6 @@
 // The fields every carryable base record shares, decoded once. `ItemValue` is
 // separate because ALCH stores weight in DATA and gold value in ENIT.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 public import Foundation
 import OpenSkyFormatsCore

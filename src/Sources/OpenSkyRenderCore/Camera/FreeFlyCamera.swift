@@ -1,6 +1,6 @@
 // Free-fly camera: a Z-up pose (position, yaw, pitch) that gives a view matrix and
 // integrates input. Pure math, so it is unit-testable; the view layer hands it a
-// `CameraInput` each frame. See docs/engine/free-fly-camera.md.
+// `CameraInput` each frame. See docs/opensky/camera/free-fly-camera.md.
 
 import OpenSkyFormatsCore
 public import simd
@@ -118,13 +118,13 @@ nonisolated public struct CameraInput: Sendable {
 /// Camera pose + free-fly integration. Yaw rotates about world +Z (0 -> +X
 /// east, +pi/2 -> +Y north); pitch elevates the view (+ looks up), clamped shy
 /// of straight up/down so the view direction never aligns with world up (that
-/// degenerates `lookAt`). Conventions: docs/decisions/coordinates.md.
+/// degenerates `lookAt`). Conventions: docs/skyrim/world/coordinates.md.
 nonisolated public struct FreeFlyCamera: Sendable {
     public var position: SIMD3<Float>
     public var yaw: Float
     public var pitch: Float
     /// Radians the view turns about its line of sight, positive tipping the top to the
-    /// right; only a seat on a tilted vehicle sets it (docs/engine/vehicle-camera.md).
+    /// right; only a seat on a tilted vehicle sets it (docs/skyrim/camera/vehicle-camera.md).
     public var roll: Float = 0
 
     /// Pitch limit (~89 deg): keeps forward off the world-up axis so the view
@@ -133,7 +133,7 @@ nonisolated public struct FreeFlyCamera: Sendable {
 
     /// Base translation speed. Skyrim exterior cell = 4096 units; ~1800
     /// units/s crosses one in ~2.3 s — seconds, not minutes
-    /// (docs/decisions/coordinates.md scale).
+    /// (docs/skyrim/world/coordinates.md scale).
     public static let baseSpeed: Float = 1800
 
     /// Shift multiplier over `baseSpeed`.

@@ -1,5 +1,5 @@
 // Spline block grammar + sampling for hkaSplineCompressedAnimation. See
-// HKASplineCompressedAnimation.swift + docs/formats/hka-animation.md for
+// HKASplineCompressedAnimation.swift + docs/skyrim/formats/hka-animation.md for
 // clean-room sources, probe evidence, scope, and unsupported variants.
 
 import Foundation

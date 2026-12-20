@@ -2,7 +2,7 @@
 // murder, trespass, a jail escape, and a seen werewolf or vampire lord transformation.
 // Prices come from each crime faction's `CRVA`, or from the `iCrimeGold*` settings when
 // the faction sets "Use Defaults"; both match UESP's bounty table
-// (<https://en.uesp.net/wiki/Skyrim:Crime>). See docs/engine/crime.md.
+// (<https://en.uesp.net/wiki/Skyrim:Crime>). See docs/skyrim/crime/bounty.md.
 
 import Foundation
 public import OpenSkyFormatsESM

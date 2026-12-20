@@ -1,6 +1,6 @@
 // The colour ramp of one gradient fill: the GRADRECORD stops spread over 256 texels, padded
 // at the ends. `linearRGB` mixes the stops in linear light, as Flash does. See
-// docs/formats/swf-shapes.md#gradients.
+// docs/skyrim/formats/swf-shapes.md#gradients.
 
 import Foundation
 

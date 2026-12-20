@@ -166,7 +166,8 @@ public final class CameraInputState {
     }
 
     /// Latches the Toggle POV key's press until the next input frame drains it. The session
-    /// tells a tap from a hold (docs/engine/player-camera.md#toggle-pov-and-the-mouse-wheel).
+    /// tells a tap from a hold
+    /// (docs/skyrim/camera/player-camera.md#toggle-pov-and-the-mouse-wheel).
     public func pressPointOfView() {
         pointOfViewPressRequested = true
         isPointOfViewHeld = true

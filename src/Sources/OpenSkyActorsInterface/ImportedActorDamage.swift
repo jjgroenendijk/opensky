@@ -1,6 +1,6 @@
 // Damage an imported Skyrim save says an actor carries. The import cannot read the
 // actor's maximums, so it keeps the damage, and the actor value runtime takes it off
-// the maximums the first time it reads the actor (docs/engine/ess-import.md).
+// the maximums the first time it reads the actor (docs/skyrim/saves/ess-import.md).
 
 import Foundation
 public import OpenSkyGameData

@@ -1,6 +1,6 @@
 // HUD notifications in the order they were posted: each holds for a fixed time,
 // at most `maximumVisible` show at once, and a repeat in the same frame is
-// dropped. The timing is OpenSky's choice: docs/engine/messages.md#notifications.
+// dropped. The timing is OpenSky's choice: docs/skyrim/ui/messages.md#notifications.
 
 import Foundation
 

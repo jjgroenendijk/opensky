@@ -1,4 +1,4 @@
-// The `[Pathfinding]` switch for velocity obstacles. Rules: docs/engine/velocity-obstacles.md.
+// The `[Pathfinding]` switch for velocity obstacles. Rules: docs/skyrim/ai/velocity-obstacles.md.
 
 import Foundation
 @testable import OpenSkyGameData

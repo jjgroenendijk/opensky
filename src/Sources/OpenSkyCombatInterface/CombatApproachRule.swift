@@ -1,5 +1,5 @@
 // How fast a fighter closes in on its target, by distance band. The rule and its sources
-// are in docs/engine/combat-approach.md.
+// are in docs/skyrim/combat/approach.md.
 
 import Foundation
 

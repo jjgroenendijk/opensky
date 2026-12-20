@@ -1,5 +1,6 @@
 // A mesh particle system draws its pool's meshes at each live particle, turned about the
-// particle's own axis and scaled by its size. See docs/formats/nif-particles.md#mesh-particles.
+// particle's own axis and scaled by its size. See
+// docs/skyrim/formats/nif-particles.md#mesh-particles.
 
 import OpenSkyRenderCore
 import simd

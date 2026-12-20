@@ -1,5 +1,5 @@
 // Scene-graph flatten of selector nodes and effect shapes. Synthetic in-code
-// files only (NIFFixture); docs/formats/nif.md.
+// files only (NIFFixture); docs/skyrim/formats/nif.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // Dialogue speech: an actor says the voice files of one line in order, at its
 // head, with its mouth driven by the line's lip track. Scenes and the dialogue
 // menu speak through it; the voice picker stays separate.
-// See docs/engine/audio-decoding.md.
+// See docs/skyrim/audio/audio-decoding.md.
 
 import Foundation
 public import OpenSkyActorPresentation
@@ -238,7 +238,7 @@ extension AudioCoordinator {
             }
             // The lip track goes on the face now; the audio follows after `fSpeechDelay`
             // plus the track's lead. A line with no lip file starts at once
-            // (docs/engine/lip-sync.md#the-games-lip-clock).
+            // (docs/skyrim/animation/lip-sync.md).
             let lipData = channel.options.lipSync ? WorldAudioEngine.lipData(fuzData: data) : nil
             let lead = startSpeakerLipSync(speaker, lipData: lipData)
             let delay = Self.voiceDelay(

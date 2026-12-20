@@ -1,6 +1,6 @@
 // The screen-space half of a loading screen: the line of text at the bottom while the
 // screen shows, then a black panel that holds and thins out over the world.
-// See docs/engine/loading-screens.md.
+// See docs/skyrim/ui/loading-screens.md.
 
 public import OpenSkyRenderCore
 import simd

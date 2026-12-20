@@ -1,5 +1,5 @@
 // A weapon with flags-2 0x1000 starts no reaction in the actor it strikes
-// (docs/formats/item-records.md#weap).
+// (docs/skyrim/formats/item-records.md#weap).
 
 import Foundation
 import OpenSkyCombatInterface

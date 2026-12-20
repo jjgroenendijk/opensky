@@ -1,5 +1,5 @@
 // The references a cell holds that hang from another one (`REFR XATR`). See
-// docs/formats/placed-references.md#attached-references.
+// docs/skyrim/formats/placed-references.md#attached-references.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // An arrow that lands on a material that does not hold arrows, or that a shield
 // deflects, bounces: it leaves along its flight reflected about the surface, at a
 // tenth of the `PROJ` speed, and does not stick. A satellite of `ProjectileRuntime`.
-// See docs/engine/projectiles.md#pick-up-bounce-and-stick-in-the-game.
+// See docs/skyrim/combat/projectiles.md#pick-up-bounce-and-stick-in-the-game.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -71,7 +71,7 @@ extension ProjectileLandings {
 
 extension ProjectileRuntime {
     /// Where an NPC aims a spell at `point`: the tracker noise of
-    /// `NPCArcheryAim.spellAimVariance`. See docs/engine/archery.md#npc-archers.
+    /// `NPCArcheryAim.spellAimVariance`. See docs/skyrim/combat/archery.md#npc-archers.
     public func npcSpellAim(at point: SIMD3<Float>, concentration: Bool) -> SIMD3<Float> {
         NPCArcheryAim.noisy(
             point, random: &spellAimRandom,

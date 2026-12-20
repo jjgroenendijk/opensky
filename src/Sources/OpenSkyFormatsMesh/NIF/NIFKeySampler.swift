@@ -1,5 +1,5 @@
 // Samples NIF animation keys at a time. Every key type is sampled linearly:
-// quadratic and TBC tangents are read past (docs/formats/nif-sequences.md).
+// quadratic and TBC tangents are read past (docs/skyrim/formats/nif-sequences.md).
 
 import Foundation
 public import simd

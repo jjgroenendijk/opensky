@@ -1,5 +1,5 @@
 // Battle music by the threat of the fight: each fighter's cached strength, the groups,
-// the fair-fight verdicts, and the switch (docs/engine/combat-strength.md). OpenSky has
+// the fair-fight verdicts, and the switch (docs/skyrim/combat/strength.md). OpenSky has
 // no combat group object, so the actors that fight the player form one group, and each
 // NPC that fights another NPC forms a group of its own.
 

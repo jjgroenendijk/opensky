@@ -28,7 +28,7 @@ nonisolated public enum ActorGraphState: String, CaseIterable, Equatable, Sendab
     }
 
     /// The states only the graph enters, from a perk's graph flag
-    /// (docs/engine/actor-state-graph.md).
+    /// (docs/skyrim/animation/actor-state-graph.md).
     public static let perkStates: [ActorGraphState] = [
         .npcBowDrawnQuickShot,
         .npcBlockingShieldCharge

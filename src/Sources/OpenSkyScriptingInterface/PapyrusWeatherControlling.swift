@@ -1,5 +1,5 @@
 // The port the `Weather` natives change the sky through. The app's script adapter
-// conforms over the weather system. See docs/engine/weather.md.
+// conforms over the weather system. See docs/skyrim/sky/weather.md.
 
 import Foundation
 public import OpenSkyFormatsESM

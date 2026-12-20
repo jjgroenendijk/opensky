@@ -1,5 +1,5 @@
 // The crafting menu's button labels and its yes-or-no questions, from their string
-// settings. See docs/engine/crafting.md#buttons-and-questions.
+// settings. See docs/opensky/ui/crafting-menu.md#buttons-and-questions.
 
 nonisolated public enum CraftingButtonText: String, GameSettingTextKey {
     case select = "sSelect"

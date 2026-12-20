@@ -1,6 +1,6 @@
 // The turning 3D item in the inventory menu: the selected row's ground model, drawn as
 // a menu scene in front of the world and turned about its up axis. The model is drawn
-// unlit, with its diffuse texture. See docs/engine/inventory-menu.md.
+// unlit, with its diffuse texture. See docs/skyrim/ui/inventory-menu.md.
 
 import Foundation
 @preconcurrency @unsafe public import Metal

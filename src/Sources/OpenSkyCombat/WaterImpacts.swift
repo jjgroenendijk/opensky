@@ -1,6 +1,6 @@
 // What happens where an actor or a loose body meets water: a splash where it enters,
 // a splash where an explosion goes off at the surface, and a knockdown in fast water.
-// Values in, values out (docs/engine/impulses.md#water).
+// Values in, values out (docs/skyrim/physics/impulses.md#water).
 
 import Foundation
 public import OpenSkyCombatInterface

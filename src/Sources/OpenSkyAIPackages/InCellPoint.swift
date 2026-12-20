@@ -1,6 +1,6 @@
 // The point of a package location "in cell": the first marker, door arrival, or static of
 // the cell's references, else its last reference
-// (docs/engine/npc-door-travel.md#the-point-of-an-in-cell-location).
+// (docs/skyrim/ai/npc-door-travel.md#the-point-of-an-in-cell-location).
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

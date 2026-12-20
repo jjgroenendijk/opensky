@@ -1,6 +1,6 @@
 // FaceGen TRI expression container: base topology plus named, scaled vertex
 // deltas. UVs and chargen modifiers are checked and skipped.
-// Layout and sources: docs/formats/tri.md.
+// Layout and sources: docs/skyrim/formats/tri.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

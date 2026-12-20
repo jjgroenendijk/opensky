@@ -1,5 +1,5 @@
 // What the journal adds to quest state: which quests the player tracks, and the
-// misc stats a completion counts. See docs/engine/journal.md.
+// misc stats a completion counts. See docs/skyrim/ui/journal.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -38,7 +38,7 @@ extension QuestRuntime {
     }
 
     /// The game tracks a journal quest by itself only when nothing counts as tracked
-    /// (docs/engine/quest-tracking.md#tracking-a-new-quest). A non-misc quest is checked
+    /// (docs/skyrim/quests/tracking.md#tracking-a-new-quest). A non-misc quest is checked
     /// once, at its first shown objective; a misc quest at each one, and tracking it
     /// turns the misc switch on.
     func trackIfNothingIsTracked(_ id: FormID) {
@@ -153,7 +153,7 @@ extension QuestRuntime {
     }
 
     /// The stop deletes the run's instance data, unless a reached stage has flag `0x08` or
-    /// an objective is still displayed (docs/engine/quest-flags.md#stage-flags).
+    /// an objective is still displayed (docs/skyrim/quests/flags.md#stage-flags).
     func endingRun(_ state: QuestRuntimeState, of quest: Quest) -> QuestRuntimeState {
         let kept = quest.stages.contains { stage in
             stage.flags.contains(.keepsInstanceData) && state.isStageDone(stage.index)
@@ -172,7 +172,7 @@ extension QuestRuntime {
     }
 
     /// A journal entry that completes its quest queues the start of its next quest,
-    /// unless that quest runs (docs/engine/quest-flags.md#next-quest).
+    /// unless that quest runs (docs/skyrim/quests/flags.md#next-quest).
     func queueNextQuests(of stage: Quest.Stage, items: [Int], in quest: Quest) {
         WorldEffects(owner: self).queueNextQuests(of: stage, items: items, in: quest)
     }

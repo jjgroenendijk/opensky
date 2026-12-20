@@ -3,7 +3,7 @@
 // is keyed by base FormID, because items have no per-instance identity yet, so
 // two identical weapons share one charge. Worn effects are recorded by
 // `ActiveEffect.sequence`, so removal is exact.
-// See docs/engine/item-enchantments.md.
+// See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsESM

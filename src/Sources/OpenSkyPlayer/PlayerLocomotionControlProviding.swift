@@ -1,7 +1,7 @@
 // Live player locomotion state: one
 // Equatable snapshot polled at 2 Hz, plus the actions the sections invoke. It
 // covers the sprint, sneak, and jump bindings, the live graph, the motion
-// trace, and the dev controls. See docs/engine/locomotion-graph.md.
+// trace, and the dev controls. See docs/skyrim/animation/locomotion-graph.md.
 
 import Foundation
 public import OpenSkyBehavior

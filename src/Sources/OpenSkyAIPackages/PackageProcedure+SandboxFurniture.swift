@@ -1,6 +1,6 @@
 // A sandbox's furniture activity: after another activity the actor asks the world for
 // a free seat in its area, walks to it, sits or lies there for the activity's time,
-// and gets up. Creation Kit wiki "Sandbox (Procedure)"; docs/engine/sandbox.md.
+// and gets up. Creation Kit wiki "Sandbox (Procedure)"; docs/skyrim/ai/sandbox.md.
 
 import OpenSkyWorldInterface
 import simd

@@ -1,7 +1,7 @@
 public import OpenSkyWorldInterface
 
 // The cues the game gives while the player's health is low: a heartbeat sound and a
-// pulsing image space modifier (`IMLH`). Pure. See docs/rendering/image-space.md#low-health.
+// pulsing image space modifier (`IMLH`). Pure. See docs/skyrim/rendering/image-space.md#low-health.
 
 nonisolated public struct PlayerHealthCues: Equatable, Sendable {
     /// `fPlayerHealthHeartbeatSlow`: the slow heartbeat and the pulse start at or below it.

@@ -1,5 +1,5 @@
 # OpenSkyBridge: the SKSE plugin that lets OpenSky drive the Windows reference game
-# (docs/tools/reference-game.md). Developer tooling only; no release builds or ships it.
+# (docs/opensky/tools/reference-game.md). Developer tooling only; no release builds or ships it.
 # `reference/bridge/build.sh` configures this with `cmake/macos-clangcl.cmake`.
 cmake_minimum_required(VERSION 3.28)
 project(OpenSkyBridge LANGUAGES CXX)

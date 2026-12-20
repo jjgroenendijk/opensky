@@ -1,7 +1,7 @@
 // The game's combat AI settings that OpenSky's combat mind reads: the Confidence break-off
 // strengths, the per-actor confidence nudge, the flee distance, and how far an ally may
 // drift from its leader. No source says how the game uses them, so each use is OpenSky's
-// reading (docs/engine/combat-behavior.md#game-settings).
+// reading (docs/skyrim/combat/behavior.md#game-settings).
 
 import Foundation
 public import OpenSkyGameData
@@ -60,7 +60,7 @@ nonisolated public struct CombatAISettings: Equatable, Sendable {
     /// share of the chance with one.
     public var blockChanceWeaponMult: Float = 0.25
     /// `fCombatMusicPlayerTargetedThreatRatio` and the battle music timings
-    /// (docs/engine/combat-strength.md#values).
+    /// (docs/skyrim/combat/strength.md#values).
     public var music = CombatMusicSettings.vanilla
     /// `fCombatThreatRatioUpdateTime`: seconds between two threat ratio measures.
     public var threatRatioUpdateSeconds: Float = 5

@@ -1,6 +1,6 @@
 // MGEF magic-effect record. DATA is the fixed 152-byte struct every spell,
 // enchantment, potion and ingredient effect links to. Layout from UESP and
-// xEdit: docs/formats/magic-records.md.
+// xEdit: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 #include "ShaderCommon.h"
 
-// The game's bloom (docs/rendering/image-space-chain.md#bloom): a quarter-size copy of the
+// The game's bloom (docs/skyrim/rendering/image-space-chain.md#bloom): a quarter-size copy of the
 // scene, the part above the threshold blurred across, then down, with 2n + 1 taps one
 // quarter-size texel apart, in the game's stored colour values (gamma values here) and times
 // the bloom scale. The tone map pass adds the result after its curve.
@@ -87,7 +87,7 @@ kernel void bloomBlurDown(
     output.write(float4(sum, 1.0), gid);
 }
 
-// The full-screen blur (docs/rendering/image-space.md#blur-effects): the same Gaussian rows
+// The full-screen blur (docs/skyrim/rendering/image-space.md#blur-effects): the same Gaussian rows
 // with no threshold. n is the radius rounded up to 1 to 7; between whole radii each tap blends
 // the rows for n - 1 and n by the radius's fraction above n - 1.
 static inline float3

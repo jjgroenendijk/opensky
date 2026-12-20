@@ -1,6 +1,6 @@
 // The check every use-key activation passes before it publishes. The lock runtime
 // answers it; a refused press raises a refusal event and nothing else.
-// See docs/engine/locks.md.
+// See docs/skyrim/world/locks.md.
 
 public import OpenSkyGameData
 public import OpenSkyWorldInterface

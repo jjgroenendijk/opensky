@@ -1,6 +1,6 @@
 // The flanking loop of an NPC whose style has the flanking flag: a stalk that keeps a band
 // around the target, then the flank, chase, flank distant, and watch choices.
-// See docs/engine/combat-movement.md#flanking.
+// See docs/skyrim/combat/movement.md#flanking.
 
 import Foundation
 import OpenSkyCombatInterface

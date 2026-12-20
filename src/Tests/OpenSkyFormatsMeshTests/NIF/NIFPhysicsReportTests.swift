@@ -1,5 +1,5 @@
 // The physics lines `openskycli nif --physics` prints, over a synthetic cart: a body with a
-// convex wheel hull and one limited hinge (docs/formats/nif-collision.md).
+// convex wheel hull and one limited hinge (docs/skyrim/formats/nif-collision.md).
 
 import Foundation
 @testable import OpenSkyFormatsMesh

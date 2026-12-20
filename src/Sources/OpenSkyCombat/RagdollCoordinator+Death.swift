@@ -1,6 +1,6 @@
 // What a death leaves besides the fall: the killing hit's push, the dropped weapon, a
 // severed head, and the removal of old bodies. The game settings are in `DeathSettings`;
-// the uses are OpenSky's reading (docs/engine/ragdoll.md#death-effects).
+// the uses are OpenSky's reading (docs/skyrim/physics/ragdoll.md#death-effects).
 
 import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
@@ -67,7 +67,7 @@ extension RagdollDeathEffects {
             owner.deathEffects.droppedWeapons += 1
         }
         // The game rolls a cut for an explodable part on a killing blow, but nothing acts
-        // on it, so only a decapitating blow cuts (docs/formats/body-parts.md).
+        // on it, so only a decapitating blow cuts (docs/skyrim/formats/body-parts.md).
         if
             hit?.canSever == true,
             owner.deathRandom.percent() < owner.deathSettings.dismemberChance
@@ -180,7 +180,7 @@ extension RagdollCoordinator {
 
     /// The `Decapitate` animation event: cuts the head and does not kill, so an actor
     /// at the block loses its head before its clip kills it
-    /// (docs/engine/idle-runtime.md#animation-events).
+    /// (docs/skyrim/animation/idle-runtime.md).
     /// - Returns: false for an actor already cut, or one with no head part.
     @discardableResult
     public func decapitate(_ key: ReferenceKey) -> Bool {

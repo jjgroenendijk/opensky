@@ -1,6 +1,6 @@
 // Bethesda multi-bound blocks: a `BSMultiBoundNode` names a `BSMultiBound`, whose
 // data is a box around the node's subtree. Terrain and object LOD and many
-// interiors use them. Layout: docs/formats/nif.md#multi-bounds.
+// interiors use them. Layout: docs/skyrim/formats/nif.md#multi-bounds.
 
 public import Foundation
 import OpenSkyFormatsCore

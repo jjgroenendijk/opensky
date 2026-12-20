@@ -2,7 +2,7 @@
 // as it is. One with a quality target is decoded by the GPU once, then each
 // smaller ASTC format is encoded, decoded, and measured until one meets the
 // target. The GPU decode is the reference, because it is what the renderer shows.
-// See docs/engine/asset-cache.md, "Texture quality".
+// See docs/opensky/core/asset-cache.md, "Texture quality".
 
 public import Foundation
 public import Metal

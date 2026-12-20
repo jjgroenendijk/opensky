@@ -1,4 +1,4 @@
-// Combat music (docs/engine/music.md). Combat is not in the precedence chain.
+// Combat music (docs/skyrim/audio/music.md). Combat is not in the precedence chain.
 // Entering combat picks a `MUSCombat...` record; leaving restores the old
 // selection; no combat playlist leaves music unchanged. Offline rendering only.
 

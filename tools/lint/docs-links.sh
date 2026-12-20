@@ -7,10 +7,10 @@ set -eu
 . "$(dirname "$0")/../checks-lib.sh"
 if [ "${1:-}" = --self-check ]; then
   tree="$(self_check_tree)"
-  mkdir -p "$tree/docs/engine" "$tree/docs/formats"
-  printf 'x\n' >"$tree/docs/formats/bsa.md"
+  mkdir -p "$tree/docs/skyrim/combat" "$tree/docs/skyrim/formats"
+  printf 'x\n' >"$tree/docs/skyrim/formats/bsa.md"
   printf 'See [ok](../formats/bsa.md#a), [gone](gone.md), [root](/formats/bsa.md).\n' \
-    >"$tree/docs/engine/a.md"
+    >"$tree/docs/skyrim/combat/a.md"
   expect_failure "$0" "$tree" "dangling link gone.md" "root-absolute link /formats/bsa.md"
 fi
 

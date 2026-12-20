@@ -1,5 +1,5 @@
 // The machine's side of the out-of-range, out-of-position, and strafe moves of a styled
-// NPC. See docs/engine/combat-movement.md.
+// NPC. See docs/skyrim/combat/movement.md.
 
 import Foundation
 import OpenSkyCombatInterface

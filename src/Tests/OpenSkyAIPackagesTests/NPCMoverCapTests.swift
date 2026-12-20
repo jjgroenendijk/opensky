@@ -1,4 +1,4 @@
-// Who gets a mover when all slots are taken (docs/engine/combat.md#how-many-fight-at-once).
+// Who gets a mover when all slots are taken (docs/opensky/combat/loop.md#how-many-fight-at-once).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM

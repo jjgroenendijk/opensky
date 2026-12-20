@@ -1,5 +1,5 @@
 // The handlers `tools/shallow-handlers` lists from the source, and the gap rows they give
-// once ranked by how often the data uses each one (docs/tools/gaps.md, "Shallow handlers").
+// once ranked by how often the data uses each one (docs/opensky/tools/gaps.md, "Shallow handlers").
 
 import Foundation
 

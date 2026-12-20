@@ -1,6 +1,6 @@
 // Maintained casts: drain magicka while a concentration spell is held, apply its
 // effects once a second, and stop when magicka runs out or the release is due
-// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/engine/spellcasting.md.
+// (<https://en.uesp.net/wiki/Skyrim:Magic_Overview>). See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyActorsInterface

@@ -18,7 +18,7 @@ public protocol MenuWorldPort: AnyObject, PapyrusMenuBridge {
     func raceName(ofBase base: FormID) -> String?
     /// The `ACBS` flags of the NPC the actor was rolled from.
     func recordFlags(of actor: ReferenceKey) -> ActorBase.Flags?
-    /// The `ATKD` attacks the actor uses now (docs/engine/attack-data.md).
+    /// The `ATKD` attacks the actor uses now (docs/skyrim/combat/attack-data.md).
     func attacks(of actor: ReferenceKey) -> [RaceAttack]
     func restorePlayerPlace(_ place: SavePlayerPlace)
     @discardableResult func setRace(of actor: ReferenceKey, to race: FormID?) -> Bool

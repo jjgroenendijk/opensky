@@ -1,5 +1,5 @@
 // The game window during a tour: hidden, a fixed-size window, or full screen,
-// and back as it was afterwards (docs/tools/benchmark.md, While it runs).
+// and back as it was afterwards (docs/opensky/tools/benchmark.md, While it runs).
 
 import AppKit
 import MetalKit

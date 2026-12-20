@@ -1,6 +1,6 @@
 // Picks a cinematic camera shot by walking the CPTH path tree for one attacker
 // and one target. The walk rule and where it comes from:
-// docs/formats/camera-records.md#shot-selection.
+// docs/skyrim/formats/camera-records.md#shot-selection.
 
 import Foundation
 public import OpenSkyConditions

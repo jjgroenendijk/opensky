@@ -1,6 +1,6 @@
 // The perks active magic effects apply. An MGEF's "Perk to Apply" is owned while the
 // effect lasts: the Rested spells and the Guardian Stones change skill experience this
-// way (docs/engine/skill-advancement.md).
+// way (docs/skyrim/progression/skill-advancement.md).
 
 import Foundation
 public import OpenSkyFormatsESM

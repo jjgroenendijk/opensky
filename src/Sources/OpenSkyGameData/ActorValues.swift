@@ -1,6 +1,6 @@
 // The three primary actor values and the triple that carries them. One type,
 // because every operation touches all three: derivation, clamping, save, and
-// HUD. Other actor values live elsewhere. See docs/engine/actor-values.md.
+// HUD. Other actor values live elsewhere. See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 

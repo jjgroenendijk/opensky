@@ -1,5 +1,5 @@
 // The Skyrim export state. The app answers it from the
-// running session. See docs/engine/ess-export.md.
+// running session. See docs/opensky/saves/ess-export.md.
 
 import Foundation
 

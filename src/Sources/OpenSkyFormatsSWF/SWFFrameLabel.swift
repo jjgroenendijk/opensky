@@ -1,6 +1,6 @@
 // FrameLabel (43): names its frame, so `gotoAndStop("label")` and
 // `ActionGoToLabel` have targets. The NamedAnchor byte exists only when the tag
-// has a byte left. Layout: docs/formats/swf-display-list.md.
+// has a byte left. Layout: docs/skyrim/formats/swf-display-list.md.
 
 import Foundation
 import OpenSkyFormatsCore

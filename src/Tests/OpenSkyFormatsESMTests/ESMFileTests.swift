@@ -192,7 +192,7 @@ struct ESMFileTests {
         #expect(throws: BinaryReaderError.self) { _ = try gmst.fields() }
     }
 
-    /// The 24-byte record header in docs/formats/esm.md, every field distinct.
+    /// The 24-byte record header in docs/skyrim/formats/esm.md, every field distinct.
     @Test func readsEveryRecordHeaderField() throws {
         var bytes = Data("STAT".utf8)
         for word: UInt32 in [0x10, 0x0000_1200, 0x0001_0203] {
@@ -213,7 +213,7 @@ struct ESMFileTests {
         #expect(header.unknown == 7)
     }
 
-    /// The flag bits docs/formats/esm.md lists.
+    /// The flag bits docs/skyrim/formats/esm.md lists.
     @Test func recordFlagBitsMatchTheDocumentedList() {
         let documented: [(ESMRecord.Flags, UInt32)] = [
             (.esm, 0x1), (.deleted, 0x20), (.localized, 0x80), (.esl, 0x200),

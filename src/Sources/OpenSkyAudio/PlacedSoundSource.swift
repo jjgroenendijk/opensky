@@ -1,5 +1,5 @@
 // A sound a placed object plays where it stands, such as a light's `SNAM`.
-// See docs/formats/lighting.md.
+// See docs/skyrim/formats/lighting.md.
 
 public import OpenSkyFormatsESM
 

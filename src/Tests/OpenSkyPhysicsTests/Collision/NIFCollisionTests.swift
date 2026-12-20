@@ -1,5 +1,5 @@
 // bhk collision decode tests over synthetic in-code NIF payloads only.
-// Layouts: NifTools nif.xml; docs/formats/nif-collision.md.
+// Layouts: NifTools nif.xml; docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

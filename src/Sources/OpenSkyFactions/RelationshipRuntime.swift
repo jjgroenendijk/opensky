@@ -2,7 +2,7 @@
 // script set on top. Writes go through `WorldStateStore.set`. The script
 // override wins, and it is the only layer that can name the player, who has no
 // `NPC_` base. Nothing here throws.
-// See docs/engine/hostility.md and docs/formats/relationships.md.
+// See docs/skyrim/ai/hostility.md and docs/skyrim/formats/relationships.md.
 
 import Foundation
 public import OpenSkyFactionsInterface

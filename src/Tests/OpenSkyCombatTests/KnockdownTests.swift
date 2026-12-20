@@ -1,5 +1,6 @@
 // A living actor knocked down: the phases, the push by limb, the get-up facing, and the
-// ragdoll coordinator's knockdown path against a fake world (docs/engine/ragdoll.md#knockdown).
+// ragdoll coordinator's knockdown path against a fake world
+// (docs/skyrim/physics/ragdoll.md#knockdown).
 
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface

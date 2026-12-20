@@ -1,5 +1,5 @@
 // Melee magnetism: each term of the rule, what stops it, the tracker, and the actor
-// the view ray picks (docs/engine/combat-assist.md#melee-magnetism).
+// the view ray picks (docs/skyrim/combat/assist.md#melee-magnetism).
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics

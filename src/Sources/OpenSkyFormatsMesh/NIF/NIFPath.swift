@@ -1,6 +1,6 @@
 // The path an `NiPathInterpolator` moves a node along: `NiPosData` points, and
 // `NiFloatData` keys that give the fraction of the path at each time.
-// Layout: docs/formats/nif-controllers.md#interpolators.
+// Layout: docs/skyrim/formats/nif-controllers.md#interpolators.
 
 import Foundation
 import OpenSkyFormatsCore

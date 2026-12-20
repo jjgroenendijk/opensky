@@ -1,6 +1,6 @@
 // The acceleration structures the ray-traced shadows trace against: one primitive
 // structure per mesh, and one instance structure that places them in the world.
-// See docs/rendering/ray-traced-shadows.md.
+// See docs/opensky/rendering/ray-traced-shadows.md.
 
 public import Metal
 public import OpenSkyRenderResources

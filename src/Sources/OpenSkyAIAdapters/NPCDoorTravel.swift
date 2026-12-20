@@ -1,6 +1,6 @@
 // A loaded NPC that reaches a load door on its route: on the arrival marker of a far cell
 // that is not loaded, it leaves the loaded world and the off-screen schedule takes it over
-// (docs/engine/npc-door-travel.md#at-the-door).
+// (docs/skyrim/ai/npc-door-travel.md#at-the-door).
 
 import OpenSkyActorsInterface
 import OpenSkyAIPackages

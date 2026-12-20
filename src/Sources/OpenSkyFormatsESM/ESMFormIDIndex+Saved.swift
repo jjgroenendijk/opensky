@@ -1,5 +1,5 @@
 // A plugin's FormID index as bytes, so a session can read it back instead of
-// walking every record header again. Layout: docs/formats/esm.md#saved-formid-index.
+// walking every record header again. Layout: docs/opensky/core/esm.md#saved-formid-index.
 
 public import Foundation
 import OpenSkyFormatsCore

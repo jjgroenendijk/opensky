@@ -1,5 +1,5 @@
 // One package event of an actor: which package begins, ends, or changes, and what the
-// record does then (docs/engine/package-events.md).
+// record does then (docs/skyrim/ai/package-events.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
@@ -18,7 +18,7 @@ nonisolated public struct PackageScriptEvent: Equatable, Sendable {
     public let package: Package
 
     /// The package's flags ask the actor to unlock its doors now: at the start, or as the
-    /// package changes (docs/engine/crime.md#opened-by-the-owner).
+    /// package changes (docs/skyrim/crime/bounty.md#opened-by-the-owner).
     public var unlocksDoors: Bool {
         switch kind {
         case .begin: package.general.flags.contains(.unlockDoorsAtStart)
@@ -36,7 +36,7 @@ nonisolated public struct PackageScriptEvent: Equatable, Sendable {
         }
     }
 
-    /// The PACK fragment flag: 0x01 begin, 0x02 end, 0x04 change (docs/formats/vmad.md).
+    /// The PACK fragment flag: 0x01 begin, 0x02 end, 0x04 change (docs/skyrim/formats/vmad.md).
     public var fragmentSlot: UInt32 {
         switch kind {
         case .begin: 0x01

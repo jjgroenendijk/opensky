@@ -1,7 +1,7 @@
 // The thin-feature hold after the temporal scaler. The jitter moves a thin, high-contrast
 // detail on and off a pixel, and MetalFX lets part of that through each frame. The game's
 // TAA holds such a pixel's history toward 0.99 while it stays still; this pass does the
-// same on the scaler's output (docs/rendering/temporal-aa.md#how-opensky-does-it).
+// same on the scaler's output (docs/opensky/rendering/temporal-aa.md#how-opensky-does-it).
 
 #include "ShaderCommon.h"
 

@@ -1,6 +1,6 @@
 // The AI Data tab's six attributes are actor values 0 to 5 (UESP "Actor Value Indices"),
 // so a condition, a script, and the combat rules read them from the actor's values.
-// docs/engine/actor-values.md#ai-attributes.
+// docs/skyrim/progression/actor-values.md.
 
 import Foundation
 

@@ -39,7 +39,7 @@ public protocol InventoryAccess {
     func remove(_ item: FormID, count: Int32, from holder: InventoryHolder) throws
         -> ReferenceInventoryState
 
-    /// Each held copy of `item`, best first. See docs/engine/item-copies.md.
+    /// Each held copy of `item`, best first. See docs/skyrim/items/item-copies.md.
     func copies(of item: FormID, in holder: InventoryHolder) -> [ItemCopy]
 
     /// One copy's gold value: its record, a made enchantment on it, and its temper.

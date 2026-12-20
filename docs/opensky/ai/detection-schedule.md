@@ -1,0 +1,28 @@
+---
+type: Subsystem
+title: Detection schedule
+description: The limits OpenSky puts on the perception pass.
+tags: [engine, ai, perception, detection]
+---
+
+# Detection schedule
+
+The game's schedule is on [the Skyrim page](../../skyrim/ai/detection-schedule.md). The
+[detection](detection.md) page gives the formula for one observer and one target.
+
+## Limits and repeatability
+
+Every observer against every target, with a ray per pair, grows fast with the world. Three
+limits keep it bounded, and each reports what it cut:
+
+- At most 64 pairs. The nearest pairs win, and a counter shows how many were dropped. A silent cut
+  would read as "nothing else was near".
+- At most 8 pairs evaluated per step, in turn, in a fixed order. A pair gets the time since
+  its last evaluation. So slicing changes when a level is computed, not where it ends up.
+- An observer in combat checks a target that is neither the player nor its combat target at
+  0.75 times the range. OpenSky divides the distance by 0.75, which gives the same result.
+
+- At most 8 steps per frame, like combat and actor values.
+
+The list of actors is refreshed once per frame and sorted by `ReferenceKey`. Every change is a
+pure function of the elapsed time. So two runs with the same inputs give the same levels.

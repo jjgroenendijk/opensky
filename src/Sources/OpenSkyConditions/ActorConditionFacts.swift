@@ -1,6 +1,6 @@
 // Per-actor facts plus the record store their FormID parameters resolve
 // against: the shared shape of the crime, faction, magic and perk seams.
-// See docs/engine/condition-functions.md.
+// See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyFormatsESM

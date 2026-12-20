@@ -1,6 +1,6 @@
 // The names of dialogue topic subtypes, from the `sTopicSubtypeText<tab><name>` string
 // settings. The SNAM codes and names are UESP "Skyrim Mod:Mod File Format/DIAL".
-// See docs/formats/dialogue.md.
+// See docs/skyrim/formats/dialogue.md.
 
 import Foundation
 public import OpenSkyFormatsCore

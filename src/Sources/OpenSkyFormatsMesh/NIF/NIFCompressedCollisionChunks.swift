@@ -1,5 +1,5 @@
 // Quantized bhkCMSChunk reconstruction split from container-array decode.
-// Reference + conversion: docs/formats/nif-collision.md.
+// Reference + conversion: docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

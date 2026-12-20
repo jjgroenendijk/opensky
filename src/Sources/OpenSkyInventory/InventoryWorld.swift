@@ -1,7 +1,7 @@
 // The world side of the inventory domain: what `InventoryCoordinator` reads
 // from the running session. The app answers it; a test passes a fake. Changes
 // to the world go back to the app as `InventoryCommand` values.
-// See docs/engine/coordinators.md.
+// See docs/opensky/core/coordinators.md.
 
 public import OpenSkyConditions
 public import OpenSkyFormatsESM

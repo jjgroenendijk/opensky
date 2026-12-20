@@ -1,6 +1,6 @@
 // The speeds one actor moves at this step: its movement type, the race's override, and the
 // adjustments for the speed multiplier, worn weight, and running.
-// See docs/engine/navigation.md#npc-path-following.
+// See docs/skyrim/ai/navigation.md#npc-path-following.
 
 public import OpenSkyFormatsESM
 

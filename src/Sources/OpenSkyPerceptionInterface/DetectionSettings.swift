@@ -2,7 +2,7 @@
 // naming its source. GMSTs come from the load order, with install-observed
 // fallbacks (UESP's `fSneakDistanceAttenuationExponent` does not exist). Values
 // no record documents, such as the view cone, are marked "OpenSky constant".
-// See docs/engine/detection.md.
+// See docs/skyrim/ai/detection.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -100,7 +100,7 @@ nonisolated public struct DetectionSettings: Equatable, Sendable {
     /// the edge of sight and one behind it is not seen at all.
     public var viewConeHalfAngleDegrees: MovementSetting
     /// The action sounds of the other three sound levels. `Skyrim.esm` sets only the
-    /// silent level; these are the game's own defaults (docs/engine/detection-events.md).
+    /// silent level; these are the game's own defaults (docs/skyrim/ai/detection-events.md).
     public var normalActionSound: MovementSetting
     public var loudActionSound: MovementSetting
     public var veryLoudActionSound: MovementSetting

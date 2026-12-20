@@ -1,6 +1,6 @@
 // The 30-second window of a seen crime: until it closes, killing every witness erases the
 // crime and takes the gold back. When it closes, the crime is final and sends `ADCR`. The
-// clock is real time and stops while the game is paused. See docs/engine/crime-reports.md.
+// clock is real time and stops while the game is paused. See docs/skyrim/crime/reports.md.
 
 public import OpenSkyConditions
 import OpenSkyCrimeInterface

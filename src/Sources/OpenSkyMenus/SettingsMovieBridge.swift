@@ -1,7 +1,7 @@
 // The Settings page of `quest_journal.swf`. The movie runs the page; a category asks
 // the host with `RequestGameplayOptions`, `RequestDisplayOptions`, or
 // `RequestAudioOptions` and passes its rows, with `text`, `movieType`, and stepper
-// `options` (docs/engine/system-menu.md).
+// `options` (docs/skyrim/ui/system-menu.md).
 
 import Foundation
 public import OpenSkyFormatsSWF

@@ -1,6 +1,6 @@
 // Tagfile objects behind the packfile object API, so every behaviour decoder
 // reads a `.hkt` set unchanged. Objects sit in a reserved section at their index.
-// Field rules: docs/formats/hkt-tagfile.md, "Reading tagfile objects".
+// Field rules: docs/skyrim/formats/hkt-tagfile.md, "Reading tagfile objects".
 
 public import Foundation
 

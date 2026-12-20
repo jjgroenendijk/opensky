@@ -1,6 +1,6 @@
 // HDPT, CLFM, EYES, BPTD, IDLE, ANIO, IDLM, CAMS, CPTH, CSTY, MESG and LSCR
 // over synthetic fields. Layout sources: xEdit wbDefinitionsTES5.pas; see the
-// matching docs/formats/ pages.
+// matching docs/skyrim/formats/ pages.
 
 import Foundation
 @testable import OpenSkyFormatsCore

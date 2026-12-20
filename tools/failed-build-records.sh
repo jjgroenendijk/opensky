@@ -2,7 +2,7 @@
 # Find the Swift driver records of targets that had a failed compile in a build
 # transcript. After a failed job the driver skips the files that depend on a
 # changed declaration, but its record still says they are current. So the next
-# build reuses objects with an old field layout (docs/tools/build-system.md).
+# build reuses objects with an old field layout (docs/opensky/tools/build-system.md).
 # Without its record, the driver compiles the whole target again.
 #
 # A target is the folder of a failed file, below src/Sources/ or src/Tests/.

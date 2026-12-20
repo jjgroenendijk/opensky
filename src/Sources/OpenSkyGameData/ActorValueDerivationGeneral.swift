@@ -2,7 +2,7 @@
 // per level spread by class weight, leftovers by weight with ties in ascending index
 // order (UESP CLAS; the opposite of the attribute rule). RACE DATA and NPC_ ACBS give
 // carry weight, mass, unarmed damage and `Speed Mult`. NPC_ DNAM skills are not read:
-// no source says how its two arrays combine. See docs/engine/actor-values.md.
+// no source says how its two arrays combine. See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -2,7 +2,7 @@
 // `base_cost * (magnitude * duration / 10) ^ 1.1`, with magnitude at least 1
 // and duration 10 when 0 or concentration. Each effect is truncated before
 // the sum. SPIT bit 0 selects the authored cost. Formula, sources and measured
-// agreement: docs/formats/magic-records.md.
+// agreement: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 
@@ -47,7 +47,7 @@ nonisolated public enum SpellCost: Sendable {
     /// What one effect adds to the total: its cost truncated to whole magicka.
     /// Truncating per effect rather than once at the end is what matches the
     /// costs vanilla stores — 89 percent of auto-calculated records against 62
-    /// percent for a rounded total (docs/formats/magic-records.md).
+    /// percent for a rounded total (docs/skyrim/formats/magic-records.md).
     public static func contribution(_ effectCost: Float) -> Float {
         effectCost.rounded(.down)
     }

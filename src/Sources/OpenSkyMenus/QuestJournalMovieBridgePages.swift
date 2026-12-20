@@ -1,7 +1,7 @@
 // The rest of the journal movie's contract: the Quests page flags, the two calls
 // it makes to the engine (track a quest, show a target on the map), and the
 // Stats page rows. Measured with `openskycli swf action-list --movie
-// quest_journal.swf`; see docs/engine/journal.md.
+// quest_journal.swf`; see docs/skyrim/ui/journal.md.
 
 import Foundation
 public import OpenSkyFormatsESM

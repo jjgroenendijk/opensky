@@ -1,6 +1,6 @@
 // What the social pass keeps between passes. A save keeps it, so a loaded game
 // goes on with the same timers, pairs, and bodies
-// (docs/engine/random-conversations.md#what-a-save-keeps).
+// (docs/skyrim/dialogue/random-conversations.md#what-a-save-keeps).
 
 import Foundation
 public import OpenSkyFormatsCore

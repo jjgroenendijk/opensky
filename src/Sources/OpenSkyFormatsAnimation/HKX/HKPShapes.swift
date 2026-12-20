@@ -1,5 +1,5 @@
 // Havok collision shapes in the skeleton and ragdoll files. Offsets from
-// HKX2Library (MIT). Byte map: docs/formats/hkx-physics.md.
+// HKX2Library (MIT). Byte map: docs/skyrim/formats/hkx-physics.md.
 
 import Foundation
 import simd

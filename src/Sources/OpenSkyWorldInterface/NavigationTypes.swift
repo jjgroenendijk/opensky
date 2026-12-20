@@ -131,7 +131,7 @@ nonisolated public enum NavigationPathMiss: Equatable, Sendable {
     case disconnected
 }
 
-/// Who may enter water triangles (docs/engine/navigation.md#search). Only the triangle a
+/// Who may enter water triangles (docs/skyrim/ai/navigation.md#search). Only the triangle a
 /// step enters is tested, so a path may leave the kind it starts on.
 nonisolated public enum NavigationWaterAccess: Equatable, Sendable {
     /// Walks, and swims or flies: every triangle, with the water cost factors.
@@ -179,10 +179,10 @@ nonisolated public struct NavigationPathQuery: Equatable, Sendable {
     /// Places the path goes round: a step that ends inside one costs more.
     public var avoidZones: [NavigationAvoidZone] = []
     /// How close to the target counts as there. A search that misses the target may
-    /// still use a path that ends near it (docs/engine/navigation.md#search).
+    /// still use a path that ends near it (docs/skyrim/ai/navigation.md#search).
     public var goalRadius: Float = 0
     /// The interior cell `target` lies in, when that may be another cell than the start's:
-    /// the route then reaches it through load doors (docs/engine/npc-door-travel.md).
+    /// the route then reaches it through load doors (docs/skyrim/ai/npc-door-travel.md).
     public var targetInterior: FormID?
 
     public init(

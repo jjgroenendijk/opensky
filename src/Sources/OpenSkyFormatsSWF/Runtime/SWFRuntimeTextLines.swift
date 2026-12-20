@@ -1,7 +1,7 @@
 // `TextField.getLineOffset`, `getCharBoundaries`, and `getLineMetrics`, which a movie uses
 // to place a clip next to its text: the journal places its objectives under the quest
 // description, and its bottom bar buttons after their labels. All read the field's layout.
-// See docs/engine/as2-display-runtime.md#text.
+// See docs/skyrim/ui/as2-display-runtime.md#text.
 
 import Foundation
 

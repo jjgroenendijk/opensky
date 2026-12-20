@@ -1,5 +1,5 @@
 // What sounds for a music type: one track, a silence, or a palette's layers, and how a
-// track loops and stops (docs/engine/music.md#the-games-music-list).
+// track loops and stops (docs/skyrim/audio/music.md#the-games-music-list).
 
 import Foundation
 import OpenSkyAudio

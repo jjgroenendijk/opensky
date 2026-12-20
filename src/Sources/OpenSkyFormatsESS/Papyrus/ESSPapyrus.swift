@@ -1,6 +1,6 @@
 // The Papyrus global data table (type 1001): the script engine's string table, script
 // definitions, every script instance with its variables, references, arrays, and the
-// active stacks. See docs/formats/ess-papyrus.md.
+// active stacks. See docs/skyrim/formats/ess-papyrus.md.
 
 public import Foundation
 import OpenSkyFormatsCore

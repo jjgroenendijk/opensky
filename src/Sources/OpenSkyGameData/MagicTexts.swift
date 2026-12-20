@@ -1,6 +1,7 @@
 // The words the magic menu uses for a spell's type, casting, and delivery, from the
 // `sMagicType*`, `sMagic<casting>`, and `sMagicDelivery*` string settings, and the
-// effects list's time units. See docs/engine/spellcasting.md and docs/engine/magic.md.
+// effects list's time units. See docs/skyrim/magic/spellcasting.md and
+// docs/skyrim/magic/active-effects.md.
 
 import Foundation
 public import OpenSkyFormatsESM

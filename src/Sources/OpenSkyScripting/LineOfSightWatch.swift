@@ -1,7 +1,7 @@
 // The line-of-sight registrations of `RegisterForLOS`, `RegisterForSingleLOSGain`, and
 // `RegisterForSingleLOSLost`, and the events one check of every pair produces. Pure: the
 // bridge answers whether a viewer sees a target. See
-// docs/engine/papyrus-registrations.md#line-of-sight.
+// docs/skyrim/scripting/papyrus-registrations.md#line-of-sight.
 
 import Foundation
 public import OpenSkyFormatsESM

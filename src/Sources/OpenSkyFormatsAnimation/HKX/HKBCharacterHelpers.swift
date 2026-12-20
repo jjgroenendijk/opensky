@@ -1,7 +1,7 @@
 // Classes a character or an object graph points at beside its behaviour nodes:
 // the mirror map, the foot IK driver setup, and the generator that plays a NIF
 // controller sequence. Offsets from HKX2Library (MIT). Byte maps:
-// docs/formats/hkx-behavior.md and docs/formats/hkx-behavior-nodes.md.
+// docs/skyrim/formats/hkx-behavior.md and docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

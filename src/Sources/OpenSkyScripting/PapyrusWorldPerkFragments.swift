@@ -1,6 +1,6 @@
 // PERK fragments: an Activate choice of a perk runs one fragment of the perk's
 // fragment script, as `Fragment_N(ObjectReference akTargetRef, Actor akActor)`
-// (<https://ck.uesp.net/wiki/Perk_Fragments>). Layout: docs/formats/vmad.md.
+// (<https://ck.uesp.net/wiki/Perk_Fragments>). Layout: docs/skyrim/formats/vmad.md.
 
 import Foundation
 import OpenSkyFormatsESM

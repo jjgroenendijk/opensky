@@ -1,6 +1,6 @@
 // Conversation scenes: a scene of a quest that starts from the actor dialogue event.
 // One plays at a time, and it begins only when its two partners can meet.
-// See docs/engine/conversation-scenes.md.
+// See docs/skyrim/dialogue/conversation-scenes.md.
 
 import Foundation
 import OpenSkyDialogueInterface
@@ -10,13 +10,13 @@ import OpenSkyWorldState
 @MainActor
 extension SceneRuntime {
     /// How long a pair may take to meet, and how long its scene then waits before it
-    /// tries again. OpenSky's choices (docs/engine/unverified-values.md).
+    /// tries again. OpenSky's choices (docs/opensky/unverified-values.md).
     static let meetingSeconds: Double = 30
     static let meetingRetrySeconds: Double = 60
     /// How long a line waits for its speaker to face the listener. OpenSky's choice.
     static let facingSeconds: Double = 3
     /// `fAIWalkAwayTimerForConversation`: a conversation scene waits this long after its
-    /// last phase before it ends (docs/engine/dialogue-speech-timers.md).
+    /// last phase before it ends (docs/skyrim/dialogue/speech-timers.md).
     static let walkAwaySeconds: Double = 2
 
     /// The conversation scene that has begun, other than `scene`.

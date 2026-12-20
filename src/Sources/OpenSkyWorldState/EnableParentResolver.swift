@@ -1,6 +1,6 @@
 // Effective enabled state through the `XESP` enable-parent chain. The CK wiki says
 // Enable and Disable on a child have no effect, so a resolved parent decides alone.
-// See docs/engine/traps.md.
+// See docs/skyrim/physics/traps.md.
 
 import Foundation
 public import OpenSkyFormatsESM

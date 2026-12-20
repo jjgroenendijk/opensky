@@ -1,6 +1,6 @@
 // Where a sequence door is between open and closed, and the text keys it passes.
 // `ObjectReference.GetOpenState` reads the phase. See
-// docs/engine/object-animation.md#sequence-doors.
+// docs/skyrim/animation/object-animation.md#sequence-doors.
 
 import OpenSkyFormatsMesh
 

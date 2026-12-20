@@ -1,6 +1,6 @@
 // How many brow, eye, lip, and nose types the race menu may offer, from the game
 // settings, and a check of those counts against the face data.
-// See docs/engine/race-menu.md.
+// See docs/skyrim/ui/race-menu.md.
 
 import Foundation
 

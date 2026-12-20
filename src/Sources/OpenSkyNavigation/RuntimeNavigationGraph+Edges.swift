@@ -1,6 +1,6 @@
 // The open edges of the loaded navmeshes: triangle edges with no neighbour and no link to
 // another navmesh, which a walker's velocity-obstacle steering must not cross.
-// See docs/engine/velocity-obstacles.md.
+// See docs/skyrim/ai/velocity-obstacles.md.
 
 import OpenSkyFormatsESM
 import simd

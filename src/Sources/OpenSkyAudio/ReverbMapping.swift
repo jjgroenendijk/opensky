@@ -1,7 +1,7 @@
 // Maps a `REVB` record onto the environment node's reverb: the nearest factory
 // room by decay time, and a wet level from the room and reverb gains. Apple's
 // reverb has no decay or delay controls, so a preset stands in for them.
-// See docs/formats/sound-output-reverb.md, section "Reverb".
+// See docs/skyrim/formats/sound-output-reverb.md, section "Reverb".
 
 import AVFAudio
 import Foundation

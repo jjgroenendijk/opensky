@@ -1,6 +1,6 @@
 // Havok packfile container: header, section table, class-name table, and the
 // object inventory from the fixups. It locates objects but cannot size them;
-// that needs each class's layout. Byte map: docs/formats/hkx-container.md.
+// that needs each class's layout. Byte map: docs/skyrim/formats/hkx-container.md.
 
 public import Foundation
 import OpenSkyFormatsCore

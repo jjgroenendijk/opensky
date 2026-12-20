@@ -1,4 +1,4 @@
-// The one marker the player places on the world map. See docs/engine/world-map.md.
+// The one marker the player places on the world map. See docs/skyrim/ui/world-map.md.
 
 import Foundation
 public import OpenSkyWorldState

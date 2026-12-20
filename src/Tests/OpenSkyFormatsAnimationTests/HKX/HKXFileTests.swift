@@ -1,6 +1,6 @@
 // Havok packfile (HKX) container decode tests over synthetic in-code files
 // (HKXFixture) — never extracted game files (AGENTS.md "Legal & IP boundary").
-// Byte map: docs/formats/hkx-container.md.
+// Byte map: docs/skyrim/formats/hkx-container.md.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

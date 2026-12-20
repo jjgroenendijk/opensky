@@ -3,7 +3,7 @@
 // skeleton discussions) and verified byte-by-byte by probe against SSE
 // `skeleton.hkx` + idle `.hkx` files — all observed files are 64-bit
 // little-endian "hk_2010.2.0-r1" packfiles, fileVersion 8, 3 sections.
-// docs/formats/hkx-container.md records the observed layout.
+// docs/skyrim/formats/hkx-container.md records the observed layout.
 
 import Foundation
 public import OpenSkyFormatsCore

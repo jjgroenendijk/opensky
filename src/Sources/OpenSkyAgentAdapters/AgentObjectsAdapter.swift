@@ -306,7 +306,7 @@ extension AgentObjectsAdapter {
         ]
     }
 
-    /// Every running effect graph, or those on one actor (docs/engine/effect-graphs.md),
+    /// Every running effect graph, or those on one actor (docs/skyrim/animation/effect-graphs.md),
     /// and every effect model drawn as its own posed copy.
     public func effectsState(
         reference: String?, visuals: [String: AgentJSON] = [:]

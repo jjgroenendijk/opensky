@@ -1,5 +1,6 @@
 // The character file's property values: what a binding of type 1 reads instead of a
-// graph variable. See docs/formats/hkx-behavior.md#hkbcharacterdata-and-hkbcharacterstringdata.
+// graph variable. See
+// docs/skyrim/formats/hkx-behavior.md#hkbcharacterdata-and-hkbcharacterstringdata.
 
 import Foundation
 public import OpenSkyFormatsAnimation

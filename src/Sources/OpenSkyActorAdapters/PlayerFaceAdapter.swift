@@ -127,7 +127,7 @@ extension PlayerFaceAdapter {
         }
         guard let actor = game.actorWorld.combatActor(key: key) else {
             // A marker or other object, such as a Shout package's target, is looked at
-            // where it stands (docs/engine/shouts.md#an-npc-shout).
+            // where it stands (docs/skyrim/magic/shouts.md#an-npc-shout).
             return game.streamer.referenceEntry(key: key)?.placedReference?.placement.position
         }
         return actor.feet + SIMD3(0, 0, actor.capsule.eyeHeight * max(actor.scale, 0))

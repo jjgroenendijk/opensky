@@ -1,7 +1,7 @@
 // KYWD and AACT: editor-ID tags with an editor-only colour. KYWD labels object
 // records through KSIZ/KWDA; AACT labels IDLE roots. Both are EDID + RGBA CNAM.
 // Sources: UESP KYWD and AACT pages, xEdit wbDefinitionsTES5.pas.
-// Layout: docs/formats/keywords.md.
+// Layout: docs/skyrim/formats/keywords.md.
 
 import Foundation
 public import OpenSkyFormatsCore

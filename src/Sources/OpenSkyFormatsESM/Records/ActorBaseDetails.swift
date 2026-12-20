@@ -1,6 +1,6 @@
 // NPC_ fields beyond the core `ActorBase` decode: inventory, attacks, combat
 // style, overrides, sounds, destruction, and the face data (morphs, parts,
-// tint layers). Layout and sources: docs/formats/actors.md.
+// tint layers). Layout and sources: docs/skyrim/formats/actors.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -41,7 +41,8 @@ nonisolated public struct ActorTintLayer: Equatable, Sendable {
     var preset: Int16?
 
     /// The race preset `TIAS` names: the first preset of the mask with this layer's `TINI`
-    /// whose `TIRS` equals it. Nil for -1 or no match (docs/formats/actors.md#tint-swatches).
+    /// whose `TIRS` equals it. Nil for -1 or no match
+    /// (docs/skyrim/formats/actors.md#tint-swatches).
     public func swatch(in masks: [RaceTintMask]) -> RaceTintPreset? {
         guard let preset, preset >= 0, let index else { return nil }
         return masks.first { $0.index == index }?.presets.first { entry in

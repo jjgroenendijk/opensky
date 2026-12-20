@@ -1,6 +1,6 @@
 // Which clip annotations the behaviour graphs of their own project wait for. The
 // graph raises a declared annotation as an event, so a graph that listens acts on it
-// without the engine. `openskycli gaps` counts such an event as done (docs/tools/gaps.md).
+// without the engine. `openskycli gaps` counts such an event as done (docs/opensky/tools/gaps.md).
 
 import Foundation
 
@@ -68,7 +68,7 @@ nonisolated public struct HKXAnnotationHearing: Sendable {
 
     /// The annotation texts, in lower case, that no graph of their project declares, by
     /// the whole text or by the part before the first dot. The game drops them
-    /// (docs/engine/animation-events.md#sources). A project with no graph is skipped.
+    /// (docs/skyrim/animation/animation-events.md#sources). A project with no graph is skipped.
     public func silencedAnnotations() -> Set<String> {
         var silenced = Set<String>()
         for (project, texts) in annotations {

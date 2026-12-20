@@ -54,7 +54,7 @@ extension StorySceneLinesAdapter {
     }
 
     /// How far from the player a conversation speaker may stand
-    /// (docs/engine/conversation-scenes.md).
+    /// (docs/skyrim/dialogue/conversation-scenes.md).
     static let conversationPlayerDistance: Float = 3000
 
     public func isFarFromPlayer(_ actor: ReferenceKey) -> Bool {
@@ -75,7 +75,7 @@ extension StorySceneLinesAdapter {
     }
 
     /// The game's limit before a scene line: 20 degrees, and 80 while the speaker
-    /// walks (docs/engine/random-conversations.md#walking-together). The game tests
+    /// walks (docs/skyrim/dialogue/random-conversations.md#walking-together). The game tests
     /// the head; OpenSky turns and tests the body.
     static let standingFaceDegrees: Float = 20
     static let walkingFaceDegrees: Float = 80
@@ -191,7 +191,7 @@ extension StorySceneLinesAdapter {
     }
 
     /// Says an AI line, such as a hello or a combat bark. It is dropped while the speaker
-    /// still talks or its voice still loads (docs/engine/lip-sync.md#what-stops-a-line).
+    /// still talks or its voice still loads (docs/skyrim/animation/lip-sync.md#what-stops-a-line).
     public func speak(
         info id: FormID,
         speaker: ReferenceKey,

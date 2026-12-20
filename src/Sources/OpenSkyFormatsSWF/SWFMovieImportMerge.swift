@@ -1,6 +1,6 @@
 // Cross-movie character import (ImportAssets 57 / ImportAssets2 71): each
 // source's IDs shift past those in use and merge into one flat dictionary
-// (docs/formats/swf-display-list.md). On a linkage-name collision the importing
+// (docs/skyrim/formats/swf-display-list.md). On a linkage-name collision the importing
 // movie wins. Nothing throws; failures are counters on
 // `SWFImportMergeDiagnostics`, and `SWFMovie.tally` stays per file.
 

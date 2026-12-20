@@ -1,6 +1,6 @@
 // The lockpicking menu: opens on a refused press at a pickable lock, steps the
 // `LockCoordinator` session every frame, and draws `LockpickingMenuPresentation`.
-// The rules live in the coordinator. See docs/engine/locks.md.
+// The rules live in the coordinator. See docs/skyrim/world/locks.md.
 
 import Foundation
 import OpenSkyCells

@@ -1,6 +1,6 @@
 // The shell of the perception domain: owns the perception pass, chooses which
 // resident actors observe, and answers the AI & Navigation detection section.
-// The pass itself is `PerceptionRuntime`. See docs/engine/coordinators.md.
+// The pass itself is `PerceptionRuntime`. See docs/opensky/core/coordinators.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData

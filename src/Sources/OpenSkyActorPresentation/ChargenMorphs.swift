@@ -1,5 +1,5 @@
 // Race menu face values as chargen TRI morph weights, and the vertex positions
-// they give. Slider order and the sign of each pair: docs/engine/race-menu.md.
+// they give. Slider order and the sign of each pair: docs/skyrim/ui/race-menu.md.
 
 import Foundation
 import OpenSkyFormatsMesh

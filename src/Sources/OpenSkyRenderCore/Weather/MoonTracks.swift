@@ -1,5 +1,5 @@
 // The moons' running state between sky updates: the angle along the path and the shown
-// phase. The game keeps both outside the save (docs/engine/celestial-sky.md#moons).
+// phase. The game keeps both outside the save (docs/skyrim/sky/celestial-sky.md#moons).
 
 public import OpenSkyFormatsESM
 

@@ -1,5 +1,5 @@
 // Synthetic Bink 1 container builder. Packets are counter bytes, not real codec data,
-// so a test checks the framing only. Layout: docs/formats/bink.md.
+// so a test checks the framing only. Layout: docs/skyrim/formats/bink.md.
 
 public import Foundation
 

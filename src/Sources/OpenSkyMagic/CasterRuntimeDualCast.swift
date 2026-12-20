@@ -1,7 +1,7 @@
 // Dual casting: the same spell begun in both hands at once casts one stronger spell.
 // UESP "Skyrim:Magic Overview": "2.2x spell effectiveness for 2.8x spell cost", and
 // only once the school's dual casting perk is taken, which `Can Dual Cast Spell`
-// decides. See docs/engine/spellcasting.md#dual-casting.
+// decides. See docs/skyrim/magic/spellcasting.md#dual-casting.
 
 import Foundation
 import OpenSkyActorsInterface
@@ -19,7 +19,7 @@ extension SpellHand {
 
 extension CasterRuntime {
     /// How long after the first hand the second may begin and still join it
-    /// (docs/engine/casting-graph.md, A dual cast).
+    /// (docs/skyrim/magic/casting-graph.md, A dual cast).
     static let dualCastWindowSeconds: Float = 0.05
 
     /// Joins `hand` to a young cast of the same spell in the other hand. Returns

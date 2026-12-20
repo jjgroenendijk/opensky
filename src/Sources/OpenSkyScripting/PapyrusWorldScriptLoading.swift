@@ -1,6 +1,6 @@
 // Scripts load off the main actor during play. Work that needs a script that has
 // not arrived waits here and runs again after the next drain, in the order it came.
-// See docs/decisions/concurrency.md.
+// See docs/opensky/decisions/concurrency.md.
 
 public import OpenSkyFormatsESM
 import OpenSkyFormatsPEX

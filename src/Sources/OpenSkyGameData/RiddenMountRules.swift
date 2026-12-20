@@ -1,5 +1,5 @@
 // What a ridden mount's race flags 2 decide: who drives it (`0x8`) and whether it may
-// start combat (`0x10`). See docs/formats/race-data.md.
+// start combat (`0x10`). See docs/skyrim/formats/race-data.md.
 
 public import OpenSkyFormatsESM
 

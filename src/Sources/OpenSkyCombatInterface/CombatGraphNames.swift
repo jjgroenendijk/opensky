@@ -50,7 +50,7 @@ nonisolated public enum CombatGraphNames: Sendable {
     public static let staggerStart = "staggerStart"
     public static let staggerStop = "staggerStop"
     /// The recoil of an attacker whose melee hit was blocked, and the large recoil of
-    /// a bashed actor (docs/engine/hit-reactions.md).
+    /// a bashed actor (docs/skyrim/combat/hit-reactions.md).
     public static let recoilStart = "recoilStart"
     public static let recoilLargeStart = "recoilLargeStart"
     public static let recoilStop = "recoilStop"

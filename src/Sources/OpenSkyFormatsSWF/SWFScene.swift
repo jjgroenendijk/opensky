@@ -1,7 +1,7 @@
 // Flattens frame 1 into ordered draw commands: sprites expand, transforms
 // concatenate, and clip layers become begin and end mask commands. Clip
 // ranges can interleave, so the renderer uses a counting stencil
-// (docs/rendering/swf-layer.md).
+// (docs/opensky/ui/swf-layer.md).
 
 import Foundation
 

@@ -1,5 +1,5 @@
 // Which object LOD shapes take the projected snow and ash materials
-// (docs/rendering/lod-shading.md#projected-lod-snow).
+// (docs/skyrim/rendering/lod-shading.md#projected-lod-snow).
 
 import Foundation
 @testable import OpenSkyCells

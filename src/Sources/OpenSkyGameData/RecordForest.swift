@@ -1,6 +1,6 @@
 // A tree rebuilt from parent and previous-sibling links, as IDLE, CPTH, and
 // the story-manager nodes store it. Broken links and cycles are counted, and
-// the build never loops. See docs/formats/idle.md.
+// the build never loops. See docs/skyrim/formats/idle.md.
 
 import Foundation
 

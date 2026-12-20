@@ -2,7 +2,7 @@
 // Every write goes through `ActorValueRuntime`. Nothing throws: an unclaimed use is
 // a counted drop. Experience lives in the `Skill Advance` actor values (114-131),
 // not a component: the slots exist, scripts can read them, and the save already
-// carries them. See docs/engine/skill-advancement.md.
+// carries them. See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 public import OpenSkyActorsInterface

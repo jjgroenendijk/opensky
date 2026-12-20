@@ -1,4 +1,4 @@
-// What decides the location a built cell belongs to (docs/formats/locations.md#cell-link).
+// What decides the location a built cell belongs to (docs/skyrim/formats/locations.md#cell-link).
 
 public import OpenSkyFormatsESM
 

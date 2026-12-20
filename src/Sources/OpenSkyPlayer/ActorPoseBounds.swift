@@ -1,4 +1,4 @@
-// The culling box of a posed actor. See docs/engine/actor-resolution.md.
+// The culling box of a posed actor. See docs/skyrim/actors/actor-resolution.md.
 
 import OpenSkyFormatsCore
 import simd

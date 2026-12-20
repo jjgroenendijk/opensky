@@ -1,6 +1,6 @@
 // Particle modifier and emitter blocks. A modifier type this decoder does not
 // model becomes `.unsupported(typeName:)` and does not throw; malformed bytes
-// in a known block do throw. Layout: docs/formats/nif-particles.md.
+// in a known block do throw. Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The running `IMAD` instances: start by record and strength, age on the game
 // clock, drop at the end of the duration, and fold over the baseline image
-// space in start order. Pure. See docs/rendering/image-space.md.
+// space in start order. Pure. See docs/skyrim/rendering/image-space.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -184,7 +184,7 @@ nonisolated public struct ImageSpaceModifierRuntime: Equatable, Sendable {
 nonisolated extension ImageSpaceParameters {
     /// The modifier with the largest scaled depth of field strength, strictly larger, gives
     /// its values whole; with none above 0 the baseline's stay
-    /// (docs/formats/image-spaces.md#depth-of-field).
+    /// (docs/skyrim/formats/image-spaces.md#depth-of-field).
     mutating func chooseDepthOfField(_ samples: [(ImageSpaceAdapterSample, Float)]) {
         var best: Float = 0
         for (sample, strength) in samples {

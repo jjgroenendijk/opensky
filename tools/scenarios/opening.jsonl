@@ -1,5 +1,5 @@
 # The opening, MQ101 "Unbound", from the title menu to Riverwood, with the input a player gives.
-# Run it with tools/scenarios/run.sh opening (docs/tools/game-commands.md#scripts).
+# Run it with tools/scenarios/run.sh opening (docs/opensky/tools/game-commands.md#scripts).
 # Positions are trigger boxes and markers in Skyrim.esm; FormIDs are load-order IDs.
 {"command": "debug.sound", "args": {"on": false}}
 # New game: wait for the title menu's rows. NEW asks to confirm; an Enter during the confirm

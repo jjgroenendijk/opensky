@@ -3,7 +3,7 @@
 // `Utility.GetCurrentGameTime`, and `Game.GetFormFromFile`. The place reads use the
 // snapshot conditions read, so a script and a condition agree on where a reference is.
 //
-// Documented in docs/engine/papyrus-activation.md, with the gaps against the game.
+// Documented in docs/skyrim/scripting/papyrus-activation.md, with the gaps against the game.
 
 import Foundation
 import OpenSkyConditions

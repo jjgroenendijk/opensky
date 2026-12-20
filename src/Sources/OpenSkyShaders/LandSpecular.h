@@ -4,7 +4,7 @@
 #include "ShaderCommon.h"
 
 /// Blinn-Phong point-light specular: each light's own half vector, the diffuse falloff,
-/// and its shadow (docs/engine/terrain.md).
+/// and its shadow (docs/skyrim/world/terrain.md).
 static inline float3 pointSpecular(
     float3 worldPosition,
     float3 normal,

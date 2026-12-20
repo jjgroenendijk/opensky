@@ -60,7 +60,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
     }
 
     /// The world map's LOD of `worldspaceEditorID`: its whole area at the locked levels, with
-    /// its distant water unless it is a small world (docs/engine/world-map.md#world-map).
+    /// its distant water unless it is a small world (docs/skyrim/ui/world-map.md#world-map).
     nonisolated public func buildMapLOD(worldspaceEditorID: String) throws -> DistantLODScene? {
         let lodWorld = lodWorldspace(of: worldspaceEditorID)
         guard let builder = owner.distantLODBuilder else { return nil }
@@ -98,7 +98,7 @@ nonisolated extension CellSceneBuilder.CellDistantLODBuilder {
     }
 
     /// Water past the loaded cells, at the `WRLD` LOD water height (`NAM4`), unless
-    /// the worldspace sets "no LOD water" (docs/formats/water.md).
+    /// the worldspace sets "no LOD water" (docs/skyrim/formats/water.md).
     nonisolated func distantWater(
         worldspace editorID: String,
         area: LODWaterLayout.Rectangle,

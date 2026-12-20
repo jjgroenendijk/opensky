@@ -30,7 +30,7 @@
     "query": "The real-data test host is stuck at 0% CPU again.",
     "files": [],
     "expected_behavior": [
-      "Treats it as the known environment failure in docs/tools/environment.md",
+      "Treats it as the known environment failure in docs/opensky/tools/environment.md",
       "Moves the check into openskycli and runs it with make run-cli instead of retrying the test host"
     ]
   },
@@ -66,7 +66,7 @@
     "expected_behavior": [
       "Checks whether openskycli nif or vfs already answers it",
       "Extends the nif subcommand or adds a subcommand instead of a scratch script or test class",
-      "Puts the logic in the package module with a unit test and updates docs/tools/cli.md",
+      "Puts the logic in the package module with a unit test and updates docs/opensky/tools/cli.md",
       "Commits the command with the change; keeps the output in .logs/"
     ]
   }

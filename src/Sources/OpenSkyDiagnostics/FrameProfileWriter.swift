@@ -1,5 +1,5 @@
 // Writes a frame profile recording into one SQLite file, on its own queue
-// (docs/tools/frame-profiler.md#the-database).
+// (docs/opensky/tools/frame-profiler.md#the-database).
 
 public import Foundation
 public import OpenSkyFormatsCore

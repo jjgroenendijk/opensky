@@ -2,7 +2,7 @@
 // builds, like `QuestResolution`. It holds each actor's voice type (VTCK through
 // the template chain) for `GetIsVoiceType`, and who talks to the player for
 // `IsInDialogueWithPlayer`. An empty resolution gives reason-tagged false.
-// See docs/engine/dialogue.md and docs/engine/condition-functions.md.
+// See docs/skyrim/dialogue/runtime.md and docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -36,7 +36,7 @@ nonisolated public struct DialogueResolution: Sendable {
     public let speakerInDialogue: ReferenceKey?
     /// The line being said, or nil between lines.
     public let line: DialogueSpokenLine?
-    /// The actors whose dialogue mode countdown still runs (docs/engine/dialogue-mode.md).
+    /// The actors whose dialogue mode countdown still runs (docs/skyrim/dialogue/mode.md).
     public var talkingActors: Set<ReferenceKey> = []
     /// False in a context with no dialogue seam, so the line functions fail honestly.
     public let isAvailable: Bool

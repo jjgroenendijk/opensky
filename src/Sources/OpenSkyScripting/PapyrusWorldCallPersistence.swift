@@ -1,5 +1,5 @@
 // Snapshot and restore of the script calls that are running or waiting, which the save
-// writes as `PCAL`. docs/engine/papyrus-world.md#script-state-in-a-save.
+// writes as `PCAL`. docs/opensky/scripting/papyrus-world.md#script-state-in-a-save.
 
 import Foundation
 import OpenSkyFormatsCore

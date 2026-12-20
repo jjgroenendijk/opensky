@@ -1,6 +1,6 @@
 // DefineEditText (37): a dynamic or input text field. For HTML fields the
 // markup is kept and a plain-text version is made by stripping tags.
-// Layout and sources: docs/formats/swf-text.md.
+// Layout and sources: docs/skyrim/formats/swf-text.md.
 
 import Foundation
 import OpenSkyFormatsCore

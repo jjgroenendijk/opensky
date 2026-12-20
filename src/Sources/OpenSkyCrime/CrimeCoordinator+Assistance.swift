@@ -1,6 +1,6 @@
 // What a helper deciding whether to join a fight asks the crime state: did the actor it
 // would help commit a crime, and would the helper attack the player on sight for crimes.
-// See docs/engine/combat.md#committed-a-crime.
+// See docs/skyrim/combat/loop.md#committed-a-crime.
 
 public import OpenSkyCrimeInterface
 import OpenSkyFactionsInterface

@@ -1,5 +1,5 @@
 // CONT contents (COCT/CNTO/COED) and REFR ownership (XOWN/XRNK/XCNT), over
-// synthetic InventoryFixture records. Layout: docs/formats/item-records.md.
+// synthetic InventoryFixture records. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -50,7 +50,7 @@ struct ContainerRecordTests {
         #expect(container.flags == [.respawns])
     }
 
-    /// The DATA flag bits docs/formats/item-records.md lists.
+    /// The DATA flag bits docs/skyrim/formats/item-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Container.Flags, UInt8)] = [
             (.allowSoundsWhenAnimation, 0x01), (.respawns, 0x02), (.showOwner, 0x04)

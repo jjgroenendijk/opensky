@@ -1,6 +1,6 @@
 // The selector and wrapper generators, the behavior reference to another file,
 // and `hkbBlendingTransitionEffect`, which every vanilla player transition uses.
-// Byte map: docs/formats/hkx-behavior-nodes.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

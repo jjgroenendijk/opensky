@@ -1,4 +1,5 @@
-// MODT over synthetic fields, by form version (docs/formats/records.md#model-texture-hashes).
+// MODT over synthetic fields, by form version
+// (docs/skyrim/formats/records.md#model-texture-hashes).
 
 import Foundation
 import OpenSkyFormatsCore

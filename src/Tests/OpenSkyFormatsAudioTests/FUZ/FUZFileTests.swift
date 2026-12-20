@@ -1,5 +1,5 @@
 // `.fuz` (voice container) framing tests. Every fixture is built in code from
-// the documented layout (docs/formats/fuz.md); no extracted game audio is
+// the documented layout (docs/skyrim/formats/fuz.md); no extracted game audio is
 // involved. Malformed input must throw `FUZError`, never trap.
 
 import Foundation

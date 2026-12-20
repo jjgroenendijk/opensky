@@ -1,5 +1,5 @@
 // The embedded weapons an `NPC_` base loses for the session when a reference of it loads
-// 3D without a behaviour graph (docs/formats/item-records.md, weapons).
+// 3D without a behaviour graph (docs/skyrim/formats/item-records.md, weapons).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

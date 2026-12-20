@@ -10,7 +10,7 @@
 # FRAMEWORKS_FOLDER_PATH. Neither phase is declared alwaysOutOfDate, so an incremental
 # build with an unchanged prefix skips both: the check phases write a stamp file into
 # DERIVED_FILE_DIR from the build phase itself, and the embed phase is tracked by the two
-# .xcfilelist files. See docs/decisions/ffmpeg-audio.md.
+# .xcfilelist files. See docs/opensky/decisions/ffmpeg-audio.md.
 set -eu
 
 mode=${1:-}

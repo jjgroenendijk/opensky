@@ -1,6 +1,6 @@
 // The player half of the bottom bar: the barter movie's `PlayerInfoObj`, which its
 // `UpdateItemCardInfo` hands to `BottomBar.SetBarterPerItemInfo` beside the item.
-// See docs/engine/barter.md#the-item-card.
+// See docs/skyrim/items/barter.md#the-item-card.
 
 import Foundation
 public import OpenSkyFormatsESM

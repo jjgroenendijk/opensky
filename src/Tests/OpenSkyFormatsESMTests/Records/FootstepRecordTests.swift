@@ -1,6 +1,6 @@
 // FSTP / FSTS / IPDS / IPCT decoding over synthetic ESM fields only. Layout
 // sources: UESP FSTP/FSTS/IPDS/IPCT and xEdit wbDefinitionsTES5.pas; see
-// docs/formats/footstep.md.
+// docs/skyrim/formats/footstep.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

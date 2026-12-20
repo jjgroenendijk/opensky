@@ -1,6 +1,6 @@
 // How an NPC rates a spell for a fight: each effect scores through a fixed table of
 // archetype, actor value, hostility, and delivery, and the spell scores their sum.
-// See docs/engine/ai-spell-use.md#how-the-game-rates-a-spell.
+// See docs/skyrim/ai/ai-spell-use.md#how-the-game-rates-a-spell.
 
 import OpenSkyFormatsESM
 public import OpenSkyGameData

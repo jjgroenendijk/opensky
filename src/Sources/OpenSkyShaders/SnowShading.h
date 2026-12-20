@@ -4,7 +4,7 @@
 #include "SceneAlpha.h"
 
 // Snow under the improved snow option, as the game draws it on snow ground and on
-// snow-material meshes (docs/engine/terrain.md#snow-ground).
+// snow-material meshes (docs/skyrim/world/terrain.md#snow-ground).
 
 // A white sheen at grazing angles, from the vertex and the mapped normal.
 static inline float snowRim(float3 toEye, float3 vertexNormal, float3 normal)
@@ -15,7 +15,7 @@ static inline float snowRim(float3 toEye, float3 vertexNormal, float3 normal)
 }
 
 // The sparkle noise is the 2011 webgl-noise 3D simplex noise by Ian McEwan (Ashima Arts),
-// MIT licence, as the game uses it (docs/decisions/webgl-noise.md). Copyright (C) 2011 by
+// MIT licence, as the game uses it (docs/opensky/decisions/webgl-noise.md). Copyright (C) 2011 by
 // Ashima Arts. The licence text is in that page.
 static inline float4 snowMod289(float4 x)
 {

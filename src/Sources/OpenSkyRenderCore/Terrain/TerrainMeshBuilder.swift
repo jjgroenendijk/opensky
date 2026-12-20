@@ -1,7 +1,7 @@
 // Terrain patches from a decoded LAND: per painted quadrant, a 17x17 mesh, the BTXT
 // base, and ATXT layers with VTXT opacity baked dense. Z-up native units; triangles
-// wind counter-clockwise from above. See docs/engine/terrain.md and
-// docs/rendering/scene-drawing.md.
+// wind counter-clockwise from above. See docs/skyrim/world/terrain.md and
+// docs/opensky/rendering/scene-drawing.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -10,7 +10,7 @@ import OpenSkyShaderTypes
 import simd
 
 nonisolated public enum TerrainMeshBuilder: Sendable {
-    /// One exterior cell spans 4096 game units per edge (docs/decisions/
+    /// One exterior cell spans 4096 game units per edge (docs/skyrim/world/
     /// coordinates.md), 32 quads at 128 units each -> a 33x33 vertex grid.
     public static let cellSize: Float = 4096
     public static let quadSize: Float = 128
@@ -132,7 +132,7 @@ nonisolated public enum TerrainMeshBuilder: Sendable {
     // MARK: - Quadrant geometry
 
     /// Grid patch (west/south corner + 17-vertex extent) of a quadrant. 0
-    /// bottom-left, 1 bottom-right, 2 top-left, 3 top-right (docs/formats/
+    /// bottom-left, 1 bottom-right, 2 top-left, 3 top-right (docs/skyrim/formats/
     /// land.md): bottom = south = low row, left = west = low col. Center row/col
     /// 16 is shared between neighbors.
     private static func quadrantPatch(_ quadrant: UInt8) -> GridPatch {

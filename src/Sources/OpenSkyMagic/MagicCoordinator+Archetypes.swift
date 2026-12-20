@@ -1,6 +1,6 @@
 // The session half of the archetypes: wires the runtime's lookups, carries out
 // the world actions it queues, pulses cloaks, and answers the influence the
-// combat loop reads. See docs/engine/magic-archetypes.md.
+// combat loop reads. See docs/skyrim/magic/archetypes.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

@@ -27,7 +27,7 @@ public struct CombatPainAdapter {
 
 extension CombatPainAdapter {
     /// The player's `GetHit` flash and right-motor rumble; an NPC's Hit line instead.
-    /// See docs/engine/hit-reactions.md#pain-reaction.
+    /// See docs/skyrim/combat/hit-reactions.md#pain-reaction.
     public func feelPain(_ reaction: PainReaction) {
         let settings = reaction.settings
         guard reaction.actor == .player else {

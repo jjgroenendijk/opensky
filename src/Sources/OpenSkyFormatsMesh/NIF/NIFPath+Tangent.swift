@@ -1,6 +1,6 @@
 // The direction and the bend of an `NiPathInterpolator` path at a fraction of its length,
 // with the smoothing that blends a segment's ends into its neighbours
-// (docs/formats/nif-controllers.md#node-controller-rules).
+// (docs/skyrim/formats/nif-controllers.md#node-controller-rules).
 
 import Foundation
 import simd

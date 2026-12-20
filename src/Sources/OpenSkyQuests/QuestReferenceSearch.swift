@@ -1,7 +1,7 @@
 // The Find Matching Reference fill: the alias's match conditions run on each
 // candidate reference, with the candidate as subject. Rules from the Creation Kit's
 // Quest Alias Tab (<https://ck.uesp.net/wiki/Quest_Alias_Tab>). See
-// docs/engine/quest-alias-search.md.
+// docs/skyrim/quests/alias-search.md.
 
 import Foundation
 import OpenSkyConditions
@@ -50,7 +50,7 @@ nonisolated public struct QuestAliasSearchScope: Sendable {
         reservedLocations = locations
     }
 
-    /// The location tests of an alias (docs/engine/quest-flags.md#alias-flags): without
+    /// The location tests of an alias (docs/skyrim/quests/flags.md#alias-flags): without
     /// allow reserved, another quest's reserved location is refused; with `testsCleared`
     /// and without allow cleared, a cleared one is too.
     func admits(_ location: ResolvedFormID, for alias: Quest.Alias, testsCleared: Bool) -> Bool {

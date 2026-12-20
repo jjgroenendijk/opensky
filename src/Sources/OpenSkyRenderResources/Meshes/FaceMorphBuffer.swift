@@ -113,7 +113,7 @@ nonisolated public final class FaceMorphBuffer: Sendable {
     }
 
     /// A stream with no TRI targets, whose position deltas a simulation writes, such as
-    /// the cape cloth (docs/engine/cape-cloth.md).
+    /// the cape cloth (docs/skyrim/actors/cape-cloth.md).
     public init(device: any MTLDevice, simulating mesh: RenderMesh) throws {
         vertexCount = mesh.vertexCount
         targets = []

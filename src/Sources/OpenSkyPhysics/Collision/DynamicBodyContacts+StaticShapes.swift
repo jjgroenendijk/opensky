@@ -1,6 +1,6 @@
 // Contacts between one dynamic body and the placed static shapes near it. A
 // compressed mesh is split into several placed shapes, so the nearest surface is
-// chosen across all of them. See docs/engine/dynamic-narrowphase.md.
+// chosen across all of them. See docs/opensky/physics/dynamic-narrowphase.md.
 
 import OpenSkyFormatsESM
 import OpenSkyFormatsMesh

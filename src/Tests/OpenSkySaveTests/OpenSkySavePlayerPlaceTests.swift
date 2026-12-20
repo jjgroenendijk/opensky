@@ -1,6 +1,6 @@
 // PLOC chunk: the player's place survives a round trip, an absent chunk means no
 // place, and a payload without a cell or with a value that is not finite throws.
-// See docs/formats/opensky-save-world-chunks.md.
+// See docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

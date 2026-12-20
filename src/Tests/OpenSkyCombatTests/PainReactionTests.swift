@@ -24,7 +24,7 @@ struct PainReactionTests {
         #expect(!early && late)
     }
 
-    /// docs/rendering/image-space.md#blur-effects: matched on its first 15 characters.
+    /// docs/skyrim/rendering/image-space.md#blur-effects: matched on its first 15 characters.
     @Test func aHitShaderKeyMatchesItsFirstFifteenCharactersInAnyCase() {
         #expect(HitShaderKey.matches("Enum: HitShader"))
         #expect(HitShaderKey.matches("ENUM: hitshaderX"))

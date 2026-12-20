@@ -1,6 +1,6 @@
 // A press of either attack button with the weapon sheathed only draws it, and a
 // drawn bow's attack button starts no melee swing.
-// See docs/engine/attack-input.md#each-button.
+// See docs/skyrim/combat/attack-input.md#each-button.
 
 import OpenSkyActorsInterface
 @testable import OpenSkyCombat

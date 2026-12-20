@@ -1,5 +1,5 @@
 // Which placed statics count as large references, kept loaded past the grid
-// (docs/engine/distant-lod.md, "Large references").
+// (docs/skyrim/world/distant-lod.md, "Large references").
 
 public import OpenSkyFormatsESM
 import simd

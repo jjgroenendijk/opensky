@@ -1,5 +1,5 @@
 // Danger avoidance: what counts as a threat, the score, and the sidestep
-// (docs/engine/danger-avoidance.md).
+// (docs/skyrim/ai/danger-avoidance.md).
 
 import OpenSkyCombatInterface
 import simd

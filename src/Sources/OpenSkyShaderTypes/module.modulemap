@@ -6,7 +6,7 @@
 // bridging header is textually visible to every Swift file in its target; as a module the
 // header reaches only the files that ask for it, and openskycli no longer has to name the
 // app target's header by path. It does not make incremental rebuilds smaller — see
-// docs/tools/build-system.md for the measurement.
+// docs/opensky/tools/build-system.md for the measurement.
 //
 // Metal shaders keep including the header directly: MTL_HEADER_SEARCH_PATHS points at
 // this directory, so `#import "ShaderTypes.h"` resolves the same file the module exports.

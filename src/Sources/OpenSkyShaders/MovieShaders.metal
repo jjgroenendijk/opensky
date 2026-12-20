@@ -1,6 +1,6 @@
 #include "ShaderCommon.h"
 
-// A movie picture over the whole frame (docs/engine/movies.md). The CPU builds one
+// A movie picture over the whole frame (docs/skyrim/ui/movies.md). The CPU builds one
 // full-screen quad in clip space; its uv runs past 0 to 1 where the picture is
 // letterboxed, and those pixels draw black. color.r is 1 for full-range levels.
 
@@ -46,7 +46,7 @@ fragment float4 movieFragment(
     return float4(pow(saturate(rgb), 2.2), 1.0);
 }
 
-// The blank paper under a book page (docs/engine/books.md#the-pages): one triangle that
+// The blank paper under a book page (docs/skyrim/ui/books.md#the-pages): one triangle that
 // covers the page target, with uv 0 to 1 across it.
 typedef struct
 {

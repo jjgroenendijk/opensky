@@ -1,7 +1,7 @@
 // A cone or flame projectile, such as Flames or Unrelenting Force: a sphere that grows as
 // it flies and hits actors on every step. Every `fConeProjectileEnvironmentTimer` seconds
 // it looks straight down to mark the ground or ripple the water, and flies on.
-// See docs/engine/spell-delivery.md.
+// See docs/skyrim/magic/spell-delivery.md.
 
 import Foundation
 import OpenSkyCombatInterface
@@ -113,7 +113,7 @@ nonisolated enum ConeGroundMark: Equatable {
     case ripple(SIMD3<Float>, size: Float)
 }
 
-/// The pure half of the cone's ground test. See docs/engine/spell-delivery.md.
+/// The pure half of the cone's ground test. See docs/skyrim/magic/spell-delivery.md.
 nonisolated enum ConeGroundTest {
     /// Havok units per world unit, for the cone radius the ray length and the ripple add.
     static let physicsUnitsPerWorldUnit: Float = 1 / 69.991_25
@@ -164,7 +164,7 @@ nonisolated enum ConeGroundTest {
 
 /// The clear-line test of a cone's hit: rays from the launch point to the contact point,
 /// then to the target's middle, then to its top. One clear ray is enough. Only collision
-/// that belongs to a placed object blocks a ray. See docs/engine/spell-delivery.md.
+/// that belongs to a placed object blocks a ray. See docs/skyrim/magic/spell-delivery.md.
 nonisolated struct ConeLine {
     let from: SIMD3<Float>
     let contact: SIMD3<Float>

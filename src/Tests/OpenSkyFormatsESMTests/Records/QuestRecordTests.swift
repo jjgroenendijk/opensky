@@ -1,5 +1,5 @@
 // QUST decode over synthetic field bytes only (QuestFixture).
-// Layout: docs/formats/quest-records.md.
+// Layout: docs/skyrim/formats/quest-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

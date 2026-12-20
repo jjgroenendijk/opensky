@@ -1,6 +1,6 @@
 // The season a harvest rolls its `PFPC` chance in. CK wiki "Flora": the ingredient
 // is given "depending upon the harvest chance set for that season".
-// <https://ck.uesp.net/wiki/Flora>. See docs/engine/interaction.md.
+// <https://ck.uesp.net/wiki/Flora>. See docs/skyrim/world/interaction.md.
 
 import Foundation
 

@@ -1,5 +1,5 @@
 // A placed ARMO draws its ground models: MOD2, MOD4 for a female owner, and the
-// models of its TNAM template (docs/formats/armor.md).
+// models of its TNAM template (docs/skyrim/formats/armor.md).
 
 import Foundation
 import OpenSkyFormatsCore

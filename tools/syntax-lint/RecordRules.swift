@@ -1,5 +1,5 @@
 // Rules that keep `openskycli gaps` complete, and the concurrency rules
-// (docs/decisions/concurrency.md, "Rules for new code").
+// (docs/opensky/decisions/concurrency.md, "Rules for new code").
 
 import SwiftSyntax
 
@@ -7,7 +7,7 @@ import SwiftSyntax
 let settingReaders =
     "(src/Tests/.*|src/Sources/OpenSky(Combat/ImpulseSettings|Effects/BloodEffectSettings|AIPackages/(SandboxSettings|BumpReaction|FollowSettings|FurnitureArrival)|CrimeInterface/(CrimeTexts|CrimeSettings)|CombatInterface/(Death|Impulse|Archery|Arrow|Combat|CombatAI|Difficulty|FallDamage|FriendlyFire|MeleeSkillUse|PowerAttack|Stagger|WeaponDamage)Settings|Camera/(KillCamTrigger|CameraShake)|CombatInterface/(DangerThreat|PainReaction)|AIPackages/GuardWarningSettings|Dialogue/SpeechTimerSettings|DialogueInterface/SpeechTimerSettings|WorldInterface/(DoorSettings|FollowSettings|FollowerCommandSettings|MountSettings)|GameData/(ActorValueDerivation|FaceMorphCounts|BarterPricing|CalendarTexts|CharacterLeveling|CraftingSkillUseSettings|InventoryMenuTexts|ItemDefinitionStore\\+EnchantedValue|ItemNoticeTexts|LargeReferenceSettings|LeveledListSettings|MagicTexts|MenuRecordData|PickpocketSettings|ProgressionTexts|RegenerationSettings|SaveTexts|SkillAdvancement|SocialSettings|SoulTexts|SpellCostSettings|SpeechCheckSettings|StaminaSettings|TopicSubtypeTexts|TradeTexts|TrainingSettings)|Inventory/AlchemyRules|ActorPresentation/(FaceAnimationSettings|IdleMarkerSettings|HeadTrackingSettings)|Magic/(EnchantingSettings|HazardLaunchSettings|MagicHoldCore|RuneCore|ShoutCore|ShoutRumbleSettings|SoulTrap)|MagicInterface/(MagicWorldSettings|MagicHoldSettings)|InventoryInterface/(LockpickingSettings|LockTexts|TemperingTexts|VendorRestock)|PerceptionInterface/(DetectionSettings|StealthPoints)|Menus/TitleMenuSettings|Player/(MovementSpeedSettings|PlayerBreath|PlayerMovementConfiguration)|Physics/Grab/GrabRules|RenderCore/Weather/SkySettings|WorldState/CellResetLedger)\\.swift)$"
 
-/// Each file creates a queue that has its row in docs/decisions/concurrency.md.
+/// Each file creates a queue that has its row in docs/opensky/decisions/concurrency.md.
 let queueOwners =
     "src/Sources/(OpenSkyGameData/AssetLoader|OpenSkyAudio/WorldAudioEngine|OpenSkyCells/CellBuildRunner"
     + "|OpenSkyDiagnostics/FrameProfileWriter|OpenSkyCells/CellWarmupReader)\\.swift$"
@@ -21,14 +21,14 @@ func unnamedStubs(_ tree: SourceFileSyntax, _ area: Handler.Area) -> [AbsolutePo
 let recordRules: [Rule] = [
     Rule(
         id: "unnamed_native_stub",
-        message: "A native that only answers a constant answers .deviated(_, .stubbed) or another deviation, or its comment starts with 'Matches the game:', so a run counts it by name (docs/tools/headless-sweeps.md)",
+        message: "A native that only answers a constant answers .deviated(_, .stubbed) or another deviation, or its comment starts with 'Matches the game:', so a run counts it by name (docs/opensky/tools/headless-sweeps.md)",
         included: "src/Sources/OpenSky(Scripting|ScriptAdapters)/.*\\.swift$"
     ) { tree in
         unnamedStubs(tree, .native)
     },
     Rule(
         id: "unnamed_condition_stub",
-        message: "A condition function that only answers a constant fails with a reason, or its comment starts with 'Matches the game:' (docs/tools/headless-sweeps.md)",
+        message: "A condition function that only answers a constant fails with a reason, or its comment starts with 'Matches the game:' (docs/opensky/tools/headless-sweeps.md)",
         included: sourcesOnly
     ) { tree in
         unnamedStubs(tree, .condition)
@@ -95,7 +95,7 @@ let recordRules: [Rule] = [
 let concurrencyRules: [Rule] = [
     Rule(
         id: "unchecked_sendable",
-        message: "Keep shared state in a Mutex or make the type a Sendable value (docs/decisions/concurrency.md)",
+        message: "Keep shared state in a Mutex or make the type a Sendable value (docs/opensky/decisions/concurrency.md)",
         included: "src/Sources/.*\\.swift$"
     ) { tree in
         Finder<AttributedTypeSyntax>.run(tree) { type in
@@ -104,14 +104,14 @@ let concurrencyRules: [Rule] = [
     },
     Rule(
         id: "detached_task",
-        message: "Load through a serial worker or a @concurrent function (docs/decisions/concurrency.md)",
+        message: "Load through a serial worker or a @concurrent function (docs/opensky/decisions/concurrency.md)",
         included: "src/Sources/.*\\.swift$"
     ) { tree in
         Finder<MemberAccessExprSyntax>.run(tree) { isMember($0, base: "Task", name: "detached") }
     },
     Rule(
         id: "main_queue_or_semaphore",
-        message: "The main actor never waits for a worker; drain a Mutex mailbox instead (docs/decisions/concurrency.md)",
+        message: "The main actor never waits for a worker; drain a Mutex mailbox instead (docs/opensky/decisions/concurrency.md)",
         included: "src/Sources/.*\\.swift$"
     ) { tree in
         union(
@@ -121,7 +121,7 @@ let concurrencyRules: [Rule] = [
     },
     Rule(
         id: "new_dispatch_queue",
-        message: "Use an existing worker; a new queue needs a row in docs/decisions/concurrency.md and its file in this rule",
+        message: "Use an existing worker; a new queue needs a row in docs/opensky/decisions/concurrency.md and its file in this rule",
         included: "src/Sources/.*\\.swift$",
         excluded: queueOwners
     ) { tree in

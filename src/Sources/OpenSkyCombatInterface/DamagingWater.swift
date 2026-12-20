@@ -1,5 +1,5 @@
 // Damaging water: an actor wet to 1 % of its height or more loses the water type's damage
-// each second. See docs/engine/walk-mode.md.
+// each second. See docs/skyrim/world/walk-mode.md.
 
 /// The health damaging water takes from one actor in one frame.
 nonisolated public enum DamagingWater {

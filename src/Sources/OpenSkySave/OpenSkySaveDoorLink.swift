@@ -1,5 +1,5 @@
 // RDLK chunk: the doors random doors linked to. Merged into the `RDLT` deltas by
-// key. Layout: docs/formats/opensky-save.md.
+// key. Layout: docs/skyrim/saves/backups.md.
 
 import Foundation
 import OpenSkyFormatsCore

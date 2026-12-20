@@ -10,7 +10,7 @@ declaration of its own module names it, directly or through a non-public one, su
 the signature of a used function. Protocol witnesses and
 overrides take the access their requirement needs, so they are left out. With --gate it
 fails on any finding; without, it reports and passes.
-Usage: public-surface.py <DataStore> <repo> [--gate]. See docs/decisions/design-metrics.md.
+Usage: public-surface.py <DataStore> <repo> [--gate]. See docs/opensky/decisions/design-metrics.md.
 """
 
 import collections

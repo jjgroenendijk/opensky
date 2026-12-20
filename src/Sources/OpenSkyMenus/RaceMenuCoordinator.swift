@@ -1,6 +1,6 @@
 // Opens the race menu on the menu stack, routes keys and typed text to
 // `RaceMenuModel`, and hands the result to the world. It shows the vanilla
-// `racesex_menu.swf` movie when it loads; see docs/engine/race-menu.md.
+// `racesex_menu.swf` movie when it loads; see docs/skyrim/ui/race-menu.md.
 
 import Foundation
 public import OpenSkyActorsInterface

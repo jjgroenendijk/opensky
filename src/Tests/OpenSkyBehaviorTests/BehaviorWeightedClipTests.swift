@@ -1,6 +1,6 @@
 // The clips an event blends, weighted the way a flying dragon's path builder weighs them.
 // One machine enters a cyclic parametric blender of two clips, at 0 and 0.5, whose blend
-// parameter is bound to `TweenEntryDirection` (docs/engine/dragon-landing.md#approach-clips).
+// parameter is bound to `TweenEntryDirection` (docs/skyrim/world/dragon-landing.md#approach-clips).
 
 import Foundation
 @testable import OpenSkyBehavior

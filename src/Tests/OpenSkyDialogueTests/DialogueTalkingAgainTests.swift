@@ -1,5 +1,5 @@
 // Talking to a speaker again goes on from the response its last conversation opened
-// with, while that response's timer runs. See docs/engine/dialogue.md#talking-again.
+// with, while that response's timer runs. See docs/skyrim/dialogue/runtime.md#talking-again.
 
 import Foundation
 @testable import OpenSkyDialogue

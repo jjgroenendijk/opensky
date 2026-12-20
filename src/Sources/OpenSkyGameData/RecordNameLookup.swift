@@ -1,5 +1,5 @@
 // Finds a record's FULL name in its plugin's string table. A localized plugin such as
-// Skyrim.esm stores only a string ID in the record. See docs/formats/strings.md.
+// Skyrim.esm stores only a string ID in the record. See docs/skyrim/formats/strings.md.
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

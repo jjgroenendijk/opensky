@@ -1,6 +1,6 @@
 // The scenes the runtime can play, in the FormID space of the quest and dialogue
 // stores, with the session-stable key their state is filed under.
-// See docs/engine/scenes.md.
+// See docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 public import OpenSkyDialogueInterface

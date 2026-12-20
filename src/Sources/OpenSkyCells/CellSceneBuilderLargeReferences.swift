@@ -1,5 +1,5 @@
 // Large references and Is Full LOD references past the loaded grid: the distant LOD ring
-// draws them with their full model, in their enable state (docs/engine/distant-lod.md).
+// draws them with their full model, in their enable state (docs/skyrim/world/distant-lod.md).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

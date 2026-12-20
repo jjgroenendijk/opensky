@@ -1,6 +1,6 @@
 // Picks the loading screen for a destination: the LSCRs whose conditions pass for
 // the player standing in the destination, specific ones first, then one at random. The run-on
-// rule and the census behind it: docs/formats/loading-screens.md#selection.
+// rule and the census behind it: docs/skyrim/formats/loading-screens.md#selection.
 
 import Foundation
 import OpenSkyConditions

@@ -2,7 +2,7 @@
 // release waits for the graph's `Voice_SpellFire_Event`, and the cooldown follows the
 // last word's recovery time. UESP "Skyrim:Dragon Shouts": "Tapping the shout button will
 // unleash the weakest version of the shout ... Once the shout is fully charged, your
-// character will release it automatically." See docs/engine/shouts.md.
+// character will release it automatically." See docs/skyrim/magic/shouts.md.
 
 import Foundation
 public import OpenSkyFormatsESM

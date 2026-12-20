@@ -1,5 +1,5 @@
 // Points on an animated object's moving parts, so trap contact follows a blade's edge
-// and not the pivot it turns about. See docs/engine/traps.md.
+// and not the pivot it turns about. See docs/skyrim/physics/traps.md.
 
 public import OpenSkyFormatsCore
 public import simd

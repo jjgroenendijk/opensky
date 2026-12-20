@@ -1,5 +1,5 @@
 // An armour addon's graph moves the bones of its actor that share its bone names, such as
-// a worn tail's bones. See docs/engine/effect-graphs.md#armour-addon-poses.
+// a worn tail's bones. See docs/skyrim/animation/effect-graphs.md#armour-addon-poses.
 
 import OpenSkyActorPresentation
 import OpenSkyBehavior

@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\creationclubmenu.swf`. The movie calls the
 // engine through a `codeObj` object on `/CreationClub_mc`, not through GameDelegate.
 // OpenSky stays offline: every store call does nothing, and closing works.
-// See docs/engine/creation-club.md.
+// See docs/skyrim/ui/creation-club.md.
 
 import Foundation
 import OpenSkyFormatsSWF

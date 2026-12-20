@@ -1,6 +1,6 @@
 // App side of `PerkCoordinator` and `ProgressionCoordinator`: builds their
 // runtimes from the provider and answers both ports from the session systems.
-// The rules live in the coordinators (docs/engine/coordinators.md).
+// The rules live in the coordinators (docs/opensky/core/coordinators.md).
 
 import Foundation
 public import OpenSkyCells

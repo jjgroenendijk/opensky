@@ -1,6 +1,6 @@
 // A screen effect traced in compute between the scene copy and the composite, blended
 // with last frame, and optionally blurred: ambient occlusion, indirect light, and the
-// volumetric light's apply step (docs/rendering/post-effects.md).
+// volumetric light's apply step (docs/skyrim/rendering/post-effects.md).
 
 public import Metal
 import OpenSkyRenderResources

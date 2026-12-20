@@ -1,6 +1,6 @@
 // PIDN, MRKS, FOGS, PMRK, and PEXT chunks: the player's identity, map marker state, the
 // local map fog, the custom marker, and the last place outside. Layout:
-// docs/formats/opensky-save-player-chunks.md.
+// docs/opensky/formats/save-player-chunks.md.
 
 import Foundation
 import OpenSkyActorsInterface

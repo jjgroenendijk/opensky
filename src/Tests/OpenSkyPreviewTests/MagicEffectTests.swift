@@ -106,7 +106,7 @@ struct MagicEffectTests {
         #expect(dump.contains("resistance Resist Magic"))
     }
 
-    /// The flags docs/formats/magic-records.md names, at their xEdit bits.
+    /// The flags docs/skyrim/formats/magic-records.md names, at their xEdit bits.
     @Test
     func flagBitsMatchXEdit() {
         let named: [(MagicEffectFlags, Int)] = [

@@ -1,7 +1,7 @@
 // FLST form lists: an editor ID and repeating LNAM FormIDs. Papyrus reads the
 // list by index, so nulls and every other entry stay in file order.
 // References: UESP "Skyrim Mod:Mod File Format/FLST"; xEdit `wbRecord(FLST, ...)`.
-// Layout documented in docs/formats/records.md.
+// Layout documented in docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

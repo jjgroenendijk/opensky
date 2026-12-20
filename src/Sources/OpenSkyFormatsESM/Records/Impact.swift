@@ -1,6 +1,6 @@
 // IPDS impact data set and IPCT impact: the chain from a footstep to a sound.
 // IPDS pairs each MATT material with an IPCT. Only the audio members are
-// decoded. Layout and sources: docs/formats/footstep.md.
+// decoded. Layout and sources: docs/skyrim/formats/footstep.md.
 
 import Foundation
 public import OpenSkyFormatsCore

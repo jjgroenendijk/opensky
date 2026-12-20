@@ -2,7 +2,7 @@
 // (`WalkPathRoute`). The exterior cell yields an ambient bed and a playlist, the
 // interior yields its own bed and music state, and the door yields open and
 // close sounds that resolve to real files. Nothing is played: vanilla effects
-// are `.wav`, which no decoder reads yet (docs/engine/audio.md). The report in
+// are `.wav`, which no decoder reads yet (docs/opensky/audio/audio.md). The report in
 // `.logs/` names records, paths, and counts only.
 
 import Foundation

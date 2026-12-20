@@ -1,7 +1,7 @@
 // FSTP footstep and FSTS footstep set. A footstep names the tag the behavior
 // graph raises and the impact data set that turns it into a sound. XCNT counts
 // run walk-first, but the DATA lists run swim-first.
-// Layout and evidence: docs/formats/footstep.md.
+// Layout and evidence: docs/skyrim/formats/footstep.md.
 
 import Foundation
 public import OpenSkyFormatsCore

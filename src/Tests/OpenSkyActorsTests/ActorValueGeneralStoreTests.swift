@@ -1,6 +1,6 @@
 // The general actor-value store: untouched reads, base-and-modifier round
 // trips, record-derived baselines, and the capped resistance query. Records
-// are synthetic (docs/formats/actors.md).
+// are synthetic (docs/skyrim/formats/actors.md).
 
 import Foundation
 @testable import OpenSkyActors

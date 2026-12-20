@@ -1,6 +1,6 @@
 // Runs the tour: the load passes, then for each scene arrive, warm up, and fly
 // the measured shot. `tick` runs once per frame in the `.benchmark` frame step,
-// so the world advances one fixed step per frame. See docs/tools/benchmark.md.
+// so the world advances one fixed step per frame. See docs/opensky/tools/benchmark.md.
 
 import Foundation
 import OpenSkyFormatsCore

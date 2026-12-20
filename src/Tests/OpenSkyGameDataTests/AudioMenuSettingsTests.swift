@@ -1,5 +1,5 @@
 // The audio menu's category rows and the `[AudioMenu]` slots that start them.
-// Rules: docs/formats/sound.md#menu-values-and-audiomenu.
+// Rules: docs/skyrim/formats/sound.md#menu-values-and-audiomenu.
 
 import Foundation
 @testable import OpenSkyGameData

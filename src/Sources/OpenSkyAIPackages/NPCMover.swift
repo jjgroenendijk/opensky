@@ -428,7 +428,7 @@ extension NPCMover {
 
         /// The walk direction toward `remaining`. A horse that tows a cart does not wait
         /// behind a body: it walks on into it, and its push moves the body aside
-        /// (docs/engine/character-contacts.md).
+        /// (docs/skyrim/physics/character-contacts.md).
         private func heading(_ remaining: SIMD2<Float>) -> SIMD2<Float> {
             guard simd_length(remaining) > 0 else { return .zero }
             return owner.steeredHeading ?? simd_normalize(remaining)

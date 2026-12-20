@@ -1,6 +1,6 @@
 // The lockpicking menu's input side: held keys and pointer motion become one
 // frame's pick movement and turn. The bindings are OpenSky's and are listed on
-// docs/engine/locks.md.
+// docs/skyrim/world/locks.md.
 
 import OpenSkyInventoryInterface
 public import OpenSkyMenusInterface

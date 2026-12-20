@@ -7,7 +7,7 @@ A = protocols / types declared in the module's Swift files. Distance is D = |A +
 A report that guides a review, not a gate: an interface module here holds value types as
 well as protocols, so a large distance is a question, not a failure.
 Usage: module-metrics.py <package.json from swift package dump-package> <repo> <output.md>.
-See docs/decisions/design-metrics.md.
+See docs/opensky/decisions/design-metrics.md.
 """
 
 import json
@@ -98,7 +98,7 @@ def main():
         declarations[name] = count(folder)
     report = ("# Module metrics\n\nAbstractness (A), instability (I), and distance from the "
               "main sequence (D), largest distance first. See "
-              "docs/decisions/design-metrics.md, rule 6.\n\n" + table(metrics(targets,
+              "docs/opensky/decisions/design-metrics.md, rule 6.\n\n" + table(metrics(targets,
                                                                              declarations)))
     output.write_text(report)
     print(report, end="")

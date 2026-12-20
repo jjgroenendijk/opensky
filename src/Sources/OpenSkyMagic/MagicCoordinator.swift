@@ -1,6 +1,6 @@
 // The shell of the magic domain: owns the active-effect runtime, the caster
 // runtime and the enchantment index, steps them, and is the world the cast loop
-// resolves through. The rules live in `MagicCore`. See docs/engine/coordinators.md.
+// resolves through. The rules live in `MagicCore`. See docs/opensky/core/coordinators.md.
 
 import OpenSkyActorsInterface
 public import OpenSkyConditions

@@ -1,0 +1,70 @@
+---
+type: Subsystem
+title: Papyrus translation
+description: How OpenSky moves a reference with TranslateTo, draws and saves the move, and pushes loose
+  bodies.
+tags: [engine, papyrus, rendering]
+---
+
+# Papyrus translation
+
+The game's save layout for a move is on [the Skyrim
+page](../../skyrim/scripting/papyrus-translation.md).
+
+`TranslateTo` moves a reference to a position and rotation over time. Doors, platforms, and critters
+use it. Sources: the Creation Kit wiki pages
+[TranslateTo](https://ck.uesp.net/wiki/TranslateTo_-_ObjectReference),
+[SplineTranslateTo](https://ck.uesp.net/wiki/SplineTranslateTo_-_ObjectReference),
+[TranslateToRef](https://ck.uesp.net/wiki/TranslateToRef_-_ObjectReference),
+[OnTranslationAlmostComplete](https://ck.uesp.net/wiki/OnTranslationAlmostComplete_-_ObjectReference),
+and [OnTranslationFailed](https://ck.uesp.net/wiki/OnTranslationFailed_-_ObjectReference).
+
+## The natives
+
+| Native | Arguments |
+| --- | --- |
+| `TranslateTo` | x, y, z, angle x, y, z, speed, max rotation speed = 0 |
+| `SplineTranslateTo` | x, y, z, angle x, y, z, tangent magnitude, speed, max rotation speed = 0 |
+| `StopTranslation` | none |
+
+`TranslateToRef` and `SplineTranslateToRef` are not natives. They are script functions in
+`ObjectReference` that call the two natives with the target's position and angles, so they run
+through the VM.
+
+The position is in world units. The angles are in degrees. The speed is units per second, and
+the rotation speed degrees per second. A rotation speed of 0 means no cap: the rotation arrives
+with the position. A cap can only slow the turn, so the reference may keep turning after it
+arrived. Each axis turns the short way round.
+
+## The events
+
+| Event | When |
+| --- | --- |
+| `OnTranslationAlmostComplete` | Once, on the first frame with 0.25 s or less of travel left |
+| `OnTranslationComplete` | When the position and the rotation have arrived |
+| `OnTranslationFailed` | When a new request replaces a move that is still running |
+
+The wiki gives no lead time for the almost-complete event. OpenSky chose 0.25 s. A frame long
+enough to finish the move sends the almost-complete event first, so a script that waits for it
+always hears it.
+
+## How the move is drawn
+
+A transform write to the world state rebuilds the reference's cell. That is too slow for every
+frame. So the script bridge keeps each running move itself and publishes the drawn poses. The
+renderer turns each pose into a delta from the built placement, the same way it draws carts and
+physics bodies ([dynamic body drawing](../physics/dynamic-body-drawing.md)). The world state gets
+one transform write, when the move ends or stops.
+
+While a move runs, `GetPositionX`, `GetAngleZ`, `GetDistance`, and the other script reads see the
+live pose. A walking actor's position still comes from its locomotion.
+
+## Loose bodies in the way
+
+The moving reference keeps its built collision, which is not a physics body. So each frame
+the loose bodies inside its `OBND` box, grown by each body's radius, take on the move's
+velocity along its path. A body that already moves faster that way keeps its speed. The
+rotation does not push.
+
+A move in a save is kept with the drawn pose instead of the start pose and progress. It goes on once
+a resident cell holds the reference.

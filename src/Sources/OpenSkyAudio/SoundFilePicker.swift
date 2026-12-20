@@ -1,6 +1,6 @@
 // The game's pick among a descriptor's files: one at random, and when that is the file
 // the descriptor played last, the next one in the list. The last file is kept per
-// descriptor, so every actor that uses it shares it. See docs/formats/sound.md#sndr.
+// descriptor, so every actor that uses it shares it. See docs/skyrim/formats/sound.md#sndr.
 
 public import OpenSkyFormatsCore
 import OpenSkyFormatsESM

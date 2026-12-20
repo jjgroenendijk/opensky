@@ -1,5 +1,6 @@
 // Decoded views of the dialogue-branch, scene, and story-manager records. See
-// docs/formats/dialogue.md, docs/formats/scenes.md, and docs/formats/story-manager.md.
+// docs/skyrim/formats/dialogue.md, docs/skyrim/formats/scenes.md, and
+// docs/skyrim/formats/story-manager.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
-// Distant-LOD requests and the coverage swap of CellStreamer: docs/engine/distant-lod.md
-// (ring build) and docs/engine/cell-streaming.md (distant LOD and coverage).
+// Distant-LOD requests and the coverage swap of CellStreamer: docs/skyrim/world/distant-lod.md
+// (ring build) and docs/skyrim/world/cell-streaming.md (distant LOD and coverage).
 
 import Foundation
 public import OpenSkyCells
@@ -11,7 +11,7 @@ import OpenSkyWorldInterface
 extension CellStreamer.CoverageSteps {
     /// Drops unloaded cells and schedules eviction of assets no resident cell needs. Only
     /// the departed keys minus the resident union go, so in-flight builds keep theirs.
-    /// Eviction runs on the build queue (docs/engine/cell-streaming.md).
+    /// Eviction runs on the build queue (docs/skyrim/world/cell-streaming.md).
     public func unload(_ coordinates: [CellCoordinate]) {
         var departed = CellAssets()
         var removedScenes: [CellScene] = []
@@ -113,7 +113,7 @@ extension CellStreamer.CoverageSteps {
 
     /// The `TVDT` of the player's cell and its neighbours, or nil while the test is off: indoors,
     /// or while the camera is outside the player's cell or high above it
-    /// (docs/engine/distant-lod.md#visibility-data).
+    /// (docs/skyrim/world/distant-lod.md#visibility-data).
     var lodVisibility: LODVisibilityInput? {
         lodVisibilityOff == nil ? lodVisibilityInput : nil
     }

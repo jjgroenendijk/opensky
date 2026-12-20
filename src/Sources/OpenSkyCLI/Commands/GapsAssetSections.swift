@@ -289,7 +289,8 @@ extension GapsGatherer {
         }
 
         /// The events the graphs of `ARTO` and `ARMA` models wait for. An actor's events
-        /// reach the graphs of the effects and armour addons on it (docs/engine/effect-graphs.md).
+        /// reach the graphs of the effects and armour addons on it
+        /// (docs/skyrim/animation/effect-graphs.md).
         private func effectGraphEvents(_ hearing: HKXAnnotationHearing) -> Set<String> {
             var skipped = SkippedRecords()
             let arts = (try? gatherer.requirePlugins()

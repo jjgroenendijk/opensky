@@ -1,6 +1,6 @@
 // The alarm over a fake world: a guard pursues, a victim fights, an owner takes its
 // item back, and a caught pickpocket's target speaks.
-// See docs/engine/crime-reports.md#the-alarm.
+// See docs/skyrim/crime/reports.md#the-alarm.
 
 @testable import OpenSkyCrime
 import OpenSkyCrimeFixtures

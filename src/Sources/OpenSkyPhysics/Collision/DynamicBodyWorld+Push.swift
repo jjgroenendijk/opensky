@@ -1,4 +1,4 @@
-// The player's shove on the clutter it walks into. See docs/engine/dynamic-bodies.md.
+// The player's shove on the clutter it walks into. See docs/skyrim/physics/dynamic-bodies.md.
 
 import simd
 

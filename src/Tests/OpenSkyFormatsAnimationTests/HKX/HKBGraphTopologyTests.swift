@@ -1,5 +1,5 @@
 // Behavior node decode over one synthetic packfile. Proves the member offsets
-// in docs/formats/hkx-behavior-nodes.md: state names, transitions, weights,
+// in docs/skyrim/formats/hkx-behavior-nodes.md: state names, transitions, weights,
 // and clip paths come back as written, reached through the registry.
 
 import Foundation

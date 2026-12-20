@@ -1,5 +1,5 @@
 // How a race with the tilt flags leans its body to the ground under it
-// (docs/engine/actor-tilt.md).
+// (docs/skyrim/actors/actor-tilt.md).
 
 import Foundation
 import simd

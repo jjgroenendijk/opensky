@@ -15,7 +15,7 @@ nonisolated public enum NPCSpeechLine: Hashable, Sendable {
     case knockOver
     case bump
     /// A shout's voice power line, by its `DIAL` subtype (`VPSS`, `VPSL`, `VPES`, `VPEL`).
-    /// The shout's clock times it, so no wait holds it back. See docs/engine/shouts.md.
+    /// The shout's clock times it, so no wait holds it back. See docs/skyrim/magic/shouts.md.
     case voicePower(FourCC)
 
     /// The DIAL subtype the line is picked from; nil for a force greet.
@@ -116,7 +116,7 @@ nonisolated public struct SpeechTimerSettings: Equatable, Sendable {
     }
 
     /// Breath and shout topics: the game turns the padding off just before an actor says
-    /// one (docs/engine/lip-sync.md#how-long-a-line-lasts).
+    /// one (docs/skyrim/animation/lip-sync.md#how-long-a-line-lasts).
     public static let unpaddedSubtypes: Set<FourCC> = [
         "OUTB", "ENBZ", "EXBZ", "LWBS", "VPSS", "VPSL", "VPES", "VPEL"
     ]

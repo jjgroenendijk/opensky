@@ -1,5 +1,5 @@
 // Starts and stops a frame profile recording on the live frame loop
-// (docs/tools/frame-profiler.md).
+// (docs/opensky/tools/frame-profiler.md).
 
 public import OpenSkyFormatsCore
 

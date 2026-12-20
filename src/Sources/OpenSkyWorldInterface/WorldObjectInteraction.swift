@@ -1,6 +1,6 @@
 // The world-object data a use-key target carries beyond its name: a workbench's
 // bench data and keywords, and the activation event a station raises.
-// See docs/engine/crafting.md.
+// See docs/skyrim/items/crafting.md.
 
 public import OpenSkyFormatsESM
 

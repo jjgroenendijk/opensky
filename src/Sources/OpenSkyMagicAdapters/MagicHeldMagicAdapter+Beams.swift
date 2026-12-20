@@ -1,5 +1,5 @@
 // A held beam spell, such as Lightning Bolt, shows a new bolt from the hand every relaunch
-// interval (docs/engine/lightning-beams.md).
+// interval (docs/skyrim/magic/lightning-beams.md).
 
 import OpenSkyEffects
 import OpenSkyFormatsESM

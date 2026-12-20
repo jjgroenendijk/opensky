@@ -1,6 +1,6 @@
 // The Werewolf and Vampire Lord perk trees Dawnguard adds. The trees sit on two AVIF
 // records Skyrim.esm leaves without one, and the change scripts keep their points in
-// globals. Observed in Dawnguard.esm; see docs/engine/beast-forms.md.
+// globals. Observed in Dawnguard.esm; see docs/skyrim/actors/beast-forms.md.
 
 import Foundation
 import OpenSkyFormatsESM

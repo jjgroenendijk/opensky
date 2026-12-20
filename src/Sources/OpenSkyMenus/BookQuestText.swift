@@ -1,6 +1,6 @@
 // Which quest fills in a book's text tokens, such as `<Alias=Name>`: the quest a quest alias
 // bound to the book's reference. The game also keeps it on an inventory entry; OpenSky
-// matches a carried book by base instead. See docs/engine/books.md#the-text-the-movie-gets.
+// matches a carried book by base instead. See docs/skyrim/ui/books.md#the-text-the-movie-gets.
 
 public import OpenSkyFormatsESM
 

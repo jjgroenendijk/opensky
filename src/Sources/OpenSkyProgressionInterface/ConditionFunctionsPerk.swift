@@ -1,7 +1,7 @@
 // The perk condition function: 448 `HasPerk` (ptPerk, ptInteger), from xEdit
 // dev-4.1.6 Core/wbDefinitionsTES5.pas. Rank chains need it: `Armsman00` turns
 // itself off with `HasPerk Armsman20 == 0`. The integer parameter is unused.
-// See docs/engine/condition-functions.md and docs/engine/perks.md.
+// See docs/skyrim/scripting/condition-functions.md and docs/skyrim/progression/perks.md.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,5 +1,5 @@
 // The report over a frame profile recording: per-frame time of each stage, its own time
-// without the stages inside it, and its share of the frame (docs/tools/frame-profiler.md).
+// without the stages inside it, and its share of the frame (docs/opensky/tools/frame-profiler.md).
 
 import Foundation
 public import OpenSkyFormatsCore

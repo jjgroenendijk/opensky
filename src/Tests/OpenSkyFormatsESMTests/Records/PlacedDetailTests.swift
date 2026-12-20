@@ -1,5 +1,5 @@
 // The detail fields of ModelBase records and of REFR and ACHR over synthetic
-// fields. See docs/formats/world-records.md and placed-references.md.
+// fields. See docs/skyrim/formats/world-records.md and placed-references.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

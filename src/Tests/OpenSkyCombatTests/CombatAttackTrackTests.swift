@@ -1,5 +1,5 @@
 // An attacking NPC refreshes its aim every 0.25 s, and every 0.1 s for the player
-// inside the track band (docs/engine/combat-assist.md#npc-attack-tracking).
+// inside the track band (docs/skyrim/combat/assist.md#npc-attack-tracking).
 
 @testable import OpenSkyCombat
 import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // What scripts changed about the leveled lists: the entries `AddForm` added and the
 // values of the `LVLG` chance-none globals. Every resolver reads them through the
-// one shared roller. See docs/engine/leveled-lists.md#script-changes.
+// one shared roller. See docs/skyrim/items/leveled-lists.md#script-changes.
 
 import Foundation
 import OpenSkyFormatsCore

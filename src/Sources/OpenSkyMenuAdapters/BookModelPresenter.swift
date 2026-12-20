@@ -1,6 +1,6 @@
 // The app side of the 3D book: loads the model off the main actor, places it in front of
 // the camera with the open and close glides, steps its graph on the wall clock, lights it,
-// and asks the renderer for one movie page each frame. See docs/engine/books.md#the-3d-book.
+// and asks the renderer for one movie page each frame. See docs/skyrim/ui/books.md#the-3d-book.
 
 import Foundation
 import OpenSkyFormatsCore

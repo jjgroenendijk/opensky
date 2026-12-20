@@ -181,7 +181,7 @@ nonisolated public enum NPCYawMath: Sendable {
     }
 
     /// The walk yaw, counter-clockwise from +X, of a placement's `angleZ`, which is
-    /// clockwise from north (docs/engine/player-camera.md).
+    /// clockwise from north (docs/skyrim/camera/player-camera.md).
     public static func yaw(fromHeading heading: Float) -> Float {
         .pi / 2 - heading
     }

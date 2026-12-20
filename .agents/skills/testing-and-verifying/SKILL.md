@@ -12,7 +12,7 @@ No automatic step runs the tests or builds locally. CI runs the whole unit plan 
 push to a pull request, draft included, so the local job is the quick evidence for the
 change at hand, and the commit's `Tests:` section records it. Aim for evidence proportional
 to risk: enough that you would bet the change works, no more.
-The mechanics behind every command below are in `docs/testing.md`.
+The mechanics behind every command below are in `docs/opensky/testing.md`.
 
 ## One build per batch of edits
 
@@ -45,9 +45,9 @@ not touch but that calls into it. Reasonable defaults, not rules:
 | Rendering or shaders | `make test PLAN=GPU`, plus an offscreen render the user can look at (`probing-real-game-data` skill); a green build does not prove a triangle appeared |
 | Behavior that only shows on the real install | `make test PLAN=RealData T='Class/method()'`, one run per affected test |
 | App UI | `make build-app`; `make test PLAN=UITests T='Suite/test()'` only for a UI test you added or whose control path changed (UI tests, below) |
-| A refactor that must not change behaviour | `make tour-record` on the base, then `make tour-check` on the branch, both on a Release build (`docs/tools/acceptance-record.md`, Tour check) |
-| A performance claim or a per-frame loop to speed up | `make profile` before and after, Release build (`docs/testing.md`, Profiling); one issue per finding |
-| Milestone acceptance | `make test PLAN=RealDataAll`, `make test PLAN=UITests`, and the acceptance record (format in `docs/tools/acceptance-record.md`) in the closing PR. A milestone about load or frame time adds `make sample-launch` on the installed Release app |
+| A refactor that must not change behaviour | `make tour-record` on the base, then `make tour-check` on the branch, both on a Release build (`docs/opensky/tools/acceptance-record.md`, Tour check) |
+| A performance claim or a per-frame loop to speed up | `make profile` before and after, Release build (`docs/opensky/testing.md`, Profiling); one issue per finding |
+| Milestone acceptance | `make test PLAN=RealDataAll`, `make test PLAN=UITests`, and the acceptance record (format in `docs/opensky/tools/acceptance-record.md`) in the closing PR. A milestone about load or frame time adds `make sample-launch` on the installed Release app |
 
 The whole unit plan (`make test PLAN=UnitTests`) and the sanitizers run in CI: the
 unit plan on every push, the sanitizers and `make lint-index` weekly. Do not run the unit plan
@@ -77,7 +77,7 @@ smaller plan runs sooner:
 | `RealData`, `RealDataAll` | the `.smoke` real-data suites, or the whole real-data bundle |
 
 No plan puts the UI bundle beside an app-hosted one, because the two deadlock (gate:
-`tools/lint/test-plans.sh`, `docs/tools/test-runs.md`).
+`tools/lint/test-plans.sh`, `docs/opensky/tools/test-runs.md`).
 
 A behavior change without a test that would have failed before it is unverified: write the
 test first, watch it fail, then fix.
@@ -134,7 +134,7 @@ builds nothing: the only git hook is `pre-commit`.
 - `make tour-check` draws no frame while the screen is locked, so it times out. Check
   `ioreg -n Root -d1 | grep CGSSessionScreenIsLocked` before you suspect the code.
 - After a failed compile the build drops the driver records of the failed targets itself
-  (`docs/tools/build-system.md`). Do not delete `.swiftmodule` folders by hand.
+  (`docs/opensky/tools/build-system.md`). Do not delete `.swiftmodule` folders by hand.
 
 ## UI tests
 

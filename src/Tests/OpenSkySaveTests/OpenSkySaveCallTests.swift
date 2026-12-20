@@ -1,5 +1,5 @@
 // PCAL chunk: round trip of every value, wake, and return kind, no chunk for no call,
-// and corrupt payloads throw. See docs/formats/opensky-save-world-chunks.md.
+// and corrupt payloads throw. See docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsESM

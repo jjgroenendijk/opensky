@@ -1,7 +1,7 @@
 // Dialogue selection against the user's install. The speaker is Sybille Stentor,
 // whose own branch topics and two shared ones pass their quests' dialogue
 // conditions under the plugin baseline quest state. The pinned numbers detect drift;
-// the branch rules behind them are in docs/engine/dialogue.md.
+// the branch rules behind them are in docs/skyrim/dialogue/runtime.md.
 // Assertions are counts, editor IDs, and FormIDs.
 
 import Foundation

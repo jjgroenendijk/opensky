@@ -1,6 +1,6 @@
 // Morphs of a head built from its parts: each part's race, chargen, and expression TRI
 // in one buffer per skinned mesh. The race and chargen weights are fixed; the
-// expression weights move. See docs/engine/head-part-assembly.md.
+// expression weights move. See docs/skyrim/actors/head-part-assembly.md.
 
 import Foundation
 import OpenSkyActorPresentation

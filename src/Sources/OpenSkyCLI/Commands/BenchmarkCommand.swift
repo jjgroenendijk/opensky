@@ -1,5 +1,5 @@
 // `benchmark`: opens OpenSky.app with a tour request, waits for it to quit,
-// then prints the summary from its result.json (docs/tools/benchmark.md).
+// then prints the summary from its result.json (docs/opensky/tools/benchmark.md).
 
 import Foundation
 import OpenSkyAssetCache

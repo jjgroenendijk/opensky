@@ -1,5 +1,6 @@
 // `profile record`: start a new game in the app, step a fixed number of frames with the
-// frame profiler on, and save the last frame (docs/tools/frame-profiler.md#record-a-fixed-start).
+// frame profiler on, and save the last frame
+// (docs/opensky/tools/frame-profiler.md#record-a-fixed-start).
 // Stepped frames are 1/60 s of game time each, so two runs record the same moments.
 
 import Foundation

@@ -1,4 +1,4 @@
-// The race flags 2 rules for a ridden mount. Rules: docs/formats/race-data.md.
+// The race flags 2 rules for a ridden mount. Rules: docs/skyrim/formats/race-data.md.
 
 import OpenSkyFormatsESM
 @testable import OpenSkyGameData

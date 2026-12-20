@@ -1,4 +1,4 @@
-// A cell's lock list, `XILL`: docs/engine/locks.md#cell-lock-lists.
+// A cell's lock list, `XILL`: docs/skyrim/world/locks.md#cell-lock-lists.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

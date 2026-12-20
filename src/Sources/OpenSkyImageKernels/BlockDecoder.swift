@@ -1,4 +1,4 @@
-// BC1 and BC3 block decode to RGBA8. Block layouts: docs/formats/dds.md, "CPU decode".
+// BC1 and BC3 block decode to RGBA8. Block layouts: docs/skyrim/formats/dds.md, "CPU decode".
 
 nonisolated public enum BlockDecoder {
     public static func bc1(_ bytes: [UInt8], width: Int, height: Int) -> [UInt8] {

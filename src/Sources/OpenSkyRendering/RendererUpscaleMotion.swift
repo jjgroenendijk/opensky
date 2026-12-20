@@ -1,7 +1,7 @@
 // Motion vectors for the temporal upscaler. A fullscreen pass reprojects each pixel's
 // depth with last frame's camera. A second pass redraws the moving groups (skinned
 // meshes and references a body moves) with last frame's matrices and bones, where they
-// are the visible surface. See docs/rendering/upscaling.md.
+// are the visible surface. See docs/opensky/rendering/upscaling.md.
 
 import Metal
 import OpenSkyFormatsCore

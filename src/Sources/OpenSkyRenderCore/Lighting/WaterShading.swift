@@ -1,5 +1,5 @@
 // How a water surface moves and catches light. The cell builder fills it from
-// WATR DNAM (docs/formats/water.md); the water fragment reads it.
+// WATR DNAM (docs/skyrim/formats/water.md); the water fragment reads it.
 
 public import OpenSkyFormatsESM
 import simd
@@ -34,7 +34,7 @@ nonisolated public struct WaterShading: Equatable, Sendable {
     /// Distance from the camera where the noise normals fade to flat. Nil: no fade.
     public var noiseFalloff: Float?
     /// `FNAM` bit 3: the cell's flow map steers the `NAM5` flow noise
-    /// (docs/rendering/game-screen-effects.md#water-flow-maps).
+    /// (docs/skyrim/rendering/game-screen-effects.md#water-flow-maps).
     public var flowMapped = false
     /// `NAM5`, as the record spells it; empty without one.
     public var flowNoiseTexture = ""
@@ -45,7 +45,7 @@ nonisolated public struct WaterShading: Equatable, Sendable {
     /// `DNAM` depth normals: how much the flow normal weakens with the opacity.
     public var flowDepthNormals: Float = 0
     /// `DNAM` 208 to 220: how much depth weakens the reflection, refraction, normal, and
-    /// sun terms (docs/formats/water.md#watr-colors-and-surface).
+    /// sun terms (docs/skyrim/formats/water.md#watr-colors-and-surface).
     public var depthWeights = SIMD4<Float>.zero
     /// `DNAM` 196: how much of the noise normal the reflection follows.
     public var reflectionNormalStrength: Float = 1

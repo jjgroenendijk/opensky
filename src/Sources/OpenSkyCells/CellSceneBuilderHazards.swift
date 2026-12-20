@@ -1,6 +1,7 @@
 // `PHZD` placed hazards and `PGRE` trap runes of one cell, kept only while their enable
 // state allows. Trap hazards hang off an `XESP` parent the trap script enables, so they
-// share the reference resolver. See docs/engine/traps.md and docs/formats/hazards.md.
+// share the reference resolver. See docs/skyrim/physics/traps.md and
+// docs/skyrim/formats/hazards.md.
 
 import Foundation
 import OpenSkyFormatsCore

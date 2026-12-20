@@ -1,6 +1,6 @@
 // Stock Havok classes that had no decoder: the foot IK solver modifier, the
 // reference pose generator, and the vector transform modifier.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

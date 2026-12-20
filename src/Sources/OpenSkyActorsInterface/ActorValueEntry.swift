@@ -3,7 +3,7 @@
 // value, SetActorValue sets the base value" (<https://ck.uesp.net/wiki/SetActorValue_-_Actor>),
 // so the current value is derived, never stored. `damage` is never positive, and
 // the save skips `temporary`, which active effects rebuild. `ActorValueOverride` is
-// the stored form. See docs/engine/actor-value-store.md.
+// the stored form. See docs/skyrim/progression/actor-value-store.md.
 
 import Foundation
 

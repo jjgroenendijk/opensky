@@ -1,5 +1,5 @@
 // Where an NPC archer stands and when it shoots, and how a weak bow shot flies.
-// See docs/engine/archery.md#npc-archers and docs/engine/archery.md#damage.
+// See docs/skyrim/combat/archery.md#npc-archers and docs/skyrim/combat/archery.md#damage.
 
 @testable import OpenSkyCombat
 @testable import OpenSkyCombatInterface

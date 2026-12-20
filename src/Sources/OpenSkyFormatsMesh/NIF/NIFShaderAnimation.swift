@@ -1,6 +1,6 @@
 // The shader property controllers that play on their own clock, as a material
 // animation. A controller that a manager's sequence feeds is left to the sequence.
-// Variable names: nif.xml; layout: docs/formats/nif-controllers.md.
+// Variable names: nif.xml; layout: docs/skyrim/formats/nif-controllers.md.
 
 import Foundation
 public import OpenSkyFormatsCore

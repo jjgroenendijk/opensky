@@ -1,4 +1,4 @@
-// The MGEF taper from docs/engine/magic.md, Tapering: the share after the duration,
+// The MGEF taper from docs/skyrim/magic/active-effects.md, Tapering: the share after the duration,
 // the payouts it gives, and the planner reading it from the record.
 
 import Foundation

@@ -1,5 +1,5 @@
 // Terrain LOD blocks built from the load order instead of read from the vanilla files
-// (docs/engine/distant-lod.md#generated-terrain).
+// (docs/opensky/world/distant-lod.md#generated-terrain).
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,4 +1,4 @@
-// The reserved and cleared tests of location aliases (docs/engine/quest-flags.md).
+// The reserved and cleared tests of location aliases (docs/skyrim/quests/flags.md).
 
 import Foundation
 import OpenSkyConditions

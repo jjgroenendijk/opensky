@@ -1,6 +1,6 @@
 // `meshes\animationdata\<project>.txt`: the project's behavior files and, per clip
 // generator, its motion index, speed, crop, and triggers.
-// Layout: docs/formats/animation-data.md.
+// Layout: docs/skyrim/formats/animation-data.md.
 
 import Foundation
 

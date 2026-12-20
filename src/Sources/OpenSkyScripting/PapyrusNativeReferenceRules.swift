@@ -1,6 +1,6 @@
 // Reference, cell, faction, and topic natives the app answers: model nodes, impact
 // effects, forced ragdolls, `Cell.Reset`, the stolen-item values, and `Topic.Add`.
-// See docs/engine/papyrus-world.md#session-natives.
+// See docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 import OpenSkyFormatsCore

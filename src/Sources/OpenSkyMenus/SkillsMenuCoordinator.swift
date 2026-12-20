@@ -1,6 +1,6 @@
 // Opens the skills menu on the menu stack, routes keys to `SkillsMenuModel`, and
 // carries out its spends through `SkillsMenuSource`. It shows the vanilla level-up
-// movie while a pick is owed and the stats movie after; see docs/engine/skills-menu.md.
+// movie while a pick is owed and the stats movie after; see docs/skyrim/ui/skills-menu.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,4 +1,4 @@
-// The day stats rise once per clock move past midnight (docs/engine/statistics.md).
+// The day stats rise once per clock move past midnight (docs/skyrim/progression/statistics.md).
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM

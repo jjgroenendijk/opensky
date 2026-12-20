@@ -1,5 +1,5 @@
 #!/bin/sh
-# Swift language rules (docs/decisions/language-rules.md). Two checks:
+# Swift language rules (docs/opensky/decisions/language-rules.md). Two checks:
 #
 #   1. The package and the Xcode build turn on the same language features.
 #      src/Package.swift lists them in `languageSettings`; src/config/Build/Base.xcconfig
@@ -129,7 +129,7 @@ if failures:
     print("[FAIL] Swift language rules:", file=sys.stderr)
     for line in failures:
         print(f"  {line}", file=sys.stderr)
-    print("See docs/decisions/language-rules.md.", file=sys.stderr)
+    print("See docs/opensky/decisions/language-rules.md.", file=sys.stderr)
     raise SystemExit(1)
 print(f"[ OK ] language rules: {len(features)} features match, "
       f"{len(VIOLATIONS)} violations rejected")

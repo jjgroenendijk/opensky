@@ -1,5 +1,5 @@
 // Far movers step less often, in the shared update bands, with longer walk steps.
-// See docs/engine/update-bands.md.
+// See docs/opensky/core/update-bands.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

@@ -1,5 +1,5 @@
 // The player while the race menu is open: a standing pose, a slow head look, and the head
-// turned by the mouse or the stick (docs/engine/race-menu.md).
+// turned by the mouse or the stick (docs/skyrim/ui/race-menu.md).
 
 import OpenSkyActorsInterface
 import OpenSkyMenusInterface

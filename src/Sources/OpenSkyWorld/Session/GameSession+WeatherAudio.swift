@@ -1,5 +1,5 @@
 // The weather's sounds, thunder, and lightning flash each frame
-// (docs/engine/weather-events.md#thunder-and-lightning).
+// (docs/skyrim/sky/weather-events.md#thunder-and-lightning).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

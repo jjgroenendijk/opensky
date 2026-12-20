@@ -1,7 +1,7 @@
 // The perk entry-point ID: the first byte of an entry-point effect's DATA.
 // A raw byte plus a name table, not an enum, because an ID the table does not
 // name must still survive decoding. Order: xEdit `wbEntryPointsEnum`.
-// Layout and sources: docs/formats/perks.md.
+// Layout and sources: docs/skyrim/formats/perks.md.
 
 import Foundation
 

@@ -3,7 +3,7 @@
 // +5 per level (`fNPCHealthLevelBonus`). Leftover points go one at a time by weight,
 // ties in reverse index order, per UESP's exact method
 // (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/CLAS>,
-// <https://ck.uesp.net/wiki/Class>). See docs/engine/actor-values.md.
+// <https://ck.uesp.net/wiki/Class>). See docs/skyrim/progression/actor-values.md.
 
 import Foundation
 public import OpenSkyFormatsESM

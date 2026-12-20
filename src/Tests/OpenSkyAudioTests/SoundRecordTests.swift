@@ -1,6 +1,6 @@
 // SNDR/SOUN decoding and resolution coverage over synthetic ESM fields only.
 // Layout sources: UESP SNDR/SOUN and xEdit wbDefinitionsTES5.pas; see
-// docs/formats/sound.md.
+// docs/skyrim/formats/sound.md.
 
 import Foundation
 @testable import OpenSkyAudio

@@ -2,7 +2,7 @@
 // speeds. The player's gaits are four MOVT records, so locomotion reads their
 // forward speeds instead of inventing multipliers. SPED is 11 floats in xEdit's
 // order, or 10 without the last; forward sits at indices 4 and 5. Layout:
-// docs/formats/records.md.
+// docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -195,7 +195,8 @@ nonisolated public struct MovementTypeStore: Equatable, Sendable {
 
 nonisolated extension MovementType.Speeds {
     /// The speed of a move along `local`, x to the right and y forward: the four
-    /// directional speeds mixed by the absolute parts (docs/formats/movement-types.md#direction).
+    /// directional speeds mixed by the absolute parts
+    /// (docs/skyrim/formats/movement-types.md#direction).
     public func speed(along local: SIMD2<Float>, running: Bool) -> Float {
         let weight = abs(local.x) + abs(local.y)
         let forward = running ? forwardRun : forwardWalk
@@ -213,7 +214,7 @@ nonisolated extension MovementType.Speeds {
     }
 
     /// The turn rate in radians per second at `blend` from walk (0) to run (1), from the
-    /// rotate in place speeds (docs/formats/movement-types.md#normalized-speed).
+    /// rotate in place speeds (docs/skyrim/formats/movement-types.md#normalized-speed).
     public func turnRate(walkRunBlend blend: Float) -> Float {
         let share = min(max(blend, 0), 1)
         return rotateInPlaceWalk + (rotateInPlaceRun - rotateInPlaceWalk) * share

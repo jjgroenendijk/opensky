@@ -1,5 +1,5 @@
 // IMGS image space: the HDR, cinematic, tint, and depth-of-field values a
-// weather or cell applies to the frame. Layout and sources: docs/formats/image-spaces.md.
+// weather or cell applies to the frame. Layout and sources: docs/skyrim/formats/image-spaces.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -40,7 +40,7 @@ nonisolated public struct ImageSpace: Equatable, Sendable {
         public let skyBlurRadius: UInt16?
 
         /// The word is the high half of a float 2 + 4n, n 0 to 15: n / 2 is the blur
-        /// radius 0 to 7, and an odd n keeps the sky sharp (docs/formats/image-spaces.md).
+        /// radius 0 to 7, and an odd n keeps the sky sharp (docs/skyrim/formats/image-spaces.md).
         var blurCode: Int? {
             guard let skyBlurRadius else { return nil }
             let value = Float(bitPattern: UInt32(skyBlurRadius) << 16)
@@ -84,7 +84,7 @@ nonisolated public struct ImageSpace: Equatable, Sendable {
         var cinematic: Cinematic?
         var tint: Tint?
         // Field order matters: the older ENAM block and the newer fields set the
-        // same values, and the later one wins (docs/formats/image-spaces.md).
+        // same values, and the later one wins (docs/skyrim/formats/image-spaces.md).
         for index in fields.fields.indices where !fields.isUsed(at: index) {
             switch fields.fields[index].type {
             case "ENAM":

@@ -2,7 +2,7 @@
 // conversation step is a `DialogueCoordinator` call. The menu leaves the world
 // running while the player reads the list. Each run is said in the speaker's
 // voice, and its end moves the menu on. A spoken line goes into the HUD's
-// subtitle field once the HUD movie is back. See docs/engine/dialogue-menu.md.
+// subtitle field once the HUD movie is back. See docs/skyrim/ui/dialogue-menu.md.
 
 import Foundation
 import OpenSkyActorPresentation
@@ -176,7 +176,7 @@ extension DialogueMenuController {
 }
 
 /// The text-replacement tags of the open conversation, with the two the engine fills from
-/// the speaker ([text](docs/engine/dialogue-menu.md#text)).
+/// the speaker ([text](docs/skyrim/ui/dialogue-menu.md#text)).
 extension DialogueMenuController {
     func textTags(speaker: ReferenceKey?) -> DialogueTextTags {
         let quests = game.worldRecords?.questStore

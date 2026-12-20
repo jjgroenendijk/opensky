@@ -86,7 +86,7 @@ struct CombatFrameSteps {
 
     /// The target of a landed arrow when the hit staggers it, by the rule of a melee
     /// hit. A spell projectile has no stagger value, so its magnitude is 0.
-    /// docs/engine/hit-reactions.md.
+    /// docs/skyrim/combat/hit-reactions.md.
     func arrowStagger(
         _ trace: ProjectileTrace, bow: MeleeWeaponProfile, loop: CombatLoopRuntime
     ) -> ReferenceKey? {

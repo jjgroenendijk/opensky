@@ -1,5 +1,5 @@
 // Steers the player along a list of points with the same turn and forward input a
-// person gives (docs/tools/game-commands.md#walking).
+// person gives (docs/opensky/tools/game-commands.md#walking).
 
 import Foundation
 import simd

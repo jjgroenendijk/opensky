@@ -1,6 +1,6 @@
 // A compiled script as text: its objects, variables, properties, states, and each
 // function's instructions with resolved names. Opcode names follow the UESP page
-// "Skyrim Mod:Compiled Script File Format" (docs/formats/pex.md).
+// "Skyrim Mod:Compiled Script File Format" (docs/skyrim/formats/pex.md).
 
 import Foundation
 

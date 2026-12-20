@@ -1,5 +1,5 @@
 // A walker pushes the standing character it walks into, a quarter of its walk speed away
-// from it, unless that character's race resists pushes (docs/engine/character-contacts.md).
+// from it, unless that character's race resists pushes (docs/skyrim/physics/character-contacts.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM

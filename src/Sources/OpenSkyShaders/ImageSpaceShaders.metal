@@ -4,7 +4,7 @@
 // Image-space composite: one fullscreen triangle over a copy of the scene color.
 // Order: blur, radial blur, double vision, the screen-space effects, bloom,
 // tone mapping, saturation, brightness, contrast, tint, fade
-// (docs/rendering/image-space.md).
+// (docs/skyrim/rendering/image-space.md).
 constant float3 imageSpaceLuminance = float3(0.2125, 0.7154, 0.0721);
 
 // The picture after the full-screen blur: the quarter-size Gaussian copy replaces the scene
@@ -24,7 +24,7 @@ static float3 imageSpaceBlurredScene(
     return mix(sharp, screenBlurMap.sample(linearClamp, uv).rgb, saturate(blurRadius));
 }
 
-// Radial blur (docs/rendering/image-space.md#blur-effects): the amount rises from the start
+// Radial blur (docs/skyrim/rendering/image-space.md#blur-effects): the amount rises from the start
 // and falls from the down start, each by 1 - 1 / (1 + ramp x (d - start)), with d the
 // screen distance to the centre. 2N + 1 taps of equal weight lie on the line through the
 // centre, `amount / 2` apart; the quality option picks N.
@@ -90,10 +90,11 @@ static float imageSpaceQuarterValue(float4 quarters, float2 uv)
 }
 
 // The game tone maps and grades its stored colour values, which are gamma values here, so
-// the pass works on toGamma of the scene and returns it linear (docs/rendering/image-space.md).
-// The bloom, in stored colour values and already scaled, joins after the curve, weighted by
-// how far the pixel stays below the receive-bloom threshold, so dark pixels take the most.
-// `underwater` is a display colour in rgb and its share in a, laid over the graded pixel.
+// the pass works on toGamma of the scene and returns it linear
+// (docs/skyrim/rendering/image-space.md). The bloom, in stored colour values and already scaled,
+// joins after the curve, weighted by how far the pixel stays below the receive-bloom threshold, so
+// dark pixels take the most. `underwater` is a display colour in rgb and its share in a, laid over
+// the graded pixel.
 static float4 imageSpaceGrade(
     float3 color,
     float2 uv,
@@ -132,7 +133,7 @@ static float4 imageSpaceGrade(
 }
 
 // The game fogs a camera under water after the tone map, by each pixel's depth along the
-// view axis; the sky, which stores depth 0 here, is fully fogged (docs/rendering/water.md).
+// view axis; the sky, which stores depth 0 here, is fully fogged (docs/skyrim/rendering/water.md).
 static float4 underwaterFog(
     float2 uv,
     constant FrameUniforms &frame,
@@ -247,7 +248,7 @@ fragment float4 upscaleCompositeFragment(
     return float4(upscaled.read(uint2(in.position.xy)).rgb, 1.0);
 }
 
-// The local map's image pass (docs/engine/local-map.md): grey brightness, a
+// The local map's image pass (docs/skyrim/ui/local-map.md): grey brightness, a
 // weighted 3 by 3 Sobel edge, the fog, and a corner vignette give the alpha. The image
 // lies over black, as OpenSky draws no movie under it.
 fragment float4 localMapLookFragment(

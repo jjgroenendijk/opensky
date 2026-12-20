@@ -1,5 +1,5 @@
 // CLMT decoder coverage over synthetic field bytes only. Layout source:
-// UESP "Skyrim Mod:Mod File Format/CLMT"; see docs/formats/records.md.
+// UESP "Skyrim Mod:Mod File Format/CLMT"; see docs/skyrim/formats/records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM

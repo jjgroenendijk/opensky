@@ -46,7 +46,7 @@ nonisolated public enum CombatCommand: Equatable, Sendable {
     /// The player's screen flash and rumble, or an NPC's Hit line.
     case painReaction(PainReaction)
     /// A weapon hit on the player starts `GetHit`, centred on `attacker`; nil for a blocked
-    /// hit (docs/rendering/image-space.md#blur-effects).
+    /// hit (docs/skyrim/rendering/image-space.md#blur-effects).
     case playerHit(attacker: ReferenceKey?, strength: Float)
 }
 

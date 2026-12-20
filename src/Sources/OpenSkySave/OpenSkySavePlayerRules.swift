@@ -1,5 +1,5 @@
 // PRUL chunk: the session rules scripts switched for the player, on the player's delta.
-// Layout: docs/formats/opensky-save-world-chunks.md.
+// Layout: docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyFormatsCore

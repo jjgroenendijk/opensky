@@ -2,7 +2,7 @@
 // The graph decides windup length and the contact frame; this type only reads
 // it. Draw and swing are two machines, because vanilla interleaves them. A
 // stagger ends the attack through the graph. A pure value type over a name
-// stream. See docs/engine/melee-combat.md.
+// stream. See docs/skyrim/combat/melee.md.
 
 import Foundation
 public import OpenSkyActorsInterface
@@ -187,7 +187,7 @@ nonisolated public struct MeleeCombatState: Equatable, Sendable {
     }
 
     /// Ends the swing in progress, as a kill cam that stops early does
-    /// (docs/engine/paired-animations.md#ending-a-pair).
+    /// (docs/skyrim/animation/paired-animations.md#ending-a-pair).
     mutating func clearAttack() {
         endSwing()
     }

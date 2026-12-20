@@ -1,6 +1,6 @@
 // The reverb crossfade: the wet level moves toward the acoustic space's level
 // at a fixed rate. A change of room first fades the old room out, then loads
-// the new preset and fades it in. See docs/formats/sound-output-reverb.md.
+// the new preset and fades it in. See docs/skyrim/formats/sound-output-reverb.md.
 
 import Foundation
 

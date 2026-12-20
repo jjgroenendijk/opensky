@@ -1,5 +1,6 @@
 // A standing long body turns away from a moving long body that pushes its rear, and a
-// static walker arrives at the line through its last marker (docs/engine/character-contacts.md).
+// static walker arrives at the line through its last marker
+// (docs/skyrim/physics/character-contacts.md).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsCore

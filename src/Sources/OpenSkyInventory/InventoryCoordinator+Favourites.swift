@@ -1,5 +1,5 @@
 // Favourites and their hotkeys: the inventory menu marks an item, a number key 1 to
-// 8 uses it. See docs/engine/inventory-menu.md.
+// 8 uses it. See docs/skyrim/ui/inventory-menu.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyInventoryInterface

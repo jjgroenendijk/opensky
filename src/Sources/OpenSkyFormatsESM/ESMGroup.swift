@@ -1,6 +1,6 @@
 // Plugin GRUP container. Its stored size includes the 24-byte header. The
 // label's meaning depends on the group type and is unreliable in some groups,
-// so traversal uses only sizes. Layout: docs/formats/esm.md.
+// so traversal uses only sizes. Layout: docs/skyrim/formats/esm.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

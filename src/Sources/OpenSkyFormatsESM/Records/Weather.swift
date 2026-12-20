@@ -1,7 +1,7 @@
 // WTHR decoded into what the sky needs: NAM0 color layers, FNAM fog, DATA
 // wind, precipitation and lightning, and the four DALC ambient keyframes
 // (Sunrise, Day, Sunset, Night). `WeatherSky` holds clouds, sounds and links.
-// Layout: docs/formats/weather.md.
+// Layout: docs/skyrim/formats/weather.md.
 
 import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // HAZD, PHZD and PGRE, and the XLOC / XESP / XMRK extras of REFR, over
 // synthetic fields. Layout sources: xEdit wbDefinitionsTES5.pas; see
-// docs/formats/hazards.md and docs/formats/placed-references.md.
+// docs/skyrim/formats/hazards.md and docs/skyrim/formats/placed-references.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

@@ -27,7 +27,7 @@ extension ActorGraphCoordinator {
 
     /// Raises `event` on the actor's graph. False when it runs none or lacks the event.
     /// An arriving actor stops before its furniture entry plays
-    /// (docs/engine/furniture.md#arriving-at-the-seat), so while the graph still walks after
+    /// (docs/skyrim/world/furniture.md#arriving-at-the-seat), so while the graph still walks after
     /// the drive stopped, the event waits for the update after `moveStop`.
     @discardableResult
     public func raise(_ event: String, on actor: ReferenceKey) -> Bool {

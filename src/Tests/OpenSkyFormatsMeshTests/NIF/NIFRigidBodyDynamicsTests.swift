@@ -1,5 +1,5 @@
 // Inertial-tail decode over synthetic bhkRigidBodyCInfo2010 payloads.
-// Layouts: NifTools nif.xml; docs/formats/nif-collision.md.
+// Layouts: NifTools nif.xml; docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

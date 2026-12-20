@@ -1,6 +1,6 @@
 // The ModelBase fields that no runtime reads yet: bounds, the model group,
 // destruction, marker colors, flags, furniture markers, door teleports, and
-// tree animation data. Layout and sources: docs/formats/object-records.md.
+// tree animation data. Layout and sources: docs/skyrim/formats/object-records.md.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -37,7 +37,7 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
         public let leafFrequency: Float
 
         /// Front, back, and side bone amplitude. The game replaces the stored ones with these,
-        /// from the branch flexibility (docs/rendering/trees.md#the-games-tree-motion).
+        /// from the branch flexibility (docs/skyrim/world/trees.md#the-games-tree-motion).
         public var boneAmplitude: SIMD3<Float> {
             let back = Self.clamped(0.04 * branchFlexibility, upTo: 0.4)
             return SIMD3(0.75 * back, back, 0.85 * back)
@@ -58,7 +58,7 @@ nonisolated public struct ModelBaseDetails: Equatable, Sendable {
     /// The world model: `MODL`, or `MOD2` for an `ARMO`.
     public var model: ModelData?
     /// ARMO `MOD4`, the world model a female NPC owner's placed piece shows
-    /// (docs/formats/armor.md).
+    /// (docs/skyrim/formats/armor.md).
     public var femaleModel: ModelData?
     /// ARMO `TNAM`: the armour whose ground models replace this one's.
     public var armorTemplate: FormID?

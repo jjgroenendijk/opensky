@@ -1,6 +1,6 @@
 // A quest start that a script asks for waits in a queue: the aliases fill on the
 // next frame, and the start-up stages run on the frame after that. The calling
-// script waits for the result. See docs/engine/quest-state.md, "Starting a quest".
+// script waits for the result. See docs/skyrim/quests/state.md, "Starting a quest".
 
 import Foundation
 import OpenSkyConditions

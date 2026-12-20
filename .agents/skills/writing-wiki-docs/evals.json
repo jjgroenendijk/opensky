@@ -15,7 +15,7 @@
     "skills": [
       "writing-wiki-docs"
     ],
-    "query": "docs/engine/papyrus-world.md fails tools/lint/docs-length.sh. Fix it.",
+    "query": "docs/skyrim/scripting/papyrus-world.md fails tools/lint/docs-length.sh. Fix it.",
     "files": [],
     "expected_behavior": [
       "Splits the page by topic or cuts content",

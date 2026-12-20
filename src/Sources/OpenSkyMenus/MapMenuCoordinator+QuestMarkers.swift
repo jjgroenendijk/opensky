@@ -1,5 +1,5 @@
 // Quest markers: the targets of the tracked quests' open objectives, on the HUD
-// compass and on the map. See docs/engine/world-map.md, quest targets.
+// compass and on the map. See docs/skyrim/ui/world-map.md, quest targets.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // The player's rigs are assembled on the cell build queue, because the builder and
 // its mesh caches live there. The main actor binds the meshes to the live pose.
-// See docs/engine/player-camera.md, "The player body".
+// See docs/skyrim/camera/player-camera.md, "The player body".
 
 public import OpenSkyFormatsAnimation
 import OpenSkyFormatsESM

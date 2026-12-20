@@ -1,7 +1,7 @@
 #!/bin/sh
 # Check the rules every test plan under src/config/TestPlans/ follows.
 #
-# docs/tools/test-runs.md explains each rule. In short: every plan is in the
+# docs/opensky/tools/test-runs.md explains each rule. In short: every plan is in the
 # scheme, sets test timeouts, never repeats or retries tests, and selects by
 # target or tag, never by test name. UnitTests lists every unit test target,
 # Quick is every package target, the Perf plan selects the `perf` tag, RealData

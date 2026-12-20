@@ -1,6 +1,6 @@
 // The speech checks a response tests, indices from xEdit wbDefinitionsTES5.pas: 654
 // `GetBribeSuccess` and 655 `GetIntimidateSuccess`. The run-on is the actor the player
-// talks to. See docs/engine/speech-checks.md.
+// talks to. See docs/skyrim/dialogue/speech-checks.md.
 
 import Foundation
 public import OpenSkyConditions

@@ -2,7 +2,8 @@
 // that the Dragonborn altar calls, and the SKSE perk-point functions. A session with
 // no progression is a failure with a reason.
 //
-// Documented in docs/engine/papyrus-vm.md and docs/engine/character-leveling.md.
+// Documented in docs/skyrim/scripting/papyrus-vm.md and
+// docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 import OpenSkyScriptingInterface

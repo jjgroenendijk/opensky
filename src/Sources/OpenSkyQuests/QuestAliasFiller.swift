@@ -1,7 +1,7 @@
 // The alias fill pass: turns one quest's authored aliases into the table of world
 // references its scripts, conditions, and journal text read. It is pure, so the
 // fill rules are unit-testable without a store or an actor.
-// The rules and the fill types not done yet are in docs/engine/quest-state.md.
+// The rules and the fill types not done yet are in docs/skyrim/quests/state.md.
 // The Find Matching Reference search is in `QuestReferenceSearch.swift`.
 
 import Foundation
@@ -12,7 +12,7 @@ public import OpenSkyGameData
 public import OpenSkyQuestsInterface
 import OpenSkyWorldState
 
-/// Fills one quest's reference aliases. The rules are in docs/engine/quest-state.md.
+/// Fills one quest's reference aliases. The rules are in docs/skyrim/quests/state.md.
 nonisolated public enum QuestAliasFiller: Sendable {
     /// Runs the pass over `quest.aliases` in file order, up to the first required alias it
     /// cannot fill: the game stops there, and the failed start discards the fills before it.
@@ -257,7 +257,7 @@ nonisolated public enum QuestAliasFiller: Sendable {
         /// Find Matching Reference: the loaded candidates, or the near alias's linked
         /// children, that pass the match conditions. Without "In Loaded Area", the persistent
         /// references outside it join the same list, and one the loaded area also holds is
-        /// listed twice (docs/engine/quest-alias-search.md). A miss fails a required alias
+        /// listed twice (docs/skyrim/quests/alias-search.md). A miss fails a required alias
         /// only when every step that applies has run.
         private mutating func fillMatching(_ alias: Quest.Alias, scope: QuestAliasSearchScope) {
             let loaded = loadedCandidates ?? scope.search.searchedReferences()

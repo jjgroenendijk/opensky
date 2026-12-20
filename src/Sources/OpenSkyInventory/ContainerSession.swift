@@ -1,7 +1,7 @@
 // A live handle on one container reference. `contents` is read through
 // `InventoryRuntime` on every call, so a script that empties the chest shows at
 // once. Every move goes through `InventoryRuntime.transfer`, which writes nothing
-// when it fails, so item totals are conserved. See docs/engine/interaction.md.
+// when it fails, so item totals are conserved. See docs/skyrim/world/interaction.md.
 
 import Foundation
 public import OpenSkyCrimeInterface

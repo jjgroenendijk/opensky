@@ -1,5 +1,5 @@
 // A list with some copies left out, such as the default apparel a follower's trade
-// hides (UESP "Skyrim:Followers"). See docs/engine/barter.md#a-followers-trade.
+// hides (UESP "Skyrim:Followers"). See docs/skyrim/items/barter.md#a-followers-trade.
 
 import Foundation
 public import OpenSkyFormatsESM

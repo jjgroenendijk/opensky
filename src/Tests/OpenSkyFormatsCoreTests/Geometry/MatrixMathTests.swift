@@ -108,7 +108,7 @@ struct MatrixMathTests {
 
     @Test func placementYawIsClockwiseFromAbove() {
         // Bethesda +Z angle turns clockwise viewed from +Z: quarter turn sends
-        // the model's +X (east) to -Y (south). See docs/decisions/coordinates.md.
+        // the model's +X (east) to -Y (south). See docs/skyrim/world/coordinates.md.
         let matrix = MatrixMath.placement(
             position: SIMD3(0, 0, 0),
             rotation: SIMD3(0, 0, .pi / 2),

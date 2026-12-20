@@ -1,6 +1,6 @@
 // A cart that a horse tows draws its own posed copy when its mesh has wheel nodes, so
 // its wheels can turn. A towed mesh without wheels and an untowed cart stay static.
-// Synthetic plugin and NIF only (docs/engine/vehicles.md).
+// Synthetic plugin and NIF only (docs/skyrim/world/vehicles.md).
 
 import Foundation
 import OpenSkyActorPresentation

@@ -1,7 +1,7 @@
 // RIFF/WAVE framing and PCM sample access for sound effects. Only 8-bit
 // unsigned and 16-bit signed PCM are read; other formats throw
 // `unsupportedFormat` instead of playing as noise. Vanilla uses only 16-bit
-// PCM. Layout and sources: docs/formats/wav.md.
+// PCM. Layout and sources: docs/skyrim/formats/wav.md.
 
 public import Foundation
 import OpenSkyFormatsCore

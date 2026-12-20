@@ -1,5 +1,5 @@
 // Member-value tests for generators, conditions, the state machine, and the
-// graph data. Offsets come from docs/formats/hkx-behavior-nodes.md,
+// graph data. Offsets come from docs/skyrim/formats/hkx-behavior-nodes.md,
 // hkx-behavior-modifiers.md, and hkx-behavior.md. All values are invented.
 
 import Foundation

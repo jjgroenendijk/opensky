@@ -1,7 +1,7 @@
 // CTDA condition entries (32 bytes), with CITC counts and CIS1/CIS2 parameter
 // overrides. Parameters stay raw, because their meaning depends on the
 // function. Unknown enum values round-trip through `unknown`, and a CTDA of
-// the wrong size is skipped. Layout and sources: docs/formats/conditions.md.
+// the wrong size is skipped. Layout and sources: docs/skyrim/formats/conditions.md.
 
 import Foundation
 public import OpenSkyFormatsCore

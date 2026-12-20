@@ -1,6 +1,6 @@
 // App side of `MountCoordinator`: answers its port from the actors, perks, and crime,
 // and applies its commands to the vehicles, the streamer, and the actor graphs. The rules
-// live in `MountRules` (docs/engine/riding.md).
+// live in `MountRules` (docs/skyrim/world/riding.md).
 
 import OpenSkyActorPresentation
 import OpenSkyActorsInterface

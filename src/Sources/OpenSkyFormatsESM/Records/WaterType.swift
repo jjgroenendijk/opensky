@@ -1,5 +1,5 @@
 // WATR water. DNAM gives the colors and the surface fields the water shader reads;
-// the rest stays opaque. Layout and sources: docs/formats/water.md.
+// the rest stays opaque. Layout and sources: docs/skyrim/formats/water.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -22,7 +22,7 @@ nonisolated public struct WaterType: Sendable {
     public static let defaultFormID = FormID(0x18)
 
     /// A cell's water type: its own `XCWT`, else the worldspace's (nil for an interior),
-    /// else `DefaultWater`. See docs/formats/water.md#water-type.
+    /// else `DefaultWater`. See docs/skyrim/formats/water.md#water-type.
     public static func cellWaterType(own: FormID?, worldspace: FormID?) -> FormID {
         own ?? worldspace ?? defaultFormID
     }
@@ -91,7 +91,7 @@ nonisolated public struct WaterType: Sendable {
     }
 }
 
-/// WATR fields beside DNAM. xEdit dev-4.1.6 `WATR`; docs/formats/water.md.
+/// WATR fields beside DNAM. xEdit dev-4.1.6 `WATR`; docs/skyrim/formats/water.md.
 nonisolated public struct WaterDetails: Equatable, Sendable {
     let name: LString?
     /// ANAM — opacity, 0-100.
@@ -132,7 +132,7 @@ nonisolated public struct WaterDetails: Equatable, Sendable {
     }
 
     /// NAM2 to NAM5 in field order. The older NNAM sets all three noise layers,
-    /// so the later of NNAM and a NAMn wins (docs/formats/water.md).
+    /// so the later of NNAM and a NAMn wins (docs/skyrim/formats/water.md).
     private static func noiseTextures(_ fields: inout RecordFields) -> [String?] {
         var textures = [String?](repeating: nil, count: 4)
         let slots: [FourCC: [Int]] = [

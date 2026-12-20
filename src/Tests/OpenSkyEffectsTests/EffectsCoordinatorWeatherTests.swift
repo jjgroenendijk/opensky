@@ -1,5 +1,5 @@
 // A weather's visual effect plays its art at the camera
-// (docs/engine/weather-events.md#weather-visual-effect).
+// (docs/skyrim/sky/weather-events.md#weather-visual-effect).
 
 @testable import OpenSkyEffects
 import OpenSkyFormatsESM

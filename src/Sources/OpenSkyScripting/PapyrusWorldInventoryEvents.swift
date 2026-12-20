@@ -1,6 +1,6 @@
 // Item and equip events from the world-state journal: every inventory write since the
 // last frame, diffed old against new. The two writes of one transfer sit next to each
-// other, so each side names the other as its container. See docs/engine/papyrus-world.md.
+// other, so each side names the other as its container. See docs/skyrim/scripting/papyrus-world.md.
 
 import Foundation
 public import OpenSkyFormatsESM

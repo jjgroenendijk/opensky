@@ -1,5 +1,5 @@
 // Synthetic HKX packfile builder for the container tests. Layout follows the
-// SSE 64-bit map in docs/formats/hkx-container.md. Signatures and names are
+// SSE 64-bit map in docs/skyrim/formats/hkx-container.md. Signatures and names are
 // invented. Uses `Data.appendUInt32`/`appendUInt64` from BSAFixture.swift.
 
 public import Foundation

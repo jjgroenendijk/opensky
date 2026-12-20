@@ -1,6 +1,6 @@
 // An idle prop drawn on one live actor, outside the actor's cell build. Starting
 // or ending an idle then changes only this actor's draw list, not its cell.
-// See docs/engine/idle-runtime.md.
+// See docs/skyrim/animation/idle-runtime.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyRenderCore

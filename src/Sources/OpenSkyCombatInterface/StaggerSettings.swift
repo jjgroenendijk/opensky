@@ -1,6 +1,6 @@
 // The stagger chance, its limits, and the disarm perk chances, from the `fStagger*`,
 // `iStaggerAttackChance`, and `iPerk*DisarmChance` settings. `HitReactionRule` holds
-// the rule (docs/engine/hit-reactions.md).
+// the rule (docs/skyrim/combat/hit-reactions.md).
 
 import Foundation
 public import OpenSkyGameData

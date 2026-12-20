@@ -1,6 +1,6 @@
 // A quest alias search walks only the worldspace's cell range: the loaded references by
 // the resident worldspace, the persistent ones by their own worldspace
-// (docs/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
+// (docs/skyrim/formats/world-records.md#how-the-game-uses-the-worldspace-extras).
 
 import Foundation
 import OpenSkyConditions

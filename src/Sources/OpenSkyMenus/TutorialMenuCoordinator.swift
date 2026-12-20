@@ -1,6 +1,6 @@
 // The help topic screen. A topic is a MESG record whose editor ID starts with "Help"
 // and ends with "Long", such as `HelpAlchemyLong` (CK wiki "Message").
-// See docs/engine/messages.md#help-topics.
+// See docs/skyrim/ui/messages.md#help-topics.
 
 import Foundation
 import OpenSkyFormatsSWF

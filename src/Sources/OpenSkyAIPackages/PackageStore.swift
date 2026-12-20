@@ -142,7 +142,7 @@ nonisolated public struct PackageStore: Sendable {
     }
 
     /// Template inputs are matched by `UNAM` index, and named by the template's `BNAM`
-    /// (docs/engine/package-schedules.md). A package that omits the input keeps the default.
+    /// (docs/skyrim/ai/package-schedules.md). A package that omits the input keeps the default.
     private static func ridesHorse(_ package: Package, template: Package) -> Bool {
         guard
             let index = template.details.templateInputs.first(where: {

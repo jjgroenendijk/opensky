@@ -1,7 +1,7 @@
 // The game settings of blood: the splatters a hit puts on the screen, the blood a
 // weapon keeps after a hit, and the default blood models and decal. The wiki gives
 // values but no rules, so each use is OpenSky's reading
-// (docs/rendering/visual-effects.md#blood).
+// (docs/opensky/rendering/visual-effects.md#blood).
 
 import Foundation
 public import OpenSkyGameData

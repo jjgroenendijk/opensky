@@ -1,5 +1,5 @@
 // A living actor's hit bodies placed where its animation holds the bones
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

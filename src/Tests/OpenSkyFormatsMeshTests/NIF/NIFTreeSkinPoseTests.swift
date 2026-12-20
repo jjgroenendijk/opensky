@@ -1,4 +1,4 @@
-// A tree's skin drawn in its bones' pose. Rule: docs/formats/nif-skinning.md.
+// A tree's skin drawn in its bones' pose. Rule: docs/skyrim/formats/nif-skinning.md.
 
 import Foundation
 import OpenSkyFormatsCore

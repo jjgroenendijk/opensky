@@ -1,7 +1,7 @@
 // RIFF/WAVE framing and PCM widening over synthetic buffers only — never an
 // extracted game file (AGENTS.md "Legal & IP boundary"). Layout source:
 // Microsoft "Multimedia Programming Interface and Data Specifications 1.0";
-// see docs/formats/wav.md.
+// see docs/skyrim/formats/wav.md.
 
 import Foundation
 @testable import OpenSkyAudio

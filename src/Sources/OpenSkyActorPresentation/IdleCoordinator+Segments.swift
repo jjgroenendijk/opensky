@@ -1,6 +1,6 @@
 // An idle whose clip leads on to more clips, such as a furniture enter clip that
 // leads to the seat's idle loop: each clip plays in turn, and the last one holds
-// when it loops. See docs/engine/idle-runtime.md.
+// when it loops. See docs/skyrim/animation/idle-runtime.md.
 
 import OpenSkyBehavior
 import OpenSkyFormatsAnimation

@@ -1,7 +1,7 @@
 // ENIT, the enchantment header, with its flag and type vocabulary. The last
 // FormID (worn restrictions) is optional, so 32 bytes are required and the
 // link is read only when present. Cast type and delivery reuse the MGEF enums.
-// Layout and sources: docs/formats/enchantments.md.
+// Layout and sources: docs/skyrim/formats/enchantments.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // A follower command takes the actor away from its packages, alias packages too, until
-// the command ends. See docs/engine/follower-commands.md#flow.
+// the command ends. See docs/opensky/ai/follower-commands.md#flow.
 
 public import OpenSkyFormatsESM
 

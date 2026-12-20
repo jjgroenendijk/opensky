@@ -1,7 +1,7 @@
 // The perk natives: the whole `Actor` perk surface the Creation Kit wiki
 // declares. A missing world or perk data is a failure with a reason.
 //
-// Documented in docs/engine/papyrus-activation.md and docs/engine/perks.md.
+// Documented in docs/skyrim/scripting/papyrus-activation.md and docs/skyrim/progression/perks.md.
 
 import Foundation
 import OpenSkyFormatsESM

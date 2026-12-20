@@ -86,7 +86,7 @@ struct CellRenderRealDataTests {
 
     /// Streams the 5x5 around FirstRenderCell into a real Renderer the way the
     /// app's frame hook does, then checks that a far recenter frees the old grid.
-    /// Run under tools/memguard.sh only (docs/engine/cell-streaming.md).
+    /// Run under tools/memguard.sh only (docs/skyrim/world/cell-streaming.md).
     @Test(.enabled(if: RealDataEnvironment.canRender))
     @MainActor
     func streamsFiveByFiveGridToCompletion() throws {

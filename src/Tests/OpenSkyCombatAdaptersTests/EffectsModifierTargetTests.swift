@@ -1,5 +1,5 @@
 // A modifier started for an actor follows the actor's centre each frame
-// (docs/rendering/image-space.md#where-opensky-differs).
+// (docs/skyrim/rendering/image-space.md).
 
 import Foundation
 @testable import OpenSkyCombatAdapters

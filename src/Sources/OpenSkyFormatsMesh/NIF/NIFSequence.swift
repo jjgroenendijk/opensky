@@ -1,6 +1,6 @@
 // Every `NiControllerSequence` of a NIF with its keys, for meshes the engine plays
 // by sequence name, such as the perk sky's stars and lines.
-// Layout: docs/formats/nif-sequences.md.
+// Layout: docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 public import simd

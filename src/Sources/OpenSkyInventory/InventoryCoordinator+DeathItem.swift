@@ -1,5 +1,5 @@
 // The death item: an actor's `INAM` list goes into its inventory when it dies,
-// rolled at the actor's own level. See docs/engine/leveled-lists.md.
+// rolled at the actor's own level. See docs/skyrim/items/leveled-lists.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

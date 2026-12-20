@@ -1,6 +1,6 @@
 // SWF container decoder: signature, compression, header, and the flat tag
 // stream. Scaleform GFx extension tags parse as opaque bodies and report as
-// "unknown". Layout and sources: docs/formats/swf.md.
+// "unknown". Layout and sources: docs/skyrim/formats/swf.md.
 
 public import Foundation
 import OpenSkyFormatsCore

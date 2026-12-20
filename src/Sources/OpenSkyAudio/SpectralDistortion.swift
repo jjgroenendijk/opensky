@@ -1,6 +1,6 @@
 // Objective stand-in for a listening check of a lossy copy: band spectral
 // distortion against the original, judged by the Paliwal-Atal transparency
-// rule. See docs/engine/asset-cache-audio.md.
+// rule. See docs/opensky/core/asset-cache-audio.md.
 
 public import Accelerate
 import Foundation

@@ -1,5 +1,5 @@
 // An NPC tint layer whose `TIAS` names a race preset takes that preset's colour
-// (docs/formats/actors.md#tint-swatches).
+// (docs/skyrim/formats/actors.md#tint-swatches).
 
 import OpenSkyEngineTesting
 @testable import OpenSkyFormatsESM

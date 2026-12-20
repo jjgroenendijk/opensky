@@ -66,7 +66,7 @@ struct MenuRecordReadsTests {
         ])
     }
 
-    /// docs/engine/statistics.md, Favourites: the weapon's name joins the magic ones.
+    /// docs/skyrim/progression/statistics.md, Favourites: the weapon's name joins the magic ones.
     @Test func theJournalFavoritesNameTheMostUsedWeapon() {
         let magicMenu = host.fakeMagic.magicMenu
         magicMenu.favoriteTextsResult = ["Favorite Spell": "Flames"]

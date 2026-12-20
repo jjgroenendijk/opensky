@@ -1,6 +1,6 @@
 #!/bin/sh
 # Runs `openskycli gaps` on the real install and keeps the report
-# (docs/tools/gaps.md): what the data uses that the engine does not do yet.
+# (docs/opensky/tools/gaps.md): what the data uses that the engine does not do yet.
 #
 # Usage: tools/gaps.sh [--no-build] [GAPS_OPTION...]
 #   --no-build   use the Release openskycli already built

@@ -1,6 +1,6 @@
 // The Scenes section's seam: the catalog search, start and stop, the playing
 // scenes, and the last steps and lines. The text lives in `SceneCore`, so it is
-// testable without a window. See docs/engine/scenes.md.
+// testable without a window. See docs/skyrim/dialogue/scenes.md.
 
 import Foundation
 public import OpenSkyDialogueInterface

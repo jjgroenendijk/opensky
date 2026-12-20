@@ -1,5 +1,5 @@
 // App side of `AnimationEventCoordinator`: where a source stands, and the sound, camera,
-// and head tracking systems its annotations reach (docs/engine/animation-events.md).
+// and head tracking systems its annotations reach (docs/skyrim/animation/animation-events.md).
 
 public import OpenSkyActorPresentation
 import OpenSkyCamera

@@ -1,7 +1,7 @@
 // Applies the perk effects of one entry point to the value a formula is about to
 // use. `PerkRuntime` decides which effects the actor owns and which pass their
 // conditions. The function table and the priority order are in
-// docs/engine/perks.md.
+// docs/skyrim/progression/perks.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -48,7 +48,7 @@ nonisolated public enum PerkEntryPointEvaluator: Sendable {
     }
 
     /// Whether `function` is computed but its result changes with neither the value nor the
-    /// payload: it answers a constant, so it does no work (docs/tools/gaps.md).
+    /// payload: it answers a constant, so it does no work (docs/opensky/tools/gaps.md).
     static func isShallow(_ function: PerkFunction) -> Bool {
         let payloads: [PerkFunctionData] = [
             .float(3), .float(7), .floatPair(3, 4), .floatPair(7, 8),

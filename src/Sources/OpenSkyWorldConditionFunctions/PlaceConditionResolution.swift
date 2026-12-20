@@ -1,5 +1,6 @@
 // The place facts the world condition functions read: deaths, the player's
-// regions, and the visible map markers (docs/engine/condition-functions-world.md#locations).
+// regions, and the visible map markers
+// (docs/skyrim/scripting/condition-functions-world.md#locations).
 
 import Foundation
 public import OpenSkyConditions

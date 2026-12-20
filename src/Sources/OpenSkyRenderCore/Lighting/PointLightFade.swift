@@ -1,4 +1,4 @@
-// How a placed light fades out with the camera's distance (docs/formats/lighting.md).
+// How a placed light fades out with the camera's distance (docs/skyrim/formats/lighting.md).
 
 import simd
 

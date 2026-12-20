@@ -1,5 +1,5 @@
 // WEAP and AMMO decoders plus the inventory ARMO fields, over synthetic
-// InventoryFixture records. Layout: docs/formats/item-records.md.
+// InventoryFixture records. Layout: docs/skyrim/formats/item-records.md.
 
 import Foundation
 @testable import OpenSkyFormatsESM
@@ -105,7 +105,7 @@ struct WeaponRecordTests {
         #expect(weapon.moreFlags == [.playerOnly, .notUsedInNormalCombat, .boundWeapon])
     }
 
-    /// The DNAM flag bits docs/formats/item-records.md lists.
+    /// The DNAM flag bits docs/skyrim/formats/item-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Weapon.Flags, UInt16)] = [
             (.cannotDrop, 0x08), (.embeddedWeapon, 0x20), (.nonPlayable, 0x80)
@@ -233,7 +233,7 @@ struct AmmunitionRecordTests {
     }
 
     /// A classic 16-byte DATA stops after the gold value; weight decodes as 0.
-    /// The DATA flag bits docs/formats/item-records.md lists.
+    /// The DATA flag bits docs/skyrim/formats/item-records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(Ammunition.Flags, UInt32)] = [
             (.ignoresNormalWeaponResistance, 0x01), (.nonPlayable, 0x02), (.nonBolt, 0x04)

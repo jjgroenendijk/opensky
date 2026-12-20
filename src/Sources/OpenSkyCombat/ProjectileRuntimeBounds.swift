@@ -1,7 +1,7 @@
 // Range and lifetime limits and transient caps on projectiles, enforced by the combat loop. `live`
 // and `stuck` are
 // append-only, so index 0 is the oldest. Corpses and bodies are capped by their own
-// registries (docs/engine/combat.md).
+// registries (docs/skyrim/combat/loop.md).
 
 import Foundation
 import OpenSkyCombatInterface

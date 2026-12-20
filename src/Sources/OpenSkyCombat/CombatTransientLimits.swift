@@ -1,7 +1,7 @@
 // Caps on what a fight spawns: flying arrows, stuck arrows, simulating corpses, awake
 // clutter. Our numbers, sized from the clutter and ragdoll stress tests. Arrows and
 // ragdolls trim oldest first; bodies have no spawn time, so they sleep by `ReferenceKey`.
-// A cap stops motion, never moves anything. See docs/engine/combat.md.
+// A cap stops motion, never moves anything. See docs/skyrim/combat/loop.md.
 
 import Foundation
 

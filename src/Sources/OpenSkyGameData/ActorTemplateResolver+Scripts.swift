@@ -2,7 +2,8 @@ import Foundation
 public import OpenSkyFormatsESM
 
 nonisolated extension ActorTemplateResolver {
-    /// `VMAD` scripts after template inheritance (docs/formats/vmad.md). The chain is followed
+    /// `VMAD` scripts after template inheritance (docs/skyrim/formats/vmad.md). The chain is
+    /// followed
     /// while `useScript` is set and the template is an `NPC_`. The last `NPC_` adds its own
     /// scripts; one in the middle adds none, and a leveled list ends the walk before it.
     public func resolveScripts(base: FormID) throws -> ActorSourcedField<[AttachedScript]> {
@@ -27,7 +28,7 @@ nonisolated extension ActorTemplateResolver {
     }
 
     /// `INAM`, the death item, through `useTraits`: the Creation Kit shows it on the
-    /// Traits tab (docs/engine/actor-resolution.md).
+    /// Traits tab (docs/skyrim/actors/actor-resolution.md).
     public func resolveDeathItem(base: FormID) throws -> ActorSourcedField<FormID?> {
         let (npcs, _) = try resolveChain(base: base)
         return resolveField(in: npcs, flag: .useTraits) {

@@ -1,7 +1,7 @@
 // `effects census` prints the load-order effect records the effect runtimes read:
 // IMAD timing, IMGS grading ranges, SPGD precipitation, SOPM output models, and
 // REVB reverbs. `effects imad <edid> [--at <seconds>]` samples one modifier.
-// See docs/formats/image-spaces.md and docs/formats/sound-output-reverb.md.
+// See docs/skyrim/formats/image-spaces.md and docs/skyrim/formats/sound-output-reverb.md.
 
 import Foundation
 import OpenSkyCLIArguments

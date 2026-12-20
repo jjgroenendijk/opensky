@@ -1,5 +1,5 @@
 // An activator with a `KNAM` keyword sends trigger enter and leave events only for an
-// actor that has the keyword (docs/formats/world-records.md).
+// actor that has the keyword (docs/skyrim/formats/world-records.md).
 
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM

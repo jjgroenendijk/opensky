@@ -1,5 +1,5 @@
 // The streamer asks the runner to warm up the next requested cells before each build,
-// each cell once (docs/engine/cell-streaming.md#warm-up).
+// each cell once (docs/skyrim/world/cell-streaming.md#warm-up).
 
 import Foundation
 @testable import OpenSkyCells

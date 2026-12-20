@@ -3,7 +3,7 @@
 //
 // Layout: UESP "Skyrim Mod:Mod File Format/VMAD Field", section "QUST
 // Records"; xEdit dev-4.1.6 Core/wbDefinitionsTES5.pas `wbVMADFragmentedQUST`
-// line 2929. See docs/formats/vmad.md.
+// line 2929. See docs/skyrim/formats/vmad.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

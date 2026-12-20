@@ -1,6 +1,6 @@
 // The compute passes that run between the scene copy and the image-space composite:
 // ambient occlusion with the game's contrast curve, blend over time, and blur
-// (docs/rendering/post-effects.md#ambient-occlusion).
+// (docs/skyrim/rendering/post-effects.md#ambient-occlusion).
 
 #include "ShaderCommon.h"
 #include "PostEffects.h"

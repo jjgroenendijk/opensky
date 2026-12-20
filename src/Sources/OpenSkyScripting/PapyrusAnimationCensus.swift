@@ -2,7 +2,7 @@
 // sends every graph event to `OnAnimationEvent` of the scripts that registered
 // (`PapyrusWorldAnimationEvents.swift`), and `GetAnimationVariable*` reads a graph
 // variable and `SetAnimationVariable*` writes one. `openskycli gaps` reads the lists
-// (docs/tools/gaps.md).
+// (docs/opensky/tools/gaps.md).
 
 import Foundation
 public import OpenSkyFormatsPEX

@@ -1,5 +1,5 @@
 // The worn items a script equipped with `abPreventRemoval`. The game keeps such an item
-// on: an equip whose slots need it off fails (docs/formats/armor.md#equip-rule).
+// on: an equip whose slots need it off fails (docs/skyrim/formats/armor.md#equip-rule).
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldState

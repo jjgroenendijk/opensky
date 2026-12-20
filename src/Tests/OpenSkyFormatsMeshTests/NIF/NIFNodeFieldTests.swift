@@ -1,5 +1,5 @@
 // The node subclass, legacy shape, and sky shader fields, read by name over
-// synthetic blocks (docs/formats/nif.md#node-subclasses).
+// synthetic blocks (docs/skyrim/formats/nif.md#node-subclasses).
 
 import Foundation
 @testable import OpenSkyFormatsCore

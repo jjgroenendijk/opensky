@@ -1,4 +1,4 @@
-// Screen-space effects of the image-space composite (docs/rendering/post-effects.md).
+// Screen-space effects of the image-space composite (docs/skyrim/rendering/post-effects.md).
 // Each one reads the scene colour copy and the scene depth copy of the split pass.
 
 #ifndef PostEffects_h
@@ -207,7 +207,7 @@ static inline float postVolumetricSum(
     return grid.sample(postLinear, float3(uv, front - 0.5 / slices)).r * saturate(front * slices);
 }
 
-// Volumetric light, as the game adds it (docs/rendering/post-effects.md#volumetric-light):
+// Volumetric light, as the game adds it (docs/skyrim/rendering/post-effects.md#volumetric-light):
 // the apply pass's blended and blurred sum, times the phase and the intensity, is added to
 // the game's colour values, which the scene pass clamped to 1.
 static inline float3 postVolumetricLight(
@@ -360,7 +360,7 @@ static inline float3 postDepthOfField(
     return mix(color, blurred.sample(postLinear, pixel.uv).rgb, amount);
 }
 
-// The game's snow subsurface (docs/engine/terrain.md#snow-subsurface): 11 taps on a screen
+// The game's snow subsurface (docs/skyrim/world/terrain.md#snow-subsurface): 11 taps on a screen
 // diagonal, scaled by the linear depth, blur the snow and darken its mid tones toward a tenth
 // of the sunlight colour. It works in the game's stored colour values, before the fog.
 constant float snowSubsurfaceOffsets[5] = {0.08, 0.32, 0.72, 1.28, 2.0};
@@ -427,7 +427,7 @@ struct PostTracedMaps
 };
 
 // The snow sparkles, added to the fogged scene in the game's stored colour values, times the
-// snow share and the weather's sunlight (docs/engine/terrain.md#snow-ground).
+// snow share and the weather's sunlight (docs/skyrim/world/terrain.md#snow-ground).
 static inline float3 postSnowSparkle(
     float3 color,
     PostPixel pixel,

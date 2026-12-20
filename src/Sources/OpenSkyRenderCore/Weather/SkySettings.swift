@@ -1,7 +1,7 @@
 // The GMSTs that place and fade the sun, the moons, the stars, and the aurora, and that
 // time weather changes and cloud drift.
 // Fallbacks are the values the Creation Kit settings list gives
-// (https://ck.uesp.net/wiki/Category:Settings). See docs/engine/celestial-sky.md.
+// (https://ck.uesp.net/wiki/Category:Settings). See docs/skyrim/sky/celestial-sky.md.
 
 import Foundation
 public import OpenSkyGameData
@@ -31,7 +31,8 @@ nonisolated public struct SkySettings: Equatable, Sendable {
     public var auroraFadeOut: Float = 6
     /// How many times faster an accelerated weather change runs.
     public var weatherTransAccel: Float = 16
-    /// Scales every cloud layer's drift; no vanilla plugin sets it (docs/engine/weather.md#clouds).
+    /// Scales every cloud layer's drift; no vanilla plugin sets it
+    /// (docs/skyrim/sky/weather.md#clouds).
     public var weatherCloudSpeedMax: Float = 0.1
     /// Seconds one room's lighting takes to blend into the next room's.
     public var roomLightingTransitionDuration: Float = 3

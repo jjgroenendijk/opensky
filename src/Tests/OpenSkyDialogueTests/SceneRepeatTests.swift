@@ -1,5 +1,5 @@
 // A scene flagged "Repeat while true" plays again at once, one run per tick
-// (docs/engine/scenes.md).
+// (docs/skyrim/dialogue/scenes.md).
 
 import Foundation
 @testable import OpenSkyDialogue

@@ -1,7 +1,7 @@
 // Texture cache keyed by normalized VFS path and usage. A nil key, missing
 // file, or bad DDS resolves to the loader's placeholder, logged once per path.
 // Only the one serial cell-build queue touches it, so it needs no lock
-// (docs/engine/cell-streaming.md).
+// (docs/skyrim/world/cell-streaming.md).
 
 public import Foundation
 public import Metal
@@ -296,7 +296,7 @@ nonisolated public final class TextureLibrary {
 
     /// Drops the cached textures in `keys` and returns how many it freed. A
     /// drop-set, not a keep-set, so a concurrent build's new textures survive.
-    /// See docs/engine/cell-streaming.md.
+    /// See docs/skyrim/world/cell-streaming.md.
     @discardableResult
     public func evict(dropping keys: Set<String>) -> Int {
         guard !keys.isEmpty else { return 0 }

@@ -1,5 +1,5 @@
 // The book menu: a book or note opens on its text, from the inventory or where it lies.
-// Reading a skill book or a spell tome takes effect when it opens. See docs/engine/books.md.
+// Reading a skill book or a spell tome takes effect when it opens. See docs/skyrim/ui/books.md.
 
 import Foundation
 public import OpenSkyFormatsESM

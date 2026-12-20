@@ -1,6 +1,6 @@
 // Bethesda's own generator classes. They register like stock classes and
 // derive from the stock bases, so they decode through the same helpers.
-// Byte map: docs/formats/hkx-behavior-modifiers.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

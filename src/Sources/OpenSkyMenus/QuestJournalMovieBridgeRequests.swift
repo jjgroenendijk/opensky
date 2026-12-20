@@ -1,6 +1,6 @@
 // The two data requests of the journal's Quests page. The movie asks for the
 // quest rows when the page starts and for a quest's objectives when it is
-// highlighted, then lays out the page itself. See docs/engine/journal.md.
+// highlighted, then lays out the page itself. See docs/skyrim/ui/journal.md.
 
 import Foundation
 public import OpenSkyFormatsESM

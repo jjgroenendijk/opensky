@@ -1,4 +1,4 @@
-// A cell's lock list at work on the world state (docs/engine/locks.md#cell-lock-lists).
+// A cell's lock list at work on the world state (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import Foundation
 @testable import OpenSkyAIAdapters

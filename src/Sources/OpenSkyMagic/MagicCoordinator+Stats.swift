@@ -1,4 +1,4 @@
-// The magic stats on the journal's Stats page. See docs/engine/statistics.md.
+// The magic stats on the journal's Stats page. See docs/skyrim/progression/statistics.md.
 
 import OpenSkyFormatsESM
 import OpenSkyQuestsInterface
@@ -14,7 +14,7 @@ extension MagicCoordinator {
     }
 
     /// Spells, powers, lesser powers, and abilities count for Favorite Spell; diseases,
-    /// poisons, addictions, and shouts do not (docs/engine/statistics.md, Favourites).
+    /// poisons, addictions, and shouts do not (docs/skyrim/progression/statistics.md, Favourites).
     static func countsForFavoriteSpell(_ type: SpellType) -> Bool {
         switch type {
         case .spell, .power, .lesserPower, .ability: true

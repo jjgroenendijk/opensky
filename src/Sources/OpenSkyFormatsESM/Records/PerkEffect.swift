@@ -1,7 +1,7 @@
 // One PERK effect: the PRKE header, its typed DATA, the PRKC condition tabs,
 // and the EPFT/EPF2/EPF3/EPFD parameters. The PRKE type and the function type
 // decide what the payloads mean, so each enum keeps an `unknown(raw:)` case and
-// a mismatched payload stays as raw bytes. Layout: docs/formats/perks.md.
+// a mismatched payload stays as raw bytes. Layout: docs/skyrim/formats/perks.md.
 
 public import Foundation
 

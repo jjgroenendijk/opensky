@@ -1,7 +1,7 @@
 // A staff casts its enchantment like a spell, but pays from the staff's charge, not
 // magicka, and trains no skill. UESP "Skyrim:Staves": "using a staff does not use any
 // of the caster's own Magicka; instead, it depletes the staff's charge", and a higher
-// school skill lowers the charge cost. See docs/engine/spellcasting.md.
+// school skill lowers the charge cost. See docs/skyrim/magic/spellcasting.md.
 
 import Foundation
 import OpenSkyActorsInterface

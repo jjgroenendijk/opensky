@@ -1,5 +1,5 @@
 // `reference state|send|sync|follow|load|answer`: the Windows game through the OpenSkyBridge
-// plugin (docs/tools/reference-game.md#the-bridge-plugin).
+// plugin (docs/opensky/tools/reference-game.md#the-bridge-plugin).
 
 import Foundation
 import OpenSkyAgentControl

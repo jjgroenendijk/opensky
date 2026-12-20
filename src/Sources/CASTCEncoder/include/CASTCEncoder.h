@@ -1,5 +1,5 @@
 // A C interface over the vendored astcenc, so Swift needs no C++ interop.
-// See docs/decisions/astcenc.md.
+// See docs/opensky/decisions/astcenc.md.
 
 #ifndef CASTCENCODER_H
 #define CASTCENCODER_H

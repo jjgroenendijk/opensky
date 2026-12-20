@@ -1,5 +1,5 @@
 // The door a random door linked itself to. Both doors carry it, so both lead to
-// each other from then on. See docs/engine/random-doors.md.
+// each other from then on. See docs/skyrim/world/random-doors.md.
 
 import Foundation
 public import OpenSkyFormatsESM

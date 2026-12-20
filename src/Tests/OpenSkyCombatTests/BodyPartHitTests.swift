@@ -1,5 +1,5 @@
 // A hit through the body part it struck: the ranged damage multiplier, limb damage,
-// and the blood sprayed on a nearby surface. Rules: docs/formats/body-parts.md.
+// and the blood sprayed on a nearby surface. Rules: docs/skyrim/formats/body-parts.md.
 
 import Foundation
 @testable import OpenSkyAudio
@@ -50,7 +50,7 @@ struct BodyPartHitTests {
 
     @Test func theLimbTakesItsShareOfTheHit() {
         let part = StruckBodyPart(partType: 1, node: "NPC Head", healthPercent: 5, actorValue: 25)
-        // docs/formats/body-parts.md: base Health 200, health percent 5, damage 20 gives 200.
+        // docs/skyrim/formats/body-parts.md: base Health 200, health percent 5, damage 20 gives 200.
         #expect(BodyPartHitRules.limbDamage(
             20, part: part, baseHealth: 200, playerMultiplier: nil
         ) == 200)

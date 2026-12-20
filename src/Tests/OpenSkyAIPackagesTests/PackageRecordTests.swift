@@ -46,7 +46,7 @@ struct PackageRecordTests {
         #expect(package.dataInputs.map(\.type) == ["Location", "SingleRef"])
     }
 
-    /// The flags docs/formats/packages.md names, at their xEdit bits.
+    /// The flags docs/skyrim/formats/packages.md names, at their xEdit bits.
     @Test func generalFlagBitsMatchXEdit() {
         let named: [(Package.GeneralFlags, UInt32)] = [
             (.mustComplete, 0x0000_0004), (.maintainSpeedAtGoal, 0x0000_0008),

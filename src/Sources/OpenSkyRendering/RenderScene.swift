@@ -325,7 +325,7 @@ nonisolated public struct RenderScene: Sendable {
     public let lighting: RenderLighting?
     public let pointLights: [RenderPointLight]
     /// An exterior's light fade start and end from its worldspace's lighting template; nil
-    /// takes the default distances (docs/formats/lighting.md).
+    /// takes the default distances (docs/skyrim/formats/lighting.md).
     public var exteriorLightFade: SIMD2<Float>?
     /// Cell-owned GRAS meshes grouped across placements/cells for one
     /// instanced draw per mesh/material after runtime visibility filtering.

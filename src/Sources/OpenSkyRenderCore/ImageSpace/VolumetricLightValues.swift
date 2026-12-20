@@ -1,6 +1,6 @@
 // The `VOLI` look of the volumetric light: each weather links one record per time of
 // day in `HNAM`, blended like the sky colours. Pure; see
-// docs/rendering/post-effects.md#volumetric-light.
+// docs/skyrim/rendering/post-effects.md#volumetric-light.
 
 import Foundation
 public import OpenSkyFormatsESM

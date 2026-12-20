@@ -1,6 +1,6 @@
 // Stroke geometry for a shape's line styles: each run of connected edges becomes quads,
 // with the style's joins between pieces and its caps on open ends. Rules and limits:
-// docs/formats/swf-shapes.md#strokes.
+// docs/skyrim/formats/swf-shapes.md#strokes.
 
 import Foundation
 import simd

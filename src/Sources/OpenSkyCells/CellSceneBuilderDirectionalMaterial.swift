@@ -1,5 +1,5 @@
 // A static's directional material (STAT DNAM): its MATO record, and the textures of the
-// MATO's own model, as a surface override (docs/rendering/surface-shading.md).
+// MATO's own model, as a surface override (docs/skyrim/rendering/surface-shading.md).
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -78,7 +78,7 @@ nonisolated extension CellSceneBuilder.CellObjectBuilder {
     }
 
     /// A single-pass material draws these shared maps, projected straight down; its
-    /// model is a placeholder (docs/rendering/surface-shading.md).
+    /// model is a placeholder (docs/skyrim/rendering/surface-shading.md).
     nonisolated static let projectedDiffusePath = "textures\\effects\\projecteddiffuse.dds"
     nonisolated static let projectedNoisePath = "textures\\effects\\projectednoise.dds"
 

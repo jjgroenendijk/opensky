@@ -1,4 +1,4 @@
-// The bounty statistics from docs/engine/crime-reports.md, Statistics: a hold
+// The bounty statistics from docs/skyrim/crime/reports.md, Statistics: a hold
 // statistic follows the bounty both ways; the totals grow only on an increase.
 
 @testable import OpenSkyCrime

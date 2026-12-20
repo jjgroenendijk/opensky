@@ -1,5 +1,5 @@
 // When an actor in reach starts its next attack: a roll of its attack chance, repeated
-// after a short wait. See docs/formats/combat-style.md ("Attack and bash chances").
+// after a short wait. See docs/skyrim/formats/combat-style.md ("Attack and bash chances").
 
 import Foundation
 import OpenSkyCombatInterface

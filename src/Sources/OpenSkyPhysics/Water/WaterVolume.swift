@@ -1,5 +1,5 @@
 // Water as boxes: a cell's water, a placed water activator, or a current plane's
-// box. See docs/engine/water-physics.md#where-the-boxes-come-from.
+// box. See docs/skyrim/physics/water-physics.md#where-the-boxes-come-from.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

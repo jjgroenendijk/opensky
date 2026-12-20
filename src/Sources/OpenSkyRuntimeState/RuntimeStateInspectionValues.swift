@@ -1,6 +1,6 @@
 // Value types the Runtime State readout reads: a game-clock sample, a global sample, and a
 // condition report. Each is one sample, so the readout comes from one observation.
-// See docs/engine/runtime-state.md.
+// See docs/opensky/saves/runtime-state.md.
 
 import Foundation
 import OpenSkyGameData

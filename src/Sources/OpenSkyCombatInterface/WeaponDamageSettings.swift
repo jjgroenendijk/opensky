@@ -1,6 +1,6 @@
 // The settings a weapon hit is scaled by after the block: the player's weapon
 // skill, a sneak attack, and the target's worn armour. See
-// docs/engine/melee-damage.md, "Skill, sneak attacks and armour".
+// docs/skyrim/combat/melee-damage.md, "Skill, sneak attacks and armour".
 
 import Foundation
 public import OpenSkyGameData

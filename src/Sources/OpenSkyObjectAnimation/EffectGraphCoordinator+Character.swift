@@ -1,5 +1,5 @@
 // What a sub-graph reads before each step: its actor's placement and the variables it
-// shares with the actor's own graph. See docs/engine/effect-graphs.md.
+// shares with the actor's own graph. See docs/skyrim/animation/effect-graphs.md.
 
 import OpenSkyBehavior
 import OpenSkyWorldInterface

@@ -1,5 +1,5 @@
 // What the book menu asks of the 3D book: show it, turn its pages, and put it away.
-// The app side loads the model and draws it. See docs/engine/books.md#the-3d-book.
+// The app side loads the model and draws it. See docs/skyrim/ui/books.md#the-3d-book.
 
 public import OpenSkyMenusInterface
 

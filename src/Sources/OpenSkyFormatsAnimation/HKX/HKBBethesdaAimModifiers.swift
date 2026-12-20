@@ -1,7 +1,7 @@
 // Bethesda's aiming modifiers: `BSDirectAtModifier` turns a bone chain towards
 // a target, and `BSLookAtModifier` does the same for head and eye bones. They
 // have their own file because their fifty members would pass the file length
-// limit. Byte map: docs/formats/hkx-behavior-modifiers.md.
+// limit. Byte map: docs/skyrim/formats/hkx-behavior-modifiers.md.
 
 import Foundation
 

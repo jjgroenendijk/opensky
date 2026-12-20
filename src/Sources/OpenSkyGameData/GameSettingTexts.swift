@@ -1,6 +1,6 @@
 // String game settings one feature shows, keyed by an enum whose raw values are the
 // editor IDs. A text the load order does not set reads as OpenSky's own fallback.
-// See docs/formats/gmst.md.
+// See docs/skyrim/formats/gmst.md.
 
 import Foundation
 

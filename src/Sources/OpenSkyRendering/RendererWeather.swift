@@ -17,7 +17,7 @@ extension Renderer {
     }
 
     /// Where no sky draws, as in an interior or Blackreach, a gap in the geometry shows
-    /// the far fog colour instead of black (docs/rendering/metal4-renderer.md). A
+    /// the far fog colour instead of black (docs/opensky/rendering/metal4-renderer.md). A
     /// loading or menu cover stands on black, as in the game.
     static func background(
         fog: FrameFog, drawsSky: Bool, covered: Bool = false

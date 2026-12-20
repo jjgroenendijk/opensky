@@ -1,5 +1,5 @@
 // The kinds of converted assets.
-// See docs/engine/asset-cache.md.
+// See docs/opensky/core/asset-cache.md.
 
 import Foundation
 
@@ -36,7 +36,7 @@ nonisolated public enum AssetCacheKind: UInt8, CaseIterable, Sendable, CustomStr
     }
 
     /// Kinds the cache no longer builds or reads, because they loaded no faster
-    /// from it (docs/engine/asset-cache.md, "Where the cache helps").
+    /// from it (docs/opensky/core/asset-cache.md, "Where the cache helps").
     public static let retired: Set<Self> = [.animation, .audio]
 
     /// The kinds a build converts and the settings offer, in declaration order.

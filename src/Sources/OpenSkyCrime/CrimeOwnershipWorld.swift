@@ -1,5 +1,5 @@
 // The crime reporter's world: who owns a reference or a cell, which crime faction
-// polices a place, and who an actor is. See docs/engine/crime.md.
+// polices a place, and who an actor is. See docs/skyrim/crime/bounty.md.
 
 import OpenSkyConditions
 import OpenSkyCrimeInterface

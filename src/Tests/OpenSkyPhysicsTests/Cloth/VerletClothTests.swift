@@ -1,5 +1,5 @@
 // The cape cloth over a synthetic strip: three columns and six rows in the x-z plane, 10
-// units apart. The top four rows are the 12 pins. See docs/engine/cape-cloth.md.
+// units apart. The top four rows are the 12 pins. See docs/skyrim/actors/cape-cloth.md.
 
 import OpenSkyPhysics
 import simd

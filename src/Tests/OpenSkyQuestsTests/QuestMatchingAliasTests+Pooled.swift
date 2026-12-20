@@ -1,5 +1,5 @@
 // The loaded and the outside candidates of one Find Matching Reference alias form one
-// list, so "Closest" compares both (docs/engine/quest-alias-search.md#find-matching-reference).
+// list, so "Closest" compares both (docs/skyrim/quests/alias-search.md#find-matching-reference).
 
 import OpenSkyEngineTesting
 import OpenSkyFormatsTesting

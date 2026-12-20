@@ -1,5 +1,5 @@
 // The action codes this interpreter runs. The set comes from a sweep of the
-// vanilla movies (docs/formats/swf-actions.md, "Vanilla bytecode"), plus
+// vanilla movies (docs/skyrim/formats/swf-actions.md, "Vanilla bytecode"), plus
 // `ActionDefineLocal2` and `ActionStackSwap`. Unused actions such as
 // `ActionWith` run as a tallied no-op. Spec: SWF v19 chapter 5.
 

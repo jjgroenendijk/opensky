@@ -1,5 +1,5 @@
 // The empty form of every global data table, laid out as UESP documents each table
-// with its counts at zero. See docs/formats/ess.md#global-data-tables and #writing.
+// with its counts at zero. See docs/skyrim/formats/ess.md#global-data-tables and #writing.
 
 import Foundation
 

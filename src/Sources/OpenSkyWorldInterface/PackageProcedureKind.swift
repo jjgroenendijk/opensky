@@ -1,5 +1,5 @@
 // The AI procedures a package tree can name, by their `PNAM` names. The parameter
-// lists are on the Creation Kit wiki procedure pages; docs/engine/package-schedules.md.
+// lists are on the Creation Kit wiki procedure pages; docs/skyrim/ai/package-schedules.md.
 
 import Foundation
 

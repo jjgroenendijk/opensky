@@ -1,5 +1,5 @@
 // Loose bodies shoved by a reference a script moves, such as a `TranslateTo` platform.
-// See docs/engine/papyrus-translation.md.
+// See docs/skyrim/scripting/papyrus-translation.md.
 
 public import simd
 

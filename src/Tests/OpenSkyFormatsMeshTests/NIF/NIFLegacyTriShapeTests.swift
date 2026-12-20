@@ -1,5 +1,5 @@
 // `NiTriShape`, `BSLODTriShape`, and `NiTriShapeData` over synthetic blocks
-// (docs/formats/nif.md#nitrishape).
+// (docs/skyrim/formats/nif.md#nitrishape).
 
 import Foundation
 @testable import OpenSkyFormatsCore

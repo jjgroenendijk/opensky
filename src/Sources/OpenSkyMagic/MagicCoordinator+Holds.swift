@@ -1,6 +1,6 @@
 // The held archetypes: Detect Life paints actors, Telekinesis floats a loose body, Grab
 // Actor lifts an actor, and Guide lays a hazard trail. Each landing renews its hold;
-// the rules live in `MagicHoldCore`. See docs/engine/magic-archetypes.md.
+// the rules live in `MagicHoldCore`. See docs/skyrim/magic/archetypes.md.
 
 import Foundation
 import OpenSkyActorsInterface

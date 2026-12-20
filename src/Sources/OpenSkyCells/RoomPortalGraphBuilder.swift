@@ -1,6 +1,6 @@
 // The room/portal graph of one interior, from its room markers (XRMR, XLRM)
 // and portals (XPOD), each a box primitive (XPRM). Pure: references in, graph out.
-// Roles and sources: docs/formats/placed-references.md#rooms-and-portals.
+// Roles and sources: docs/skyrim/formats/placed-references.md#rooms-and-portals.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

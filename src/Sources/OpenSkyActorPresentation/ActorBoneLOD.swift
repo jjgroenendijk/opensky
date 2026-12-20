@@ -1,6 +1,6 @@
 // Bone levels of detail on an actor's rig: past a `BSBoneLODExtraData` distance, the
 // named bone and every bone after it in the rig's order keep their last pose.
-// The rule: docs/formats/nif-controllers.md#node-controller-rules.
+// The rule: docs/skyrim/formats/nif-controllers.md#node-controller-rules.
 
 import Foundation
 import OpenSkyFormatsAnimation

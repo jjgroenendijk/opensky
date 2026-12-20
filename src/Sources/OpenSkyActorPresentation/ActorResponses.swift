@@ -1,4 +1,4 @@
-// The two response files of a load order. See docs/formats/actor-responses.md.
+// The two response files of a load order. See docs/skyrim/formats/actor-responses.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation

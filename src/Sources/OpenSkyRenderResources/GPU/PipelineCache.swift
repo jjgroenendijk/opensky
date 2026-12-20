@@ -1,7 +1,7 @@
 // Compiles the renderer's pipelines once per build of the app. The first launch
 // captures each compiled binary and saves them as a Metal 4 archive; later launches
 // load a pipeline from the archive and compile only what it lacks. See
-// docs/rendering/pipeline-cache.md.
+// docs/opensky/rendering/pipeline-cache.md.
 
 public import Foundation
 public import Metal

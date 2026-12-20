@@ -1,6 +1,6 @@
 // `NiExtraData` blocks: named values a scene object carries, such as the root's
 // `BSX` flags, the `INV` inventory marker, or the `BBX` bound of a skeleton.
-// Layout: docs/formats/nif-extra-data.md.
+// Layout: docs/skyrim/formats/nif-extra-data.md.
 
 public import Foundation
 import OpenSkyFormatsCore
@@ -64,7 +64,7 @@ nonisolated public struct NIFInventoryMarker: Equatable, Sendable {
     }
 
     /// The marker's turn for column vectors. NIF matrices act on row vectors, so
-    /// the angles turn the other way (docs/formats/nif-extra-data.md).
+    /// the angles turn the other way (docs/skyrim/formats/nif-extra-data.md).
     public var orientation: simd_quatf {
         simd_quatf(angle: -rotation.z, axis: SIMD3(0, 0, 1))
             * simd_quatf(angle: -rotation.y, axis: SIMD3(0, 1, 0))

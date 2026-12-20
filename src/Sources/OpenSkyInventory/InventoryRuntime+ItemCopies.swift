@@ -1,5 +1,5 @@
 // Per-copy reads and moves. Copy state lives in its own component; every inventory
-// move in `InventoryRuntime` carries the copies it moves. See docs/engine/item-copies.md.
+// move in `InventoryRuntime` carries the copies it moves. See docs/skyrim/items/item-copies.md.
 
 import Foundation
 public import OpenSkyFormatsESM

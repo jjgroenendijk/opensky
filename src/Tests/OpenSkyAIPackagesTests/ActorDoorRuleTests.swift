@@ -1,5 +1,5 @@
 // The lock and owner check a path runs on each door and obstacle reference
-// (docs/engine/navigation.md#search).
+// (docs/skyrim/ai/navigation.md#search).
 
 @testable import OpenSkyAIPackages
 import OpenSkyFormatsESM

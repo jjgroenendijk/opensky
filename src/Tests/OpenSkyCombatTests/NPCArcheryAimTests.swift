@@ -1,4 +1,4 @@
-// The NPC archer rules from docs/engine/archery.md, NPC archers: lead, noise, arc and
+// The NPC archer rules from docs/skyrim/combat/archery.md, NPC archers: lead, noise, arc and
 // spread, and an archer in the combat loop that shoots instead of closing in.
 
 import OpenSkyActorsInterface

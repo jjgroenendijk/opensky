@@ -1,7 +1,7 @@
 // The controllers on a particle system's controller chain: emitters, modifier
 // parameters, visibility, and the update controller, with the float and bool
 // keys they read directly or through the default controller manager sequence.
-// Layout: docs/formats/nif-particles.md.
+// Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import OpenSkyFormatsCore

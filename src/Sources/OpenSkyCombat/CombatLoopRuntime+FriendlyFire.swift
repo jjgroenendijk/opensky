@@ -1,5 +1,5 @@
 // The player's blows on a friend or an ally, counted until one too many turns it on the
-// player. See docs/engine/hostility.md#friendly-fire.
+// player. See docs/skyrim/ai/hostility.md#friendly-fire.
 
 import OpenSkyCombatInterface
 import OpenSkyFormatsESM

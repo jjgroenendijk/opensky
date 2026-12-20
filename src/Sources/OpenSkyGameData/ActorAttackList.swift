@@ -1,5 +1,5 @@
 // Which `ATKD` attacks an actor uses: its own, merged with its `ATKR` race's, through
-// the Attack Data template flag, else its race's. Rules: docs/engine/attack-data.md.
+// the Attack Data template flag, else its race's. Rules: docs/skyrim/combat/attack-data.md.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

@@ -1,5 +1,5 @@
 // The data locks and traps read at runtime: lockpicking tuning, the lockpick item,
-// and the load-order hazard store. See docs/engine/locks.md and docs/engine/traps.md.
+// and the load-order hazard store. See docs/skyrim/world/locks.md and docs/skyrim/physics/traps.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

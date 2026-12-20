@@ -2,7 +2,7 @@
 // the death and raises the death events; the graph steps;
 // `handleGraphEvents(_:on:)` spawns the bodies on the hand-off; `advance(by:)`
 // steps ragdolls and stores rest poses. An actor with no graph hands off at
-// once, and the runtime counts those. See docs/engine/ragdoll.md.
+// once, and the runtime counts those. See docs/skyrim/physics/ragdoll.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface

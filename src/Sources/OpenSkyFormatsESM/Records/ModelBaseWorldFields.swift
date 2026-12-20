@@ -1,6 +1,6 @@
 // The world-object fields of ModelBase: FLOR and TREE produce, FURN workbench
 // data, TACT voice type, and the interaction keyword.
-// Layout and sources: docs/formats/world-records.md.
+// Layout and sources: docs/skyrim/formats/world-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

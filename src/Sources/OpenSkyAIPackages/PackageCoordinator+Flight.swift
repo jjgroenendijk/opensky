@@ -1,6 +1,6 @@
 // A flying actor's package walks become flights. The dragon flight reads where the
 // package sends the actor and reports back when it got there. See
-// docs/engine/dragon-flight.md.
+// docs/skyrim/world/dragon-flight.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyWorldInterface

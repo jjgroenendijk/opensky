@@ -1,7 +1,7 @@
 // Object animation natives. With an object behaviour graph, `PlayAnimation`
 // raises a graph event and the waits end when the graph fires the named event.
 // Without one they answer at once with a deviation, so latent chains run on.
-// See docs/engine/object-animation.md.
+// See docs/skyrim/animation/object-animation.md.
 
 import Foundation
 import OpenSkyFormatsESM

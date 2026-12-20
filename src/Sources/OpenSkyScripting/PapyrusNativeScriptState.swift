@@ -1,7 +1,7 @@
 // Natives that set a flag, number, or form link no other runtime holds, and the reads
 // that answer it back. They live in `ScriptedReferenceState` on the receiver's form
 // (the player's for `Game`). An unset flag reads false and an unset value reads 0.
-// See docs/engine/papyrus-script-state.md.
+// See docs/skyrim/scripting/papyrus-script-state.md.
 
 import Foundation
 import OpenSkyFormatsESM
@@ -112,7 +112,7 @@ extension PapyrusNativeFunctions.ScriptStateNatives {
                     $0.setFlag(flag.name, isSet ? true : cleared)
                 }
                 // A script clear plays no music and counts for no statistic
-                // (docs/engine/cleared-locations.md#scripts).
+                // (docs/skyrim/quests/cleared-locations.md#scripts).
                 if flag.name == ScriptedStateName.cleared, isSet {
                     bridge.updateScriptedState(of: key) {
                         $0.setFlag(ScriptedStateName.everCleared, true)

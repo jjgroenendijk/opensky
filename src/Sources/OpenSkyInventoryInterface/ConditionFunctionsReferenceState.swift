@@ -1,6 +1,6 @@
 // Reference-state condition functions, indices from xEdit wbDefinitionsTES5.pas: 5
 // GetLocked, 65 GetLockLevel, 157 GetOpenState, 624 GetInContainer, 718 IsUnlockedDoor, 726
-// DoesNotExist. See docs/engine/condition-functions-world.md#reference-state.
+// DoesNotExist. See docs/skyrim/scripting/condition-functions-world.md#reference-state.
 
 import Foundation
 public import OpenSkyConditions

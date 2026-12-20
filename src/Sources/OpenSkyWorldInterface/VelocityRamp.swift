@@ -1,6 +1,6 @@
 // How a mover's velocity reaches the wanted velocity in one frame: within the speeds and
 // the turn it can reach, along a straight line in velocity space
-// (docs/formats/movement-types.md#acceleration).
+// (docs/skyrim/formats/movement-types.md#acceleration).
 
 import Foundation
 import simd

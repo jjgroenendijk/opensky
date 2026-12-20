@@ -1,6 +1,6 @@
 // Havok binary tagfile (`.hkt`): a self-describing stream of class definitions
 // and objects, read without any knowledge of Havok class layouts.
-// Byte map and the evidence for it: docs/formats/hkt-tagfile.md.
+// Byte map and the evidence for it: docs/skyrim/formats/hkt-tagfile.md.
 
 public import Foundation
 

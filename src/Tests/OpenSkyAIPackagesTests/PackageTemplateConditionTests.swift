@@ -1,5 +1,5 @@
 // A package of kind 18 or 19 that uses a template also needs the template's conditions to
-// pass (docs/formats/packages.md). Synthetic records only.
+// pass (docs/skyrim/formats/packages.md). Synthetic records only.
 
 import Foundation
 @testable import OpenSkyAIPackages

@@ -1,5 +1,5 @@
 // `PlayGamebryoAnimation` plays a named sequence of a placed mesh over its own controllers
-// (docs/engine/papyrus-world-reads.md#playgamebryoanimation).
+// (docs/skyrim/scripting/papyrus-world-reads.md#playgamebryoanimation).
 
 import OpenSkyActorPresentation
 import OpenSkyFormatsAnimation

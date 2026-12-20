@@ -1,6 +1,6 @@
 // An NPC archer's turn in the gap between attacks: it steps back from a target too
 // close, rolls its shot chance, and holds the full draw for its style's time.
-// The rules live in `NPCArcheryRange`. See docs/engine/archery.md#npc-archers.
+// The rules live in `NPCArcheryRange`. See docs/skyrim/combat/archery.md#npc-archers.
 
 import Foundation
 import OpenSkyCombatInterface

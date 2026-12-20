@@ -1,6 +1,6 @@
 // `state destruction`: the destructible objects near the player, the newest explosions,
 // the live debris, the placed runes, and whether a kill cam plays.
-// docs/engine/papyrus-destruction.md,
+// docs/skyrim/scripting/papyrus-destruction.md,
 // explosions.md, kill-cam.md.
 
 import OpenSkyAgentControl

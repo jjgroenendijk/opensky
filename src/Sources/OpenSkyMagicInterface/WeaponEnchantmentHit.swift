@@ -2,7 +2,7 @@
 // the seam, and what applying it does. A contact enchantment applies through
 // `SpellHitApplication`, resistances included, and pays charge at impact. It
 // does not check the worn restriction or scale the charge by skill.
-// See docs/engine/item-enchantments.md.
+// See docs/skyrim/magic/item-enchantments.md.
 
 import Foundation
 public import OpenSkyFormatsESM

@@ -1,7 +1,7 @@
 // The RELF chunk: per relationship pair, the rank it held when it first reached
 // Friend, which fixes the item allowance. A sibling of `RELS`, whose overrides have a
 // fixed layout. A pair with no `RELS` row is dropped: `RELS` says which pairs exist.
-// See docs/formats/opensky-save-actor-chunks.md.
+// See docs/opensky/formats/save-actor-chunks.md.
 
 import Foundation
 import OpenSkyFactionsInterface

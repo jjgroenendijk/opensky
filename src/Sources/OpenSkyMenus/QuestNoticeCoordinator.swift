@@ -1,6 +1,6 @@
 // Shows the HUD notices of quest changes: the quest's title over `sHUDStarted`,
 // `sHUDCompleted`, or `sHUDFailed`, and each new objective as a line. Which change
-// shows which text is OpenSky's reading (docs/engine/journal.md#hud-notices).
+// shows which text is OpenSky's reading (docs/skyrim/ui/journal.md#hud-notices).
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

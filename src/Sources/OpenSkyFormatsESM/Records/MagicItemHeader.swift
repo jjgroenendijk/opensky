@@ -1,6 +1,6 @@
 // The identity fields SPEL and SCRL start with, decoded once. Composes
 // `InventoryItemFields` and adds MDOB, ETYP, and DESC.
-// Layout and sources: docs/formats/magic-records.md.
+// Layout and sources: docs/skyrim/formats/magic-records.md.
 
 import Foundation
 import OpenSkyFormatsCore

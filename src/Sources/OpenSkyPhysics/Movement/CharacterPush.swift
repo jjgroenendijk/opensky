@@ -1,5 +1,5 @@
 // How one character's controller pushes another it touches
-// (docs/engine/character-contacts.md).
+// (docs/skyrim/physics/character-contacts.md).
 
 import OpenSkyFormatsMesh
 import simd
@@ -15,7 +15,7 @@ nonisolated public enum CharacterPush {
     /// unit contact tolerance of a rigid-body controller.
     public static let contactSlack: Float = 0.1 * NIFCollisionModel.havokToEngineScale
     /// The proxy controller's tighter tolerance, 0.05 Havok units
-    /// (docs/engine/character-contacts.md).
+    /// (docs/skyrim/physics/character-contacts.md).
     public static let proxyContactSlack: Float = 0.05 * NIFCollisionModel.havokToEngineScale
 
     /// In the air: off the ground and moving up or down. A controller that has not run its

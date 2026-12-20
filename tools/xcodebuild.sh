@@ -4,7 +4,7 @@
 # transcript and the result bundle go into a run directory, and stdout gets only
 # what the bundle holds: errors, warnings, test totals, and failed tests.
 #
-# Three checks Xcode does not do stay here (docs/tools/build-system.md):
+# Three checks Xcode does not do stay here (docs/opensky/tools/build-system.md):
 # - after a failed compile, drop the driver records of the failed targets, or the
 #   next build links objects with an old field layout (tools/failed-build-records.sh);
 # - fail a run whose -only-testing selector matched no test (tools/test-selectors.sh);

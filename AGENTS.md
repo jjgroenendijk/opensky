@@ -6,7 +6,7 @@ legally-owned install from disk and runs it. Trade-offs resolve in this order: l
 cleanliness, correctness, native feel, performance, feature completeness.
 
 This file holds what applies to every task; skills hold the rest, a folder's rules included.
-A rule a machine checks is one line naming its gate (`docs/tools/agent-instructions.md`).
+A rule a machine checks is one line naming its gate (`docs/opensky/tools/agent-instructions.md`).
 A change to layout, tooling, or conventions updates the matching file in the same commit.
 
 ## Legal & IP boundary — non-negotiable
@@ -39,10 +39,11 @@ Reversing formats is fine. Redistributing Bethesda content or code is not. There
   target; only `openskycli` and the bundle IDs are lowercase, because macOS keys grants to them.
 - Build in a linked worktree, one per issue. Two sessions in one checkout share one build
   tree, and two builds into one tree collide in xcodebuild's build database.
-- Every build goes through `make`, in a background shell, so it uses the shared build tree and
-  cache (`docs/tools/build-system.md`). `#filePath` reads `/^src/...`; find the checkout at runtime.
-- Facts that expire (CI status, permissions, blocked hosts) live in `docs/tools/environment.md`
-  with their date. Check it before fighting an odd failure.
+- Every build goes through `make`, in a background shell, so it uses the shared build tree and cache
+  (`docs/opensky/tools/build-system.md`). `#filePath` reads `/^src/...`; find the checkout at
+  runtime.
+- Facts that expire (CI status, permissions, blocked hosts) live in
+  `docs/opensky/tools/environment.md` with their date. Check it before fighting an odd failure.
 
 ## Environment & tech stack
 
@@ -53,7 +54,7 @@ Reversing formats is fine. Redistributing Bethesda content or code is not. There
   is `~/Library/Application Support/Steam/steamapps/common/Skyrim Special Edition/`, and on
   this machine `/Volumes/data/steam/steamapps/`.
 - Dependencies: the standard library and Apple frameworks first, then SwiftPM packages. Record
-  each new one and its reason in `docs/decisions/`; its license must allow redistribution.
+  each new one and its reason in `docs/opensky/decisions/`; its license must allow redistribution.
 - Helper Python runs through uv, which picks the version and the packages:
   `uv run --python 3.14 --with pillow script.py`. Install a missing tool with brew or uv
   instead of working around it.
@@ -62,23 +63,25 @@ Reversing formats is fine. Redistributing Bethesda content or code is not. There
 
 - `src/` holds the package, project, and `src/config/` (build settings, test plans). Anything
   that grows stays outside it: Xcode reads every file under `src/` at each build start.
-- `docs/tools/modules.md` gives each module's layer and the import rules; read it before adding
-  either. `reference/` holds the developer-only reference-game tooling.
+- `docs/opensky/tools/modules.md` gives each module's layer and the import rules; read it before
+  adding either. `reference/` holds the developer-only reference-game tooling.
 - Run output goes to `.logs/<script>/<UTC timestamp>/`; link the run directory, never a loose
   file. Skills live in `.agents/skills/` (gate: `tools/lint/agent-files.sh`).
 
 ## Architecture
 
-`docs/engine/architecture.md` explains the six styles, each with an example. When you add code:
+`docs/opensky/core/architecture.md` explains the six styles, each with an example. When you add
+code:
 
 - A feature uses another only through its `Interface` module (gate: `module-graph.sh`).
 - Parsers and game rules are pure, values in and values out, inside a thin shell for files,
   clocks, Metal, audio, and UI (gates: `deterministic-rules.sh`, `syntax-rules.sh`).
 - Reach the outside world through a protocol (a port), so a test can pass a fake.
-- Game logic goes in a coordinator in its feature module, not in `GameViewController` (`syntax-rules.sh`).
+- Game logic goes in a coordinator in its feature module, not in `GameViewController`
+  (`syntax-rules.sh`).
 - Change a data layout for speed only after a measurement shows the cost.
 - Simulation runs on the main actor, in a fixed order, without `await`; file work runs off it
-  (`docs/decisions/concurrency.md`; `syntax-rules.sh`).
+  (`docs/opensky/decisions/concurrency.md`; `syntax-rules.sh`).
 
 ## Build, run, test
 
@@ -95,6 +98,9 @@ and math routine with synthetic fixtures built in code.
 - Open work lives in GitHub issues and milestones (`starting-roadmap-work` skill).
 - `docs/` holds only what the code cannot show, including every behaviour read from the game
   (`writing-wiki-docs` skill).
+- `docs/skyrim/` holds what the game does, in the game's own names, and never names OpenSky code.
+  `docs/opensky/` holds how OpenSky does it. A topic with both gets one page on each side, at
+  matching paths (gate: `docs-sides.sh`).
 - A new subsystem or visible behaviour gets an `openskycli game` command that sets it and a
   `state` read that shows it, in the same milestone (`driving-the-running-game` skill).
 
@@ -104,7 +110,7 @@ If a machine can check a rule, a machine checks it: a new check is a script in `
 with a self-check, and `make check` and CI run it with no other edit. Fix a finding; never
 disable a rule. Size code to the limits in `tools/lint/.swiftlint.yml` while writing, not after
 a failed `make fix`. Split a file at the 600-line warning, to below 600; `file-length.sh` fails
-one over 800. `docs/tools/agent-instructions.md` lists every gate and what it checks.
+one over 800. `docs/opensky/tools/agent-instructions.md` lists every gate and what it checks.
 
 ## Writing style (agent output, docs, comments, commit bodies)
 
@@ -116,7 +122,7 @@ headings, and British spelling ("colour"); names from Apple, Havok, and the game
 
 Code documents itself through names and types. A comment holds only the why the code cannot
 show: at most about 3 lines on a declaration, no history ("was", issue numbers), and no
-restating of names. A format fact gets one line and a link to its `docs/formats/` page.
+restating of names. A format fact gets one line and a link to its `docs/skyrim/formats/` page.
 
 Text for readers outside the repo, such as a README or a PR body, states plain facts. It avoids
 the patterns on Wikipedia's "Signs of AI writing" page: lists of three, "not X, but Y" lines,
@@ -137,7 +143,7 @@ slogan fragments, grand headings, and words such as showcase, crucial, and seaml
   - a performance idea, labelled `performance`, the title stating the win.
   Fix each bug and gap you file in the same PR, in its own commit; a performance idea waits
   for its own PR.
-- A value chosen without a source gets a row in `docs/engine/unverified-values.md`.
+- A value chosen without a source gets a row in `docs/opensky/unverified-values.md`.
 - Do the whole task in the main session, code searches and web lookups included: no Explore,
   Plan, general-purpose, or web-fetch agent. Parallel agents have collided in one worktree,
   and a second-hand summary of a source has been wrong. The one exception is the clean-room

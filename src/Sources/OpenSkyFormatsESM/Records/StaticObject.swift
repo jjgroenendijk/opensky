@@ -1,5 +1,5 @@
 // STAT static: the model path a placed reference resolves to, relative to
-// Data/ and looked up through the VFS. Layout: docs/formats/world-records.md.
+// Data/ and looked up through the VFS. Layout: docs/skyrim/formats/world-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore
@@ -26,7 +26,7 @@ nonisolated public struct StaticObject: Sendable {
     /// Placed for the editor or for scripts; the game does not draw it.
     public let isEditorMarker: Bool
     /// Header flag 0x02000000: the reference cuts the navmesh
-    /// (docs/formats/navmesh.md#obstacle-references).
+    /// (docs/skyrim/formats/navmesh.md#obstacle-references).
     public let isNavmeshObstacle: Bool
     public let skipped: FieldTally
 

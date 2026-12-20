@@ -1,6 +1,6 @@
 // hkaSkeleton decode: bone names, parent indices, and reference pose. On disk
 // the pointers are null, so hkArray and hkStringPtr members resolve through the
-// section's local fixups. Byte map and citations: docs/formats/hka-skeleton.md.
+// section's local fixups. Byte map and citations: docs/skyrim/formats/hka-skeleton.md.
 
 import Foundation
 public import simd
@@ -112,7 +112,7 @@ nonisolated public struct HKASkeleton: Sendable {
 
     // MARK: - Member offsets (section-local, from the object base)
 
-    // hkaSkeleton member layout, 8-byte pointers (docs/formats/hka-skeleton.md).
+    // hkaSkeleton member layout, 8-byte pointers (docs/skyrim/formats/hka-skeleton.md).
     // Only members needed for skinning are decoded; m_referenceFloats,
     // m_floatSlots, m_localFrames are read past (skeleton bind pose needs
     // none of them).

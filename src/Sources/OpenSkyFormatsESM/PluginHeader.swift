@@ -1,7 +1,7 @@
 // TES4 plugin-info record: HEDR stats, author, description, and the master list
 // that gives raw FormIDs their meaning (FormID.swift).
 // Reference: UESP "Skyrim Mod:Mod File Format" — TES4 record.
-// Layout documented in docs/formats/formid.md.
+// Layout documented in docs/skyrim/formats/formid.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

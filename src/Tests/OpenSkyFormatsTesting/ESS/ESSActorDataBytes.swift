@@ -1,6 +1,6 @@
 // The change data of an actor reference with no flagged fields: the actor header, then,
 // for an actor with no AI process, the actor data after the animation part.
-// See docs/formats/ess-change-forms.md#actor-data-after-the-animation-part.
+// See docs/skyrim/formats/ess-change-forms.md#actor-data-after-the-animation-part.
 
 public import Foundation
 import OpenSkyFormatsCore

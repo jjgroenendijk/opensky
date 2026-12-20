@@ -1,7 +1,7 @@
 // Decodes a record of a later plugin straight into the load order. Inside the
 // scope every FormID a decoder reads moves into the load-order space, and every
 // string-table ID remembers its plugin. So no decoder needs its own renumbering.
-// Rules: docs/formats/formid.md#load-order-space.
+// Rules: docs/skyrim/formats/formid.md#load-order-space.
 
 import Foundation
 import Synchronization

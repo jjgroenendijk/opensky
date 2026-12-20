@@ -1,6 +1,6 @@
 // CAMS camera shots and CPTH camera paths: the kill-move and VATS cameras.
 // A path holds shots and sits in a tree of parent and previous links.
-// Layout and sources: docs/formats/camera-records.md.
+// Layout and sources: docs/skyrim/formats/camera-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

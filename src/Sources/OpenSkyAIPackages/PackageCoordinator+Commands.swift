@@ -1,5 +1,5 @@
 // What a package's procedures ask for: walks, seats, stops, and acts the world
-// answers. See docs/engine/package-schedules.md.
+// answers. See docs/skyrim/ai/package-schedules.md.
 
 import OpenSkyFormatsESM
 import OpenSkyWorldInterface

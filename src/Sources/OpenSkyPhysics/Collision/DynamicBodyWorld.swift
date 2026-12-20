@@ -2,7 +2,7 @@
 // current exterior cell is resident. When a body sleeps, its pose goes to the
 // `.transform` component, which the save and the next cell build use. Bodies are
 // kept sorted by `ReferenceKey`, so trajectories do not depend on hashing.
-// See docs/engine/dynamic-bodies.md.
+// See docs/skyrim/physics/dynamic-bodies.md.
 
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

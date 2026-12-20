@@ -1,6 +1,6 @@
 // How a launched projectile moves: a pure function of numbers, with no world,
 // clock, or collision. Each step moves by the old velocity, then gravity changes
-// the velocity. PROJ `gravity` multiplies `gravity`; see docs/engine/projectiles.md.
+// the velocity. PROJ `gravity` multiplies `gravity`; see docs/skyrim/combat/projectiles.md.
 
 public import OpenSkyGameData
 import OpenSkyPhysics

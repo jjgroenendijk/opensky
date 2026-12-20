@@ -3,7 +3,7 @@
 // `OnInit` fires once; cell events never. Alias scripts are keyed by the filled
 // reference. Scripts come from the VMAD primary list plus the tail's fragment
 // script. Stage fragments run through the normal FIFO.
-// See docs/engine/papyrus-quests.md.
+// See docs/skyrim/scripting/papyrus-quests.md.
 
 import Foundation
 import OpenSkyFormatsCore

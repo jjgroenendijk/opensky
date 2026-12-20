@@ -1,6 +1,6 @@
 // One stay in jail, from the door into the cell to release or escape. UESP
 // "Skyrim:Crime", Going to Jail: the bounty stays owed by an escapee, and a sentence
-// is served by sleeping in the cell. See docs/engine/jail.md.
+// is served by sleeping in the cell. See docs/skyrim/crime/jail.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

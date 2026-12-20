@@ -1,6 +1,6 @@
 // The state of an effect scene while sequences play: each node's transform and
 // visibility, and each shape's material after colour and alpha tracks.
-// Effect shader variables: docs/formats/nif-sequences.md.
+// Effect shader variables: docs/skyrim/formats/nif-sequences.md.
 
 import Foundation
 import OpenSkyFormatsCore

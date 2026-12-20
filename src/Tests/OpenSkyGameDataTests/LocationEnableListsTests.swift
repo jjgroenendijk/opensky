@@ -1,5 +1,5 @@
 // The location lists that say whether a reference outside the loaded area is disabled
-// (docs/formats/locations.md#enable-state-of-a-reference-that-is-not-loaded).
+// (docs/skyrim/formats/locations.md#enable-state-of-a-reference-that-is-not-loaded).
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // The words of the `<Global...>` text replacement tags, the text a tag shows when its
 // value is missing, and the word before an alternative objective.
-// See docs/engine/journal.md#text-replacement.
+// See docs/skyrim/ui/journal.md#text-replacement.
 
 public import OpenSkyGameData
 

@@ -61,7 +61,7 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
     }
 
     /// A documented shortcut the evaluator takes. Each case is a worklist entry
-    /// for a later issue, named in `docs/engine/behavior-runtime.md`.
+    /// for a later issue, named in `docs/skyrim/animation/behavior-runtime.md`.
     public enum Gap: String, Sendable {
         /// A state machine's start state could not be located by id.
         case stateMachineNoStartState
@@ -109,7 +109,7 @@ nonisolated public struct BehaviorTally: Equatable, Sendable {
         case depthCapReached
 
         /// The game handles the data the same way, so the count shows odd data, not a
-        /// shortcut. See docs/engine/behavior-state-machines.md.
+        /// shortcut. See docs/skyrim/animation/behavior-state-machines.md.
         public var matchesGame: Bool {
             self == .transitionConditionUnparsed || self == .transitionConditionUnresolved
                 || self == .bitBindingOnBool

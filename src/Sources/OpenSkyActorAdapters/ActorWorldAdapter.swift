@@ -1,7 +1,7 @@
 // App side of `ActorValueCoordinator`: builds its runtime from the provider,
 // steps regeneration on the world delta, publishes the HUD meters, and answers
 // which actors are resident. The rules live in the coordinator
-// (docs/engine/coordinators.md).
+// (docs/opensky/core/coordinators.md).
 
 import Foundation
 public import OpenSkyActors
@@ -342,7 +342,7 @@ struct ActorBreathStep {
     }
 
     /// Every actor wet in damaging water loses its damage each second, then reacts to
-    /// the pain. God mode keeps the player whole (docs/engine/walk-mode.md).
+    /// the pain. God mode keeps the player whole (docs/skyrim/world/walk-mode.md).
     func advanceDamagingWater(
         delta: Float,
         actors: [CombatActorObservation],

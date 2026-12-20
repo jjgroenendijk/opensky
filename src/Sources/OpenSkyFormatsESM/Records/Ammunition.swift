@@ -1,7 +1,7 @@
 // AMMO record decoded into engine types: arrows and bolts. DATA is 16 bytes in
 // classic plugins and 20 in SSE, which adds weight, so the payload size picks
 // the layout. A classic payload decodes with weight 0.
-// Layout from UESP and xEdit: docs/formats/item-records.md.
+// Layout from UESP and xEdit: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

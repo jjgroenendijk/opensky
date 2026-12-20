@@ -1,5 +1,5 @@
 // The bolt tree a lightning controller grows, as two crossed flat ribbons per bolt, and
-// the tracks that decide when a new one is grown. See docs/rendering/particles.md#lightning.
+// the tracks that decide when a new one is grown. See docs/skyrim/rendering/particles.md#lightning.
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh

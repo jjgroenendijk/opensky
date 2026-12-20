@@ -1,5 +1,6 @@
 // Additive clips (`m_blendHint` 1) store per-bone changes, not poses. Vanilla uses
-// them for the body-weight layers, such as `mt_idle_skinny.hkx` (docs/formats/hka-animation.md).
+// them for the body-weight layers, such as `mt_idle_skinny.hkx`
+// (docs/skyrim/formats/hka-animation.md).
 
 import Foundation
 public import OpenSkyFormatsAnimation

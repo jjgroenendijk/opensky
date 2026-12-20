@@ -32,7 +32,7 @@ struct CollisionLayerTests {
         }
     }
 
-    /// The GNAM flag bits docs/formats/records.md lists.
+    /// The GNAM flag bits docs/skyrim/formats/records.md lists.
     @Test func flagBitsMatchTheDocumentedList() {
         let documented: [(CollisionLayer.Flags, UInt32)] = [
             (.triggerVolume, 0x01), (.sensor, 0x02), (.navmeshObstacle, 0x04)

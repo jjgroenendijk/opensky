@@ -1,5 +1,5 @@
 // What the last progression action did, as a value. Only the formatter below
-// builds sentences (docs/engine/coordinators.md).
+// builds sentences (docs/opensky/core/coordinators.md).
 
 import Foundation
 import OpenSkyGameData

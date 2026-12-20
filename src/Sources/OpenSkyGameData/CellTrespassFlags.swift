@@ -1,5 +1,5 @@
 // The two CELL flags trespass reads. UESP "Skyrim Mod:Mod File Format/CELL": DATA
-// `0x20` Public Area and record-header `0x20000` Off Limits. See docs/engine/crime.md.
+// `0x20` Public Area and record-header `0x20000` Off Limits. See docs/skyrim/crime/bounty.md.
 
 /// How a cell treats a visitor its owner did not invite.
 nonisolated public struct CellTrespassFlags: Equatable, Sendable {

@@ -1,7 +1,7 @@
 // What one melee blow teaches the characters on both sides, as `SkillUseEvent`s.
 // Amounts follow UESP "Skyrim:Leveling" and "Skyrim:Block". The player's swing and an
 // NPC's blow on the player both build their uses here. See
-// docs/engine/skill-advancement.md.
+// docs/skyrim/progression/skill-advancement.md.
 
 public import OpenSkyActorsInterface
 public import OpenSkyCombatInterface
@@ -59,7 +59,7 @@ nonisolated enum MeleeSkillUses {
             uses.append(attack(blow, settings: settings))
         }
         // A blocked blow teaches only Block; the armour skills learn from a blow that
-        // was not blocked (docs/formats/race-data.md).
+        // was not blocked (docs/skyrim/formats/race-data.md).
         guard damage.wasBlocked else {
             uses.append(SkillUseEvent(actor: blow.target, action: .armorHit, amount: raw))
             return uses

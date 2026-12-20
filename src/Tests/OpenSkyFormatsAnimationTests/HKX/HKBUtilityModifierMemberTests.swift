@@ -1,5 +1,5 @@
 // Member-value tests for the Bethesda utility modifiers, the foot IK solver, and
-// the vector transform. Offsets are in docs/formats/hkx-behavior-modifiers.md.
+// the vector transform. Offsets are in docs/skyrim/formats/hkx-behavior-modifiers.md.
 // All values are invented.
 
 import Foundation

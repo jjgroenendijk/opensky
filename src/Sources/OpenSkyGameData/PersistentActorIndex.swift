@@ -2,7 +2,7 @@
 // read, because a quest alias can only hold a persistent reference, and the
 // temporary groups are most of the file. The game keeps these references in every
 // cell, loaded or not, so an alias search outside the loaded area reads them
-// (docs/engine/quest-state.md).
+// (docs/skyrim/quests/state.md).
 
 import Foundation
 import OpenSkyFormatsCore

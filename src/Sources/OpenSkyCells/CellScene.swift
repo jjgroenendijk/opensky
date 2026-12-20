@@ -52,7 +52,7 @@ nonisolated public struct CellScene: Sendable {
     public var trespass = CellTrespassFlags()
     /// The CELL or its WRLD has the Can't Wait flag.
     public var forbidsWaiting = false
-    /// Set from `CELL DATA` 0x04 and, outside, the worldspace flag (docs/engine/world-map.md).
+    /// Set from `CELL DATA` 0x04 and, outside, the worldspace flag (docs/skyrim/ui/world-map.md).
     public var forbidsFastTravel = false
 
     /// Where a reference in this scene stands, for `GetInCell` and `GetInWorldspace`.
@@ -107,9 +107,9 @@ nonisolated public struct CellScene: Sendable {
     public var fixedAreaCentre: SIMD2<Int16>?
     /// The references whose base a weather lists as a sky static, with that base.
     public var skyStatics: [UInt32: FormID] = [:]
-    /// CELL `TVDT`, the distant LOD blocks seen from the cell (docs/engine/distant-lod.md).
+    /// CELL `TVDT`, the distant LOD blocks seen from the cell (docs/skyrim/world/distant-lod.md).
     public var lodVisibility: Data?
-    /// What the sky draws while the player is in this cell (docs/engine/sky-modes.md).
+    /// What the sky draws while the player is in this cell (docs/skyrim/sky/modes.md).
     public var skyMode = CellSkyMode.full
     /// CELL `XCCM` of an interior with a sky: the region its weather comes from.
     public var skyRegion: FormID?
@@ -131,7 +131,7 @@ nonisolated public struct CellScene: Sendable {
     public var attachedReferences: [CellAttachedReference] = []
     /// The sequence doors' collision, moved with their leaves.
     public var doorCollision: [CellDoorCollision] = []
-    /// Swimmable water and currents (docs/engine/water-physics.md).
+    /// Swimmable water and currents (docs/skyrim/physics/water-physics.md).
     public var waterVolumes: WaterVolumeSet = .empty
 
     public init(
@@ -188,7 +188,7 @@ nonisolated public struct CellScene: Sendable {
 }
 
 /// Load accounting for one cell build. A bad reference lands in a skip bucket
-/// and never aborts the build (docs/engine/cell-scene.md).
+/// and never aborts the build (docs/skyrim/world/cell-scene.md).
 nonisolated public struct CellLoadSummary: Equatable, Sendable {
     /// Cell editor ID when present, else "cell <FormID>".
     public let cellName: String

@@ -1,7 +1,7 @@
 // Harvesting a FLOR or TREE reference: roll its `PFPC` chance for the season, grant
 // the produce on a yield, and set the harvested component. A failed roll still
 // harvests the plant. It grows back when its cell resets (`WorldItemRuntime+CellReset`).
-// See docs/engine/interaction.md.
+// See docs/skyrim/world/interaction.md.
 
 import Foundation
 import OpenSkyFormatsCore

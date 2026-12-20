@@ -1,5 +1,6 @@
 // Clip events the game takes no action on, as observed in the reference game. Nothing
-// in OpenSky needs to react to them (docs/engine/animation-events.md#events-the-game-ignores).
+// in OpenSky needs to react to them
+// (docs/skyrim/animation/animation-events.md#events-the-game-ignores).
 
 import Foundation
 

@@ -2,7 +2,7 @@
 // the PROJ `collisionRadius`; actor capsules use the segment test of
 // `MeleeHitDetector.closestApproach`. The nearer touch wins. The runtime retires
 // a projectile on its first impact. Pure functions over values.
-// See docs/engine/projectiles.md.
+// See docs/skyrim/combat/projectiles.md.
 
 public import OpenSkyFormatsESM
 public import OpenSkyPhysics

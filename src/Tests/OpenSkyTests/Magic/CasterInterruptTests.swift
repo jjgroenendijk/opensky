@@ -1,5 +1,5 @@
 // `InterruptCast` stops each hand of the caster that holds a spell
-// (docs/engine/papyrus-world-reads.md).
+// (docs/skyrim/scripting/papyrus-world-reads.md).
 
 import OpenSkyFeaturesTesting
 @testable import OpenSkyGameData

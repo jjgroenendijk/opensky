@@ -1,5 +1,5 @@
 // How far an actor's attack clips carry it up to their hits, and the two body radii the
-// melee range gate adds. See docs/engine/attack-data.md.
+// melee range gate adds. See docs/skyrim/combat/attack-data.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation

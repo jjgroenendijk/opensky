@@ -1,7 +1,7 @@
 // CONT contents and DATA flags. Composes `ModelBase` so existing consumers
 // keep their decode. COCT is advisory: entries are counted as decoded. The
 // COED middle word depends on the owner type, so it stays raw.
-// Layout and sources: docs/formats/item-records.md.
+// Layout and sources: docs/skyrim/formats/item-records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

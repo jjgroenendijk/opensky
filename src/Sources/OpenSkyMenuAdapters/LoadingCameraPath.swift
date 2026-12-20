@@ -1,6 +1,6 @@
 // A loading screen's MOD2 camera path, read the way the game reads it: the
 // `CameraPath` sequence moves the `CameraPathNode`, and the node's place sets the
-// scene camera (docs/engine/loading-screens.md#camera).
+// scene camera (docs/skyrim/ui/loading-screens.md#camera).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsMesh

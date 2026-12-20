@@ -8,7 +8,7 @@ import simd
 import Testing
 
 /// Alduin's Helgen landing: the tower top in the cell's maximum heights blocks every tested
-/// clip (docs/engine/dragon-landing.md#alduins-landing-at-helgen-as-observed).
+/// clip (docs/skyrim/world/dragon-landing.md#alduins-landing-at-helgen-as-observed).
 struct DragonLandingRealDataTests {
     private static let perch = SIMD3<Float>(16643, -81299, 9143)
     private static let alduinRadius: Float = 400

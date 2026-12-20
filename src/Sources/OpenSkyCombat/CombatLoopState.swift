@@ -1,7 +1,7 @@
 // What "the player is in combat" means, and one blow on the player. Derived every step,
 // never stored, so a death, unload or calm ends it with nothing to clear. The target is
 // the nearest hostile living actor. Pure values, so the acceptance chain is arithmetic.
-// See docs/engine/combat.md.
+// See docs/skyrim/combat/loop.md.
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

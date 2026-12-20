@@ -1,6 +1,6 @@
 // The game's rain and snow box: a fixed grid of particles in layers that scrolls with
 // the fall and the wind and wraps around a box ahead of the camera. Pure.
-// See docs/rendering/precipitation.md.
+// See docs/skyrim/sky/precipitation.md.
 
 import OpenSkyFormatsCore
 import simd

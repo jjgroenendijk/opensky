@@ -1,6 +1,7 @@
 // The clip triggers that take a graph out of the state an event enters. One machine
 // holds an idle state and an exit state. The exit clip sends `Leave` and `Other`; only
-// `Leave` has a transition out of the exit state (docs/engine/vehicles.md#how-an-exit-state-ends).
+// `Leave` has a transition out of the exit state
+// (docs/skyrim/world/vehicles.md#how-an-exit-state-ends).
 
 import Foundation
 @testable import OpenSkyBehavior

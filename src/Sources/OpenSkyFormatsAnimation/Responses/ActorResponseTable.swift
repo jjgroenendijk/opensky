@@ -1,5 +1,5 @@
 // The `meshes\responses` text files: which engine action each behaviour graph event
-// asks for. Layout: docs/formats/actor-responses.md.
+// asks for. Layout: docs/skyrim/formats/actor-responses.md.
 
 public import Foundation
 

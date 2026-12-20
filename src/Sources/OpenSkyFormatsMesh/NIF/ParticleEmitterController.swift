@@ -1,5 +1,5 @@
 // `NiPSysEmitterCtlr`: the birth rate and the on/off track of one emitter over
-// the controller's time. Layout and timing: docs/formats/nif-particles.md.
+// the controller's time. Layout and timing: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 public import OpenSkyFormatsCore

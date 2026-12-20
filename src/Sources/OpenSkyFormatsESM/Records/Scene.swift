@@ -1,6 +1,6 @@
 // SCEN scene: a quest-owned script of phases, actors, and actions. Phases,
 // actors, and actions are runs whose order matters, so the decoder walks the
-// fields in sequence. Layout and sources: docs/formats/scenes.md.
+// fields in sequence. Layout and sources: docs/skyrim/formats/scenes.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -30,7 +30,7 @@ nonisolated public struct SceneDialogue: Equatable, Sendable {
     public var loopingMax: Float?
     public var loopingMin: Float?
     /// DEMO and DEVA: the emotion the speaker's face shows while its line has none
-    /// (docs/engine/scenes.md#emotion).
+    /// (docs/skyrim/dialogue/scenes.md#emotion).
     public var emotionType: UInt32?
     public var emotionValue: UInt32?
 }

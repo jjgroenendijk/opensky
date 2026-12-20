@@ -1,5 +1,5 @@
 // The crafting menu's tab titles at an improve bench and an alchemy lab.
-// See docs/engine/crafting.md#crafting-menu.
+// See docs/opensky/ui/crafting-menu.md#crafting-menu.
 
 nonisolated public enum CraftingTabText: String, GameSettingTextKey {
     /// The one tab of an armour table.

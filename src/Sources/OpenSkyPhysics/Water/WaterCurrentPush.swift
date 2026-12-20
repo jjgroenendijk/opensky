@@ -1,5 +1,5 @@
 // How a current moves an actor standing or swimming in it. Rules from the game's
-// behaviour; see docs/engine/water-physics.md#actors-in-a-current.
+// behaviour; see docs/skyrim/physics/water-physics.md#actors-in-a-current.
 
 import OpenSkyFormatsMesh
 import simd

@@ -1,7 +1,7 @@
 // Per-cell trigger volumes, kept apart from the static collision hot path.
 // Two sources feed one `TriggerVolumeSet`: SkyrimLayer 12 bodies in placed NIFs,
 // which the static build drops, and `XPRM` primitives on the REFR itself
-// (docs/formats/placed-references.md). Both run in the same build-queue call.
+// (docs/skyrim/formats/placed-references.md). Both run in the same build-queue call.
 
 import Foundation
 import OpenSkyFormatsCore
@@ -97,7 +97,8 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
 
     /// Volumes authored on the REFR as an `XPRM` primitive. The game builds a primitive at
     /// scale 1 and ignores `XSCL`. A box whose own angles are all 0 takes the plain box test,
-    /// except on layer 23 (`L_PROJECTILEZONE`) (docs/engine/trigger-volumes.md#the-games-test).
+    /// except on layer 23 (`L_PROJECTILEZONE`)
+    /// (docs/skyrim/physics/trigger-volumes.md#the-games-test).
     nonisolated private func primitiveTriggerVolumes(
         refs: [PlacedReference],
         keys: [FormID: ReferenceKey],
@@ -166,7 +167,7 @@ nonisolated extension CellSceneBuilder.CellTriggerBuilder {
 
     /// The geometry an `XPRM` primitive stands for. Only `box` and `sphere` are
     /// gameplay triggers; the rest are counted exclusions
-    /// (docs/engine/trigger-volumes.md). A sphere's radius is `halfExtents.x`:
+    /// (docs/skyrim/physics/trigger-volumes.md). A sphere's radius is `halfExtents.x`:
     /// all 137 spheres in `Skyrim.esm` store one value on every axis.
     nonisolated static func triggerGeometry(
         of primitive: PlacedReference.Primitive

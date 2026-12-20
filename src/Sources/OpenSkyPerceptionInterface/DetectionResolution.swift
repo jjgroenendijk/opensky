@@ -2,7 +2,7 @@
 // main actor builds, like `ActorStateResolution`. A separate seam, because
 // `GetDetected`, `GetLineOfSight`, and `GetDistance` are about pairs. Positions
 // ride here, because only `GetDistance` needs them.
-// See docs/engine/condition-functions.md and docs/engine/detection.md.
+// See docs/skyrim/scripting/condition-functions.md and docs/skyrim/ai/detection.md.
 
 import Foundation
 public import OpenSkyConditions

@@ -1,6 +1,6 @@
 #!/bin/sh
 # No Swift file disables a SwiftLint rule; fix the finding instead
-# (docs/decisions/code-health-automation.md).
+# (docs/opensky/decisions/code-health-automation.md).
 set -eu
 # shellcheck source=tools/checks-lib.sh
 . "$(dirname "$0")/../checks-lib.sh"

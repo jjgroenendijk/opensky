@@ -1,5 +1,5 @@
 // Runs what the social pass decided: story events, topic lines, head turns, and the
-// hold and walk of an actor. docs/engine/random-conversations.md.
+// hold and walk of an actor. docs/skyrim/dialogue/random-conversations.md.
 
 import Foundation
 import OpenSkyAIPackages

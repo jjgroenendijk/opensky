@@ -1,6 +1,6 @@
 /// Measures how long a step takes, for logs, stats, and benchmark reports. It is the one
 /// clock a game-rule module may read, and its reading never feeds game state
-/// (`docs/decisions/deterministic-rules.md`).
+/// (`docs/opensky/decisions/deterministic-rules.md`).
 nonisolated public struct Stopwatch: Sendable {
     private let started = ContinuousClock.now
 

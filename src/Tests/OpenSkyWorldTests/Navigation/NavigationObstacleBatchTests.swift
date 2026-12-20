@@ -1,5 +1,5 @@
 // The obstacle cut over the navmesh when cells come and go together.
-// See docs/formats/navmesh.md#the-cut.
+// See docs/skyrim/formats/navmesh.md#the-cut.
 
 @testable import OpenSkyFormatsCore
 @testable import OpenSkyFormatsESM

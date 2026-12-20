@@ -1,5 +1,5 @@
 // `game`: drives the running app over its agent control socket
-// (docs/tools/agent-control.md). Words the CLI does not know pass to the app.
+// (docs/opensky/tools/agent-control.md). Words the CLI does not know pass to the app.
 
 public import ArgumentParser
 

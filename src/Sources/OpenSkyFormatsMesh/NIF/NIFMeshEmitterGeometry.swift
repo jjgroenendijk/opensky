@@ -1,5 +1,5 @@
 // Geometry of the shapes an `NiPSysMeshEmitter` births on. Skinned shapes use
-// their bind pose. Layout: docs/formats/nif-particles.md.
+// their bind pose. Layout: docs/skyrim/formats/nif-particles.md.
 
 import Foundation
 import simd

@@ -1,5 +1,5 @@
 // A `PGRE` trap rune as a cell hands it to the projectile runtime.
-// See docs/formats/hazards.md#phzd-and-pgre.
+// See docs/skyrim/formats/hazards.md#phzd-and-pgre.
 
 public import OpenSkyFormatsESM
 public import OpenSkyGameData

@@ -1,6 +1,6 @@
 // Typed reads of one game setting. A settings struct starts from its vanilla values
 // and lays each setting the load order defines over one field, so a missing or
-// wrongly typed record keeps the vanilla value. See docs/formats/gmst.md.
+// wrongly typed record keeps the vanilla value. See docs/skyrim/formats/gmst.md.
 
 import Foundation
 public import OpenSkyFormatsESM

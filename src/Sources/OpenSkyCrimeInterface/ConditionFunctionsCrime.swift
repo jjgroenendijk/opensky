@@ -2,7 +2,7 @@
 // 459 `GetCrimeGold`, 375 `GetCrimeGoldViolent`, 376 `GetCrimeGoldNonviolent`,
 // all `ptFactionNull`. Each reads the player's bounty. A null parameter means the
 // run-on actor's crime faction, else the hold the subject stands in. See
-// docs/engine/condition-functions.md and docs/engine/guard-response.md.
+// docs/skyrim/scripting/condition-functions.md and docs/skyrim/crime/guard-response.md.
 
 import Foundation
 public import OpenSkyConditions

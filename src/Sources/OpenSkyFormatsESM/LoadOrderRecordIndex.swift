@@ -1,6 +1,6 @@
 // FormID lookup over a whole load order, numbered as the game numbers forms at
 // runtime. The last plugin that holds a record wins, and a later plugin can add
-// references to a cell another plugin defines. Rules: docs/formats/formid.md.
+// references to a cell another plugin defines. Rules: docs/skyrim/formats/formid.md.
 
 import Foundation
 import OpenSkyFormatsCore

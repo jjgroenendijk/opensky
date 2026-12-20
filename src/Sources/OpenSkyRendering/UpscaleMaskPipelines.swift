@@ -1,5 +1,5 @@
 // The reactive mask's pipelines and the thin-feature hold's kernel, built once with the
-// renderer. See docs/rendering/upscaling.md.
+// renderer. See docs/opensky/rendering/upscaling.md.
 
 import Metal
 import OpenSkyRenderResources

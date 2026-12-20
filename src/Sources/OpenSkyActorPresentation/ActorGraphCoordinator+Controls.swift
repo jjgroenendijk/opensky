@@ -47,7 +47,7 @@ extension ActorGraphCoordinator.Running {
 
 extension ActorGraphCoordinator.Running {
     /// Writes the step's state tag into `iState`, which picks the speed sampler's table
-    /// (docs/engine/actor-state-graph.md).
+    /// (docs/skyrim/animation/actor-state-graph.md).
     func noteStateTag() {
         isDrunk = instance.isTaggingState(ActorGraphNames.drunkState)
         guard

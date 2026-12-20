@@ -1,5 +1,5 @@
 // The boss check that turns a location cleared or not cleared
-// (docs/engine/cleared-locations.md).
+// (docs/skyrim/quests/cleared-locations.md).
 
 import OpenSkyFormatsCore
 public import OpenSkyFormatsESM

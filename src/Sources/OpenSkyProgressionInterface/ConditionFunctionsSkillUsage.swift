@@ -2,7 +2,7 @@
 // dev-4.1.6 Core/wbDefinitionsTES5.pas: 681 `EPMagic_IsAdvanceSkill` (ptActorValue),
 // 691 `EPModSkillUsage_AdvanceObjectHasKeyword` (ptKeyword) and 692
 // `EPModSkillUsage_IsAdvanceAction` (ptPlayerAction). The Guardian Stone perks use 681.
-// See docs/engine/skill-advancement.md.
+// See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 public import OpenSkyConditions

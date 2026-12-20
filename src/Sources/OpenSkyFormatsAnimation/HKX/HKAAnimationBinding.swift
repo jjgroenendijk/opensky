@@ -1,6 +1,6 @@
 // hkaAnimationBinding decode: bone-indexed transform samples. An empty
 // `transformTrackToBoneIndices` means the identity mapping.
-// Byte map and citations: docs/formats/hka-animation.md.
+// Byte map and citations: docs/skyrim/formats/hka-animation.md.
 
 import Foundation
 

@@ -1,4 +1,4 @@
-// What a cell's lock list does to its locks: docs/engine/locks.md#cell-lock-lists.
+// What a cell's lock list does to its locks: docs/skyrim/world/locks.md#cell-lock-lists.
 
 public import OpenSkyFormatsESM
 

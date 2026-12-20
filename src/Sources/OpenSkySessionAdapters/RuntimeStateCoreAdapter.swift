@@ -178,7 +178,7 @@ extension RuntimeStateCoreAdapter {
 
     /// A listed unique actor keeps the location its record names. Any other resident
     /// reference takes the location of the cell that holds its record, where it was placed
-    /// (docs/formats/locations.md#editor-location).
+    /// (docs/skyrim/formats/locations.md#editor-location).
     static func editorLocations(
         places: ReferencePlaces, store: LocationStore?
     ) -> [ReferenceKey: ResolvedFormID] {

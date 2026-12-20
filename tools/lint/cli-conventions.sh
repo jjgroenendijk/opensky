@@ -1,6 +1,6 @@
 #!/bin/sh
 # openskycli conventions that need the source, not the parsed command tree. Every leaf
-# command has a runner, a row in docs/tools/cli.md, and a run in a probe script (or a
+# command has a runner, a row in docs/opensky/tools/cli.md, and a run in a probe script (or a
 # reason in cli-probe-exceptions.txt), and a number option is not declared as a String.
 # The tree-level rules are CLIConventionTests in OpenSkyCLIArgumentsTests.
 set -eu
@@ -8,12 +8,12 @@ set -eu
 . "$(dirname "$0")/../checks-lib.sh"
 if [ "${1:-}" = --self-check ]; then
     tree="$(self_check_tree)"
-    mkdir -p "$tree/src/Sources/OpenSkyCLIArguments" "$tree/src/Sources/OpenSkyCLI" "$tree/docs/tools" "$tree/tools/lint"
+    mkdir -p "$tree/src/Sources/OpenSkyCLIArguments" "$tree/src/Sources/OpenSkyCLI" "$tree/docs/opensky/tools" "$tree/tools/lint"
     for a in a b c d e; do for b in a b c d e f g h; do
         printf 'struct C%s%s: CLICommandArguments {\n    let c = CommandConfiguration(commandName: "c%s%s")\n}\n' \
             "$a" "$b" "$a" "$b"
     done; done >"$tree/src/Sources/OpenSkyCLIArguments/A.swift"
-    : >"$tree/docs/tools/cli.md"
+    : >"$tree/docs/opensky/tools/cli.md"
     : >"$tree/tools/probe.sh"
     : >"$tree/tools/probe-swf.sh"
     : >"$tree/tools/lint/cli-probe-exceptions.txt"
@@ -93,8 +93,8 @@ while IFS="$tab" read -r type path; do
     printf "[FAIL] %s (%s) has no CLIRunnable runner in src/Sources/OpenSkyCLI\n" "$path" "$type" >&2
     failed=1
   fi
-  if ! grep -qF "\`$path" docs/tools/cli.md; then
-    printf "[FAIL] \`%s\` has no row in docs/tools/cli.md\n" "$path" >&2
+  if ! grep -qF "\`$path" docs/opensky/tools/cli.md; then
+    printf "[FAIL] \`%s\` has no row in docs/opensky/tools/cli.md\n" "$path" >&2
     failed=1
   fi
   if ! cat tools/probe.sh tools/probe-swf.sh | grep -qE "(^|[ \"])$path([ \"]|\$)" &&
@@ -137,7 +137,7 @@ fi
 # tools/new-cli-command.sh writes TODO stubs; none may land.
 todos="$(
   grep -nF 'TODO' "$arguments_dir"/*.swift tools/probe.sh
-  grep -nE '^\|.*TODO' docs/tools/cli.md
+  grep -nE '^\|.*TODO' docs/opensky/tools/cli.md
 )" || true
 if [ -n "$todos" ]; then
   printf '%s\n' "$todos"

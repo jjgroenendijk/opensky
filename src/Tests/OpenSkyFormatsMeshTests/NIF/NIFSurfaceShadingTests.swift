@@ -1,5 +1,5 @@
 // Which lit-surface terms a BSLightingShaderProperty turns on, from its shader
-// type, flags, and texture slots (docs/formats/nif-materials.md).
+// type, flags, and texture slots (docs/skyrim/formats/nif-materials.md).
 
 import Foundation
 @testable import OpenSkyFormatsCore

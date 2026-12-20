@@ -33,7 +33,7 @@ nonisolated extension ContainerMenuMovieBridge {
     /// `BottomBar.SetBarterInfo(aiPlayerGold, aiVendorGold, aiGoldDelta,
     /// astrVendorName)` plus `BarterMenu.SetBarterMultipliers(afBuyMult,
     /// afSellMult)`. The gold delta is zero: quantity selection and the confirm
-    /// step are not driven, so nothing is pending (docs/engine/barter.md).
+    /// step are not driven, so nothing is pending (docs/skyrim/items/barter.md).
     public static func publishBarterInfo(_ model: ContainerMenuModel, runtime: SWFMovieRuntime) {
         runtime.callMovie(
             barterInfoCallback,

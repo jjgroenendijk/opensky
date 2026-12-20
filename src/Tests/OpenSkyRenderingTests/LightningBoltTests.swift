@@ -1,5 +1,5 @@
 // The lightning bolt tree: its size per depth, its two crossed ribbons, its alpha, and
-// when the tracks grow a new bolt. See docs/rendering/particles.md#lightning.
+// when the tracks grow a new bolt. See docs/skyrim/rendering/particles.md#lightning.
 
 @testable import OpenSkyFormatsMesh
 @testable import OpenSkyRendering

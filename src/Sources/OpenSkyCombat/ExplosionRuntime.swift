@@ -1,7 +1,7 @@
 // Detonates explosions: damage with falloff, both sounds, the image-space
 // modifier at the viewer's strength, and a placed hazard. One
 // entry point serves projectiles, area spells, and agent control.
-// See docs/formats/explosions.md, section "Runtime".
+// See docs/skyrim/formats/explosions.md, section "Runtime".
 
 import Foundation
 public import OpenSkyCombatInterface
@@ -86,7 +86,7 @@ public final class ExplosionRuntime {
             world?.playExplosionSound(sound, at: position)
         }
         // A projectile's blast is its shooter's event already; a spell's or a script's
-        // blast is one only when it has an owner (docs/engine/detection-events.md).
+        // blast is one only when it has an owner (docs/skyrim/ai/detection-events.md).
         if cause != .projectile, let owner = origin.shooter {
             world?.noteExplosionSound(owner: owner, level: spec.soundLevel, at: position)
         }

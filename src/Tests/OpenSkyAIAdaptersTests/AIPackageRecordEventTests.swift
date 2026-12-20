@@ -1,5 +1,5 @@
 // What a package's own record does at its begin, end, and change events, and the stance
-// its flags ask at each update. See docs/engine/package-events.md.
+// its flags ask at each update. See docs/skyrim/ai/package-events.md.
 
 import Foundation
 @testable import OpenSkyAIAdapters

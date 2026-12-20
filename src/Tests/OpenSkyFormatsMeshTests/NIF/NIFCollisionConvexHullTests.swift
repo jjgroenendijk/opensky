@@ -1,5 +1,5 @@
 // The faces built for a bhkConvexVerticesShape from its points and planes
-// (docs/formats/nif-collision.md). Synthetic hulls only.
+// (docs/skyrim/formats/nif-collision.md). Synthetic hulls only.
 
 import Foundation
 @testable import OpenSkyFormatsMesh

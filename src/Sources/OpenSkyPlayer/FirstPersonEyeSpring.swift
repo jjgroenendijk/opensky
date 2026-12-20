@@ -1,5 +1,5 @@
 // The first-person eye trails the body on a damped spring, so a step or a small drop does
-// not jerk the view. See docs/engine/vehicle-camera.md#the-first-person-spring.
+// not jerk the view. See docs/skyrim/camera/vehicle-camera.md#the-first-person-spring.
 
 import simd
 

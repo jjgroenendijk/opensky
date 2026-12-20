@@ -1,7 +1,7 @@
 // The world normal of each pixel and the depth pyramid, built from the scene depth once a
 // frame. The ambient occlusion and indirect light traces read the normals, so a tap reads
 // one texel instead of rebuilding its normal from four depth reads. A far indirect light
-// tap reads the pyramid, as in the game (docs/rendering/post-effects.md#indirect-light).
+// tap reads the pyramid, as in the game (docs/skyrim/rendering/post-effects.md#indirect-light).
 
 import Metal
 import OpenSkyRenderResources

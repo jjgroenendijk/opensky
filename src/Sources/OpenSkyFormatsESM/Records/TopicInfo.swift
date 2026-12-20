@@ -1,6 +1,6 @@
 // INFO dialogue response set under a DIAL topic. TRDT opens a response run;
 // NAM1/NAM2/NAM3 and idle links extend it until the next TRDT.
-// Layout and sources: docs/formats/dialogue.md.
+// Layout and sources: docs/skyrim/formats/dialogue.md.
 
 import Foundation
 public import OpenSkyFormatsCore

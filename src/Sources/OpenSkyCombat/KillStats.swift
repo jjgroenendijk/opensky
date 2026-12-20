@@ -1,5 +1,5 @@
 // Which kill stats a death by the player raises, from the victim's `ActorType*`
-// keywords, its factions, and the player's beast form. See docs/engine/statistics.md,
+// keywords, its factions, and the player's beast form. See docs/skyrim/progression/statistics.md,
 // Combat and Kills.
 
 nonisolated public enum KillStats {

@@ -1,5 +1,5 @@
 // A walker plans round the actors ahead of it, and fails its path when the velocity-obstacle
-// steering holds it for too long. See docs/engine/navigation.md#blocked-walks.
+// steering holds it for too long. See docs/skyrim/ai/navigation.md#blocked-walks.
 
 import OpenSkyFormatsESM
 import OpenSkyPhysics

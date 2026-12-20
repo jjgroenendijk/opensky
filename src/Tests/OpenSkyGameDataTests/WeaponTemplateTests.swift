@@ -1,4 +1,4 @@
-// A WEAP with a CNAM template takes the template's values (docs/formats/item-records.md).
+// A WEAP with a CNAM template takes the template's values (docs/skyrim/formats/item-records.md).
 
 import Foundation
 @testable import OpenSkyFormatsESM

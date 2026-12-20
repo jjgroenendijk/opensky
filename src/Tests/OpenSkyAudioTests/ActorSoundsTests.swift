@@ -1,5 +1,5 @@
 // An actor's sound types through its audio template, the chance pick, and which loops
-// play near the listener. See docs/engine/actor-sounds.md.
+// play near the listener. See docs/skyrim/audio/actor-sounds.md.
 
 import OpenSkyAudio
 import OpenSkyFormatsESM

@@ -1,6 +1,6 @@
 // GVAR chunk: global overrides round-trip, the bytes stay deterministic, an
 // absent chunk means no overrides, and a corrupt payload throws.
-// See docs/formats/opensky-save-world-chunks.md.
+// See docs/opensky/formats/save-world-chunks.md.
 
 import Foundation
 import OpenSkyEngineTesting

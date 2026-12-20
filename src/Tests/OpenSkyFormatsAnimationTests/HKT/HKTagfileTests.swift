@@ -1,5 +1,5 @@
 // Havok binary tagfile decode over synthetic streams from HKTagfileFixture.
-// Layout: docs/formats/hkt-tagfile.md.
+// Layout: docs/skyrim/formats/hkt-tagfile.md.
 
 import Foundation
 @testable import OpenSkyFormatsAnimation

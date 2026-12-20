@@ -155,7 +155,7 @@ struct InventoryMenuAcceptanceRealDataTests {
         let changed: Int
     }
 
-    /// The movie owns the focus (docs/engine/inventory-menu.md, Navigation): it opens on
+    /// The movie owns the focus (docs/skyrim/ui/inventory-menu.md, Navigation): it opens on
     /// the category list, so two downs move the category, right opens the rows, and two
     /// more downs move the row. The engine takes each selection from the movie.
     @MainActor

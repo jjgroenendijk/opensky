@@ -1,5 +1,5 @@
 // The nodes a particle array never takes as sources. See
-// docs/formats/art-objects.md#particle-arrays.
+// docs/skyrim/formats/art-objects.md#particle-arrays.
 
 import Foundation
 

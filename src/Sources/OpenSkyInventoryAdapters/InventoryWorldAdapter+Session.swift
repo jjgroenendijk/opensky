@@ -1,5 +1,5 @@
 // `InventoryWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import OpenSkyAIPackages
 import OpenSkyCells
@@ -68,7 +68,7 @@ final class InventoryInteractions {
     }
 
     /// A quest alias's name, else for a stuck projectile its `PROJ` `FULL`: it is drawn as
-    /// its ammunition, but never named after it (docs/engine/projectiles.md).
+    /// its ammunition, but never named after it (docs/skyrim/combat/projectiles.md).
     func questDisplayName(of interaction: PlacedInteraction) -> String? {
         guard
             let key = SpawnedReferenceIdentity.key(for: interaction.reference)

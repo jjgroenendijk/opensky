@@ -1,5 +1,5 @@
 // Fills the tags of a magic effect's description, as the magic menu shows it. The tag
-// rules are the CK wiki's "Magic Item Description"; see docs/engine/magic.md#magic-menu.
+// rules are the CK wiki's "Magic Item Description"; see docs/skyrim/ui/magic-menu.md#magic-menu.
 
 nonisolated public enum MagicDescriptionText: Sendable {
     /// The values one effect fills in. A nil value is a value the effect does not have,

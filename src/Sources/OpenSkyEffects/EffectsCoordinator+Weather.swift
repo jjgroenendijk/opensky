@@ -1,5 +1,5 @@
 // The weather's visual effect, shown at the camera
-// (docs/engine/weather-events.md#weather-visual-effect).
+// (docs/skyrim/sky/weather-events.md#weather-visual-effect).
 
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -7,7 +7,7 @@ import OpenSkyRendering
 
 extension EffectsCoordinator {
     /// Shows or hides a weather's `NNAM`: only its art plays, at the camera, turning with
-    /// it only with `RFCT` flag 0x04 (docs/engine/weather-events.md#weather-visual-effect).
+    /// it only with `RFCT` flag 0x04 (docs/skyrim/sky/weather-events.md#weather-visual-effect).
     @discardableResult
     public func showWeatherEffect(_ effect: FormID, shown: Bool) -> Bool {
         guard

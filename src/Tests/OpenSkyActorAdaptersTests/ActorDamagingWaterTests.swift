@@ -1,5 +1,5 @@
 // An actor wet in damaging water loses health and reacts to the pain; a dead actor and
-// dry ground cost nothing (docs/engine/walk-mode.md).
+// dry ground cost nothing (docs/skyrim/world/walk-mode.md).
 
 @testable import OpenSkyActorAdapters
 import OpenSkyCombatInterface

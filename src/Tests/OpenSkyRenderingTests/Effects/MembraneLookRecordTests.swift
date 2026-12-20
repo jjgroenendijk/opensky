@@ -1,5 +1,5 @@
 // A membrane look read from a whole EFSH record: fill keys, scroll, scale, and flags
-// (docs/formats/effect-shaders.md).
+// (docs/skyrim/formats/effect-shaders.md).
 
 import Foundation
 import OpenSkyFormatsCore

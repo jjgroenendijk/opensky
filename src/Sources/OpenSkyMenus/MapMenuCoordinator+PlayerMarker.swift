@@ -1,5 +1,5 @@
 // The player's own marker on the world map: place it, move it, or remove it.
-// The rules live in `PlayerMarkerRule`. See docs/engine/world-map.md#custom-marker.
+// The rules live in `PlayerMarkerRule`. See docs/skyrim/ui/world-map.md#custom-marker.
 
 import Foundation
 import OpenSkyGameData

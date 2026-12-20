@@ -237,7 +237,7 @@ struct ShoutTests {
         #expect(menu.unlockShout(at: 0).text.contains("noDragonSoul"))
     }
 
-    /// docs/engine/statistics.md, Shouts: the soul that fills the last word masters it.
+    /// docs/skyrim/progression/statistics.md, Shouts: the soul that fills the last word masters it.
     @Test func theLastUnlockedWordMastersTheShoutAndPlaysLearnAll() throws {
         let trial = try session()
         let world = FakeMagicWorld()
@@ -256,7 +256,7 @@ struct ShoutTests {
         #expect(fresh.effects?.store.miscStats.value("Shouts Mastered") == 1)
     }
 
-    /// docs/engine/statistics.md, Favourites: the Stats page names the most used.
+    /// docs/skyrim/progression/statistics.md, Favourites: the Stats page names the most used.
     @Test func aShoutJoinsTheFavouritesAndTheStatsPageNamesIt() throws {
         var trial = try session()
         _ = trial.shout(holding: Self.frame)

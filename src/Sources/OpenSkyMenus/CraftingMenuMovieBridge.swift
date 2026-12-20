@@ -1,7 +1,7 @@
 // The measured AS2 contract of `Interface\craftingmenu.swf`, the station menu. The
 // engine calls `/Menu.Initialize`, then fills `/Menu/InventoryLists` through `EntriesA`
 // as the inventory movie does. The movie calls `CraftSelectedItem` or
-// `CraftButtonPress` to craft and `CloseMenu` to leave. See docs/engine/crafting.md.
+// `CraftButtonPress` to craft and `CloseMenu` to leave. See docs/skyrim/items/crafting.md.
 
 import Foundation
 import OpenSkyFormatsSWF

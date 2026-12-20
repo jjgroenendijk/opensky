@@ -1,6 +1,6 @@
 // CLMT: a climate's weather list with chances, its day and night timing, and
 // its sky textures. Source: UESP "Skyrim Mod:Mod File Format/CLMT".
-// Layout: docs/formats/weather.md.
+// Layout: docs/skyrim/formats/weather.md.
 
 public import Foundation
 public import OpenSkyFormatsCore

@@ -1,6 +1,6 @@
 // Field groups that many record types share: destruction data, attacks, and
 // inventory entries. Each group is read in file order, because a group member
-// belongs to the opener before it. Layout and sources: docs/formats/records.md.
+// belongs to the opener before it. Layout and sources: docs/skyrim/formats/records.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,5 +1,5 @@
 // The race's acceleration times, which ramp a mover's speed and turn
-// (docs/formats/movement-types.md#acceleration).
+// (docs/skyrim/formats/movement-types.md#acceleration).
 
 /// Seconds, from the race's `DATA`. A larger time ramps more slowly.
 nonisolated public struct MovementRamp: Equatable, Sendable {

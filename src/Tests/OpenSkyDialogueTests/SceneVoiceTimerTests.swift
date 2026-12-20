@@ -70,7 +70,7 @@ struct SceneVoiceTimerTests {
     }
 
     /// A non-actor speaker's line lasts its files plus the padding, or the subtitle delay
-    /// without a voice file (docs/engine/dialogue.md).
+    /// without a voice file (docs/skyrim/dialogue/runtime.md).
     @Test func aNonActorLineLastsItsFilesOrTheSubtitleDelay() throws {
         let fuz = FUZFixture.file(audio: XWMFixture.file(packetCount: 2))
         let timer = try timer { _ in fuz }

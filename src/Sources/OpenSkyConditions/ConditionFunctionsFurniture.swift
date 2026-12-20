@@ -3,7 +3,7 @@
 // 631 `IsEnteringInteractionQuick`, 644 `IsInFurnitureState`, 162 `IsCurrentFurnitureRef`,
 // 163 `IsCurrentFurnitureObj`, 637 `IsExitingInstant`, 703 `IsExitingInteractionQuick`,
 // and the graph variables 675 and 447, from xEdit dev-4.1.6 wbDefinitionsTES5.pas.
-// See docs/engine/condition-functions.md.
+// See docs/skyrim/scripting/condition-functions.md.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -35,7 +35,7 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     /// The furniture reference. An idle tree runs its furniture checks on it as the
     /// Target, such as `HasKeyword FurnitureExecutioner` on the chopping block.
     public let furniture: ReferenceKey?
-    /// The quick flag of the instant entry (docs/engine/furniture-instant-entry.md).
+    /// The quick flag of the instant entry (docs/skyrim/world/furniture-instant-entry.md).
     public var isQuickEntry = false
 
     public init(

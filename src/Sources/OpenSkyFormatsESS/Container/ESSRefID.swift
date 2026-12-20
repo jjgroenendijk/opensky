@@ -1,5 +1,5 @@
 // The save's three-byte form reference: two kind bits and a 22-bit value, stored big
-// endian. See docs/formats/ess.md#ref-ids.
+// endian. See docs/skyrim/formats/ess.md#ref-ids.
 
 import Foundation
 

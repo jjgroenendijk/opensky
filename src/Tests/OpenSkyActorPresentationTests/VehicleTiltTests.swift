@@ -1,6 +1,6 @@
 // Riders and passengers keep their own level tilt: an NPC rider takes only its horse's
 // heading, and a passenger that leaves a tilted cart stands upright. See
-// docs/engine/actor-tilt.md#riders-and-passengers.
+// docs/skyrim/actors/actor-tilt.md#riders-and-passengers.
 
 @testable import OpenSkyActorPresentation
 @testable import OpenSkyFormatsCore

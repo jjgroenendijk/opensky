@@ -2,7 +2,7 @@
 
 #include "ShaderCommon.h"
 
-// The game's grass sway (docs/engine/grass.md): always along world +Y, by the wind
+// The game's grass sway (docs/skyrim/world/grass.md): always along world +Y, by the wind
 // strength `wind.x`, the square of the vertex alpha, and a wave that runs over the land.
 // The motion pass also calls it with last frame's time and wind.
 static inline float2 grassWindBend(

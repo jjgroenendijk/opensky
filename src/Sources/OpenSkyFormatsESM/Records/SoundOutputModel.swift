@@ -1,6 +1,6 @@
 // SOPM sound output model and REVB reverb parameters: how a sound reaches the
 // speakers and how a room colors it. Layout and sources:
-// docs/formats/sound-output-reverb.md.
+// docs/skyrim/formats/sound-output-reverb.md.
 
 public import Foundation
 public import OpenSkyFormatsCore
@@ -31,7 +31,8 @@ nonisolated public struct SoundOutputModel: Equatable, Sendable {
     public let leftovers: [FourCC: Data]
     public let skipped: FieldTally
 
-    /// The matrix ONAM and SNAM start from (docs/formats/sound-output-reverb.md#speaker-levels).
+    /// The matrix ONAM and SNAM start from
+    /// (docs/skyrim/formats/sound-output-reverb.md#speaker-levels).
     public static let defaultMatrix: [[UInt8]] = [
         [100, 100, 0, 0, 50, 50, 50, 50],
         [100, 0, 0, 0, 50, 0, 50, 0],

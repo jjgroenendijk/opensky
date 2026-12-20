@@ -1,5 +1,5 @@
 // NiNode + shared AV-object prefix decode tests over synthetic in-code
-// payloads (NIFFixture). Layouts per NifTools nif.xml; docs/formats/nif.md.
+// payloads (NIFFixture). Layouts per NifTools nif.xml; docs/skyrim/formats/nif.md.
 
 import Foundation
 @testable import OpenSkyFormatsCore

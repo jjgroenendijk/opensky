@@ -1,5 +1,5 @@
 // A towed cart's wheels as a rig of its own mesh nodes, so they turn as the cart
-// rolls and the front axle swivels. See docs/engine/vehicles.md.
+// rolls and the front axle swivels. See docs/skyrim/world/vehicles.md.
 
 import OpenSkyBehavior
 public import OpenSkyFormatsAnimation

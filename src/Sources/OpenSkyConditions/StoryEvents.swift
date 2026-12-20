@@ -1,5 +1,5 @@
 // One builder per story-manager event that play fires. The member order follows
-// the Creation Kit wiki event-data list of each event; docs/engine/story-manager.md
+// the Creation Kit wiki event-data list of each event; docs/skyrim/quests/story-manager.md
 // has the table and the sources.
 
 import Foundation

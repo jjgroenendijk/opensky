@@ -2,7 +2,7 @@
 // `task_vm_info.phys_footprint` through `task_info(TASK_VM_INFO)`, the same
 // number Activity Monitor's Memory column and jetsam use (<mach/task_info.h>).
 // It fails the streaming test before a runaway can lock the machine.
-// See docs/engine/cell-streaming.md (memory budget).
+// See docs/skyrim/world/cell-streaming.md (memory budget).
 
 import Darwin
 import Foundation

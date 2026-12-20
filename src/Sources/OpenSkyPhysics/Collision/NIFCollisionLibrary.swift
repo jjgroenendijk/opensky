@@ -61,7 +61,8 @@ nonisolated public final class NIFCollisionLibrary {
     }
 
     /// Reads and parses the models of `paths` that are not loaded yet on every core
-    /// (docs/decisions/concurrency.md). A failure is left to the serial load, which throws it.
+    /// (docs/opensky/decisions/concurrency.md). A failure is left to the serial load, which throws
+    /// it.
     public func predecode(paths: some Sequence<String>) {
         guard decodesInParallel else { return }
         let keys = Set(paths.compactMap { element in attempt { try meshKey(for: element) } })

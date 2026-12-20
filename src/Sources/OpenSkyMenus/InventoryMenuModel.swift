@@ -1,5 +1,5 @@
 // The engine-side inventory list, grouped by the categories
-// `inventorymenu.swf` filters by (docs/engine/inventory-menu.md). The movie
+// `inventorymenu.swf` filters by (docs/skyrim/ui/inventory-menu.md). The movie
 // bridge and agent control both read it, so they cannot disagree.
 
 import Foundation

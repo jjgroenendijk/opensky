@@ -1,6 +1,6 @@
 // What an `.ess` import brought over and what it did not, per category, with reasons.
 // The report is data, so the inspector, the load flow, and tests read the same thing.
-// See docs/engine/ess-import.md.
+// See docs/skyrim/saves/ess-import.md.
 
 import Foundation
 

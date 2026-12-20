@@ -1,5 +1,5 @@
 // Hit knockback, explosion and projectile pushes, and physics damage, with the
-// install's setting values (docs/engine/impulses.md).
+// install's setting values (docs/skyrim/physics/impulses.md).
 
 import OpenSkyCombat
 import OpenSkyCombatInterface

@@ -1,5 +1,5 @@
 // What skill advancement did and declined to do: the per-advance report and the
-// session-wide tally. See docs/engine/skill-advancement.md.
+// session-wide tally. See docs/skyrim/progression/skill-advancement.md.
 
 import Foundation
 import OpenSkyProgressionInterface

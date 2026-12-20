@@ -1,5 +1,5 @@
 // Values derived from the deltas, kept until the next delta write, and the bulk
-// writes built on the store's public API. See docs/engine/runtime-state.md.
+// writes built on the store's public API. See docs/opensky/saves/runtime-state.md.
 
 public import OpenSkyFormatsESM
 

@@ -1,6 +1,6 @@
 // Leaf collision-shape payloads split from graph traversal for bounded,
 // independently readable decoders. Layout references + policy:
-// docs/formats/nif-collision.md.
+// docs/skyrim/formats/nif-collision.md.
 
 import Foundation
 import OpenSkyFormatsCore

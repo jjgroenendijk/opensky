@@ -153,7 +153,7 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
             let base = lights[reference.base.rawValue]
             let emitted = reference.emittance.flatMap { lights[$0.rawValue] }
             guard let light = emitted ?? base, light.isSupportedPointLight else { return nil }
-            // `XRDS` adds to the record's radius (docs/formats/lighting.md).
+            // `XRDS` adds to the record's radius (docs/skyrim/formats/lighting.md).
             let radius = Float(light.radius) + (reference.lightRadius ?? 0)
             guard radius.isFinite, radius > 0 else { return nil }
             let placed = reference.details.lightData
@@ -244,7 +244,7 @@ nonisolated extension CellSceneBuilder.CellInteriorLighting {
     }
 
     /// A weather's `TNAM` static: its references take the sky statics colour and fade
-    /// (docs/engine/weather-events.md#sky-statics).
+    /// (docs/skyrim/sky/weather-events.md#sky-statics).
     nonisolated func isSkyStatic(_ base: FormID) -> Bool {
         skyStaticBasesBuildingIfNeeded().contains(base.rawValue)
     }

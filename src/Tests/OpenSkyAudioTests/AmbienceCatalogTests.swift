@@ -1,6 +1,6 @@
 // AmbienceCatalog bed resolution over synthetic Region + ASPC inputs. Pure
-// value logic; no engine, no file system. Source: docs/engine/world-sfx.md
-// and docs/formats/acoustic-space.md.
+// value logic; no engine, no file system. Source: docs/skyrim/audio/world-sfx.md
+// and docs/skyrim/formats/acoustic-space.md.
 
 import Foundation
 @testable import OpenSkyAudio

@@ -1,7 +1,7 @@
 // The container and barter menus: two vanilla movies over one two-pane list.
 // The list is `ContainerMenuModel`, the movies are `ContainerMenuMovieBridge`,
 // and every transaction is an `InventoryCoordinator` call.
-// See docs/engine/barter.md.
+// See docs/skyrim/items/barter.md.
 
 import Foundation
 import OpenSkyCombat

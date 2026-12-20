@@ -2,7 +2,7 @@
 
 // The turn of a rigid shape below an NiBillboardNode, done per vertex, so every reference
 // of a mesh shares one GPU mesh. It matches NIFBillboard.rotation on the CPU; the modes
-// and axes are in docs/formats/nif-sequences.md#billboard-nodes.
+// and axes are in docs/skyrim/formats/nif-sequences.md#billboard-nodes.
 
 #include "ShaderCommon.h"
 #include "SurfaceShading.h"

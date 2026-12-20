@@ -1,6 +1,6 @@
 // bhkRigidBody and bhkRigidBodyT for Skyrim SE streams, read whole: queries
 // need the filters and responses, simulation needs the inertial tail.
-// Field order: docs/formats/nif-collision.md and nif-rigid-body.md.
+// Field order: docs/skyrim/formats/nif-collision.md and nif-rigid-body.md.
 
 import Foundation
 import OpenSkyFormatsCore

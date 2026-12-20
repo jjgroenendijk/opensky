@@ -1,6 +1,6 @@
 // A decoded movie plus the fonts resolved from outside it. Vanilla movies hold
 // empty placeholder fonts named after fontconfig aliases; the real outlines are
-// in the fontlib movies. See docs/formats/swf-text.md "fontconfig.txt".
+// in the fontlib movies. See docs/skyrim/formats/swf-text.md "fontconfig.txt".
 
 import Foundation
 

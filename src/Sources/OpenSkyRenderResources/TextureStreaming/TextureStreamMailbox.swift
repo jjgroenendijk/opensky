@@ -1,6 +1,6 @@
 // The values texture streaming moves between the build worker and the frame. The
 // worker posts; the frame drains at one point and never waits.
-// See docs/rendering/texture-streaming.md.
+// See docs/opensky/rendering/texture-streaming.md.
 
 public import Foundation
 @preconcurrency @unsafe public import Metal

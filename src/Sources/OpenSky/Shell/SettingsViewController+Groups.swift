@@ -1,6 +1,6 @@
 // The Settings groups after the game folder: which plugins.txt the load order comes
 // from, the string-table language, and the Skyrim saves folder. The load list offers
-// the saves in that folder as imports (docs/engine/ess-import.md#the-saves-folder).
+// the saves in that folder as imports (docs/opensky/saves/ess-import.md#the-saves-folder).
 
 import AppKit
 import OpenSkyGameData

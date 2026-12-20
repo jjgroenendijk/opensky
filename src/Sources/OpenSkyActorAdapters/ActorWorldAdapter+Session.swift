@@ -1,5 +1,5 @@
 // `ActorWorldAdapter` built over the started session: it registers its frame steps and
-// session events as it is built (docs/decisions/session-scope.md).
+// session events as it is built (docs/opensky/decisions/session-scope.md).
 
 import Foundation
 import OpenSkyActors
@@ -90,7 +90,7 @@ extension ActorWorldAdapter {
 }
 
 /// The player's movement speed scale from `SpeedMult`, the worn armour weight, and a drawn
-/// weapon (docs/engine/walk-mode.md#speed).
+/// weapon (docs/opensky/world/walk-mode.md#speed).
 enum PlayerSpeedScale {
     static func provider(
         settings: GameSettingStore, game: any ActorWorldHost

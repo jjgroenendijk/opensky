@@ -1,5 +1,5 @@
 // A cell's lock list while its last listed actors set off out of the cell: each of them
-// pursues an intruder who is not the cell's owner (docs/engine/locks.md#cell-lock-lists).
+// pursues an intruder who is not the cell's owner (docs/skyrim/world/locks.md#cell-lock-lists).
 
 import OpenSkyActorsInterface
 import OpenSkyCombatInterface

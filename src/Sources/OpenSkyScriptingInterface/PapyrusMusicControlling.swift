@@ -1,5 +1,5 @@
 // The port the `MusicType` natives reach the music director through. The app's script
-// adapter conforms. See docs/engine/music.md.
+// adapter conforms. See docs/skyrim/audio/music.md.
 
 import Foundation
 public import OpenSkyFormatsESM

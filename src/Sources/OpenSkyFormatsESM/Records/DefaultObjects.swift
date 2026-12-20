@@ -1,6 +1,6 @@
 // DOBJ: a packed array of 8-byte (use tag, FormID) entries. A zero tag is an
 // empty slot. Tag meanings: DefaultObjectTagMeanings.swift.
-// Layout and sources: docs/formats/records.md.
+// Layout and sources: docs/skyrim/formats/records.md.
 
 import Foundation
 public import OpenSkyFormatsCore

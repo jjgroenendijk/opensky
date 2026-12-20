@@ -1,5 +1,5 @@
 // Where each loaded dragon flies next: the landing a death, Dragonrend, or injury asks
-// for, a forced order, the fight's stage, or its package. See docs/engine/dragon-flight.md.
+// for, a forced order, the fight's stage, or its package. See docs/skyrim/world/dragon-flight.md.
 
 import OpenSkyWorldInterface
 import simd

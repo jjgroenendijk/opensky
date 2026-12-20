@@ -2,7 +2,7 @@
 // weight and gold from item definitions. Every write goes through
 // `WorldStateStore.set(_:for:in:)`. The arithmetic runs on the value type first,
 // so a failed transfer or remove writes nothing.
-// See docs/engine/inventory-state.md.
+// See docs/skyrim/items/inventory-state.md.
 
 import Foundation
 import OpenSkyFormatsCore

@@ -1,7 +1,7 @@
 // `hkbClipGenerator` and its trigger array: the leaf of the node tree and the
 // only class that names an animation. `m_animationName` is spelled as in the
 // character file's `m_animationNames`; `m_animationBindingIndex` indexes it.
-// Byte map: docs/formats/hkx-behavior-nodes.md.
+// Byte map: docs/skyrim/formats/hkx-behavior-nodes.md.
 
 import Foundation
 

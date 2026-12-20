@@ -1,5 +1,5 @@
 // `.xwm` (xWMA) container framing tests. Every fixture is built in code from
-// the documented layout (docs/formats/xwm.md); no extracted game audio is
+// the documented layout (docs/skyrim/formats/xwm.md); no extracted game audio is
 // involved. Malformed input must throw `XWMError`, never trap.
 
 import Foundation

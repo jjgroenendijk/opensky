@@ -1,5 +1,5 @@
 // Short lights and models: a projectile's muzzle flash and an explosion's light.
-// See docs/engine/spell-delivery.md#what-a-projectile-shows.
+// See docs/skyrim/magic/spell-delivery.md#what-a-projectile-shows.
 
 import Foundation
 public import OpenSkyFormatsESM
@@ -14,7 +14,7 @@ extension EffectsCoordinator {
     /// At most this many beams show; the oldest goes first. OpenSky's limit.
     public static let beamLimit = 16
 
-    /// Shows one beam projectile (docs/engine/lightning-beams.md).
+    /// Shows one beam projectile (docs/skyrim/magic/lightning-beams.md).
     public func showBeam(_ beam: LightningBeam) {
         guard !beam.isGone else { return }
         beamCount += 1

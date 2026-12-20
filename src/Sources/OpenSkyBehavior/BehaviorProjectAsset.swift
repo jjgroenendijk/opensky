@@ -1,6 +1,6 @@
 // The decoded behaviour set of one project: the project file an object mesh or a race
 // names, its character file, behaviour graph, rig, and clip list. Decoded off the main
-// actor; the main actor only instances it. See docs/engine/object-animation.md.
+// actor; the main actor only instances it. See docs/skyrim/animation/object-animation.md.
 
 import Foundation
 public import OpenSkyFormatsAnimation
@@ -27,7 +27,7 @@ nonisolated public struct BehaviorProjectAsset: Sendable {
     /// The rig's archive path, such as `...\character assets\skeleton.hkx`.
     public let rigPath: String
     /// Archive paths of the clips the character file lists, the only clips its graphs can
-    /// play (docs/engine/behavior-clips.md).
+    /// play (docs/skyrim/animation/behavior-clips.md).
     public let clipPaths: [String]
     /// The character file's property values, which type 1 bindings read.
     public var characterProperties = BehaviorCharacterProperties.empty

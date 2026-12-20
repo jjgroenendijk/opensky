@@ -1,6 +1,6 @@
 // The Survival Mode plugin's prompt, answered ahead of time. The plugin's quest
 // script asks once, when `Survival_PlayerHasBeenPrompted` is 0, and a Yes sets
-// `Survival_ModeToggle`. See docs/engine/survival-mode.md.
+// `Survival_ModeToggle`. See docs/skyrim/progression/survival-mode.md.
 
 public import Foundation
 

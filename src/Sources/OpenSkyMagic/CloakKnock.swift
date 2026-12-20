@@ -1,6 +1,6 @@
 // How hard a cloak's spell pushes the actors it lands on. Shield Charge's spell launches
 // `VoicePushProjectile01`, whose impact force knocks enemies down
-// (docs/engine/magic-archetypes.md#cloak-knock).
+// (docs/skyrim/magic/archetypes.md#cloak-knock).
 
 import Foundation
 

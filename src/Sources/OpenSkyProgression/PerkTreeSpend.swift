@@ -3,7 +3,7 @@
 // (`NNAM`), tree parent owned (`PerkTreeIndex`, checked at the chain head), and the
 // perk's `CTDA` run, where an unknown function holds. Vanilla states parents both as
 // `HasPerk` and as tree lines, but not always, so both are checked. See
-// docs/engine/character-leveling.md.
+// docs/skyrim/progression/character-leveling.md.
 
 import Foundation
 public import OpenSkyConditions
@@ -75,7 +75,7 @@ struct PerkTreeSpendValidator {
 
     /// Whether the perk's own condition run holds. An empty run holds. A function
     /// OpenSky does not know holds, because the game answers every function and a
-    /// mod's perk must not lock forever (docs/engine/perks.md).
+    /// mod's perk must not lock forever (docs/skyrim/progression/perks.md).
     private func passesRecordConditions(
         _ record: ResolvedPerk,
         on holder: ActorValueHolder,
