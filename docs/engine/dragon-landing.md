@@ -17,6 +17,11 @@ The landing path does not end at the landing point. It ends at the approach poin
 landing clip starts. The path builder picks the clip once, when it builds the path, and keeps
 the chosen idle and its flat speed with the landing; a save keeps both.
 
+The land-at order builds no path itself. The request is built in the land-at step, on the
+first update where the dragon cruises (`GetFlyingState` 2) and no landing is under way. Each
+order builds a new request, and nothing of an earlier one is kept. A new land-at order also
+clears a landing path that is still in progress.
+
 ```mermaid
 flowchart TD
     A[Collect the ActionFlyStop idles whose conditions pass] --> B{Any?}
@@ -39,20 +44,25 @@ gates its children. This differs from an ambient idle, where the first passing c
 ([idle runtime](idle-runtime.md#selection)). The dragon is the subject; the Target is the perch
 it heads for.
 
-For each candidate the builder predicts which clips the graph plays when the idle's event is
-raised from the current state. A machine entered on the way is predicted in the state it starts
-in; a machine already active keeps its state. Blenders are followed with their weights, and a
-child with weight 0 is dropped. The candidate's travel is the sum of those clips' root travel
-from the motion data in `animationdatasinglefile.txt`, each times its weight (a mirrored clip
-has its right part negated), times the actor's scale. Its length is the longest clip duration
-divided by that clip generator's own playback speed; no parent speed counts. Its flat speed is
-the flat travel divided by the length, or 0 for a length of 0.
+For each candidate the builder predicts which clips the graph plays when the idle's event is raised
+from the current state. A machine entered on the way is predicted in the state it starts in; a
+machine already active keeps its state. A machine with no transition for the event goes on into its
+active state, and its active clips count too. Only a blender that is entered copies its bound
+variables; a blender already active keeps its current weights. Blenders are followed with their
+weights, and a child with weight 0 is dropped. The candidate's travel is the sum of those clips'
+root travel from the motion data in `animationdatasinglefile.txt`, each times its weight (a mirrored
+clip has its right part negated), times the actor's scale. Its length is the longest clip duration
+divided by that clip generator's own playback speed; no parent speed counts. Its flat speed is the
+flat travel divided by the length, or 0 for a length of 0.
 
-The approach blenders are parametric and cyclic, over 0 to 1, with their blend parameter bound
-to `TweenEntryDirection`. The builder writes no variable first, so the graph's current value
-counts: the last landing's, hover's, or grab's, or the file's own. A value at or past either end
-of the range counts as 0, so an untouched blender (authored 1.0) plays the straight clip. Each
-child sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value `p`:
+The approach blenders are parametric and cyclic, over 0 to 1, with their blend parameter bound to
+`TweenEntryDirection`. The builder writes no variable first, so the graph's current value counts.
+Every fly start writes 0, the instant cruise on an Enable included, and so does a take-off whose
+path ends in phase 0 or 5. The fly stop writes its own value, and a hover start writes (landing
+heading − dragon heading) / 2π, which stays through the hover stop. So after a take-off the value is
+0, and an earlier landing's value never reaches the next landing. A value at or past either end of
+the range counts as 0, so an untouched blender (authored 1.0) plays the straight clip. Each child
+sits at its own position (0, 0.25, 0.49 or 0.499, 0.5, 0.75). For a value `p`:
 
 - between two children, the upper child gets `(p - lower) / (upper - lower)` and the lower the
   rest;
@@ -88,7 +98,11 @@ the reference scale (`XSCL`) times the race height for the actor's sex (`RACE` `
 `NPC_` height; the two heights count only for an `NPC_` base. In flying state 0 or 5 it is half
 of the larger of 32 and the X extent of the actor's bounds times its scale, so at least 16. A
 request never set up this way keeps 35. Alduin (`AlduinRace`, flight radius 400, every height
-1.0) has `r` = 400.
+1.0) has `r` = 400. A land-at request is only set up in phase 2, so a perch landing always uses
+the flight radius. Alduin's bounds radius would be 320: the skeleton's bounding box and the
+`NPC_` `OBND` both give an X extent of 640.
+
+The heights come from the worldspace of the dragon's location when the request is set up.
 
 For each candidate but the last:
 
@@ -240,36 +254,37 @@ perch at (16643, -81299, 9143), heading 4.72 radians:
 | Path | `TargetSpeed` 2,000. The heading turns at up to about 0.8 radians per second, then holds. The dragon flies one straight slanted line, `MoveDirZ` -0.4, at 1,730 to 2,000 units per second. `DistToGoal` counts down from 7,060 |
 | End of path | 2,050 units above the perch and 60 units to its side, with `DistToGoal` 2.6 |
 | After the fly stop | Straight down onto the perch at the same 1,730 units per second, 1.3 s. The heading turns evenly from 4.78 to 4.72, about 0.007 radians a frame. `Pitch` rises from 71 to 89 |
-| On the perch | The position holds. `Speed` reads 0 after 1.3 s more. `IsOnGround` stays false |
-| Later | A second landing path writes `TweenSpeed` 1,534; the first wrote 0, as its clip has no flat travel |
+| On the perch | The position holds for 16.5 s. `Speed` reads 0 after 1.3 s. `IsOnGround` stays false |
+| Take-off | He leaves straight along his heading, west, climbing slowly: a take-off from the perch |
+| Later | A new path writes `TweenSpeed` 1,534 and ends in the air near (13677, −83052, 11201), over the keep. It is another goal, not a second try at the tower |
 
-The vertical drop is the last candidate taken untested. `MQ101Alduin` is in
-`DragonAlwaysCombatLandsList`, so its candidates are `FlyStopPerchTowerDefault`,
-`FlyStopPerchTowerVertical` (gated by `GetIsID` `DragonPerchTower` on the target),
-`FlyStopHastyAlwaysDefault`, and `FlystopHastyAlwaysVertical` (gated by `IsInList`
-`DragonAlwaysCombatLandsList`). The `MHDT` square under the perch holds 9,344, 201 above it.
+`MQ101Alduin` is in `DragonAlwaysCombatLandsList`, and his Sit package records the tower perch.
+`DragonPerchTower` has the sit flag in `MNAM`, so `IsFurnitureAnimType` 1 reads 1 and every
+child of `FlyStopRootDragon` but `FlyStopPerchRoot` drops out
+([dragon flight](dragon-flight.md#landings)). The candidates are only `FlyStopPerchTowerDefault`
+and `FlyStopPerchTowerVertical` (gated by `GetIsID` `DragonPerchTower` on the Target). The `MHDT`
+square under the perch holds 9,344, 201 above it.
 The tower top holds 9,728 in the squares from 253 to 508 units east and 238 to 621 units south
 of the perch, and in one square of cell (3, −21) south-west of it. The keep around holds 9,216 to
 9,472, and the ground about 8,320 to 8,704. With Alduin's flight radius of 400 (`H` = 512), and
-`TweenEntryDirection` picking the straight clip, each failure is at the end point, so no way
-point is tested:
+`TweenEntryDirection` 0 picking the straight clip, the first candidate fails at its end point:
 
 | Candidate | Approach point | End point | Highest sample | Needs | Result |
 | --- | --- | --- | --- | --- | --- |
 | `FlyStopPerchTowerDefault`, straight (0, 2,048, −2,048) | (18691, −81315, 11191) | (17443, −81305, 9943) | 9,728 at (16930, −81817) | 10,128 | fails |
-| `FlyStopPerchTowerVertical` (0, 0, −2,048) | (16643, −81299, 11191) | (16643, −81299, 9943) | 9,728 at (16899, −81811) | 10,128 | fails |
-| `FlyStopHastyAlwaysDefault`, straight | as the first | as the first | 9,728 | 10,128 | fails |
-| `FlystopHastyAlwaysVertical` | 2,048 straight above the perch | | | | last, kept untested; flat speed 0, 1.333 s |
+| `FlyStopPerchTowerVertical` (0, 0, −2,048) | (16643, −81299, 11191) | (16643, −81299, 9943) | 9,728 at (16899, −81811) | 10,128 | last, kept untested |
 
-Without the `DragonPerchTower` base, only the last two candidates join, with the same result.
-The result depends on the approach direction: a Left90 approach (end point (16649, −80499, 9943),
-highest 9,344) and a 180 approach (end point (15843, −81293, 9943), highest 8,704) would pass on
-every point. A Right90 approach fails on the 9,728 square in cell (3, −21).
+So he drops straight onto the perch with the tower clip, and its perch state seats him. The
+vertical clip has a flat speed of 0, which is why the first landing wrote `TweenSpeed` 0. Seated,
+his Sit step succeeds, and the Shout step of `dunCGAlduinShoutTower01` (Just Headtrack) runs
+while he stays on the perch. The next package makes him take off.
 
-The second landing path follows from the first. The hasty touchdown leaves Alduin on the ground,
-not seated, so the Sit package asks for the stand-up package, which makes him take off. Cruising
-again, he gets a new land-at order ([dragon flight](dragon-flight.md#the-flight-path)).
+The vertical candidate would fail too: it passes only from `r` = 588. The cells' own `MHDT` and
+the worldspace's coarse grid both give at least 9,728 near the tower, so the result is the same
+whichever cells are held. With only the coarse grid, the highest sample is 9,984. The straight
+clip would pass with the landing point 192 or more units higher, or for a landing heading from
+about 1.31 to 4.36 radians. A Left90 approach (end point (16649, −80499, 9943), highest 9,344)
+and a 180 approach (end point (15843, −81293, 9943), highest 8,704) would pass on every point;
+a Right90 approach fails on the 9,728 square in cell (3, −21).
 
-The 60 flat units at the end of the path are not in the clip. The second landing's `TweenSpeed`
-of 1,534 matches a 45 degree injured or hasty approach (2,048 over 1.333 s is 1,536).
 `HasTweenSpeed` read false through the whole flight.

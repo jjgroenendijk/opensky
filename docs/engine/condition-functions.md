@@ -58,9 +58,9 @@ Wayback Machine (see `docs/tools/environment.md`).
 | 131 | `GetPCIsSex` | 0 male, 1 female | 1 when the player has that sex |
 | 136 | `GetIsReference` | reference | 1 when the run-on is that reference |
 | 149 | `GetIsCurrentWeather` | `WTHR` | 1 when that weather is current or coming in |
-| 159 | `GetSitting` | none | 0 not sitting, 1 loading the sit idle, 2 getting ready to sit, 3 sitting, 4 getting ready to stand |
-| 162 | `IsCurrentFurnitureRef` | reference | 1 when the actor uses that furniture |
-| 163 | `IsCurrentFurnitureObj` | base form | 1 when the actor's furniture has that base |
+| 159 | `GetSitting` | none | 0 not sitting, 2 getting ready to sit (also while the sit idle loads), 3 sitting, 4 getting ready to stand; never 1 |
+| 162 | `IsCurrentFurnitureRef` | reference | 1 when the actor's recorded furniture is that reference, at any sit state |
+| 163 | `IsCurrentFurnitureObj` | base form | 1 when the actor's recorded furniture has that base, or a base in that list |
 | 170 | `GetDayOfWeek` | none | 0 Sundas to 6 Loredas |
 | 182 | `GetEquipped` | item | 1 when the actor has it equipped |
 | 185 | `IsSwimming` | none | 1 while the actor swims |
@@ -118,8 +118,8 @@ Wayback Machine (see `docs/tools/environment.md`).
 | 594 | `GetIsFlying` | none | 1 while the actor flies ([dragon flight](dragon-flight.md)) |
 | 606 | `GetKeywordDataForLocation` | `LCTN`, `KYWD` | the location's keyword data |
 | 608 | `GetKeywordDataForAlias` | location alias, `KYWD` | the keyword data of the alias's location |
-| 613 | `IsFurnitureAnimType` | animation type | 1 when the actor's marker has that type |
-| 614 | `IsFurnitureEntryType` | entry | 1 when the actor enters from that side |
+| 613 | `IsFurnitureAnimType` | animation type | 1 when the recorded furniture's `MNAM` type (sit 1, lie down 2, lean 4) is that type, at any sit state |
+| 614 | `IsFurnitureEntryType` | entry | 1 when the recorded marker's entry points share a bit with it; needs the furniture's 3D |
 | 629 | `GetVMQuestVariable` | `QUST`, variable (`CIS2`) | the quest script's variable |
 | 630 | `GetVMScriptVariable` | reference, variable (`CIS2`) | the object script's variable |
 | 631 | `IsEnteringInteractionQuick` | none | 1 during an instant entry: the quick flag is set and the sit state is 1 to 3 or 5 to 7 |
@@ -127,7 +127,7 @@ Wayback Machine (see `docs/tools/environment.md`).
 | 637 | `IsExitingInstant` | none | 1 while the instant-exit flag is set and the sit state is 0, 4, or 8; always 0 |
 | 640 | `GetActorValuePercent` | actor-value index | current divided by maximum, 0 to 1 |
 | 641 | `IsUnique` | none | 1 when the base record has the unique flag |
-| 644 | `IsInFurnitureState` | animation type | 1 while seated on a marker of that type |
+| 644 | `IsInFurnitureState` | animation type | 1 while seated (sit state 3, or in bed) on furniture of that `MNAM` type |
 | 650 | `IsLinkedTo` | reference, `KYWD` or null | 1 when the run-on links to it |
 | 651 | `GetKeywordDataForCurrentLocation` | `KYWD` | the keyword data of the run-on's location |
 | 659 | `EPTemperingItemIsEnchanted` | none | 1 when the item a tempering recipe improves is enchanted |

@@ -224,7 +224,9 @@ data, not its own.
   (4, -20), byte `2 * 32 + 4`, which holds 9,344. The tower top holds 9,728 in xSquare 4,
   ySquares 0 to 2, and xSquare 5, ySquare 0: 253 to 508 units east and 238 to 621 units south
   of the perch. The keep around holds 9,216 to 9,472 and the nearby ground about 8,320 to
-  8,704.
+  8,704. A cell answers only while the worldspace holds it with its record data loaded; any other
+  point reads the coarse grid. The last plugin's `CELL` record counts, such as `Dawnguard.esm`
+  for (5, -21).
 
 ## How the game uses the worldspace extras
 

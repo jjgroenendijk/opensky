@@ -96,7 +96,11 @@ heights, or else the last
 The Target of these conditions is the furniture the dragon's sit step recorded, not the landing
 goal. Without a recorded furniture the Target is none, and every perch branch fails.
 
-Every child but `FlyStopPerchRoot` also tests `IsFurnitureAnimType` 1 == 0.
+Every child but `FlyStopPerchRoot` also tests `IsFurnitureAnimType` 1 == 0 on the dragon. That
+function reads the furniture the sit step recorded, also before the dragon sits
+([condition functions](condition-functions.md)). A perch with the sit flag, such as
+`DragonPerchTower`, gives 1, so for a dragon whose Sit package targets it only the perch branch
+is left. Without a perch branch for that base, no candidate is left and the landing is refused.
 Under each perch idle the default child comes before the vertical one, so
 `FlyStopPerchTowerDefault` is tried before `FlyStopPerchTowerVertical`.
 `DragonAlwaysCombatLandsList` holds Alduin's quest dragons, such as `MQ101Alduin`,
@@ -271,7 +275,7 @@ The clips set the phase with these events:
 The names come from the [actor response file](../formats/actor-responses.md), which has no line
 for `FlightLand`. `FlightAction` sets 6, the state of a grab. The engine also sets the phase
 itself: 2 when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when
-`ActionHoverStart` is refused, and 5 when a Sit package's place set-up puts a flyer on its
+`ActionHoverStart` is refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its
 perch, such as on an Enable, or when a low-process Sit step is within
 `fAIMarkerDestinationRadius` of it. When a flyer's 3D attaches while it is not seated, the engine
 sets 2 and runs `FlyStartCruise` ([instant entry](furniture.md#instant-entry)). A
@@ -282,7 +286,14 @@ The stand-up package is the built-in "Get Up from Chair/Bed" package, given only
 processing; in lower processing the actor is forced out of its furniture at once. Its Target is
 the recorded furniture. For a dragon that can fly (`Injured` false, flying allowed, Health above
 0) and a perch or no Target, it orders a take-off in phases 0, 3, and 5, waits in phase 1, and
-ends in phase 2. Any other actor plays its exit through `ActionActivate`.
+ends in phase 2. A dragon that may not fly stays where it is, and the next Sit step asks again.
+Any other actor plays its exit through `ActionActivate`. A flyer at a perch never takes the
+ordinary furniture entry, at any distance.
+
+The Sit step of a package succeeds only on an update where the dragon is seated: sit state 3 on
+the furniture it recorded. Until then the Sit step goes on with the order or the stand-up
+package. So a dragon that touched down with a hasty or default clip never finishes the Sit
+step, and a Shout step after it in a Sequence never runs.
 
 A dragon sits on a perch only through its graph. Entering a perch state raises `FlightPerching`
 (phase 5) and `idleChairSitting`, whose chair enter sets sit state 3 at once, on the furniture the

@@ -54,7 +54,9 @@ the package frees the seat, even when the actor never sat down.
 
 ## Arriving at the seat
 
-In the game, a walk counts as arrived by the kind of goal it walks to.
+In the game, a walk counts as arrived by the kind of goal it walks to. A flyer at a perch never
+arrives this way: it is seated only by a perch landing or the instant entry
+([dragon flight](dragon-flight.md#the-flight-path)).
 
 - A furniture reference: the arrival radius is the larger of the game's furniture radius (150
   units) and the radius the walk asks for.
@@ -373,8 +375,9 @@ Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 | `FNAM` `0x02` Ignored By Sandbox | A sandbox does not choose the furniture ([sandbox](sandbox.md)) |
 | `NAM1` Associated Spell | Added to the actor when it sits, removed when it gets up. No vanilla record has one |
 
-`MNAM` `0x40000000` and `0x80000000` are set on most records. No source names them, and
-OpenSky does not use them. `FNPR` lists each marker's animation type and entry points; on
+`MNAM` `0x40000000`, `0x80000000`, and `0x10000000` are the furniture's animation type: sit 1, lie
+down 2, and lean 4, in that order of test. `IsFurnitureAnimType` and `IsInFurnitureState` read it
+from the furniture an actor recorded, not from a marker. `FNPR` lists each marker's animation type and entry points; on
 the meshes checked it repeats the mesh marker (`WoodenBarStool`: sit, behind), and OpenSky
 reads the mesh.
 
