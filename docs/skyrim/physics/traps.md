@@ -57,7 +57,7 @@ resets inventory and resurrects an actor.
 ([Fire](https://ck.uesp.net/wiki/Fire_-_Weapon)). Dart traps call it once per linked
 reference, and ballistas and crossbow traps from themselves.
 
-Observed data: in `Pinewatch02` the dart ports on the
+In `Pinewatch02` the dart ports on the
 west wall are turned +90 degrees about X with a heading of 81 degrees, and those on the east
 wall -90 degrees with a heading of 263 degrees. Only the heading points both walls across the
 corridor; the full facing points one wall at the ceiling and the other at the floor. The shot

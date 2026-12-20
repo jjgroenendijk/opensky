@@ -50,7 +50,7 @@ wall has world geometry nearer than their own hands.
 The install has no first-person field of view setting: no such game setting in `Skyrim.esm`, and no
 matching key in `Skyrim_Default.ini`. Vanilla's is a comfort setting, not a lens on the hands. The
 game program's own default for the first-person and the world field of view is 80. That is the
-horizontal angle at 4:3 ([reference game](../ui/reference-game.md#field-of-view)), about 64.3
+horizontal angle at 4:3, about 64.3
 degrees vertical.
 
 ## Equipment

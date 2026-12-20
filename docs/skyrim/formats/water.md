@@ -153,11 +153,11 @@ names them. The game reads them this way:
 - An older record with a `DATA` field in place of `DNAM` sets six defaults: 100, 100, 100, 1.0,
   0.5, and 0.25.
 
-Vanilla values (Skyrim.esm, 2026-10-08): wind directions lie in 0...360, wind speeds in
+Vanilla values (`Skyrim.esm`): wind directions lie in 0...360, wind speeds in
 0.007...0.45, UV scales in 100...10000, amplitudes in 0...1, and sun specular powers in
 1000...8400. Rivers such as `RiverWaterFlowNE` (`0E717C`) set `ANAM` 50 and a `NAM0` velocity of
 about 3 units per second. Creeks set `ANAM` 0. All 58 `WATR` records of the install name
-`NAM2`-`NAM4` (2026-11-05): 55 name `Data\Textures\Water\DefaultWater.dds` three times and 3
+`NAM2`-`NAM4`: 55 name `Data\Textures\Water\DefaultWater.dds` three times and 3
 name `DLC2TenticleTile_n.dds`. 4 of them also name `RiverFlow.dds` in `NAM5`.
 
 `NNAM` is the older noise texture field. Each `NNAM` sets all three noise layers to its path, so

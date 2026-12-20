@@ -55,9 +55,7 @@ its `UNAM` index. An actor that runs no package has no data, so each data functi
 - `GetAllowWorldInteractions` (503) reads the `PKDT` interrupt flag bit 9, "World
   Interactions" (xEdit `wbPKDTInterruptFlags`).
 - `GetCurrentAIProcedure` (143) answers a number for the procedure the actor runs. The CK
-  wiki says the numbers are not known (<https://ck.uesp.net/wiki/GetCurrentAIProcedure>), so
-  they were read in the [reference game](../ui/reference-game.md) (1.7.104), through the
-  bridge's `condition` line on actors in Whiterun:
+  wiki says the numbers are not known (<https://ck.uesp.net/wiki/GetCurrentAIProcedure>):
 
   | Procedure | Answer |
   | --- | --- |
@@ -65,7 +63,7 @@ its `UNAM` index. An actor that runs no package has no data, so each data functi
   | Sandbox, Sleep, Patrol | -1 |
   | No package: the player, an actor in combat | 0 |
 
-  The one vanilla use, the idle `CheckCorpse`, asks for 6, which no measured procedure answered.
+  The one vanilla use, the idle `CheckCorpse`, asks for 6, which none of these procedures answers.
 
 ## Script-set actor state
 

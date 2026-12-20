@@ -222,7 +222,7 @@ damages everything nearby and staggers only what it hit.
 - A projectile that hit geometry still applies its area entries to whoever stands by the wall. A
   spell with only point effects reaches nobody there.
 
-`EFIT` area is in feet. This was measured: the game setting table names the unit outright
+`EFIT` area is in feet. The game setting table names the unit outright
 (`sMagicEffectItemFeet`), and vanilla `Fireball` has an `EFIT` area of 15, while UESP describes it
 as "a fiery explosion for 40 points of damage in a 15 foot radius"
 (<https://en.uesp.net/wiki/Skyrim:Fireball>).

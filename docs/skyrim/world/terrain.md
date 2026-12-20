@@ -28,9 +28,7 @@ the default ground texture, the same as a null `LTEX`
 Each land texture's `TXST` `TX01` is its normal map.
 
 The tangent frame follows the UVs: +u is east (+X) and +v is north (+Y). Green points along
-+v. This was measured on the vanilla data: for 80 of the 82 terrain `_n.dds` maps, the curl
-test (the change of red along v against the change of green along u) only holds with green
-along +v. The other two are almost flat and give no answer.
++v.
 
 ## Snow ground
 

@@ -158,10 +158,9 @@ A player refusal also shows a HUD notice from a string setting: `sMagicCastInsuf
 or `sMagicCastPowerUsed`. While a shout runs, a new press of a hand with a readied spell is
 refused with `sMagicCastCastWhileShouting`. A shout begun during a cast shows
 `sMagicCastShoutWhileCasting`. A self Invisibility spell begun while the other hand casts is
-refused with `sMagicCastMultiCast`, as observed in the game. A refusal without a notice shows
+refused with `sMagicCastMultiCast`. A refusal without a notice shows
 `sMagicCastOKText`, which is empty in the install, so nothing appears. The notice shows once per
-press, not each frame of a held cast. `sMagicCastRangedUnderwater` is never shown: no refusal
-of a ranged cast under water was observed.
+press, not each frame of a held cast. `sMagicCastRangedUnderwater` is never shown.
 
 UESP: "Magicka will not regenerate while you are casting a spell." So a casting player stops only
 magicka; health and stamina keep going. An NPC follows `bRegenNPCMagickaDuringCast`, which is false

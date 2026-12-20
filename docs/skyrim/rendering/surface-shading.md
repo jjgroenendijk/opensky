@@ -11,15 +11,11 @@ tags: [rendering, shading, material]
 
 ## Normals
 
-A probe of the real install checked the NIF tangents against the UV directions. On
-`malebody_1.nif` and `farmhouse01.nif` the stored "tangent" follows +v (dot product 0.93 to
-1.00) and the "bitangent" follows +u (0.95 to 0.99). NifSkope maps normal-map red to the
-bitangent and green to the tangent, so red follows +u and green +v.
+The stored NIF "tangent" follows +v and the "bitangent" follows +u. NifSkope maps normal-map red to
+the bitangent and green to the tangent, so red follows +u and green +v.
 
 A model-space normal map (`_msn`, SLSF1 bit 12) stores the normal in model space, not
-tangent space. Its channels are x in red, z in green, and y in blue. The probe compared the
-head map `malehead_msn.dds` with the head mesh normals for all 48 axis orders and signs: this
-order with all signs positive scored 0.878, the next best 0.545.
+tangent space. Its channels are x in red, z in green, and y in blue.
 
 A model-space shape stores no vertex normals. Ralof's head mesh `MaleHeadNord` has 898
 vertices and none. With the default up normal on every vertex, the head would light flat.

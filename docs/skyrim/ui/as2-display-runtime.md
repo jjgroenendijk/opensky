@@ -81,7 +81,5 @@ first character of line 20 on ([books](books.md#the-pages)).
 
 The vanilla `MovieClip.Lock` helper places a clip at `visibleRect.x + safeRect.x` from the left
 edge, and the same on the other edges, so the `x` and `y` of `safeRect` act as an inset. `safeRect`
-is the frame minus 15 stage pixels on every side. Measured in the Windows game under Wine
-(2026-11-01, 1280x720 window): in its race menu the category bar's top line, the bottom bar's line,
-and the Done key each sit 15 stage pixels further in than without an inset. The game's ini files
-hold no safe-zone key, so 15 is the game's built-in default.
+is the frame minus 15 stage pixels on every side. 15 is the game's built-in default; its ini files
+hold no safe-zone key.

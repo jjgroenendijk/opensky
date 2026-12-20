@@ -92,9 +92,7 @@ rising to 1 over `fSunAlphaTransTime` from `start`, and falling to 0 at `end`. T
 keeps a fixed height, so it never comes from lower than about 37 degrees, and by night it
 swings back east with the disc.
 
-The reference game agrees: the sun rose at azimuth 80 to 84 and set at 276 to 281, north of
-east and west, as `atan(40 / 400)` predicts (observed 2026-11-05). `GetSunPositionX/Y/Z` and
-the sun gaze of `OnPlayerBowShot` read the same sun direction.
+`GetSunPositionX/Y/Z` and the sun gaze of `OnPlayerBowShot` read the same sun direction.
 
 ## Moons
 
@@ -131,17 +129,12 @@ Example: the game starts and loads a save at 20:00. Secunda stands at
 day is 20:00 again, so the delta is 0 and Secunda is still at its top. A player who watched the
 whole day pass sees it 72 degrees further.
 
-The reference game showed the steady motion through the bridge's `sky` state on 2026-11-05:
-over four game days in 2-hour steps, the angle grew by exactly 30 and 36 degrees per step, and
-the east part of each direction stayed at 0.574 and 0.766.
-
 ### Phase
 
 The phase index is `(whole days passed mod (8 * phase length)) / phase length`, with integer
 division, in the order full, three waning, half waning, one waning, new, one waxing, half
 waxing, three waxing. Day 0 of the game clock is a full moon. A phase length of 0 never
-changes. The reference game agreed on days 25, 30, and 33 (full, half waning, one waning, with
-a phase length of 3).
+changes.
 
 The game checks the index when the whole-day count passes the day of the last check, and on
 every sky update while a save loads. A new index does not show at once:
@@ -166,29 +159,12 @@ stateDiagram-v2
 - "A new index" means an index other than the one the moon shows or already waits for. So a
   load or a trip into an interior does not show a waiting phase early.
 
-The reference game showed this through the bridge's `sky` state on 2026-11-30, in Riverwood
-with the phase length of 3:
-
-- A save loaded at 8.33 put Masser at 215.02 and Secunda at 240.02 degrees, as
-  `speed * 60 * hour + 90` gives. A jump of 3 hours and a load of the same save in the same
-  run put Secunda at 312.02: the load kept the running angle and added 21 hours.
-- Day 27 started while Masser stood at 94 degrees. Masser kept its full texture, so the new
-  phase waited. It still waited after a trip into the Sleeping Giant Inn and back, and after a
-  save and a load of that save. Secunda, below its fade end, showed three waning at once.
-
 ### Fade
 
 A moon fades by its angle along its own tilted path: hidden below the fade end (20 degrees),
 full above the fade start (35 degrees), linear in between, and the same on the way down to
 180 degrees less the fade end. Its height above the horizon is
-lower, because the path tilts. This was measured in the Windows reference game on 2026-11-05
-through the bridge's `sky` state (`.logs/issue-1678/`, local only):
-
-| Moon | Elevation | Path height | Alpha in the game | Rule |
-| --- | --- | --- | --- | --- |
-| Masser (tilt 35) | 18.3 | 22.6 | 0.173 | 0.17 |
-| Masser | 24.3 | 30.2 | 0.674 | 0.68 |
-| Secunda (tilt 50) | 17.0 | 27.0 | 0.475 | 0.47 |
+lower, because the path tilts.
 
 The fade does not depend on the sun. A moon high on its path shows by day: Secunda stood at
 full alpha at 17:00 in clear weather. Day moons look faint because of their colour, below.
@@ -290,8 +266,7 @@ not show through its dark side. Its colour is the weather's sky-upper colour.
 The moon texture is added in the weather's moon glare colour (`NAM0` index 16) times the
 moon's alpha, over its shadow card. In `SkyrimClear` that colour is (255, 165, 125) at night
 and (68, 48, 38) by day. So a night moon is bright, and a day moon is a faint mark lighter than
-the sky. The game reports exactly this colour on the moon's shape, and the reference captures
-show no halo around either moon by day or by night (observed 2026-11-05). A weather without
+the sky. Neither moon has a halo, by day or by night. A weather without
 index 16 adds the moon in white. A black moon glare colour hides both moons. The weather's
 `NAM2` field, when present, sets this colour ([weather records](../formats/weather.md)).
 

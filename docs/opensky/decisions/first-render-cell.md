@@ -24,12 +24,7 @@ A recognizable textured cell with the smallest possible asset surface:
 3. Few distinct models (few NIF/DDS paths to validate).
 4. Recognizable content.
 
-## Probe
-
-The probe, the ranked candidates, and the content of the chosen cell are on
-[the Skyrim page](../../skyrim/world/first-render-cell.md).
-
 ## MODL path prefix (binds scene build)
 
 Scene build / MeshLibrary must prepend `meshes\` before VFS lookup, because the STAT MODL
-values carry no such prefix ([the probe finding](../../skyrim/world/first-render-cell.md#modl-path-prefix-probe-finding)).
+values carry no such prefix ([cell scene](../../skyrim/world/cell-scene.md)).

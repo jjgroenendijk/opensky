@@ -138,12 +138,11 @@ Flag bits:
 | 2 | 17 | Weapon blood |
 | 2 | 30 | Effect lighting |
 
-`nif.xml` names bits 29, 30 (flags 1) and 30 (flags 2) without a description. On 2026-10-23
-the vanilla meshes had 3796
-effect blocks with soft effect (falloff depth 0.5 to 7000, median 32), 1750 with external
+`nif.xml` names bits 29, 30 (flags 1) and 30 (flags 2) without a description. The vanilla meshes
+have 3796 effect blocks with soft effect (falloff depth 0.5 to 7000, median 32), 1750 with external
 emittance, 1748 with effect lighting, and 310 with weapon blood. Lighting influence varies on
-effect-lit blocks: 224 have 255, 100 have 191, 64 have 127. The 69 blocks with own emit never
-set effect lighting too.
+effect-lit blocks: 224 have 255, 100 have 191, 64 have 127. The 69 blocks with own emit never set
+effect lighting too.
 
 ## BSWaterShaderProperty
 
@@ -279,8 +278,9 @@ falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup:
 Vanilla palettes are 2D, for example `textures\effects\gradients\GradWhiteWater.dds` is
 512 x 128, so the second coordinate matters.
 
-The flags then change the result. Neither NifSkope nor `nif.xml` gives these rules, so they are
-a reading of the Creation Kit wiki ([Lights and FX tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
+The flags then change the result. Neither NifSkope nor `nif.xml` gives these rules, so they are a
+reading of the Creation Kit wiki ([Lights and FX
+tutorial](https://ck.uesp.net/wiki/Bethesda_Tutorial_Lights_and_FX),
 [Weather](https://ck.uesp.net/wiki/Weather)):
 
 - Effect lighting: in the game the color is times `lerp(1, C, lighting influence / 255)`, with
@@ -314,11 +314,9 @@ The emittance regions, such as `FXLightRegionInvertWindowWhiterun`, lie in
 `FXWthrInvertWindowsWhiterun`. That worldspace is never the player's, so such a region's
 weather is never the active one.
 
-The Windows reference game confirmed the rule on 2026-11-03. The bridge disabled and
-enabled `WhiterunLODlights` at a fixed view of Whiterun, and the two frames were compared
-at the window pixels (`.logs/issue-1501/run8/`):
+The Whiterun window glow follows the weather time key:
 
-| Condition | Glow in the frame | `FXWthrInvertWindowsWhiterun` key |
+| Condition | Glow | `FXWthrInvertWindowsWhiterun` key |
 | --- | --- | --- |
 | 01:00 to 05:00, 23:00, clear | warm yellow | night (0.95, 0.69, 0.22) |
 | 06:00 to 08:00, clear | yellow turns orange, then dims | night to sunrise (0.49, 0.27, 0.06) |

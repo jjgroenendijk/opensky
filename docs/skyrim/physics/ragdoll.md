@@ -75,7 +75,7 @@ The two pieces come from one look. The race's `DNAM` armour gives the gore. In `
 `NordRace` names `DecapitatedHead`, whose armatures cover slot 51 (`DecapitatedNeckAA`, the
 neck stump) and slot 50 (`DecapitatedHeadAA`, the cap on the cut head).
 
-Probed in the install: a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitions 230
+In the install, a FaceGen head (`facegeom\skyrim.esm\0001327c.nif`) has partitions 230
 (154 triangles), 130 (1,466), and 143 (74). `DecapitatedNeck_1.nif` is all 51, and
 `DecapitatedHeadGoreHumanoidMale_1.nif` is all 150.
 

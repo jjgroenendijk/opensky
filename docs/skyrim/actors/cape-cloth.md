@@ -20,9 +20,7 @@ empty, so without Dawnguard there is no cloth.
 
 The player's vampire change script does not put this armour on. It takes off everything, sets
 the race, and equips `DLC1ClothesVampireLordArmor` (Dawnguard.esm:011A84), whose only model is
-`VampireLordArmor.nif`, the dark cloth that hangs down the back. Observed in the reference game on
-2026-11-16 by running those steps from the console: the body shows that cloth and no red cape.
-`player.equipitem` with the cape armour adds a long red cape over the back.
+`VampireLordArmor.nif`, the dark cloth that hangs down the back.
 
 When that armour's model is attached to an actor's third-person body, the cloth starts on
 the object the string setting `sVerletCape` names. Dawnguard.esm sets it to

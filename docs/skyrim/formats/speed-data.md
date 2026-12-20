@@ -14,8 +14,7 @@ blended walk or run move at each blend value. A graph's speed sampler modifier
 and returns the blend value whose clips move the feet at that speed. Without the table, the feet
 slide: at a body speed of 100 units per second the human walk blend plays feet at about 88.
 
-The layout was
-read from the file on the real install with a probe. No open spec describes this file. All
+No open spec describes this file. All
 integers and floats are little-endian, 4 bytes.
 
 ## Layout

@@ -29,7 +29,7 @@ Format/FURN"](https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/FURN)):
 
 `MNAM` matters for double beds. `CommonBedDouble01L` (`000F5101`) has `MNAM` `0x88000001` and
 `CommonBedDouble01R` (`000F5102`) has `0x88000002`: both use the double bed mesh, and each record
-turns on one side. Observed in `Skyrim.esm`: of the 400 uncompressed `FURN` records, 18 two-marker
+turns on one side. In `Skyrim.esm`, of the 400 uncompressed `FURN` records, 18 two-marker
 records turn on only one marker. `NAM0` is rare. `ExecutionerChoppingBlock` (`0002E8EB`) turns off
 the right side of marker 0.
 
@@ -85,8 +85,7 @@ flowchart TD
 
 ## Sitting down and standing up
 
-The marker itself sits on the seat, but the furniture clips put the root on the floor.
-Observed on the install:
+The marker itself sits on the seat, but the furniture clips put the root on the floor:
 
 | Data | Height |
 | --- | --- |

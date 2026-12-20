@@ -63,7 +63,7 @@ xEdit builds both from `wbEnchantment` and adds `EAMT` only on WEAP.
 
 ## Vanilla counts
 
-Measured on this machine's active load order: 766 ENCH records, 757 unique. 762 `ENIT` are
+In the active load order of the five masters, 766 ENCH records, 757 unique. 762 `ENIT` are
 36 bytes and 4 are 32 bytes. 59 set the manual-cost flag, 364 name a base enchantment, and
 80 name a worn-restrictions list. Every `EITM` on the 3,025 enchanted weapons and 2,885
 enchanted armor pieces resolves.

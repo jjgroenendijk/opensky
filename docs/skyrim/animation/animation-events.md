@@ -171,17 +171,14 @@ Outside a paired clip, a listener hears only events the graph declares, by the m
 
 ## Events the game ignores
 
-Some events reach no graph listener and no game system. The game takes no action on them. A wolf
-fighting a bandit in the reference game was recorded through the bridge, observed 2026-11-04
-(reference game):
+Some events reach no graph listener and no game system. The game takes no action on them. They include:
 
-- `StartAnimationDriven`, sent by about 29 creature attack clips. The wolf sent it at the hit
-  frame of each power attack, and its `bAnimationDriven` stayed 0 before and after. The graph
+- `StartAnimationDriven`, sent by about 29 creature attack clips. The graph
   variable, not the event, says whether the animation moves the actor
   ([graph outputs](actor-state-graph.md#outputs-the-graph-publishes)).
 
 - The sync markers `SyncLeft`, `SyncRight`, `SyncPoint`, `SyncRun`, `SyncB_Right`, and
-  `SyncF_Left`. The wolf sent them on each walk and run step. They mark points in the clip for
+  `SyncF_Left`. They mark points in the clip for
   the graph's own clip sync.
 
 - Creature sound cues with no `SoundPlay` prefix, such as `NPCScribAttack1`, `NPCDogIdleSniff`,

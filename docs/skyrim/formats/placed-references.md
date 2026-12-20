@@ -126,7 +126,7 @@ bases. Source: xEdit `dev-4.1.6` `wbRefRecord(REFR, ...)` (`XRMR`, `XLRM`, `XPOD
 | room marker | `RoomMarker` | box | `XRMR` (uint16 header, a main room byte, an unused byte), optional `LNAM` lighting template and `INAM` image space, one `XLRM` FormID per linked room |
 | portal | `PortalMarker` | portal box | `XPOD`: origin room, then destination room, two FormIDs |
 
-In `Skyrim.esm` (probed on the vanilla install):
+In `Skyrim.esm`:
 
 - 1,991 references carry `XRMR`, none deleted. Every one is a `RoomMarker` with a box
   primitive. 618 have `LNAM` and 86 have `INAM`, naming 52 lighting templates and 18 image

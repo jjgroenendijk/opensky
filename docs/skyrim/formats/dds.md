@@ -158,7 +158,7 @@ color block always uses four colors.
 ### Where the game uses the noise volume
 
 A byte search of every vanilla archive (meshes decompressed), every plugin, and
-`SkyrimSE.exe` for `noisevolume` found one consumer. On 2026-10-31:
+`SkyrimSE.exe` for `noisevolume` finds one consumer:
 
 - Two Dragonborn meshes, `meshes\dlc02\effects\mq03skaalvilliagebarrier02.nif` and
   `...03.nif`, name `textures\effects\NoiseVolume.dds` as the `BSEffectShaderProperty`
@@ -169,24 +169,10 @@ A byte search of every vanilla archive (meshes decompressed), every plugin, and
   `mq03skaalvilliagebarrier.nif`, which does not use the volume.
 - No other mesh, plugin record, or the game program names the file.
 
-So the real game never shows the noise volume, and the reference game cannot show how a
-volume in a 2D effect slot looks. Direct3D 11 does not define the result of sampling a 3D
+So the real game never shows the noise volume. A volume in a 2D effect source slot samples as
+transparent black, so the shape is invisible. Direct3D 11 does not define the result of sampling a 3D
 resource through a 2D shader slot.
 
 The game's effect shaders declare every texture slot, the source slot included, as a 2D
 texture, in all of their variants. No effect shader reads a 3D texture, so the result of a
 volume in that slot depends on the graphics layer.
-
-### What the reference game shows
-
-On 2026-11-15 the reference game (Direct3D 11 through DXVK) drew a test copy of the barrier mesh
-in the prefix, never in the repo (`.logs/volume-check/`, local only). The copy turned off the
-volume shape's vertex colours, vertex alpha, and falloff, gave it a white opaque effect colour,
-and made every other layer transparent. A spawned `MQ03SkaalVillageBarrier01` used it.
-
-- With `NoiseVolume.dds` as the source, the shape drew nothing: the sky above the player kept
-  its clouds, with a mean grey level of 143.
-- With a 2D texture of the same name length (`fxfog01tile.dds`) in its place, the same view
-  darkened to a grey level of 57.
-
-So a volume in an effect source slot samples as transparent black, and the shape is invisible.

@@ -101,27 +101,6 @@ data blocks.
 the `CTDA` just before them. When one is present, the raw parameter word means nothing. The
 string names a quest alias. The Creation Kit matches alias names without regard to case.
 
-## Observed in Skyrim.esm
-
-`Skyrim.esm` (retail Special Edition) has 83,759 conditions in 32,501 records. None has the
-wrong size, an unknown operator, or an unknown run-on type.
-
-Records with the most conditions: `INFO` 24,328, `PACK` 2,442, `IDLE` 1,757, `QUST` 1,307,
-`COBJ` 526, `SCEN` 498, `SMQN` 379, `PERK` 338, `MGEF` 318, `SNDR` 198, `SPEL` 106,
-`SMBN` 78. Of all conditions, 1,681 use a global comparison value, 11,666 have the OR flag,
-and 4,774 have a `CIS1` or `CIS2`. The run-on type is subject for 77,007 conditions and
-combat target for 419.
-
-Function indices run from 0 to 726, with 244 different values. Index 0 is present, which
-confirms the -4096 offset: Creation Kit numbers start at 4096.
-
-The reference word at offset 24 is always zero unless the run-on type is reference. xEdit
-marks the field as ignored for the other types, and vanilla never tests that. Mods might.
-
-The whole active load order (`Skyrim.esm`, the update and DLC masters, four Creation Club
-plugins, and `_ResourcePack.esl`) has 118,494 conditions using 258 different function
-indices.
-
 ## GetRandomPercent is index 77
 
 Two sources disagree on `GetRandomPercent`. xEdit's TES5 table gives stored index 77. The

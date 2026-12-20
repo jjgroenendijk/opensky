@@ -22,7 +22,7 @@ grow by the square root of `NAMA`. Vanilla worldspaces use 1 or 0.25; 0.25 halve
 ### Skirts
 
 The vanilla terrain blocks have vertices exactly 1000, 2000, 3000, and 4000 units below the land at
-levels 4, 8, 16, and 32 (measured in #1530). They read as skirts: vertical strips that hang from a
+levels 4, 8, 16, and 32. They read as skirts: vertical strips that hang from a
 block's outer edge and hide the step to a neighbour of another level, whose edge heights differ. The
 clip keeps a vertical triangle that lies on an owned cell's side. A cut side, where the cell beyond
 is inside the block but owned by another source, gets a new skirt of the same depth for that level,
@@ -104,11 +104,6 @@ clip-space position as the distance.
 So a storm hides the glow through its fog. `SkyrimStormRain` at night has near 0, far 10000,
 power 0.45, and maximum 0.92: at 5000 units 27 % of the glow is left, and past 10000 units 8 %.
 `SkyrimClear` at night (far 40000, power 0.4, maximum 0.85) leaves about 56 % at 5000 units.
-
-Seen in the reference game from the Whiterun plains: no glow at 19:00 in clear weather, a
-faint red-orange glow at 21:00, a warm orange glow at 23:00, and no glow at 23:00 in
-`SkyrimStormRain`. At 19:00 the colour is not black, so the missing glow there comes from the
-fog and the bright scene around it.
 
 The game draws the tree LOD planes alpha-tested, with depth test and depth write on, among the
 opaque shapes and before the image space steps. So depth of field and the other screen effects

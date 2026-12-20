@@ -93,5 +93,4 @@ While it warns:
 - An actor that is attacked while it warns attacks (the wiki).
 
 The line has the Trespass subtype (`TRES`) and is aimed at the target. A package can give its
-own warning count in place of 2; that part is not confirmed. A second read on 2026-11-22 found
-no path that only the player can start.
+own warning count in place of 2; that part is not confirmed.

@@ -36,19 +36,3 @@ with the top byte `02` names a Dawnguard record.
 byte `02`, but the file writes them with `01`, which the master list maps to `Update.esm`.
 The file seems to have been written when `HearthFires.esm` had one master. How the game reads
 it is not confirmed.
-
-## Observed on the install
-
-| Plugin | Quests |
-| --- | ---: |
-| `Skyrim.esm` | 330 |
-| `Update.esm` | 3 |
-| `Dawnguard.esm` | 51 |
-| `HearthFires.esm` | 7 |
-| `Dragonborn.esm` | 30 |
-| `ccBGSSSE001-Fish.esm` | 10 |
-| `ccBGSSSE025-AdvDSGS.esm` | 5 |
-
-`ccQDRSSE001-SurvivalMode.esl` and `ccBGSSSE037-Curios.esl` have no file. Every file
-decodes with no bytes left over. The runtime use is on the
-[story manager](../quests/story-manager.md) page.

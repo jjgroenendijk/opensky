@@ -33,8 +33,6 @@ The skills menu's own paths sit together in the executable's string table:
 `Interface/INTPerkLine01.nif`, with `CameraIntro`, `CameraOutro`, `cImage%02i`, and
 `Point%02i` nearby. Only names were read, never code.
 
-Observed in the install:
-
 - The anchors `Point00` to `Point17` sit on a flat ring of radius 99.3 at height -0.07.
   `Point00` is at (0, 99.3); each next point is 20 degrees further clockwise, seen from
   above.

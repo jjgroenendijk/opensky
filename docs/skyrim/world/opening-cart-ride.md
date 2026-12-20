@@ -206,8 +206,7 @@ vehicle](../camera/vehicle-camera.md#looking-around-while-seated)).
 ## Titles and the road
 
 The opening titles ([main menu](../ui/main-menu.md#new-game)) end at a fixed place on the cart's
-road. These times come from a new game in the reference game. The bridge's state was read four times
-a second, and no command was sent:
+road.:
 
 | Seconds after the titles open | Event | Road distance from the start |
 | --- | --- | --- |

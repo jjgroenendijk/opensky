@@ -142,7 +142,7 @@ every row is drawn at the same height.
 
 ## Vanilla bytecode
 
-Measured over the 53 vanilla movies:
+Over the 53 vanilla movies:
 
 - 3,414 action blocks: 2,163 DoAction, 1,127 DoInitAction, 124 CLIPACTIONS handlers.
 - 533,562 ACTIONRECORDs using 56 different opcodes. No unknown opcode.

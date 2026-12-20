@@ -125,7 +125,7 @@ two `AVIF` records that `Skyrim.esm` leaves without a tree: the Werewolf tree on
 skills key does nothing in a beast form.
 
 The tree opens alone, with no skill list around it. Its points are not the level's perk points. They
-are the change script's globals, observed in `Dawnguard.esm`:
+are the change script's globals in `Dawnguard.esm`:
 
 | Tree | Points to spend | Progress | Needed for the next point |
 | --- | --- | --- | --- |

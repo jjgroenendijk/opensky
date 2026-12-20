@@ -86,7 +86,7 @@ in the file decides whether the path loops or stops at its end.
 Each of the five vanilla path meshes holds one `NiCamera` under a `CameraPathNode`, with 60
 seconds of translation keys and no rotation. The keys start 250 to 300 units back for the four
 zoom paths, and 25 back and 35 up for `LSCameraPanDown01`, and they reach about zero at 30
-seconds. Measured from the sequences in the mesh.
+seconds.
 
 Example: `LSCameraPanDown01` loops over 60 seconds. Its node moves from (0, -25, 35) to
 (0, 0, 0) at 30 seconds and back. So the camera moves from (-50, 625, 115) to (-50, 600, 80),
@@ -194,7 +194,6 @@ So the scene shows slightly greyed and dimmed colours, with a strong bloom on br
 ## The loading movie
 
 The tip and the level meter come from the game's own movie, `interface\loadingmenu.swf`.
-These facts were measured:
 
 - The menu clip is `/Menu_mc`, class `LoadingMenu`. It holds `LoadingText` inside
   `LoadingTextFader`, and the level meter `LevelMeterRect`.

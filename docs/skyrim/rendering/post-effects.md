@@ -105,7 +105,7 @@ shader like this:
 The vanilla records all use colour 1, 1, 1, custom colour 0, density 0.3, size 10, wind 15,
 falling 0.3, and range 40. Intensity runs 1 to 4, and `p` and `g` run 0.7 to 0.85.
 
-The sum follows the Windows game, observed in the reference game:
+The sum:
 
 - The air between the near plane and the far plane is cut into slices. The slices are even
   in `depth ^ r`, where depth is the 0 to 1 depth buffer value. With `r` = 40 almost all

@@ -61,19 +61,3 @@ Example: `GetTargetHeight` with a null parameter, run on the subject of an attac
 the attack's target. `GetDistance`, `GetLineOfSight`, `GetInSameCell`, `GetHeadingAngle`,
 `GetRelativeAngle`, `GetWithinDistance`, `ShouldAttackKill`, and `IsHostileToActor` follow the
 same rule.
-
-## Measured demand
-
-The whole active load order has 118,494 conditions using 258 function indices. Two families show the
-spread:
-
-| family | functions | conditions |
-| --- | --- | --- |
-| keyword, form list, location | 14 | 7,354 |
-| magic | 8 | 618 |
-
-`GetIsID` alone is 22.9% of all conditions in `Skyrim.esm`, and `GetStage` and
-`GetStageDone` are another 14.6%. Magic functions are many but rarely used, because vanilla
-gates magic mostly through perks and equipment. `GetEquippedItemType` (stored 597, 785
-conditions) looks like a magic function because its parameter is a casting source. It
-reports the item type in a hand, so it belongs with equipment.

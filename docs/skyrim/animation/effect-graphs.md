@@ -38,7 +38,7 @@ game sets these variables once on the sub-graph:
 | `iHandType` | The actor's `iRightHandType` or `iLeftHandType` |
 | `fCastStrength` | Bound to a value of the actor, which looks like ward strength |
 
-No other variable was seen being copied. The caster also hears the events the art graph raises:
+The caster also hears the events the art graph raises:
 a sound event plays a sound at the actor, and `Imod` and `Rimod` seem to add and remove an
 image-space modifier.
 

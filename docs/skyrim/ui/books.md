@@ -80,7 +80,7 @@ their page 0 is empty and the title is on page 1.
 ## The button bar
 
 `Interface\bookmenu.swf` is the bar under the pages. Its frame script calls
-`BottomBar.InitExtensions`, which registers one callback, measured on the install:
+`BottomBar.InitExtensions`, which registers one callback:
 
 | Call | What it does |
 | --- | --- |

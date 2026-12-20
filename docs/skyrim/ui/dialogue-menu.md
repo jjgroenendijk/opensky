@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Dialogue menu
-description: The vanilla dialoguemenu.swf topic list and its measured contract, the text fields of a topic, the subtitle rules, and what ends a conversation.
+description: The vanilla dialoguemenu.swf topic list and its contract, the text fields of a topic, the subtitle rules, and what ends a conversation.
 tags: [game, ui, dialogue, menu, interaction, swf]
 ---
 
@@ -16,7 +16,7 @@ Which topics are offered is on the [dialogue](../dialogue/runtime.md) page.
 In vanilla dialogue the world keeps running while the player reads the list. The speaker keeps
 breathing, walking, and being heard.
 
-## The measured movie contract
+## The movie contract
 
 The movie starts and ticks with zero faults and zero unimplemented opcodes, over 57 display nodes.
 
@@ -51,7 +51,7 @@ until the winning `INFO` has been said, read from its said-state.
 
 ## Text
 
-Measured on the install, each field comes from one of three string tables:
+Each field comes from one of three string tables:
 
 | Field | Table | Use |
 | --- | --- | --- |

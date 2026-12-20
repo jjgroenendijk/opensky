@@ -1,12 +1,12 @@
 ---
 type: Game Behaviour
-title: Menu movies, movie playback, and graph variables seen in the reference game
+title: Menu movies, movie playback, and graph variables
 description: How the game's menu movies find a click target, the flags of its movie playback
   function, why the console cannot play an impact effect, and how it stores graph variables.
 tags: [reference, ui, bink, impact, behavior]
 ---
 
-# Menu movies, movie playback, and graph variables seen in the reference game
+# Menu movies, movie playback, and graph variables
 
 ## Menu movies
 

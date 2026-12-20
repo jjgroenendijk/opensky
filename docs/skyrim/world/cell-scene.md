@@ -48,5 +48,4 @@ A reference's base is a `STAT` first, then the placeable
 base objects (`MSTT`, `TREE`, `FURN`, `ACTI`, `CONT`, `DOOR`, see
 [world records](../formats/world-records.md)). `STAT` has one top group. The others have one each.
 
-`MODL` paths do not start with `meshes\`. The mesh library adds it. This was checked against the
-real archives ([first render cell](first-render-cell.md)).
+`MODL` paths do not start with `meshes\`, but the archive keys do.

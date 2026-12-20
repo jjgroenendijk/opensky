@@ -128,7 +128,7 @@ segments, and segment `k` holds the references of cell `(x + k / n, y + k % n)`,
 is the block's first cell. The segments run north first, then east. A cell without large
 references has an empty segment.
 
-Observed in `tamriel.4.4.-4.bto` (cells 4 to 7 east, -4 to -1 north): `obj-LargeRef` has 16
+In `tamriel.4.4.-4.bto` (cells 4 to 7 east, -4 to -1 north): `obj-LargeRef` has 16
 segments. Segment 0 lies in cell (4, -4), segment 3 in cell (4, -1), and segment 6 in cell
 (5, -2). A large reference can reach past its cell, so the triangles of a segment can too.
 

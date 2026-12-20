@@ -183,12 +183,12 @@ The map selects the visible marker nearest its center, like the game's cursor.
 
 ## Quest targets
 
-The targets come from the displayed, unfinished objectives of every tracked quest
-([quest tracking](../quests/tracking.md)). A misc quest's targets also need the
-[misc switch](../quests/tracking.md#the-misc-switch) on. Each objective `QSTA` target names an alias;
-the alias's reference gives the place. A reference held in a container follows the holder, up
-to 8 holders deep. An actor's place is where it stands now, and a moved object's place is
-where it was moved to, not where the plugin placed it.
+The targets come from the displayed, unfinished objectives of every tracked quest ([quest
+tracking](../quests/tracking.md)). A misc quest's targets also need the [misc
+switch](../quests/tracking.md#the-misc-switch) on. Each objective `QSTA` target names an alias; the
+alias's reference gives the place. A reference held in a container follows the holder, up to 8
+holders deep. An actor's place is where it stands now, and a moved object's place is where it was
+moved to, not where the plugin placed it.
 
 They show on the map and as quest markers on the
 HUD compass. "Show on map" in the journal opens the world map centred on the chosen
@@ -207,12 +207,11 @@ The player can place one marker of their own on the world map. The game calls it
 `sPlayerSetMarkerName`, "Custom Destination". A marker placed in another worldspace,
 such as Solstheim, stays hidden on the Tamriel map.
 
-The map movie also shows the player's own position as the last marker, labelled
-`sCurrentLocation` ("Current Location"), on the world map and the local map, as observed in
-the game. It is left out when no player marker position is known
-([the player marker](#the-player-marker)). Its icon type is 66, `YouAreHereMarker`, and the
-game names that type in the movie's `PlayerLocationMarkerType` so the movie uses its
-you-are-here clip.
+The map movie also shows the player's own position as the last marker, labelled `sCurrentLocation`
+("Current Location"), on the world map and the local map. It is left out when no player marker
+position is known ([the player marker](#the-player-marker)). Its icon type is 66,
+`YouAreHereMarker`, and the game names that type in the movie's `PlayerLocationMarkerType` so the
+movie uses its you-are-here clip.
 
 The map movie draws the marker with its `PlayerSetMarker` icon, number 65 in `IconTypes`,
 after the location markers. The HUD compass shows it as `CompassMarkerPlayerSet`, at every

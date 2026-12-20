@@ -14,8 +14,7 @@ plays the Bethesda logo movie, `BGS_Logo.bik` ([movies](movies.md)).
 
 ## The vanilla movie
 
-The menu draws `interface\startmenu.swf`, the game's own main menu. These facts were measured on the
-install:
+The menu draws `interface\startmenu.swf`, the game's own main menu. The movie:
 
 - The menu clip is `/MenuHolder/Menu_mc`, with class `StartMenuObj`. Its row list is
   `MainListHolder/List_mc`. The list reacts to keys only while it has focus.
@@ -56,9 +55,7 @@ builds the same small scene as a loading screen, with its own camera and lights
 | Image space | The `LSIS` default object, `LoadScreenIS` ([loading screens](loading-screens.md)) |
 
 The logo has no inventory marker, so the 180-degree turn is all its rotation. Its bounds
-run from 4 to 43 on X, so after the turn it sits 26 units to the camera's left. In a
-reference game capture the logo stands about 14% of the screen width left of the centre
-and fills about 70% of the screen height, which this scene gives.
+run from 4 to 43 on X, so after the turn it sits 26 units to the camera's left.
 
 The smoke volume is about 850 units wide, while the camera sees about 180 units across at
 the logo. So only a small part of the smoke shows, mostly at the edges.
@@ -160,7 +157,7 @@ gantt
 
 A fade in raises the alpha from 0 to 1 while a 23-pixel blur shrinks to 0. A fade out lowers
 the alpha to 0 while the blur grows back to 23 pixels. The clip then stops on an invisible
-frame. In the reference game "Presents" was gone about 5 s after it started.
+frame.
 
 The quest script's waits count the capped real-time clock, so the gaps between the titles grow only
 through the 166 ms cap and the lost fractions of a millisecond. The titles end at a fixed place on

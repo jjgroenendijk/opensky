@@ -62,9 +62,9 @@ No type plays on a timer, by distance, or by combat or movement state. The consc
 starts when the actor's model is built, if the actor is not dead, and does not start a second
 time while it plays. Every sound plays on the actor's model and follows it.
 
-No vanilla behaviour or animation file sends an `enum_` event (a byte search of every archived
-`.hkx` file, 2026-11-15). So in the vanilla game only the conscious loop plays, from the model
-build. The other types play only for a mod whose clips send their events.
+No vanilla behaviour or animation file sends an `enum_` event. So in the vanilla game only the
+conscious loop plays, from the model build. The other types play only for a mod whose clips send
+their events.
 
 The sound list is the actor's own, or, when it has none, the list of the actor it names in
 `CSCR` (Inherits Sounds From). The Creation Kit locks the actor's own list while it inherits,
@@ -82,9 +82,7 @@ first: a roll of 12 plays A, and a roll of 64 moves on to B, which always plays.
 `AudioTemplateMudcrab` is the only vanilla record with an idle type, `NPCMudcrabIdle`. No
 mudcrab clip sends `enum_idle`, so that type never plays. The mudcrab's look-left idle clip
 (`meshes\actors\mudcrab\animations\idle_lookleft.hkx`) sends `SoundPlay.NPCMudcrabIdle`
-instead, so the same sound plays each time that clip runs. In the reference game, a calm
-mudcrab spawned in `QASmoke` made no sound at all for 95 seconds (2026-11-15, recorded with the
-reference game's sound listener).
+instead, so the same sound plays each time that clip runs.
 
 ## Loot sounds
 

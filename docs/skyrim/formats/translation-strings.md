@@ -49,10 +49,9 @@ The game leaves an unknown `$KEY` visible on screen.
 
 ## The vanilla file
 
-Vanilla Skyrim SE ships one file per language at the archive root of the interface folder,
-for example `interface\translate_english.txt` in `Skyrim - Interface.bsa` (seen on the
-install). The vanilla archives hold no files under `Interface/Translations/`; those come
-from SkyUI, other mods, and Creation Club content.
+Vanilla Skyrim SE ships one file per language at the archive root of the interface folder, for
+example `interface\translate_english.txt` in `Skyrim - Interface.bsa`. The vanilla archives hold no
+files under `Interface/Translations/`; those come from SkyUI, other mods, and Creation Club content.
 
 The running game passes every `$KEY` text in a menu movie through the translation files, so a
 menu shows real words such as "Settings" in place of `$SETTINGS`.

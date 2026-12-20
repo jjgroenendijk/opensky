@@ -13,8 +13,7 @@ action that opens it.
 ## The movie
 
 `Interface\textentry.swf` places nothing on its stage. It exports one symbol,
-`TextEntryClip`, with the class `TextEntryField`. The game builds the field itself, as
-measured on the install:
+`TextEntryClip`, with the class `TextEntryField`. The game builds the field itself:
 
 1. `_root.attachMovie("TextEntryClip", "TextEntry_mc", 1)` places the field.
 2. `SetupButtons()` makes a click on each button call `onAccept` or `onCancel`.

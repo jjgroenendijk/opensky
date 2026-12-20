@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Gameplay HUD
-description: How the vanilla hudmenu.swf becomes the gameplay HUD - the observed movie functions
+description: How the vanilla hudmenu.swf becomes the gameplay HUD - the movie functions
   and argument shapes, compass heading mapping, authored placeholder clips, HUD modes, and the HUD
   under menus.
 tags: [rendering, ui, swf, hud]
@@ -13,8 +13,7 @@ The gameplay HUD is the vanilla `Interface\hudmenu.swf`.
 
 ## The movie's functions
 
-The public SWF format does not describe this GFx contract. The names and argument shapes below were
-observed by probing the installed movie. It starts with 203 display nodes and no faults.
+The public SWF format does not describe this GFx contract.
 
 | Function | What the game sends |
 | --- | --- |
@@ -37,7 +36,7 @@ zero centers the movie's north marker, and that publishing a prompt does not mov
 `SetCrosshairTarget` takes ten arguments: `abActivate, aName, abShowButton, abTextOnly,
 abFavorMode, abShowCrosshair, aWeight, aCost, aFieldValue, aFieldText`. The movie adds a field
 line only when `aFieldValue` is not `undefined`, and formats it as the rounded number and the
-label. As observed in the game, the crosshair on a loose weapon sends its damage and
+label. The crosshair on a loose weapon sends its damage and
 `sHUDDamage` ("DAMAGE"), and on loose armour its rating and `sHUDArmorRating`
 ("ARMOR RATING"). Every other target leaves the field `undefined`.
 The game sends the damage and rating the player would get with their skill and perks, and a damage
@@ -62,8 +61,7 @@ elements, and each element has a `true` field for every mode it shows in, such a
 `StealthMode`, or `CartMode`. `ShowElements(mode, show)` on `/HUDMovieBaseInstance` puts a mode on
 the movie's mode stack when `show` is true, and takes it off when `show` is false. An element shows
 only when the top mode is one of its modes. After `StealthMode` and then `CartMode` are put on,
-taking off `StealthMode` leaves `CartMode` on top. These facts were observed by probing the
-installed movie.
+taking off `StealthMode` leaves `CartMode` on top.
 
 The movie names 14 modes. "Item info" is the activate button, the item name and info, and the gray
 bar between them. The Creation Kit wiki notes that disabling movement during cart mode loses cart
@@ -144,9 +142,9 @@ crosshair setting.
 
 The HUD movie's timeline runs by real time, also while a menu pauses the game. The timeline matters
 because the movie animates its own changes. A tutorial hint hidden with `ShowTutorialHintText("",
-false)` does not vanish at once: it starts a fade-out that takes movie frames. Probed offscreen with
-the installed movie, the hint is still fully drawn after 0 and 1 movie frames and gone after 40.
-Notification lines from `ShowMessage` fade out the same way.
+false)` does not vanish at once: it starts a fade-out that takes movie frames. The hint is still
+fully drawn after 0 and 1 movie frames and gone after 40. Notification lines from `ShowMessage` fade
+out the same way.
 
 The HUD movie asks the game for key art with `GetButtonFromUserEvent`, as the help menu does. A
 hint such as `Use [Look] to look around.` shows the key bound to `Look` in place of the tag.

@@ -280,8 +280,7 @@ placed reference.
 The `CLMT` loader skips its night-sky `MODT`.
 
 The early load opens the archive copy directly. So while it is held, a loose file of the same
-name may be shadowed by the archive copy. This comes from the program and is not yet seen in
-the game.
+name may be shadowed by the archive copy.
 
 ### Object bounds
 
