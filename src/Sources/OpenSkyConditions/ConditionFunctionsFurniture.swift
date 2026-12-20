@@ -30,6 +30,8 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     /// The furniture reference. An idle tree runs its furniture checks on it as the
     /// Target, such as `HasKeyword FurnitureExecutioner` on the chopping block.
     public let furniture: ReferenceKey?
+    /// The quick flag of the instant entry (docs/engine/furniture.md#instant-entry).
+    public var isQuickEntry = false
 
     public init(
         sitState: SitState, animationType: UInt32, entry: UInt32, furniture: ReferenceKey?
@@ -116,11 +118,14 @@ nonisolated extension ConditionFunctions {
             registerFurniture(&registry, index: 614, name: "IsFurnitureEntryType") { use, call in
                 ConditionFunctions.isTrue(use?.entry == call.condition.parameter1.rawValue)
             }
-            // OpenSky has no quick entry or exit and no instant exit, so these read 0.
-            for (index, name) in [
-                (631, "IsEnteringInteractionQuick"), (637, "IsExitingInstant"),
-                (703, "IsExitingInteractionQuick")
-            ] {
+            registerFurniture(&registry, index: 631, name: "IsEnteringInteractionQuick") { use, _ in
+                guard let use, use.isQuickEntry else { return 0 }
+                return ConditionFunctions.isTrue(
+                    [.loading, .readyToSit, .sitting].contains(use.sitState)
+                )
+            }
+            // OpenSky has no quick or instant exit, so these read 0.
+            for (index, name) in [(637, "IsExitingInstant"), (703, "IsExitingInteractionQuick")] {
                 registerFurniture(&registry, index: UInt16(index), name: name) { _, _ in 0 }
             }
             registerFurniture(&registry, index: 644, name: "IsInFurnitureState") { use, call in

@@ -16,6 +16,29 @@ extension IdleCoordinator {
     /// How long an actor reads `GetSitting` 4 after it gets up when no exit idle plays.
     static let standUpSeconds: Float = 1
 
+    /// The instant entry (docs/engine/furniture.md#instant-entry): the `ActionActivate`
+    /// tree runs while `IsEnteringInteractionQuick` reads 1, and its idle seats the actor at
+    /// once. Without an idle the actor is out of the furniture again, and this is false.
+    public func enterFurnitureInstantly(_ actor: ReferenceKey, use: FurnitureUse) -> Bool {
+        guard let store, let now = world?.idleAnimationTime else { return false }
+        standingUntil[actor] = nil
+        var entering = use
+        entering.sitState = .loading
+        entering.isQuickEntry = true
+        furnitureUses[actor] = entering
+        let roots = store.roots(underAction: Self.furnitureEntryAction)
+        let selection = selector(for: actor).select(roots: roots)
+        guard selection.chosen != nil else {
+            furnitureUses[actor] = nil
+            return false
+        }
+        play(selection, on: actor, source: "instant", now: now)
+        entering.sitState = .sitting
+        entering.isQuickEntry = false
+        furnitureUses[actor] = entering
+        return true
+    }
+
     /// Plays the entry idle the `ActionActivate` tree picks while `actor` gets ready to
     /// sit, then marks it seated. An NPC whose sit idle still loads reads `GetSitting` 1
     /// until it plays; the player and a bed or lean never do (CK wiki "GetSitting").

@@ -3,6 +3,7 @@
 
 @testable import OpenSkyActorAdapters
 import OpenSkyActorPresentation
+import OpenSkyConditions
 import OpenSkyFormatsAnimation
 import OpenSkyFormatsCore
 import OpenSkyFormatsESM
@@ -197,6 +198,22 @@ struct ActorAdapterPartsTests {
         host.fakeInventory.armourWeights.playerWornArmourWeight = 50
         host.fakeCombat.isWeaponDrawn = true
         #expect(scale() == speeds.movement(wornWeight: 50, weaponDrawn: true, speedMult: 100))
+    }
+
+    /// The perch entry asks the idle runtime for the instant entry on the perch, and the
+    /// take-off ends that seat without an exit clip.
+    @Test func thePerchEntryAndTakeOffGoThroughTheIdleRuntime() {
+        let idles = FakeIdlePort()
+        idles.enterFurnitureInstantlyResult = true
+        host.fakeIdleWorld.idles = idles
+        let flight = DragonFlightWorldAdapter(game: host, stage: nil)
+        let dragon = ReferenceKey.generated(7)
+        let perch = DragonPerch(reference: .generated(40), feet: .zero, yaw: 0)
+        #expect(flight.enterPerchInstantly(dragon, on: perch))
+        #expect(idles.enterFurnitureInstantlyCalls.map(\.use.furniture) == [.generated(40)])
+        #expect(idles.enterFurnitureInstantlyCalls.first?.use.sitState == .loading)
+        flight.leavePerch(dragon)
+        #expect(idles.leaveFurnitureCalls.map(\.playsExit) == [false])
     }
 
     @Test func withoutDataTheFlightStepRunsAndNoWheelsLoad() {
