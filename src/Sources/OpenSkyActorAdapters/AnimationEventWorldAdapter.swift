@@ -3,6 +3,7 @@
 
 public import OpenSkyActorPresentation
 import OpenSkyCamera
+import OpenSkyConditions
 public import OpenSkyFormatsESM
 import OpenSkyGameData
 import OpenSkyObjectAnimation
@@ -92,5 +93,14 @@ extension AnimationEventWorldAdapter: AnimationEventWorld {
 
     public func sendEffectGraphEvent(_ name: String, from source: ReferenceKey) {
         game.effectGraphs.deliver(name, from: source)
+    }
+
+    /// The furniture an actor uses hears its graph: a seat, or a perch a dragon entered.
+    public func sendFurnitureGraphEvent(_ name: String, from source: ReferenceKey) {
+        guard
+            let furniture = game.idleWorld.idles.furnitureResolution.uses[source]?.furniture,
+            let formID = game.streamer.referenceEntry(key: furniture)?.formID
+        else { return }
+        game.objectBehaviors.send(name, to: formID.rawValue)
     }
 }

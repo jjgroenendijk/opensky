@@ -24,6 +24,7 @@ private final class FakeAnimationEventWorld: AnimationEventWorld {
     var headTracking: [(Bool, ReferenceKey)] = []
     var scriptEvents: [(String, ReferenceKey)] = []
     var effectGraphEvents: [(String, ReferenceKey)] = []
+    var furnitureGraphEvents: [(String, ReferenceKey)] = []
     var soundTypes: [(UInt32, ReferenceKey)] = []
     var endedSources: [ReferenceKey] = []
     var weaponSounds: [(WeaponSoundEvent, ReferenceKey)] = []
@@ -67,6 +68,10 @@ private final class FakeAnimationEventWorld: AnimationEventWorld {
         effectGraphEvents.append((name, source))
     }
 
+    func sendFurnitureGraphEvent(_ name: String, from source: ReferenceKey) {
+        furnitureGraphEvents.append((name, source))
+    }
+
     func playSoundType(_ type: UInt32, source: ReferenceKey, at _: SIMD3<Float>) -> Bool {
         soundTypes.append((type, source))
         return true
@@ -96,12 +101,14 @@ struct AnimationEventCoordinatorTests {
         return (coordinator, world)
     }
 
-    @Test func everyEventReachesTheSourcesEffectGraphsUnlessOneRaisedIt() {
+    /// The furniture the source sits in hears the same events as its effect graphs.
+    @Test func everyEventReachesTheSourcesEffectAndFurnitureGraphsUnlessOneRaisedIt() {
         let (coordinator, world) = make()
         coordinator.handle("MLh_SpellFire_Event", from: actor)
         coordinator.handle("SoundPlay.TestClap", from: actor, reachesEffectGraphs: false)
         #expect(world.effectGraphEvents.map(\.0) == ["MLh_SpellFire_Event"])
         #expect(world.effectGraphEvents.first?.1 == actor)
+        #expect(world.furnitureGraphEvents.map(\.0) == ["MLh_SpellFire_Event"])
     }
 
     @Test func soundPlayAtPlaysAtTheNamedNodeElseAtTheSource() {
