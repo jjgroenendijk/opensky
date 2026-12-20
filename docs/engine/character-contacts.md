@@ -29,6 +29,9 @@ Both controller kinds treat another character's controller as a wall:
 - When the controller has no support, it casts down 1 Havok unit, about 70 game units. If the cast
   finds something, the controller keeps its state with 4 times gravity instead of starting a fall.
   This is what makes a character slide off another quickly.
+- The contacts remove the part of the velocity that goes into them on every update, so a wedged
+  character does not gain downward speed. After 1 s wedged, it counts as on the ground
+  ([wedged in the air](ground-and-water-contact.md#wedged-in-the-air)).
 
 A character pushes the character it touches. Each controller gets a priority when it is built: 0
 for the player and 1 for every other actor, humans, horses, and dragons alike. A push happens when

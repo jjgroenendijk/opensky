@@ -53,10 +53,11 @@ save. Its simulated bodies are welded: masses add, the center of mass is their m
 and every shape joins the collider.
 
 Units convert once, when the body is defined. Lengths are Skyrim units, time is seconds, mass is
-kilograms, and gravity is the walk controller's. A Havok field in meters converts by the Havok
-scale factor, and the inertia tensor, which carries length squared, by its square. A tensor that
-does not invert cleanly is replaced by a solid box with the collider's size, because a bad tensor
-makes a body spin without limit.
+kilograms, and gravity is the world gravity, 686.6 units/s² (9.81 Havok units), times the body's
+own gravity factor. The controller's 1.35 and 4 factors do not apply to bodies. A Havok field in
+meters converts by the Havok scale factor, and the inertia tensor, which carries length squared,
+by its square. A tensor that does not invert cleanly is replaced by a solid box with the
+collider's size, because a bad tensor makes a body spin without limit.
 
 ## The collider
 

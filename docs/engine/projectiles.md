@@ -1,7 +1,7 @@
 ---
 type: Subsystem
 title: Projectiles
-description: What PROJ gravity means and the census that settles it, the exact flight model,
+description: What PROJ gravity means and the census that settles it, the flight model,
   one shot model for arrows and spells, the range settings, and the impact query.
 tags: [engine, combat, archery, projectiles, proj, gmst, magic]
 ---
@@ -37,31 +37,38 @@ acceleration in units per second squared.
 The math agrees. The vanilla iron arrow (`IronArrow` to `ArrowIronProjectile`, speed 3600,
 gravity 0.350) over 1,000 units of level flight:
 
-- As a multiplier of world gravity: `a = 1400 * 0.35 = 490`, `t = 1000 / 3600 = 0.2778 s`, drop
-  `= 0.5 * 490 * t^2 = 18.90` units.
+- As a multiplier of gravity: `a = 686.38 * 0.35 = 240.2`, `t = 1000 / 3600 = 0.2778 s`, drop
+  `= 0.5 * 240.2 * t^2 = 9.27` units.
 - As an acceleration: drop `= 0.5 * 0.35 * t^2 = 0.0135` units.
 
 The second is no drop at all. A shipped record does not carry a field that does nothing on every
 projectile. So OpenSky reads it as a multiplier.
 
 Two notes on the table. The figures over all types hide this: a few `missile` records have values
-in the thousands, which pull the overall mean to 149. The finding is about arrows. And the world
-gravity being multiplied is the engine's one gravity constant, 1400 units per second squared,
-shared with the player capsule and dynamic bodies. So an arrow and a dropped crate stay in step if
-it ever changes.
+in the thousands, which pull the overall mean to 149. The finding is about arrows.
+
+The gravity being multiplied is a constant of its own, 686.37866 units/s² (9.80665 × 69.99125). It
+is not the world gravity of characters and loose bodies (686.6), though it is close. NPC aiming
+plans with the world gravity times the `PROJ` gravity. The `PROJ` value is used as written, with
+two exceptions:
+
+- A Lobber-type projectile always flies with gravity 1.0.
+- An arrow's gravity blends toward `fArrowWeakGravity` (1.75) for a weak draw
+  ([archery](archery.md)). `fArrowGravityBase`, `fArrowGravityMult`, and `fArrowGravityMin` are
+  never read.
 
 ## The flight model
 
-There is no drag, so motion under constant acceleration is exactly:
+There is no drag. Each update the projectile first moves by the velocity it had at the start of the
+update, and then gravity times the update time is taken off its vertical speed:
 
 ```text
-p(t) = p0 + v0 * t + 0.5 * a * t^2        v(t) = v0 + a * t
+p' = p + v * dt        v' = v + a * dt
 ```
 
-Each step uses this closed form, not an approximation. Semi-implicit Euler, which the
-[dynamic body](dynamic-bodies.md) solver uses, adds an error of `0.5 * a * dt^2` per step.
-That is fine for a crate on a floor, but not for a path whose top and landing point are checked
-exactly. With the closed form, apex height and drop can be checked directly.
+The game runs this once per frame. OpenSky runs it on the physics step, so the path does not
+depend on the frame rate. The projectile's pitch follows its direction, limited to ±1.553343 rad
+(about 89 degrees).
 
 Projectiles advance on the same fixed step as dynamic bodies. So a shot from one pose lands in the
 same place at 60 Hz and at 240 Hz. They are ordered by projectile number, which is creation order,
