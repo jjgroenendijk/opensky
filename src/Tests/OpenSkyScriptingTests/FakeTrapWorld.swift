@@ -29,6 +29,7 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
     var impulses: [(impulse: SIMD3<Float>, reference: ReferenceKey)] = []
     var pushes: [Push] = []
     var staggers: [(actor: ReferenceKey, magnitude: Float)] = []
+    var incomingStaggerScale: [ReferenceKey: Float] = [:]
     struct Knockdown {
         let source: ReferenceKey
         let magnitude: Float
@@ -85,6 +86,10 @@ final class FakeTrapWorld: PapyrusTrapWorldBridge {
     func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool {
         staggers.append((actor, magnitude))
         return true
+    }
+
+    func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
+        strength * (incomingStaggerScale[actor] ?? 1)
     }
 
     func setMotionType(_ motionType: ReferenceMotionType, of reference: ReferenceKey) -> Bool {

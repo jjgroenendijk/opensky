@@ -36,6 +36,13 @@ extension MagicWorldAdapter {
         archetypeEffects.staggerActor(key, magnitude: magnitude)
     }
 
+    public func incomingStagger(_ strength: Float, on key: ReferenceKey) -> Float {
+        perkModified(
+            strength, at: .modIncomingStagger, on: key,
+            given: (PerkEvaluationSubjects(owner: key), ConditionContext())
+        )
+    }
+
     public func cloakTargets(around key: ReferenceKey, radius: Float) -> [ReferenceKey] {
         archetypeEffects.cloakTargets(around: key, radius: radius)
     }

@@ -19,6 +19,8 @@ nonisolated public final class FakeMagicWorldPort: MagicWorldPort {
     public var shoutCooldownResult: Float = 0
     public var staggerActorCalls: [(key: ReferenceKey, magnitude: Float)] = []
     public var staggerActorResult = false
+    public var incomingStaggerCalls: [(strength: Float, key: ReferenceKey)] = []
+    public var incomingStaggerResult: Float = 0
     public var castEnchantmentCalls: [CastEnchantmentCall] = []
     public var castEnchantmentResult: [ReferenceKey] = []
 
@@ -75,6 +77,11 @@ nonisolated extension FakeMagicWorldPort {
     public func staggerActor(_ key: ReferenceKey, magnitude: Float) -> Bool {
         staggerActorCalls.append((key: key, magnitude: magnitude))
         return staggerActorResult
+    }
+
+    public func incomingStagger(_ strength: Float, on key: ReferenceKey) -> Float {
+        incomingStaggerCalls.append((strength: strength, key: key))
+        return incomingStaggerResult
     }
 
     @discardableResult

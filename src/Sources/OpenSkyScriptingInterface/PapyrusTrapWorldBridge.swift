@@ -23,6 +23,8 @@ public protocol PapyrusTrapWorldBridge: AnyObject {
         -> Bool
     /// Staggers an actor by `magnitude`, 0 to 1. False when it cannot stagger.
     func staggerActor(_ actor: ReferenceKey, magnitude: Float) -> Bool
+    /// `strength` after the actor's "Mod Incoming Stagger" perk entry points.
+    func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float
     /// A trap hit `victim` for `damage` while its cause, set by `SetActorCause`, was
     /// `cause`: the hit counts as an attack by that actor.
     func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float)

@@ -203,6 +203,10 @@ extension EffectsTrapControlAdapter {
         game.magicWorld.staggerActor(actor, magnitude: magnitude)
     }
 
+    public func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
+        game.magicWorld.incomingStagger(strength, on: actor)
+    }
+
     /// The player as a trap's cause attacks the victim as a blow of the player's would:
     /// `GetFriendHit` counts it, and the friend and ally allowances decide whether the
     /// victim turns on the player. Combat answers no attacker but the player.
