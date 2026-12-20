@@ -1,6 +1,6 @@
 // Which spells a dragon rider casts. No record lists them, so this is OpenSky's rule: it
 // lets through every spell UESP "Skyrim:Dragon Riding" lists and refuses summons,
-// placed and self-centred area spells, as that page says (docs/engine/dragon-flight.md#riding).
+// placed and self-centred area spells, as that page says (docs/engine/dragon-riding.md).
 
 import Foundation
 import OpenSkyFormatsESM

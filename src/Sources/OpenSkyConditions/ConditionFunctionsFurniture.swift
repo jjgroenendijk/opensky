@@ -35,7 +35,7 @@ nonisolated public struct FurnitureUse: Equatable, Sendable {
     /// The furniture reference. An idle tree runs its furniture checks on it as the
     /// Target, such as `HasKeyword FurnitureExecutioner` on the chopping block.
     public let furniture: ReferenceKey?
-    /// The quick flag of the instant entry (docs/engine/furniture.md#instant-entry).
+    /// The quick flag of the instant entry (docs/engine/furniture-instant-entry.md).
     public var isQuickEntry = false
 
     public init(

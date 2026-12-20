@@ -272,15 +272,15 @@ The clips set the phase with these events:
 
 `FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
 
-The names come from the [actor response file](../formats/actor-responses.md), which has no line
-for `FlightLand`. `FlightAction` sets 6, the state of a grab. The engine also sets the phase
-itself: 2 when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when
-`ActionHoverStart` is refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its
-perch, such as on an Enable, or when a low-process Sit step is within
-`fAIMarkerDestinationRadius` of it. When a flyer's 3D attaches while it is not seated, the engine
-sets 2 and runs `FlyStartCruise` ([instant entry](furniture.md#instant-entry)). A
-high-process sit step sets no phase: cruising, it gives a land-at-furniture order; otherwise it
-asks for the stand-up package, except while the dragon lands or already runs that package.
+The names come from the [actor response file](../formats/actor-responses.md), which has no line for
+`FlightLand`. `FlightAction` sets 6, the state of a grab. The engine also sets the phase itself: 2
+when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when `ActionHoverStart` is
+refused, 0 on an instant landing, and 5 when a Sit package's place set-up puts a flyer on its perch,
+such as on an Enable, or when a low-process Sit step is within `fAIMarkerDestinationRadius` of it.
+When a flyer's 3D attaches while it is not seated, the engine sets 2 and runs `FlyStartCruise`
+([instant entry](furniture-instant-entry.md)). A high-process sit step sets no phase: cruising, it
+gives a land-at-furniture order; otherwise it asks for the stand-up package, except while the dragon
+lands or already runs that package.
 
 The stand-up package is the built-in "Get Up from Chair/Bed" package, given only in high
 processing; in lower processing the actor is forced out of its furniture at once. Its Target is
@@ -302,7 +302,7 @@ sit step recorded. That change from 0 to 3 links the perch's graph
 leaves sit state 0 and flying state 0: the dragon is not seated. The next update asks for the
 stand-up package, which makes a dragon that can fly take off. Cruising again, it gets a new
 land-at order, picks the same clip, and lands the same way. This repeats until the package
-changes or the instant entry ([furniture](furniture.md#instant-entry)) seats it.
+changes or the instant entry ([furniture](furniture-instant-entry.md)) seats it.
 `EnterTowerAttackInstant` needs the instant entry.
 
 Entering phase 1 sets the roll to 0 and keeps the heading.
@@ -321,67 +321,6 @@ engine reads the events no script registers for:
 - `FlightCrashLandLoadEffect`, on the crash approach clips: nothing to load in OpenSky.
 
 A dragon that unloads in the air drops to the ground under it.
-
-## Riding
-
-The rider does not steer (UESP "Skyrim:Dragon Riding",
-<https://en.uesp.net/wiki/Skyrim:Dragon_Riding>). The keys are orders:
-
-| Key | Order |
-| --- | --- |
-| Jump | Lock the nearest actor in range, or unlock the one locked |
-| Sneak | Attack the locked target, or stop |
-| Use | In the air: land, or call the landing off. On the ground: dismount |
-| Hotkey 1 and 2 | Switch Target: the next actor to the left or the right |
-
-Switch Target uses the favourites hotkeys 1 and 2 (UESP "Skyrim:Controls",
-<https://en.uesp.net/wiki/Skyrim:Controls>). It steps through the living actors within 60° of
-the view, left to right, and wraps round. Switching ends an attack. [INFO] The 60° cone is
-OpenSky's.
-
-Locking a target starts no fight. The attack order asks the dragon to start combat with the
-locked target through the same check as any actor's combat start, with the ridden-mount gate
-of race flags 2 `0x10` ([race data](../formats/race-data.md)). When the target already is the
-dragon's combat target, or the check passes, the dragon says its `FlyingMountAcceptTarget`
-line and holds that target as a fixed choice. When the check refuses, it says
-`FlyingMountRejectTarget`. The fixed choice lasts while the actor is still one of the combat
-group's targets. When the target dies, the group's normal target choice takes over, so the
-dragon goes on to the next enemy. A hostile dragon that attacks or is seen starts combat the
-normal way, and the ridden dragon fights it.
-
-A ridden dragon runs its whole AI: it has no `ActorTypeHorse` keyword and no flags 2 `0x8`.
-
-Choosing a fast-travel marker on the world map while riding starts a flight to it in place of
-the teleport. The flight starts at once, or one step later when the player is more than 64
-units (flat) from the stored point. It ends when the dragon comes within 512 units (flat) of the
-destination and says its `FlyingMountDestinationReached` line, when the player gives the
-attack order, or when riding is reset. Starting it resets the dragon's AI, which ends a fight
-already running, and the dragon starts none during the flight. Getting off also ends the
-dragon's combat.
-
-Without a target the dragon circles where it took off, 3,000 units out. Attacking, it circles the
-target 1,500 units out. Every 6 seconds, when the target is within 3,500 units and within 90° of
-its heading, it raises `shoutStart`, waits for the 1 s inhale, raises `shoutRelease`, and casts its
-strongest shout when the graph sends `Voice_SpellFire_Event`. If the graph sends no event, the
-shout casts 1 s into the exhale. The landing order shows `sTESVDLC2FlyingMountLandingMessage`, and
-calling it off `sTESVDLC2FlyingMountCancelLandingMessage`. After
-`Game.SetAllowFlyingMountLandingRequests(false)` the order is refused with
-`sTESVDLC2FlyingMountCannotLandMessage`
-(<https://ck.uesp.net/wiki/SetAllowFlyingMountLandingRequests_-_Game>). `IsOnFlyingMount` is 1
-only while the ridden dragon is in the air.
-
-The rider can shout and cast a readied spell, but not swing a weapon. A refused spell shows
-`sTESVDLC2FlyingDragonNoCastMessage`. Two default objects name spell lists: `FMYS`
-(`DLC2DRAllowedSpells`) and `FMNS` (`DLC2DRRestrictedSpells`). How the game uses them is not
-known yet, so OpenSky's rule follows the UESP list and its note "Area of effect spells or
-summons cannot be used". It refuses:
-
-- a spell with target-location delivery, such as a rune;
-- a summon, reanimation, bound weapon, hazard, cloak, telekinesis, detect life, guide, or
-  invisibility effect;
-- a self-delivered hostile effect with an area, such as Fire Storm.
-
-Aimed spells, wards, healing, and light pass. Candlelight and Magelight are on the UESP list.
 
 ## Checking it
 
