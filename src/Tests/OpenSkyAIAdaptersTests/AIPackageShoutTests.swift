@@ -103,10 +103,34 @@ struct AIPackageShoutTests {
         #expect(voice.npcShoutCalls.count == 1)
     }
 
-    @Test func anActorWithNoShoutOrNoTargetFailsOrWaits() {
-        #expect(shout(Self.shoutType) == .failed)
-        #expect(shout(Package.Target(rawKind: 2, value: 11, countOrDistance: 0)) == .failed)
-        host.fakeActorWorld.combatActorResult = nil
-        #expect(shout(Self.namedShout) == .retry(afterSeconds: ShoutPackageAim.retrySeconds))
+    /// A selector that gives no shout waits for ever; only a missing selector fails.
+    @Test func noShoutWaitsAndNoSelectorFails() {
+        let wait = PackageActionResult.retry(afterSeconds: ShoutPackageAim.retrySeconds)
+        #expect(shout(Self.shoutType) == wait)
+        #expect(shout(Package.Target(rawKind: 2, value: 11, countOrDistance: 0)) == wait)
+        #expect(adapter.worlds.packageAction(
+            .shout(nil, at: Self.dragon, options: ShoutPackageOptions()), actor: Self.dragon
+        ) == .failed)
+    }
+
+    /// Alduin's Helgen shout aims at a marker. Any reference is a target, at any range;
+    /// one that resolves to nothing is looked for again on the next update.
+    @Test func aMarkerIsATargetAndAMissingTargetWaits() {
+        voice.npcShoutsResult = Array(store.shouts.values)
+        voice.npcShoutResult = true
+        let marker = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0xA700C)
+        let acts = adapter.packageActs
+        let request = AIPackageShoutAdapter.Request(
+            selector: Self.shoutType, target: marker,
+            options: ShoutPackageOptions(justHeadtracks: true)
+        )
+        #expect(acts.shout.shout(
+            request, by: Self.dragon, namedSpell: { _ in nil },
+            aimPoint: { $0 == marker ? SIMD3(90000, 0, 8) : nil }
+        ) == .lasts(seconds: ShoutPackageAim.castSeconds))
+        #expect(host.fakeHeadTracking.setLookTargetCalls.map(\.target) == [marker])
+        #expect(acts.shout.shout(
+            request, by: Self.dragon, namedSpell: { _ in nil }, aimPoint: { _ in nil }
+        ) == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
     }
 }

@@ -1,6 +1,6 @@
-// The Shout package procedure: the actor turns to face its target, or only its head,
-// waits while another actor blocks the line, then voice casts the highest word of the
-// shout. See docs/engine/shouts.md#an-npc-shout.
+// The Shout package procedure: the actor turns to face its target, any reference, or
+// only its head, waits while another actor blocks the line, then voice casts the highest
+// word of the shout. See docs/engine/shouts.md#an-npc-shout.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
@@ -39,15 +39,18 @@ extension AIPackageShoutAdapter {
     }
 
     /// `namedSpell` gives the spell of the highest word of the shout a selector names.
+    /// `aimPoint` gives the point a target reference is aimed at, actor or not.
     func shout(
         _ request: Request, by actor: ReferenceKey,
-        namedSpell: (Package.Target?) -> ReferenceKey?
+        namedSpell: (Package.Target?) -> ReferenceKey?,
+        aimPoint: (ReferenceKey) -> SIMD3<Float>?
     ) -> PackageActionResult {
-        guard
-            let holder = game.actorWorld.actorValueHolder(for: actor),
-            let spell = spell(of: request.selector, holder: holder, namedSpell: namedSpell)
+        guard request.selector != nil, let holder = game.actorWorld.actorValueHolder(for: actor)
         else { return .failed }
-        if let wait = readiness(of: actor, for: request) {
+        // A selector that gives no shout waits for ever; it does not fail.
+        guard let spell = spell(of: request.selector, holder: holder, namedSpell: namedSpell)
+        else { return .retry(afterSeconds: ShoutPackageAim.retrySeconds) }
+        if let wait = readiness(of: actor, for: request, aimPoint: aimPoint) {
             return wait
         }
         // A voice already busy ends the procedure without a shout.
@@ -61,13 +64,17 @@ extension AIPackageShoutAdapter {
     }
 
     /// Nil once the actor is ready: it faces the target, or only looks at it with Just
-    /// Headtrack, and nobody blocks a Hold When Blocked shout.
-    private func readiness(of actor: ReferenceKey, for request: Request) -> PackageActionResult? {
+    /// Headtrack, and nobody blocks a Hold When Blocked shout. A target that resolves to
+    /// nothing is looked for again on the next update. No range is tested.
+    private func readiness(
+        of actor: ReferenceKey, for request: Request,
+        aimPoint: (ReferenceKey) -> SIMD3<Float>?
+    ) -> PackageActionResult? {
         guard
             let target = request.target,
             let shouter = game.actorWorld.combatActor(key: actor),
-            let aim = game.actorWorld.combatActor(key: target)?.feet
-        else { return .retry(afterSeconds: ShoutPackageAim.retrySeconds) }
+            let aim = aimPoint(target)
+        else { return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds) }
         if request.options.justHeadtracks {
             game.headTracking.setLookTarget(target, for: actor)
         } else if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
