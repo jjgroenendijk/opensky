@@ -67,6 +67,26 @@ extension AIPackageActsAdapter {
             return resolveForm(FormID(selector.value))
         }
 
+        /// Where a Shout aims: an actor's feet, or for any other reference its position
+        /// plus the centre of its base's `OBND` box, not turned or scaled
+        /// (docs/engine/shouts.md#the-target).
+        public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
+            if let actor = game.actorWorld.combatActor(key: target) {
+                return actor.feet
+            }
+            guard let position = packageMoves.packageActorPosition(target) else { return nil }
+            guard
+                let keywords = game.aiRecords?.locationKeywords,
+                let base = game.streamer.referenceEntry(key: target)?.placedReference?.base,
+                let id = keywords.resolvedID(base, fromPlugin: FormIDResolver.loadOrderSpaceName),
+                let bounds = keywords.bounds(of: id), !bounds.isEmpty
+            else { return position }
+            let centre = (SIMD3<Float>(bounds.minimum) + SIMD3<Float>(bounds.maximum)) * Self.half
+            return position + centre
+        }
+
+        private static let half: Float = 0.5
+
         /// The spell of the highest word of the shout a selector names.
         public func shoutSpell(for selector: Package.Target?) -> ReferenceKey? {
             selector.flatMap(selectedForm).flatMap(shoutSpell(of:))
