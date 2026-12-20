@@ -42,6 +42,10 @@ struct FurnitureConditionFunctionTests {
     @Test func getSittingReadsTheSitState() throws {
         #expect(try Self.returns(159, value: 2, context: Self.seated(.readyToSit)).isTrue)
         #expect(try Self.returns(159, value: 3, context: Self.seated(.sitting)).isTrue)
+        #expect(
+            try Self.returns(159, value: 2, context: Self.seated(.loading)).isTrue,
+            "a sit idle that still loads reads as getting ready, never 1"
+        )
         var standing = ConditionContext()
         standing.furniture.isAvailable = true
         #expect(try Self.returns(159, value: 0, context: standing).isTrue)

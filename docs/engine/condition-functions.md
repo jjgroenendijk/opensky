@@ -310,12 +310,11 @@ this data, when a package seats an actor ([Idle runtime](idle-runtime.md#furnitu
 Every live context carries it, so a quest, a topic, and `Actor.GetSitState` read the same seat. A
 context with no idle runtime fails with the furniture reason.
 
-- The `GetSitting` values come from the Creation Kit wiki page "GetSitting". OpenSky uses 0 to 4:
-  2 while the entry idle is picked, 1 while an NPC's sit idle still loads, 3 once it plays, and 4
-  for one second after the actor gets up. The player and a bed or lean never read 1, as the wiki
-  says. OpenSky plays no exit idle, so the second stands in for one. The mount values 11 to 14 are
-  not used: the wiki says the game does not always return them, and `IsRidingMount` answers the
-  same question.
+- The `GetSitting` values come from the Creation Kit wiki page "GetSitting". OpenSky answers 0, 2,
+  3, and 4: 2 while the entry idle is picked or an NPC's sit idle still loads, 3 once it plays, and
+  4 for one second after the actor gets up. OpenSky plays no exit idle, so the second stands in for
+  one. The mount values 11 to 14 are not used: the wiki says the game does not always return them,
+  and `IsRidingMount` answers the same question.
 - The parameter enums come from xEdit `wbDefinitionsTES5.pas`: animation type 1 Sit, 2 Lay,
   4 Lean; entry `0x10000` Front, `0x20000` Behind, `0x40000` Right, `0x80000` Left,
   `0x100000` Up. A NIF marker stores the same entry bits 16 places lower.
