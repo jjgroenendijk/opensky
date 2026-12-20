@@ -28,7 +28,7 @@ extension ProjectileRuntime {
             guard let aim = owner.world?.projectileKillCamAim(for: projectile, aimTarget: aimTarget)
             else { return }
             let origin = projectile.launchPosition
-            let gravity = ProjectileFlight.worldGravity * shot.flightProfile.gravityFactor
+            let gravity = ProjectileFlight.gravity * shot.flightProfile.effectiveGravityFactor
             let ballistic = NPCArcheryAim.ballistic(
                 from: origin, to: aim, speed: simd_length(projectile.state.velocity),
                 gravity: gravity

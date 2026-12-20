@@ -190,9 +190,9 @@ struct NPCArcheryAimTests {
         var profile = ProjectileProfile(
             speed: 1000, gravityFactor: 0.2, range: 0, collisionRadius: 1
         )
-        #expect(profile.aimGravityFactor == 0.2)
+        #expect(profile.effectiveGravityFactor == 0.2)
         profile.kind = .lobber
-        #expect(profile.aimGravityFactor == 1)
+        #expect(profile.effectiveGravityFactor == 1)
     }
 
     /// A spell area of 10 feet is 220 units, past `fCombatAimProjectileGroundMinRadius`.

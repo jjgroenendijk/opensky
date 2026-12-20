@@ -97,7 +97,8 @@ struct SpellDeliveryRealDataTests {
             "a bolt that drops \(drop) units over \(travel) is not aimed at what it hits"
         )
 
-        // Integrating the flight reaches the same place the closed form says.
+        // Integrating the flight reaches the place the closed form says, less
+        // the part of a step that moves before gravity acts.
         var state = ProjectileFlight.launch(
             from: SIMD3(), along: SIMD3(1, 0, 0), profile: profile
         )

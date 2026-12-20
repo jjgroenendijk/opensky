@@ -155,7 +155,10 @@ nonisolated public enum ProjectileImpactQuery: Sendable {
         // no third angle to recover and inventing one would only make two
         // identical shots look different.
         let yaw = atan2f(forward.y, forward.x)
-        let pitch = asinf(min(max(forward.z, -1), 1))
+        let pitch = min(
+            max(asinf(min(max(forward.z, -1), 1)), -ProjectileFlight.largestPitch),
+            ProjectileFlight.largestPitch
+        )
         return SIMD3(0, -pitch, yaw)
     }
 }

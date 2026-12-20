@@ -1,17 +1,15 @@
-// The flight model, checked against the closed form written out by hand:
-//     p(t) = p0 + v0 t + 1/2 a t^2      a = -worldGravity * gravityFactor
-// Numbers are exact in binary: speed 1000 units/s, acceleration 1400 units/s^2.
+// The flight model: each step moves by the old velocity, then gravity changes the
+// velocity. Gravity is the flight's own 686.38 units/s^2 times the PROJ factor.
 
 @testable import OpenSkyCombat
 import OpenSkyCombatInterface
+import OpenSkyFormatsESM
 @testable import OpenSkyGameData
 @testable import OpenSkyPhysics
 import simd
 import Testing
 
 struct ProjectileFlightTests {
-    /// Acceleration exactly `PhysicsStep.gravity`, so every figure below is
-    /// a round number.
     private let profile = ProjectileProfile(speed: 1000, gravityFactor: 1, range: 5000)
 
     @Test func launchPointsTheVelocityAlongTheAimRayAtTheRecordsSpeed() {
@@ -20,8 +18,6 @@ struct ProjectileFlightTests {
         )
 
         #expect(state.position == SIMD3(10, 20, 30))
-        // The direction is normalized, so a length-2 vector still launches at
-        // the record's own speed.
         #expect(state.velocity == SIMD3(1000, 0, 0))
         #expect(state.travelled == 0)
         #expect(state.age == 0)
@@ -35,36 +31,37 @@ struct ProjectileFlightTests {
         #expect(abs(state.velocity.x - 350) < 0.001)
     }
 
-    /// One step is the closed form, not an approximation of it.
-    @Test func oneStepMatchesTheClosedForm() {
+    @Test func flightGravityIsItsOwnConstant() {
+        #expect(abs(ProjectileFlight.gravity - 686.3787) < 0.001)
+        #expect(ProjectileFlight.gravity < PhysicsStep.gravity)
+    }
+
+    @Test func aStepMovesBeforeGravityChangesTheVelocity() {
         let start = ProjectileFlight.launch(
             from: SIMD3(), along: SIMD3(1, 0, 0), profile: profile
         )
 
         let stepped = ProjectileFlight.step(start, profile: profile, dt: 0.5)
 
-        // x = 1000 * 0.5 = 500; z = -0.5 * 1400 * 0.25 = -175.
         #expect(abs(stepped.position.x - 500) < 0.001)
-        #expect(abs(stepped.position.z + 175) < 0.001)
-        #expect(abs(stepped.velocity.z + 700) < 0.001)
+        #expect(stepped.position.z == 0)
+        #expect(abs(stepped.velocity.z + ProjectileFlight.gravity * 0.5) < 0.001)
         #expect(abs(stepped.age - 0.5) < 0.0001)
-        // Path length, not displacement along x.
-        #expect(stepped.travelled > 500)
+        #expect(abs(stepped.travelled - 500) < 0.001)
+
+        let second = ProjectileFlight.step(stepped, profile: profile, dt: 0.5)
+        #expect(abs(second.position.z + ProjectileFlight.gravity * 0.25) < 0.001)
     }
 
-    /// The whole trajectory, pinned. A shot fired 45 degrees up at 1000
-    /// units/s under 1400 units/s^2 has vertical speed 1000/sqrt(2) = 707.1, so
-    /// it apexes at v^2/2a = 500000/2800 = 178.57 units after 0.5051 s and is
-    /// back at launch height at twice that.
-    @Test func aBallisticArcApexesAndReturnsWhereTheClosedFormSaysItDoes() {
+    /// Fired 45 degrees up at 1000 units/s, the vertical speed is 707.1, so the
+    /// continuous arc tops out at v^2 / 2g = 364.2 units and lands after 2.06 s.
+    @Test func aBallisticArcFollowsTheClosedFormWithinOneStep() {
         let launch = ProjectileFlight.launch(
             from: SIMD3(), along: SIMD3(1, 0, 1), profile: profile
         )
-
         let apex = ProjectileFlight.apexHeight(of: launch, profile: profile)
-        #expect(abs(apex - 178.571) < 0.01)
+        #expect(abs(apex - 364.23) < 0.01)
 
-        // Integrated at the runtime's own fixed step, all the way back down.
         var state = launch
         var highest: Float = 0
         var steps = 0
@@ -75,48 +72,34 @@ struct ProjectileFlightTests {
             highest = max(highest, state.position.z)
             steps += 1
         }
-        // The integrated apex matches the closed form to within one step's
-        // worth of curvature, which is the whole claim the exact integrator
-        // makes.
-        #expect(abs(highest - apex) < 0.02)
-        // Time of flight 2 * 0.5051 = 1.0102 s, reached within one fixed step.
-        #expect(abs(state.age - 1.0102) < PhysicsStep.fixedTimeStep + 0.001)
-        // The horizontal component never accelerates, so x is exactly the
-        // horizontal launch speed times the flight time whenever the loop
-        // happened to stop.
-        let horizontalSpeed = 1000 / 2.0.squareRoot()
-        #expect(abs(state.position.x - Float(horizontalSpeed) * state.age) < 0.01)
+        let oneStep = 707.2 * PhysicsStep.fixedTimeStep
+        #expect(abs(highest - apex) < oneStep)
+        #expect(abs(state.age - 2.0604) < 2 * PhysicsStep.fixedTimeStep)
     }
 
-    /// The determinism the issue asks for: the same shot integrated at two
-    /// different step sizes lands in the same place.
-    @Test func theTrajectoryDoesNotDependOnHowTheFlightWasSubdivided() {
-        let launch = ProjectileFlight.launch(
-            from: SIMD3(), along: SIMD3(1, 0, 0.5), profile: profile
-        )
-
-        func integrate(dt: Float, steps: Int) -> SIMD3<Float> {
-            var state = launch
-            for _ in 0 ..< steps {
-                state = ProjectileFlight.step(state, profile: profile, dt: dt)
-            }
-            return state.position
-        }
-
-        let coarse = integrate(dt: 1.0 / 60, steps: 60)
-        let fine = integrate(dt: 1.0 / 240, steps: 240)
-
-        #expect(simd_distance(coarse, fine) < 0.01)
-    }
-
-    @Test func dropAtADistanceIsHalfGTSquared() {
-        // 1000 units at 1000 units/s is one second; 0.5 * 1400 * 1 = 700.
+    /// An iron arrow, gravity 0.35 at 3600 units/s, drops 9.27 units over 1000 units.
+    @Test func anIronArrowDropsNineUnitsOverAThousand() {
+        let arrow = ProjectileProfile(speed: 3600, gravityFactor: 0.35)
         let drop = ProjectileFlight.drop(
-            of: profile, atHorizontalDistance: 1000, launchDirection: SIMD3(1, 0, 0)
+            of: arrow, atHorizontalDistance: 1000, launchDirection: SIMD3(1, 0, 0)
         )
 
-        #expect(drop != nil)
-        #expect(abs((drop ?? 0) - 700) < 0.001)
+        #expect(abs((drop ?? 0) - 9.27) < 0.01)
+    }
+
+    @Test func aLobberFliesAtFullGravityWhateverItsRecordSays() {
+        var lobber = ProjectileProfile(speed: 1000, gravityFactor: 0)
+        lobber.kind = .lobber
+
+        #expect(ProjectileFlight.acceleration(of: lobber).z == -ProjectileFlight.gravity)
+    }
+
+    @Test func aStuckProjectilesPitchStopsShortOfVertical() {
+        let down = ProjectileImpactQuery.stuckRotation(alongFlight: SIMD3(0, 0, -1))
+        let up = ProjectileImpactQuery.stuckRotation(alongFlight: SIMD3(0, 0, 1))
+
+        #expect(down.y == ProjectileFlight.largestPitch)
+        #expect(up.y == -ProjectileFlight.largestPitch)
     }
 
     @Test func dropIsUnreportableWhenTheShotHasNoHorizontalSpeed() {

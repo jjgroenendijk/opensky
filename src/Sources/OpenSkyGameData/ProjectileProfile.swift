@@ -105,8 +105,8 @@ nonisolated public struct ProjectileProfile: Equatable, Sendable {
     /// Just under 90 degrees, where the tangent would run off to infinity.
     static let widestConeSpread: Float = .pi / 2 - 0.01
 
-    /// The gravity factor an NPC's aim plans with: a lobber plans for full world gravity.
-    public var aimGravityFactor: Float {
+    /// The gravity factor a shot flies, and an NPC aims, with: a lobber always uses 1.
+    public var effectiveGravityFactor: Float {
         kind == .lobber ? 1 : gravityFactor
     }
 
