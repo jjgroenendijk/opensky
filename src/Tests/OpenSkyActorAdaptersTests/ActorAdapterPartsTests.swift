@@ -214,6 +214,10 @@ struct ActorAdapterPartsTests {
         #expect(idles.enterFurnitureInstantlyCalls.first?.use.sitState == .loading)
         flight.leavePerch(dragon)
         #expect(idles.leaveFurnitureCalls.map(\.playsExit) == [false])
+        flight.recordPerch(dragon, on: perch)
+        flight.recordPerch(dragon, on: nil)
+        #expect(idles.recordFurnitureCalls.map(\.use?.furniture) == [.generated(40), nil])
+        #expect(idles.recordFurnitureCalls.first?.use?.sitState == .notSitting)
     }
 
     @Test func withoutDataTheFlightStepRunsAndNoWheelsLoad() {

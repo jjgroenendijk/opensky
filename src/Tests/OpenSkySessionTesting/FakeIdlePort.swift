@@ -40,6 +40,7 @@ nonisolated public final class FakeIdlePort: IdlePort {
     public var leaveMarkerCalls: [ReferenceKey] = []
     public var pairedAnimationCalls: [ReferenceKey] = []
     public var pairedAnimationResult: PairedAnimationPlay?
+    public var recordFurnitureCalls: [(actor: ReferenceKey, use: FurnitureUse?)] = []
     public var lastKillMoveMiss: KillMoveMiss?
     public var pairs: [PairedAnimationPlay] = []
     public var removeDependentCalls: [(dependent: ReferenceKey, owner: ReferenceKey)] = []
@@ -228,6 +229,10 @@ nonisolated extension FakeIdlePort {
     public func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay? {
         pairedAnimationCalls.append(actor)
         return pairedAnimationResult
+    }
+
+    public func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?) {
+        recordFurnitureCalls.append((actor: actor, use: use))
     }
 
     public func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey) {

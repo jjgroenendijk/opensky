@@ -71,6 +71,21 @@ struct FurnitureConditionFunctionTests {
         }
     }
 
+    /// A sit step's recorded furniture answers the type test before the actor sits;
+    /// `GetSitting` and `IsInFurnitureState` still need the seat.
+    @Test func theRecordedFurnitureAnswersTheTypeBeforeTheActorSits() throws {
+        var context = ConditionContext()
+        context.furniture = FurnitureConditionResolution(
+            records: [Self.actor: FurnitureUse(
+                sitState: .notSitting, animationType: 1, entry: 0, furniture: nil
+            )],
+            isAvailable: true
+        )
+        #expect(try Self.returns(613, 1, value: 1, context: context).isTrue)
+        #expect(try Self.returns(159, value: 0, context: context).isTrue)
+        #expect(try Self.returns(644, 1, value: 0, context: context).isTrue)
+    }
+
     @Test func noFurnitureSeamFailsHonestly() throws {
         let outcome = try Self.returns(159, value: 0, context: ConditionContext())
         #expect(outcome.failures == [.unavailableData(.furniture)])

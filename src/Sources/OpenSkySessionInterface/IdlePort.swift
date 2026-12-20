@@ -34,6 +34,8 @@ public protocol IdlePort: AnyObject {
     ) -> FurnitureResponse?
     func leaveMarker(_ actor: ReferenceKey)
     func pairedAnimation(of actor: ReferenceKey) -> PairedAnimationPlay?
+    /// The furniture the actor's sit step heads for, before it sits; nil clears it.
+    func recordFurniture(_ actor: ReferenceKey, use: FurnitureUse?)
     var lastKillMoveMiss: KillMoveMiss? { get }
     var pairs: [PairedAnimationPlay] { get }
     func removeDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)

@@ -177,6 +177,9 @@ public final class IdleCoordinator {
         didSet { seatedCollision.note(from: oldValue, to: furnitureUses) }
     }
 
+    /// Furniture a sit step heads for before the actor sits, such as a dragon's perch.
+    var furnitureRecords: [ReferenceKey: FurnitureUse] = [:]
+
     /// Which actors sit, for their collision.
     public private(set) var seatedCollision = SeatedCollisionLedger()
     /// When each actor that gets up from furniture stops reading `GetSitting` 4.

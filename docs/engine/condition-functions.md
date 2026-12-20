@@ -319,8 +319,14 @@ context with no idle runtime fails with the furniture reason.
 - The parameter enums come from xEdit `wbDefinitionsTES5.pas`: animation type 1 Sit, 2 Lay,
   4 Lean; entry `0x10000` Front, `0x20000` Behind, `0x40000` Right, `0x80000` Left,
   `0x100000` Up. A NIF marker stores the same entry bits 16 places lower.
-- `IsEnteringInteractionQuick`, `IsExitingInstant`, and `IsExitingInteractionQuick` are
-  always 0, because OpenSky has no quick entry or exit.
+- `IsEnteringInteractionQuick` is 1 only during a dragon's instant entry onto its perch.
+  `IsExitingInstant` and `IsExitingInteractionQuick` are always 0, because OpenSky has no quick
+  or instant exit.
+- `IsFurnitureAnimType`, `IsFurnitureEntryType`, `IsCurrentFurnitureRef`, and
+  `IsCurrentFurnitureObj` read the seat, or else a recorded furniture. OpenSky records one only
+  for a dragon whose Sit package heads for a perch; an NPC that walks to a chair has no record
+  until it starts to sit. The type comes from the marker, which matches the `MNAM` type on the
+  meshes checked.
 - `IsCurrentFurnitureObj` compares the base of the furniture reference, resolved in its
   plugin's space, with the parameter.
 - `GetGraphVariableInt` names its variable in `CIS1`. An NPC runs no live graph in OpenSky, so
