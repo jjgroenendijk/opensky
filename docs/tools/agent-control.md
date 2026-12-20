@@ -41,7 +41,7 @@ runs between two frames, on the same actor as the game, with no locks.
 
 ## Wire format
 
-Newline-delimited JSON. Each line is one object; a line over 64 KiB is refused.
+Newline-delimited JSON. Each line is one object; a line over 128 KiB is refused.
 
 1. On connect, the app sends a hello:
    `{"app":"OpenSky","appVersion":"...","dataRoot":"...","protocolVersion":1,"worldReady":true}`.

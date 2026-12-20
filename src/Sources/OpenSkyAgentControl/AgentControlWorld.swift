@@ -33,6 +33,19 @@ nonisolated public struct AgentTimeline: Equatable, Sendable {
             "drawing": .bool(drawing)
         ]
     }
+
+    /// The fastest time scale an agent may set.
+    public static let maximumScale = 16.0
+
+    /// `scale` when it is above 0 and at most `maximumScale`.
+    public static func checkedScale(_ scale: Double) throws(AgentFailure) -> Double {
+        guard scale > 0, scale <= maximumScale else {
+            throw AgentFailure(
+                .invalidArgument, "scale must be above 0 and at most \(maximumScale)"
+            )
+        }
+        return scale
+    }
 }
 
 nonisolated public struct AgentWorldStatus: Equatable, Sendable {
@@ -54,6 +67,17 @@ nonisolated public struct AgentWorldStatus: Equatable, Sendable {
     }
 }
 
+/// The game side of `input walk`.
+@MainActor
+public protocol AgentWalkWorld {
+    /// Where the player stands and which way the view faces.
+    func walkerPose() throws(AgentFailure) -> AgentWalkerPose
+    /// The route from `feet` to the target over the loaded navmesh, or a straight line.
+    func walkRoute(
+        to target: AgentWalkTarget, from feet: SIMD3<Float>
+    ) throws(AgentFailure) -> AgentWalkRoute
+}
+
 @MainActor
 public protocol AgentControlWorld: AnyObject {
     var agentStatus: AgentWorldStatus { get }
@@ -71,6 +95,8 @@ public protocol AgentControlWorld: AnyObject {
     func applyInput(_ action: String, phase: AgentInputPhase) throws(AgentFailure) -> Bool
     /// Turns the view by degrees; positive yaw turns right, positive pitch looks up.
     func look(yawDegrees: Float, pitchDegrees: Float) throws(AgentFailure)
+    /// The player's pose and routes, for `input walk`.
+    var walker: any AgentWalkWorld { get }
     /// Moves the top menu's selection to the row with this visible label.
     func selectMenuRow(label: String) throws(AgentFailure) -> AgentJSON
     /// Moves the menu cursor to a point given as fractions of the view, origin

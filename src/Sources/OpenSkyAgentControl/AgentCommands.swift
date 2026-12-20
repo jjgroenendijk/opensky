@@ -79,7 +79,7 @@ nonisolated public enum AgentStateQuery: Equatable, Sendable {
     case load
 
     public static let defaultActorRadius: Float = 4096
-    /// A full row is about 2,500 characters, and one reply line holds 64 KiB.
+    /// A full row is about 2,500 characters, and one reply line holds 128 KiB.
     public static let defaultDetailedActors = 8
 
     public static func parse(_ name: String, _ args: AgentArguments) throws(AgentFailure) -> Self {

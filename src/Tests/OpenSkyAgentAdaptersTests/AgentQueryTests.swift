@@ -73,7 +73,7 @@ struct AgentQueryTests {
         try world.setTimeScale(2)
         #expect(throws: AgentFailure.self) { try world.setTimeScale(0) }
         #expect(throws: AgentFailure.self) {
-            try world.setTimeScale(AgentWorldAdapter.maximumTimeScale + 1)
+            try world.setTimeScale(AgentTimeline.maximumScale + 1)
         }
         #expect(host.fakeSimulationClock.freezeCallCount == 1)
         #expect(host.fakeSimulationClock.resumeCallCount == 1)

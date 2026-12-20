@@ -146,6 +146,11 @@ enum GameCommand {
         if request.command == "debug.teleport" {
             return 180
         }
+        if request.command == "input.walk" || request.command == "input.hold" {
+            let seconds = request.args["seconds"]?.doubleValue
+                ?? (request.command == "input.walk" ? 120 : 0)
+            return max(GameCommandOptions.defaultTimeout, seconds + 30)
+        }
         if request.command == "benchmark" {
             // The full tour takes about half an hour; each scene may wait minutes to arrive.
             return 7200

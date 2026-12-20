@@ -40,4 +40,35 @@ struct AgentScriptTests {
         #expect(replayed.first?.request.command == "debug.teleport")
         #expect(replayed.first?.request.args == request.args)
     }
+
+    @Test func anUntilCheckRepeatsTheStep() throws {
+        let steps = try AgentScript.parse("""
+        {"command":"time.step","args":{"n":1800},"until":{"command":"state.quest",\
+        "args":{"id":"MQ101"},"expect":{"stage":{">=":160}},"times":20}}
+        """)
+        let until = try #require(steps.first?.until)
+        #expect(until.request.command == "state.quest")
+        #expect(until.request.args["id"] == "MQ101")
+        #expect(until.times == 20)
+        #expect(AgentScript.mismatches(of: ["stage": 160], against: until.expect).isEmpty)
+        #expect(AgentScript.mismatches(of: ["stage": 130], against: until.expect).count == 1)
+    }
+
+    @Test func anUntilCheckNeedsACountOfRuns() {
+        #expect(throws: AgentFailure(
+            .malformedRequest, "line 1: until needs times, 1 to 10000"
+        )) {
+            try AgentScript.parse(#"{"command":"status","until":{"command":"status"}}"#)
+        }
+    }
+
+    @Test func objectsCompareAndSearch() {
+        let result: AgentJSON = ["stagesDone": [10, 40], "cell": "HelgenKeep01", "hp": 50]
+        #expect(AgentScript.mismatches(of: result, against: [
+            "stagesDone": ["contains": 40], "cell": ["contains": "Keep"],
+            "hp": ["<=": 50, "!=": 0]
+        ]).isEmpty)
+        #expect(AgentScript.mismatches(of: result, against: ["stagesDone": ["contains": 50]])
+            .count == 1)
+    }
 }

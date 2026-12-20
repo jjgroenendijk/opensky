@@ -58,7 +58,6 @@ public final class AgentWorldAdapter {
     public var terminateApp: () -> Void = {}
     private var quitScheduled = false
 
-    public static let maximumTimeScale = 16.0
     /// How long a quit waits, so the reply leaves the socket before the app exits.
     private static let replyDrainSeconds = 0.2
 
@@ -161,6 +160,8 @@ extension AgentWorldAdapter: AgentControlWorld {
         try input.look(yawDegrees: yawDegrees, pitchDegrees: pitchDegrees)
     }
 
+    public var walker: any AgentWalkWorld { AgentWalkAdapter(hub: hub, game: hub.hosts) }
+
     public func selectMenuRow(label: String) throws(AgentFailure) -> AgentJSON {
         try input.selectMenuRow(label: label)
     }
@@ -213,12 +214,7 @@ extension AgentWorldAdapter: AgentControlWorld {
     }
 
     public func setTimeScale(_ scale: Double) throws(AgentFailure) {
-        guard scale > 0, scale <= Self.maximumTimeScale else {
-            throw AgentFailure(
-                .invalidArgument, "scale must be above 0 and at most \(Self.maximumTimeScale)"
-            )
-        }
-        game.simulationClock.setScale(scale)
+        try game.simulationClock.setScale(AgentTimeline.checkedScale(scale))
     }
 
     public func quitApplication() {

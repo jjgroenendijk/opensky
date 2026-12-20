@@ -74,6 +74,7 @@ To look at one record, reference, mesh, or cell without the game window, use
 | `input release <action>` | Releases a held action |
 | `input hold <action> --frames <n>` or `--seconds <s>` | Holds an action while the game steps, then releases it: 1 to 100000 frames, or up to 600 s. Only for held actions, the menu directions, and `activate`. A held menu direction repeats as a held key does. Hold `activate` on a follower for command mode |
 | `input look --dx <deg> --dy <deg>` | Turns the view. A positive `dx` turns right, a positive `dy` looks up |
+| `input walk --ref <ref>` or `--pos <x,y,z>` `[--radius <units>] [--seconds <s>]` | Walks the player there with turn and forward input, and replies on arrival ([walking](#walking)). Default radius 96, default limit 120 s |
 | `input select <label>` | Moves the open menu's selection to the row with that label. A message box's buttons count as rows, so `input select No`, then `input press menuAccept`, answers a question box |
 | `input point --x <0..1> --y <0..1>` | Moves the cursor over the open menu. The values are fractions of the game view, from the top left |
 | `input click --x <0..1> --y <0..1>` | Clicks the open menu there |
@@ -100,6 +101,26 @@ To look at one record, reference, mesh, or cell without the game window, use
 | `quicksave`, `quickload` | Saves or loads the quick save |
 | `pause` | Opens the System menu after an autosave |
 | `menuUp`, `menuDown`, `menuLeft`, `menuRight`, `menuAccept`, `menuCancel` | Moves in, accepts, or leaves the open menu |
+
+### Walking
+
+`input walk` plans a route on the loaded navmesh, the same search an NPC uses
+([navigation](../engine/navigation.md#search)). It then gives the input a person gives: it
+turns the view towards the next point and holds `forward` while that point is within 60 degrees
+of straight ahead. Farther off, it turns on the spot first. A point closer than 48 units counts
+as passed. The walk arrives when the feet are within the radius of the goal and within 128
+units of its height.
+
+So the player meets everything a walking person meets: trigger boxes, doors that block, and
+actors in the way. A reference goal is the actor's feet, or else the reference's placement.
+The route does not take load doors; walk to the door and activate it.
+
+- With no navmesh route, the walk goes in a straight line. The reply's `onNavmesh` is false.
+- A walk that gets no closer than 16 units in 3 s is blocked, often by an actor, because the
+  player does not push actors ([character contacts](../engine/character-contacts.md)). It
+  holds `forward` and a strafe key for 0.6 s, left first and then right, and plans its route
+  again. After four such steps it fails with `failed` and the feet where it stuck.
+- The game must run: a paused game fails with `notReady`.
 
 ## State
 
@@ -333,3 +354,18 @@ A script is a JSONL file: one JSON object per line. A line that starts with `#` 
 | `command` | The command, with a dot between its words |
 | `args` | The arguments. `--record <file>` on any call writes the exact keys |
 | `expect` | Dotted paths into `result` and the value each must have. Numbers match within 0.0001 |
+| `until` | A read sent after each run of the line: `command`, `args`, `expect`, and `times`. The line runs again until the read meets `expect`, at most `times` times, 1 to 10000 |
+
+In `expect`, a value may be an object of tests instead: `{">=": 160}`, `{"<=": 2}`,
+`{"!=": null}`, or `{"contains": 40}`, which searches an array or a string. This line plays
+the cart ride in no-draw steps until `MQ101` reaches stage 75, and fails after 20 runs:
+
+```text
+{"command": "time.step", "args": {"n": 1800, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 75}}, "times": 20}}
+```
+
+The scripts in `tools/scenarios/` play a quest from a new game. `tools/scenarios/run.sh <name>`
+starts a hidden, muted game on the title menu, plays `<name>.jsonl`, and quits. The replies go
+to `.logs/scenarios/<UTC timestamp>/`. A scenario needs the user's install, so CI does not run it.
+`--keep` leaves the game running after the script, also when a line fails, so you can look at
+the state or go on by hand; `--visible` shows the window.

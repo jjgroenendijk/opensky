@@ -232,6 +232,8 @@ public final class AgentCommandRouter {
             ]))
         case "hold":
             return try hold(args, world: world, now: now)
+        case "walk":
+            return try walk(args, world: world, now: now)
         case "look":
             let yaw = try args.optionalFloat("dx") ?? 0
             let pitch = try args.optionalFloat("dy") ?? 0
