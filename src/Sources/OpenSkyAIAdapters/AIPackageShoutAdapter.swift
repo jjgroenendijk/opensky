@@ -1,6 +1,6 @@
-// The Shout package procedure: the actor turns to face its target, any reference, or
-// only its head, waits while another actor blocks the line, then voice casts the highest
-// word of the shout. See docs/engine/shouts.md#an-npc-shout.
+// The Shout package procedure: the actor gets up and turns to face its target, any
+// reference, or only its head, waits while another actor blocks the line, then voice
+// casts the highest word of the shout. See docs/engine/shouts.md#an-npc-shout.
 
 import OpenSkyAIPackages
 import OpenSkyCombatInterface
@@ -16,6 +16,7 @@ import simd
 @MainActor
 public protocol AIPackageShoutHost: AnyObject, SendableMetatype {
     var actorWorld: any ActorWorldPort { get }
+    var furniture: any FurniturePort { get }
     var headTracking: any HeadTrackingPort { get }
     var magic: any MagicPort { get }
     var ragdoll: any RagdollPort { get }
@@ -77,6 +78,10 @@ extension AIPackageShoutAdapter {
         else { return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds) }
         if request.options.justHeadtracks {
             game.headTracking.setLookTarget(target, for: actor)
+        } else if game.furniture.occupancies[actor] != nil {
+            // A seated actor first gets up, and does nothing else on that update.
+            game.furniture.stand(actor)
+            return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)
         } else if !ShoutPackageAim.faces(yaw: shouter.yaw, from: shouter.feet, to: aim) {
             game.streamer.faceActor(actor, towards: aim)
             return .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds)

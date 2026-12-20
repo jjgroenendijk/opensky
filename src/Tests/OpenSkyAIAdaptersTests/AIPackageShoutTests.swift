@@ -134,6 +134,24 @@ struct AIPackageShoutTests {
         ) == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
     }
 
+    /// Without Just Headtrack a seated shouter gets up first, and does nothing else on
+    /// that update. With it, the shouter stays seated.
+    @Test func aSeatedShouterStandsUnlessItOnlyTurnsItsHead() {
+        voice.npcShoutsResult = Array(store.shouts.values)
+        voice.npcShoutResult = true
+        let seat = PackageSeat(
+            furniture: .generated(9), index: 0,
+            seat: FurnitureSeat(position: .zero, heading: 0, animationType: 1, keyword: nil)
+        )
+        host.fakeFurniture.occupancies[Self.dragon] = FurnitureOccupancy(seat: seat, entry: 1)
+        #expect(shout(Self.shoutType, options: ShoutPackageOptions(justHeadtracks: true))
+            == .lasts(seconds: ShoutPackageAim.castSeconds))
+        #expect(host.fakeFurniture.standCalls.isEmpty)
+        #expect(shout(Self.shoutType)
+            == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
+        #expect(host.fakeFurniture.standCalls == [Self.dragon])
+    }
+
     /// Kinds 5 and 6 name the actor that runs the package; an object or an object type
     /// names no reference, because an input never searches.
     @Test func aReferenceInputOfTheActorItselfIsTheActor() {
