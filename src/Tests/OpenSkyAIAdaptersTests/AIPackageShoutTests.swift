@@ -133,4 +133,20 @@ struct AIPackageShoutTests {
             request, by: Self.dragon, namedSpell: { _ in nil }, aimPoint: { _ in nil }
         ) == .retry(afterSeconds: ShoutPackageAim.turnCheckSeconds))
     }
+
+    /// Kinds 5 and 6 name the actor that runs the package; an object or an object type
+    /// names no reference, because an input never searches.
+    @Test func aReferenceInputOfTheActorItselfIsTheActor() {
+        let references = adapter.packageActs.references
+        for kind: Int32 in [5, 6] {
+            let target = Package.Target(rawKind: kind, value: 0, countOrDistance: 0)
+            #expect(references.packageReference(target, actor: Self.dragon, aliasQuest: nil)
+                == Self.dragon)
+        }
+        for kind: Int32 in [1, 2] {
+            let target = Package.Target(rawKind: kind, value: 0x14, countOrDistance: 0)
+            #expect(references.packageReference(target, actor: Self.dragon, aliasQuest: nil)
+                == nil)
+        }
+    }
 }

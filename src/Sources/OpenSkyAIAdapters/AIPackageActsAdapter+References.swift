@@ -44,11 +44,10 @@ extension AIPackageActsAdapter {
                     ?? entry?.placedActor?.details.linkedReferences ?? []
                 let keyword = FormID(target.value).nonNull
                 return links.first { $0.keyword == keyword }.flatMap { resolveForm($0.ref) }
-            case .objectID:
-                let position = packageMoves.packageActorPosition(actor) ?? .zero
-                return nearest(to: position, within: .infinity) {
-                    ConditionFunctions.baseForm(of: $0) == FormID(target.value)
-                }
+            // A reference input never searches: an object ID or object type names no one
+            // reference (docs/formats/packages.md#procedure-tree).
+            case .actor, .unknown:
+                return actor
             default:
                 return nil
             }
@@ -101,22 +100,6 @@ extension AIPackageActsAdapter {
                     .first(where: { ReferenceKey(resolved: $0.id) == key })
             else { return nil }
             return AIPackageShoutAdapter.highestSpell(of: shout)
-        }
-
-        /// The nearest resident reference within `reach` of `point` that passes `matches`.
-        /// One pass, not a sort: a package start asks this once per target. A tie keeps
-        /// the first in key order.
-        public func nearest(
-            to point: SIMD3<Float>, within reach: Float,
-            where matches: (RuntimeReferenceEntry) -> Bool
-        ) -> ReferenceKey? {
-            var best: (key: ReferenceKey, distance: Float)?
-            for (entry, distance) in residentPlacedUnsorted(near: point, within: reach)
-                where distance < (best?.distance ?? .infinity) && matches(entry)
-            {
-                best = (entry.key, distance)
-            }
-            return best?.key
         }
 
         /// Resident references within `reach` of `point`, nearest first.
