@@ -58,8 +58,8 @@ leftover step time. Its settings are fixed when the renderer is set up, from the
 | Sprint speed | `NPC_Sprinting_MT` `SPED` forward run, 500 units/s |
 | Sneak speed | `NPC_Sneaking_MT` `SPED` forward walk, 47.2 units/s |
 | Swim speed | `NPC_Swimming_MT` `SPED` forward walk, 80.1 units/s |
-| Jump takeoff | `sqrt(2 g fJumpHeightMin)`, 461.3 units/s at 76 units |
-| Gravity | 1,400 units/s²; 1.35 times while falling, 4 times on the ground |
+| Jump takeoff | `sqrt(2 g h)`, h = `fJumpHeightMin` × the actor's scale: 323.0 units/s at 76 units |
+| Gravity | 686.6 units/s² (9.81 Havok units); 1.35 times while falling ([falling](ground-and-water-contact.md#falling-and-jumping)) |
 | Largest walkable slope | 47 degrees, on the surface the body touches |
 | Ground search | 69.99 units (1 physics unit) below the feet |
 | Step height | 31 units for the player. An NPC uses 31 × its scale, or 0.75 × its capsule radius when that is more ([steps](ground-and-water-contact.md#steps)) |
@@ -74,9 +74,16 @@ Sprint, sneak, and swim have no game setting. They come from the `MOVT` movement
 sneaking changes it here. `fMoveCharRunBase` is not in `Skyrim.esm` and falls back to 370, which is
 exactly what `NPC_Default_MT` gives as its forward run.
 
-Jump takeoff is derived: `fJumpHeightMin` (76 units in `Skyrim.esm`) is a height, and reaching
-height `h` under gravity `g` needs `sqrt(2 g h)`. So the top of the jump stays at the written height
-if either value changes.
+Jump takeoff is derived: `fJumpHeightMin` (76 units in `Skyrim.esm`, 64 built in) is a height, and
+reaching height `h` under gravity `g` needs `sqrt(2 g h)`. So the top of the jump stays at the
+written height if either value changes. The height is multiplied by the actor's scale (the reference
+scale times the NPC height), and by `fJumpSwimmingMult` (2) while swimming. No run or sprint bonus
+applies, and `fJumpDoubleMult` is never read. The world gravity is a constant of the program, the
+same in every worldspace and interior.
+
+Example: at scale 1 the jump leaves the ground at 323.0 units/s and tops out 76 units up after
+0.4705 s. Falling 366 units from there at 1.35 × gravity takes 0.889 s, so the player is 1.36 s in
+the air. Running at 370 units/s covers 503 units in that time.
 
 ## Input
 
@@ -152,8 +159,16 @@ Sneak wins over sprint, which wins over run. Swimming replaces all three. Crouch
 sprint. The gait sets the speed and the graph's `Speed` variable.
 
 The jump key holds one request until a fixed step uses it. A jump needs solid ground. In the air the
-request is dropped, not queued, so a held key cannot jump again on landing. Takeoff sets the
-vertical velocity, clears grounded and step support, and raises `JumpUp`. `JumpFall` is raised when
+request is dropped, not queued, so a held key cannot jump again on landing. The player takes off
+when the graph accepts the Jump action, not on a later graph event. Takeoff replaces the vertical
+velocity, keeps the horizontal velocity, clears grounded and step support, and raises `JumpUp`.
+
+In the air the character keeps some control. Each controller update moves the horizontal velocity
+30 % of the way toward the wanted velocity: the input direction at the ground speed. The share
+is `fJumpMoveMult` × 1 + `fJumpMoveBase`, built-in 0.3 and 0, not in `Skyrim.esm`. So a player who
+holds forward keeps the run speed, and one who lets go slows by 30 % per update. The game runs one
+controller update per frame above 20 frames a second, so the share depends on the frame rate.
+OpenSky applies it once per 1/60 s of physics time. `JumpFall` is raised when
 the capsule leaves the ground without jumping, and `JumpLand` when the controller reports ground
 again.
 

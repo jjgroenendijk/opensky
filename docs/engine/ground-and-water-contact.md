@@ -50,12 +50,16 @@ placement and paired animations can lean a body of any race
 While a character is on the ground, each update looks straight down from the body for ground,
 about 70 game units (1 physics unit) deep.
 
-- Ground found, and walkable: the character stays on the ground. Gravity for that update is 4
-  times stronger, and the movement is turned to follow the ground plane. This keeps the body
-  on a downhill slope or a stair going down, instead of stepping off into the air.
+- Support under the feet: gravity is 1 × world gravity. The controller's gravity multiplier is not
+  used on the ground. A move that goes up against the surface is turned into its plane.
+- No support, but ground found within the probe: the character stays on the ground. Gravity for that
+  update is 4 times stronger (an INI value, default 4), and the movement is turned to follow the
+  ground plane. This keeps the body on a downhill slope or a stair going down, instead of stepping
+  off into the air.
 - Ground found, but steeper than 47 degrees: the character counts as on a too-steep slope and
   slides, as above.
-- No ground within the probe: the character starts to fall, and keeps its vertical speed.
+- No ground within the probe: the character starts to fall. Its vertical speed is set to 0, and its
+  height is kept as the highest point of the fall.
 
 While walking, the wanted movement has no vertical part. Only gravity, the ground probe, and
 collision move the body up or down.
@@ -112,14 +116,34 @@ whose input and position did not change, always takes 1 move.
 
 ## Falling and jumping
 
+World gravity `g` is 686.6 units/s²: 9.81 Havok units per second squared times 69.99125.
+
 | Phase | Gravity |
 | --- | --- |
-| Rising, after a jump | 1 × gravity |
-| Falling | 1.35 × gravity |
-| On the ground, ground found below | 4 × gravity |
+| On the ground, with support | 1 × g |
+| On the ground, no support, short cast finds ground | 4 × g |
+| In the air, above the highest point so far | 1 × g × the controller multiplier |
+| In the air, otherwise | 1.35 × g × the controller multiplier |
 
-A jump starts at `sqrt(2 g h)`, where `h` is the jump height (76 units in `Skyrim.esm`). The
-47-degree rule decides whether the surface a falling character lands on is ground.
+A rising jump is always above its highest point so far, so it rises at 1 × g. From the top of the
+arc it falls at 1.35 × g. A character that walks off a ledge never rises above the point where it
+left the ground, so it falls at 1.35 × g from the first update. The 1.35 is an INI value, default
+1.35. Every controller's gravity multiplier is 1; no script, effect, or race changes it.
+
+A jump starts at `sqrt(2 g h)`, where `h` is the jump height (76 units in `Skyrim.esm`) times the
+actor's scale ([walk mode](walk-mode.md)). The 47-degree rule decides whether the surface a falling
+character lands on is ground.
+
+The player's controller has no top speed. An NPC on the rigid-body controller, the default, moves
+at most 50 Havok units/s, about 3500 units/s.
+
+### Wedged in the air
+
+Each update the contacts remove the part of the velocity that goes into them, and the rest is
+kept for the next update. So a character wedged between two steep surfaces gains no downward speed.
+A character in the air with no state change for more than 1 s, and less than 0.1 units below its
+highest point, changes to the ground state at that position. It cannot start falling again until it
+has moved more than 0.9144 Havok units (64 units) from there, or jumps.
 
 ## Water
 
