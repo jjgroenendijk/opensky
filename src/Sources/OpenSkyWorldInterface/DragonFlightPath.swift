@@ -128,6 +128,13 @@ nonisolated public struct DragonLandingClip: Equatable, Sendable {
         seconds > 0.0001 ? simd_length(SIMD2(travel.x, travel.y)) / seconds : 0
     }
 
+    /// Only a perch's own landing ends in a perch state of the graph, which seats the dragon;
+    /// a hasty or default landing ends on the ground
+    /// (docs/engine/dragon-flight.md#the-flight-path).
+    public var endsOnPerch: Bool {
+        event.lowercased().hasPrefix("flystopperch")
+    }
+
     /// The travel of the vertical approach clips (right, forward, up).
     public static let verticalApproachTravel = SIMD3<Float>(0, 0, -2048)
 

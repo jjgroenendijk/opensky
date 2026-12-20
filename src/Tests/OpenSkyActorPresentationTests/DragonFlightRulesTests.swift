@@ -173,7 +173,9 @@ struct DragonFlightRulesTests {
     @Test func afterTheFlyStopTheDragonMovesEvenlyOntoThePerch() {
         let perch = DragonPerch(reference: .generated(9), feet: SIMD3(0, 0, 0), yaw: 1)
         var state = Self.cruising(at: SIMD3(0, 0, 2000))
-        state.landingClip = DragonLandingClip(event: "x", travel: SIMD3(0, 0, -2000), seconds: 4)
+        state.landingClip = DragonLandingClip(
+            event: "FlyStopPerchTower", travel: SIMD3(0, 0, -2000), seconds: 4
+        )
         var yaws: [Float] = []
         var heights: [Float] = []
         for _ in 0 ..< 300 where state.phase != .perched {

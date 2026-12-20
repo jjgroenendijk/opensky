@@ -577,7 +577,11 @@ nonisolated extension Flight {
         if let perch = state.perch {
             state.feet = perch.feet
             state.yaw = perch.yaw
-            return enter(.perched, raising: .perched)
+            guard state.landingClip?.endsOnPerch == false else {
+                return enter(.perched, raising: .perched)
+            }
+            state.perch = nil
+            return enter(.grounded, raising: .landed)
         }
         state.feet = SIMD3(target.x, target.y, groundHeight(at: SIMD2(target.x, target.y)))
         enter(.grounded, raising: .landed)
