@@ -117,9 +117,9 @@ struct MovementTypeRecordTests {
         let configuration = PlayerMovementConfiguration.resolve(
             store: GameSettingStore(plugins: [])
         )
-        // fJumpHeightMin defaults to the shipped 76 units; the takeoff speed is
-        // what reaches that height under the controller's gravity.
-        let expected = (2 * WalkController.gravity * 76).squareRoot()
+        // With no plugin, fJumpHeightMin falls back to the built-in 64 units; the
+        // takeoff speed is what reaches that height under the controller's gravity.
+        let expected = (2 * WalkController.gravity * 64).squareRoot()
         #expect(abs(configuration.jumpTakeoffSpeed.value - expected) < 1e-3)
         #expect(configuration.jumpTakeoffSpeed.source.contains("fJumpHeightMin"))
     }

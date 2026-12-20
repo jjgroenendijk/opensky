@@ -106,7 +106,8 @@ extension CellNPCMovers {
                     scale: size, radius: capsule.radius
                 ),
                 source: "the game's upright step height"
-            )
+            ),
+            scale: size
         )
         return MoverBody(
             capsule: capsule, configuration: configuration,

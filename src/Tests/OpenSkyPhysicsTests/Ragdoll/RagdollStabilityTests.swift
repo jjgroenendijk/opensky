@@ -80,10 +80,10 @@ struct RagdollStabilityTests {
 
     /// Throws the ragdoll again without rebuilding it, so the next collapse
     /// inherits the joint state. The direction rotates with the index so each
-    /// fall differs.
+    /// fall differs. The sideways speed keeps the landing on the fixture's floor.
     private func throwUpward(_ instance: inout RagdollInstance, collapse: Int) {
         let angle = Float(collapse) * 0.7
-        let push = SIMD3<Float>(cos(angle) * 260, sin(angle) * 260, 320)
+        let push = SIMD3<Float>(cos(angle) * 130, sin(angle) * 130, 320)
         instance.wake()
         instance.lift(to: Self.throwHeight, velocity: push)
     }

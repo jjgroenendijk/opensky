@@ -54,7 +54,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         self.jumpTakeoffSpeed = jumpTakeoffSpeed
             ?? MovementSetting(
                 value: (2 * PhysicsStep.gravity * 76).squareRoot(),
-                source: "fJumpHeightMin engine default over gravity"
+                source: "fJumpHeightMin in Skyrim.esm over gravity"
             )
         self.travelSpeed = travelSpeed
             ?? MovementSetting(value: walkSpeed.value, source: "derived from walk speed")
@@ -74,12 +74,20 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         return actors
     }
 
-    /// The same tuning with another step height, for a body with its own step limit.
-    public func stepping(_ height: MovementSetting) -> PlayerMovementConfiguration {
+    /// The same tuning with another step height, for a body with its own step limit. A
+    /// jump's height grows with the actor's scale, so its takeoff speed with the root.
+    public func stepping(
+        _ height: MovementSetting, scale: Float = 1
+    ) -> PlayerMovementConfiguration {
+        let jumpScale = scale.isFinite && scale > 0 ? scale.squareRoot() : 1
         var copy = PlayerMovementConfiguration(
             walkSpeed: walkSpeed, runSpeed: runSpeed, stepHeight: height,
             sprintSpeed: sprintSpeed, sneakSpeed: sneakSpeed, swimSpeed: swimSpeed,
-            jumpTakeoffSpeed: jumpTakeoffSpeed, travelSpeed: travelSpeed
+            jumpTakeoffSpeed: MovementSetting(
+                value: jumpTakeoffSpeed.value * jumpScale,
+                source: jumpTakeoffSpeed.source
+            ),
+            travelSpeed: travelSpeed
         )
         copy.walkingTypeSpeeds = walkingTypeSpeeds
         copy.sneakingTypeSpeeds = sneakingTypeSpeeds
@@ -119,7 +127,9 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         sprintSpeed: MovementSetting(value: 540, source: "OpenSky synthetic"),
         sneakSpeed: MovementSetting(value: 90, source: "OpenSky synthetic"),
         swimSpeed: MovementSetting(value: 180, source: "OpenSky synthetic"),
-        jumpTakeoffSpeed: MovementSetting(value: 460, source: "OpenSky synthetic")
+        jumpTakeoffSpeed: MovementSetting(
+            value: (2 * PhysicsStep.gravity * 76).squareRoot(), source: "OpenSky synthetic"
+        )
     )
 
     public static func resolve(
@@ -184,7 +194,7 @@ nonisolated public struct PlayerMovementConfiguration: Equatable, Sendable {
         let height = float(
             editorID: "fJumpHeightMin",
             store: store,
-            fallback: (76, "engine default")
+            fallback: (64, "engine default")
         )
         let speed = (2 * PhysicsStep.gravity * max(height.value, 0)).squareRoot()
         return MovementSetting(

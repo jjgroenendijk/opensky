@@ -43,6 +43,17 @@ struct PlayerMovementConfigurationTests {
     }
 
     @Test
+    func aLargerActorJumpsHigherByItsScale() {
+        let base = PlayerMovementConfiguration.synthetic
+        let tall = base.stepping(MovementSetting(value: 62, source: "test"), scale: 2)
+        // The jump height doubles, so the takeoff speed grows by the square root of 2.
+        let expected = base.jumpTakeoffSpeed.value * Float(2).squareRoot()
+        #expect(abs(tall.jumpTakeoffSpeed.value - expected) < 1e-3)
+        let broken = base.stepping(MovementSetting(value: 62, source: "test"), scale: 0)
+        #expect(broken.jumpTakeoffSpeed == base.jumpTakeoffSpeed)
+    }
+
+    @Test
     func steppingAndActorsKeepTheStairMaterials() {
         var base = PlayerMovementConfiguration.synthetic
         base.stairMaterials = [FormID(0x123)]
