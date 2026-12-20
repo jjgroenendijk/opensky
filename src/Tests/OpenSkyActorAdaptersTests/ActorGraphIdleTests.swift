@@ -11,6 +11,7 @@ import OpenSkyPlayer
 import OpenSkySessionInterface
 import OpenSkySessionTesting
 import OpenSkyWorldInterface
+import OpenSkyWorldState
 import Testing
 
 @MainActor
@@ -59,6 +60,32 @@ struct ActorGraphIdleTests {
         events.releaseAnimationSound(editorID: "NPCFoot", source: Self.actor)
         #expect(!events.playSoundType(2, source: Self.actor, at: .zero), "no sound director")
         events.endAnimationSounds(source: Self.actor)
+    }
+
+    /// The events of an actor that uses a furniture reach that furniture's own graph, as the
+    /// Helgen tower wall hears the perched dragon's `Open`. An actor with no use reaches none.
+    @Test func anActorsEventsReachTheGraphOfTheFurnitureItUses() throws {
+        let events = AnimationEventWorldAdapter(game: host, stage: nil)
+        let idles = FakeIdlePort()
+        host.fakeIdleWorld.idles = idles
+        let perch = ReferenceKey.plugin(name: "base.esm", objectID: 0x6CF54)
+        let use = FurnitureUse(sitState: .sitting, animationType: 0, entry: 0, furniture: perch)
+        idles.furnitureResolution = FurnitureConditionResolution(
+            uses: [Self.actor: use], isAvailable: true
+        )
+        let record = try PlacedReference(record: ESMFixture.parseRecord(ESMFixture.record(
+            "REFR", formID: 0x6CF54,
+            data: ESMFixture.field("NAME", Data(count: 4))
+                + ESMFixture.field("DATA", Data(count: 24))
+        )))
+        host.fakeStreamer.referenceEntryKeyResult = RuntimeReferenceEntry(
+            key: perch, formID: FormID(0x6CF54), isPersistent: false, record: .reference(record)
+        )
+        events.sendFurnitureGraphEvent("Open", from: Self.actor)
+        idles.furnitureResolution = FurnitureConditionResolution(isAvailable: true)
+        events.sendFurnitureGraphEvent("Reset", from: Self.actor)
+        #expect(host.fakeObjectBehaviors.sendCalls.map(\.event) == ["Open"])
+        #expect(host.fakeObjectBehaviors.sendCalls.map(\.reference) == [0x6CF54])
     }
 
     /// A draw plays NAM9; a swing starts the NAM7 loop with TNAM; the end of the attack
