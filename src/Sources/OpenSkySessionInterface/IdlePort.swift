@@ -19,6 +19,7 @@ public protocol IdlePort: AnyObject {
     func addDependent(_ dependent: ReferenceKey, of owner: ReferenceKey)
     func allowPreviousMarker(_ actor: ReferenceKey)
     @discardableResult func enterFurniture(_ actor: ReferenceKey, use: FurnitureUse) -> IdleReport?
+    func enterFurnitureInstantly(_ actor: ReferenceKey, use: FurnitureUse) -> Bool
     var furnitureResolution: FurnitureConditionResolution { get }
     var seatedCollision: SeatedCollisionLedger { get }
     func holdsMarker(_ actor: ReferenceKey) -> Bool

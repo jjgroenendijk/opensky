@@ -58,6 +58,19 @@ struct FurnitureConditionFunctionTests {
         #expect(try Self.returns(644, 1, value: 1, context: Self.seated(.sitting)).isTrue)
     }
 
+    /// `IsEnteringInteractionQuick` reads 1 only during an instant entry, from sit state 1 to 3.
+    @Test func theQuickEntryFlagReadsOneWhileTheActorGetsIn() throws {
+        for (state, value) in [
+            (FurnitureUse.SitState.loading, Float(1)),
+            (.sitting, 1),
+            (.readyToStand, 0)
+        ] {
+            var context = Self.seated(state)
+            context.furniture.uses[Self.actor]?.isQuickEntry = true
+            #expect(try Self.returns(631, value: value, context: context).isTrue)
+        }
+    }
+
     @Test func noFurnitureSeamFailsHonestly() throws {
         let outcome = try Self.returns(159, value: 0, context: ConditionContext())
         #expect(outcome.failures == [.unavailableData(.furniture)])

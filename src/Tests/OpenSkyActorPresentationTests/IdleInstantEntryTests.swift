@@ -1,0 +1,73 @@
+// The instant entry: the activate tree runs once and its idle seats the actor at once
+// (docs/engine/furniture.md#instant-entry).
+
+import Foundation
+@testable import OpenSkyActorPresentation
+import OpenSkyBehavior
+import OpenSkyConditions
+import OpenSkyEngineTesting
+import OpenSkyFormatsAnimation
+import OpenSkyFormatsESM
+import OpenSkyFormatsTesting
+@testable import OpenSkyGameData
+import OpenSkyWorldInterface
+import Testing
+
+@MainActor
+struct IdleInstantEntryTests {
+    private static let dragon = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x32DB7)
+    private static let perch = ReferenceKey.plugin(name: "skyrim.esm", objectID: 0x6CF54)
+
+    /// The coordinator holds its world weakly.
+    private let world = PairedIdleWorld()
+
+    private func idles(activateIdle: Bool) throws -> IdleCoordinator {
+        var records = [
+            ESMFixture.recordBytes("AACT", formID: 0x08, fields: [
+                ("EDID", ESMFixture.zstring("ActionActivate"))
+            ])
+        ]
+        if activateIdle {
+            records.append(ESMFixture.recordBytes("IDLE", formID: 0x10, fields: [
+                ("EDID", ESMFixture.zstring("EnterTowerAttackInstant")),
+                ("ENAM", ESMFixture.zstring("EnterPerchTowerAttackInstant")),
+                ("ANAM", ESMFixture.u32(0x08, 0)),
+                ("DATA", ESMFixture.u8(0, 0, 0, 0) + ESMFixture.u16(0))
+            ]))
+        }
+        let store = try IdleStore(plugins: [("Base.esm", ESMFixture.plugin(records: records))])
+        let data = IdleSessionData(
+            store: store, files: InMemoryFileSource(),
+            clips: ActorClipLoader(worker: ImmediateAssetLoadWorker { _ in
+                let spline = try BehaviorFixture.splineClip(boneIndex: 0)
+                return ActorAnimationClip(
+                    skeleton: BehaviorProjectFixture.rig, animation: spline.animation,
+                    binding: spline.binding
+                )
+            }),
+            conditionFunctions: .empty
+        )
+        return IdleCoordinator(world: world, data: data)
+    }
+
+    private static let use = FurnitureUse(
+        sitState: .loading, animationType: 0, entry: 0, furniture: perch
+    )
+
+    @Test func theActivateIdleSeatsTheActorAtOnce() throws {
+        let idles = try idles(activateIdle: true)
+        #expect(idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        let seated = try #require(idles.furnitureUses[Self.dragon])
+        #expect(seated.sitState == .sitting)
+        #expect(!seated.isQuickEntry, "the quick flag is cleared after the entry")
+        #expect(seated.furniture == Self.perch)
+    }
+
+    @Test func withoutAnActivateIdleTheActorIsNotSeated() throws {
+        let idles = try idles(activateIdle: false)
+        #expect(!idles.enterFurnitureInstantly(Self.dragon, use: Self.use))
+        #expect(idles.furnitureUses[Self.dragon] == nil)
+        #expect(!IdleCoordinator(world: nil, data: nil)
+            .enterFurnitureInstantly(Self.dragon, use: Self.use))
+    }
+}

@@ -89,6 +89,20 @@ private final class FakeDragonFlightWorld: DragonFlightWorld {
     func playLandingDust(_: ReferenceKey, at point: SIMD3<Float>) {
         dust.append(point)
     }
+
+    /// Whether the activate tree finds an idle for the instant entry.
+    var entersInstantly = true
+    var instantEntries: [ReferenceKey] = []
+    var leftPerches: [ReferenceKey] = []
+
+    func enterPerchInstantly(_: ReferenceKey, on perch: DragonPerch) -> Bool {
+        instantEntries.append(perch.reference)
+        return entersInstantly
+    }
+
+    func leavePerch(_ actor: ReferenceKey) {
+        leftPerches.append(actor)
+    }
 }
 
 @MainActor
@@ -214,6 +228,33 @@ struct DragonFlightCoordinatorTests {
         world.candidates[0].fight = .air
         flight.tick(deltaTime: 1.0 / 30)
         #expect(world.raised == ["TakeOff"])
+        #expect(flight.phase(of: Self.dragon) == .takingOff)
+    }
+
+    /// A dragon whose 3D appears with a Sit package on a loaded perch takes the instant entry
+    /// and starts there; it leaves the seat when it takes off for another goal.
+    @Test func aDragonThatAppearsWithItsSitPackageStartsOnThePerch() {
+        let (flight, world) = setUp { $0.packageFlight = .perch(Self.tower.reference) }
+        world.perches = [Self.tower]
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.instantEntries == [Self.tower.reference])
+        #expect(flight.phase(of: Self.dragon) == .perched)
+        #expect(world.lastMove?.feet == Self.tower.feet)
+        tick(flight, seconds: 2)
+        #expect(world.instantEntries.count == 1, "only a new 3D takes the entry")
+        world.candidates[0].packageFlight = .point(SIMD3(5000, 0, 0))
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.leftPerches == [Self.dragon])
+        #expect(flight.phase(of: Self.dragon) == .takingOff)
+    }
+
+    /// Without an idle for the entry, or for a dragon already loaded, it flies there.
+    @Test func aRefusedInstantEntryFliesToThePerch() {
+        let (flight, world) = setUp { $0.packageFlight = .perch(Self.tower.reference) }
+        world.perches = [Self.tower]
+        world.entersInstantly = false
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.instantEntries == [Self.tower.reference])
         #expect(flight.phase(of: Self.dragon) == .takingOff)
     }
 
@@ -353,6 +394,11 @@ extension DragonFlightCoordinatorTests {
     @Test func aClearWayKeepsTheFirstLandingClip() {
         let (flight, world) = perchLanding(maxHeight: nil)
         #expect(flight.landingEvents[Self.dragon] == "FlyStopPerchTower")
+        for _ in 0 ..< 60 * 30 where flight.phase(of: Self.dragon) != .perched {
+            flight.tick(deltaTime: 1.0 / 30)
+        }
+        #expect(flight.phase(of: Self.dragon) == .perched)
+        withExtendedLifetime(world) {}
     }
 
     /// A roof above the perch blocks every tested clip, so the last comes down untested.
@@ -395,8 +441,3 @@ extension DragonFlightCoordinatorTests {
         #expect(flight.flights[Self.dragon]?.takesOffVertically == false)
     }
 }
-        for _ in 0 ..< 60 * 30 where flight.phase(of: Self.dragon) != .perched {
-            flight.tick(deltaTime: 1.0 / 30)
-        }
-        #expect(flight.phase(of: Self.dragon) == .perched)
-        withExtendedLifetime(world) {}

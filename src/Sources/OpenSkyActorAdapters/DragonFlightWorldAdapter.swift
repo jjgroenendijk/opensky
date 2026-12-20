@@ -8,6 +8,7 @@ import OpenSkyAIPackages
 public import OpenSkyBehavior
 import OpenSkyCells
 import OpenSkyCombatInterface
+import OpenSkyConditions
 import OpenSkyFormatsAnimation
 public import OpenSkyFormatsESM
 import OpenSkyGameData
@@ -137,6 +138,20 @@ extension DragonFlightWorldAdapter: DragonFlightWorld {
             ActorGraphMotion(isMoving: state.speed > ActorGraphMotion.movingSpeed),
             for: actor
         )
+    }
+
+    public func enterPerchInstantly(_ actor: ReferenceKey, on perch: DragonPerch) -> Bool {
+        let formID = game.streamer.referenceEntry(key: perch.reference)?.formID
+        let seat = game.streamer.residentInteractions
+            .first { $0.reference == formID }?.seats.first { $0.rules.isPerch }
+        return game.idleWorld.idles.enterFurnitureInstantly(actor, use: FurnitureUse(
+            sitState: .loading, animationType: UInt32(seat?.animationType ?? 0), entry: 0,
+            furniture: perch.reference
+        ))
+    }
+
+    public func leavePerch(_ actor: ReferenceKey) {
+        game.idleWorld.idles.leaveFurniture(actor, playsExit: false)
     }
 
     public func flightReachedPackageTarget(_ actor: ReferenceKey) {

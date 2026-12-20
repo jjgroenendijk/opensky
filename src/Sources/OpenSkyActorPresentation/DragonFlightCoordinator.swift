@@ -79,6 +79,10 @@ public protocol DragonFlightWorld: AnyObject {
     func releaseFromFlight(_ actor: ReferenceKey)
     /// The dragon got where its package sent it.
     func flightReachedPackageTarget(_ actor: ReferenceKey)
+    /// The instant entry onto `perch`; false when its activate tree finds no idle.
+    func enterPerchInstantly(_ actor: ReferenceKey, on perch: DragonPerch) -> Bool
+    /// Ends the seat the instant entry gave, as the dragon takes off.
+    func leavePerch(_ actor: ReferenceKey)
     func flightGroundHeight(at point: SIMD2<Float>) -> Float?
     func raiseFlightEvent(_ name: String, on actor: ReferenceKey)
     /// The wing dust of a landing approach, on the ground at `point`.
@@ -95,6 +99,8 @@ public final class DragonFlightCoordinator {
     public private(set) var handledEvents = 0
     /// The landing event each landing dragon's graph got, for the readout.
     public private(set) var landingEvents: [ReferenceKey: String] = [:]
+    /// The candidates of the last tick: one missing there has just had its 3D attached.
+    private var attached: Set<ReferenceKey> = []
     public let settings: DragonFlightSettings
     weak let world: (any DragonFlightWorld)?
 
@@ -134,8 +140,12 @@ public final class DragonFlightCoordinator {
         let fliers = candidates.filter { !$0.isRidden }
         let perches = fliers.isEmpty ? [] : world.dragonPerches()
         for candidate in fliers {
+            if !attached.contains(candidate.key) {
+                enterPerchInstantly(candidate, perches: perches, world: world)
+            }
             fly(candidate, perches: perches, deltaTime: deltaTime, world: world)
         }
+        attached = present
         orders = orders.filter { present.contains($0.key) }
     }
 
@@ -159,6 +169,26 @@ public final class DragonFlightCoordinator {
             break
         }
         return true
+    }
+
+    /// A flyer whose 3D has just been attached, not in the air, with a Sit package on a
+    /// loaded perch takes the instant entry and starts on the perch
+    /// (docs/engine/furniture.md#instant-entry).
+    private func enterPerchInstantly(
+        _ candidate: DragonFlightCandidate, perches: [DragonPerch], world: any DragonFlightWorld
+    ) {
+        guard
+            !candidate.isDead, flights[candidate.key] == nil,
+            case let .perch(furniture)? = candidate.packageFlight,
+            let perch = perches.first(where: { $0.reference == furniture }),
+            world.enterPerchInstantly(candidate.key, on: perch),
+            world.holdForFlight(candidate.key) != nil
+        else { return }
+        var state = DragonFlightState(feet: perch.feet, yaw: perch.yaw, phase: .perched)
+        state.perch = perch
+        flights[candidate.key] = state
+        let inputs = DragonFlightGraphNames.inputs(state, settings: settings)
+        world.moveFlying(candidate.key, state: state, inputs: inputs)
     }
 
     // MARK: - Flying
@@ -197,6 +227,9 @@ public final class DragonFlightCoordinator {
         )
         // Stored first, so the landing tree's request conditions read this step.
         flights[key] = step.state
+        if state.phase == .perched, step.state.phase != .perched {
+            world.leavePerch(key)
+        }
         for event in step.events {
             if let name = graphEvent(for: event, state: step.state, of: candidate, world: world) {
                 world.raiseFlightEvent(name, on: key)
@@ -363,6 +396,9 @@ public final class DragonFlightCoordinator {
     /// An actor that unloaded in the air drops to the ground under it.
     private func drop(_ actor: ReferenceKey, world: any DragonFlightWorld) {
         guard let state = flights[actor] else { return }
+        if state.phase == .perched {
+            world.leavePerch(actor)
+        }
         let floor = world.flightGroundHeight(at: SIMD2(state.feet.x, state.feet.y))
         touchDown(actor, state: state, floor: floor ?? state.feet.z, world: world)
     }
