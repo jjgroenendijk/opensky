@@ -164,6 +164,16 @@ nonisolated public enum AgentCommandCatalog {
             ]
         ),
         command(
+            "input.walk",
+            "Walk the player to a reference or a point along the navmesh; reply on arrival.",
+            options: [
+                value("ref", "ref", "A placed reference: player, target, or a hex FormID."),
+                value("pos", "x,y,z", "A point in the current cell or worldspace."),
+                value("radius", "units", "How near counts as there. Default: 96."),
+                value("seconds", "s", "Give up after this long, up to 600. Default: 120.")
+            ]
+        ),
+        command(
             "input.look",
             "Turn the camera.",
             options: [

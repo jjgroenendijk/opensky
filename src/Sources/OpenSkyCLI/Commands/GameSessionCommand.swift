@@ -155,13 +155,47 @@ enum GameScriptRun {
         print(GameCommand.output(["ok": true, "steps": .init(steps.count)], options: options))
     }
 
-    /// Prints the step's reply. Stops the run at a failed reply or a missed expectation.
+    /// Runs the step, then its `until` check, until the check passes or the step has
+    /// run `times` times.
     private static func runStep(
         _ step: AgentScriptStep,
         session: AgentClientSession,
         options: GameCommandOptions
     ) throws {
-        var request = step.request
+        let link = ScriptLink(session: session, options: options, line: step.lineNumber)
+        guard let until = step.until else {
+            try send(step.request, expect: step.expect, over: link)
+            return
+        }
+        var misses: [String] = []
+        for _ in 0 ..< until.times {
+            try send(step.request, expect: step.expect, over: link)
+            let reply = try send(until.request, expect: [:], over: link)
+            misses = AgentScript.mismatches(of: reply.result, against: until.expect)
+            if misses.isEmpty {
+                return
+            }
+        }
+        let missed = misses.joined(separator: "; ")
+        throw CLIError.failure("line \(step.lineNumber): after \(until.times) runs, \(missed)")
+    }
+
+    /// Where a script's requests go, and the script line they come from.
+    private struct ScriptLink {
+        let session: AgentClientSession
+        let options: GameCommandOptions
+        let line: Int
+    }
+
+    /// Prints the reply. Stops the run at a failed reply or a missed expectation.
+    @discardableResult
+    private static func send(
+        _ scripted: AgentRequest,
+        expect: [String: AgentJSON],
+        over link: ScriptLink
+    ) throws -> AgentReply {
+        let (session, options, line) = (link.session, link.options, link.line)
+        var request = scripted
         try GameOutputPath.resolve(&request)
         let reply: AgentReply
         do {
@@ -172,18 +206,17 @@ enum GameScriptRun {
                 print(GameCommand.output(event, options: options))
             }
         } catch {
-            throw CLIError
-                .failure("line \(step.lineNumber): \(error.code.rawValue): \(error.message)")
+            throw CLIError.failure("line \(line): \(error.code.rawValue): \(error.message)")
         }
         print(GameCommand.output(reply, options: options))
         unsafe fflush(stdout)
         if let error = reply.error {
-            throw CLIError
-                .failure("line \(step.lineNumber): \(error.code.rawValue): \(error.message)")
+            throw CLIError.failure("line \(line): \(error.code.rawValue): \(error.message)")
         }
-        let misses = AgentScript.mismatches(of: reply.result, against: step.expect)
+        let misses = AgentScript.mismatches(of: reply.result, against: expect)
         guard misses.isEmpty else {
-            throw CLIError.failure("line \(step.lineNumber): \(misses.joined(separator: "; "))")
+            throw CLIError.failure("line \(line): \(misses.joined(separator: "; "))")
         }
+        return reply
     }
 }

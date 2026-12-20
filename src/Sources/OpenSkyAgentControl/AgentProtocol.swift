@@ -9,7 +9,7 @@ nonisolated public enum AgentProtocol {
     /// Raised on any change a client of the old version would misread.
     public static let version = 1
     /// A longer line is a broken or hostile client, not a request.
-    public static let maximumLineBytes = 64 * 1024
+    public static let maximumLineBytes = 128 * 1024
 }
 
 /// The first line on every connection.

@@ -5,7 +5,7 @@ import Foundation
 import OpenSkyAgentControl
 
 @MainActor
-final class FakeAgentWorld: AgentControlWorld {
+final class FakeAgentWorld: AgentControlWorld, AgentWalkWorld {
     var agentStatus = AgentWorldStatus(worldReady: true, dataRoot: "/data")
     var agentTimeline = AgentTimeline(frame: 10, paused: false)
     var heldActions: Set = ["forward", "back", "block"]
@@ -15,6 +15,12 @@ final class FakeAgentWorld: AgentControlWorld {
     var undrawnStepRequests: [Int] = []
     var pendingEvents: [(String, [String: AgentJSON])] = []
     var quitCount = 0
+    /// The player walks this far each drawn frame while forward is held.
+    var stride: Float = 10
+    var pose = AgentWalkerPose(feet: .zero, yawDegrees: 0)
+    var walkRoute = AgentWalkRoute(waypoints: [], onNavmesh: true)
+    var walkTargets: [AgentWalkTarget] = []
+    private var forwardHeld = false
 
     func pauseSimulation() {
         agentTimeline.paused = true
@@ -37,6 +43,10 @@ final class FakeAgentWorld: AgentControlWorld {
     /// Draws one frame, consuming a step when any is queued.
     func drawFrame() {
         agentTimeline.frame += 1
+        if forwardHeld {
+            let radians = pose.yawDegrees * .pi / 180
+            pose.feet += SIMD3(cos(radians), sin(radians), 0) * stride
+        }
         if agentTimeline.pendingSteps > 0 {
             agentTimeline.pendingSteps -= 1
         }
@@ -53,11 +63,30 @@ final class FakeAgentWorld: AgentControlWorld {
             throw AgentFailure(.invalidArgument, "unknown action \(action)")
         }
         inputLog.append("\(phase.rawValue) \(action)")
+        if action == "forward" {
+            forwardHeld = phase == .hold || (phase == .press && held)
+        }
         return held
     }
 
     func look(yawDegrees: Float, pitchDegrees: Float) throws(AgentFailure) {
         inputLog.append("look \(yawDegrees) \(pitchDegrees)")
+        pose.yawDegrees -= yawDegrees
+    }
+
+    var walker: any AgentWalkWorld {
+        self
+    }
+
+    func walkerPose() throws(AgentFailure) -> AgentWalkerPose {
+        pose
+    }
+
+    func walkRoute(
+        to target: AgentWalkTarget, from _: SIMD3<Float>
+    ) throws(AgentFailure) -> AgentWalkRoute {
+        walkTargets.append(target)
+        return walkRoute
     }
 
     func selectMenuRow(label: String) throws(AgentFailure) -> AgentJSON {

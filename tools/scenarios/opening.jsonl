@@ -1,0 +1,44 @@
+# The opening, MQ101 "Unbound", from the title menu to Riverwood, with the input a player gives.
+# Run it with tools/scenarios/run.sh opening (docs/tools/game-commands.md#scripts).
+# Positions are trigger boxes and markers in Skyrim.esm; FormIDs are load-order IDs.
+{"command": "debug.sound", "args": {"on": false}}
+# New game: wait for the title menu's rows. NEW asks to confirm; an Enter during the confirm
+# animation is dropped.
+{"command": "time.step", "args": {"n": 10}, "until": {"command": "state.menu", "expect": {"titleState": "Main"}, "times": 120}}
+{"command": "time.resume"}
+{"command": "input.select", "args": {"label": "$NEW"}}
+{"command": "input.press", "args": {"action": "menuAccept"}}
+{"command": "time.step", "args": {"n": 10}, "until": {"command": "state.menu", "expect": {"titleState": "MainConfirm"}, "times": 60}}
+{"command": "time.resume"}
+{"command": "input.press", "args": {"action": "menuAccept"}}
+{"command": "events", "args": {"until": "cell.loaded", "timeout": 240}}
+{"command": "debug.sound", "args": {"on": false}}
+# The cart ride, without drawing, until the race menu opens at stage 75.
+{"command": "time.step", "args": {"n": 1800, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 75}}, "times": 30}}
+{"command": "time.resume"}
+# The race menu: Done asks to confirm, then takes the name.
+{"command": "input.key", "args": {"key": "R"}}
+{"command": "time.step", "args": {"n": 30}}
+{"command": "time.resume"}
+{"command": "state.menu", "expect": {"raceMenu.doneStep": "question"}}
+{"command": "input.press", "args": {"action": "menuAccept"}}
+{"command": "time.step", "args": {"n": 30}}
+{"command": "time.resume"}
+{"command": "state.menu", "expect": {"raceMenu.doneStep": "name"}}
+{"command": "input.text", "args": {"text": "Tester"}}
+{"command": "input.press", "args": {"action": "menuAccept"}}
+{"command": "time.step", "args": {"n": 30}}
+{"command": "time.resume"}
+{"command": "state.menu", "expect": {"open": []}}
+# The execution and Alduin's attack, until the player is free at stage 160.
+{"command": "time.step", "args": {"n": 1200, "draw": false}, "until": {"command": "state.quest", "args": {"id": "MQ101"}, "expect": {"stage": {">=": 160}}, "times": 20}}
+{"command": "time.resume"}
+# Ralof runs into the tower; follow once his scene reaches the tower (MQ101DragonAttack stage 10).
+{"command": "time.step", "args": {"n": 300}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 10}}, "times": 20}}
+{"command": "time.resume"}
+{"command": "input.walk", "args": {"pos": "14777,-82934,8300"}}
+{"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 25}}}
+# Climb to the top of the tower (stage 40), where Alduin bites through the wall.
+{"command": "input.walk", "args": {"pos": "14798,-83426,8999", "radius": 48}}
+{"command": "time.step", "args": {"n": 120}, "until": {"command": "state.quest", "args": {"id": "MQ101DragonAttack"}, "expect": {"stagesDone": {"contains": 110}}, "times": 40}}
+{"command": "time.resume"}
