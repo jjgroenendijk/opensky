@@ -217,6 +217,27 @@ struct DragonFlightCoordinatorTests {
         #expect(flight.phase(of: Self.dragon) == .takingOff)
     }
 
+    /// A hasty landing on a perch does not seat the dragon: it is on the ground, and the
+    /// package takes it up again to land once more (docs/engine/dragon-flight.md).
+    @Test func aHastyLandingOnAPerchTakesOffAgain() {
+        let (flight, world) = setUp { $0.packageFlight = .point(SIMD3(3000, 0, 0)) }
+        world.perches = [Self.tower]
+        world.treeEvents = [Self.tower.reference: "FlyStopHastyVertical"]
+        tick(flight, seconds: 30)
+        world.reachedPackageTargets = []
+        world.candidates[0].packageFlight = .perch(Self.tower.reference)
+        var landed = false
+        for _ in 0 ..< 60 * 30 where !landed {
+            flight.tick(deltaTime: 1.0 / 30)
+            landed = !world.released.isEmpty
+        }
+        #expect(landed)
+        #expect(!world.reachedPackageTargets.contains(Self.dragon))
+        world.raised = []
+        flight.tick(deltaTime: 1.0 / 30)
+        #expect(world.raised == ["TakeOff"])
+    }
+
     /// Out of a fight, a package point takes it up and round the point, and the package's
     /// sit lands it on that perch. Each arrival is reported.
     @Test func aPackageFliesToItsPointThenOntoItsPerch() {
@@ -312,7 +333,8 @@ extension DragonFlightCoordinatorTests {
         DragonLandingClip(event: "FlyStopHastyVertical", travel: SIMD3(0, 0, -2048), seconds: 1.3)
     ]
 
-    private func perchLanding(maxHeight: Float?) -> DragonFlightCoordinator {
+    /// The coordinator holds its world weakly, so both are returned.
+    private func perchLanding(maxHeight: Float?) -> (DragonFlightCoordinator, AnyObject) {
         let (flight, world) = setUp {
             $0.fight = .air
             $0.target = SIMD3(0, 0, 0)
@@ -322,19 +344,20 @@ extension DragonFlightCoordinatorTests {
         world.maxHeight = maxHeight
         tick(flight, seconds: 8)
         world.candidates[0].fight = .perch
-        tick(flight, seconds: 60)
-        #expect(flight.phase(of: Self.dragon) == .perched)
-        return flight
+        for _ in 0 ..< 60 * 30 where flight.landingEvents[Self.dragon] == nil {
+            flight.tick(deltaTime: 1.0 / 30)
+        }
+        return (flight, world)
     }
 
     @Test func aClearWayKeepsTheFirstLandingClip() {
-        let flight = perchLanding(maxHeight: nil)
+        let (flight, world) = perchLanding(maxHeight: nil)
         #expect(flight.landingEvents[Self.dragon] == "FlyStopPerchTower")
     }
 
     /// A roof above the perch blocks every tested clip, so the last comes down untested.
     @Test func aBlockedWayFallsToTheLastLandingClip() {
-        let flight = perchLanding(maxHeight: Self.tower.feet.z + 600)
+        let (flight, _) = perchLanding(maxHeight: Self.tower.feet.z + 600)
         #expect(flight.landingEvents[Self.dragon] == "FlyStopHastyVertical")
     }
 
@@ -372,3 +395,8 @@ extension DragonFlightCoordinatorTests {
         #expect(flight.flights[Self.dragon]?.takesOffVertically == false)
     }
 }
+        for _ in 0 ..< 60 * 30 where flight.phase(of: Self.dragon) != .perched {
+            flight.tick(deltaTime: 1.0 / 30)
+        }
+        #expect(flight.phase(of: Self.dragon) == .perched)
+        withExtendedLifetime(world) {}
