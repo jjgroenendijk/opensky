@@ -71,6 +71,13 @@ nonisolated public struct WalkController: Sendable {
     public var activeStepSupport: CapsuleStepSupport?
     /// The highest feet height of the current fall; nil on the ground and in water.
     var fallPeakZ: Float?
+    /// The character's own horizontal velocity, which air control steers.
+    var airVelocity = SIMD2<Float>()
+    /// Seconds in the air at the highest point, and where a wedged character stands.
+    var secondsWedged: Float = 0
+    var wedgedAt: SIMD3<Float>?
+    /// The ground under the feet came from the ground search, not from a contact.
+    var isGroundedByProbe = false
     /// The last fall that ended on the ground and nobody took yet.
     public internal(set) var landing: WalkLanding?
 
@@ -104,6 +111,10 @@ nonisolated public struct WalkController: Sendable {
         knockback = SIMD2<Float>()
         fallPeakZ = nil
         landing = nil
+        airVelocity = SIMD2<Float>()
+        secondsWedged = 0
+        wedgedAt = nil
+        isGroundedByProbe = false
     }
 
     /// Integrates look once per frame, then translation through fixed 120 Hz
@@ -157,7 +168,7 @@ nonisolated public struct WalkController: Sendable {
         )) ?? Self.plan(input: input, yaw: yaw, dt: dt, configuration: configuration)
 
         let currentXY = SIMD2<Float>(currentPosition.x, currentPosition.y)
-        var candidateXY = currentXY + plan.horizontalDisplacement + pushStep(dt: dt)
+        var candidateXY = currentXY + airControlled(plan, dt: dt) * dt + pushStep(dt: dt)
         let planned = candidateXY
         holdAtEdge(&candidateXY, from: currentXY)
         let afterEdge = candidateXY
@@ -173,6 +184,7 @@ nonisolated public struct WalkController: Sendable {
         )
         let horizontalResult = horizontalMove.result
         noteWallHold(horizontalResult, start: currentPosition, desired: horizontal)
+        stopAirVelocity(against: horizontalResult.contacts)
         feetPosition = horizontalResult.position
         activeStepSupport = plan.isSwimming ? nil : horizontalMove.support
         hasUnresolvedPenetration = horizontalResult.hasUnresolvedPenetration
