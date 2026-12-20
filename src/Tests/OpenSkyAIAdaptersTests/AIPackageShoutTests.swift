@@ -149,4 +149,14 @@ struct AIPackageShoutTests {
                 == nil)
         }
     }
+
+    /// An actor target is aimed at its head: 0.85 of its 128-unit height above its feet.
+    @Test func anActorIsAimedAtItsHead() throws {
+        host.fakeActorWorld.combatActorResult = CombatActorObservation(
+            key: Self.dragon, feet: SIMD3(10, 20, 30), name: "dragon"
+        )
+        let aim = try #require(adapter.packageActs.references.shoutAimPoint(of: Self.dragon))
+        #expect(abs(aim.z - (30 + 128 * 0.85)) < 0.001)
+        #expect(aim.x == 10 && aim.y == 20)
+    }
 }
