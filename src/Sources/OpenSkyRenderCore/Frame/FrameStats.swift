@@ -45,13 +45,17 @@ nonisolated public struct FrameStatsSnapshot: Equatable, Sendable {
 nonisolated public final class GPUSpanInbox: Sendable {
     private let pending = Mutex<(totalNS: UInt64, count: Int)>((0, 0))
 
+    /// No frame keeps the GPU this long; a longer span comes from feedback whose
+    /// timestamps are not real, and counting it would wrap the sums.
+    static let longestSpanSeconds: CFTimeInterval = 10
+
     public init() {}
 
     /// Host times in seconds, as `MTL4CommitFeedback` reports them.
     public func record(start: CFTimeInterval, end: CFTimeInterval) {
-        guard end > start else { return }
+        guard end > start, end - start <= Self.longestSpanSeconds else { return }
         let nanoseconds = UInt64(((end - start) * 1e9).rounded())
-        pending.withLock { $0 = ($0.totalNS + nanoseconds, $0.count + 1) }
+        pending.withLock { $0 = ($0.totalNS.clampedSum(nanoseconds), $0.count + 1) }
     }
 
     func take() -> (totalNS: UInt64, count: Int) {
@@ -145,7 +149,7 @@ nonisolated public final class FrameStats {
         lastFrameEndNS = now
         let gpu = gpuSpans.take()
         lastGPUMS = Self.averageMS(gpu.totalNS, count: gpu.count)
-        gpuTotalNS += gpu.totalNS
+        gpuTotalNS = gpuTotalNS.clampedSum(gpu.totalNS)
         gpuFrameCount += gpu.count
         frameCount += 1
         recordLive(encodeNS: now - cpuStartNS, interval: interval, gpu: gpu)
@@ -168,7 +172,7 @@ nonisolated public final class FrameStats {
             live.intervalMaxNS = max(live.intervalMaxNS, interval)
             live.intervalCount += 1
         }
-        live.gpuTotalNS += gpu.totalNS
+        live.gpuTotalNS = live.gpuTotalNS.clampedSum(gpu.totalNS)
         live.gpuFrameCount += gpu.count
         live.frameCount += 1
         guard live.frameCount >= Self.liveWindowSize else { return }
@@ -240,5 +244,13 @@ nonisolated public struct FrameStatsWindow: Equatable, Sendable {
                 + "cpu encode avg %.2f ms | gpu avg %@ ms",
             intervalMS, fps, maxMS, encodeMS, gpuText
         )
+    }
+}
+
+nonisolated extension UInt64 {
+    /// The sum, held at the largest value instead of trapping.
+    fileprivate func clampedSum(_ other: UInt64) -> UInt64 {
+        let (sum, overflow) = addingReportingOverflow(other)
+        return overflow ? .max : sum
     }
 }
