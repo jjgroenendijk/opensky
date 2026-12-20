@@ -196,8 +196,7 @@ closed. A cell with no owner keeps no mark. The owner does this:
 - when the owner leaves and locks the doors behind it.
 
 A key or a lockpick does not open the cell. The mark also clears when a script changes the cell's
-owner, and a script's `Cell.SetPublic` makes the cell public. Source: a clean-room read of the
-game's behaviour.
+owner, and a script's `Cell.SetPublic` makes the cell public.
 
 ### Owners lock and unlock
 
@@ -222,7 +221,7 @@ NPC. Which doors a way reaches:
 LockDoors first looks for a stranger in the NPC's cell. A stranger is alive, does not own the
 cell, and the NPC sees them now or saw them in the last 5 seconds. With one there, the NPC warns
 them, unlocks the doors instead, and tries again on the next update. A Public Area cell skips
-this. Source: a clean-room read of the game's behaviour.
+this.
 
 ## Lockpicking
 

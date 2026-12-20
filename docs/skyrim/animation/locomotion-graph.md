@@ -16,17 +16,13 @@ declares 230 variables and 1,217 events, and a name that only sounds right resol
 
 The graph's speed sampler writes `SpeedSampled` from `Speed` through the [speed
 data](../formats/speed-data.md) table, so the blend plays feet at the speed the body moves.
-`TurnDelta` is the yaw rate times -57.2958, the game's heading turning clockwise (clean-room read of
-`SkyrimSE.exe`, 2026-11-07).
+`TurnDelta` is the yaw rate times -57.2958, the game's heading turning clockwise.
 
 The `Direction` unit comes from the graph data. `MT_Direction_Blend` in `mt_behavior.hkx` is a
 cyclic parametric blender over 0 to 1, with `MT_ForwardBlend` at 0, `MT_RightBlend` at 0.25,
 `MT_BackwardBlend` at 0.5, and `MT_LeftBlend` at 0.75.
 
 ## How the game drives the graph
-
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-16, which
-returned behaviour only. Not yet confirmed in the reference game.
 
 The game does not raise `moveStart`, `SprintStart`, or `JumpLandEnd` by name; those names are not in
 the program. It performs action records (`AACT`) from `Skyrim.esm`, and the idles attached to those

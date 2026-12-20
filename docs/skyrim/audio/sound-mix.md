@@ -55,8 +55,7 @@ The four seconds come from `Skyrim_Default.ini` `[Audio]`: `fMusicDuckingSeconds
 
 A sound shakes the controller when its output model (`SOPM`) sets Allows Rumble and its
 descriptor's `LNAM` sends some of its level to the motors ([sound](../formats/sound.md)).
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06 (only the
-behaviour was reported, no code). The game meters two rumble buses, one per motor, and sets both
+The game meters two rumble buses, one per motor, and sets both
 motors every frame:
 
 ```text

@@ -40,7 +40,8 @@ for a single issue.
 
 Behaviour from a clean-room read of the game program gets no source paragraph: the page does not
 name the read, its version, or that the rule is still unconfirmed. The behaviour stands on its
-own, and an observation in the reference game is cited once there is one.
+own, and an observation in the reference game is cited once there is one (gate:
+`docs-sources.sh`; the decision pages are exempt).
 
 A Mermaid diagram beside the prose is preferred, not required. A diagram shows a missing
 state or branch that prose hides, GitHub renders it, and a diff shows each change. Leave it
@@ -126,5 +127,6 @@ Byte layout table, then what was confirmed on the real install.
 ## Checks
 
 `make check` checks Markdown style (`make format-check`), links (`tools/lint/docs-links.sh`),
-page length (`tools/lint/docs-length.sh`), and the two sides (`tools/lint/docs-sides.sh`). Split
+page length (`tools/lint/docs-length.sh`), the two sides (`tools/lint/docs-sides.sh`), and read
+notes (`tools/lint/docs-sources.sh`). Split
 a page over the limit by topic, or cut it; do not raise the limit.

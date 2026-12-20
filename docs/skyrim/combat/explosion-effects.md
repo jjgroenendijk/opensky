@@ -20,7 +20,7 @@ block it.
 
 ## The swap effect
 
-Read from the game program. The check runs at the explosion's first update.
+The check runs at the explosion's first update.
 
 1. Power = 1 − (d / R)² when d ≤ R, else 0. d is the distance from the player, or from the camera
    while the kill camera plays. R is the radius the explosion is spawned with, times the scale

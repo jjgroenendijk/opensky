@@ -222,7 +222,7 @@ cues.
 
 ### Hand art and casting light
 
-Read from the game program. The hand art does not wait for a cast. It shows the whole time a hand
+The hand art does not wait for a cast. It shows the whole time a hand
 holds a spell and the actor's weapons are drawn, also while the actor stands still.
 
 - When the draw ends, each hand that holds a spell turns its art on.

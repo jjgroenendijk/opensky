@@ -213,7 +213,7 @@ hold, then the release clip up to `arrowRelease`.
 
 ### The aim
 
-The aim follows what was read from the game program:
+The aim follows these rules:
 
 1. **Lead.** The aim point is the middle of the target's capsule. Flight time is distance divided by
    the projectile speed, and the aim moves by the target's velocity times that time. This repeats up
@@ -230,7 +230,7 @@ The aim follows what was read from the game program:
    to heading. Example: an NPC with Archery 40 shoots within 4 × 0.6 = 2.4 degrees of its aim. At
    Archery 100 there is no spread.
 
-How an NPC archer picks its range and its shots, from the game program. Each value is a game
+How an NPC archer picks its range and its shots. Each value is a game
 setting that the masters do not override.
 
 - **Longest shot.** The ballistic range of the shot, speed² ÷ (gravity × world gravity), times

@@ -10,9 +10,7 @@ tags: [rendering, shadows]
 
 ## Focus shadows
 
-The game's `[Display] iNumFocusShadow` gives up to 4 actors their own sharp shadow map. Behaviour
-described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06 (only the behaviour was
-reported, no code):
+The game's `[Display] iNumFocusShadow` gives up to 4 actors their own sharp shadow map:
 
 - The actors within 450 units of the camera, nearest first, get one map each.
 - The shadow is at full strength while the actor is within 225 units, so while the squared

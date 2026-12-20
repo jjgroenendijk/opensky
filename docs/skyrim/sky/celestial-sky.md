@@ -73,8 +73,7 @@ The rate 4 is built into the game. `v` scales the glare card only. The test neve
 
 ## The sun path
 
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06
-(only the behaviour was reported, no code). With `t` the game hour, `R` and `S` the middles
+With `t` the game hour, `R` and `S` the middles
 of the climate's sunrise and sunset windows, and `h` half of `fSunAlphaTransTime`:
 
 ```text

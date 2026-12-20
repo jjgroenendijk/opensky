@@ -39,8 +39,7 @@ A land texture with the Skyrim SE snow flag (`LTEX` `INAM`) is snow ground. With
 layers by the same weights as the colour. The snow mask is the sum of each layer's weight
 times its snow flag times its texture alpha, so only snow layers count.
 
-The game adds a white rim sheen to snow, times the snow share once, whatever the light
-(clean-room read of the game's shaders and of `SkyrimSE.exe` 1.7.104.0, 2026-11-06):
+The game adds a white rim sheen to snow, times the snow share once, whatever the light:
 
 ```text
 rim = (1 - saturate(Ng . V))^fSnowGeometrySpecPower * (1 - saturate(N . V))^fSnowNormalSpecPower

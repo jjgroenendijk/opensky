@@ -27,8 +27,7 @@ the current place: saturation, brightness, contrast, tint, and fade. The record 
 ## HDR tone mapping
 
 The game tone maps and grades the colour values it stores, with no sRGB step. Its shaders work in
-gamma space. The behaviour below comes from a clean-room read of the game's image space shaders and
-their per-frame values (2026-11-06), checked with capture pairs against the reference game.
+gamma space. The behaviour below was checked with capture pairs against the reference game.
 
 - **Measure.** The game takes a plain mean, not a log mean, of every pixel's luminance with
   the weights (0.2125, 0.7154, 0.0721), in stored values
@@ -89,8 +88,7 @@ the only power is in the tone mapping.
 The main menu smoke stacks many cards of very low alpha. Each card moves the stored value by
 less than one step of an 8-bit target, so a gamma-space mix into 8 bits rounds every step away:
 the region below the logo read 0 out of 255, where the reference game reads 18. In a float
-target the steps add up. Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0
-on 2026-11-29.
+target the steps add up.
 
 ## Combining modifiers
 
@@ -226,8 +224,7 @@ The main menu and loading screen scenes do not use the world's image space. They
 
 ## Low health
 
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06 (only the
-behaviour was reported, no code). The share is the player's health over its maximum. The game
+The share is the player's health over its maximum. The game
 reads it each time the health changes.
 
 - At or below `fPlayerHealthHeartbeatSlow` (0.2) the default object `IMLH` (`LowHealthImod`)

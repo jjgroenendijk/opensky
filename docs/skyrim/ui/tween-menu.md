@@ -87,7 +87,7 @@ fade ([image space](../rendering/image-space.md)).
 ## Camera
 
 While the menu is open, the camera widens its view and turns a little toward the
-highlighted entry. A clean-room read of `SkyrimSE.exe`, 2026-11-15, found:
+highlighted entry:
 
 - On open, the horizontal field of view grows by 10 degrees at a fixed 25 degrees a second,
   so it takes 0.4 seconds.

@@ -27,9 +27,6 @@ The key meanings follow the UESP wiki's Skyrim INI settings pages.
 
 ## Picture features
 
-Behaviour described from a clean-room read of the game's shaders and of `SkyrimSE.exe`
-1.7.104.0 on 2026-11-06 (behaviour only).
-
 - Dynamic resolution. Off by default. Under 30 ms a frame, after 5 frames in a row, each axis
   grows by 0.03; over 32 ms it shrinks by 0.07 at once. By default only the width shrinks, to at
   least 0.7 of the full size, in steps of 4 pixels.

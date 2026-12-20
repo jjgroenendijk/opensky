@@ -17,7 +17,7 @@ lists the idles an actor may play there. The record layouts are in
 
 The game turns an actor on the spot to the marker's facing, the Z rotation of the marker reference.
 Its first idle there starts when it faces within 1 degree; furniture uses 10 degrees and a heading
-marker 5 (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+marker 5.
 
 ## Selection
 

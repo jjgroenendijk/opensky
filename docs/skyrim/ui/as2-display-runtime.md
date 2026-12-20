@@ -44,9 +44,7 @@ Line spacing, in twips (1/20 pixel):
 - The next line starts `round(height + leading)` below this line's top.
 - The text sits 2 pixels in from each edge. Auto-size adds 4 pixels to the size.
 
-Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
-Whether the game divides DefineFont3 values by 20 at load is not confirmed; only the 1024 scale
-at layout is.
+The text layout scales DefineFont3 values by 1024.
 Three GFx text methods read the field's layout, in pixels from the field's top-left corner:
 
 - `getLineOffset(line)` gives the index of the line's first character, or -1 for a negative line

@@ -10,8 +10,8 @@ tags: [engine, physics, actors]
 In the game, `TetherToHorse` turns a cart into a set of physics bodies that the horse pulls. This
 page records how.
 
-Source: a clean-room read of `SkyrimSE.exe` and of
-`meshes\furniture\prisonercarriage\prisonercarriage01.nif` on the install, 2026-11-07. One Havok
+The rig is the one in
+`meshes\furniture\prisonercarriage\prisonercarriage01.nif` on the install. One Havok
 unit is about 70 game units. Masses are in Havok kilograms.
 
 ## When the tether starts

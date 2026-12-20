@@ -58,7 +58,7 @@ strength per second, where the strength is the goal's largest weight. So a full 
 over a third of a second, and a face with no goal relaxes at 2 per second. A weight closer than
 one step snaps to the goal.
 
-Source: a clean-room read of `SkyrimSE.exe` on 2026-11-07. These rules never set
+These rules never set
 `CombatShout`.
 
 ### Emotion while speaking

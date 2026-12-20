@@ -267,8 +267,7 @@ values.
 
 ## The game's occlusion steps
 
-Behaviour described from a clean-room read of the game's shaders and of `SkyrimSE.exe`
-1.7.104.0 on 2026-11-06. Which user value feeds which shader value is likely, not confirmed.
+Which user value feeds which shader value is likely, not confirmed.
 
 - Defaults: on, intensity 15, radius 250 game units, bias 2.5, a contrast exponent of 0.11,
   and a history difference factor of 0.3.

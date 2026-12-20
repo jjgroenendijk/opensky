@@ -41,7 +41,7 @@ The run-on type picks the object that the function runs on.
 
 ### The other reference
 
-Read from the game program. Besides the object it runs on, an evaluation settles one "other"
+Besides the object it runs on, an evaluation settles one "other"
 reference from the run-on type:
 
 | Run on | The other reference |

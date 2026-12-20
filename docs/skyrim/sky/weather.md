@@ -157,8 +157,7 @@ the colour: no sky colour, no storm darkening, and no fog. The UVs move by the s
 A layer's texture moves `0.1 * fWeatherCloudSpeedMax * (raw / 127 - 1)` texture units per
 second of real time, across by its `QNAM` byte and along by its `RNAM` byte. The setting is 0.1
 and no vanilla plugin sets it, so a layer moves at most 0.01 units a second. A plugin that sets
-it changes every layer's speed. Wind does not move clouds. Behaviour described from a
-clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06.
+it changes every layer's speed. Wind does not move clouds.
 
 There is one texture offset per layer index, not per weather. During a transition both
 weathers draw a layer index at that one offset, and it moves at the two weathers' speeds,

@@ -16,7 +16,7 @@ built-in default, the page gives the plugin value.
 
 ## Melee magnetism
 
-Read from the game program. While the player is on foot, a rule turns the player toward the
+While the player is on foot, a rule turns the player toward the
 object under the crosshair. It does not run while the player rides. The target can be an actor
 or another object. Each frame:
 

@@ -160,8 +160,7 @@ weighted average.
   180.
 - A degenerate quaternion becomes the identity. Broken input must not produce a NaN pose.
 
-Which children run, and how the reference pose fills in, follows a clean-room read of the game
-that returned behaviour only:
+Which children run, and how the reference pose fills in:
 
 - A non-parametric weight is clamped to 0 to 1.
 - With the smooth-generator-weights flag (0x4) each weight becomes `3w^2 - 2w^3` on every update.
@@ -219,8 +218,6 @@ rotations, so played as a pose they lift the arms into a T-pose.
 - Every other place that mixes or edits poses (a transition, a crossfade, a bone switch, a
   modifier, the graph's output) first adds an additive pose to the reference pose.
 
-The order, the weighting, and the hint values come from a clean-room read of the game.
-
 ### Body-weight layer
 
 `BodyWeightBlend` in `mt_behavior.hkx` has the idle behaviour at weight 1 and three additive
@@ -266,7 +263,7 @@ The game builds one list of active nodes per frame. A shared node is in it once.
 each node one time step, copied from one parent, never added up over parents. A child of a synced
 blend gets the step rescaled to the shared cycle, and a node that does not advance gets 0. Then each
 node updates once, and every parent reads the same result. So a shared clip plays at 1x and fires
-its marks once (clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-16, behaviour only).
+its marks once.
 
 ```mermaid
 flowchart TD

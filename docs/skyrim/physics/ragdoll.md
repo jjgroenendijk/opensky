@@ -38,7 +38,7 @@ shop: the prompt is never the red Steal from, and what the player takes is not m
 
 The game works the same way: only a bone with a rigid body gets physics, and the other bones follow
 it. A powered modifier's bone weights set how hard each body is pulled toward the animated pose;
-they never take a body out of the simulation (clean-room read of `SkyrimSE.exe`, 2026-11-07).
+they never take a body out of the simulation.
 `0_master.hkx` has exactly one instance of the class, `DriveRagdollRB`, which blends over 0.5
 seconds. Havok drives the bones with constraint motors toward the pose the animation holds now.
 
@@ -125,8 +125,8 @@ no save, a message box offers `sMiscPlayerDeadLoadOption` and `sMiscPlayerDeadMe
 
 ## Knockdown
 
-A living actor can fall as a ragdoll and get up again. The rules come from a clean-room read of the
-game's behaviour; the graph names come from the install's character graph. Every knockdown goes
+A living actor can fall as a ragdoll and get up again. The graph names come from the
+install's character graph. Every knockdown goes
 through one path: a melee or explosion knockdown ([impulses](impulses.md)),
 `PushActorAway`, a cloak knock such as Shield Charge
 ([magic archetypes](../magic/archetypes.md#cloak-knock)), and a Grab Actor throw.

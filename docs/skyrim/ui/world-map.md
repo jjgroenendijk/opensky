@@ -148,7 +148,6 @@ The install's control map binds the map's Zoom In to the right trigger and the w
 Zoom Out to the left trigger and the wheel down, on the world map and the local map. No key
 zooms, and the bindings cannot be changed. A trigger reads `(raw - 12.75) / (255 - 12.75)` from
 its raw value 0 to 255, and 0 below 12.75.
-Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
 
 ### Map clouds
 
