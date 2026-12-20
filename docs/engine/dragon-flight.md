@@ -49,6 +49,9 @@ The goal of each step is chosen in this order:
    package ends, so a perched dragon stays on its perch. A perched dragon whose next walk
    ends within 1,536 units of its perch, such as the walk before a shout, stays perched.
    The opening's Alduin patrols toward Helgen this way and then perches on the tower.
+   Only a perch landing clip (`FlyStopPerch...`), whose graph state raises `idleChairSitting`,
+   or the instant entry seats a dragon on its perch; a hasty or default landing does not
+   ([the flight path](#the-flight-path)).
 
 [INFO] The circle radius and the arrival distance are OpenSky's numbers.
 
@@ -89,6 +92,9 @@ heights, or else the last
 | `FlyStopHastyAlways` | `IsInList` `DragonAlwaysCombatLandsList` == 1 | None; its children `FlyStopHastyAlwaysDefault` (`FlyStopHasty`), then `FlystopHastyAlwaysVertical` (`FlyStopHastyVertical`) |
 | `FlyStopDefault` | Not in `DragonAlwaysCombatLandsList`, not injured, and no hasty or crash request | `FlyStopDefault` |
 | `FlyStopDefaultSafe` | As `FlyStopDefault` | `FlyStopDefaultSafe` |
+
+The Target of these conditions is the furniture the dragon's sit step recorded, not the landing
+goal. Without a recorded furniture the Target is none, and every perch branch fails.
 
 Every child but `FlyStopPerchRoot` also tests `IsFurnitureAnimType` 1 == 0.
 Under each perch idle the default child comes before the vertical one, so
@@ -232,14 +238,18 @@ An orbit path puts its points on a circle round the centre.
 
 ```mermaid
 flowchart TD
-    A[Sit package with perch furniture] --> B{Within fAIMarkerDestinationRadius?}
+    A[Sit package with perch furniture] --> R[Record the perch as the dragon's furniture]
+    R --> B{Low process and within fAIMarkerDestinationRadius?}
     B -- yes --> P[Phase 5 at once]
-    B -- no --> C[Phase 2: pick the landing clip from ActionFlyStop]
+    B -- no --> Q{Cruising?}
+    Q -- no --> S[Ask for the stand-up package]
+    S --> Q
+    Q -- yes --> C[Land-at-furniture order: pick the landing clip from ActionFlyStop]
     C --> D[Approach point = perch - clip travel, turned to the perch heading]
     D --> E[Fly the curve to the approach point]
     E --> F[Path flown: phase 4, run ActionFlyStop, set the tween target]
     F --> G[Clip and tweener carry the dragon onto the perch]
-    G --> P2[FlightPerching: phase 5]
+    G --> P2[FlightPerching: phase 5, idleChairSitting: sit state 3]
 ```
 
 The landing path, the approach clips, the tween, and the take-off are in
@@ -254,12 +264,35 @@ The clips set the phase with these events:
 | `FlightHovering` | 3 |
 | `FlightLanding` | 4 |
 | `FlightPerching` | 5 |
-| `FlightLanded`, `FlightLandEnd` | 0 |
+| `FlightLanded` | 0 |
+
+`FlightLandEnd` only ends the "landing in progress" mark; the phase stays.
 
 The names come from the [actor response file](../formats/actor-responses.md), which has no line
 for `FlightLand`. `FlightAction` sets 6, the state of a grab. The engine also sets the phase
 itself: 2 when a fly order starts from the ground or a perch, 4 on the fly stop, 3 when
-`ActionHoverStart` is refused, and 5 or 2 in the sit procedure above.
+`ActionHoverStart` is refused, and 5 when a Sit package's place set-up puts a flyer on its
+perch, such as on an Enable, or when a low-process Sit step is within
+`fAIMarkerDestinationRadius` of it. When a flyer's 3D attaches while it is not seated, the engine
+sets 2 and runs `FlyStartCruise` ([instant entry](furniture.md#instant-entry)). A
+high-process sit step sets no phase: cruising, it gives a land-at-furniture order; otherwise it
+asks for the stand-up package, except while the dragon lands or already runs that package.
+
+The stand-up package is the built-in "Get Up from Chair/Bed" package, given only in high
+processing; in lower processing the actor is forced out of its furniture at once. Its Target is
+the recorded furniture. For a dragon that can fly (`Injured` false, flying allowed, Health above
+0) and a perch or no Target, it orders a take-off in phases 0, 3, and 5, waits in phase 1, and
+ends in phase 2. Any other actor plays its exit through `ActionActivate`.
+
+A dragon sits on a perch only through its graph. Entering a perch state raises `FlightPerching`
+(phase 5) and `idleChairSitting`, whose chair enter sets sit state 3 at once, on the furniture the
+sit step recorded. That change from 0 to 3 links the perch's graph
+([furniture graphs](furniture.md#the-furniture-graph)). A hasty or default landing on a perch
+leaves sit state 0 and flying state 0: the dragon is not seated. The next update asks for the
+stand-up package, which makes a dragon that can fly take off. Cruising again, it gets a new
+land-at order, picks the same clip, and lands the same way. This repeats until the package
+changes or the instant entry ([furniture](furniture.md#instant-entry)) seats it.
+`EnterTowerAttackInstant` needs the instant entry.
 
 Entering phase 1 sets the roll to 0 and keeps the heading.
 
@@ -349,6 +382,8 @@ with the rider's orders and the breath step.
 
 ## Where OpenSky differs
 
+- OpenSky perches a dragon whose landing clip's event starts with `FlyStopPerch`, by name,
+  without stepping the graph to `idleChairSitting`. A landing with no landing tree perches too.
 - [INFO] What sets a crash or hasty request is OpenSky's reading (see [landings](#landings)).
 - [INFO] An injured dragon lands at once; the game may first try to reach a safe spot
   (`FlyStopInjuredSafe`).

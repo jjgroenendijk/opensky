@@ -123,6 +123,17 @@ a paired idle goes straight to both actors' graphs ([paired animations](paired-a
 The loop count comes from the idle's `DATA`: a random count between the loop minimum and
 maximum. A zero maximum plays the clip once, unless the clip loops.
 
+### Papyrus `PlayIdle`
+
+`PlayIdle` returns false at once when the actor has no AI process (with the warning "has no AI
+process"), is not in high processing, has sit state 1, 2, 4, 5, 6, or 8, is dead or in a
+blocking knock state, when the race does not use the idle's tree, or when the idle's own
+conditions fail. When the idle's clips must still load, it queues the idle and returns true
+before the graph is asked; a graph that then refuses the event reports nothing. Otherwise the
+event goes to the graph at once, and `PlayIdle` returns false when no graph takes it. A refused
+idle has no other effect, except that a true `bForceIdleStop` graph variable stops the current
+idle first.
+
 A clip generator's `m_mode` says how its clip plays: 0 once, 1 in a loop, 3 back and forth
 (`hkbClipGenerator` playback modes). A state whose clip loops does not end on its own in the game; it
 holds until an event leaves it. So an idle whose clip loops and whose `DATA` gives no loop count
@@ -194,8 +205,8 @@ When a package seats an actor on a furniture marker, the actor picks an entry id
 under the `ActionActivate` action (`AACT`). The tree's conditions read the seat through these
 functions ([Condition functions](condition-functions.md#furniture)):
 
-- `GetSitting` is 2 (getting ready to sit) while the idle is picked, 1 while an NPC's sit idle
-  still loads, and 3 once it plays. When the actor gets up it reads 4, the same tree picks the
+- `GetSitting` is 2 (getting ready to sit) while the idle is picked, and 3 once it plays. It
+  never answers 1: the raw states 1 and 2 both read 2, and every bed state reads 0. When the actor gets up it reads 4, the same tree picks the
   exit idle, such as `ExitChair`, and the actor reads 4 until that clip ends, then 0. With no
   exit idle it reads 4 for one second.
 - `IsFurnitureAnimType` is the marker's animation type: 1 sit, 2 lay, 4 lean.
@@ -264,6 +275,8 @@ are the same ([ESS change forms](../formats/ess-change-forms.md#references)).
 
 ## Differences from the game
 
+- Papyrus `PlayIdle` ignores the idle's conditions and returns true whenever the idle plays;
+  it applies none of the refusals in [Papyrus `PlayIdle`](#papyrus-playidle).
 - An actor without a running graph, such as one past the graph distance, gets its clip and prop
   statically through the graph ([playback](#playback)). The random roll has 12 steps, so a state
   whose share is below one twelfth may never play. A selector bound to a variable always plays

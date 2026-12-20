@@ -196,8 +196,10 @@ to the heading toward it when it is more than 0.1 units away. On
 `FlightCrashLandStart` during a landing the engine puts the dragon on the landing point with the
 landing heading at once.
 
-`fAIMarkerDestinationRadius` is 25 in the program and 50 in `Skyrim.esm`, so 50 applies. Within
-it of its perch, a dragon that can fly goes straight to phase 5. A dragon that cannot fly walks.
+`fAIMarkerDestinationRadius` is 25 in the program and 50 in `Skyrim.esm`, so 50 applies. It is
+the arrival radius of the sit step's path, times 10 while the actor is in phases 1 to 4. Within
+it of its perch, a low-process dragon that can fly goes straight to phase 5; a high-process one
+lands by the landing order. A dragon that cannot fly walks.
 The graph slows down from `DistToGoal` and `TweenSpeed`: it goes to the feather stop when the
 tween speed is below 5, the goal is within 2,048 units, and the speed is above 500.
 
@@ -210,7 +212,7 @@ with these differences:
 
 | | Landing | Take-off |
 | --- | --- | --- |
-| Condition Target | The perch it heads for | None, so a condition on the Target fails |
+| Condition Target | The furniture its sit step recorded; none when no sit step recorded one | None, so a condition on the Target fails |
 | Heading | The landing heading | The dragon's own heading |
 | Radius | Flight radius while flying, else the bounds | Always the flight radius times the scale |
 | Tested way | Approach point to landing point minus the cut-back | Start plus the cut-back to start plus the whole travel |
@@ -263,6 +265,10 @@ Without the `DragonPerchTower` base, only the last two candidates join, with the
 The result depends on the approach direction: a Left90 approach (end point (16649, −80499, 9943),
 highest 9,344) and a 180 approach (end point (15843, −81293, 9943), highest 8,704) would pass on
 every point. A Right90 approach fails on the 9,728 square in cell (3, −21).
+
+The second landing path follows from the first. The hasty touchdown leaves Alduin on the ground,
+not seated, so the Sit package asks for the stand-up package, which makes him take off. Cruising
+again, he gets a new land-at order ([dragon flight](dragon-flight.md#the-flight-path)).
 
 The 60 flat units at the end of the path are not in the clip. The second landing's `TweenSpeed`
 of 1,534 matches a 45 degree injured or hasty approach (2,048 over 1.333 s is 1,536).
