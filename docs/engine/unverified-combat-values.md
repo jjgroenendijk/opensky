@@ -43,7 +43,6 @@ apply: each row names the value, OpenSky's choice, and the page with the detail.
 | Explosion knockdown magnitude | The `EXPL` force | [impulses](impulses.md#explosions) |
 | Knockdown limb shares | Torso and head 1, upper limbs 0.75, lower limbs 0.5, hands and feet 0.25, by bone name | [ragdoll](ragdoll.md#knockdown) |
 | Get-up fallback blend | 1 s when the graph runs no `hkbGetUpModifier` | [ragdoll](ragdoll.md#knockdown) |
-| `KnockAreaEffect` scale | Magnitude 1 knocks down at 14 Havok m/s | [papyrus session natives](papyrus-session-natives.md) |
 | Actor splash | An actor splashes heavy going in, and not coming out | [impulses](impulses.md#water) |
 | Kill camera timing | OpenSky's numbers | [kill camera](kill-cam.md) |
 | Projectile settings | Formulas read from the setting names | [projectiles](projectiles.md) |

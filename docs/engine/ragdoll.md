@@ -279,8 +279,10 @@ removes the ragdoll and returns the body to its graph.
 A living actor can fall as a ragdoll and get up again. The rules come from a clean-room read of the
 game's behaviour; the graph names come from the install's character graph. Every knockdown goes
 through one path: a melee or explosion knockdown ([impulses](impulses.md)),
-`PushActorAway`, `KnockAreaEffect`, a cloak knock such as Shield Charge
+`PushActorAway`, a cloak knock such as Shield Charge
 ([magic archetypes](magic-archetypes.md#cloak-knock)), and a Grab Actor throw.
+`KnockAreaEffect` is not a knockdown: it staggers
+([papyrus session natives](papyrus-session-natives.md)).
 
 - A race with the "No Knockdowns" flag (RACE 0x400000) staggers instead.
 - The death ragdoll starts at the animated pose, or wakes if the actor already lies. Every body
