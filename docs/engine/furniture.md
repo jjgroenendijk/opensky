@@ -253,6 +253,44 @@ is furniture.
 The launcher's "Sit in furniture" switch turns the feature off. Then a chair does nothing, and
 a Sit or Sleep package actor stands at its seat.
 
+## The furniture graph
+
+A furniture whose 3D has its own behaviour graph is linked under the graph of the actor that uses
+it. The link starts on the same sit-state changes as the seated collision: to 1 or 5, or from 0
+straight to 3 or 7. It ends when the sit state goes back to 0, so the furniture still hears the
+whole exit. The link needs both graphs loaded at that moment; nothing tries again before the next
+sit-state change. It is skipped when the furniture is an actor such as a mount.
+
+While linked, the furniture graph hears every event the actor's graph raises (state events, clip
+triggers, and annotations) and every event sent to the actor's graph, such as an idle. The actor's
+graph handles each one first. The furniture graph acts only on names its own project declares;
+other names are dropped. Events the furniture graph raises go to the furniture's own scripts and
+sounds, not back to the actor. At the link, each variable the actor's graph shares is copied to
+a furniture variable of the same name.
+
+At Helgen, Alduin perches on `dunCGTowerHole01REF`, base `DragonTowerHole01`. Its graph starts in
+`Closed`, and only `Open` leaves it: the outer machine goes `State00` to `State02`, the inner one
+`Closed` to `Open`, the open clip plays, and the graph raises `Begin`. `Reset` goes back. The idle
+`Dragon_AlduinTowerSmashBite` sends `PerchTowerAttackSmashBite` to the dragon, and its graph raises
+`Open` as it enters the smash-bite state ([dragon flight](dragon-flight.md#the-behavior-graph)).
+The falling pieces carry the wall's collision away, which opens the way to the inn roof
+([object animation](object-animation.md#moving-collision)).
+
+```mermaid
+sequenceDiagram
+    participant D as Alduin's graph
+    participant W as Tower wall graph
+    D->>W: link at the sit
+    Note over D: idle PerchTowerAttackSmashBite
+    D->>W: PerchTowerAttackSmashBite, not declared, dropped
+    Note over D: enters ST_Perch_TowerAttack_SmashBite, raises Open
+    D->>W: Open
+    Note over W: Closed to Open, plays open.hkx, raises Begin
+```
+
+OpenSky passes each event that reaches an actor's effect graphs to the graph of the furniture
+it sits in, and for a perched dragon to its perch's graph.
+
 ## Record flags
 
 The meanings come from the Creation Kit wiki page
@@ -264,7 +302,7 @@ Counts are from the 400 uncompressed `FURN` records of `Skyrim.esm`.
 | --- | --- |
 | Header `0x20000000` Child Can Use | A child actor (race flag) takes only furniture with it |
 | Header `0x10000000` Must Exit To Talk | A seated NPC stands up when the player starts dialogue with it. Always paired with `MNAM` `0x08000000` |
-| `MNAM` `0x04000000` Is Perch | Only an actor whose race has `ActorTypeDragon` uses it, and a dragon uses nothing else |
+| `MNAM` `0x04000000` Is Perch | Only an actor whose race has `ActorTypeDragon` uses it, and a dragon uses nothing else. A perch with its own graph reacts to the dragon's events, such as the Helgen tower wall |
 | `MNAM` `0x02000000` | The player cannot activate it |
 | `FNAM` `0x02` Ignored By Sandbox | A sandbox does not choose the furniture ([sandbox](sandbox.md)) |
 | `NAM1` Associated Spell | Added to the actor when it sits, removed when it gets up. No vanilla record has one |

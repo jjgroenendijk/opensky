@@ -108,7 +108,8 @@ strength above 0.
 
 `Game.ShowLimitedRaceMenu` hides the name and sex rows, and the race row disappears once
 the player leaves it. Source: the Creation Kit wiki page "ShowLimitedRaceMenu". The limited menu
-does not reset the tint list when it opens; the player keeps the current layers.
+does not reset the tint list when it opens; the player keeps the current layers. Its Done asks
+only "Finished?" ([Done](race-menu-done.md)).
 
 ## Chargen morphs
 
@@ -211,6 +212,7 @@ Its calls were measured with `openskycli swf movie-probe`.
 | `SetRaceList` | Per race: name, `RACE` `DESC`, and 1 for the current race |
 | `SetOptionSliders` | Per slider: 8 values, the name, page flag, callback, minimum, maximum, value, step, and id |
 | `SetNameText` | The character's name; `sPrisoner` until the player names them |
+| `ShowTextEntry(true)`, then `ShowTextEntryField()` | Shows the name field, which is part of this movie, not `textentry.swf`. The field starts empty, takes focus, and the movie calls `SetAllowTextInput` |
 
 | Movie calls | Effect |
 | --- | --- |
@@ -218,8 +220,8 @@ Its calls were measured with `openskycli swf movie-probe`.
 | A slider callback | Sets that control, clamped to its range. `ChangeWeight`, `ChangeDoubleMorph` (sliders), `ChangePreset` (`NAMA` types), `ChangeHeadPreset`, `ChangeHeadPart`, `ChangeHairColorPreset`, `ChangeFaceDetails` (complexion), `ChangeTintingMask`, and `ChangeSex` |
 | `ZoomPC` | `true` frames the face, `false` the whole body |
 | `PlaySound` | Plays the named `SNDR` descriptor, as every menu does |
-| `ChangeName` | Sets the name |
-| `ConfirmDone` | Closes the menu |
+| `ChangeName` | With the field's text: the name was accepted. With no argument: the field was cancelled. The field calls it when it accepts or cancels, and again with its text when its fade out ends |
+| `ConfirmDone` | Starts [Done](race-menu-done.md), as the Done key does |
 
 The engine calls these back:
 
@@ -244,8 +246,14 @@ show the placeholder text `TEXT`. An empty race description makes the movie prin
 The movie's Done button calls `ConfirmDone` only on a mouse click; its key handler does not
 look at the Done key. So the engine reads that key itself. The button's art is the `XButton`
 user event. The install's `controlmap.txt` binds `XButton` in its "Item Menus" context to the
-Ready Weapon key, `R` on PC ([control map](../formats/controlmap.md)). That key closes the
-menu, as `ConfirmDone` does.
+Ready Weapon key, `R` on PC ([control map](../formats/controlmap.md)). That key starts
+[Done](race-menu-done.md), as `ConfirmDone` does.
+
+The name field's buttons are `onAccept` and `onCancel` on
+`RaceSexMenuBaseInstance.RaceSexPanelsInstance.NameEntryInstance`, as in `textentry.swf`
+([text entry](text-entry.md)). Its key handler takes no key, so the engine presses them.
+
+Done, its question, and the name field are on [their own page](race-menu-done.md).
 
 On PC the categories change only with a click on the arrows beside the category name. The
 movie's key handler moves between categories only on a gamepad, with the triggers. The arrow keys,

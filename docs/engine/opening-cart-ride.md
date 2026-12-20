@@ -186,11 +186,12 @@ curve ([following the curve](static-pathing-patrols.md#following-the-curve)) wit
 
 In OpenSky, as in the game, actor bodies are solid to every walker
 ([navigation](navigation.md#blocked-walks)). A horse that tows a cart does not meet the actors on or
-pulling the same carts. It also does not slide round a body: when one stands on its line within 96
-units ahead, even a little to one side, it waits until the actor moves. This wait is OpenSky's own:
-the game only collides and pushes. It plans no path round
-actors and never gives up its path because of them. Its cart, which follows the horse, then never
-passes through that actor.
+pulling the same carts. It does not wait behind a body or plan a path round it: it walks on into
+the body, and its push moves the actor away at a quarter of the horse's speed
+([character contacts](character-contacts.md)). It never gives up its path because of actors.
+At the unloading point this matters: the Imperial captain and Hadvar can stand on cart 2's
+last stretch. A horse that waited for them would never end Patrol5, so stage 39 would never be
+set and `MQ101Scene3` would hold at "Wait for cart 2 to stop".
 
 ## The player's view
 

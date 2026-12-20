@@ -56,3 +56,6 @@ OpenSky parses both files into a table of event to action, and asks the player's
 the player. It acts on the furniture lines. Its other event handling matches event names
 directly ([animation events](../engine/animation-events.md)), so a mod that renames an event in
 these files changes only the furniture events in OpenSky.
+
+No line in these files passes events to a furniture's own graph. That comes from the link between
+the actor's graph and the furniture's graph ([furniture](../engine/furniture.md#the-furniture-graph)).

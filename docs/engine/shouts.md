@@ -79,16 +79,59 @@ The Shout package procedure (<https://ck.uesp.net/wiki/Shout_(Procedure)>) has f
 
 | # | Type | Name | Use |
 | --- | --- | --- | --- |
-| 0 | Single reference | Location | Not read by the shout step |
-| 1 | Target selector | Shout | A specific `SHOU`, or the shout type (0x1C) |
-| 2 | Single reference | Target | Who to shout at; with none, the procedure waits |
+| 0 | Single reference | Location | Where to stand before the shout. Built when the procedure starts; one that cannot be built fails the procedure |
+| 1 | Target selector | Shout | A specific `SHOU`, or the shout type (0x1C). Kinds 5 and 6 name nothing |
+| 2 | Single reference | Target | What to shout at: any reference, actor or not. Kind 6 is the shouter itself; kinds 1 and 2 never resolve |
 | 3 | Bool | Hold When Blocked | Missing means false |
 | 4 | Bool | Just Headtrack | Missing means false |
 
-The shout type takes the first shout in the actor base's `NPC_` spell list that passes one more
-check, which is not known. Any other selector, or
-no match, fails the procedure. `dunCGAlduinPerchShoutTemplate` names `DragonFireBreathShout01`,
-with Just Headtrack on.
+The shout type takes the first shout in the actor base's `NPC_` spell list that is a `SHOU`.
+A specific shout is cast whether or not the actor knows it: the spell list is read only for the
+shout type. Each update the procedure puts the shout in the actor's voice slot, which sends the
+unequip and equip events. The selector decides what happens when no shout comes out of it:
+
+| Shout selector | Result |
+| --- | --- |
+| None, or a selector kind of 3 or 4 | The procedure fails |
+| A specific form that is not a `SHOU`, or a selector kind of 5 or 6 | Waits for ever, with no shout |
+| A type other than the shout type, or no shout in the spell list | Tries again each update, with no shout |
+
+`dunCGAlduinPerchShoutTemplate` names `DragonFireBreathShout01`, with Just Headtrack on.
+
+### The target
+
+The target can be any reference. A marker is a valid target. There is no range test: a target
+far away is still shouted at. The CK wiki's "if the target is within range" is the Location:
+without Just Headtrack the actor first travels there.
+
+| Target | The point it is aimed at |
+| --- | --- |
+| An actor | Its head: the race's head body-part node, else its position plus 0.85 times its height, times 0.57 while it crouches |
+| Any other reference | Its position plus the centre of its bound box, not turned or scaled. The box is the loaded 3D's box, else the base's `OBND` |
+
+A head that tracks a reference that is not an actor looks at the centre of its loaded 3D's world
+bound, when that is not zero, else at the same point as the aim.
+
+A target that resolves to nothing, such as an empty alias, a deleted reference, or a target of
+kind 1 or 2 ([package target kinds](../formats/packages.md#procedure-tree)), is looked for
+again on each update, with no time limit. Until one resolves the actor does nothing: it does
+not turn, does not aim, and keeps its old head-track target. A target that resolves is kept while
+it stays valid.
+
+The actor turns, aims, and head-tracks only when it and the target are in the same interior
+cell, or the same worldspace, as the Location. Otherwise the shout still starts, with no turn
+and no head-track. Only an actor with full AI shouts; one on a lower AI level only travels to
+the Location.
+
+At Helgen, `MQ101AlduinAttackScene1` gives Alduin `dunCGAlduinShoutTower01` while he sits on the
+tower. Its Location is the actor itself, its Shout is `dunCGDragonStormCallShout` (`000B2387`),
+and its Target is the marker `MQ101AlduinTowerAttackTargetREF` (`000A700C`, base `XMarker`).
+`XMarker`'s `OBND` runs from (−18, −20, 0) to (18, 18, 16), so the aim point is the marker
+plus (0, −1, 8). The scene's phase waits until this package is done, so a shout that never
+fires holds the whole opening at stage 130.
+
+OpenSky aims at an actor's feet, not its head. For another reference it adds the base's `OBND` centre, and a
+head looks at the reference's placed position, without the box offset.
 
 Each update the actor looks at the target and equips the shout. It is ready when:
 
@@ -98,17 +141,43 @@ Each update the actor looks at the target and equips the shout. It is ready when
   turns to the target, and the actor is ready at once. An aim time rises by the frame time while
   the head's yaw and pitch to the target are both within 5°, falls (to no less than 0) outside,
   and stops at `fAIShoutMinAimSeconds` (2 s), but nothing reads it;
+- without Just Headtrack, a sitting or sleeping actor first gets up, and does nothing else on
+  that update, before it travels or turns. With Just Headtrack it stays seated;
 - with Hold When Blocked, no other actor blocks the shout. An actor blocks when it is nearer to
   the shouter than the target, by straight 3D distance, and the yaw to it is within 10° of the
   shouter's own body heading. Pitch does not count. The shouter, the target, disabled actors, and
   dead or downed ones never block; allies and neutrals do. While blocked, the procedure waits and
-  tests again on each update.
+  tests again on each update. A shouter that targets itself is never blocked, because no actor
+  is nearer than a distance of 0.
 
-Once ready, and when the voice is free, the actor casts the shout at the target. When the voice is
-already busy at that moment, the procedure stops that cast and ends without a shout. A refused
-start is tried again on the next update. The procedure then waits for the spell to fire and the
-voice to be free, and is done. When the voice goes idle for 4 s without the spell firing, the
-procedure starts again from its first step. The 4 s is built into the game, not a setting.
+A target of kind 6 is the shouter itself. With Just Headtrack it resolves at once and the actor is
+ready at once on each update. The head tracks the shouter's own bound centre, and the cast's
+target is the shouter. `dunCGAlduinPerchShoutTemplate` works this way: Alduin breathes fire from
+the perch along his head, with no target to turn to.
+
+Once ready, and when the voice is free, the actor casts the shout with the target as the
+cast's target. What the target does depends on the spell's delivery:
+
+| Delivery | Where the spell goes |
+| --- | --- |
+| Self | On the caster; the target, the facing, and the aim do not matter. Helgen's `dunCGDragonVoiceStormCall` (`000B2388`, every word, recovery 60 s) is one |
+| Aimed | From the casting node, or the position plus 0.7 times the actor's height without one, straight at the target's aim point, leading for its velocity by the projectile's speed. A race with `aimsFromMagicNode` aims along the node instead, below. Body and head facing do not change it. The player, or an actor the player controls, uses its own heading and pitch |
+| Target actor | The target reference itself |
+| Target location | Starts at the casting node, snapped to the navmesh when the effect asks |
+
+When the voice is already busy at that moment, the procedure stops that cast and ends without a
+shout. A refused start is tried again on the next update. The procedure then waits for the spell
+to fire and the voice to be free, and is done. When the voice goes idle for 4 s without the spell
+firing, the procedure starts again from its first step. The 4 s is built into the game, not a
+setting.
+
+A race with flag 0x00010000 in `RACE DATA`, `aimsFromMagicNode`, aims a spell along its casting
+node's own heading and pitch when that node exists. The target is not used and there is no lead.
+`DragonRace` has the flag, and a voice casts from `NPC Head MagicNode [Hmag]`, so a dragon's
+breath goes where its head points. A concentration spell, such as `VoiceDragonFire01` (cast
+time 2.4 s), launches again on the projectile's interval. On each frame the projectile moves to
+the casting node and turns with the node for a flagged race, and else with the actor's aim heading
+and pitch. The target is not read again.
 
 An NPC always shouts the highest word slot, from 3 down to 1, that has both a word and a spell.
 No NPC path checks which words are unlocked, and the procedure has no word count.

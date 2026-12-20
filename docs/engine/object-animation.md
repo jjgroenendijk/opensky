@@ -132,7 +132,16 @@ use the same path with their leaves ([Sequence doors](#sequence-doors)).
 The swinging blade's body moves with `Blade01`, so the player cannot walk through the blade. The
 blade's hit still comes from trap contact ([traps](traps.md#trap-contact)).
 
-Activators, doors, furniture, containers, and moving statics are checked for a graph.
+Activators, doors, furniture, containers, and moving statics are checked for a graph. A furniture
+graph also runs on the events of the actor that uses it
+([furniture graphs](furniture.md#the-furniture-graph)).
+
+The Helgen tower wall `DragonTowerHole01` has 11 collision bodies on `Chunk02` to `Chunk12`, with
+mass 0, on layer 2 `ANIMSTATIC`, collision-object flags `0x89`. Its graph's `open.hkx` moves
+exactly those bones, so the hole opens for the player as the pieces fall. `Chunk01` has no body.
+The two mesh sequences, `playanim02` (11.667 s) and `playanim01` (0.3 s, the end pose), move only
+effect nodes and emitters. A graph of a reference that is not an actor runs only while its 3D is
+loaded and seen, so a culled tower waits to collapse.
 
 ## Where OpenSky differs
 

@@ -210,12 +210,36 @@ Target kinds (`PTDA`):
 | Kind | Target | Value |
 | --- | --- | --- |
 | 0 | A reference | The reference |
-| 1 | An object | The base object, with a count. The search covers `fTargetSearchRadius` (20,000) |
+| 1 | An object | The base object, with a count |
 | 2 | An object type | The type number |
 | 3 | A linked reference | The keyword of the link |
-| 4 | A reference alias | The alias ID |
+| 4 | A reference alias | The alias ID, in the package's quest |
 | 5 | A reference of the interrupt | As location kind 10, and 4 is the combat target |
 | 6 | The actor itself | |
+
+A procedure input that names one reference resolves every kind the same way:
+
+- Kind 0 gives the stored reference, 3 the linked reference with the keyword, and 4 the alias.
+- Kinds 5 and 6 give the actor that runs the package.
+- Kinds 1 and 2 give nothing. An input never searches for an object.
+
+A target selector input, such as the shout a Shout procedure uses, reads its kind per
+procedure: kinds 1 and 0 name the form, kinds 5 and 6 name nothing
+([Shouts](../engine/shouts.md#an-npc-shout)).
+
+Only the package's own target searches for kind 1. The search:
+
+- covers a radius of 5,000 units, a value of the game program, not of `Skyrim.esm`;
+- in an interior looks at every reference of the actor's cell;
+- in an exterior starts at the actor's grid cell and goes out ring by ring through the loaded
+  cells, skipping cells too far away;
+- takes the first reference in that order whose base, or the base it was levelled from, is the
+  object, at a straight distance under 5,000. It is not the nearest one;
+- skips deleted references, but not disabled ones, and skips the actor itself and dead actors;
+- gives the player when the object is the player's base.
+
+"Is this reference the target?" tests: kind 6 matches only the actor that runs the package,
+kind 2 matches every reference, and kinds 5 and 7 match none.
 
 Kind 7 has no handler in the game. The object types, from 0: none, activators, armour, books,
 containers, doors, ingredients, lights, miscellaneous, flora, furniture, any weapon, ammunition,

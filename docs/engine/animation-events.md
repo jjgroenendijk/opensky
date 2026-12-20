@@ -137,7 +137,8 @@ node can wait for it, and the graph acts without the engine. Examples on the ins
 
 `make rank-gaps` counts such an event as done when a graph of the clip's own folder waits for it
 ([gap report](../tools/gaps.md)). A graph of another folder does not count. A door graph waits for
-`Open`, but a dragon clip that carries `Open` is not played by a door.
+`Open`, and so does the Helgen tower wall, which hears it from the dragon on it
+([furniture graphs](furniture.md#the-furniture-graph)).
 
 ## Release events
 
@@ -166,6 +167,13 @@ The install shows it:
 So the prefix only routes the event to the scripts. A script registered for the name runs its
 `OnAnimationEvent`; with no registration, nothing happens.
 
+`RegisterForAnimationEvent` fails and returns false when the target is None (a script error)
+or has no 3D or no graph. An empty event name still registers and returns true, but events
+match registrations by exact name and every graph event has one, so it never fires. It is not
+"any event". When the graph goes away, such as when the 3D unloads, every registration on the
+reference is cleared. The Helgen tower wall's `dragonTowerWallScript` registers for its unset
+`myEvent` property, so it never sets its stage.
+
 `make rank-gaps` also counts an event as done when a script registers for it, because the
 script VM delivers it ([gap report](../tools/gaps.md)).
 
@@ -186,6 +194,12 @@ where the body faces, until `HeadTrackingOn`.
 - A source without the named bone plays a `SoundPlayAt` sound where it stands.
 - `CameraShake` lasts `CameraShake.defaultDuration`. The payload gives only the strength, and no
   setting gives the length ([kill cam](kill-cam.md#camera-shake)).
+
+## Furniture graphs
+
+While an actor uses a furniture, every event its graph raises or receives also goes to the
+furniture's own graph, by name ([furniture graphs](furniture.md#the-furniture-graph)). No
+response-file line is involved.
 
 ## Paired clips
 
@@ -230,7 +244,6 @@ reference game was recorded through the bridge, observed 2026-11-04
   `NPCWolfAttackA`, `NPCDogAttack`, `NPCDogHuskyAttack`, and `NPCDogDeathHoundAttackA`, and each
   is a `SNDR` editor ID. If the game played a bare name as a sound, a wolf would bark like a
   dog and a death hound on each bite.
-- `Open` on one dragon clip. Only the door graphs wait for an event of that name.
 
 A bare creature cue is still heard when it is a tag in the actor's own footstep set. A wolf's
 set answers `NPCWolfAttackA` and none of the dog cues, so it plays one sound

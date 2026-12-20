@@ -152,7 +152,8 @@ input names of the vanilla templates.
 | Escort | Walk to the place; stop while the escorted actor is too far behind |
 | Flee | Run to the place, or straight away from the threat until far enough |
 | UseWeapon | Walk to the place, then start combat with the target |
-| UseMagic, Shout | Walk to the place, then cast the spell, or the first word of the shout |
+| UseMagic | Walk to the place, then cast the spell |
+| Shout | Without Just Headtrack, get up from a seat, walk to the place, and turn the body to the target within 5°; with it, stay seated and only turn the head; it is ready at once. Then cast the highest word slot that has a word and a spell ([an NPC shout](shouts.md#an-npc-shout)) |
 
 Where OpenSky differs from the game:
 
@@ -226,8 +227,7 @@ Several procedures can run at once, but only one walks: the last one that asked 
 A seated Sit counts as success when it has `FNAM`, so the vanilla `SitTarget` tree is
 done once the actor sits. It also counts when a later step of its Sequence waits on it:
 `dunCGAlduinPerchShoutTemplate` is Sequence[Sit, Shout], and the dragon shouts from the
-perch. Otherwise a Sit never ends, as the
-[Creation Kit wiki](https://ck.uesp.net/wiki/Sit_(Procedure)) says.
+perch. Otherwise a Sit never ends ([Creation Kit wiki](https://ck.uesp.net/wiki/Sit_(Procedure))).
 
 ## Furniture
 
