@@ -185,7 +185,10 @@ script runtime wired, every one fails as unavailable.
 
 `IsSceneActionComplete` takes the action's `INAM` index, which the wiki calls the
 "SceneActionID". A scene that does not play answers 0, because a new run starts with no
-action done. `IsInScene` is true while a playing scene holds the actor, the same rule that
+action done. The index is matched against each action's stored index, not its place in the
+list, and the first match counts. An index no action has answers 0, and so does a missing scene.
+`MQ101DragonAttackScene1` waits in one phase for action 48, which it does not have, so it rests
+there until the next phase's stage condition is met. `IsInScene` is true while a playing scene holds the actor, the same rule that
 keeps a held actor out of a second scene ([dialogue](dialogue.md)).
 
 ## Places

@@ -148,6 +148,11 @@ find which event moves it where:
 | `shoutStart` | `ST_Flight` | The breath inhale |
 | `shoutRelease` | The inhale | The exhale; the spell fires on `Voice_SpellFire_Event` |
 
+In `ST_Perch_TowerAttack_SmashBite`, which `PerchTowerAttackSmashBite` enters from the tower-attack
+perch states, the graph raises `Open` as the state starts. The perch the dragon sits on hears it:
+at Helgen it is the tower wall `dunCGTowerHole01REF`, which collapses
+([furniture graphs](furniture.md#the-furniture-graph)).
+
 `FlyStartRequest` and `FlyStartRequestVertical` do not leave `ST_Ground`. `FlyStopDefault` does
 nothing in `ST_Hover`, so a landing from a hover first raises `HoverStop`. The approach clip runs
 for its own length, so `DistToGoal` does not time it. OpenSky therefore raises the landing event
