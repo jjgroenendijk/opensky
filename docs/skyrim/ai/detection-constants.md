@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Detection constants
-description: Every game setting in the detection formula, read from the load order.
+description: Every game setting in the detection formula - values from the load order and defaults the executable supplies.
 tags: [game, ai, perception, detection, stealth, gmst]
 ---
 
@@ -46,13 +46,44 @@ Values on the local install:
 | `fSneakAmbushTargetMod` | 2.5 | Noticer skill weight of an ambush observer for its target |
 | `fSneakAmbushNonTargetMod` | 0 | The same weight for any other target |
 
-`Skyrim.esm` does not set `fSneakLightMoveMult`, `fSneakLightRunMult`, `fSneakCombatMod`,
-`fSneakAmbushTargetMod`, `iSoundLevelNormal`, `iSoundLevelLoud`, or `iSoundLevelVeryLoud`, so the
-game's own default applies. A plugin that sets one wins. The default comes from the CK wiki.
+The values above are the effective values on the local install. `Skyrim.esm` does not set
+`fSneakLightMoveMult`, `fSneakLightRunMult`, `fSneakCombatMod`, `fSneakAmbushTargetMod`,
+`iSoundLevelNormal`, `iSoundLevelLoud`, or `iSoundLevelVeryLoud`; the executable's defaults of
+0.01, 0.2, -0.4, 2.5, 50, 100 and 200 apply. A plugin that sets one wins. `Skyrim.esm` sets
+`fSneakAmbushNonTargetMod` to 0; the executable's default is -0.25.
 
 UESP names three more as game settings: `fSneakDistanceAttenuationExponent`,
-`fSneakEquippedWeightBase`, and `fSneakEquippedWeightMult`. The install has no settings with
-those editor IDs.
+`fSneakEquippedWeightBase`, and `fSneakEquippedWeightMult`. The executable defines them with
+defaults 2, 12 and 0.5. `Skyrim.esm` has no records with those editor IDs, so those defaults
+apply.
 
 `Skyrim.esm` holds a game setting for the silent sound level only. The other three levels use
-the game's own defaults ([detection events](detection-events.md#sound-levels)).
+the executable's defaults ([detection events](detection-events.md#sound-levels)).
+
+## Executable defaults
+
+| Meaning | Value |
+| --- | --- |
+| Attenuation exponent | 2 |
+| Equipped-weight noise base | 12 |
+| Equipped-weight noise coefficient | 0.5 |
+| View cone | 190 degrees total, 95 degrees each side |
+| Line-of-sight range shrink start angle | 60 degrees |
+| Line-of-sight range multiplier directly behind, indoors | 0.75 |
+| Line-of-sight range multiplier directly behind, outdoors | 0.5 |
+| Combat non-target range multiplier | 0.75 |
+| Night Eye light multiplier | 3 |
+| Light move multiplier | 0.01 |
+| Light run multiplier | 0.2 |
+| Noticer weight when fighting another | -0.4 |
+| Ambush target weight | 2.5 |
+| Ambush non-target weight | -0.25 default; `Skyrim.esm` sets 0 |
+| Interior light offset | 50 default; `Skyrim.esm` sets `iLightLevelInteriorMod` to 25 |
+| Exterior light offset | 0 |
+| Size multipliers, small to very large | 0.5, 1, 1.5, 2 |
+| Large-actor size multiplier | 1 |
+| Light refresh, player | 0.5 s |
+| Light refresh, other actor | 2 s |
+| Detection update, normal | 1 to 2 s |
+| Detection update, complex | 2.5 to 5 s |
+| Detection state expiry | 30 s |

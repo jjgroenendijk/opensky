@@ -40,13 +40,13 @@ The view cone is 190 degrees wide: 95 degrees on each side of the facing.
 
 ### Light level
 
-OpenSky samples the stored light value itself. It is sampled at the middle of the target's
-body from the light the scene pass shades it with: the ambient colour, the sun (or the cell's
+OpenSky samples the stored light value itself. It is sampled at half the target's eye height
+from the light the scene pass shades it with: the ambient colour, the sun (or the cell's
 directional light indoors), and the 8 nearest point lights with the shader's
 `(1 - d / r) ^ falloff`. The Rec. 709 luminance of that sum, divided by `fullLightLuminance`,
-times 100, is the value. Mapping one luminance unit to 100 is OpenSky's own choice. There is no
-shadow test and no facing term. So a target in the shade of a wall at noon still counts as
-lit.
+times 100, is the value. The game also scales one linear light unit as level 100; the Rec. 709
+weighting, the 8-light cap and the falloff shape are OpenSky's. There is no shadow test and no
+facing term. So a target in the shade of a wall at noon still counts as lit.
 
 ### Gait multipliers
 
@@ -58,9 +58,7 @@ lit.
 | Run | `fSneakRunningMult` = 2 | `Skyrim.esm` |
 | Sprint | `sprintMovementMult` = 3 | OpenSky |
 
-The game's movement term has no crouch or sprint factor. The two OpenSky multipliers stay,
-because the sneak walk is slower than a walk and a sprint is faster than a run. Swimming uses
-the walking value instead of a new unmeasured constant.
+Sneak and sprint use OpenSky multipliers. Swimming uses the walking value.
 
 ### Noise radius
 
@@ -75,6 +73,8 @@ Where each constant and each input comes from is on the
 
 ## Level and state
 
+OpenSky's awareness level is its own model; the game recomputes an integer detection value and
+uses the combat group's stealth pool ([detection](../../skyrim/ai/detection.md#detection-state)).
 UESP describes detection as "an entire system of Stealth Points, like hit points but for
 stealth". The visible behavior depends on that: the eye opens slowly, and a guard looks over and
 goes back to work. A yes or no answer per frame would flicker at every doorway. So each pair has
@@ -130,5 +130,5 @@ When the game checks a pair, and the limits OpenSky puts on the pass, are on the
 `openskycli gmst detection` prints every setting with its source, and
 `openskycli gmst list <s>` prints any group of game settings ([CLI](../tools/cli.md)).
 
-OpenSky's choice: detection reads the light level at half the player's eye height, and a spell
-aims at the middle of its target's capsule.
+OpenSky samples light at half the player's eye height. A spell aims at the middle of its
+target's capsule ([body points](../../skyrim/ai/detection.md#body-points)).
