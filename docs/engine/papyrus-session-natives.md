@@ -91,8 +91,19 @@ frame time, so it goes on while the world is paused. `openskycli game debug fade
   engine itself names. Activating the pile activates the actor too, so the player searches the
   dead actor's inventory through the pile.
 - `UnLockOwnedDoorsInCell` unlocks the doors of the actor's cell that its base owns.
-- `KnockAreaEffect` knocks the actors in the radius down, away from the caster
-  ([knockdown](ragdoll.md#knockdown)).
+- `KnockAreaEffect(afMagnitude, afRadius)` staggers the actors in the radius. It makes no
+  ragdoll, no knockdown, and no push; the stagger clip's own motion is all the movement.
+  - It checks every loaded actor at full AI detail, and the player. It skips the reference that
+    calls it. The distance d is the 3D distance from the reference; an actor on the edge counts.
+  - Strength = afMagnitude × (1 − d² / r²), with r = `afRadius`. At 0.0001 or less the actor is
+    skipped. The target's "Mod Incoming Stagger" perk entry point scales it, then it is clamped to
+    at most 1, and 0 or less does nothing.
+  - The actor then starts the normal stagger
+    ([starting a stagger](hit-reactions.md#starting-a-stagger)), with `staggerDirection` 0, as
+    if hit from the front. The "No Knockdowns" race flag is not read. An actor already
+    staggered, dead, unconscious, restrained, or knocked down is skipped.
+  - Example: Helgen's tower wall calls it with magnitude 1 and r = 1.5 × the wall's length. An
+    actor at half of r staggers with 0.75, an actor at 90 % of r with 0.19.
 - `ForceAddRagdollToWorld` starts a ragdoll at once.
 - `PlayImpactEffect` casts a line from the reference, or from the named node, along the given
   direction and length. The direction turns with the node when `abApplyNodeRotation` is set:
@@ -210,7 +221,5 @@ The sub-graph natives are in [effect graphs](effect-graphs.md).
   half of `afWalkRunPercent` and run from half up, so its feet can slide.
 - `OnPlayerBowShot` and `Game.IsPlayerSungazing` count the player as looking at the sun within
   5 degrees of it. No open source or game setting gives the game's angle.
-- `KnockAreaEffect` knocks down at 14 Havok metres a second for a magnitude of 1. No open source
-  or game setting gives the game's scale.
 - A loose body and a ragdoll do not link to each other, and neither do two loose bodies. No
   vanilla script makes such a pair.
