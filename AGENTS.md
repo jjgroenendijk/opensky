@@ -131,7 +131,9 @@ slogan fragments, grand headings, and words such as showcase, crucial, and seaml
 - Each of these becomes its own GitHub issue, and an issue body states intent with no file
   paths or code (`starting-roadmap-work` skill):
   - a pre-existing bug, labelled `bug`, with how to reproduce it;
-  - a difference from Skyrim, labelled `gap`; search the open ones first and add to a match;
+  - a difference from Skyrim, labelled `gap`; search the open ones first and add to a match.
+    No page in `docs/` describes the difference, because a written difference reads as
+    settled and stays after the fix;
   - a performance idea, labelled `performance`, the title stating the win.
   Fix each bug and gap you file in the same PR, in its own commit; a performance idea waits
   for its own PR.

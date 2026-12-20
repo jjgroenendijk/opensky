@@ -17,7 +17,8 @@ and its sources, so it can be checked later against the [reference game](../tool
 - A change that adds a value without a source adds a row here, and marks the value on its own
   page as OpenSky's choice.
 - A row whose value is then confirmed is removed. The source goes on the subsystem page.
-- A value that differs from the game, once measured, also needs a `gap` issue (`AGENTS.md`).
+- A value that differs from the game, once measured, becomes a `gap` issue (`AGENTS.md`), and
+  its row is removed. The page then gives the game's value.
 
 ## Combat
 

@@ -16,6 +16,7 @@ A docs page holds what the code cannot show. Everything else lives somewhere bet
 | Which tests cover something | The test files. `grep -rl TypeName src/Tests` finds them |
 | Milestone acceptance records | The PR or issue that closes the milestone |
 | Open work and plans | GitHub issues and milestones |
+| Where OpenSky differs from Skyrim | Its `gap` issue only. A page states what the game does |
 | Numbers that change with the next commit (counts, timings) | Nowhere. Measure them when needed |
 | Facts about this machine that will expire | `docs/tools/environment.md`, with the date observed |
 
@@ -23,9 +24,6 @@ A docs page holds what the code cannot show. Everything else lives somewhere bet
 
 - **Where a fact comes from.** Spec links, and how a byte layout was confirmed.
 - **Why a design was chosen**, when the reason is not visible in the code.
-- **Where OpenSky differs from the original game**, and why. Each such difference also
-  has a GitHub issue (root `AGENTS.md`, How agents work here); the page explains it, the
-  issue tracks closing it.
 - **How several subsystems work together**, when no single file shows it.
 - **How to use the tools and the build.**
 
