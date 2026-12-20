@@ -42,6 +42,15 @@ struct MenuAdapterPartsTests {
         #expect(presets == [FormID(0x30), FormID(0x10), FormID(0x20)])
     }
 
+    @Test func theRaceMenuQuestionGoesThroughTheMessageBox() {
+        host.fakeMapWorld.settingTextsResult = GameSettingTexts<RaceMenuDoneText>.vanilla
+        let races = MenuWorldAdapter(game: host, now: { Date() }).skillsRace
+        #expect(races.raceMenuDoneTexts == .vanilla)
+        races.askRaceMenuQuestion("Finished?", buttons: ["Ok", "Cancel"]) { _ in }
+        #expect(host.fakeMessages.presentChoicesCalls.map(\.text) == ["Finished?"])
+        #expect(host.fakeMessages.presentChoicesCalls.first?.buttons == ["Ok", "Cancel"])
+    }
+
     @Test func theActivateChoiceQuestionAndTheCompassGoThroughTheirPorts() {
         host.fakeMapWorld.settingTextsResult = GameSettingTexts<ActivationChoiceText>.vanilla
         let perks = PerkActivationWorldAdapter(game: host, stage: nil)

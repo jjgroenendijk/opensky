@@ -13,6 +13,9 @@ nonisolated public struct RaceMenuSnapshot: Equatable, Sendable {
     public let movie: TitleMenuMovieSnapshot
     /// The head look's left-right and up-down values, -1 to 1, while the menu is open.
     public let headLook: SIMD2<Float>?
+    /// Where Done stands: `question` while its message box is up, `name` while the name
+    /// field waits, nil otherwise.
+    public let doneStep: String?
 
     public init(
         isLimited: Bool,
@@ -21,8 +24,10 @@ nonisolated public struct RaceMenuSnapshot: Equatable, Sendable {
         lastResult: String?,
         headLook: SIMD2<Float>? = nil,
         face: [String] = [],
-        movie: TitleMenuMovieSnapshot = .init()
+        movie: TitleMenuMovieSnapshot = .init(),
+        doneStep: String? = nil
     ) {
+        self.doneStep = doneStep
         self.face = face
         self.headLook = headLook
         self.movie = movie

@@ -295,8 +295,12 @@ struct AgentMenuState {
                 })
             ]
         }
-        if game.raceMenu.isOpen, let look = game.raceMenu.snapshot.headLook {
-            result["raceMenu"] = ["headLook": [.init(look.x), .init(look.y)]]
+        if game.raceMenu.isOpen {
+            let snapshot = game.raceMenu.snapshot
+            result["raceMenu"] = [
+                "headLook": snapshot.headLook.map { [.init($0.x), .init($0.y)] } ?? .null,
+                "doneStep": .init(snapshot.doneStep)
+            ]
         }
         if game.menuMode.topMenu == MenuIdentifier.statsMenu {
             result["skills"] = owner.skillsMenuState(game.skillsMenu.snapshot)
