@@ -5,7 +5,7 @@
 import Foundation
 public import OpenSkyFormatsCore
 public import OpenSkyFormatsESM
-public import simd
+import simd
 
 nonisolated public enum InteractionAction: Equatable, Sendable {
     case activate
@@ -68,8 +68,10 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
     public let lock: LockData?
     /// FURN markers in world space, in marker order. Empty for every other base.
     public var seats: [FurnitureSeat] = []
-    /// An automatic DOOR's area; walking into it activates the door. Nil for other bases.
-    public var automaticArea: AutomaticDoorArea?
+    /// A DOOR with the Automatic flag: walking near it uses it (AutomaticDoorCrossing).
+    public var isAutomaticDoor = false
+    /// A door reference with the Inaccessible flag, which an automatic door ignores.
+    public var isInaccessibleDoor = false
     /// The base authors its own verb (`ACTI` `RNAM`), which the game's verbs never replace.
     public var hasLabelOverride = false
     /// A talk target a sneaking player pickpockets instead.
@@ -109,25 +111,6 @@ nonisolated public struct PlacedInteraction: Equatable, Sendable {
         self.station = station
         self.produce = produce
         self.lock = lock
-    }
-}
-
-/// The space an automatic door covers: its base's `OBND` box at the reference's pose.
-nonisolated public struct AutomaticDoorArea: Equatable, Sendable {
-    public let worldToLocal: simd_float4x4
-    public let minimum: SIMD3<Float>
-    public let maximum: SIMD3<Float>
-
-    public init(worldToLocal: simd_float4x4, minimum: SIMD3<Float>, maximum: SIMD3<Float>) {
-        self.worldToLocal = worldToLocal
-        self.minimum = minimum
-        self.maximum = maximum
-    }
-
-    public func contains(_ point: SIMD3<Float>) -> Bool {
-        let local = worldToLocal * SIMD4(point, 1)
-        let position = SIMD3(local.x, local.y, local.z)
-        return all(position .>= minimum) && all(position .<= maximum)
     }
 }
 

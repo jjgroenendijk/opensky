@@ -33,7 +33,8 @@ extension CellStreamer.TransitionSteps {
     public func finishDoorTransition(_ entries: [DoorTransitionBuildResult]) -> Bool {
         guard let entry = entries.last else { return false }
         streamer.transitionInFlight = nil
-        streamer.doorState.automaticDoorOccupancy = nil
+        streamer.doorState.automaticDoorDistances = [:]
+        streamer.doorState.shownAutomaticDoor = nil
         let motionInteraction = streamer.doorState.doorMotionInteraction
         streamer.doorState.doorMotionInteraction = nil
         let isRebuild = streamer.interiorRebuildInFlight

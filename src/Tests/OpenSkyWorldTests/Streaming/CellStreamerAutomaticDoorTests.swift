@@ -1,4 +1,5 @@
-// An automatic door opens when the player's feet enter its area, once per entry.
+// An automatic door is used when the player's distance comes in past 350 units, once per
+// approach, and not while Activate is locked with fighting free.
 
 @testable import OpenSkyCells
 import OpenSkyFormatsESM
@@ -15,40 +16,78 @@ private typealias Fixture = CellStreamerFixture
 
 extension CellStreamerTests {
     @Test
-    func walkingIntoAnAutomaticDoorStartsItsTransitionOnce() {
+    func comingWithinReachOfAnAutomaticDoorStartsItsTransitionOnce() {
+        let scene = Self.automaticDoorScene()
+        let (runner, walk) = (scene.runner, scene.walk)
+        walk(400)
+        walk(400)
+        #expect(runner.enqueuedDoorTransitions.isEmpty)
+        walk(340)
+        #expect(runner.enqueuedDoorTransitions == [FormID(0x10)])
+        walk(10)
+        #expect(runner.enqueuedDoorTransitions == [FormID(0x10)])
+    }
+
+    @Test
+    func arrivingWithinReachOfAnAutomaticDoorDoesNotUseIt() {
+        let scene = Self.automaticDoorScene()
+        let (runner, walk) = (scene.runner, scene.walk)
+        walk(100)
+        walk(50)
+        #expect(runner.enqueuedDoorTransitions.isEmpty)
+    }
+
+    @Test
+    func aLockedActivateStopsAnAutomaticDoorAndItsToLine() {
+        let scene = Self.automaticDoorScene()
+        let (runner, walk, streamer) = (scene.runner, scene.walk, scene.streamer)
+        streamer.doorState.automaticDoorsLocked = true
+        walk(800)
+        walk(600)
+        #expect(streamer.doorState.shownAutomaticDoor == nil)
+        walk(300)
+        #expect(runner.enqueuedDoorTransitions.isEmpty)
+    }
+
+    @Test
+    func comingWithin700UnitsShowsTheToLineUntilThePlayerLeaves() {
+        let scene = Self.automaticDoorScene()
+        let (walk, streamer) = (scene.walk, scene.streamer)
+        walk(800)
+        walk(600)
+        #expect(streamer.doorState.shownAutomaticDoor == FormID(0x10))
+        #expect(streamer.transitions.shownAutomaticDoor()?.interaction.reference == FormID(0x10))
+        walk(750)
+        #expect(streamer.doorState.shownAutomaticDoor == nil)
+    }
+}
+
+/// A streamer with one automatic door at the fixture's centre.
+struct AutomaticDoorScene {
+    let runner: ManualCellBuildRunner
+    let streamer: CellStreamer
+    /// Moves the player to this distance east of the door.
+    let walk: (Float) -> Void
+}
+
+extension CellStreamerTests {
+    static func automaticDoorScene() -> AutomaticDoorScene {
         let runner = ManualCellBuildRunner()
         let streamer = Fixture.makeStreamer(runner: runner, radius: 0)
         streamer.update(cameraPosition: Fixture.center)
         let door = Fixture.door(reference: 0x10, destination: 0x20, position: Fixture.center)
         var interaction = Fixture.interaction(reference: 0x10, position: Fixture.center)
-        interaction.automaticArea = AutomaticDoorArea(
-            worldToLocal: simd_float4x4(translation: -Fixture.center),
-            minimum: [-50, -50, 0], maximum: [50, 50, 100]
-        )
+        interaction.isAutomaticDoor = true
         runner.complete(Fixture.coordinate(0, 0), with: .success(Fixture.cellScene(
             location: .exterior(Fixture.coordinate(0, 0)),
             doors: [door],
             interactions: [door.reference: interaction]
         )))
-        let outside = Fixture.center + SIMD3<Float>(200, 0, 0)
-        let walk = { (feet: SIMD3<Float>) in
+        return AutomaticDoorScene(runner: runner, streamer: streamer) { distance in
+            let feet = Fixture.center + SIMD3<Float>(distance, 0, 0)
             streamer.update(
                 cameraPosition: feet, playerCapsule: PlayerCapsuleState(feetPosition: feet)
             )
         }
-        walk(outside)
-        walk(outside)
-        #expect(runner.enqueuedDoorTransitions.isEmpty)
-        walk(Fixture.center + SIMD3<Float>(10, 0, 0))
-        #expect(runner.enqueuedDoorTransitions == [FormID(0x10)])
-        walk(Fixture.center)
-        #expect(runner.enqueuedDoorTransitions == [FormID(0x10)])
-    }
-}
-
-extension simd_float4x4 {
-    fileprivate init(translation: SIMD3<Float>) {
-        self = matrix_identity_float4x4
-        columns.3 = SIMD4(translation, 1)
     }
 }
