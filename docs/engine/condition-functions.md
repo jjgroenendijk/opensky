@@ -122,9 +122,9 @@ Wayback Machine (see `docs/tools/environment.md`).
 | 614 | `IsFurnitureEntryType` | entry | 1 when the actor enters from that side |
 | 629 | `GetVMQuestVariable` | `QUST`, variable (`CIS2`) | the quest script's variable |
 | 630 | `GetVMScriptVariable` | reference, variable (`CIS2`) | the object script's variable |
-| 631 | `IsEnteringInteractionQuick` | none | always 0 |
+| 631 | `IsEnteringInteractionQuick` | none | 1 during an instant entry: the quick flag is set and the sit state is 1 to 3 or 5 to 7 |
 | 632 | `IsCasting` | none | 1 while a hand charges, is ready, or concentrates |
-| 637 | `IsExitingInstant` | none | always 0 |
+| 637 | `IsExitingInstant` | none | 1 while the instant-exit flag is set and the sit state is 0, 4, or 8; always 0 |
 | 640 | `GetActorValuePercent` | actor-value index | current divided by maximum, 0 to 1 |
 | 641 | `IsUnique` | none | 1 when the base record has the unique flag |
 | 644 | `IsInFurnitureState` | animation type | 1 while seated on a marker of that type |
@@ -138,7 +138,7 @@ Wayback Machine (see `docs/tools/environment.md`).
 | 698 | `IsAllowedToFly` | none | 1 after a script called `SetAllowFlying` |
 | 699 | `HasMagicEffectKeyword` | `KYWD` | 1 when such an effect has that keyword |
 | 700 | `IsCommandedActor` | none | 1 while a caster commands the actor; always 0 |
-| 703 | `IsExitingInteractionQuick` | none | always 0 |
+| 703 | `IsExitingInteractionQuick` | none | 1 while the quick flag is set and the sit state is 0, 4, or 8; always 0 |
 | 719 | `IsHostileToActor` | actor | 1 when hostile to the parameter actor |
 
 Keyword, form-list, and location functions, with their use count in the active load order:
@@ -188,8 +188,10 @@ script runtime wired, every one fails as unavailable.
 action done. The index is matched against each action's stored index, not its place in the
 list, and the first match counts. An index no action has answers 0, and so does a missing scene.
 `MQ101DragonAttackScene1` waits in one phase for action 48, which it does not have, so it rests
-there until the next phase's stage condition is met. `IsInScene` is true while a playing scene holds the actor, the same rule that
-keeps a held actor out of a second scene ([dialogue](dialogue.md)).
+there until the next phase's stage condition is met.
+
+`IsInScene` is true while a playing scene holds the actor, the same rule that keeps a held actor
+out of a second scene ([dialogue](dialogue.md)).
 
 ## Places
 
