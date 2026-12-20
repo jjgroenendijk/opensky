@@ -22,8 +22,6 @@ apparel and spends a filled soul gem. A made enchantment then acts like any othe
 
 - The install's perk records, for the entry points.
 
-- A clean-room read of `SkyrimSE.exe` on 2026-11-24, for the check on a typed name.
-
 ## Disenchanting
 
 The item must be carried and enchanted. A staff, and an item with the `MagicDisallowEnchanting`

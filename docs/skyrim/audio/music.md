@@ -82,7 +82,7 @@ the moment changes only what comes back. Combat has priority 2. So combat does n
 `MUSSpecialSuccess` short, because its priority 1 is better. `MUSDungeonCleared` has priority 2,
 the same as combat, so whichever of the two is already on top keeps playing.
 
-A clean-room read of `SkyrimSE.exe` 1.7.104.0 (2026-11-06, behaviour only) gave these rules:
+The game follows these rules:
 
 - The game starts `LUMS` when the level-up menu opens, not when the level is reached.
 - No code in the game reads `SCMS`. The success music that plays in quests must come from
@@ -128,7 +128,7 @@ The hold capitals use their own marker types (36 to 52), so Whiterun, Solitude, 
 the others play the generic music. A marker without a name is discovered quietly. Combat music
 blocks it. `MUSDiscoveryHighHrothgar` is not picked by this rule.
 
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-06. The
+The
 reference game agreed on 2026-11-06: after `tmm 0`, the bridge's `marker` line moved the player
 to each marker, and its `music` state showed Town for Riverwood, Rorikstead, Ivarstead, and
 Dragon Bridge (type 2); Dungeon for Bleak Falls Barrow (7), Mzinchaleft (8), and Embershard
@@ -180,7 +180,7 @@ Transition" has no effect. A track with cue points or a palette delays the new m
 
 ## The game's music list
 
-A clean-room read of `SkyrimSE.exe` (2026-12-10, behaviour only) gave these rules.
+The game follows these rules.
 
 ### The priority list
 

@@ -267,8 +267,7 @@ alpha test at 0.5.
 
 A mesh shape with an effect shader, such as a smoke disc, a fire card, or waterfall foam,
 draws with the effect's source texture, UV transform, double-sided flag, base color,
-falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup, described from
-a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-29:
+falloff, and greyscale palette, plus its `NiAlphaProperty`. The palette lookup:
 
 - Palette color: the color at (texture green, vertex red x base red), times the emissive
   multiple. The base color's green and blue are not used. Falloff is not part of it.

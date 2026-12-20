@@ -63,8 +63,7 @@ With an upscaler on, FXAA runs on the smaller scene image, before the upscaler.
   5 percent or more counts for nothing, so the blur does not cross an edge.
 - It multiplies the whole lit colour by `ao`: the sun, point lights such as torches, the
   ambient light, and glow alike. The game does the same: its scene colour holds all the
-  light in one target, and the occlusion step multiplies that colour (clean-room read of the
-  game's shaders in `Skyrim - Shaders.bsa`, 2026-11-06, behaviour only). The game keeps
+  light in one target, and the occlusion step multiplies that colour. The game keeps
   the snow mask in its own target. A switch, on by default, turns occlusion off where the mask
   is above zero; whether the occlusion shader then also raises `ao` by a bias on snow is not
   confirmed. OpenSky leaves a pixel with snow unchanged

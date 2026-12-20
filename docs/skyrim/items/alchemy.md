@@ -110,5 +110,4 @@ Concentrated Poison multiplies by 2. The doses are kept on the weapon copy
 ([item copies](item-copies.md)). A dose is used only by a hit
 that lands: the poison is cast on the target, the count drops by 1, and at 0 the poison goes. A miss
 uses nothing. A blocked melee hit still applies the poison and uses a dose; a bash does not. NPCs
-never poison their own weapons. These two rules come from a clean-room read of `SkyrimSE.exe` on
-2026-11-24.
+never poison their own weapons.

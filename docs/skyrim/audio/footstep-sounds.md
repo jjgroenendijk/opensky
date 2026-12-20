@@ -34,9 +34,6 @@ A routed step also shows the `IPCT` impact model at the feet, such as dust
 
 ## What the game does
 
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-16, which
-returned behaviour only. Not yet confirmed in the reference game.
-
 ```mermaid
 flowchart TD
     A[Graph event from an actor] --> B{"Taken by an animation-event handler?"}

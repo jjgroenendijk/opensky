@@ -8,8 +8,7 @@ tags: [engine, physics, water]
 # Water volumes, currents, and floating bodies
 
 Water is a set of boxes. Each box has a surface height and a list of currents. Swimming, the
-current push, and floating all read these boxes. Every rule on this page comes from a clean-room
-read of `SkyrimSE.exe` on 2026-11-07, unless it says otherwise.
+current push, and floating all read these boxes.
 
 Units: a Havok unit (H) is 69.9912 game units. A current is stored in H per second.
 

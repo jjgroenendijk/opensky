@@ -56,8 +56,7 @@ already belongs to another quest is not overwritten. The tokens:
   `sInvalidTagString`, "[...]" (set by `Dawnguard.esm`).
 
 The same filler serves message boxes, quest objectives, the journal, HUD notifications, dialogue
-text, and reference display names. Behaviour described from `SkyrimSE.exe` (SHA-256
-`846efccf…402f`), through a clean-room read.
+text, and reference display names.
 
 Then the game makes one pass over the text:
 

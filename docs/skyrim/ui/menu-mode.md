@@ -29,4 +29,3 @@ Creation Club menus.
 The game has exceptions to the zero step. The race menu steps the player's behaviour graphs on
 the real frame time ([race menu](race-menu.md#the-player-while-the-menu-is-open)). The world
 map camera's zoom and the script fader also run on the real frame time while paused.
-Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.

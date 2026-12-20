@@ -61,8 +61,8 @@ picks the standing or the crouching feed. Neither is paired.
 
 ## Kill moves
 
-A kill move is a paired idle that a killing swing plays instead of the swing. The rules come
-from the vanilla idle tree and a clean-room read of the game.
+A kill move is a paired idle that a killing swing plays instead of the swing. The idle rules
+come from the vanilla idle tree.
 
 1. A normal or power attack starts. A bash never plays a kill move.
 2. The actor nearest in front, inside the swing's reach, is the target. The swing's hit on it
@@ -71,7 +71,7 @@ from the vanilla idle tree and a clean-room read of the game.
    kills the target. An essential actor never dies, and a protected one dies only to the
    player. A dead target is never killed again. The CK wiki page
    ([ShouldAttackKill](https://ck.uesp.net/wiki/ShouldAttackKill)) suggests the reverse for a
-   dead target; the clean-room read says false.
+   dead target; the game answers false.
 4. The idle tree runs under `ActionRightPowerAttack` for a power attack, else under
    `ActionRightAttack`, with that answer as `ShouldAttackKill`. A left or dual strike uses its
    own action ([attack input](../combat/attack-input.md#kill-moves)). The subject is the actor of
@@ -111,7 +111,7 @@ move always shows the [kill cam](../camera/kill-cam.md).
 - When the player is the victim and the camera is in first person, the game switches to the
   third-person camera.
 
-Read from the game program, for the victim's side:
+For the victim's side:
 
 - At the start, the victim's death waits. A safety timer of 15 seconds (`fBetaDeferredKillTimer`,
   INI section `General`) runs beside the 10 second kill move timer (`fKillMoveMaxDuration`).

@@ -68,8 +68,8 @@ bit of their first two flag words in vanilla, so they do not limit the types.
 The game's race menu has no Age control, although the `sRSMAge` label exists. Age shows only
 through Complexion: each race's `FTSM`/`FTSF` list mixes complexion texture sets with age ones,
 such as `SkinHeadMaleNordComplexion_Age40` and `SkinHeadMaleKhajiitOld`, and Complexion's range
-is that list. Laugh Lines is a tint mask. Source: a clean-room read of `SkyrimSE.exe` on
-2026-11-07; the movie's own test list also sends only one `ChangeFaceDetails` slider.
+is that list. Laugh Lines is a tint mask. The movie's own test list sends only one `ChangeFaceDetails`
+slider.
 
 ## Opening the menu
 
@@ -226,8 +226,7 @@ x = 300 moved it to x = 335.
 ## The camera
 
 The race menu has its own camera. It does not use the [dialogue camera](../camera/dialogue.md).
-Behaviour described from a clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-11-29,
-checked against the `Interface` settings in the install.
+The values were checked against the `Interface` settings in the install.
 
 ### Two framings
 
@@ -296,7 +295,6 @@ flowchart LR
   graphs each frame on the real frame time, then updates the player's 3D and the menu camera. So
   the idle breathing and the head look keep moving. Each paused frame the player's face
   animation, expressions and morphs, is updated too. No other menu does this.
-  Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.
 
 ### Lights
 
@@ -304,4 +302,3 @@ The game defines a race menu light set of two lights, at (0.5, -600, 60.5) and (
 with colour (0.98, 0.95, 0.83) and radius 1400, and dimmers 0.65 and 1.75. The set belongs to the
 separate interface 3D scene, with its own camera, and its positions are in that scene's frame.
 Nothing in the game turns the set on, so these lights never light the player.
-Behaviour described from `SkyrimSE.exe` (SHA-256 `846efccf…402f`), through a clean-room read.

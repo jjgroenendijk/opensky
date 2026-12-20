@@ -10,9 +10,7 @@ tags: [rendering, culling, actors, skinning]
 # Actor culling
 
 Culling skips the objects the camera cannot see. This page describes how the game culls an
-actor: a character with a skeleton, body, head, and armour. Behaviour described from a
-clean-room read of `SkyrimSE.exe` 1.7.104.0 on 2026-12-07 (only the behaviour was reported, no
-code).
+actor: a character with a skeleton, body, head, and armour.
 
 ## Bounding spheres
 

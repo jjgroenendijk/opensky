@@ -11,9 +11,6 @@ A cast plays its clips through the actor's behaviour graph. The graph enters a c
 an event that names the kind of cast picks the clips. The clips then raise the spell-fire event
 that releases the spell ([casting cues](spellcasting.md#casting-cues)).
 
-These facts come from a clean-room read of the game's behaviour. They describe what the game does;
-they hold no code, offsets, or names from the program.
-
 ## Hand variables
 
 - While a hand casts, the game sets `bWantCastRight` or `bWantCastLeft` to true. The graph raises

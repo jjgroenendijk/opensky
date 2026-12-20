@@ -93,8 +93,7 @@ are unique across the three pages, because one `OptionChange` handler serves the
 | Audio | 0, `$Master` | 27 |
 | Audio | each later row | The `SNCT` FormID of its sound category, one row per category with the menu flag |
 
-So IDs 12 and 19 to 22 are never sent. Behaviour described from `SkyrimSE.exe` (SHA-256
-`846efccf…402f`), through a clean-room read.
+So IDs 12 and 19 to 22 are never sent.
 
 The movie rewrites a row clip it reuses from another page only when the clip's `ID` changes.
 
@@ -222,7 +221,7 @@ form list or its messages.
 A second list, `HelpManualInstalledContentAE` (77 messages, `HMAE`), is used when a check in
 the game passes, likely that the player owns the Anniversary Edition upgrade.
 
-A clean-room read of `SkyrimSE.exe`, 2026-11-15, found that the game fills the list from one
-of these two default objects, and that it reads no other file for it. The Creations download
+The game fills the list from one of these two default objects, and it reads no other file for
+it. The Creations download
 menu keeps a separate `ContentCatalog.txt`, which this list does not use. The default object
 tags were read from `Update.esm` on the install.

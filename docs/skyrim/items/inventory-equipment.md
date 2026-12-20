@@ -33,7 +33,7 @@ a load. It runs when armour or a weapon that is not bound moves between the play
 either way. It also runs on a reset or respawn, when a script changes the outfit, and when a worn
 item is removed. It has no timer, and the start of combat does not run it. So an NPC that is not a
 teammate never wears armour it is given, and a dismissed follower goes back to its outfit at its
-next run. This comes from a clean-room read of `SkyrimSE.exe` on 2026-11-24.
+next run.
 
 ## Hand occupancy
 

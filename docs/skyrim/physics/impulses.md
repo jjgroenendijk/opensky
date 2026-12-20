@@ -18,7 +18,7 @@ the install does not define keeps its default from the CK wiki settings list
 "Skyrim Mod:Mod File Format/GMST/Defaults". The CK wiki pages
 `fKnockdownCurrentHealthThreshold` and `fKnockdownBaseHealthThreshold`
 (<https://ck.uesp.net/wiki/FKnockdownCurrentHealthThreshold>) say what the two thresholds
-mean. The formulas come from a clean-room read of the game's behaviour. The RACE flags
+mean. The RACE flags
 "Not Pushable" (0x400) and "No Knockdowns" (0x400000) come from UESP
 (<https://en.uesp.net/wiki/Skyrim_Mod:Mod_File_Format/RACE>).
 

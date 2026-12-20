@@ -4,16 +4,14 @@ title: Game world effects
 description: How the game draws rain and snow, region emittance, reference fades and mesh detail
   levels, particle spin and inherited velocity, and lightning bolts, and how it marks a location
   cleared.
-tags: [rendering, weather, particles, reference, clean-room]
+tags: [rendering, weather, particles, reference]
 ---
 
 # Game world effects
 
 This page describes how the game draws several world effects.
 
-Source: a clean-room read of `SkyrimSE.exe` 1.7.104.0 and the compiled shaders in
-`Skyrim - Shaders.bsa`, 2026-11-06. The page holds behaviour only: no code, no names from the
-binary, and no setting names. The marks [confirmed], [likely], and [not found] mean the same as
+The marks [confirmed], [likely], and [not found] mean the same as
 on [game screen effects](game-screen-effects.md).
 
 ## Rain and snow

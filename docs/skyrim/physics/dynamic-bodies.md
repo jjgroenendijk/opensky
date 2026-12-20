@@ -21,8 +21,8 @@ still wins.
 
 ## The player's shove
 
-The game scales the push of the player by the body's mass and collision layer (clean-room read of
-`SkyrimSE.exe`, 2026-11-07). Masses are in kilograms, which Havok uses too:
+The game scales the push of the player by the body's mass and collision layer.
+Masses are in kilograms, which Havok uses too:
 
 | Body | Factor |
 | --- | --- |
@@ -38,7 +38,7 @@ factor shrinks by the same ratio. The game's own contact impulse is not known.
 ## A body against a character
 
 A body touching a character's capsule is handled by its layer and mass, as the game's character
-controller does (clean-room read of `SkyrimSE.exe`, 2026-11-07):
+controller does:
 
 | Body | Blocks the character | Moves the character |
 | --- | --- | --- |
@@ -53,5 +53,5 @@ moving into the player pushes them. The carry is the whole velocity of a body un
 the part of another body's velocity that points at the capsule. NPCs walk with the same rule, and
 the third-person camera uses it too. The use-key ray still sees every body.
 
-The game makes no default body for a model without collision (clean-room read
-of `SkyrimSE.exe`, 2026-11-07; players also report it).
+The game makes no default body for a model without collision (players also
+report it).

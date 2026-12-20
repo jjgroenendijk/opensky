@@ -3,16 +3,14 @@ type: Game Behaviour
 title: Game screen effects
 description: How the game draws the image-based lens flare, screen-space reflections, and water
   flow maps.
-tags: [rendering, reference, clean-room]
+tags: [rendering, reference]
 ---
 
 # Game screen effects
 
 This page describes how the game draws three effects.
 
-Source: a clean-room read of `SkyrimSE.exe` 1.7.104.0 and the compiled shaders in
-`Skyrim - Shaders.bsa`, 2026-11-06. The page holds behaviour only: no code, no names from the
-binary, and no setting names. Each fact is marked:
+Each fact is marked:
 
 - [confirmed]: read directly from the program or a shader.
 - [likely]: inferred from the code around it.

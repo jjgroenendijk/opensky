@@ -146,8 +146,8 @@ hold many such generators, for example `Sprint_iStateGen` and `BleedOut_iStateGe
 
 ## How the game picks `iState`
 
-A clean-room read of `SkyrimSE.exe`, 2026-11-07, found the rule for every actor, the player
-included: each running tagging generator pushes its value with its priority, and the highest
+The rule holds for every actor, the player included: each running tagging generator pushes its
+value with its priority, and the highest
 priority wins. With no tag, `iState` keeps the graph's starting value. The game never writes
 `iState` itself, not during a shot either. The graph's speed sampler reads `iState` as its table
 ([speed data](../formats/speed-data.md)), and the movement type whose name matches the `iState_*`

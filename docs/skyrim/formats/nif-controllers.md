@@ -114,8 +114,7 @@ The weather aurora `meshes\sky\skyrimaurora.nif` has seven float controllers, so
 ### Node controller rules
 
 nif.xml gives the fields but not how the engine applies them. The path, lag bone, and bone LOD
-rules below come from a clean-room behaviour read of the game; the
-active and look-at rules are a reading of the field names.
+rules below are the game's; the active and look-at rules are a reading of the field names.
 
 - Active. A controller without flag bit 3 leaves its node at rest. A manager-fed controller
   plays only through its sequence.

@@ -58,7 +58,7 @@ type plays no part: 19 cave icicles of type 14 and 9 shapes of type 0 set bit 28
 
 ## The game's lit surface
 
-A clean-room read of the game's lit shader gives these terms for an opaque lit surface:
+The game's lit shader uses these terms for an opaque lit surface:
 
 - Sun: `shadow x sun colour x saturate(N . L)`. The sun colour is the weather's sunlight colour
   times the dimmer and the image space's sunlight scale.
@@ -141,7 +141,7 @@ The game has a setting that turns the character light off.
 
 A specular surface reflects no ambient light along the view. The game's `[Display] bIBLFEnable`
 reads as "image-based lighting", but it turns on an image-based lens flare, a screen effect, not
-a surface term (clean-room read of `SkyrimSE.exe` 1.7.104.0, 2026-11-06). Shiny surfaces show
+a surface term. Shiny surfaces show
 their surroundings only through their environment map.
 
 ## Directional materials
@@ -152,8 +152,7 @@ a direction, such as snow on the tops of rocks
 every placed reference of the static carries it, and every lit shape of the model takes it:
 the game sets the `Projected_UV` flag on all of them, whatever the NIF says.
 
-The game draws two kinds (clean-room read of the game's shaders and of `SkyrimSE.exe`
-1.7.104.0, 2026-11-06):
+The game draws two kinds:
 
 - **Single pass** (`MATO` `DATA` flag set, as on every snow material). The layer is part of the
   shape's own shading. The direction is world up, not the `MATO` projection vector, and the
@@ -215,8 +214,7 @@ space and multiplies the gamma albedo by the sum.
 ## Output clamp
 
 After fog, the game's lighting shader multiplies the colour by a fixed scene scale of 1/1.2 and
-clamps each channel to at most 1 (behaviour described from a clean-room read of the game's
-shaders in `Skyrim - Shaders.bsa` and of `SkyrimSE.exe` 1.7.104.0, 2026-11-06). The scale does
+clamps each channel to at most 1. The scale does
 not depend on the hour, the weather, or the image space. The sky takes the same scale with its
 sky scale ([light scales](image-space.md#bloom-and-light-scales)). The clamp comes
 before any frame-wide step, so a surface brighter than 1 after lighting cannot get brighter on
@@ -224,8 +222,7 @@ screen.
 
 ## Grass
 
-Grass has its own light, simpler than the lit meshes (clean-room read of the game's shaders and
-of `SkyrimSE.exe` 1.7.104.0, 2026-11-06, behaviour only):
+Grass has its own light, simpler than the lit meshes:
 
 - Every blade faces up: the light uses the instance's up axis, not the mesh normal.
 - Light = sun colour x `NdotL` x shadow + the single ambient colour. The sun colour does not

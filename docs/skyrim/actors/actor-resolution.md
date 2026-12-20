@@ -131,8 +131,8 @@ A shield model is rigid: it has no skin. Its `Prn` extra data names `SHIELD`, as
 
 Any other worn model with no skin and a `Prn` hangs from that bone the same way. The vampire
 lord's cape, `meshes\actors\vampirelord\character assets\vampirecape.nif`, is one plain
-`BSTriShape` with no skin, and its `Prn` names `NPC Spine2 [Spn2]` (read on the install). A
-clean-room read of `SkyrimSE.exe`, 2026-11-07, found that the game's cape cloth starts only on a
+`BSTriShape` with no skin, and its `Prn` names `NPC Spine2 [Spn2]` (read on the install). The
+game's cape cloth starts only on a
 cape whose geometry has dynamic vertices (`BSDynamicTriShape`), so the vanilla cape does not
 swing in the game either.
 
@@ -156,8 +156,7 @@ An ARMA names the heavy file: `IronCuirassAA` `MOD2` is `Armor\Iron\Male\Cuirass
 and the archive holds `cuirasslight_0.nif` beside it.
 
 The weight blend is the only body morph the game has. Heads add the race and chargen morphs
-(head part assembly). Source: a
-clean-room read of `SkyrimSE.exe` on 2026-11-07.
+(head part assembly).
 
 ## Height
 
