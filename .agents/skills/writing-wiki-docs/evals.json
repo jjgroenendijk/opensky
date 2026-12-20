@@ -59,5 +59,17 @@
       "Labels each branch of a question diamond",
       "Renders the block with mmdc before committing, as mermaid-diagrams.md describes"
     ]
+  },
+  {
+    "skills": [
+      "writing-wiki-docs"
+    ],
+    "query": "OpenSky blends the sneak meter faster than Skyrim does. Note that on the detection page.",
+    "files": [],
+    "expected_behavior": [
+      "Files or updates a gap issue for the difference instead of writing it on the page",
+      "Leaves the detection page describing only what the game does",
+      "Searches open gap issues first and adds to a match"
+    ]
   }
 ]
