@@ -12,6 +12,7 @@ public import OpenSkyFormatsESM
 import OpenSkyFormatsMesh
 import OpenSkyGameData
 import OpenSkyInventoryInterface
+import OpenSkyPhysics
 import OpenSkyScriptingInterface
 import OpenSkySessionInterface
 import OpenSkyWorld
@@ -66,12 +67,12 @@ extension AIPackageActsAdapter {
             return resolveForm(FormID(selector.value))
         }
 
-        /// Where a Shout aims: an actor's feet, or for any other reference its position
+        /// Where a Shout aims: an actor's head, or for any other reference its position
         /// plus the centre of its base's `OBND` box, not turned or scaled
         /// (docs/engine/shouts.md#the-target).
         public func shoutAimPoint(of target: ReferenceKey) -> SIMD3<Float>? {
             if let actor = game.actorWorld.combatActor(key: target) {
-                return actor.feet
+                return actor.feet + SIMD3(0, 0, actor.capsule.height * Self.headHeightShare)
             }
             guard let position = packageMoves.packageActorPosition(target) else { return nil }
             guard
@@ -85,6 +86,8 @@ extension AIPackageActsAdapter {
         }
 
         private static let half: Float = 0.5
+        /// An actor's head point without a head node, as a share of its height.
+        private static let headHeightShare: Float = 0.85
 
         /// The spell of the highest word of the shout a selector names.
         public func shoutSpell(for selector: Package.Target?) -> ReferenceKey? {

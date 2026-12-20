@@ -130,8 +130,9 @@ and its Target is the marker `MQ101AlduinTowerAttackTargetREF` (`000A700C`, base
 plus (0, −1, 8). The scene's phase waits until this package is done, so a shout that never
 fires holds the whole opening at stage 130.
 
-OpenSky aims at an actor's feet, not its head. For another reference it adds the base's `OBND` centre, and a
-head looks at the reference's placed position, without the box offset.
+OpenSky aims at an actor's position plus 0.85 times its height. It does not read the head node or
+the crouch. For another reference it adds the base's `OBND` centre, and a head looks at the
+reference's placed position, without the box offset.
 
 Each update the actor looks at the target and equips the shout. It is ready when:
 
