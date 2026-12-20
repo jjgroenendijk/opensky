@@ -70,6 +70,7 @@ extension RaceMenuCoordinator {
             framePacer = MenuMovieFramePacer()
             return
         }
+        showPendingNameField(renderer: renderer)
         let rate = Double(renderer.swfRuntime?.movie.frameRate ?? 0)
         do {
             for _ in 0 ..< framePacer.ticks(at: now, frameRate: rate) {
@@ -118,7 +119,7 @@ extension RaceMenuCoordinator {
             }
         }
         if done {
-            close()
+            requestDone()
         }
     }
 

@@ -4,6 +4,7 @@ import OpenSkyActorsInterface
 import OpenSkyEngineTesting
 import OpenSkyFormatsESM
 import OpenSkyFormatsTesting
+import OpenSkyGameData
 @testable import OpenSkyMenus
 import OpenSkyMenusInterface
 import OpenSkyRendering
@@ -87,6 +88,23 @@ private final class FakeRaceMenuWorld: RaceMenuWorld, MenuInputConsumer {
     func setPlayerHeadLook(_ look: RaceMenuHeadLook?) {
         headLook = look
     }
+
+    let raceMenuDoneTexts = GameSettingTexts<RaceMenuDoneText>.vanilla
+    var questions: [(text: String, buttons: [String])] = []
+    var answer: ((Int) -> Void)?
+
+    func askRaceMenuQuestion(
+        _ text: String, buttons: [String], answer: @escaping (Int) -> Void
+    ) {
+        questions.append((text, buttons))
+        self.answer = answer
+    }
+
+    func pick(_ button: Int) {
+        let answer = answer
+        self.answer = nil
+        answer?(button)
+    }
 }
 
 struct RaceMenuCoordinatorTests {
@@ -168,6 +186,8 @@ struct RaceMenuCoordinatorTests {
         #expect(!menu.isEditingName)
         #expect(!menu.type("x"), "text goes elsewhere when not editing")
         menu.route(.button(.cancel))
+        world.pick(0)
+        menu.route(.button(.accept))
         #expect(!menu.isOpen)
         #expect(!menuMode.isMenuMode)
         #expect(world.applied.map(\.name) == ["Prisoner", "Ada"], "opening applies the reset look")
@@ -256,19 +276,67 @@ struct RaceMenuCoordinatorTests {
         #expect(world.applied.last?.race == FormID(0x13748))
         menu.pendingMovieRequests = [.done]
         menu.applyMovieRequests(renderer: nil)
+        #expect(menu.snapshot.doneStep == "question")
+        world.pick(0)
+        menu.route(.button(.accept))
         #expect(!menu.isOpen)
     }
 
     @Test @MainActor
-    func theDoneKeyCloses() {
-        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: FakeRaceMenuWorld())
+    func doneAsksThenTakesTheNameThatCloses() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(limited: false)
         menu.route(.button(.xButton))
+        #expect(world.questions.map(\.text) == ["Are you sure you want to be this character?"])
+        #expect(world.questions.first?.buttons == ["Ok", "Cancel"])
+        menu.route(.button(.xButton))
+        #expect(world.questions.count == 1, "a second Done waits for the first answer")
+        world.pick(0)
+        #expect(menu.snapshot.doneStep == "name")
+        #expect(menu.type("\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}\u{7F}"))
+        menu.route(.button(.accept))
+        #expect(menu.isOpen, "an empty name does not close the menu")
+        menu.route(.button(.cancel))
+        #expect(menu.isOpen && menu.snapshot.doneStep == nil, "cancel goes back to the menu")
+        menu.route(.button(.xButton))
+        world.pick(1)
+        #expect(menu.isOpen && menu.snapshot.doneStep == nil, "Cancel keeps the menu")
+        menu.route(.button(.xButton))
+        world.pick(0)
+        #expect(menu.type("Ada"))
+        menu.route(.button(.accept))
+        #expect(!menu.isOpen)
+        #expect(world.applied.last?.name == "PrisonerAda")
+    }
+}
+
+@MainActor
+extension RaceMenuCoordinatorTests {
+    @Test func aPendingNameFieldShowsOnceWhileTheRaceMenuIsOnTop() throws {
+        let port = try #require(FakeRendererPort())
+        port.swfRuntime = try SWFRuntimeFixture.started(tags: [SWFDisplayFixture.showFrameTag])
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.namesFieldPending = true
+        menu.showPendingNameField(renderer: port)
+        #expect(menu.namesFieldPending, "a closed menu keeps the field waiting")
+        menu.open(limited: false)
+        menu.showPendingNameField(renderer: port)
+        #expect(!menu.namesFieldPending)
+    }
+
+    @Test func theLimitedMenuAsksFinishedWithNoName() {
+        let world = FakeRaceMenuWorld()
+        let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
+        menu.open(limited: true)
+        menu.route(.button(.xButton))
+        #expect(world.questions.map(\.text) == ["Finished?"])
+        world.pick(0)
         #expect(!menu.isOpen)
     }
 
-    @Test @MainActor
-    func theMenuPosesThePlayerAndPutsTheLookGainBack() {
+    @Test func theMenuPosesThePlayerAndPutsTheLookGainBack() {
         let world = FakeRaceMenuWorld()
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(limited: true)
@@ -281,8 +349,7 @@ struct RaceMenuCoordinatorTests {
     }
 
     /// A race change reloads the model, so the pose runs again and stores 0.06, as in the game.
-    @Test @MainActor
-    func aRaceChangePosesAgainAndKeepsTheSlowGain() {
+    @Test func aRaceChangePosesAgainAndKeepsTheSlowGain() {
         let world = FakeRaceMenuWorld()
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(limited: false)
@@ -295,8 +362,7 @@ struct RaceMenuCoordinatorTests {
         #expect(world.graphReals["LookAtOnGain"] == 0.06)
     }
 
-    @Test @MainActor
-    func aDragRightOfTheMenuAndTheStickTurnTheHead() throws {
+    @Test func aDragRightOfTheMenuAndTheStickTurnTheHead() throws {
         let world = FakeRaceMenuWorld()
         let menu = RaceMenuCoordinator(menuMode: MenuModeController(), world: world)
         menu.open(limited: true)

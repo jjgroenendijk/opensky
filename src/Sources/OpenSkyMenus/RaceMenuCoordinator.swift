@@ -38,6 +38,9 @@ public protocol RaceMenuWorld: AnyObject {
     func raisePlayerGraphEvent(_ name: String)
     /// Turns the player's head look target by the look; nil gives the view's target back.
     func setPlayerHeadLook(_ look: RaceMenuHeadLook?)
+    var raceMenuDoneTexts: GameSettingTexts<RaceMenuDoneText> { get }
+    /// Shows a message box over the menu; `answer` gets the picked button's index.
+    func askRaceMenuQuestion(_ text: String, buttons: [String], answer: @escaping (Int) -> Void)
 }
 
 /// One preset face a race offers in the race menu.
@@ -58,6 +61,12 @@ public final class RaceMenuCoordinator {
     /// The type counts the menu may offer, from the game settings.
     public let morphCounts: FaceMorphCounts
     public private(set) var isEditingName = false
+    /// Done was confirmed and the menu waits for the name that closes it.
+    public internal(set) var isNamingToFinish = false
+    /// A Done question is on screen.
+    public internal(set) var isAskingDone = false
+    /// The name field waits for the race menu movie to be on screen again.
+    var namesFieldPending = false
     /// The face shot, or the whole body after the movie's `ZoomPC(false)`.
     public internal(set) var isZoomedIn = true
     public internal(set) var lastResult: String?
@@ -68,7 +77,7 @@ public final class RaceMenuCoordinator {
     var framePacer = MenuMovieFramePacer()
     let movies: (any MenuMovieLoading)?
     let hud: (any MenuLayerOwner)?
-    private var typedName = ""
+    var typedName = ""
     /// The head look while the menu is open.
     public internal(set) var headLook: RaceMenuHeadLook?
     /// What the open menu took off, put back on when it closes.
@@ -77,7 +86,7 @@ public final class RaceMenuCoordinator {
     var storedLookGain: Float?
     /// The preset applied last, so the next press moves on from it.
     private var presetIndex: Int?
-    private let menuMode: MenuModeController
+    let menuMode: MenuModeController
     weak let world: (any RaceMenuWorld)?
 
     public init(
@@ -126,6 +135,8 @@ public final class RaceMenuCoordinator {
         takenOff = world.takeOffForRaceMenu()
         posePlayer()
         isEditingName = false
+        isNamingToFinish = false
+        isAskingDone = false
         // The limited menu opens on the body framing.
         isZoomedIn = !limited
         menuMode.inputConsumer = world.menuInputConsumer
@@ -137,9 +148,13 @@ public final class RaceMenuCoordinator {
     }
 
     public func route(_ event: MenuInputEvent) {
+        if isNamingToFinish {
+            routeFinishingName(event)
+            return
+        }
         // The movie's Done button only answers a click, so the engine reads its key.
         if movieLoaded, event == .button(.xButton) {
-            close()
+            requestDone()
             return
         }
         if case let .pointer(deltaX, deltaY) = event, headLook?.isDragging == true {
@@ -151,6 +166,11 @@ public final class RaceMenuCoordinator {
             routeMovie(event, renderer: renderer)
             return
         }
+        routeModel(event)
+    }
+
+    /// The menu without its movie: the model takes the event.
+    private func routeModel(_ event: MenuInputEvent) {
         guard var model else { return }
         if isEditingName {
             switch event {
@@ -169,7 +189,7 @@ public final class RaceMenuCoordinator {
             show(model.identity, after: before)
         }
         switch action {
-        case .done: close()
+        case .done: requestDone()
         case .editName: startName()
         case nil: break
         }
@@ -178,7 +198,7 @@ public final class RaceMenuCoordinator {
     /// Typed characters while the name row is being edited. False when the
     /// menu does not take text now, so the key goes elsewhere.
     public func type(_ text: String) -> Bool {
-        guard isEditingName else { return false }
+        guard isEditingName || isNamingToFinish else { return false }
         for character in text {
             if character == "\u{7F}" || character == "\u{8}" {
                 if !typedName.isEmpty {
@@ -187,6 +207,9 @@ public final class RaceMenuCoordinator {
             } else if !character.isNewline, typedName.count < PlayerIdentityState.nameLimit {
                 typedName.append(character)
             }
+        }
+        if isNamingToFinish {
+            publishMovieName(typedName)
         }
         return true
     }
@@ -210,6 +233,8 @@ public final class RaceMenuCoordinator {
         releasePlayer()
         stopMovie()
         isEditingName = false
+        isNamingToFinish = false
+        isAskingDone = false
         menuMode.dismiss(Self.identifier)
         world?.applyPlayerIdentity(model.identity)
         world?.putBackAfterRaceMenu(takenOff)
@@ -249,7 +274,8 @@ public final class RaceMenuCoordinator {
             isLimited: model?.isLimited ?? false,
             rows: model.map { model in
                 model.rows.map { row in
-                    let value = isEditingName && row == .name ? typedName + "_" : model.value(row)
+                    let typing = (isEditingName || isNamingToFinish) && row == .name
+                    let value = typing ? typedName + "_" : model.value(row)
                     return "\(model.label(row)): \(value)"
                 }
             } ?? [],
@@ -261,7 +287,8 @@ public final class RaceMenuCoordinator {
             movie: TitleMenuMovieSnapshot(
                 isLoaded: movieLoaded,
                 error: movieError
-            )
+            ),
+            doneStep: isAskingDone ? "question" : isNamingToFinish ? "name" : nil
         )
     }
 }

@@ -128,6 +128,16 @@ extension MenuWorldSkillsRaceAdapter {
         races.raceMenuLabels
     }
 
+    public var raceMenuDoneTexts: GameSettingTexts<RaceMenuDoneText> {
+        game.mapWorld.settingTexts()
+    }
+
+    public func askRaceMenuQuestion(
+        _ text: String, buttons: [String], answer: @escaping (Int) -> Void
+    ) {
+        game.messages.presentChoices(title: nil, text: text, buttons: buttons, answer: answer)
+    }
+
     public func raceMenuOptions(race: FormID, isFemale: Bool) -> RaceMenuOptions {
         races.raceMenuOptions(race: race, isFemale: isFemale)
     }
