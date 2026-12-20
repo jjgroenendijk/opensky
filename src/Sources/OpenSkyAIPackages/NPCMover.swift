@@ -176,8 +176,8 @@ public struct NPCMover {
         if waypointIndex >= path.waypoints.count {
             finish(.arrived, reason: .arrival, emissions: &emissions)
         } else if hop == nil {
-            // A horse that tows a cart waits behind a body instead. A static path has no
-            // avoidance and no stuck rule: it pushes on until the way is free.
+            // A horse that tows a cart and a static path have no avoidance and no stuck
+            // rule: they push on into a body until the way is free.
             if !followsStaticPath, !world.towsCart(actor) {
                 avoidActors(frameTime: frameTime, world: world, emissions: &emissions)
             }
@@ -382,13 +382,8 @@ extension NPCMover {
                     waypoint.x - state.feetPosition.x,
                     waypoint.y - state.feetPosition.y
                 )
-                let heading = heading(
-                    remaining, from: SIMD2(state.feetPosition.x, state.feetPosition.y),
-                    blockers: tows ? blockers : nil
-                )
-                let wanted = heading == nil
-                    ? 0 : min(step.speed * state.dt, reach(remaining, from: state.feetPosition))
-                plan.horizontalDisplacement = (heading.map { facing(or: $0) } ?? .zero) * wanted
+                let wanted = min(step.speed * state.dt, reach(remaining, from: state.feetPosition))
+                plan.horizontalDisplacement = facing(or: heading(remaining)) * wanted
                 asked.note(wanted: plan.horizontalDisplacement)
                 if let longBody {
                     let push = longBody.largestPush(
@@ -431,21 +426,12 @@ extension NPCMover {
             return SIMD2(cosf(owner.yaw), sinf(owner.yaw))
         }
 
-        /// The walk direction toward `remaining`, or nil while a horse that tows a cart
-        /// waits behind one of `blockers`.
-        private func heading(
-            _ remaining: SIMD2<Float>, from feet: SIMD2<Float>, blockers: [NPCNeighbour]?
-        ) -> SIMD2<Float>? {
+        /// The walk direction toward `remaining`. A horse that tows a cart does not wait
+        /// behind a body: it walks on into it, and its push moves the body aside
+        /// (docs/engine/character-contacts.md).
+        private func heading(_ remaining: SIMD2<Float>) -> SIMD2<Float> {
             guard simd_length(remaining) > 0 else { return .zero }
-            if let steered = owner.steeredHeading {
-                return steered
-            }
-            guard let blockers else { return simd_normalize(remaining) }
-            let held = NPCAvoidance.blocksTow(
-                direction: remaining, from: feet, radius: owner.capsule.radius,
-                neighbours: blockers
-            )
-            return held ? nil : simd_normalize(remaining)
+            return owner.steeredHeading ?? simd_normalize(remaining)
         }
     }
 }
