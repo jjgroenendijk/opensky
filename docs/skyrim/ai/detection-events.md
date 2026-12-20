@@ -96,7 +96,8 @@ target's last sound event:
   actor's. A very loud sound (level 200 or more) doubles the distance.
 - A sound-only form of the formula runs. Its light level is fixed at 225 indoors and 75
   outdoors, and is used only when the event position is in view. Its range for a very loud
-  event is 3,072 units.
+  event is 3,072 units before the exterior multiplier. Outdoors it is also multiplied by
+  `fSneakExteriorDistanceMult` (2.1), giving 6,451.2 units.
 - The observer then checks the target's projectiles within 1,024 units (player) or 512 units
   (another actor), at sound level 50.
 - A positive result gives the detection value 0, and stores the event position as the place the

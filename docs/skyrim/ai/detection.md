@@ -1,7 +1,7 @@
 ---
 type: Game Behaviour
 title: Perception and detection
-description: How an observer sees and hears a target in the game - the detection value, the sneak and noise terms, light level, stealth points, and how a combat group keeps a target.
+description: How an observer sees and hears a target in the game - the detection value, the sneak and noise terms, light level, body points, detection state, stealth points, and how a combat group keeps a target.
 tags: [game, ai, perception, detection, stealth, sneak]
 ---
 
@@ -45,6 +45,9 @@ Visual = InViewCone * attenuation * Moving * Light * Blindness * Size
 
 Sound and Visual are never below 0.
 
+The attenuation exponent is 2. The movement-noise base is 12 and the weight coefficient is
+0.5. These are game settings with those defaults, and `Skyrim.esm` sets no record for them.
+
 Skill:
 
 - Noticer is the observer's Sneak skill, mapped onto `fSneakPerceptionSkillMin` to
@@ -67,27 +70,35 @@ Skill:
 
 Sound:
 
-- Movement is `(12 + 0.5 * equipped weight) * Movement Noise Mult`, times `fSneakRunningMult`
-  when running, and 0 when the target does not move.
+- Movement is `(12 + 0.5 * equipped weight) * Movement Noise Mult` while the target moves, and
+  0 while it stands still. A target moves at a speed of 5 units per second or more.
+- Running is a speed at or above the walk-and-run blend that the jog interpolation sets.
+  Running, and sprinting with it, multiplies movement noise by `fSneakRunningMult` (2). There
+  is no separate sprint factor, and no crouch or sneak factor on movement noise.
 - Action is the sound level of the attack or cast the target makes now, times the whole part
   of `fSneakActionMult`.
 - An ambush target is heard as if in line of sight: `fSneakSoundLosMult` is skipped.
 
 Visual:
 
-- InViewCone is tested only with a line of sight. It is 0 when the target's Invisibility is
-  above 0, so an invisible target can only be heard.
-- Moving is `1 + running * fSneakLightRunMult + moving * fSneakLightMoveMult`. Then the perk
-  entry point Mod Detection Movement runs.
+- InViewCone needs a clear line of sight and a facing angle strictly below 95 degrees. It is
+  0 when the target's Invisibility is above 0, so an invisible target can only be heard.
+- Moving is `1 + running * fSneakLightRunMult + moving * fSneakLightMoveMult`. Moving adds
+  0.01 and running adds 0.2; these are the defaults of two game settings that `Skyrim.esm`
+  does not set. A sprinting target that is moving therefore gives 1.21. Then the perk entry
+  point Mod Detection Movement runs.
 - Light is `light level * multiplier + fDetectionSneakLightMod`. The multiplier is
   `fSneakLightMult` indoors and `fSneakLightExteriorMult` outdoors. So a fully dark interior
   still gives 15.
 - Blindness is `(100 - observer Blindness) / 100`, and 0 for a sleeping observer.
 - Size is 0.5, 1, 1.5, or 2 for a small, normal, large, or very large target.
-- Crouching does not change Visual. It works only through the Sneaker term.
+- Crouching does not change Visual. Sneaking only subtracts the target's Sneaker skill in the
+  skill term. Crouching also lowers the sampled body points to 0.57 of their standing height
+  and raises the combat notice threshold from 25 to 70, and it can change the target's speed.
 
-Rounding: a total between 0 and 1 becomes 1. Any other total loses its fraction. A result of
-exactly 0 becomes -1. So sight never gives 0; the value 0 means "noticed an event" (below).
+Rounding: a total above 0 and below 1 becomes 1. A total of 0 or below becomes a negative
+whole number; a total between -1 and 0 truncates to 0 and is stored as -1. Any other total
+loses its fraction. So sight never gives 0; the value 0 means "noticed an event" (below).
 
 ### Ambush packages
 
@@ -119,10 +130,14 @@ of 12.5, before `fSneakSkillMult`.
 
 - Inside the range the formula always runs. Beyond it, it does not run at all.
 - The range is multiplied by 0.75 for an observer in combat when the target is not the player
-  and not its combat target.
+  and not its combat target. This is a game setting with a default of 0.75.
 - More than 60 degrees off the observer's facing, the range for a line of sight shrinks in a
-  straight line, down to 0.75 times (indoors) or 0.5 times (outdoors) directly behind.
-
+  straight line, down to 0.75 times (indoors) or 0.5 times (outdoors) directly behind. The
+  angle is measured to the target's reference position, its feet, not to a body point. The
+  60 degrees and the two multipliers are game settings with those defaults.
+- The view cone is 190 degrees wide, 95 degrees on each side of the facing. Its visual term
+  needs a clear line of sight and an angle strictly below 95 degrees. At the cone edge the
+  line-of-sight range factor is about 0.927 indoors and 0.854 outdoors.
 - No rule detects a target only because it is in line of sight.
 
 ### Detection events
@@ -133,32 +148,115 @@ gives the distances, what makes an event, and the sound levels.
 
 ### Light level
 
-- The level starts as a light value stored for the actor, as a whole number. Asking for a
-  detection marks the target, so its light is sampled.
-- An observer with a Night Eye value above 0 multiplies it by 3.
-- An offset is then **taken off**, not added. Indoors it is the smaller of
-  `iLightLevelInteriorMod` (25) and 100 times the largest channel of the cell's ambient
-  colour. Outdoors it is 0. That it is the ambient colour is inferred.
-- The level is held in 0 to `iLightLevelMax` (300). Then the perk entry point Mod Detection
-  Light runs, and the level is rounded to a whole number.
-- `GetLightLevel` returns the level times the indoor or outdoor multiplier.
+- Each actor caches one light value, a float: the total linear scene light at the sample point
+  times 100. A total linear light of 1.0 reads as light level 100.
+- The sum adds the active light sources. A point light contributes the arithmetic average of
+  its red, green and blue channels, times its intensity, times `1 - (distance / radius)^2`.
+  A directional light adds its colour with no distance falloff. The cell's ambient and
+  directional terms are averaged the same way. The average is equal across the three
+  channels. There is no shadow test, no facing term, and no cap on how many lights are
+  summed.
+- The value is recalculated at most every 0.5 seconds for the player and every 2 seconds for
+  another actor. An interior actor recalculates when the timer allows. An exterior actor
+  recalculates only after its cache is marked for refresh and the timer allows. Asking for a
+  detection reads the cache. `GetLightLevel` marks it for refresh.
+- Detection converts the cached value in this order:
+  1. Truncate the cached float to a whole number.
+  2. An observer with a Night Eye value above 0 multiplies it by 3. That bonus is a game
+     setting with a default of 3.
+  3. **Take off** an offset. Indoors it is the smaller of `iLightLevelInteriorMod` (25) and
+     100 times the largest channel of the cell's ambient colour, truncated. Outdoors it is
+     the exterior offset, 0.
+  4. Hold the level in 0 to `iLightLevelMax` (300).
+  5. Run the perk entry point Mod Detection Light.
+  6. Round half up to a whole number.
+- The light term of Visual is that level times `fSneakLightMult` (0.33) indoors or
+  `fSneakLightExteriorMult` (0.5) outdoors, plus `fDetectionSneakLightMod` (15). It ranges
+  from 15 to 114 indoors and from 15 to 165 outdoors.
+
+### Body points
+
+The game uses four fixed body heights, measured as fractions of the actor's eye height above
+its reference position (its feet): 100%, 85%, 50%, and 15%.
+
+- For a humanoid actor, eye height is the player's base eye height times the actor's scale.
+  For another creature it is 75% of the bounding height. The value is cached per actor.
+- The height is multiplied by the actor's scale. When the actor is sneaking it is multiplied
+  by 0.57. When mounted, the mount's position is used instead.
+- Detection samples light at the 50% point. It is not the eye and not the centre of the body
+  bounds. The line-of-sight sweep tries the 50%, 85% and 15% points, and the detection state
+  keeps which height it hit.
+- The default target point for spells, projectiles, combat spells, and shouts is the same
+  50% point. It is not the capsule middle and not the bounds centre.
+- One spell-casting aim path asks for the 85% point. Ranged combat aim defaults to 85%, with a
+  random scatter that chooses 85% or 15%.
+- Player auto-aim and cone-projectile targeting use whichever body point the detection
+  line-of-sight sweep recorded: 50%, then 85%, then 15%. With no fresh detection record they
+  fall back to the actor's feet.
+- A non-actor reference aims at the centre of its bounding box.
+
+### GetLightLevel
+
+`Actor.GetLightLevel()` returns a float. It reads the actor's cached light value, subtracts the
+same interior or exterior offset, clamps to 0 through `iLightLevelMax` (300), and multiplies by
+`fSneakLightMult` (0.33) indoors or `fSneakLightExteriorMult` (0.5) outdoors.
+
+- Its range is 0 to 99 indoors and 0 to 150 outdoors. The Creation Kit wiki's 0 to 150 is the
+  outdoor maximum.
+- It returns 0 when the actor has no active process data.
+- It does not include the observer's Night Eye multiplier, the Mod Detection Light perk,
+  rounding, or the +15 constant. Its units are the scaled light level, without the 100
+  multiplier.
+- Calling it marks the cached light for recalculation. A detection query does not.
+
+## Detection state
+
+The game does not keep a per-pair awareness level from unaware through suspicious to detected.
+Each observer and target pair has a detection state record, and the detection value is
+recomputed directly from the formula, without accumulating.
+
+The record stores the current integer detection value, initialized to -1000, whether the target
+is in the view cone with line of sight, whether a wider line of sight succeeded, which body
+height the line-of-sight sweep hit (50%, 85% or 15%), and timestamps and positions for the last
+line-of-sight success, the last positive detection and the last value of zero.
+
+- A positive value means the target is seen.
+- A value of 0 means the observer heard a sound event or found a projectile. The record stores
+  that event position.
+- A negative value means the target is not seen.
+- `GetDetected` is true when the pair's fresh detection value is above 0.
+- Normal freshness is 1 to 2 seconds and complex freshness is 2.5 to 5 seconds. The state
+  expires after 30 seconds ([detection schedule](detection-schedule.md)).
+- A sight result of 0 or below becomes a negative whole number, and a result between -1 and 0
+  is stored as -1. A result above 0 and below 1 becomes 1.
+
+The observable state is the sign of the pair's detection value, the combat group's noticed and
+lost flags and stealth pool, and the actor's combat state: 0 not fighting, 1 fighting, 2
+searching. There is no separate suspicious state and no gradual level.
 
 ## Stealth points
 
-The level above decides what an observer has noticed. Whether it attacks is a second test, the
-stealth point pool. CK wiki "Stealth Points": each target has a pool, like hit points for staying
-hidden, and the highest detection value of any aggressive observer works on it. An observer is
-aggressive when it is hostile to the target or already fighting. Other observers use the level
-alone.
+A positive detection value means an observer noticed the target. Whether it attacks is a second
+test, the stealth point pool. CK wiki "Stealth Points": each target has a pool, like hit points
+for staying hidden, and the highest detection value of any aggressive observer works on it. An
+observer is aggressive when it is hostile to the target or already fighting. Other observers
+use the detection value alone.
 
-- A positive value drains `value x fCombatStealthPointDrainMult` points per second (3).
-- The pool refills only while the target is not noticed, after
+- The pool starts at 99 and caps at `fCombatStealthPointMax` (100), a game setting whose
+  default is 100.
+- Every 0.1 seconds, the pool of a target with a positive or zero detection value loses
+  `value x fCombatStealthPointDrainMult` points per second (3).
+- The pool refills only while the target is lost, after
   `fCombatStealthPointRegenAlertWaitTime` seconds (10). The rate is `fCombatStealthPointRegenMin`
   (5) per second, or `fCombatStealthPointRegenMult` (0.2) per point below zero when that is
   more, up to `fCombatStealthPointMax` (100).
-- A value at or over `iCombatStealthPointDetectionThreshold` (25), or
-  `iCombatStealthPointSneakDetectionThreshold` (70) while sneaking, detects at once and empties
-  the pool.
+- A positive value counts as a sighting when the pool is already 0, or when the value is
+  above the notice threshold. The threshold is `iCombatStealthPointDetectionThreshold` (25)
+  for a standing target and 70 while sneaking. A value at or below the threshold while the
+  pool remains above 0 does not count as a sighting yet.
+- When a sighting counts, the pool is set to 0, the target is marked noticed, its true
+  position and time are stored, and the line-of-sight position is stored when line of sight
+  is clear.
 - At 0 points the target is detected, and it stays so by the rules of
   [keeping a combat target](#keeping-a-combat-target). Until the pool is full again, any positive
   value detects the target at once.
@@ -185,7 +283,7 @@ stateDiagram-v2
 - A sighting counts when the value is above 0 and either the points are 0 or the value is over
   the threshold: 25 for a standing target and 70 for a sneaking one. It sets the points to 0
   and stores the time and the target's true position.
-- Every 0.1 s, a value above 0 takes `value * 3 * seconds` off the points.
+- Every 0.1 s, a positive or zero value takes `value * 3 * seconds` off the points.
 - For 10 s after a counting sighting, while the target stays within 768 units of where it was
   seen, the group's last known position follows the target's true position. This holds even
   when the value is 0 or less. It is the main reason a fighter keeps a target that steps into
@@ -199,8 +297,8 @@ stateDiagram-v2
      last known position has a clear line to it.
   4. The value is positive but does not count.
 - The points refill only while the target is lost: 5 per second, or 0.2 per point of value
-  below 0 when that is more. The refill waits 10 s after the target was lost, and the
-  [waits](#stealth-points) after an attack or a detection event.
+  below 0 when that is more. The refill waits 10 s after the target was alerted or lost, and
+  the [waits](#stealth-points) after an attack or a detection event.
 - A member hit by the target caps the points at 50 and adds the attacker's position as a
   place to search. It does not force a sighting. A detection event caps the points at 75 and
   adds a place to search.
@@ -209,13 +307,14 @@ stateDiagram-v2
   no longer lost. A line plays when a target is found again and when one is dropped.
 - A lost target is dropped after 30 s. One with engaged members also needs 60 s with no member
   within 4,096 units.
-- A member below the high process level counts every group target within 4,096 units as
-  detected.
+- A group member within 4,096 units of the target receives a synthetic detection value of 100
+  with line of sight. A member below the high process level counts every group target within
+  4,096 units as detected.
 
 A hostility reaction, such as starting combat, runs on every detection result of 0 or more.
 That includes 0, an event heard and not seen. A teammate further than 4,000 units from the
-player is skipped for one of the reasons. An actor whose warning turns into an attack detects
-its target at 100 with a line of sight.
+player is skipped for one of the reasons. An actor whose warning turns into an attack sets
+its detection value to 100 with line of sight.
 
 ## Sneak training
 
@@ -233,7 +332,7 @@ Creation Kit adds 4096 to each.
 | --- | --- | --- | --- | --- |
 | 1 | 4097 | `GetDistance` | a reference | World units between run-on and parameter |
 | 27 | 4123 | `GetLineOfSight` | a reference | 1 if the run-on's sight line to it is clear |
-| 45 | 4141 | `GetDetected` | an actor | 1 if the run-on actor has detected it |
+| 45 | 4141 | `GetDetected` | an actor | 1 if the run-on actor's fresh detection value for it is above 0 |
 
 The run-on reference asks about the parameter: `[Observer].GetDetected Target`. Detection is not
 symmetric. A guard may see the player while the player does not know it is there. Asking about a

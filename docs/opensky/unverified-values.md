@@ -56,9 +56,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Far perception observers | Built again in the update bands, measured from the player | [update bands](core/update-bands.md#systems-that-use-the-bands) |
 | Encumbrance slowdown | Worn armour weight after perks, `fMoveWeightMin` 0, `SpeedMult` / 100 after it | [walk mode](world/walk-mode.md#speed) |
 | Fast walk and jog speed | The two interpolation settings, not a fixed 0.25 and 0.5 | [walk mode](world/walk-mode.md#speed) |
-| Detection constants | Twelve values, such as a 90-degree half view cone | [detection constants](ai/detection-constants.md#openskys-own-constants) |
-| Crouch visual factor and light level scale | 0.5; one luminance unit is level 100 | [detection](ai/detection.md) |
-| `GetLightLevel` scale | Light level times 100 | [actor natives](scripting/papyrus-actor-natives.md) |
 | Horse sprint drain and HUD | The player's sprint drain at no worn weight; the stamina meter shows the horse's stamina | [riding](../skyrim/world/riding.md#sprint-and-stamina) |
 | Head tracking | Angles in degrees; behind angle and neck share | [head tracking](animation/head-tracking.md) |
 | Face morph settings | Units read as seconds; eye offsets as radians | [face morphs](actors/face-morphs.md) |
@@ -99,7 +96,6 @@ The combat values are on their own page: [unverified combat values](combat/unver
 | Driven actor stands still | Below 0.5 units per second | [riding](world/riding.md) |
 | Follower without a Morality value | Morality 3: commits no crime | [package schedules](ai/package-schedules.md) |
 | Package line time | 3 s for a line with no voice length | [package schedules](ai/package-schedules.md) |
-| Aim and light points on a body | A spell aims at the capsule's middle; detection reads light at half the eye height | [detection](ai/detection.md) |
 | Starting third-person zoom | A new game starts the zoom where the camera sits at the old fixed framing distance, about 167 units | [player camera](camera/player-camera.md#camera-modes) |
 | First-person spring fade speed | The 500 units a second is measured across the ground, so the vertical snap of a step up keeps its trail | [player camera](camera/player-camera.md) |
 | Cart tilt lag | The towed cart's up axis trails the ground plane under its wheels with a 0.2 s time constant, the middle of the docs' 0.1 to 0.3 s estimate | [camera on a vehicle](camera/vehicle-camera.md) |
