@@ -205,11 +205,12 @@ When a package seats an actor on a furniture marker, the actor picks an entry id
 under the `ActionActivate` action (`AACT`). The tree's conditions read the seat through these
 functions ([Condition functions](condition-functions.md#furniture)):
 
-- `GetSitting` is 2 (getting ready to sit) while the idle is picked, and 3 once it plays. It
-  never answers 1: the raw states 1 and 2 both read 2, and every bed state reads 0. When the actor gets up it reads 4, the same tree picks the
-  exit idle, such as `ExitChair`, and the actor reads 4 until that clip ends, then 0. With no
-  exit idle it reads 4 for one second.
-- `IsFurnitureAnimType` is the marker's animation type: 1 sit, 2 lay, 4 lean.
+- `GetSitting` is 2 (getting ready to sit) while the idle is picked, and 3 once it plays. It never
+  answers 1: the raw states 1 and 2 both read 2, and every bed state reads 0. When the actor gets up
+  it reads 4, the same tree picks the exit idle, such as `ExitChair`, and the actor reads 4 until
+  that clip ends, then 0. With no exit idle it reads 4 for one second.
+- `IsFurnitureAnimType` is the recorded furniture's animation type from its `MNAM` flags: 1 sit,
+  2 lie down, 4 lean. It reads the furniture before the actor sits, too.
 - `IsFurnitureEntryType` is the one entry the actor uses. It is the allowed side of the marker
   that faces the actor most; "up" counts only when no side is allowed.
 - The furniture reference is the Target. The executioner tree runs
