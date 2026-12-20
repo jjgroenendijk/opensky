@@ -185,6 +185,10 @@ extension EffectsWorldAdapter {
         trapControl.staggerActor(actor, magnitude: magnitude)
     }
 
+    public func incomingStagger(_ strength: Float, on actor: ReferenceKey) -> Float {
+        trapControl.incomingStagger(strength, on: actor)
+    }
+
     public func noteTrapHit(on victim: ReferenceKey, by cause: ReferenceKey, damage: Float) {
         trapControl.noteTrapHit(on: victim, by: cause, damage: damage)
     }

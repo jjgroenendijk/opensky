@@ -89,4 +89,13 @@ struct MagicWorldFactsTests {
         ).isEmpty)
         #expect(host.fakePerks.choicesCalls.count == 1)
     }
+
+    @Test func anIncomingStaggerReadsTheTargetsPerks() {
+        host.fakePerks.modifiedValueAtOnGivenResult = 0.4
+        #expect(adapter.incomingStagger(0.8, on: Self.actor) == 0.4)
+        let call = host.fakePerks.modifiedValueAtOnGivenCalls.first
+        #expect(call?.entryPoint == .modIncomingStagger)
+        #expect(call?.key == Self.actor)
+        #expect(call?.value == 0.8)
+    }
 }

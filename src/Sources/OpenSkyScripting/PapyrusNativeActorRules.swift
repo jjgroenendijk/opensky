@@ -1,5 +1,5 @@
 // `Actor` natives over game rules: deferred kills, feeding, combat spells, paired idles,
-// owned doors, ash piles, and the knock-back of `KnockAreaEffect`. Signatures are from
+// owned doors, ash piles, and the area stagger of `KnockAreaEffect`. Signatures are from
 // <https://ck.uesp.net/wiki/Actor_Script>. See docs/engine/papyrus-world.md.
 
 import Foundation
@@ -15,10 +15,6 @@ import OpenSkyWorldInterface
 import OpenSkyWorldState
 
 extension PapyrusNativeFunctions.ActorRulesNatives {
-    /// `KnockAreaEffect` magnitude 1 as a knockdown, in Havok metres a second.
-    /// [WARNING] OpenSky's reading: no open source gives the game's scale.
-    static let knockAreaMagnitude: Float = 14
-
     static func installActorRules(into registry: inout PapyrusNativeRegistry) {
         installDeferredKill(into: &registry)
         installFeeding(into: &registry)
@@ -178,6 +174,8 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
 
     /// `KnockAreaEffect(float afMagnitude, float afRadius)`: every actor within the
     /// radius but the receiver is pushed away from it.
+    /// `KnockAreaEffect(afMagnitude, afRadius)` staggers each actor in the sphere but the
+    /// caller, with no push (docs/engine/papyrus-session-natives.md).
     private static func installKnockAreaEffect(into registry: inout PapyrusNativeRegistry) {
         scriptState("ObjectReference", "KnockAreaEffect", into: &registry) { call, bridge, key in
             guard
@@ -186,15 +184,25 @@ extension PapyrusNativeFunctions.ActorRulesNatives {
                 let centre = PapyrusNativeFunctions.WorldPlaceNatives.position(of: key, bridge)
             else { return failure(call, "KnockAreaEffect needs a magnitude and a radius") }
             guard let trapWorld = bridge.ports.trapWorld else { return .deviated(.none, .stubbed) }
-            let knock = min(max(magnitude, 0), 1) * knockAreaMagnitude
+            guard radius > 0 else { return .returned(.none) }
             let actors = PapyrusNativeFunctions.FindReferencesNatives.findCandidates(
                 bridge, filter: .actors, bases: [], around: (centre, radius)
             )
-            for actor in actors.map(\.key).sorted() where actor != key {
-                _ = trapWorld.knockDownActor(actor, awayFrom: key, magnitude: knock)
+            for (actor, distance) in actors.sorted(by: { $0.key < $1.key }) where actor != key {
+                let falloff = knockAreaStagger(magnitude, distance: distance, radius: radius)
+                guard let falloff else { continue }
+                let strength = min(trapWorld.incomingStagger(falloff, on: actor), 1)
+                guard strength > 0 else { continue }
+                _ = trapWorld.staggerActor(actor, magnitude: strength)
             }
             return .returned(.none)
         }
+    }
+
+    /// The stagger before perks: full at the centre, none at the edge. Nil at 0.0001 or less.
+    static func knockAreaStagger(_ magnitude: Float, distance: Float, radius: Float) -> Float? {
+        let strength = magnitude * (radius * radius - distance * distance) / (radius * radius)
+        return abs(strength) > 0.0001 ? strength : nil
     }
 
     /// `CreateDetectionEvent(Actor akOwner, int aiSoundLevel = 0)`: a sound of the owner

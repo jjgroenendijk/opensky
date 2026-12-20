@@ -75,6 +75,12 @@ struct EffectsTrapControlTests {
         #expect(host.fakeMagicWorld.staggerActorCalls.map(\.key) == [Self.actor])
     }
 
+    @Test func anIncomingStaggerGoesThroughTheMagicWorld() {
+        host.fakeMagicWorld.incomingStaggerResult = 0.4
+        #expect(adapter.incomingStagger(0.8, on: Self.actor) == 0.4)
+        #expect(host.fakeMagicWorld.incomingStaggerCalls.first?.strength == 0.8)
+    }
+
     @Test func effectsAttachAndDetachOnTheActor() {
         host.fakeEffects.attachResult = 1
         host.fakeEffects.detachResult = 1
