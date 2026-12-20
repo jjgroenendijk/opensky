@@ -1,22 +1,23 @@
 // How a launched projectile moves: a pure function of numbers, with no world,
-// clock, or collision. With no drag the step is the exact closed form
-// `p(t) = p0 + v0 t + a t^2 / 2`, so apex and drop are checkable. PROJ `gravity`
-// multiplies `PhysicsStep.gravity`; the census that settles it is in
-// docs/engine/projectiles.md.
+// clock, or collision. Each step moves by the old velocity, then gravity changes
+// the velocity. PROJ `gravity` multiplies `gravity`; see docs/engine/projectiles.md.
 
 public import OpenSkyGameData
 import OpenSkyPhysics
 import simd
 
 nonisolated public enum ProjectileFlight: Sendable {
-    /// Engine units per second squared. The same constant the player capsule
-    /// and every dynamic body fall under.
-    public static let worldGravity = PhysicsStep.gravity
+    /// Game units per second squared: the flight's own constant, 9.80665 Havok units,
+    /// a hair under the world gravity characters and bodies fall at.
+    public static let gravity: Float = 9.80665 * PhysicsStep.havokToGameUnits
+
+    /// The steepest pitch a projectile's facing takes, up or down.
+    public static let largestPitch: Float = 1.553343
 
     /// The downward acceleration this profile flies under, world units per
     /// second squared.
     public static func acceleration(of profile: ProjectileProfile) -> SIMD3<Float> {
-        SIMD3(0, 0, -worldGravity * profile.gravityFactor)
+        SIMD3(0, 0, -gravity * profile.effectiveGravityFactor)
     }
 
     /// The state a shot starts in.
@@ -38,9 +39,8 @@ nonisolated public enum ProjectileFlight: Sendable {
         )
     }
 
-    /// One step of flight. Exact for the constant acceleration this model
-    /// carries, so the result does not depend on how the caller subdivided the
-    /// frame.
+    /// One step of flight: the move uses the velocity from the start of the step, and
+    /// gravity changes the velocity after it.
     public static func step(
         _ state: ProjectileFlightState,
         profile: ProjectileProfile,
@@ -48,7 +48,7 @@ nonisolated public enum ProjectileFlight: Sendable {
     ) -> ProjectileFlightState {
         guard dt.isFinite, dt > 0 else { return state }
         let acceleration = acceleration(of: profile)
-        let displacement = state.velocity * dt + acceleration * (0.5 * dt * dt)
+        let displacement = state.velocity * dt
         var next = state
         next.position = state.position + displacement
         next.velocity = state.velocity + acceleration * dt
@@ -58,8 +58,8 @@ nonisolated public enum ProjectileFlight: Sendable {
     }
 
     /// The greatest height a shot reaches above its launch point, world units.
-    /// Zero for a level or descending shot. Closed form, for the readout and
-    /// for the trajectory the acceptance test pins.
+    /// Zero for a level or descending shot. The continuous closed form, which the
+    /// stepped flight matches to within one step's move.
     public static func apexHeight(
         of launch: ProjectileFlightState,
         profile: ProjectileProfile
@@ -74,7 +74,7 @@ nonisolated public enum ProjectileFlight: Sendable {
     /// `½at²` term, because the launch velocity *is* the aim line.
     public static func drop(of profile: ProjectileProfile, after time: Float) -> Float {
         guard time.isFinite, time > 0 else { return 0 }
-        return 0.5 * worldGravity * profile.gravityFactor * time * time
+        return 0.5 * gravity * profile.effectiveGravityFactor * time * time
     }
 
     /// The same, at a horizontal distance rather than at a time. Nil when the

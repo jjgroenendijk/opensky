@@ -84,8 +84,8 @@ struct ProjectileRealDataTests {
         #expect(shot.damage == 8)
 
         // Analytic drop at 1,000 units of level flight: t = 1000/3600 =
-        // 0.27778 s, a = 1400 * 0.35 = 490 units/s^2, drop = 0.5 * 490 * t^2 =
-        // 18.90 units.
+        // 0.27778 s, a = 686.38 * 0.35 = 240.2 units/s^2, drop = 0.5 * 240.2 *
+        // t^2 = 9.27 units.
         let analytic = try #require(
             ProjectileFlight.drop(
                 of: shot.profile,
@@ -93,11 +93,12 @@ struct ProjectileRealDataTests {
                 launchDirection: SIMD3(1, 0, 0)
             )
         )
-        #expect(abs(analytic - 18.90) < 0.05)
+        #expect(abs(analytic - 9.27) < 0.05)
 
         // The same curve integrated at the runtime's fixed step, as the app does.
-        // An arrow moves 30 units per substep and overshoots 1,000, so compare
-        // with the closed form at the x where the loop stopped.
+        // An arrow moves 30 units per step and overshoots 1,000, so compare
+        // with the closed form at the x where the loop stopped. A step moves
+        // before gravity acts, so it trails the closed form by g * dt * t / 2.
         var state = ProjectileFlight.launch(
             from: SIMD3(), along: SIMD3(1, 0, 0), profile: shot.profile
         )
@@ -113,7 +114,7 @@ struct ProjectileRealDataTests {
                 launchDirection: SIMD3(1, 0, 0)
             )
         )
-        #expect(abs(-state.position.z - atStop) < 0.01)
+        #expect(abs(-state.position.z - atStop) < 1)
         // The overshoot is bounded by one substep of travel, so the integrated
         // drop still lands within a couple of units of the pinned figure.
         #expect(abs(-state.position.z - analytic) < 2)

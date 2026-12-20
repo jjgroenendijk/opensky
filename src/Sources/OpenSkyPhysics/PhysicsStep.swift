@@ -3,6 +3,8 @@
 nonisolated public enum PhysicsStep {
     /// Downward acceleration in game units per second squared.
     public static let gravity: Float = 1400
+    /// Game units in one Havok unit.
+    public static let havokToGameUnits: Float = 69.99125
     /// The steepest surface a capsule still stands on, going up or down.
     public static let maximumSlopeDegrees: Float = 47
     /// One integration step.

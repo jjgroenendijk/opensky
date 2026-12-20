@@ -92,7 +92,7 @@ extension CombatLoopWorldPart {
             )
             return NPCArcheryAim.ballistic(
                 from: origin, to: aimed, speed: profile.speed,
-                gravity: ProjectileFlight.worldGravity * profile.aimGravityFactor
+                gravity: PhysicsStep.gravity * profile.effectiveGravityFactor
             )
         }
 
